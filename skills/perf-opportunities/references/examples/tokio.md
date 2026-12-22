@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (41 cards)
+# Before/after examples for tokio cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -951,6 +951,213 @@ function lock_parent(node):
         unlock(p.mutex)
 // 1.5x when the parent is free, one more failed try when it is not
 // taking a lock against the order is safe only with a try that never waits
+```
+
+## tokio-095 — Keep a copy pipeline full, and flush when the source stalls
+
+### Generic form
+Before:
+```text
+function pump(c):                        // called when either side is ready
+    loop:
+        if len(c.buf) == 0:
+            b = try_read(c.from, CAP)
+            if b == WOULD_BLOCK:
+                return                   // data may still sit in the writer's own buffer
+            if len(b) == 0:
+                c.done = true
+                flush(c.to)
+                return
+            append_bytes(c.buf, b)
+        n = try_write(c.to, c.buf)       // as small as that one read was
+        if n == WOULD_BLOCK:
+            return
+        drop_front(c.buf, n)
+```
+After:
+```text
+function pump(c):                        // c.ended, c.unflushed and c.done start as false
+    loop:
+        moved = false
+        if not c.ended and len(c.buf) < CAP:
+            b = try_read(c.from, CAP - len(c.buf))   // also while the writer is stuck
+            if b != WOULD_BLOCK:
+                moved = true
+                c.ended = len(b) == 0
+                append_bytes(c.buf, b)
+        if len(c.buf) > 0:
+            n = try_write(c.to, c.buf)
+            if n != WOULD_BLOCK:
+                moved = true
+                c.unflushed = true
+                drop_front(c.buf, n)
+        if not moved or (c.ended and len(c.buf) == 0):
+            if c.unflushed and len(c.buf) == 0:
+                flush(c.to)              // the far side may need this before it sends more
+                c.unflushed = false
+            c.done = c.ended and len(c.buf) == 0
+            return
+// simulated: 1.2x fewer writes; the first version left bytes unsent whenever the source paused
+// more flushes on a connection where both sides talk in small pieces
+```
+
+## tokio-096 — Do more work per hand-off to a blocking thread pool
+
+### Generic form
+Before:
+```text
+function list_folder(pool, dir):
+    out = []
+    loop:
+        e = wait_for(run_on(pool, next_entry, dir))      // there and back for each entry
+        if e == none:
+            return out
+        append(out, e)
+```
+After:
+```text
+function next_entries(dir):              // runs on the pool
+    batch = []
+    while len(batch) < 32:
+        e = next_entry(dir)
+        if e == none:
+            break
+        append(batch, e)
+    return batch
+function list_folder(pool, dir):
+    out = []
+    loop:
+        batch = wait_for(run_on(pool, next_entries, dir))
+        for e in batch:
+            append(out, e)
+        if len(batch) < 32:
+            return out
+// 320 entries: 33x (136 us -> 4 us)
+```
+
+## tokio-098 — Size the event batch to what the consumer can absorb, and reuse the array
+
+### Generic form
+Before:
+```text
+function poll_events(poller, worker, shared):    // worker.queue holds worker.capacity tasks
+    events = wait_events(poller, 1024, 0)    // into a new array each time
+    for e in events:
+        if len(worker.queue) < worker.capacity:
+            append(worker.queue, e)
+        else:
+            push_shared(shared, e)       // takes a lock that all workers use
+```
+After:
+```text
+function poll_events(poller, worker, shared):    // worker.events: one array for ever
+    room = worker.capacity - len(worker.queue)
+    if room == 0:
+        return                           // the kernel keeps them for the next poll
+    n = wait_events_into(poller, worker.events, min(room, len(worker.events)), 0)
+    for i in 0..n:
+        append(worker.queue, worker.events[i])
+// simulated under overload: no event goes through the shared queue any more
+// take many events in the poll that sleeps; the small limit is for polls between tasks
+```
+
+## tokio-099 — Pack readiness, an event tick, a slot generation and a shutdown flag into one atomic
+
+### Generic form
+Before:
+```text
+function set_ready(r, gen, bits):        // the poller has an event for this slot
+    lock(r.mutex)
+    if r.gen == gen:                     // else: meant for a former owner of the slot
+        r.ready = r.ready | bits
+        r.tick += 1
+    unlock(r.mutex)
+function look(r):
+    lock(r.mutex)
+    seen = {ready: r.ready, tick: r.tick}
+    unlock(r.mutex)
+    return seen
+function clear_ready(r, seen, bits):     // an operation said "would block"
+    lock(r.mutex)
+    if r.tick == seen.tick:
+        r.ready = r.ready - (r.ready & bits)
+    unlock(r.mutex)
+```
+After:
+```text
+function set_ready(r, gen, bits):        // word: ready 0-7, tick 8-15, gen 16-23; starts at 0
+    loop:
+        old = load_acquire(r.word)
+        if ((old >> 16) & 255) != gen:
+            return
+        tick = (((old >> 8) & 255) + 1) & 255
+        next = (gen << 16) | (tick << 8) | (old & 255) | bits
+        if compare_exchange(r.word, old, next):
+            return
+function look(r):
+    return load_acquire(r.word)          // everything at one moment, with one load
+function clear_ready(r, seen, bits):
+    old = load(r.word)
+    while (old >> 8) == (seen >> 8):     // else a newer event came: its bits must stay
+        if compare_exchange(r.word, old, old - (old & bits)):
+            return
+        old = load(r.word)
+// look: 1.3 ns instead of 3.4 on one thread, 2 ns instead of 160 with 4 threads; change: 1.4x and 3x
+// an 8-bit tick or gen can come round again: give them more bits if events can be very late
+```
+
+## tokio-102 — Turn asynchronous OS notifications into one coalesced event-loop wakeup
+
+### Generic form
+Before:
+```text
+function on_signal(s, number):           // runs inside the interrupted code
+    write_byte(s.pipe, number)           // one per signal; what if the pipe is full?
+function on_pipe_readable(s):
+    for number in read_bytes(s.pipe):
+        handle(number)
+```
+After:
+```text
+function on_signal(s, number):           // pending (32 bits) and woken start at 0
+    atomic_or(s.pending, 1 << number)
+    if exchange(s.woken, 1) == 0:
+        write_byte(s.pipe, 1)            // at most one byte is ever in the pipe
+function on_pipe_readable(s):
+    read_bytes(s.pipe)
+    store_ordered(s.woken, 0)            // FIRST this, then take the bits, or one gets lost
+    bits = exchange(s.pending, 0)
+    for number in 0..32:
+        if (bits & (1 << number)) != 0:
+            handle(number)
+// simulated: 3 wake-ups for 10 signals in bursts, and the pipe can never be full
+// differs: signals of one kind that come together are handled once; needs a counter if each matters
+```
+
+## tokio-103 — Make child-process exit an event, not a scan
+
+### Generic form
+Before:
+```text
+function turn(events, children):
+    dispatch_all(events)
+    for c in copy_of(children):          // every child, in every turn
+        code = try_wait(c.pid)
+        if code != none:
+            remove(children, c)
+            c.on_exit(code)
+```
+After:
+```text
+function watch(poller, c):               // called when somebody starts to wait for the child
+    c.fd = open_process_fd(c.pid)        // becomes readable when the process ends
+    poller_add(poller, c.fd, c)          // reports it too if the child has ended already
+function on_process_fd(poller, c):       // only for the child that has ended
+    poller_remove(poller, c.fd)
+    close(c.fd)
+    c.on_exit(try_wait(c.pid))
+// counted for 8 children over 100 turns: 10x fewer system calls, none in turns without an exit
+// without process descriptors: scan all children, but only after SIGCHLD has set a flag
 ```
 
 ## tokio-104 — Register a timer only when someone actually waits on it

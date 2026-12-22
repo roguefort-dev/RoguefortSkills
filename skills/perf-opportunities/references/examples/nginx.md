@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (68 cards)
+# Before/after examples for nginx cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -535,6 +535,40 @@ function range_response(body, start, end):
     return {data: body, first: start, last: end}     // two offsets into the bytes already held
 // 17x for 100 bytes, 700x or more for 32 KB: the cost no longer depends on the length
 // the view keeps the whole body alive and must not outlive a change of it
+```
+
+## nginx-027 — Delay a big allocation until enough input has arrived, then size it to the input
+
+### Generic form
+Before:
+```text
+function start_body(c):
+    c.z = make_compressor(15, 8)         // 256 KB, before a single byte has come
+function on_body(c, b, last):
+    send(c, compress(c.z, b, last))
+```
+After:
+```text
+function start_body(c):
+    c.z = none
+    c.early = []
+function on_body(c, b, last):
+    if c.z == none:
+        append_bytes(c.early, b)
+        if not last and len(c.early) < 8192:     // and no flush was asked for
+            return                       // wait: perhaps this is all
+        bits = 15
+        level = 8
+        if last:
+            while bits > 9 and (1 << (bits - 1)) >= len(c.early) + 262:
+                bits -= 1                // the window only has to hold the whole input
+                level = max(level - 1, 1)
+        c.z = make_compressor(bits, level)
+        b = c.early
+        c.early = []
+    send(c, compress(c.z, b, last))
+// simulated, bodies of 0-20 KB: 4.4x less compressor memory
+// small pieces wait for the end or for 8 KB: a stream of events has to flush
 ```
 
 ## nginx-028 — Ignore small deadline changes: re-arm a timer only when it moves past a tolerance
@@ -1632,6 +1666,321 @@ function on_event(slots, ev):
     return true
 // no cost measured for the check; one more store when a slot is opened
 // a slot reused 65,536 times while an event waits would fool it
+```
+
+## nginx-116 — Register interest once, and let batching and teardown absorb the rest
+
+### Generic form
+Before:
+```text
+function on_readable(poller, c):
+    append_bytes(c.out, reply_to(try_read(c.fd)))
+    poller_set(poller, c.fd, WRITE)      // a system call
+function on_writable(poller, c):
+    drop_front(c.out, try_send(c.fd, c.out))
+    if len(c.out) == 0:
+        poller_set(poller, c.fd, READ)   // and another one, for each message
+```
+After:
+```text
+function open_conn(poller, c):           // c.readable and c.writable start as false
+    poller_add(poller, c.fd, READ | WRITE | EDGE)    // once: reports changes only
+function on_event(c, bits):
+    c.readable = c.readable or (bits & READ) != 0
+    c.writable = c.writable or (bits & WRITE) != 0
+    loop:
+        if len(c.out) > 0:
+            if not c.writable:
+                return
+            n = try_send(c.fd, c.out)
+            if n == WOULD_BLOCK:
+                c.writable = false       // only now: no event will come before this
+                return
+            drop_front(c.out, n)
+        else:
+            if not c.readable:
+                return
+            b = try_read(c.fd)
+            if b == WOULD_BLOCK:
+                c.readable = false
+                return
+            if len(b) == 0:              // the end of the stream
+                close_conn(c)
+                return
+            append_bytes(c.out, reply_to(b))
+// counted for one small message besides the wait: 4 calls -> 3; 1.1x fewer when the peer is slow
+// stop before "would block" and the connection hangs: an edge comes only once
+```
+
+## nginx-117 — Let readiness hints decide how many reads to make
+
+### Generic form
+Before:
+```text
+function on_readable(c):
+    loop:
+        b = try_read(c.fd, SIZE)
+        if b == WOULD_BLOCK:
+            return
+        take(c, b)
+        if len(b) == 0:
+            return                       // a whole call to learn that the peer has closed
+```
+After:
+```text
+function on_readable(c, ev):             // ev: from a poller that reports size and end
+    left = ev.pending                    // bytes that were waiting when the event was made
+    while left > 0:
+        b = try_read(c.fd, SIZE)
+        if b == WOULD_BLOCK:
+            return
+        take(c, b)
+        if len(b) == 0:
+            return
+        left -= len(b)
+    if ev.ended and left == 0:
+        take(c, [])                      // no read needed to find the end
+// counted: 1.6x fewer read calls than reading until "would block"
+// needs kqueue or an equal hint; asking for the size with an extra call costs more than it saves
+```
+
+## nginx-118 — Bound the work one connection gets per loop turn, and yield without sleeping
+
+### Generic form
+Before:
+```text
+function on_writable(c):
+    while len(c.file) > 0:               // a fast peer keeps the loop here for the whole file
+        n = try_send(c.fd, c.file)
+        if n == WOULD_BLOCK:
+            return
+        drop_front(c.file, n)
+```
+After:
+```text
+function on_writable(c, later):
+    room = TURN_BYTES                    // e.g. 2 MB: what one connection may move per turn
+    while len(c.file) > 0:
+        if room == 0:
+            append(later, c)             // not a timer: that would sleep for 1-4 ms
+            return
+        n = try_send(c.fd, view(c.file, 0, min(room, len(c.file))))
+        if n == WOULD_BLOCK:
+            return                       // the poller reports it when there is room again
+        drop_front(c.file, n)
+        room -= n
+function turn(poller, later):
+    now = copy_of(later)
+    clear(later)
+    if len(now) > 0:
+        timeout = 0                      // work is waiting: only look, do not sleep
+    else:
+        timeout = NEXT_TIMER
+    for c in poll_writable(poller, timeout):
+        if not contains(now, c):
+            on_writable(c, later)
+    for c in now:
+        on_writable(c, later)
+// simulated, a 300 KB file next to small ones: longest turn 300 KB -> 31 KB with a budget of 16 KB
+// total work stays the same; a very small budget costs more system calls
+```
+
+## nginx-120 — Detect a capability once, fall back fast, and retry transient failures only a bounded number of times
+
+### Generic form
+Before:
+```text
+function send_file(out, f, at, n):
+    r = kernel_copy(out, f, at, n)       // on an old kernel it fails, again and again
+    if r >= 0:
+        return r
+    return copy_by_hand(out, f, at, n)
+```
+After:
+```text
+fast_ok = true                           // one per process and per kind of file
+function send_file(out, f, at, n):
+    for attempt in 0..3:
+        if not fast_ok:
+            break
+        r = kernel_copy(out, f, at, n)
+        if r >= 0:
+            return r
+        if r == NOT_SUPPORTED:
+            fast_ok = false              // this will not change: never ask again
+        else if r != BUSY:
+            return r                     // a real error: the slow way would hit it as well
+    return copy_by_hand(out, f, at, n)
+// counted on a system without the call: 100 useless calls in 100 sends -> 1
+// wrong if the ability can appear later: then ask again now and then
+```
+
+## nginx-123 — Batch many datagrams into one send, but only when the queue is deep enough
+
+### Generic form
+Before:
+```text
+function send_all_packets(fd, packets):
+    for p in packets:
+        send(fd, p)                      // a system call and a trip through the stack for each
+```
+After:
+```text
+function send_all_packets(fd, packets):
+    i = 0
+    while i < len(packets):
+        size = len(packets[i])
+        n = 1                            // a run of equal packets; a shorter one may end it
+        while i + n < len(packets) and n < 64 and (n + 1) * size <= 65000:
+            if len(packets[i + n]) > size or len(packets[i + n - 1]) < size:
+                break
+            n += 1
+        if n >= 4:
+            send_split(fd, join(view(packets, i, i + n)), size)      // the kernel cuts it up
+        else:
+            for k in i..i + n:
+                send(fd, packets[k])
+        i += n
+// counted, runs of about 10 equal packets: 6x fewer system calls
+// the kernel sends the burst at once: pacing has to limit n
+```
+
+## nginx-125 — Reuse connections instead of paying a handshake per request
+
+### Generic form
+Before:
+```text
+function finish_request(pool, c, now):
+    close(c.fd)                          // the next one pays for a new handshake
+```
+After:
+```text
+function finish_request(pool, c, now):   // pool.idle: the one unused for longest comes first
+    c.requests += 1
+    if not c.reusable or c.requests >= MAX_REQUESTS or now - c.opened >= MAX_AGE:
+        close(c.fd)
+        return
+    if len(pool.idle) == pool.limit:
+        close(pop_front(pool.idle).fd)
+    append(pool.idle, c)                 // watch it: close it when the peer does
+function get_connection(pool, key, now):
+    for i in 0..len(pool.idle):
+        c = pool.idle[len(pool.idle) - 1 - i]    // the newest first
+        if c.key == key:
+            remove(pool.idle, c)
+            return c
+    return connect_new(key, now)         // a request on an old one may have to be sent again
+// simulated, 3 hosts and 4 places: 3.9x fewer connections
+```
+
+## nginx-129 — Pack several protocol messages into one packet
+
+### curl ead2b2d4f6 2023-02-08 · `lib/http2.c` · `send_callback`
+Signal: a send callback that writes every small protocol frame handed to it straight to the socket as its own write, producing many tiny packets in a row
+Source: https://github.com/curl/curl/commit/ead2b2d4f6 (curl)
+Before:
+```c
+static ssize_t send_callback(nghttp2_session *h2, const uint8_t *buf,
+                             size_t blen, int flags, void *userp)
+{
+  struct Curl_cfilter *cf = userp;
+  ssize_t written;
+  CURLcode result = CURLE_OK;
+
+  written = Curl_conn_cf_send(cf->next, data, buf, blen, &result);
+  if(result == CURLE_AGAIN)
+    return NGHTTP2_ERR_WOULDBLOCK;
+  /* ... */
+  return written;
+}
+
+static int h2_session_send(struct Curl_cfilter *cf, struct Curl_easy *data)
+{
+  /* ... */
+  return nghttp2_session_send(ctx->h2);
+}
+```
+After:
+```c
+/* in init: we want to aggregate small frames, SETTINGS, PRIO, UPDATES */
+Curl_dyn_init(&ctx->outbuf, 4*1024);
+
+static ssize_t send_callback(nghttp2_session *h2, const uint8_t *buf,
+                             size_t blen, int flags, void *userp)
+{
+  struct Curl_cfilter *cf = userp;
+  struct cf_h2_ctx *ctx = cf->ctx;
+  size_t buflen = Curl_dyn_len(&ctx->outbuf);
+
+  if(blen < 1024 && (buflen + blen + 1 < ctx->outbuf.toobig)) {
+    result = Curl_dyn_addn(&ctx->outbuf, buf, blen);
+    /* ... */
+    return blen;
+  }
+  if(buflen) {
+    /* not adding, flush buffer */
+    result = flush_output(cf, data);
+    if(result == CURLE_AGAIN)
+      return NGHTTP2_ERR_WOULDBLOCK;
+  }
+  written = Curl_conn_cf_send(cf->next, data, buf, blen, &result);
+  /* ... */
+}
+
+static CURLcode h2_session_send(struct Curl_cfilter *cf, struct Curl_easy *data)
+{
+  /* ... */
+  rv = nghttp2_session_send(ctx->h2);
+  /* ... */
+  return flush_output(cf, data);
+}
+```
+
+## nginx-134 — Shed idle connections gradually under pressure, and back off on exhaustion
+
+### Generic form
+Before:
+```text
+function on_new_client(s):
+    if s.free == 0:
+        return refuse()                  // while hundreds of idle ones keep their place
+    return take_slot(s)
+```
+After:
+```text
+function on_new_client(s):               // s.idle: unused for longest first
+    if s.free < floor(s.total / 16):     // begin before it is too late
+        n = min(max(floor(len(s.idle) / 8), 1), 32, len(s.idle))
+        for i in 0..n:                   // a few at a time, not all of them at once
+            close_idle(s, pop_front(s.idle))     // gives its slot back
+    if s.free == 0:
+        return refuse()
+    return take_slot(s)
+// simulated, 1,000 clients that stay idle, 64 places: 936 refused -> none
+// a client whose connection was closed has to connect again
+```
+
+## nginx-135 — Pace output by delaying writes, with a full-speed burst first
+
+### Generic form
+Before:
+```text
+function on_writable(c, now):            // RATE in bytes per ms
+    send(c, take_bytes(c, RATE))
+    set_timer(c, 1)                      // one tiny write per ms, from the first byte on
+```
+After:
+```text
+function on_writable(c, now):            // c.start: time of the first byte; c.sent starts at 0
+    ahead = c.sent + PIECE - BURST - (RATE * (now - c.start))    // BURST: at full speed
+    if ahead > 0:
+        set_timer(c, ceil(ahead / RATE))     // exactly until a whole piece may go
+        return
+    b = take_bytes(c, PIECE)
+    c.sent += len(b)
+    send(c, b)                           // calls on_writable again when there is room
+// counted, 50 KB at 10 bytes per ms: 5,000 writes -> 13
+// smooth only down to PIECE: BURST has to be at least as large
 ```
 
 ## nginx-136 — Rate-limit requests with a true leaky bucket: delay first, reject without charging

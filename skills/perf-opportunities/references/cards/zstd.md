@@ -1,4 +1,4 @@
-# zstd — technique cards (123)
+# zstd — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### zstd-NNN " zstd.md
 
@@ -241,14 +241,6 @@ Why it is faster: At fast levels the extra quality is negligible while the cost 
 Applies elsewhere: Data / databases: "fast load" modes that skip index maintenance or optional validation during bulk ingest. • Native / systems: JIT tier 1 skipping expensive analyses.
 Watch out: keep an explicit override; an automatic switch surprises callers who relied on the derived data.
 Seen in zstd: 7f8189ca57 2023-01-31 External match-finder API: `ZSTD_resolveExternalRepcodeSearch` disables repcode re-derivation below level 10, cutting API overhead by 25%. • Also seen in Opus (opus-014): d539c6b9 2011-02-03 In `celt_encode_with_ec_float` in `libcelt/celt.c` the prefilter/pitch-search block (`pitch_downsample`, `pitch_search`) now also requires `!st->disable_pf && st->complexity >= 5`. `CELT_SET_PREDICTION_REQUEST` sets `disable_pf = value<=1`. No measurement given. • c4a95d16 2012-07-27 In `celt_encode_with_ec` in `celt/celt.c`, the second dynalloc MDCT (`compute_mdcts` into `freq2`) now runs only `if (shortBlocks && st->complexity>=8)`. No measurement given. • f5645f5c 2013-09-16 In `opus_encode_native` (`src/opus_encoder.c`) the `run_analysis` condition is `complexity >= 10` under `FIXED_POINT` (vs `>= 7` otherwise), and `opus_encoder_init` default complexity went from 10 to 9; message: "Makes the fixed-point build only run the float analysis at complexity 10". No measurement given. • 8d43b185 2023-10-18 `OPUS_SET_COMPLEXITY` is now accepted by the decoder; in `silk_PLC_conceal()` (`silk/PLC.c`) `lpcnet_plc_conceal()` runs only if `enable_deep_plc || lpcnet->fec_fill_pos != 0`, otherwise `lpcnet_plc_update()`; `celt_decode_lost()` likewise requires `st->complexity >= 5 || lpcnet->fec_fill_pos > 0`. No measurement given.
-
-### zstd-033 — Defer configuration decisions until enough input is visible
-Lens: laziness · Source: zstd
-Principle: Don't commit to parameters on the first small chunk of a stream. When the caller's buffer is stable, wait until a full unit's worth is available, or the stream ends, so the choice fits the real size.
-Why it is faster: Without a size, a streaming engine assumes a large input and allocates and clears large tables; for small streams that reset cost dominates. Waiting a little lets small inputs get small tables.
-Applies elsewhere: Web / backend: Nagle-like batching; deciding response compression once the first full buffer is known. • Data / databases: lazy query planning until parameters are bound.
-Watch out: waiting adds latency. Only defer when the caller guarantees the data stays in place, and always flush on end or explicit flush.
-Seen in zstd: c0c5ffa973 2021-12-31 With stable input and `ZSTD_e_continue`, `ZSTD_compressStream2` returns early until a block's worth is available, recording `expectedInBuffer`.
 
 ### zstd-034 — Continue forward instead of restarting
 Lens: laziness · Source: zstd

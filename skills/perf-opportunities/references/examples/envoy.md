@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (58 cards)
+# Before/after examples for envoy cards (64 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1301,6 +1301,138 @@ function remove_all(list, unwanted):
 // 49-56x for 10,000 entries of which 20% go, 2.4-2.6x for 100
 ```
 
+## envoy-130 — Ask the kernel only for events you can act on
+
+### Generic form
+Before:
+```text
+function on_reason_starts(poller, c):    // output is full, or a lookup is pending
+    poller_set(poller, c.fd, NOTHING)
+function on_reason_ends(poller, c):
+    poller_set(poller, c.fd, READ)       // reads again although another reason still holds
+```
+After:
+```text
+function on_reason_starts(poller, c):    // c.paused: number of reasons, starts at 0
+    c.paused += 1
+    if c.paused == 1:
+        poller_set(poller, c.fd, NOTHING)
+function on_reason_ends(poller, c):      // exactly once for each start
+    c.paused -= 1
+    if c.paused == 0:
+        poller_set(poller, c.fd, READ)   // forget this and the connection hangs silently
+// counted, 3 reasons that overlap: 2.8x fewer system calls
+// differs: the first version reads again while another reason still holds
+```
+
+### curl 53a8a6e5a6 2008-11-24 · `lib/ssh.c` · `ssh_easy_statemach`
+Signal: a loop that re-invokes a non-blocking operation immediately whenever it reports "try again", without waiting for the socket readiness direction the operation is actually blocked on
+Source: https://github.com/curl/curl/commit/53a8a6e5a6 (curl)
+Before:
+```c
+static CURLcode ssh_statemach_act(struct connectdata *conn)
+{
+  /* ... */
+    rc = libssh2_sftp_stat(/* ... */);
+    if(rc == LIBSSH2_ERROR_EAGAIN)
+      break;
+  /* ... */
+  return result;
+}
+
+static CURLcode ssh_easy_statemach(struct connectdata *conn)
+{
+  struct ssh_conn *sshc = &conn->proto.sshc;
+  CURLcode result = CURLE_OK;
+
+  while((sshc->state != SSH_STOP) && !result)
+    result = ssh_statemach_act(conn);
+
+  return result;
+}
+```
+After:
+```c
+static CURLcode ssh_statemach_act(struct connectdata *conn, bool *block)
+{
+  int rc = LIBSSH2_ERROR_NONE;
+  *block = 0;
+  /* ... */
+    rc = libssh2_sftp_stat(/* ... */);
+    if(rc == LIBSSH2_ERROR_EAGAIN)
+      break;
+  /* ... */
+  if(rc == LIBSSH2_ERROR_EAGAIN)
+    *block = TRUE;
+  return result;
+}
+
+static CURLcode ssh_easy_statemach(struct connectdata *conn)
+{
+  struct ssh_conn *sshc = &conn->proto.sshc;
+  CURLcode result = CURLE_OK;
+
+  while((sshc->state != SSH_STOP) && !result) {
+    bool block;
+    result = ssh_statemach_act(conn, &block);
+    if((CURLE_OK == result) && block) {
+      int dir = libssh2_session_block_directions(sshc->ssh_session);
+      curl_socket_t sock = conn->sock[FIRSTSOCKET];
+      curl_socket_t fd_read = CURL_SOCKET_BAD;
+      curl_socket_t fd_write = CURL_SOCKET_BAD;
+      if(LIBSSH2_SESSION_BLOCK_INBOUND & dir)
+        fd_read = sock;
+      if(LIBSSH2_SESSION_BLOCK_OUTBOUND & dir)
+        fd_write = sock;
+      /* wait for the socket to become ready */
+      Curl_socket_ready(fd_read, fd_write, 1000);
+    }
+  }
+  return result;
+}
+```
+
+### curl c175d184a2 2015-05-20 · `lib/http2.c` · `http2_send`
+Signal: a send path that hands one buffer to a lower layer and returns, leaving that layer's "wants to write" flag cleared while more upload data is still pending, so the event loop stops waiting for writability and the upload stalls until some other event
+Source: https://github.com/curl/curl/commit/c175d184a2 (curl)
+Before:
+```c
+    stream->upload_mem = mem;
+    stream->upload_len = len;
+    nghttp2_session_resume_data(h2, stream->stream_id);
+    rv = nghttp2_session_send(h2);
+    if(nghttp2_is_fatal(rv)) {
+      *err = CURLE_SEND_ERROR;
+      return -1;
+    }
+    len -= stream->upload_len;
+
+    return len;
+```
+After:
+```c
+    stream->upload_mem = mem;
+    stream->upload_len = len;
+    nghttp2_session_resume_data(h2, stream->stream_id);
+    rv = nghttp2_session_send(h2);
+    if(nghttp2_is_fatal(rv)) {
+      *err = CURLE_SEND_ERROR;
+      return -1;
+    }
+    len -= stream->upload_len;
+
+    stream->upload_mem = NULL;
+    stream->upload_len = 0;
+
+    if(stream->upload_left) {
+      /* more data to send: makes nghttp2_session_want_write() nonzero,
+         so the socket is checked for writability */
+      nghttp2_session_resume_data(h2, stream->stream_id);
+    }
+
+    return len;
+```
+
 ## envoy-136 — Don't make per-operation system queries whose answer nobody uses
 
 ### Generic form
@@ -1317,6 +1449,95 @@ if use_git_rules and require_repo and not exists(dir + "/.git"):
     skip_git_rules()
 if size_limit is set and metadata(file).size > size_limit:
     skip(file)
+```
+
+## envoy-137 — Peek once, share the bytes, and ask for only as many as needed
+
+### Generic form
+Before:
+```text
+function detect(c, sniffers):
+    for s in sniffers:
+        b = peek(c.fd, 65536)            // the same bytes are copied for each of them
+        r = s.look(b)
+        if r == YES:
+            return s
+    return none
+```
+After:
+```text
+function detect(c, sniffers):            // called for each "readable"; c.size starts at 64
+    if len(sniffers) == 0:
+        return none
+    loop:
+        b = peek(c.fd, c.size)           // once for all
+        unsure = false
+        for s in sniffers:               // look returns YES, NO or MORE
+            r = s.look(b)
+            if r == YES:
+                return s
+            unsure = unsure or r == MORE
+        if not unsure:
+            return none
+        if len(b) < c.size or c.size >= 65536:
+            return WAIT                  // nothing more to see for now
+        c.size = c.size * 4              // the peek was full: look at more
+// counted: 4.7x fewer bytes copied for 2 sniffers
+// differs: whoever is sure first wins, not the first in the list
+```
+
+## envoy-140 — Take cached timestamps at the right point in the loop
+
+### Generic form
+Before:
+```text
+function turn(loop_state, poller):
+    loop_state.now = clock()             // old by the time the wait ends
+    for e in wait_events(poller):
+        handle(e, loop_state.now)
+```
+After:
+```text
+function turn(loop_state, poller):
+    events = wait_events(poller)         // may sleep for seconds
+    loop_state.now = clock()             // after the wait, before the first handler
+    for e in events:
+        handle(e, loop_state.now)
+// no gain in speed: each wait of 50 ms made the stored time 50 ms too old
+// work that takes long inside a handler still makes it stale
+```
+
+## envoy-144 — Rebuild load-balancing structures on membership change, not per pick
+
+### Generic form
+Before:
+```text
+function pick(hosts, zone):
+    fit = []
+    for h in hosts:                      // for each request
+        if h.healthy and h.zone == zone:
+            append(fit, h)
+    if len(fit) == 0:
+        return none
+    return fit[random_below(len(fit))]
+```
+After:
+```text
+function hosts_changed(b, hosts):        // members or health: rare
+    by_zone = new_map()
+    for h in hosts:
+        if h.healthy:
+            if not has(by_zone, h.zone):
+                put(by_zone, h.zone, [])
+            append(get(by_zone, h.zone), h)
+    b.by_zone = by_zone                  // swapped in as a whole
+function pick(b, zone):
+    fit = get(b.by_zone, zone)
+    if fit == none:
+        return none
+    return fit[random_below(len(fit))]
+// 200 hosts in 8 zones: 0.2 us -> 0.002 us per choice, 85-95x
+// rebuild after each change of health: not if health changes with every request
 ```
 
 ## envoy-145 — Weighted round robin with an earliest-deadline-first heap
@@ -1399,6 +1620,37 @@ pick:
 // cost follows the number of distinct weights; short-run order is less even
 ```
 
+## envoy-149 — Defer a backed-up stream instead of pausing the whole multiplexed connection
+
+### Generic form
+Before:
+```text
+function on_data(conn, s, b):
+    append_bytes(s.out, b)
+    if len(s.out) >= HIGH:
+        stop_reading(conn)               // one slow stream stops all the others
+```
+After:
+```text
+function on_data(conn, s, b):            // s.waiting starts empty; credit limits its size
+    if s.blocked or len(s.waiting) > 0:
+        append_bytes(s.waiting, b)       // behind what waits already: keeps the order
+        return
+    deliver(s, b)
+    give_credit(conn, s, len(b))         // only now may the peer send more for this stream
+function on_unblocked(conn, s):          // also called again by run_soon
+    s.blocked = false
+    n = min(len(s.waiting), CHUNK)
+    if n > 0:
+        deliver(s, view(s.waiting, 0, n))    // may set s.blocked again
+        drop_front(s.waiting, n)
+        give_credit(conn, s, n)
+        if len(s.waiting) > 0 and not s.blocked:
+            run_soon(conn, s)            // the other streams have their turn first
+// up to one window of memory per blocked stream; the other streams go on
+// no gain if the connection carries a single stream
+```
+
 ## envoy-150 — Encode protocol framing from literal pieces with one size computation
 
 ### Generic form
@@ -1416,6 +1668,27 @@ append "HTTP/1.1 ";  append_integer(status);  append " OK\r\n"
 for (k, v) in headers:
     append k;  append ": ";  append v;  append "\r\n"
 // append_integer writes digits backwards into a 20-byte scratch; 0 gives "0"
+```
+
+## envoy-151 — Deliver body data to the pipeline once per read
+
+### Generic form
+Before:
+```text
+function on_read(p, b):
+    for piece in body_pieces(p, b):      // dozens per read with chunked encoding
+        run_filters(p.stream, piece)
+```
+After:
+```text
+function on_read(p, b):
+    out = []
+    for piece in body_pieces(p, b):
+        append_bytes(out, piece)
+    if len(out) > 0:
+        run_filters(p.stream, out)       // before the end of the message is reported
+// counted: 15x fewer passes through the filters
+// costs one copy of the body bytes: with one piece per read pass it on as it is
 ```
 
 ## envoy-163 — Plain atomic counters with latched deltas and a used flag

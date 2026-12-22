@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (129 cards)
+# Before/after examples for ppsspp cards (137 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -1095,6 +1095,65 @@ function record(items):
 // anything that edits an item later must recompute the hash
 ```
 
+## ppsspp-089 — Read contiguous blocks with one large request
+
+### Generic form
+Before:
+```text
+function load(f, first, count, out):
+    for i in 0..count:
+        b = read_file_at(f, (first + i) * BLOCK, BLOCK)
+        append_bytes(out, b)
+```
+After:
+```text
+function load(f, first, count, out):     // out: room for the whole run
+    at = first * BLOCK
+    end = at + (count * BLOCK)
+    while at < end:
+        b = read_file_at(f, at, min(end - at, 1 << 20))      // up to 1 MB per call
+        if len(b) == 0:
+            return                       // the file is shorter
+        append_bytes(out, b)
+        at += len(b)
+// 8 MB from the file cache: 14x against blocks of 2 KB, 1.3x against 64 KB
+// no gain when only one block is wanted
+```
+
+## ppsspp-090 — Hide slow storage behind a block cache with read-ahead
+
+### Generic form
+Before:
+```text
+function read_block(d, b):
+    x = get(d.blocks, b)
+    if x == none:
+        x = slow_read(d.file, b)
+        put(d.blocks, b, x)              // d.blocks: a cache with a limit
+    return x
+```
+After:
+```text
+function read_block(d, b):               // d.asked: blocks on their way, starts empty
+    x = get(d.blocks, b)
+    if x == none:
+        if has(d.asked, b):
+            wait_for(d, b)               // until block_arrived has run for it
+        else:
+            put(d.blocks, b, slow_read(d.file, b))
+        x = get(d.blocks, b)
+    for k in b + 1..min(b + 1 + AHEAD, d.count):
+        if get(d.blocks, k) == none and not has(d.asked, k):
+            add(d.asked, k)
+            start_read(d.file, k)        // a worker reads it, then calls block_arrived
+    return x
+function block_arrived(d, k, data):      // the cache must hold more than AHEAD blocks
+    put(d.blocks, k, data)
+    remove(d.asked, k)
+// simulated, 10 ms per block and 12 ms of work on it: waits 25 s -> 0.5 s for blocks in order
+// random order: 3.5x MORE waiting; read ahead only after two blocks in a row
+```
+
 ## ppsspp-094 — Dirty bits gate expensive state derivation
 
 ### Generic form
@@ -1421,6 +1480,34 @@ function checksum(buffer, used):             // used: highest index any consumer
 // a change behind the used part no longer changes the result
 ```
 
+## ppsspp-115 — Track which copy is current to skip redundant transfers
+
+### Generic form
+Before:
+```text
+function before_cpu_reads(r):
+    copy_to_cpu(r)                       // waits for the device, each time
+function before_gpu_reads(r):
+    copy_to_gpu(r)
+```
+After:
+```text
+function cpu_wrote(r):                   // r.newest starts as "both"
+    r.newest = "cpu"                     // write all of r, or call before_cpu_reads first
+function gpu_wrote(r):
+    r.newest = "gpu"
+function before_cpu_reads(r):
+    if r.newest == "gpu":
+        copy_to_cpu(r)
+        r.newest = "both"
+function before_gpu_reads(r):
+    if r.newest == "cpu":
+        copy_to_gpu(r)
+        r.newest = "both"
+// counted for random use: 5x fewer copies
+// every path that writes has to set the flag: a forgotten one shows old data
+```
+
 ## ppsspp-117 — Analyze data before it is expanded
 
 ### Generic form
@@ -1636,6 +1723,27 @@ for each upload, size <= BLOCK:
   head = start + size
   copyMemory(block + start, data)
   recordCopy(block at start -> destination)
+```
+
+## ppsspp-142 — Back off polling of absent devices
+
+### Generic form
+Before:
+```text
+function poll_slots(slots):              // in each frame
+    for s in slots:
+        s.state = read_device(s.index)   // slowest for a slot where nobody answers
+```
+After:
+```text
+function poll_slots(slots, frame):       // s.next_try starts at 0
+    for s in slots:
+        if frame < s.next_try:
+            continue
+        s.state = read_device(s.index)
+        if s.state == none:
+            s.next_try = frame + 60 + s.index    // + index: not all in the same frame
+// simulated: 98% fewer calls to empty slots; a new device was seen after 58 frames at most
 ```
 
 ## ppsspp-144 — Rebuild derived objects only when their inputs changed
@@ -2002,6 +2110,56 @@ function copy_page(dst, src, n):
 // 0.5-1.0x at 4 KB, 0.8-1.0x from 1 MB on: the library uses wider moves and string instructions
 ```
 
+## ppsspp-175 — One bulk query instead of N per-item lookups
+
+### Generic form
+Before:
+```text
+function list_folder(path):
+    out = []
+    for name in list_names(path):
+        s = file_info(path + "/" + name)     // one more call for each entry
+        append(out, {name: name, size: s.size, is_dir: s.is_dir})
+    return out
+```
+After:
+```text
+function list_folder(path):              // the listing call returns the attributes as well
+    out = []
+    for e in list_entries(path):
+        append(out, {name: e.name, size: e.size, is_dir: e.is_dir})
+    return out
+// 500 entries: 78x (9 ms -> 0.12 ms) on Windows
+// only for attributes that the listing really carries; on Linux that may be the type alone
+```
+
+## ppsspp-176 — Attempt the operation instead of checking first
+
+### Generic form
+Before:
+```text
+function load(path):
+    if not file_exists(path):
+        return none
+    n = file_info(path).size             // the path is looked up three times
+    f = open_file(path)                  // and the file may be gone by now
+    b = read_file(f, n)
+    close(f)
+    return b
+```
+After:
+```text
+function load(path):
+    f = open_file(path)
+    if f == none:                        // "not found" is an answer, not a crash
+        return none
+    n = size_of(f)                       // from the open file
+    b = read_file(f, n)
+    close(f)
+    return b
+// 2.2x for a file that exists; no gain when it is usually missing
+```
+
 ## ppsspp-178 — A coarse index into a sorted linked structure
 
 ### Generic form
@@ -2187,6 +2345,36 @@ function newest(key):
 // each question looks at all candidates: with many of them and frequent questions keep a list
 ```
 
+## ppsspp-190 — Spread I/O across frames with a time budget and a loader thread
+
+### Generic form
+Before:
+```text
+function use(cache, name):
+    if not has(cache, name):
+        put(cache, name, load(name))     // the frame waits, for as long as it takes
+    return get(cache, name)
+```
+After:
+```text
+function use(cache, wanted, name):
+    a = get(cache, name)
+    if a == none:
+        put(cache, name, PLACEHOLDER)    // so that it is asked for only once
+        append(wanted, name)
+        return PLACEHOLDER
+    return a
+function load_some(cache, wanted, budget_us):    // once per frame
+    start = now_us()
+    while len(wanted) > 0:               // at least one, or a slow load would never happen
+        name = pop_front(wanted)
+        put(cache, name, load(name))
+        if now_us() - start >= budget_us:
+            return
+// simulated, 20 loads of 0.4 ms at once: longest frame 8 ms -> 1.2 ms
+// differs: the placeholder is seen for a few frames; one load can still exceed the budget
+```
+
 ## ppsspp-196 — Append uninitialized slots and fill them in place
 
 ### Generic form
@@ -2320,6 +2508,29 @@ function kind(entry):                  // under the entry's lock
         entry.details = stat(entry.path)
         entry.known = true
     return entry.details.kind
+```
+
+## ppsspp-208 — Touch only the bytes the answer needs
+
+### Generic form
+Before:
+```text
+function picture_size(path):
+    img = decode_image(read_whole_file(path))
+    return img.width, img.height
+```
+After:
+```text
+function picture_size(path):
+    f = open_file(path)
+    h = read_file(f, HEADER_BYTES)       // e.g. 24 for PNG: signature, then width and height
+    close(f)
+    if len(h) < HEADER_BYTES or not is_known_header(h):
+        img = decode_image(read_whole_file(path))    // unusual file: the long way
+        return img.width, img.height
+    return width_in(h), height_in(h)
+// the read no longer depends on the size of the file
+// a wrong or damaged header gives a wrong answer without an error: check its fields
 ```
 
 ## ppsspp-210 — Pad or convert during the final copy, not in stored data

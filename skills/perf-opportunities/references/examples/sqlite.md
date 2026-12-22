@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (119 cards)
+# Before/after examples for sqlite cards (128 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -2969,6 +2969,168 @@ cc -O3 -DFEATURES="a,b" -c library.c
 make-single-file --with-a --with-b
 ```
 
+## sqlite-156 — Don't read what you will overwrite, discard, or not inspect
+
+### Generic form
+Before:
+```text
+function get_page(c, no):
+    p = get(c.pages, no)
+    if p == none:
+        p = {data: read_page(c.file, no), dirty: false}
+        put(c.pages, no, p)
+    return p
+function replace_page(c, no, data):
+    p = get_page(c, no)                  // waits for bytes that nobody will look at
+    p.data = data
+    p.dirty = true
+```
+After:
+```text
+function replace_page(c, no, data):      // data: a whole page
+    p = get(c.pages, no)
+    if p == none:
+        p = {data: none, dirty: false}
+        put(c.pages, no, p)              // no read
+    p.data = data                        // before anybody else can see the page
+    p.dirty = true
+// one device read less for each page that is not in memory
+// only for whole pages: a page that is filled in part must be read
+```
+
+## sqlite-157 — Compare before writing: dirty only what really changed
+
+### Generic form
+Before:
+```text
+function update_bytes(c, p, at, data):
+    before_change(c, p)                  // the undo log gets a copy of the page
+    copy_into(p.data, at, data)
+    p.dirty = true                       // written and synced later
+```
+After:
+```text
+function update_bytes(c, p, at, data):
+    if equal(view(p.data, at, at + len(data)), data):
+        return                           // no undo copy, no write, no sync
+    before_change(c, p)
+    copy_into(p.data, at, data)
+    p.dirty = true
+// the test costs 1-20 ns more than a plain copy of 16 bytes to 4 KB; a skipped write saves far more
+// no gain when the values nearly always differ
+```
+
+## sqlite-158 — Overwrite in place instead of delete-plus-insert or append
+
+### Generic form
+Before:
+```text
+function update_cell(page, i, data):
+    remove_cell(page, i)
+    insert_cell(page, i, data)           // looks for room, may move all the other cells
+```
+After:
+```text
+function update_cell(page, i, data):
+    c = page.cells[i]
+    if len(data) == c.size:
+        copy_into(page.bytes, c.at, data)
+        return
+    remove_cell(page, i)
+    insert_cell(page, i, data)
+// counted, 70% of the updates keep the size: 3.9x fewer bytes moved
+// needs an undo copy like any other change; a crash in the middle leaves half of each
+```
+
+## sqlite-159 — Create logs and coordination files only when what they protect can actually happen
+
+### Generic form
+Before:
+```text
+function begin_statement(s):
+    s.undo = create_file(s.name)         // for every statement
+function before_change(s, page_no, old):
+    append_record(s.undo, page_no, old)
+function end_statement(s):
+    close(s.undo)
+    delete_file(s.name)
+```
+After:
+```text
+function begin_statement(s):
+    s.undo = none
+function before_change(s, page_no, old):
+    if not s.can_stop_halfway:           // proven when it was compiled, e.g. it writes one row
+        return
+    if s.undo == none:
+        s.undo = create_file(s.name)
+    append_record(s.undo, page_no, old)
+function end_statement(s):
+    if s.undo != none:
+        close(s.undo)
+        delete_file(s.name)
+        s.undo = none
+// create, write and delete of a small file: 0.27 ms saved for each statement that writes nothing
+// the proof has to be careful: a missed way to stop halfway damages the data
+```
+
+## sqlite-160 — Scale commit work to what was actually written
+
+### Generic form
+Before:
+```text
+function commit(dbs):
+    for d in dbs:
+        sync(d.log)
+        write_header(d)
+        sync(d.file)
+        release_locks(d)
+```
+After:
+```text
+function commit(dbs):                    // d.changed: set by the first write
+    for d in dbs:
+        if d.changed:
+            sync(d.log)
+            write_header(d)
+            sync(d.file)
+            d.changed = false
+        release_locks(d)                 // the readers need this part too
+// counted, 1 of 4 changed: 8 syncs -> 2
+```
+
+## sqlite-161 — Invalidate and recycle log files instead of deleting and recreating them
+
+### Generic form
+Before:
+```text
+function begin(t):
+    t.log = create_file(t.name)
+function log_page(t, no, old):
+    write_file(t.log, record(no, old))
+function end(t):
+    close(t.log)
+    delete_file(t.name)                  // changes the folder, twice per transaction
+```
+After:
+```text
+function begin(t):                       // t.log stays open; t.salt is in every record
+    t.salt = next_salt(t.salt)
+    t.at = HEADER_SIZE
+function log_page(t, no, old):
+    r = record_with_salt(no, old, t.salt)
+    write_file_at(t.log, t.at, r)
+    t.at += len(r)
+    if t.at == HEADER_SIZE + len(r):     // the header comes after the first record
+        write_file_at(t.log, 0, header(t.salt))
+function end(t):
+    write_file_at(t.log, 0, NO_HEADER)   // invalid now; the old records may stay
+function recover(t):                     // records with another salt are left over: stop there
+    return records_with(t.log, read_file_at(t.log, 0, HEADER_SIZE))
+// without a sync: 89x (270 us -> 3 us); when each transaction waits for a sync: 1.0x
+// the salt has to differ from that of any old record still in the file
+```
+
 ## sqlite-165 — Write back from a log in target order, newest version only, resuming from a watermark
 
 ### Generic form
@@ -2990,6 +3152,81 @@ function write_back(log, file, limit):       // log.done: entries already applie
     log.done = max(log.done, limit)          // only after the sync
 // counted, 20 hot pages: 1,049 page writes instead of 2,143, and they ascend
 // a crash before log.done is saved repeats some writes: that must be harmless
+```
+
+## sqlite-167 — Track file state in memory instead of asking the kernel
+
+### Generic form
+Before:
+```text
+function append_to(f, data):
+    at = file_info(f.fd).size            // a system call to learn what we wrote ourselves
+    write_file_at(f.fd, at, data)
+```
+After:
+```text
+function append_to(f, data):             // f.size: read once when the file was opened
+    write_file_at(f.fd, f.size, data)    // only if nobody else changes the file
+    f.size += len(data)                  // not after a failed write: then ask again
+// one system call less per append
+```
+
+## sqlite-169 — Grow files in large chunks and record the logical size separately
+
+### Generic form
+Before:
+```text
+function append_data(f, data):
+    write_file_at(f.fd, f.size, data)    // makes the file longer, each time
+    f.size += len(data)
+function commit(f):
+    sync(f.fd)
+```
+After:
+```text
+function append_data(f, data):           // f.used: from the header, HEADER_SIZE at first
+    need = f.used + len(data)
+    if need > f.size:
+        f.size = ceil(need / GROW) * GROW    // e.g. 1 MB at a time
+        reserve_blocks(f.fd, f.size)
+    write_file_at(f.fd, f.used, data)
+    f.used = need
+function commit(f):
+    sync(f.fd)                           // the data first
+    write_file_at(f.fd, 0, u64_bytes(f.used))    // what lies behind it is not data
+    sync(f.fd)
+// 4 KB per write: 1.2-1.3x; 64 bytes: 0.9-1.1x, on NTFS without syncs
+// the file is up to GROW bytes too long, and a commit needs a second sync
+```
+
+## sqlite-170 — Evict what is cheap to drop, and start flushing before you must
+
+### Generic form
+Before:
+```text
+function make_room(c):
+    p = c.pages[0]                       // the one unused for longest
+    if p.dirty:
+        sync(c.log)                      // the slowest thing there is, inside a read
+        write_page(c.file, p)
+    remove(c.pages, p)
+```
+After:
+```text
+function make_room(c):                   // c.pages: the one unused for longest comes first
+    for i in 0..min(len(c.pages), 32):   // a limit, or hot clean pages would go
+        p = c.pages[i]
+        if not p.dirty:
+            remove(c.pages, p)
+            return
+    sync(c.log)                          // one sync for a whole group
+    for i in 0..min(len(c.pages), 32):
+        if c.pages[i].dirty:
+            write_page(c.file, c.pages[i])
+            c.pages[i].dirty = false
+    remove(c.pages, c.pages[0])
+// simulated, 30% writes: 32x fewer syncs inside the operation
+// clean pages in use may go before dirty ones that nobody needs: keep the limit small
 ```
 
 ## sqlite-173 — Skip synchronization entirely when the configuration rules out sharing

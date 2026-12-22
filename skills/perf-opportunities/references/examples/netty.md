@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (54 cards)
+# Before/after examples for netty cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -1322,6 +1322,59 @@ for i in 0..=length(query):
         use(query[start .. k], k < i ? query[k+1 .. i] : empty)     // views
         start = i + 1;  eq = none
     else if query[i] == '=' and eq is none: eq = i
+```
+
+## netty-156 — Coalesce protocol frames and batch control messages
+
+### Generic form
+Before:
+```text
+function flush(c, writes):               // writes: {stream, data} in order
+    for w in writes:
+        send_frame(c, w.stream, w.data)  // 9 bytes of header for perhaps 10 of data
+```
+After:
+```text
+function flush(c, writes):
+    i = 0
+    while i < len(writes):
+        s = writes[i].stream
+        data = writes[i].data
+        i += 1
+        if i < len(writes) and writes[i].stream == s:
+            data = copy_of(data)
+            while i < len(writes) and writes[i].stream == s and len(data) + len(writes[i].data) <= MAX_FRAME:
+                append_bytes(data, writes[i].data)
+                i += 1
+        send_frame(c, s, data)
+// counted, 2 streams with small writes: 1.8x fewer frames
+// copies the bytes: a list of buffers for one write call avoids that
+```
+
+## netty-157 — Fill TLS records: copy small plaintext writes together before encrypting
+
+### Generic form
+Before:
+```text
+function write_plain(c, data):
+    send(c.fd, encrypt(c, data))         // 22-29 bytes and a fixed cost for each record
+```
+After:
+```text
+function write_plain(c, data):           // c.plain holds up to RECORD (16,384) bytes
+    at = 0
+    while at < len(data):
+        n = min(RECORD - len(c.plain), len(data) - at)
+        append_bytes(c.plain, view(data, at, at + n))
+        at += n
+        if len(c.plain) == RECORD:
+            flush_plain(c)
+function flush_plain(c):                 // also at the end of each message
+    if len(c.plain) > 0:                 // an empty record would be sent as well
+        send(c.fd, encrypt(c, c.plain))
+        clear(c.plain)
+// counted: only full records and one per flush; no gain for one write per flush
+// bytes wait in c.plain until somebody flushes
 ```
 
 ## netty-161 — Validate at the trust boundary once, not on every hop

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (38 cards)
+# Before/after examples for seastar cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -840,6 +840,160 @@ reader():                       rare():
     slot = p                        retired = unlink()
     compilerBarrier()               barrierOnAllThreads()
     if shared == p: use(p)          if no slot == retired: free(retired)
+```
+
+## seastar-117 — Batch I/O submissions and completion accounting per loop iteration, but bound the delay
+
+### Generic form
+Before:
+```text
+function start_io(q, r):
+    submit(q.ring, [r])                  // a system call per request
+```
+After:
+```text
+function start_io(q, r):
+    append(q.waiting, r)
+    if len(q.waiting) >= 64:
+        send_off(q)
+function send_off(q):                    // at the end of each loop pass, before any sleep
+    if len(q.waiting) > 0:
+        submit(q.ring, q.waiting)
+        q.waiting = []
+// counted: 1 call per pass or per 64 requests instead of 1 per request
+// a request waits until the end of the pass: send a lone urgent one at once
+```
+
+## seastar-119 — Cap in-flight device requests at the knee, sized by Little's law
+
+### Generic form
+Before:
+```text
+function request(d, r):
+    start_on_device(r)                   // hundreds at once: they queue inside the device
+function on_done(d, r):
+    r.finish()
+```
+After:
+```text
+function request(d, r):                  // d.running starts at 0; d.fg and d.bg are queues
+    if r.urgent:
+        append(d.fg, r)
+    else:
+        append(d.bg, r)
+    fill(d)
+function on_done(d, r):
+    d.running -= 1
+    fill(d)                              // first, so that the device does not run dry
+    r.finish()
+function fill(d):                        // LIMIT: requests per second * seconds per request
+    while d.running < LIMIT and len(d.fg) + len(d.bg) > 0:
+        if len(d.fg) > 0:
+            r = pop_front(d.fg)          // passes everything that still waits here
+        else:
+            r = pop_front(d.bg)
+        d.running += 1
+        start_on_device(r)
+// simulated, bursts of 80 behind 4 parallel units: urgent requests wait 14 instead of 79 on average
+// the bulk requests take as long as before; a LIMIT that is too low leaves the device idle
+```
+
+## seastar-124 — Keep the disk busy ahead of the consumer, and adapt the depth to how it consumes
+
+### Generic form
+Before:
+```text
+function visit(f, blocks):               // too deep for a slow consumer, or not deep enough
+    asked = 0
+    window = []
+    for i in 0..len(blocks):
+        while asked < len(blocks) and len(window) < DEPTH:
+            append(window, start_read(f, blocks[asked]))
+            asked += 1
+        handle(finish_read(pop_front(window)))
+```
+After:
+```text
+function visit(f, blocks):
+    depth = 1
+    calm = 0                             // blocks in a row that were there in time
+    asked = 0
+    window = []
+    for i in 0..len(blocks):
+        while asked < len(blocks) and len(window) < depth:
+            append(window, start_read(f, blocks[asked]))
+            asked += 1
+        r = pop_front(window)
+        if is_done(r):
+            calm += 1
+            if calm == 32:
+                depth = max(1, depth - 1)    // slowly down
+                calm = 0
+        else:
+            depth = min(depth * 2, MAX_DEPTH)    // the consumer has to wait: fast up
+            calm = 0
+        handle(finish_read(r))
+// simulated against a depth of 8: 1.7x for a fast consumer, 1.0x for a slow one with 4 buffers, not 8
+// a fixed depth is simpler if the speed of the consumer is known
+```
+
+## seastar-126 — Do not read what you will throw away
+
+### Generic form
+Before:
+```text
+function skip(s, n):
+    while n > 0:
+        b = read_some(s, min(n, 65536))  // reads it all, only to drop it
+        if len(b) == 0:
+            return
+        n -= len(b)
+```
+After:
+```text
+function skip(s, n):                     // s.buf: read but not used; s.at: file position behind it
+    k = min(n, len(s.buf))
+    drop_front(s.buf, k)
+    n -= k
+    if n >= FAR:                         // e.g. 256 KB: a seek that is worth it
+        s.at = min(s.at + n, s.size)
+        return
+    while n > 0:
+        b = read_some(s, min(n, 65536))
+        if len(b) == 0:
+            return
+        n -= len(b)
+// counted, one skip in five is long: 2.4x fewer bytes read
+// a compressed stream cannot seek: there it has to read
+```
+
+## seastar-127 — Share one device across threads without a coordinator: lock-free token rovers
+
+### Generic form
+Before:
+```text
+function try_start(p, cost, now):        // all threads fight for this lock
+    lock(p.mutex)
+    p.tokens = min(BURST, p.tokens + ((now - p.last) * RATE))
+    p.last = now
+    ok = p.tokens >= cost                // nobody keeps the order here
+    if ok:
+        p.tokens -= cost
+    unlock(p.mutex)
+    return ok
+```
+After:
+```text
+function take_place(p, cost):            // p.taken starts at 0, p.released at BURST
+    return fetch_add(p.taken, cost) + cost   // one atomic step: my place in the line
+function may_start(p, place, now):       // poll it; first come, first served
+    last = load(p.last)
+    if now - last >= STEP and compare_exchange(p.last, last, now):
+        room = load(p.taken) + BURST - load(p.released)      // unused time is not saved up
+        fetch_add(p.released, min((now - last) * RATE, max(room, 0)))
+    return place <= load(p.released)
+// 8 threads: 6x (360 ns -> 60 ns); one thread: 1.9x
+// a place that is taken has to be used: a caller who gives up holds up nobody but wastes its cost
 ```
 
 ## seastar-154 — Sample allocations instead of tracking each one

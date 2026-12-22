@@ -1,4 +1,4 @@
-# Lens: scheduling (176 techniques)
+# Lens: scheduling (174 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -7,7 +7,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
-- curl-021 | Register exactly the readiness the operation can act on | Wait for readable only when you will read, for writable only when you have something you are allowed to send, and for nothing while paused or throttled.
 - curl-022 | Keep running the state machine until it would actually block | After a transition that needed no I/O, run the next state immediately in the same call.
 - curl-024 | Arm timers only when they change, can matter, and are not for yourself | Notify the application's timer only when the earliest deadline actually changes, keep a "check again in X" only if it is earlier than what is already pending, never arm a wakeup for the task that is currently…
 - curl-025 | Match timer precision to what the loop can act on | Round waits up, never report 0 ms for a deadline that is still in the future, return 0 at once when the deadline has passed, keep only the slack the OS clock really needs, and clamp the caller's wait to the…
@@ -50,7 +49,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
 - folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more.
 - folly-146 | Run I/O threads on the memory node of their device | On machines with several memory nodes, bind the threads that process packets to the node where the network card delivers them.
-- h2o-101 | Give every event-loop turn a work budget per source | Cap how much one readiness event may consume (accepts, bytes read, datagrams, bytes written, packets sent) before yielding back to the loop, so one busy source cannot monopolize the thread. (also: libuv, Folly)
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
 - h2o-104 | Act immediately when deferral buys nothing | Deferral exists to batch work. If nothing else is queued, or the action is already safe in the current callback, do it now instead of hopping through a zero-delay timer.
 - h2o-105 | Order event dispatch so control information and upstream completions go first | Within one loop iteration, handle input before output on the same socket, and handle backend (client-side) sockets before newly accepted downstream work.
@@ -114,7 +112,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue.
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input.
 - netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy)
-- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly)
+- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl)
 - netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly)
 - netty-022 | Size and choose event-loop threads from measurement, and let them scale | Pick the number of I/O threads by measuring, not by assumption.
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).

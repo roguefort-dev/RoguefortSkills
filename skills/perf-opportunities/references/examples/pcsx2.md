@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (106 cards)
+# Before/after examples for pcsx2 cards (108 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -1165,6 +1165,36 @@ for id in requests
     append(out, block[id % 8])
 ```
 
+## pcsx2-143 — Save decoder state at each visited span to resume sequential reads
+
+### Generic form
+Before:
+```text
+function read_at(z, at, n):              // z.points: decoder states every 4 MB of output
+    p = last_point_at_or_before(z.points, at)
+    d = copy_state(p.state)
+    skip_output(d, at - p.at)            // decodes again what the last read has decoded
+    return decode(d, n)
+```
+After:
+```text
+function read_at(z, at, n):              // z.saved: output position -> state, with a limit
+    d = get(z.saved, at)
+    if d != none:
+        remove(z.saved, at)              // moves on with this read
+    else:
+        p = last_point_at_or_before(z.points, at)
+        d = copy_state(p.state)
+        skip_output(d, at - p.at)
+    out = decode(d, n)
+    if len(z.saved) == LIMIT:
+        remove(z.saved, keys(z.saved)[0])    // the oldest
+    put(z.saved, at + len(out), d)       // where a read in order will go on
+    return out
+// counted, 90% of the reads go on where one ended: 4.6x less decoding
+// each saved state holds a window, e.g. 32 KB
+```
+
 ## pcsx2-145 — Reset and reuse codec state instead of rebuilding it
 
 ### Generic form
@@ -1183,6 +1213,40 @@ for each file in files:
   reset(p)
   run(p, file)
 if p != NONE: destroy(p)
+```
+
+## pcsx2-146 — Keep the last file handle open and skip redundant seeks
+
+### Generic form
+Before:
+```text
+function read_piece(path, at, n):
+    f = open_file(path)
+    seek(f, at)
+    b = read_file(f, n)
+    close(f)
+    return b
+```
+After:
+```text
+last = {path: "", f: none, at: 0}        // one owner: not for several threads
+function read_piece(path, at, n):
+    if last.f == none or last.path != path:
+        forget()
+        last.f = open_file(path)
+        last.path = path
+        last.at = 0
+    if last.at != at:
+        seek(last.f, at)
+    b = read_file(last.f, n)
+    last.at = at + len(b)
+    return b
+function forget():                       // also before the file is deleted or replaced
+    if last.f != none:
+        close(last.f)
+        last.f = none
+// 17x for 100 reads of 2 KB in a row
+// an open handle can keep others from deleting the file: close it when it has been idle
 ```
 
 ## pcsx2-147 — Build a reverse index instead of walking chains on each lookup

@@ -1,4 +1,4 @@
-# Lens: platform (128 techniques)
+# Lens: platform (127 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -55,7 +55,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-116 | Pick the right spin-wait instruction per architecture, detected at runtime | Spin loops need a CPU hint that delays roughly like x86 `pause` without wasting the pipeline.
 - jemalloc-117 | Match atomics to what the platform does natively | Provide atomics through the best backend each toolchain offers (inline assembly, C11 atomics, compiler builtins), know the ISA's implicit semantics, and keep hot atomics word-sized on platforms where wider…
 - jpegturbo-088 | Compare emulated SIMD with plain code and disable the kernels that lose | Compatibility layers map intrinsics of one architecture to another.
-- libuv-066 | Try the best OS primitive, detect "unsupported" at runtime, and fall back per request | Ship one binary that calls the newest, fastest mechanism.
 - libuv-068 | Completion-port I/O: handle inline successes inline and suppress packets nobody will dequeue | In a completion-based I/O model, an operation that finishes synchronously should be handled right away rather than also queued as a completion.
 - libuv-069 | Use a zero-byte probe to wait for data on completion-based I/O, then read what is available | On a completion API that needs a buffer up front, post a zero-length read as a readiness probe.
 - libuv-070 | Go below the portability wrapper: one native call that returns everything you need | When the C runtime or a generic API builds a result from several OS calls, call the native API that returns all the fields at once, or one that needs no handle, and request only what you use.

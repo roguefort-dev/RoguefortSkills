@@ -1,4 +1,4 @@
-# Lens: laziness (435 techniques)
+# Lens: laziness (430 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -88,7 +88,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage.
 - duckstation-311 | Answer reads by computing a projected value instead of advancing the simulation | If a counter grows linearly between events, a read can return `counter + elapsed * rate` without mutating state.
 - duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations.
-- envoy-023 | Construct expensive objects on first use, after the decision points | Don't build per-request or per-connection helpers (filter chains, sockets, option objects, TLS contexts) until a step actually needs them.
 - envoy-024 | Materialize per-thread replicas only for entities that see traffic | When every worker keeps its own copy of every configured entity, cost grows as entities × workers.
 - envoy-028 | Avoid redundant validation and transformation | Transform or validate once, where the data is produced or first built, not again at every consumer.
 - envoy-029 | Draw randomness or hashes only when the outcome depends on them | If a percentage check is 0% or 100%, the answer is fixed, so don't draw a random number.
@@ -157,7 +156,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment.
 - libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
 - libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass.
-- libuv-016 | Defer cleanup until it matters, but not when stale state can resurface | On stop, clear only the cheap userspace record and skip the kernel deregistration.
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring)
 - liquiddsp-019 | Skip expensive per-sample stages until the state machine needs them | Keep updating cheap history buffers on every sample, but run costly computations such as a full correlation or a frequency-correction mixer only when the current state uses their output, for example after…
@@ -258,8 +256,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-023 | Let configuration and invariants delete runtime work | If configuration proves a runtime decision cannot change the outcome, or an upstream stage already guarantees a condition, skip the decision or check entirely; and if a dynamic value resolves to something…
 - nginx-024 | Exit early when there is nothing to do; hoist invariant tests out of loops | Test for empty input before walking structures, stop comparing once a match is found, never issue a send, frame or file for zero bytes, and move loop-invariant conditions outside the loop.
 - nginx-025 | Serve a view of data you already hold instead of copying, re-reading or regenerating it | Answer partial requests by narrowing a buffer's window, inspect bytes without consuming them, keep strings that the owner already holds instead of duplicating them, and make decisions with data already in the… (also: PostgreSQL)
-- nginx-026 | Create rarely used expensive objects on first demand, and order setup so libraries can skip work | Do not precompute a costly object per instance at startup if few requests need it: build one on first use and share it.
-- nginx-027 | Delay a big allocation until enough input has arrived, then size it to the input | For expensive per-request state (compressor windows, codec contexts), wait until you know how much data there is, shrink parameters until they just cover it, and then allocate and process in one go while the…
+- nginx-027 | Delay a big allocation until enough input has arrived, then size it to the input | For expensive per-request state (compressor windows, codec contexts), wait until you know how much data there is, shrink parameters until they just cover it, and then allocate and process in one go while the… (also: zstd)
 - nginx-028 | Ignore small deadline changes: re-arm a timer only when it moves past a tolerance | When an activity timeout is pushed forward on every read or write, keep the old deadline if the new one differs by less than a threshold.
 - nginx-029 | Cap the work any single input can trigger, and degrade to the cheap path | Inputs that multiply server work (many overlapping ranges, deep subrequest trees, floods of tiny frames or new streams, framing overhead) must be bounded per request and per loop iteration; when a cap is hit,…
 - nginx-030 | Drop work whose result nobody will consume | Mark housekeeping work (flush timers, retries) as cancelable and discard it in bulk at shutdown; on abort or close, free queued output instead of transmitting it, and send the terminal signal immediately.
@@ -288,7 +285,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-014 | Keep your current position and loaded state after a negative or same-place answer | A "not here" answer from a filter, or a seek that lands on the block already loaded, does not make the loaded state stale.
 - pebble-015 | Stop as soon as the answer cannot change (exhaustion, prefix and bound short-circuits) | Check early whether any further work could still produce a result.
 - pebble-016 | Build optional machinery only when the data actually needs it | Start with the minimal pipeline for the common case.
-- pebble-017 | Open and load per-file components only when a query touches them, and never twice | Constructing a reader should do no I/O. Load each sub-component (index block, range-deletion iterator) at the first operation that needs it. Share one opened component between consumers instead of opening…
 - pebble-018 | Return a cheap placeholder and resolve it only if it wins | In a merge, an input only needs an exact position when it reaches the top.
 - pebble-019 | Hand out lazy handles; let the consumer decide what to materialize | Return a cheap handle (location plus length plus a few attribute bits) instead of the value, and fetch the value only when the consumer actually reads it. (also: Tantivy)
 - pebble-020 | Skip comparisons whose answer an invariant already implies | Before calling an expensive comparator, check whether the sort order, a sentinel value, or object identity already determines the result.
@@ -352,7 +348,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
-- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble)
+- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload.
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
@@ -394,7 +390,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-031 | Offer an iteration mode that does not build unused fields | If many callers read only part of each record, provide an iterator that skips the rest, and make it a different type so that access to the missing field does not compile.
 - tigerbeetle-019 | Reject lookups with a min/max check before any search or I/O | Keep the [min, max] key of every searchable unit (a tree, a sorted run, a result window).
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
-- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild)
+- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild, Netty)
 - tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object. (also: RE2)
 - tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other.
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
@@ -435,7 +431,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-030 | Gate a speculative optimization on accumulated proof that it pays | An optimization that can make results worse should run only after a credit counter shows it has been paying.
 - zstd-031 | Read answers from data you already have | If a summary or handle already exists (a histogram, a `stat` result, an open descriptor), derive the answer from it instead of recomputing per element or re-querying the system.
 - zstd-032 | Skip derived work that low-effort modes don't benefit from | Some derived computations only improve quality at high effort. (also: Opus)
-- zstd-033 | Defer configuration decisions until enough input is visible | Don't commit to parameters on the first small chunk of a stream.
 - zstd-034 | Continue forward instead of restarting | In a random-access reader, a request slightly ahead of the current decode position should decode and discard the gap, not restart the unit from its beginning.
 - zstd-035 | Map huge read-only inputs instead of reading them | For a reference file larger than the memory budget, map it read-only and private.
 - zstd-036 | Seek over zero runs instead of writing them | When writing output to a regular file, detect long zero runs a word at a time and seek past them, so the filesystem allocates no blocks. (also: LZ4)

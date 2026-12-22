@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (53 cards)
+# Before/after examples for nats cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -1249,6 +1249,33 @@ function drop_last(log):                     // len(log.entries) > 0
 // every path that changes the log must adjust the counter; compare with a full count in debug builds
 ```
 
+## nats-136 — Refill the pipeline at half-window, not on every returned credit
+
+### Generic form
+Before:
+```text
+function on_credit(s, n):                // n: messages that the receiver has handled
+    s.flying -= n
+    while s.flying < s.window and has_next(s):
+        send_batch(s, [take_next(s)])    // each credit brings out one small message
+        s.flying += 1
+```
+After:
+```text
+function on_credit(s, n):                // s.flying starts at 0; call it once with n = 0
+    s.flying -= n
+    if s.flying > floor(s.window / 2):
+        return                           // enough on the way: wait for more room
+    batch = []
+    while s.flying < s.window and has_next(s):
+        append(batch, take_next(s))
+        s.flying += 1
+    if len(batch) > 0:
+        send_batch(s, batch)
+// counted, window of 32: 17x fewer batches
+// half of the window has to cover a round trip, or the receiver runs dry
+```
+
 ## nats-137 — During log replay, skip superseded work and apply only the net result
 
 ### Generic form
@@ -1336,6 +1363,29 @@ function drop_before(store, seq):
 // numbers without gaps here; with gaps compare the number of each record
 ```
 
+## nats-156 — Compact a segment by utilization threshold, and remember futile attempts
+
+### Generic form
+Before:
+```text
+function after_delete(seg):
+    rewrite_live(seg)                    // copies the whole segment for one deleted record
+```
+After:
+```text
+function after_delete(seg):              // seg.futile_at starts at -1; not for the open segment
+    if seg.live_bytes * 2 > seg.raw_bytes:
+        return
+    if seg.deletes == seg.futile_at:
+        return                           // nothing has changed since the last useless try
+    before = seg.raw_bytes
+    rewrite_live(seg)                    // to a new file, then rename; sets raw_bytes
+    if seg.raw_bytes == before:
+        seg.futile_at = seg.deletes      // seg.deletes: goes up with each delete
+// simulated, 99 deletes in a segment of 100: 50x fewer bytes copied
+// up to half of each segment is dead space
+```
+
 ## nats-159 — Represent deletions and sequence gaps as metadata, not records
 
 ### Generic form
@@ -1403,4 +1453,167 @@ in payload state:
     i += n
     if length(payload) == announced: next state
 // when the announced length is 0, skip the payload state
+```
+
+## nats-170 — Dedicated writer per connection draining a buffer chain with writev
+
+### Generic form
+Before:
+```text
+function send_message(c, data):          // called by many threads
+    lock(c.mutex)
+    write_all(c.fd, data)                // a system call under the lock; may block for long
+    unlock(c.mutex)
+```
+After:
+```text
+function send_message(c, data):          // c.out starts empty; data must not change any more
+    lock(c.mutex)
+    append(c.out, data)
+    if len(c.out) == 1:
+        signal(c.wake)
+    unlock(c.mutex)
+function writer(c):                      // one thread per connection
+    lock(c.mutex)
+    loop:
+        while len(c.out) == 0 and not c.closing:
+            wait(c.wake, c.mutex)
+        if len(c.out) == 0:
+            break                        // closing, and everything has been sent
+        batch = c.out
+        c.out = []
+        unlock(c.mutex)
+        write_list_all(c.fd, batch)      // one system call for many messages
+        lock(c.mutex)
+    unlock(c.mutex)
+// simulated with 3 busy senders: 2.8x fewer system calls, and none of them under the lock
+// limit the bytes in c.out, or a slow reader fills the memory
+```
+
+## nats-175 — Queue-group member selection without shared state
+
+### Generic form
+Before:
+```text
+function deliver(matches, msg):
+    groups = new_map()                   // built and thrown away for each message
+    for m in matches:
+        if m.group == none:
+            send_to(m, msg)
+        else:
+            if not has(groups, m.group):
+                put(groups, m.group, [])
+            append(get(groups, m.group), m)
+    for g in values(groups):
+        send_to(g[shared_random() % len(g)], msg)
+```
+After:
+```text
+function split_matches(matches):         // once, when the match result goes into the cache
+    plain = []
+    groups = new_map()
+    for m in matches:
+        if m.group == none:
+            append(plain, m)
+        else:
+            if not has(groups, m.group):
+                put(groups, m.group, [])
+            append(get(groups, m.group), m)
+    return {plain: plain, groups: values(groups)}
+function deliver(x, msg):
+    for m in x.plain:
+        send_to(m, msg)
+    for g in x.groups:
+        i = 0
+        if len(g) > 1:
+            i = random_below(len(g))     // a generator that belongs to this thread
+        send_to(g[i], msg)
+// 40 receivers, 20 of them in 4 groups: 36-62x (0.41 us -> 0.01 us per message)
+// the split goes stale with each new or closed subscription, as the cached match does
+```
+
+## nats-176 — Order fan-out by receiver for locality
+
+### Generic form
+Before:
+```text
+function deliver(matches, msg):          // matches: from a cache, in the order of subscription
+    for m in matches:
+        lock(m.conn.mutex)               // the same connection again and again, but not in a row
+        append(m.conn.out, [m.id, msg])
+        unlock(m.conn.mutex)
+```
+After:
+```text
+function order_matches(matches):         // once, when the result goes into the cache
+    return sort_by(matches, conn_id)
+function deliver(matches, msg):
+    i = 0
+    while i < len(matches):
+        c = matches[i].conn
+        lock(c.mutex)                    // once per connection
+        while i < len(matches) and matches[i].conn == c:
+            append(c.out, [matches[i].id, msg])
+            i += 1
+        unlock(c.mutex)
+// 8 per connection: 1.8x with 100 connections, 2.0-2.2x with 20,000 (sorted beforehand)
+// sorting costs as much as one delivery: only worth it if the order is kept
+```
+
+## nats-178 — Wake only the consumers that can use the new message
+
+### Generic form
+Before:
+```text
+function on_stored(s, msg):
+    for c in s.consumers:                // all of them look, one can use it
+        wake(c)
+```
+After:
+```text
+function add_consumer(s, c):             // s.by_subject: subject -> consumers; c.signalled: 0
+    if not has(s.by_subject, c.subject):
+        put(s.by_subject, c.subject, [])
+    append(get(s.by_subject, c.subject), c)
+function on_stored(s, msg):
+    list = get(s.by_subject, msg.subject)    // patterns need a tree of subjects
+    if list == none:
+        return
+    for c in list:
+        if exchange(c.signalled, 1) == 0:
+            wake(c)                      // one signal at most waits for each
+function on_wake(c):                     // the consumer
+    store_ordered(c.signalled, 0)        // before it looks, or a message gets stuck
+    read_all_new(c)
+// simulated, 3 consumers on 3 subjects: 3.2x fewer wake-ups
+```
+
+## nats-184 — Redelivery: wake at the real deadline, drop entries that can never succeed
+
+### Generic form
+Before:
+```text
+function on_check(c, now):               // every BASE ms, although nothing may be due for hours
+    for p in values(c.pending):
+        if now - p.sent_at >= wait_time(c, p.tries):
+            send_again(c, p)
+    set_timer(c, BASE)
+```
+After:
+```text
+function on_check(c, now):
+    first = none
+    for p in values(c.pending):
+        if not message_exists(c, p.id):
+            remove(c.pending, p.id)      // can never succeed: count it, and tell somebody
+            continue
+        due = p.sent_at + wait_time(c, p.tries)
+        if now >= due:
+            send_again(c, p)             // sets sent_at to now and adds 1 to tries
+            due = now + wait_time(c, p.tries)
+        if first == none or due < first:
+            first = due
+    if first != none:                    // set it as well when something new is sent
+        set_timer(c, first - now)
+// simulated: 1,999 timer runs -> 17
 ```

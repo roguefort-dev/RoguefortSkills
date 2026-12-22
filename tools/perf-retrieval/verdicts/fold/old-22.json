@@ -1,0 +1,224 @@
+[
+ {
+  "dup": "envoy-129",
+  "canonical": "nginx-116",
+  "why": "Both register a descriptor once and drain it until it would block"
+ },
+ {
+  "dup": "netty-137",
+  "canonical": "curl-123",
+  "why": "Both read on after a ready event until the socket is empty",
+  "note": "Stop on a short read, or when a fairness budget runs out, with level-triggered polling."
+ },
+ {
+  "dup": "h2o-101",
+  "canonical": "nginx-118",
+  "why": "Both cap the work of one source per turn of the event loop",
+  "note": "Cap accepts, datagrams and packets as well, not only bytes."
+ },
+ {
+  "dup": "libuv-082",
+  "canonical": "envoy-130",
+  "why": "Both ask for events only while a handler will act on them",
+  "note": "Disarm once a connect has completed or a queue is empty."
+ },
+ {
+  "dup": "curl-021",
+  "canonical": "envoy-130",
+  "why": "Both ask for events only while the operation can act on them",
+  "note": "Writable only while something may be sent; nothing while paused or throttled."
+ },
+ {
+  "dup": "libuv-016",
+  "canonical": "libuv-090",
+  "why": "Same technique: stop in user space, drop the kernel entry later"
+ },
+ {
+  "dup": "jemalloc-132",
+  "canonical": "nginx-120",
+  "why": "Both find out once what the system can do and skip useless calls",
+  "note": "Also skip calls that succeed but change nothing, such as decommit on an overcommitting kernel."
+ },
+ {
+  "dup": "varnish-139",
+  "canonical": "kafka-163",
+  "why": "Both look only at the earliest expiry when reaping idle connections",
+  "note": "Stagger the ticks of several event loops."
+ },
+ {
+  "dup": "netty-165",
+  "canonical": "tigerbeetle-021",
+  "why": "Both attach a caller to the same request already in flight",
+  "note": "For name lookups: send related queries together, and take query ids from a free list."
+ },
+ {
+  "dup": "rocksdb-152",
+  "canonical": "sqlite-157",
+  "why": "Both skip a write that would not change what is stored",
+  "note": "Empty files and repeated metadata records can be left out as well."
+ },
+ {
+  "dup": "snes9x-022",
+  "canonical": "kafka-043",
+  "why": "Both collapse a burst of events into one expensive reaction",
+  "note": "For system notifications: first drop the subtypes that do not matter."
+ },
+ {
+  "dup": "pcsx2-212",
+  "canonical": "duckstation-119",
+  "why": "Both decode the next blocks on a thread ahead of the reader",
+  "note": "Make each buffer at least as large as the largest sequential read."
+ },
+ {
+  "dup": "pcsx2-126",
+  "canonical": "rocksdb-142",
+  "why": "Both start the next expected read while the last one is used"
+ },
+ {
+  "dup": "postgresql-178",
+  "canonical": "seastar-124",
+  "why": "Both deepen read-ahead only when the consumer had to wait",
+  "note": "Shrink slowly, or the depth swings back and forth."
+ },
+ {
+  "dup": "pebble-161",
+  "canonical": "seastar-119",
+  "why": "Both cap the requests in flight at the device",
+  "note": "The cap also bounds buffers and threads when the storage stalls."
+ },
+ {
+  "dup": "jemalloc-128",
+  "canonical": "jemalloc-025",
+  "why": "Both limit periodic clean-up by a time interval and a budget",
+  "note": "Leave the purge to a background thread if one will do it within a bounded delay."
+ },
+ {
+  "dup": "curl-124",
+  "canonical": "redis-153",
+  "why": "Both read whole blocks into a user-space buffer below the parser",
+  "note": "After adding a hidden buffer, the check for pending data has to look into it too."
+ },
+ {
+  "dup": "sqlite-168",
+  "canonical": "redis-153",
+  "why": "Both gather small fields so that one system call moves many",
+  "note": "Use positional I/O instead of a seek and a read, and align transfers to blocks."
+ },
+ {
+  "dup": "curl-147",
+  "canonical": "nginx-129",
+  "why": "Both pack small frames together before they are sent",
+  "note": "Put the end of the stream on the last data frame instead of sending an empty one."
+ },
+ {
+  "dup": "haproxy-156",
+  "canonical": "nginx-125",
+  "why": "Both keep idle connections open for later requests",
+  "note": "Size the pool from measured demand."
+ },
+ {
+  "dup": "rocksdb-151",
+  "canonical": "sqlite-167",
+  "why": "Both use known file facts instead of asking the file system",
+  "note": "List a folder once instead of asking about each file."
+ },
+ {
+  "dup": "dolphin-241",
+  "canonical": "postgresql-183",
+  "why": "Both store an answer of the system instead of asking each time"
+ },
+ {
+  "dup": "pcsx2-190",
+  "canonical": "postgresql-183",
+  "why": "Both store an answer of the system instead of asking each time",
+  "note": "Query everything when the medium changes."
+ },
+ {
+  "dup": "pebble-017",
+  "canonical": "duckdb-125",
+  "why": "Both load each part of a file at its first use",
+  "note": "Let all consumers share one opened part."
+ },
+ {
+  "dup": "envoy-023",
+  "canonical": "rocksdb-045",
+  "why": "Both build rarely used state at its first use",
+  "note": "Build it after the steps that may still change or cancel the request."
+ },
+ {
+  "dup": "nginx-026",
+  "canonical": "rocksdb-045",
+  "why": "Both build rarely used state at its first use",
+  "note": "Set the option first that lets a library setter skip its expensive work."
+ },
+ {
+  "dup": "zstd-033",
+  "canonical": "nginx-027",
+  "why": "Both wait for enough input before they fix size and settings"
+ },
+ {
+  "dup": "seastar-120",
+  "canonical": "seastar-020",
+  "why": "Same scheduler: always run the class with the least weighted use",
+  "note": "For a device, charge each request its measured cost instead of its run time."
+ },
+ {
+  "dup": "aeron-139",
+  "canonical": "aeron-011",
+  "why": "Both write each packet at its offset instead of queueing it",
+  "note": "Accept slightly late heartbeats so that idle streams stay alive."
+ },
+ {
+  "dup": "postgresql-176",
+  "canonical": "duckdb-124",
+  "why": "Both sort accesses by their place in storage",
+  "note": "Sorting delays the first result."
+ },
+ {
+  "dup": "postgresql-185",
+  "canonical": "sqlite-156",
+  "why": "Both skip reading what will be overwritten",
+  "note": "Also drop dirty pages of deleted objects instead of writing them."
+ },
+ {
+  "dup": "postgresql-186",
+  "canonical": "curl-138",
+  "why": "Both remove a second buffer that only copies large blocks",
+  "note": "A copy made only against changes during the I/O can give way to a lock rule."
+ },
+ {
+  "dup": "postgresql-182",
+  "canonical": "rocksdb-097",
+  "why": "Both keep one-pass reads out of the shared cache",
+  "note": "Several readers of the same large object can share one pass."
+ },
+ {
+  "dup": "varnish-140",
+  "canonical": "rocksdb-150",
+  "why": "Both reserve file blocks before they are written",
+  "note": "For a mapped file it also prevents a crash on a full disk."
+ },
+ {
+  "dup": "seastar-132",
+  "canonical": "sqlite-169",
+  "why": "Both extend a file in large steps and track the logical size",
+  "note": "Writes inside the size can then run in parallel."
+ },
+ {
+  "dup": "haproxy-151",
+  "canonical": "netty-020",
+  "why": "Both read the clock once per pass instead of once per use"
+ },
+ {
+  "dup": "duckstation-232",
+  "canonical": "duckstation-038",
+  "why": "Both skip files whose size and time have not changed",
+  "note": "Store \"not a usable file\" too, or each start opens the bad files again."
+ },
+ {
+  "dup": "libuv-066",
+  "canonical": "nginx-120",
+  "why": "Both try the fast call, fall back, and remember a lasting failure",
+  "note": "Classify the error first: a failure of one file must not switch the call off for all."
+ }
+]

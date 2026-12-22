@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (226)
+# PCSX2 — technique cards (223)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -754,14 +754,6 @@ Applies elsewhere: scanning fixed-width logs, building an index over a tar-like 
 Watch out: —
 Seen in PCSX2: `BlockdumpFileReader::Open` built its sector table with a `Read(4)` followed by `SeekI(m_blocksize)` for every block. It now reads 1 MB at a time and pulls each `u32` out at `off += 4 + m_blocksize`, carrying `off -= has` into the next chunk. 187175073 2012-12 “Attempt at making blockdump loading faster, may go either way.” • Also seen in NATS (nats-148): e8f465eaf3 2020-05-19 "Filestore read perf": `bufio` plus `io.CopyN(ioutil.Discard)` replaced by `ReadFile` of the block and an index walk; default block size cut from 512 MB to 128 MB. • b358773ddf 2021-02-06 `rebuildState` stops looping `ReadAt(hdr)` per record, reads the block once, verifies checksums in memory and truncates at the first bad record. • b3753aba1b 2021-06-22 `loadBlock()` stats the file and allocates exactly once. • 960c45df81 2021-07-06 `loadBlock(buf)` reuses the caller's buffer when capacity suffices and uses `io.ReadFull`; `streamSnapshot` reuses one buffer across all blocks.
 
-### pcsx2-126 — Asynchronous, read-ahead disc I/O
-Lens: io · Source: PCSX2
-Principle: If emulation or rendering waits on a blocking read, the device latency becomes a frame hitch. Split reads into begin and finish, issue them as overlapped I/O, read several sectors per request, serve later sectors from that buffer, and start the next expected read as soon as the current one finishes.
-Why it is faster: —
-Applies elsewhere: io_uring or IOCP prefetch in databases, video players reading ahead of the decode position, OS readahead tuned by `posix_fadvise(SEQUENTIAL)`.
-Watch out: —
-Seen in PCSX2: The async-iso branch added an `AsyncFileReader` interface with `BeginRead`/`FinishRead`. `FlatFileReaderWindows` opens files with `FILE_FLAG_SEQUENTIAL_SCAN | FILE_FLAG_OVERLAPPED`, and Linux got a libaio implementation. `InputIsoFile::BeginRead2` reads `ReadUnit` sectors at once and skips the read if `lsn` is already buffered. A follow-up passes `cdvd.nSectors` through a new `notifyReadLength` plugin hook as a read-ahead hint. 568e74f0e 2012-12 “async-iso: Current state of the code.” · d2f3b4a7f 2012-12 “async-iso: First iteration of the experimental read-ahead system.”
-
 ### pcsx2-128 — Yield before low-priority background I/O
 Lens: concurrency · Source: PCSX2
 Principle: A background thread that starts disk work right away competes with the latency-critical thread for the CPU and the I/O path. A short sleep or yield before its non-urgent work hands the scheduler back to the important thread.
@@ -1106,14 +1098,6 @@ Applies elsewhere: `-march=native` for self-hosted services. `RUSTFLAGS=-C targe
 Watch out: —
 Seen in PCSX2: CMake defaulted to `-march=native` (with `DISABLE_ADVANCE_SIMD` as an opt-out), added `-mfpmath=sse` to the common flags, and dropped `-fno-strict-aliasing` from GSdx after fixing the aliasing violations. 679fa65b8 2014-10 “cmake: By default optimize for current arch” · 253e801f5 2016-02 “linux: enable float operation on SSE unit” · 0417a1048 2016-07 “gsdx: allow strict aliasing optimization”
 
-### pcsx2-190 — Query device properties once and cache the results
-Lens: io · Source: PCSX2
-Principle: System calls to a device are slow, and the same static properties often get queried repeatedly. Query everything once when the medium changes, store the values, and leave out handshakes the operation doesn't need.
-Why it is faster: —
-Applies elsewhere: cache `stat` results in build tools. Cache USB descriptors after enumeration. Read disk geometry once at mount.
-Watch out: —
-Seen in PCSX2: `IOCtlSrc` (cdvdGigaherz) replaced its scattered `*Cached` flags with `RefreshDiscInfo`/`ReadDVDInfo`/`ReadCDInfo`, which read media type, sector count and layer break once per disc. Later, the `IOCTL_DVD_START_SESSION`/`END_SESSION` pair around the physical-descriptor read was removed as unnecessary. 1f60e3101 2016-10 “cdvdgigaherz: Reduce disc info ioctl calls” · 5c158b4df 2018-01 “cdvdgigaherz:windows: Avoid unneeded DVD ioctls”
-
 ### pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
 Lens: simd · Source: PCSX2 · Also: DuckStation, Highway
 Principle: When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup. One instruction does 16 or 32 lookups at once, where a gather or scalar loop needs a memory access per element.
@@ -1249,14 +1233,6 @@ Why it is faster: —
 Applies elsewhere: audio callback threads, DPDK and low-latency trading cores, game engines that pin render and game threads.
 Watch out: Logical cores 2n and 2n+1 are often siblings on one physical core.
 Seen in PCSX2: `VMManager` gained `AffinityControlMode`, which orders the EE, VU and GS threads onto distinct processors using `cpuinfo` topology. Software-renderer worker threads in `GSRasterizer.cpp` are placed according to the same setting. 543fb282f 2021-10 “VMManager: Set affinities for threads” • Also seen in Dolphin (dolphin-096): With “Lock threads to cores” enabled, `EmuThread` pinned the video thread to affinity 2. On HyperThreaded CPUs that is the CPU thread's sibling. It now uses affinity 3 when `cpu_info.num_cores > 3` (“third, non-HT core”). 7c0e08b0e7 2010-12 “Forced the video thread to the third core when "Lock threads to cores" is enabled.”
-
-### pcsx2-212 — Make a synchronous decoder asynchronous with a read-ahead thread
-Lens: io · Source: PCSX2
-Principle: Put a thread in front of a blocking read-and-decompress API. It serves requests from a small set of decoded buffers and, while idle, decodes the chunks after the last request. Sequential reads then hit already-decoded data. Make each buffer at least as large as the largest read the caller treats as sequential, and cancel read-ahead as soon as a real request arrives.
-Why it is faster: —
-Applies elsewhere: streaming video and archive readers, database scans with prefetch, asset loaders for compressed game packs.
-Watch out: —
-Seen in PCSX2: `ThreadedFileReader` runs `Loop()` on `m_readThread` with two `Buffer`s and `TryCachedRead`. The CSO and CHD readers implement only `ChunkForOffset`/`ReadChunk`. A follow-up keeps filling a buffer with consecutive chunks up to `MINIMUM_SIZE = 128 KiB` and stops when `m_requestPtr` is set. bdcfcc65e 2021-03 “CDVD: Add ThreadedFileReader” · d4f87112e 2021-03 “CDVD: Add minimum buffer size to ThreadedFileReader”
 
 ### pcsx2-213 — Ring-buffer heap for producer/consumer data that dies in FIFO order
 Lens: allocation · Source: PCSX2

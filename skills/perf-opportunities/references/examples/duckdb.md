@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (104 cards)
+# Before/after examples for duckdb cards (110 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -2330,6 +2330,192 @@ function probe_all(T, keys):
     return out
 // 2-2.1x at 128 MB; slower (0.8-1.0x) in cache: enable by table size
 // a separate pass that only reads the first slot of each of 256 keys gave 1.3-1.46x
+```
+
+## duckdb-119 — Cache remote bytes in fixed, aligned blocks
+
+### Generic form
+Before:
+```text
+function read_range(c, at, n):           // ranges that overlap are fetched again
+    key = at + ":" + n
+    if not has(c.ranges, key):
+        put(c.ranges, key, remote_read(c.url, at, n))
+    return get(c.ranges, key)
+```
+After:
+```text
+function read_range(c, at, n):           // c.blocks: keeps insertion order, starts empty
+    out = []
+    end = min(at + n, c.size)
+    while at < end:
+        b = floor(at / BLOCK)
+        x = get(c.blocks, b)
+        if x == none:
+            x = remote_read(c.url, b * BLOCK, min(BLOCK, c.size - (b * BLOCK)))
+            if len(c.blocks) == c.limit:
+                remove(c.blocks, keys(c.blocks)[0])      // the one unused for longest
+        else:
+            remove(c.blocks, b)
+        put(c.blocks, b, x)              // now the newest
+        from = at - (b * BLOCK)
+        to = min(BLOCK, end - (b * BLOCK))
+        append_bytes(out, view(x, from, to))     // or lend a reference to the block
+        at += to - from
+    return out
+// counted for ranges that overlap: 4.8x fewer requests, 1.9x fewer bytes
+// small ranges far apart: each one costs a whole block
+```
+
+## duckdb-120 — Make persistence cost proportional to what changed
+
+### Generic form
+Before:
+```text
+function checkpoint(db):
+    root = []
+    for u in db.units:
+        append(root, write_blocks(db.file, encode(u)))   // the whole database, each time
+    write_root(db.file, root)
+```
+After:
+```text
+function checkpoint(db):                 // u.dirty is set by each change; new units are dirty
+    if not db.changed:                   // set by changes, and when a unit is added or removed
+        return
+    root = []
+    freed = db.dropped                   // places of the units that were removed
+    for u in db.units:
+        if u.dirty:
+            if u.place != none:
+                append(freed, u.place)
+            u.place = write_blocks(db.file, encode(u))   // never over the old copy
+            u.dirty = false
+        append(root, u.place)
+    write_root(db.file, root)            // syncs the blocks, then switches over
+    for p in freed:
+        free_blocks(db.file, p)          // only now: the old root needed them until here
+    db.dropped = []
+    db.changed = false
+// counted, 1 change per checkpoint on average: 4.7x fewer units written
+// the file gets holes over time: reuse the freed places, and compact now and then
+```
+
+## duckdb-124 — Turn random point accesses into computed seeks or sorted batches
+
+### Generic form
+Before:
+```text
+function fetch_rows(t, ids):
+    out = []
+    for id in ids:                       // random order: the same blocks come again and again
+        b = read_block(t, floor(id / t.rows_per_block))
+        append(out, b[id % t.rows_per_block])
+    return out
+```
+After:
+```text
+function fetch_rows(t, ids):
+    order = sort_by(range(len(ids)), id_of(ids))     // positions in ids, by row id
+    out = array(len(ids))
+    have = -1
+    for k in order:
+        b = floor(ids[k] / t.rows_per_block)     // computed, not searched for
+        if b != have:
+            block = read_block(t, b)     // ascending, so the device can read ahead
+            have = b
+        out[k] = block[ids[k] % t.rows_per_block]
+    return out                           // in the order that the caller asked for
+// counted, 30 rows out of 30 blocks: 1.7x fewer block reads, and in ascending order
+// no gain for ids that are sorted already; the first row comes later
+```
+
+## duckdb-125 — Open lazily: read metadata only when it is first touched
+
+### Generic form
+Before:
+```text
+function open_db(file):
+    root = read_root(file)
+    tables = new_map()
+    for e in root:
+        put(tables, e.name, load_table(file, e.at))      // 1,000 tables to use one
+    return {file: file, tables: tables}
+function table(db, name):
+    return get(db.tables, name)
+```
+After:
+```text
+function open_db(file):
+    places = new_map()
+    for e in read_root(file):
+        put(places, e.name, e.at)
+    return {file: file, places: places, tables: new_map()}
+function table(db, name):                // under a lock if several threads can get here
+    t = get(db.tables, name)
+    if t == none and has(db.places, name):
+        t = load_table(db.file, get(db.places, name))
+        put(db.tables, name, t)
+    return t
+// opening costs one small read, whatever the number of tables
+// the first use of each table waits; do not let a cheap command touch them all
+```
+
+## duckdb-127 — Flush in right-sized batches, sized by the expected volume per destination
+
+### Generic form
+Before:
+```text
+function write_rows(w, rows):            // splits the rows over many files
+    for r in rows:
+        append_file(w, part_of(r), [r])  // a tiny write each time
+```
+After:
+```text
+function write_rows(w, rows):            // w.parts: part -> waiting rows; w.held starts at 0
+    for r in rows:
+        p = part_of(r)
+        if not has(w.parts, p):
+            put(w.parts, p, [])
+        append(get(w.parts, p), r)
+        w.held += 1
+        if len(get(w.parts, p)) >= WORTH_IT:
+            flush_part(w, p)
+        else if w.held >= w.limit:       // memory is short: the fullest one goes
+            flush_part(w, fullest(w.parts))
+function flush_part(w, p):
+    rows = get(w.parts, p)
+    append_file(w, p, rows)
+    w.held -= len(rows)
+    remove(w.parts, p)
+function finish(w):
+    for p in keys(w.parts):
+        flush_part(w, p)
+// counted, 7 parts: 6.6x fewer writes
+// rows wait in memory and are lost in a crash: flush after some time as well
+```
+
+## duckdb-131 — Stream through bounded buffers instead of loading whole inputs or outputs
+
+### Generic form
+Before:
+```text
+function hash_file(path):
+    return hash_end(hash_add(hash_start(), read_whole_file(path)))   // needs all of it in memory
+```
+After:
+```text
+function hash_file(path):
+    f = open_file(path)
+    h = hash_start()
+    loop:
+        b = read_file(f, 65536)          // into the same buffer each time
+        if len(b) == 0:
+            break
+        h = hash_add(h, b)
+    close(f)
+    return hash_end(h)
+// 16 MB: 1.3x, and 64 KB of memory instead of 16 MB
 ```
 
 ## duckdb-133 — Morsel-driven parallelism: thread-local state, merge once

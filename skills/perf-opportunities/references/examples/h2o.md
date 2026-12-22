@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (37 cards)
+# Before/after examples for h2o cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -944,23 +944,6 @@ function bump(s):                            // called by the one thread that ow
 // costs one more block per element; an element may be freed only after its last reader
 ```
 
-## h2o-101 — Give every event-loop turn a work budget per source
-
-### Generic form
-Before:
-```text
-onReadable(s):
-    while read(s, buffer) == FULL: handle(buffer)
-```
-After:
-```text
-onReadable(s):                       # level-triggered readiness
-    for i in 0..MAX_READS:
-        if read(s, buffer) != FULL: handle(buffer); return
-        handle(buffer)
-# the rest is read in the next round
-```
-
 ## h2o-103 — Make timer bookkeeping O(1) and minimal per object
 
 ### Generic form
@@ -1022,4 +1005,54 @@ function on_window_update(active, s, n):
 // 21x per round with 20 of 1,000 streams able to send
 // every path that opens a window must do this, or the stream hangs forever
 // differs: the order follows the unblocking, not the stream number
+```
+
+## h2o-134 — Reuse warm connections, with a cheap liveness check before reuse
+
+### Generic form
+Before:
+```text
+function get_connection(pool, key):
+    return connect_new(key)              // one round trip, two or three with TLS
+```
+After:
+```text
+function get_connection(pool, key):      // key: host, port and all TLS settings
+    list = get(pool, key)
+    while list != none and len(list) > 0:
+        c = pop(list)                    // the one used last is the most likely to be alive
+        if peek_byte(c.fd) == WOULD_BLOCK:
+            return c                     // open, and nothing unexpected has come in
+        close(c.fd)                      // the end of the stream, or stray bytes
+    return connect_new(key)
+// saves the round trips of a new connection; the check costs one system call
+// a request can still hit a connection that closes right now: be ready to repeat it
+```
+
+## h2o-144 — Compress only when it pays, and prefer the densest encoding the client accepts
+
+### Generic form
+Before:
+```text
+function send_body(r, body):
+    if accepts(r, "gzip"):
+        send(r, "gzip", gzip(body.data))
+    else:
+        send(r, "plain", body.data)
+```
+After:
+```text
+function send_body(r, body):             // body.ready: encoding -> bytes, made in advance
+    best = none
+    for name, data in entries(body.ready):
+        if accepts(r, name) and (best == none or len(data) < len(get(body.ready, best))):
+            best = name
+    if best != none:
+        send(r, best, get(body.ready, best))
+    else if len(body.data) >= 200 and body.is_text and accepts(r, "gzip"):
+        send(r, "gzip", gzip(body.data))
+    else:
+        send(r, "plain", body.data)      // too small to shrink, or compressed already
+// no compression at all for prepared files
+// decompressing is needed for a client that accepts none of the forms if only those are stored
 ```

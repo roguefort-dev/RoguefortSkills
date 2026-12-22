@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (35 cards)
+# Before/after examples for memcached cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -757,6 +757,189 @@ function empty_page(page):
 // a finished entry must not come back: nothing new may be placed on the page
 ```
 
+## memcached-120 — Write flash append-only through page buffers, and invalidate with page versions
+
+### Generic form
+Before:
+```text
+function store_item(s, item):
+    ref = {at: s.end, size: len(item)}
+    write_file_at(s.file, s.end, item)   // many small writes
+    s.end += len(item)
+    return ref
+function free_page(s, page):
+    for k in keys_in_page(s, page):      // all references into the page have to be found
+        remove(s.refs, k)
+```
+After:
+```text
+function store_item(s, item):            // len(item) is at most PAGE
+    if len(s.buf) + len(item) > PAGE:
+        write_file_at(s.file, s.page * PAGE, s.buf)      // one large write
+        s.page = take_free_page(s)
+        s.buf = []
+    ref = {page: s.page, version: s.versions[s.page], at: len(s.buf), size: len(item)}
+    append_bytes(s.buf, item)
+    return ref
+function load_item(s, ref):
+    if s.versions[ref.page] != ref.version:
+        return none                      // the page has been used again: a miss
+    if ref.page == s.page:
+        return view(s.buf, ref.at, ref.at + ref.size)    // not on the device yet
+    return read_file_at(s.file, (ref.page * PAGE) + ref.at, ref.size)
+function free_page(s, page):             // not the page that is being filled
+    s.versions[page] += 1                // all references to it are dead now
+// one write per page instead of one per item; freeing a page no longer depends on what is in it
+// items in s.buf are lost in a crash; live items in a freed page have to be stored again first
+```
+
+## memcached-121 — Place data in separate write streams by expected lifetime
+
+### Generic form
+Before:
+```text
+function place(s, item):
+    write_to(s.open_page, item)          // short-lived next to long-lived: no page gets empty
+```
+After:
+```text
+function place(s, item):                 // s.open: one open page per kind
+    if item.moved_before:
+        kind = OLD                       // it has survived a clean-up: likely to stay
+    else if item.expires_in < SHORT:
+        kind = SHORT_LIVED               // these pages die as a whole
+    else:
+        kind = NORMAL
+    write_to(s.open[kind], item)
+// simulated with known lifetimes, 80% short-lived: 15,000 items copied -> none
+// each kind keeps a page open: only a few kinds
+```
+
+## memcached-123 — Flush to the slower tier ahead of need, driven by a free-memory watermark
+
+### Generic form
+Before:
+```text
+function allocate_item(m, n):
+    while m.free < n:
+        demote_oldest(m)                 // a write to the slow tier while a client waits
+    m.free -= n
+    return n
+```
+After:
+```text
+function allocate_item(m, n):
+    if m.free < LOW:
+        wake(m.demoter)
+    while m.free < n:
+        demote_oldest(m)                 // only when the worker cannot keep up
+    m.free -= n
+    return n
+function demoter(m):                     // worker, runs when woken; HIGH is above LOW
+    while m.free < HIGH and len(m.items) > 0:
+        demote_oldest(m)
+// simulated: 5,000 slow writes inside allocations -> 0
+// the reserve is memory that holds no data: LOW only has to cover the time that the worker needs
+```
+
+## memcached-125 — Let pipelined requests suppress uninteresting replies
+
+### Generic form
+Before:
+```text
+function get_many(c, keys_wanted):
+    out = new_map()
+    for k in keys_wanted:
+        r = ask(c, {op: "get", key: k})  // a reply for each miss too
+        if r.found:
+            put(out, k, r.value)
+    return out
+```
+After:
+```text
+function get_many(c, keys_wanted):
+    batch = []
+    for i in 0..len(keys_wanted):
+        append(batch, {op: "get_quiet", key: keys_wanted[i], tag: i})    // a miss: no reply
+    append(batch, {op: "nothing", tag: -1})      // always answered: marks the end
+    send_batch(c, batch)
+    out = new_map()
+    loop:
+        r = read_reply(c)
+        if r.tag == -1:
+            return out
+        put(out, keys_wanted[r.tag], r.value)
+// one round trip instead of one per key, and no bytes for misses
+// the tags cost a few bytes per request
+```
+
+## memcached-127 — Return only what the client asked for, and skip the payload if the client already has it
+
+### Generic form
+Before:
+```text
+function get_item(c, key):               // c.local: key -> {version, value}
+    r = ask(c, {op: "get", key: key})    // value, flags, age, size: all of it, each time
+    put(c.local, key, {version: r.version, value: r.value})
+    return r.value
+```
+After:
+```text
+function get_item(c, key):
+    have = get(c.local, key)
+    if have == none:
+        have = {version: -1, value: none}
+    r = ask(c, {op: "get", key: key, unless_version: have.version})
+    if r.same:
+        return have.value                // the reply was a header only
+    put(c.local, key, {version: r.version, value: r.value})
+    return r.value
+function on_get(items, r):               // on the server
+    x = get(items, r.key)
+    if x != none and x.version == r.unless_version:
+        return {same: true}
+    if x == none:
+        return {same: false, version: -2, value: none}
+    return {same: false, version: x.version, value: x.value}
+// simulated, 5% writes on 20 keys: 77% of the replies carry no value
+// no gain if values are smaller than the header or change between two reads
+```
+
+## memcached-128 — Prevent thundering herds inside the cache protocol
+
+### Generic form
+Before:
+```text
+function on_get(items, key, now):
+    x = get(items, key)
+    if x == none or now >= x.expires:
+        return {state: "miss"}           // 1,000 clients compute the same value now
+    return {state: "hit", value: x.value}
+```
+After:
+```text
+function on_get(items, key, now):        // one owner thread per key, or its lock
+    x = get(items, key)
+    if x == none:
+        x = {value: none, expires: 0, won_until: 0, token: 0}
+        put(items, key, x)
+    if now < x.expires:
+        return {state: "hit", value: x.value}
+    if now >= x.won_until:
+        x.won_until = now + WIN_TIME     // if the winner dies, another one gets a turn
+        x.token = next_number()          // never used twice, not even after a delete
+        return {state: "win", token: x.token}    // you compute it
+    return {state: "wait", value: x.value}   // use the old value, or ask again soon
+function on_set(items, key, token, value, expires):
+    x = get(items, key)
+    if x != none and x.token == token:   // else: a late winner, or the key was deleted
+        x.value = value
+        x.expires = expires
+        x.won_until = 0
+// simulated, 5 clients per ms, 20 ms to compute: 600 computations -> 6
+// "wait" may hand out an old value: the caller has to accept that or ask again
+```
+
 ## memcached-129 — Tokenize once, in place, into a compact offset index
 
 ### Generic form
@@ -827,6 +1010,65 @@ function on_close(fd):
     close(fd)
 // 36-38x for the lookup alone with 1,000 connections (7.6 ns against 0.2 ns), against a map with a strong hash
 // 8 bytes for each possible number. With several threads the array must not move: reserve it for the limit
+```
+
+## memcached-137 — Pipeline many requests over a few persistent upstream connections
+
+### Generic form
+Before:
+```text
+function on_request(b, r):
+    s = connect_new(b)                   // or: wait for the reply before the next request
+    send_all(s, r.bytes)
+    r.on_reply(read_reply(s))
+    close(s)
+```
+After:
+```text
+function on_request(b, r):               // b.queue in the order sent, b.written starts at 0
+    if len(b.queue) >= MAX_DEPTH:
+        r.on_reply(none)                 // fail now, rather than wait behind all of them
+        return
+    append(b.queue, r)                   // r.at: bytes of it already sent, starts at 0
+    push_out(b)
+function push_out(b):                    // also when the socket becomes writable
+    while b.written < len(b.queue):      // entries before b.written are out completely
+        r = b.queue[b.written]
+        n = try_send(b.fd, view(r.bytes, r.at, len(r.bytes)))
+        if n == WOULD_BLOCK:
+            return
+        r.at += n
+        if r.at == len(r.bytes):
+            b.written += 1
+function on_reply(b, reply):             // the server answers in order: it is for the first
+    r = pop_front(b.queue)
+    b.written -= 1
+    r.on_reply(reply)
+// no connection set-up and no round trip of waiting per request
+// one slow reply holds up all behind it; a lost connection fails the whole queue
+```
+
+## memcached-141 — Return from a fan-out as soon as the answer is known
+
+### Generic form
+Before:
+```text
+function on_reply(q, r):                 // q asks several copies at once
+    append(q.replies, r)
+    if len(q.replies) == q.count:        // as slow as the slowest of them
+        q.finish(first_hit(q.replies))
+```
+After:
+```text
+function on_reply(q, r):                 // q.seen starts at 0, q.done at false
+    q.seen += 1
+    if q.done:
+        return
+    if r.found or q.seen == q.count:     // a miss counts only when all have missed
+        q.done = true
+        q.finish(r)
+// simulated, one reply in ten is slow: 91 -> 16 ms on average
+// no gain for keys that nobody has: these still wait for the last reply
 ```
 
 ## memcached-142 — Distribute keys with cheap, stable hashing, and co-locate related keys

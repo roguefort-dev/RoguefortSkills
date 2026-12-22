@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (52 cards)
+# Before/after examples for kafka cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -511,6 +511,30 @@ function next_id(shared, local):             // local.next = local.end = 0 at fi
     return id
 // 8 threads: 24-25x with blocks of 1,000; one thread: 3x with blocks of 100
 // ids are no longer in time order, and the rest of a block is lost when its owner stops
+```
+
+## kafka-043 — Debounce bursts of triggers into one expensive reaction
+
+### Generic form
+Before:
+```text
+function on_change(s, now):
+    rebuild(s)                           // 50 changes in a row: 50 rebuilds
+```
+After:
+```text
+function on_change(s, now):              // s.dirty starts as false
+    if not s.dirty:
+        s.dirty = true
+        s.latest = now + MAX_DELAY       // or a steady stream would put it off for ever
+    s.due = min(now + QUIET, s.latest)
+    set_timer(s, s.due)
+function on_timer(s, now):               // if rebuild writes a file: at shutdown with now = s.due
+    if s.dirty and now >= s.due:
+        s.dirty = false                  // before the work: it may cause new changes
+        rebuild(s)
+// simulated: 25x fewer rebuilds, at most 50 ms late
+// a single change waits for QUIET as well: not if somebody waits for the result
 ```
 
 ## kafka-044 — Renumber entities to dense integers and keep per-entity data in primitive arrays
@@ -1106,6 +1130,39 @@ function revert():
 // readers of the old state need more: a version number in each old value
 ```
 
+## kafka-127 — Suppress duplicate and doomed control requests
+
+### Generic form
+Before:
+```text
+function find_owner(c, key, on_answer):
+    ask_server(key, on_answer)           // each caller, and each retry
+```
+After:
+```text
+function find_owner(c, key, on_answer, now):     // c.failed: key -> time; c.asking: key -> list
+    t = get(c.failed, key)
+    if t != none and now < t:
+        on_answer(none)                  // it has just failed: not again for a moment
+        return
+    if has(c.asking, key):
+        append(get(c.asking, key), on_answer)
+        return
+    put(c.asking, key, [on_answer])
+    ask_server(key)
+function on_reply(c, key, owner, now):   // owner: none after an error or a timeout
+    if owner == none:
+        put(c.failed, key, now + SHORT)
+    else:
+        remove(c.failed, key)
+    waiting = get(c.asking, key)
+    remove(c.asking, key)
+    for f in waiting:
+        f(owner)
+// simulated, half of the answers fail: 6x fewer questions
+// a server that has just come back is noticed up to SHORT later
+```
+
 ## kafka-128 — Route sub-requests only to the shard that owns each key
 
 ### Generic form
@@ -1137,6 +1194,51 @@ function describe(shards, ids):
 // ownership can move meanwhile: "not mine" must lead to a retry
 ```
 
+## kafka-131 — Move fsync off the request path and out from under hot locks
+
+### Generic form
+Before:
+```text
+function append_records(l, data):
+    lock(l.mutex)
+    write_file(l.file, data)
+    l.end += len(data)
+    if l.end - l.synced >= SYNC_BYTES:
+        sync(l.file)                     // every writer waits for the disk
+        l.synced = l.end
+    unlock(l.mutex)
+```
+After:
+```text
+function append_records(l, data):        // for data that may be lost in a crash of the machine
+    lock(l.mutex)
+    write_file(l.file, data)
+    l.end += len(data)
+    if l.end - l.synced >= SYNC_BYTES:
+        signal(l.wanted)
+    unlock(l.mutex)
+function sync_now(l):                    // also before anything that relies on the data
+    lock(l.mutex)
+    end = l.end                          // what is written up to here
+    unlock(l.mutex)
+    sync(l.file)                         // without the lock
+    lock(l.mutex)
+    l.synced = max(l.synced, end)        // not l.end: more was written meanwhile
+    unlock(l.mutex)
+function syncer(l):                      // one thread
+    loop:
+        lock(l.mutex)
+        while l.end - l.synced < SYNC_BYTES and not l.stopping:
+            wait(l.wanted, l.mutex)
+        stop = l.stopping
+        unlock(l.mutex)
+        sync_now(l)
+        if stop:
+            return
+// no writer waits for the disk any more; the number of syncs stays about the same
+// up to SYNC_BYTES and what comes during a sync are lost if the machine stops
+```
+
 ## kafka-132 — Navigate stored data by fixed-size headers and load bodies only when needed
 
 ### Generic form
@@ -1161,19 +1263,163 @@ while read_at(p, header) returns a full header:
 ### Generic form
 Before:
 ```text
-for file in new_files
-    write_and_sync(file)
-    sync_directory()                    // waits for the device each time
-replace_root(new_root)
-sync_directory()
+function add_files(dir, files):
+    for f in files:
+        write_whole_file(f.tmp, f.data)
+        sync_file(f.tmp)
+        rename(f.tmp, f.path)
+        sync_folder(dir)                 // costs as much as the file itself
 ```
 After:
 ```text
-for file in new_files
-    write_and_sync(file)                // content only
-sync_directory()                        // once: all names are durable
-replace_root(new_root)                  // atomic rename
-sync_directory()                        // the new root is durable
+function add_files(dir, files):
+    for f in files:
+        write_whole_file(f.tmp, f.data)
+        sync_file(f.tmp)                 // still before the rename, for each file
+        rename(f.tmp, f.path)
+    if len(files) > 0:
+        sync_folder(dir)                 // one covers all the new names
+    // only now may anybody be told that the files are there
+// counted, 5 files: 10 syncs -> 6
+// a crash in between can leave some of the files without a name: clean up at the start
+```
+
+## kafka-138 — Spend background rewrite I/O where it reclaims the most
+
+### Generic form
+Before:
+```text
+function next_to_clean(logs):
+    return logs[random_below(len(logs))]     // rewrites clean data as well
+```
+After:
+```text
+function next_to_clean(logs, now):       // l.clean_bytes: the part that is clean already
+    best = none
+    best_ratio = 0
+    for l in logs:
+        dirty = l.size - l.clean_bytes
+        if dirty == 0:
+            continue
+        ratio = dirty / l.size
+        if now - l.cleaned_at > MAX_LAG:
+            ratio = ratio + 1            // waited too long: before all the others
+        if ratio >= MIN_RATIO and ratio > best_ratio:
+            best = l
+            best_ratio = ratio
+    return best                          // none: nothing is worth the work
+// simulated, 80% of the writes to one of 8 logs: 24% less copied, the largest log 1.7x smaller
+```
+
+## kafka-148 — Long-poll: let the server hold a read until there is enough data or a deadline passes
+
+### Generic form
+Before:
+```text
+function client_loop(c):
+    while c.running:
+        b = ask(c.server, {op: "read", at: c.at})
+        if len(b) == 0:
+            sleep_ms(100)                // late by 50 ms on average, and mostly for nothing
+        else:
+            take(c, b)
+```
+After:
+```text
+function on_read_request(log, r, now):   // r: {at, min_bytes, max_wait, reply}
+    if log.end - r.at >= r.min_bytes or r.max_wait == 0:
+        r.reply(read_log(log, r.at))
+        return
+    r.deadline = now + r.max_wait
+    append(log.parked, r)                // no thread waits here
+function on_append(log, now):            // after log.end has moved; also from a timer
+    keep = []
+    done = []
+    for r in log.parked:
+        if log.end - r.at >= r.min_bytes or now >= r.deadline:
+            append(done, r)
+        else:
+            append(keep, r)
+    log.parked = keep                    // first: a reply can bring the next request
+    for r in done:
+        r.reply(read_log(log, r.at))     // may be empty at the deadline
+// no empty replies in between, and data goes out as soon as min_bytes are there
+// each parked request holds a connection: max_wait has to stay below the timeouts on the way
+```
+
+## kafka-152 — Incremental sessions: let the server remember a large request and send only changes
+
+### Generic form
+Before:
+```text
+function poll_server(c):
+    send_request(c, c.wanted)            // thousands of entries, the same ones each time
+```
+After:
+```text
+function poll_server(c):                 // c.sent: what the server knows, starts empty
+    changed = []
+    gone = []
+    for k, at in entries(c.wanted):
+        if get(c.sent, k) != at:
+            append(changed, [k, at])
+    for k in keys(c.sent):
+        if not has(c.wanted, k):
+            append(gone, k)
+    send_request(c, {session: c.session, round: c.round, changed: changed, gone: gone})
+    c.sent = copy_map(c.wanted)
+    c.round += 1
+function on_unknown_session(c):          // the server has restarted or dropped it, or a gap
+    c.sent = new_map()
+    c.round = 0                          // round 0: the server starts with an empty list
+function on_server(s, r):                // s.sessions: id -> {round, entries}
+    x = get(s.sessions, r.session)
+    if r.round == 0:
+        x = {round: 0, entries: new_map()}
+        put(s.sessions, r.session, x)
+    if x == none or x.round != r.round:
+        return none                      // "unknown session"
+    for k, at in r.changed:
+        put(x.entries, k, at)
+    for k in r.gone:
+        remove(x.entries, k)
+    x.round += 1
+    return x.entries
+// simulated, 20 entries and one change per round: 8x fewer entries sent
+// state on the server for each client: it needs a limit and has to be dropped some time
+```
+
+## kafka-155 — Bound total bytes per response and items per poll, but always allow progress
+
+### Generic form
+Before:
+```text
+function collect(parts):
+    out = []
+    for p in parts:
+        append(out, read_part(p, PART_MAX))      // parts * PART_MAX bytes in memory
+    return out
+```
+After:
+```text
+function collect(s, parts):              // s.first starts at 0
+    out = []
+    left = TOTAL_MAX
+    n = len(parts)
+    for k in 0..n:
+        p = parts[(s.first + k) % n]
+        b = read_part(p, min(left, PART_MAX))    // whole messages only
+        if len(b) == 0 and len(out) == 0:
+            b = read_one_message(p)      // larger than the limit: or it would block for ever
+        if len(b) > 0:
+            append(out, b)
+            left = max(left - len(b), 0)
+        if left == 0:
+            break
+    s.first = (s.first + 1) % max(n, 1)  // another one goes first next time
+    return out
+// TOTAL_MAX, or one large message, in memory instead of parts * PART_MAX
+// a small TOTAL_MAX needs more round trips
 ```
 
 ## kafka-163 — Make idle connections nearly free and reap them in O(1)

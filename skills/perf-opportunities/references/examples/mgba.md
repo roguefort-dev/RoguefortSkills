@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (99 cards)
+# Before/after examples for mgba cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -2008,6 +2008,27 @@ function read16(buffer, p):                  // len(buffer) is even
         return load16(buffer, p)
     return buffer[p] | (buffer[(p + 1) % len(buffer)] << 8)
 // 1.7-2.2x for a stream of aligned 16-bit reads
+```
+
+## mgba-194 — Use positional I/O instead of seek, write, seek back
+
+### Generic form
+Before:
+```text
+function write_at(f, at, data):          // also a race: all users of f share one position
+    old = seek(f, 0, FROM_HERE)
+    seek(f, at, FROM_START)
+    write(f, data)
+    seek(f, old, FROM_START)
+```
+After:
+```text
+function write_at(f, at, data):          // one call; safe from several threads
+    done = 0
+    while done < len(data):              // a short write is allowed: go on where it stopped
+        done += write_file_at(f, at + done, view(data, done, len(data)))
+// 1.6x for 16 bytes and for 4 KB
+// on Windows the call still moves the shared position: do not mix it with plain reads and writes
 ```
 
 ## mgba-197 — Put a tiny bloom-style bitset in front of a membership scan

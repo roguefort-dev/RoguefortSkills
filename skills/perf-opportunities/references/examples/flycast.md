@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (42 cards)
+# Before/after examples for flycast cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -813,6 +813,30 @@ After:
 read<T>(address) -> T:                   // width known at compile time
     return load T at address
 v = read<u32>(a)
+```
+
+## flycast-168 — Move loops to the far side of a chatty protocol
+
+### Generic form
+Before:
+```text
+function step_over(client, from, to):
+    pc = ask(client, "step")
+    while pc >= from and pc < to:        // a round trip for each instruction
+        pc = ask(client, "step")
+    return pc
+```
+After:
+```text
+function step_over(client, from, to):
+    return ask(client, {op: "step_while_in", from: from, to: to})
+function on_step_while_in(cpu, from, to):    // runs next to the thing that it steps
+    pc = step(cpu)
+    while pc >= from and pc < to and not stop_requested(cpu):    // it may never leave
+        pc = step(cpu)
+    return pc
+// counted: 7 round trips -> 1
+// the server has to look for "stop" itself, or a loop without end blocks it
 ```
 
 ## flycast-186 — Fault in content by segment, tracked with a bitmap

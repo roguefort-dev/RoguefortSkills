@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (98 cards)
+# Before/after examples for duckstation cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -459,6 +459,26 @@ function run_posted(q):
 // differs: an item posted by f runs in the next frame, not in this one
 ```
 
+## duckstation-085 — Rate-limit synchronous device writes to changes plus a heartbeat
+
+### Generic form
+Before:
+```text
+function each_frame(d, value, now):
+    send_to_device(d, value)             // 4 ms on a slow link, 60 times per second
+```
+After:
+```text
+function each_frame(d, value, now):      // d.sent starts as none
+    if value == d.sent and now - d.sent_at < REFRESH:
+        return
+    send_to_device(d, value)
+    d.sent = value
+    d.sent_at = now                      // the refresh keeps the device from timing out
+// simulated, a new value every 3 s: 62x fewer calls
+// a device that was unplugged and came back needs d.sent = none
+```
+
 ## duckstation-099 — Two-level sparse table with pre-biased pointers
 
 ### Generic form
@@ -565,6 +585,49 @@ if build == RELEASE:
     define FORCE_INLINE = always_inline
 else:
     define FORCE_INLINE = (nothing)
+```
+
+## duckstation-119 — Read ahead into a ring buffer on a background thread
+
+### Generic form
+Before:
+```text
+function get_block(r, b):
+    return read_file_block(r.file, b)
+```
+After:
+```text
+function get_block(r, b):                // b is below r.total; one consumer
+    lock(r.mutex)
+    if r.first != b:                     // a jump: what was read ahead is useless
+        r.first = b
+        r.gen += 1
+        clear(r.ready)
+        signal(r.room)
+    while len(r.ready) == 0:
+        wait(r.filled, r.mutex)
+    data = pop_front(r.ready)
+    r.first += 1                         // block number of r.ready[0]
+    signal(r.room)
+    unlock(r.mutex)
+    return data
+function reader(r):                      // the thread that reads ahead, up to AHEAD blocks
+    lock(r.mutex)
+    while not r.stopping:                // set under the mutex, then signal room
+        b = r.first + len(r.ready)
+        if len(r.ready) == AHEAD or b >= r.total:
+            wait(r.room, r.mutex)
+            continue
+        gen = r.gen
+        unlock(r.mutex)
+        data = read_file_block(r.file, b)    // without the lock
+        lock(r.mutex)
+        if r.gen == gen:                 // else the consumer has jumped meanwhile
+            append(r.ready, data)
+            signal(r.filled)
+    unlock(r.mutex)
+// simulated: 63% of the blocks were ready at once although one read in five jumped
+// random reads: each one starts reads that nobody needs
 ```
 
 ## duckstation-125 — Leave large, rarely changing data out of frequent snapshots
@@ -1900,6 +1963,44 @@ component.open():
   ...
 # small tables: emit as constant data at build time
 # rare resources: create on first request and keep
+```
+
+## duckstation-262 — Persistent download cache with request coalescing
+
+### Generic form
+Before:
+```text
+function get_asset(url, on_ready):
+    path = file_name_of(url)             // one small file per asset
+    if file_exists(path):
+        on_ready(read_whole_file(path))
+        return
+    download(url, on_ready, path)        // twice if two ask at the same time
+```
+After:
+```text
+function get_asset(s, url, on_ready):    // s.index: url -> {at, size}, loaded at the start
+    e = get(s.index, url)
+    if e != none:
+        on_ready(read_file_at(s.blob, e.at, e.size))
+        return
+    if has(s.waiting, url):
+        append(get(s.waiting, url), on_ready)    // the download is on its way
+        return
+    put(s.waiting, url, [on_ready])
+    start_download(url)
+function on_downloaded(s, url, data):    // data is none after an error
+    if data != none:
+        write_file_at(s.blob, s.end, data)
+        put(s.index, url, {at: s.end, size: len(data)})
+        append_index(s, url, s.end, len(data))   // after the data: a crash loses one asset
+        s.end += len(data)
+    callbacks = get(s.waiting, url)
+    remove(s.waiting, url)               // first: a callback may ask for it again
+    for f in callbacks:
+        f(data)
+// simulated with many repeats: 3.5x fewer downloads
+// the blob only grows: write a new one when most of it is unused
 ```
 
 ## duckstation-267 — Invalidate only the parts that changed

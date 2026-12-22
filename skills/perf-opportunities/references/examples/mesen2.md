@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (70 cards)
+# Before/after examples for mesen2 cards (72 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -799,6 +799,59 @@ for i in 0..len(table):
     s += weigh(entry)
 // 5-7x when weigh() is opaque to the compiler, 1.04-1.35x when it sees that two fields are enough
 // copy when the loop body can change the table
+```
+
+## mesen2-068 — Load large files in chunks on first access
+
+### Generic form
+Before:
+```text
+function open_image(path):
+    return {data: read_whole_file(path)}     // start-up time grows with the file
+function byte_at(m, i):
+    return m.data[i]
+```
+After:
+```text
+function open_image(path):
+    f = open_file(path)
+    n = size_of(f)
+    return {f: f, size: n, chunks: filled(ceil(n / CHUNK), none)}
+function byte_at(m, i):                  // i is below m.size
+    c = floor(i / CHUNK)
+    if m.chunks[c] == none:
+        m.chunks[c] = read_file_at(m.f, c * CHUNK, min(CHUNK, m.size - (c * CHUNK)))
+    return m.chunks[c][i - (c * CHUNK)]
+// opening no longer depends on the size of the file; the first use of each chunk waits for the disk
+// no gain if all of it is read anyway: then one read is cheapest
+```
+
+## mesen2-069 — Page a large remote array through a windowed accessor
+
+### Generic form
+Before:
+```text
+function find_remote(r, x):
+    all = fetch(r, 0, r.count)           // copies everything across the boundary first
+    for i in 0..len(all):
+        if all[i] == x:
+            return i
+    return -1
+```
+After:
+```text
+function at(w, i):                       // w.first starts at 0, w.page as []
+    if i < w.first or i >= w.first + len(w.page):
+        w.first = i - (i % PAGE)
+        w.page = fetch(w.r, w.first, min(PAGE, w.r.count - w.first))
+    return w.page[i - w.first]
+function find_remote(w, x):
+    for i in 0..w.r.count:
+        if at(w, i) == x:
+            return i                     // the rest is never fetched
+    return -1
+// one crossing per page, and none after the hit; a full scan costs count / PAGE crossings, not 1
+// one page only: jumping around needs a cache of several (duckdb-119)
 ```
 
 ## mesen2-070 — Check for consumers before computing an expensive key

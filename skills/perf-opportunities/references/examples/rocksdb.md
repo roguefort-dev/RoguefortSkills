@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (102 cards)
+# Before/after examples for rocksdb cards (110 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -1994,6 +1994,63 @@ while start < num_rows                      // start is 0 at first
     horizon = min(horizon * 2, 100000)      // sequential so far: look further
 ```
 
+## rocksdb-142 — Double-buffer sequential reads so I/O overlaps consumption
+
+### Generic form
+Before:
+```text
+function scan(f):
+    at = 0
+    loop:
+        b = read_file_at(f, at, SIZE)    // the consumer waits, then the device does
+        if len(b) > 0:
+            handle(b)
+        if len(b) < SIZE:
+            return
+        at += SIZE
+```
+After:
+```text
+function scan(f):                        // two buffers of SIZE bytes, used in turn
+    at = 0
+    next = start_read(f, at, SIZE)
+    loop:
+        b = finish_read(next)
+        if len(b) == SIZE:               // short: the end of the file
+            at += SIZE
+            next = start_read(f, at, SIZE)   // runs while b is handled
+        if len(b) > 0:
+            handle(b)
+        if len(b) < SIZE:
+            return
+// simulated, 100 us per read: 1.9x if the work takes as long as the read, 1.3-1.5x at 0.5x and 3x
+// two buffers instead of one; no gain for data that is in the file cache
+```
+
+## rocksdb-143 — Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state
+
+### Generic form
+Before:
+```text
+function read_ahead(t, i, upper):        // the scan is at block i and stops before key upper
+    read_blocks(t, i, min(i + WINDOW, t.count))
+```
+After:
+```text
+function read_ahead(t, i, upper):        // t.first_key[b]: from the index, in memory
+    end = min(i + WINDOW, t.count)
+    while end > i and t.first_key[end - 1] >= upper:
+        end -= 1                         // starts at or behind the end of the scan
+    while i < end and has(t.cache, i):
+        i += 1
+    while end > i and has(t.cache, end - 1):
+        end -= 1
+    if i < end:
+        read_blocks(t, i, end)           // one read; cached blocks in between come along
+// counted, random ends and 40% in the cache: 2.7x fewer blocks read
+// an error of one block at the end loses data: test the edges
+```
+
 ## rocksdb-144 — Tell the kernel how you will access a file, through the mechanism that actually serves the reads
 
 ### Generic form
@@ -2007,6 +2064,59 @@ After:
 file = open(path, sequential)              # where the flag exists
 advise(file, whole file, sequential)       # elsewhere; errors are ignored
 read all of file
+```
+
+## rocksdb-145 — Fetch a file's metadata region in one read, sized exactly
+
+### Generic form
+Before:
+```text
+function open_table(f, size):
+    foot = parse_footer(read_file_at(f, size - FOOTER, FOOTER))
+    index = read_file_at(f, foot.index_at, foot.index_size)
+    filter = read_file_at(f, foot.filter_at, foot.filter_size)   // three trips in a row
+    return {index: index, filter: filter}
+```
+After:
+```text
+function open_table(f, size, tail_size):     // tail_size: noted by whoever wrote the file
+    if tail_size == 0:
+        tail_size = min(size, GUESS)     // an old file without the note
+    from = size - tail_size
+    tail = read_file_at(f, from, tail_size)
+    foot = parse_footer(view(tail, tail_size - FOOTER, tail_size))
+    first = min(foot.index_at, foot.filter_at)
+    if first < from:                     // guessed too small: one more trip
+        tail = concat(read_file_at(f, first, from - first), tail)
+        from = first
+    a = foot.index_at - from
+    b = foot.filter_at - from
+    return {index: view(tail, a, a + foot.index_size), filter: view(tail, b, b + foot.filter_size)}
+// 3 reads in a row -> 1; with 10 ms per trip: 30 ms -> 10 ms
+```
+
+## rocksdb-146 — Write back incrementally behind the writer instead of one giant sync at the end
+
+### Generic form
+Before:
+```text
+function append_block(w, data):
+    write_file(w.f, data)
+function finish(w):
+    sync(w.f)                            // all of it at once: the device is busy for seconds
+```
+After:
+```text
+function append_block(w, data):          // w.at and w.started start at 0
+    write_file(w.f, data)
+    w.at += len(data)
+    if w.at - w.started >= STEP + BEHIND:    // stay behind the block still being filled
+        start_writeback(w.f, w.started, w.at - BEHIND - w.started)
+        w.started = w.at - BEHIND
+function finish(w):
+    sync(w.f)                            // still needed: a started write is not yet durable
+// simulated: 7% of the file is left for the last sync
+// no gain in total time; it needs a system call that starts write-back without waiting
 ```
 
 ## rocksdb-149 — Read straight into the final destination, or let the storage layer lend its buffer
@@ -2027,6 +2137,121 @@ loop:
     n = read(file, space, room)
     if n == 0: break
     buf.commit(n)
+```
+
+## rocksdb-150 — Preallocate and reuse file space so syncs don't update metadata
+
+### Generic form
+Before:
+```text
+function log_append(w, data):
+    write_file_at(w.f, w.at, data)
+    w.at += len(data)
+    sync(w.f)                            // has to store the new size of the file too
+function log_close(w):
+    close(w.f)
+```
+After:
+```text
+function log_open(w, expected):          // expected: the usual size of a full log
+    reserve_blocks(w.f, expected)
+    w.at = 0
+function log_append(w, data):            // each record holds its length, checksum and log number
+    write_file_at(w.f, w.at, data)
+    w.at += len(data)
+    sync(w.f)
+function log_close(w):
+    set_file_size(w.f, w.at)             // give the unused tail back
+    close(w.f)
+// 1.0x on NTFS with an SSD: the sync took 2 ms with and without; measure your file system first
+// a reused file holds old records: the log number in each record tells them apart
+```
+
+## rocksdb-154 — Prove a read is unnecessary from metadata, and skip it
+
+### Generic form
+Before:
+```text
+function same_content(a, b):
+    return checksum_of(read_whole_file(a.path)) == checksum_of(read_whole_file(b.path))
+```
+After:
+```text
+function same_content(a, b):
+    if a.size != b.size:
+        return false
+    if a.id != none and a.id == b.id:    // unique, and given when the file was written
+        return true
+    if a.checksum != none and b.checksum != none:
+        return a.checksum == b.checksum
+    return checksum_of(read_whole_file(a.path)) == checksum_of(read_whole_file(b.path))
+// counted for pairs of files with some known facts: 2.4x fewer files read
+// an id that is not unique makes two different files equal
+```
+
+## rocksdb-155 — Shape I/O to the device's physical units: no straddling reads, full-stripe writes
+
+### Generic form
+Before:
+```text
+function add_block(w, data):
+    at = w.at
+    append_bytes(w.out, data)            // may lie across two pages: two reads later
+    w.at += len(data)
+    return at
+```
+After:
+```text
+function add_block(w, data):
+    room = PAGE - (w.at % PAGE)
+    if len(data) > room and len(data) <= PAGE:
+        append_bytes(w.out, array(room))     // zeros up to the next page
+        w.at += room
+    at = w.at
+    append_bytes(w.out, data)
+    w.at += len(data)
+    return at                            // the index keeps it: readers never see the padding
+// counted, 0-40 byte blocks on 64-byte pages: 1.24x fewer pages read, 18% more space
+// no gain for blocks much smaller or larger than a page
+```
+
+## rocksdb-157 — Prepare the next file in the background so the switch is instant
+
+### Generic form
+Before:
+```text
+function next_file(s):                   // on the thread that writes
+    return create_file(new_name(s))      // milliseconds, or more on remote storage
+```
+After:
+```text
+function next_file(s):                   // s.ready starts as none, s.order at 0
+    lock(s.mutex)
+    f = s.ready
+    s.ready = none
+    signal(s.wanted)
+    unlock(s.mutex)
+    if f == none:                        // the worker is late
+        f = create_file(new_name(s))
+    s.order += 1
+    write_order(f, s.order)              // the names do not tell the order any more
+    return f
+function worker(s):
+    lock(s.mutex)
+    loop:
+        while s.ready != none and not s.stopping:
+            wait(s.wanted, s.mutex)
+        if s.stopping:                   // set under the mutex, then signal wanted
+            break
+        unlock(s.mutex)
+        f = create_file(new_name(s))
+        lock(s.mutex)
+        s.ready = f
+    unlock(s.mutex)
+    if s.ready != none:
+        delete_file(s.ready)
+// simulated: the file was ready in 71% of the cases, although the writer was in a hurry
+// one unused file is left at the end: delete it, also after a crash
 ```
 
 ## rocksdb-158 — Hold the lock only to snapshot or publish state; do I/O and heavy work outside it

@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (77 cards)
+# Before/after examples for postgresql cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -1817,6 +1817,29 @@ function send(data):
 // 1.16-1.19x for 4 MB with two very fast passes; the buffer also shrinks from 4 MB to 16 KB
 ```
 
+## postgresql-177 — Look ahead and keep many I/Os in flight
+
+### Generic form
+Before:
+```text
+function visit(f, blocks):
+    for b in blocks:
+        handle(read_block(f, b))
+```
+After:
+```text
+function visit(f, blocks):               // blocks: known before they are needed
+    asked = 0
+    window = []
+    for i in 0..len(blocks):
+        while asked < len(blocks) and len(window) < DEPTH:
+            append(window, start_read(f, blocks[asked]))
+            asked += 1
+        handle(finish_read(pop_front(window)))   // in the order of blocks
+// simulated, 100 us per read, 16 at a time: 16x without work on a block, 1.5x for 200 us of work
+// no gain on a device that does one thing at a time, or if the scan stops early
+```
+
 ## postgresql-181 — Make cache replacement cheap and contention-free (clock sweep)
 
 ### Generic form
@@ -1840,6 +1863,25 @@ on miss:                                     // under the eviction lock
         if u > 0: usage[i].compare_exchange(u, u - 1, relaxed)
 // hits only: 2.4x on 1 thread, 190-210x on 4, 520-550x on 12
 // hit rate on a skewed load as good as LRU (59.5% against 58.8%); 0.8x on 1 thread with 40% misses
+```
+
+## postgresql-183 — Cache kernel answers and remove redundant syscalls
+
+### Generic form
+Before:
+```text
+function disc_size(d):
+    return ask_device(d, "size")         // for every block that is read
+```
+After:
+```text
+function disc_size(d):                   // d.size starts as none
+    if d.size == none:
+        d.size = ask_device(d, "size")
+    return d.size
+function on_disc_changed(d):             // the only event that can change the answer
+    d.size = none                        // forget this once and the program is wrong
+// counted: one call per disc instead of one per read
 ```
 
 ## postgresql-187 — Keep the pin when the next access hits the same page
@@ -1867,6 +1909,54 @@ function read_rows(pool, refs, emit):
         unpin(pool, p)                       // on every way out, also after an error
 // 2.3x for 3 rows per page in a row, 7x for 50, 1.1x when every row is on another page
 // the page stays pinned while emit runs: a slow emit blocks its eviction
+```
+
+## postgresql-188 — Invalidate by key instead of sweeping the whole pool
+
+### Generic form
+Before:
+```text
+function drop_blocks(pool, file, count):
+    for s in pool.slots:                 // millions of them, to drop perhaps one block
+        if s.file == file:
+            free_slot(pool, s)
+```
+After:
+```text
+function drop_blocks(pool, file, count):     // count: number of blocks of this file
+    if count >= floor(len(pool.slots) / 32):
+        for s in pool.slots:             // large file: one sweep is cheaper
+            if s.file == file:
+                free_slot(pool, s)
+        return
+    for b in 0..count:
+        s = find_slot(pool, file, b)
+        if s != none:
+            free_slot(pool, s)
+// pool of 1M slots: 400 us -> 6 us for 1,000 blocks, 1.8x for 32,768
+// needs a cheap and exact number of blocks: one that is too small leaves stale blocks behind
+```
+
+## postgresql-190 — Move, truncate or reuse files instead of copying or rewriting them
+
+### Generic form
+Before:
+```text
+function move_file(from, to):
+    copy_file(from, to)                  // every byte is read and written
+    delete_file(from)
+```
+After:
+```text
+function move_file(from, to):
+    r = rename(from, to)                 // changes the directory only, whatever the size
+    if r == OTHER_DEVICE:
+        copy_file(from, to)
+        delete_file(from)
+    else if r != OK:
+        fail(r)
+// 4 KB: 1.2x; 16 MB: 14x (5 ms -> 0.35 ms)
+// others see the file appear at once and whole, but only on the same device
 ```
 
 ## postgresql-198 — Log fewer, denser records: deltas, deduplicated plans, one record per page operation

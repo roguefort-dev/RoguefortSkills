@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (49 cards)
+# Before/after examples for aeron cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1192,6 +1192,98 @@ function accept(commands, stage):            // only this thread adds to stage.q
 // producers need a timeout of their own, or they wait for ever
 ```
 
+## aeron-117 — Skip the readiness-notification layer when there are only a few sockets
+
+### Generic form
+Before:
+```text
+function poll_once(poller, sockets):     // a thread that never sleeps
+    for s in ready_now(poller, 0):       // one system call only to learn: nothing
+        b = try_receive(s)
+        if b != WOULD_BLOCK:
+            handle(s, b)
+```
+After:
+```text
+function poll_once(poller, sockets):     // up to FEW sockets are not even registered
+    if len(sockets) <= FEW:
+        for s in sockets:
+            b = try_receive(s)
+            if b != WOULD_BLOCK:
+                handle(s, b)
+        return
+    for s in ready_now(poller, 0):
+        b = try_receive(s)
+        if b != WOULD_BLOCK:
+            handle(s, b)
+// idle pass with 1 socket: 2.7-3x; with 4: 0.8x; with 16: 0.4x, so FEW is 1-3 here
+// only for a thread that polls anyway: one that wants to sleep needs the poller
+```
+
+## aeron-118 — Connect UDP sockets that have a single fixed peer
+
+### Generic form
+Before:
+```text
+function open_sender(peer):
+    return {s: udp_socket(), peer: peer}
+function send_packet(c, data):
+    return send_to(c.s, data, c.peer)    // checks the address and finds the route each time
+```
+After:
+```text
+function open_sender(peer):              // only for one peer that does not change
+    c = {s: udp_socket()}
+    connect(c.s, peer)                   // no packet goes out: it only fixes the address
+    return c
+function send_packet(c, data):
+    return send(c.s, data)               // may also report that the peer refused earlier ones
+// 1.07-1.10x per packet on loopback, Windows
+// packets from any other address are dropped from now on
+```
+
+## aeron-119 — Pre-fault memory-mapped buffers at setup, at the real page size
+
+### Generic form
+Before:
+```text
+function make_buffer(n):
+    return map_memory(n)                 // the first touch of each page enters the kernel
+```
+After:
+```text
+function make_buffer(n):                 // before the threads that are in a hurry start
+    m = map_memory(n)
+    for i in 0..n step PAGE_SIZE:        // the page size that this mapping really has
+        volatile_write(m, i, 0)          // the compiler must not drop it
+    return m
+// first touch 225 ns per page, later 47 ns: that cost moves to the start
+// all of the memory is taken at once; not for buffers that mostly stay empty
+```
+
+## aeron-120 — Create and size large files with one metadata call, not by writing zeros
+
+### Generic form
+Before:
+```text
+function make_file(path, n):
+    f = create_file(path)
+    left = n
+    while left > 0:
+        write_file(f, view(ZEROS, 0, min(left, len(ZEROS))))
+        left -= min(left, len(ZEROS))
+    return f
+```
+After:
+```text
+function make_file(path, n):
+    f = create_file(path)
+    set_file_size(f, n)                  // reads as zeros; the blocks come with the first write
+    return f
+// 32 MB: 110-190x against blocks of 4 KB, 36x against 1 MB
+// the disk can still be full at the first write: reserve the blocks if that must not happen
+```
+
 ## aeron-123 — Share one reference-counted mapping per file across all users in a process
 
 ### Generic form
@@ -1212,4 +1304,122 @@ fn open(path)
     mapping = map_file(path)
     cache[path] = weak(mapping)         // does not keep it alive
     return mapping
+```
+
+## aeron-124 — Read large bounded chunks into a reusable buffer for sequential scans
+
+### Generic form
+Before:
+```text
+function scan(f, size):                  // records: a 4-byte length, then the bytes
+    at = 0
+    while at < size:
+        n = read_u32(read_file_at(f, at, 4), 0)
+        handle(read_file_at(f, at + 4, n))   // two system calls per record
+        at += 4 + n
+```
+After:
+```text
+function scan(f, size):
+    cap = CHUNK                          // e.g. 1 MB
+    buf = []                             // reused: bytes that are read and not handled yet
+    at = 0
+    while at < size or len(buf) > 0:
+        b = read_file_at(f, at, min(cap - len(buf), size - at))
+        at += len(b)
+        append_bytes(buf, b)
+        p = 0
+        while p + 4 <= len(buf) and p + 4 + read_u32(buf, p) <= len(buf):
+            n = read_u32(buf, p)
+            handle(view(buf, p + 4, p + 4 + n))
+            p += 4 + n
+        if p == 0:
+            if len(b) == 0:
+                fail("the file ends inside a record")
+            if len(buf) == cap:
+                cap = cap * 2            // a record that is larger than the buffer
+        drop_front(buf, p)               // the rest of a record moves to the front
+// from the file cache: 93x for records of 1 KB, 1,500x for 28 bytes
+// not for a few records at random places
+```
+
+## aeron-132 — Grow memory-mapped index files geometrically
+
+### Generic form
+Before:
+```text
+function add_entry(m, x):
+    if m.used == m.size:
+        m.size += STEP
+        set_file_size(m.f, m.size)
+        m.base = map_again(m)
+    m.base[m.used] = x
+    m.used += 1
+```
+After:
+```text
+function add_entry(m, x):                // m.size starts above 1
+    if m.used == m.size:
+        m.size += min(floor(m.size / 2), MAX_STEP)
+        set_file_size(m.f, m.size)
+        m.base = map_again(m)            // all pointers into the old mapping are dead now
+    m.base[m.used] = x
+    m.used += 1
+// counted for 20,000 entries: 312 remaps -> 15
+// up to a third of the file is unused; MAX_STEP bounds that for large files
+```
+
+## aeron-138 — Bound and deduplicate retransmissions
+
+### Generic form
+Before:
+```text
+function on_resend_request(s, at, n, now):
+    send_range(s, at, n)                 // a huge gap, or five receivers with the same gap
+```
+After:
+```text
+function on_resend_request(s, at, n, now):   // s.active: a few {at, end, until}
+    if at < s.sent - MAX_AGE or at >= s.sent:
+        return                           // too old to be worth it, or never sent
+    n = min(n, 2 * s.window, s.sent - at)    // the rest is asked for again
+    free = none
+    for a in s.active:
+        if now >= a.until:
+            free = a
+        else if at < a.end and a.at < at + n:
+            return                       // these bytes are on their way already
+    if free == none:
+        return
+    free.at = at
+    free.end = at + n
+    free.until = now + LINGER            // longer than a round trip
+    send_range(s, at, n)
+// simulated, 5 receivers with the same gap: 5x fewer bytes sent, but the gap took 16 ms to close, not 6
+// LINGER below the round trip sends twice; far above it a lost answer waits too long
+```
+
+## aeron-142 — React to socket pushback instead of retrying into it
+
+### Generic form
+Before:
+```text
+function send_to_all(s, packet):
+    for p in s.peers:                    // peer 0 always goes first
+        while try_send(p, packet) == WOULD_BLOCK:
+            cpu_pause()                  // the queue of the socket is full: no use to insist
+```
+After:
+```text
+function send_to_all(s, packet):         // s.first and s.done start at 0
+    while s.done < len(s.peers):
+        i = (s.first + s.done) % len(s.peers)
+        if try_send(s.peers[i], packet) == WOULD_BLOCK:
+            read_control_messages(s)     // window updates may be waiting there
+            return false                 // call again with the same packet: goes on at peer i
+        s.done += 1
+    s.done = 0
+    s.first = (s.first + 1) % max(len(s.peers), 1)
+    return true
+// no gain in speed: peer 0 no longer has an advantage, and a full queue does not burn a core
 ```

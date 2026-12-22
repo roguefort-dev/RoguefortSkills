@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (121 cards)
+# Before/after examples for dolphin cards (126 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -678,6 +678,28 @@ on sync():
 // use it when the transfer is expensive or writes cannot be intercepted
 ```
 
+## dolphin-060 — Trigger a transfer once, when its final parameter is written
+
+### Generic form
+Before:
+```text
+function write_register(d, r, value):
+    d.regs[r] = value
+    d.written = d.written | (1 << r)
+    if d.written == ALL:                 // asked after every write
+        d.written = 0
+        start_transfer(d)
+```
+After:
+```text
+function write_register(d, r, value):
+    d.regs[r] = value
+    if r == LAST:                        // the hardware rules say that this one comes last
+        start_transfer(d)                // moves the whole block in one go
+// one test of a constant instead of a flag per register
+// wrong as soon as a program may write the registers in another order
+```
+
 ## dolphin-064 — Shrink lock scope to the work that actually shares data
 
 ### Generic form
@@ -1051,6 +1073,26 @@ function converted(tex):
     return tex.result
 // an unchanged source costs one comparison instead of a hash: 0.3 us for 1 KB, 19 us for 64 KB
 // a writer that forgets to raise the generation leaves a stale result: find all of them
+```
+
+## dolphin-105 — Let the consumer read straight into its own buffer
+
+### Generic form
+Before:
+```text
+function load_all(f, on_record):
+    for r in read_index(f):
+        tmp = read_file_at(f, r.at, r.size)
+        on_record(r.key, tmp)            // which copies it to where it belongs
+```
+After:
+```text
+function load_all(f, on_record):
+    for r in read_index(f):
+        on_record(r.key, r.size, {f: f, at: r.at, size: r.size})
+function get_data(src, dst):             // the consumer calls it with its own buffer
+    read_file_into(src.f, src.at, dst, src.size)     // or never, if it does not want the record
+// records of 64 KB: 8x; 1 MB: 2x; 1 KB: 1.1x
 ```
 
 ## dolphin-106 — Key a compile cache on exactly the inputs that change the output
@@ -2327,6 +2369,82 @@ After:
 function size(flags):
     return popcount(flags & 0x1FF)
 // 1.8x without a population-count instruction, 4.6x with one
+```
+
+## dolphin-268 — Wait on all sources at once with one readiness call
+
+### Generic form
+Before:
+```text
+function serve(sockets):
+    for s in sockets:
+        if wait_readable(s, 10):         // up to 10 ms for each quiet one
+            handle(s, receive(s))
+```
+After:
+```text
+function serve(sockets):
+    for s in wait_any(sockets, 10):      // sleeps until one has something, at most 10 ms
+        handle(s, receive(s))
+// 3 quiet sockets before a busy one: 30 ms of waiting -> 0
+```
+
+## dolphin-269 — Write persistent state once per batch, and only when it changed
+
+### Generic form
+Before:
+```text
+function set_entry(s, k, v):
+    put(s.entries, k, v)
+    save_file(s)                         // the whole file, for each of 1,000 entries
+```
+After:
+```text
+function set_entry(s, k, v):             // s.changed starts as false, s.batches at 0
+    if get(s.entries, k) == v:
+        return
+    put(s.entries, k, v)
+    s.changed = true
+    if s.batches == 0:
+        save_if_changed(s)
+function begin_batch(s):
+    s.batches += 1
+function end_batch(s):                   // also when the bulk work fails halfway
+    s.batches -= 1
+    if s.batches == 0:
+        save_if_changed(s)
+function save_if_changed(s):
+    if s.changed:
+        save_file(s)
+        s.changed = false
+// counted, 5 batches of 20, 3 of which change something new: 101 saves -> 4
+// a crash in the middle of a batch loses all of it
+```
+
+## dolphin-270 — Batch per-item network exchanges, and make the common message tiny
+
+### Generic form
+Before:
+```text
+function send_states(net, states):
+    for s in states:
+        send_and_wait(net, concat([s.id], s.fields))     // a round trip for each
+```
+After:
+```text
+function send_states(net, states):       // default for each field: 0; up to 8 fields
+    out = []
+    for s in states:
+        append(out, s.id)
+        at = len(out)
+        append(out, 0)
+        for i in 0..len(s.fields):
+            if s.fields[i] != 0:
+                out[at] = out[at] | (1 << i)     // which fields follow
+                append(out, s.fields[i])
+    send_and_wait(net, out)              // one message: an idle state takes 2 bytes
+// one round trip instead of one per state
+// both sides have to agree on the order of the fields and on the defaults
 ```
 
 ## dolphin-277 — Delegate checksums to a SIMD-tuned library

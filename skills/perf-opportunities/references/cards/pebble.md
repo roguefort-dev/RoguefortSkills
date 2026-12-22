@@ -1,4 +1,4 @@
-# Pebble — technique cards (105)
+# Pebble — technique cards (103)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
 
@@ -97,14 +97,6 @@ Why it is faster: Rare features (range keys here) need extra iterator stacks, bl
 Applies elsewhere: Web / backend: Code splitting and lazy modules. Turning on row-level-security or ACL evaluation only for partitions flagged as needing it. • Data / databases: Lazy join materialization. Switching a scan to a slow path only in segments flagged "has deletes" or "has nulls". • Native / systems: Allocate the slow-path state of a parser only when an escape or extension is first seen.
 Watch out: The switch from cheap mode to full mode must preserve iterator position and ordering exactly. Metadata flags must be conservative: a false "may contain" is fine, a false "does not contain" is a correctness bug.
 Seen in Pebble: 89b7bc729b 2022-07-22 `lazyCombinedIter` starts with only the point-key stack and builds the range-key stack when a `levelIter` reaches a file that has range keys. • babd592d23 2023-10-20 L0 range-key blocks are no longer loaded during iterator construction. • 9b9b8110d1 2026-04-22 A conservative per-table `RangeKeyKinds` flag, so table statistics are not needed to decide. 7ba7d544eb 2026-04-22 maintains a region tree of key ranges that contain range-key sets inside version-edit application. • 8ad53fcedf 2026-05-08 `TriggerIter` emits a synthetic boundary at the first such region and switches modes there. 56eeba0e1b 2026-05-08 makes it the first merge level, armed or disarmed by `Reset`, so the same iterator survives option changes.
-
-### pebble-017 — Open and load per-file components only when a query touches them, and never twice
-Lens: laziness · Source: Pebble
-Principle: Constructing a reader should do no I/O. Load each sub-component (index block, range-deletion iterator) at the first operation that needs it. Share one opened component between consumers instead of opening duplicates.
-Why it is faster: Many iterators are created and then rejected cheaply, for example by a bloom filter on a prefix seek. If construction already loaded the index, that I/O and decode were wasted. Opening a range-deletion iterator for a file that has none, or opening it twice, doubles block reads. A guard at each entry point costs a branch per call.
-Applies elsewhere: Data / databases: Parse Parquet footers and row-group indexes on first read. Open delete-vector or sidecar files only when metadata says they are not empty. • Web / backend: ORM lazy relations. Lazy decoding of JSON or protobuf sub-messages. Sharing one parsed config or index between a validator and a reader. • Native / systems: File handles that open on first read. Font and glyph tables loaded per page.
-Watch out: Lazy state machines multiply the number of states. Pebble's first lazy-index attempt corrupted data under stress and had to be redone. Sharing a component between consumers fails when they need different views of it (here, truncated versus full spans).
-Seen in Pebble: dbdcab4ff1 2024-04-23 The range-deletion iterator is opened only when the caller asks for it. 8e556e810d 2024-05-13 fixed a YCSB regression in which it was opened a second time even after the file was known to have none. • 527eebf448 2025-06-27 First attempt at lazy index loading, reverted after stress-test corruption. bbfc14bdad and 1ba33f5129 2025-09-03 reimplemented it with stricter state handling: construction no longer reads the top-level index, and `ensureIndexLoaded()` guards every seek, first and last entry point. Bloom-filter rejections now skip the index load entirely. • d46b095199 2026-01-14 The level checker reuses `levelIter.getTombstone()` instead of opening its own iterator on the same range-deletion block. Extending this to the merging iterator (658c3ce08b 2026-02-10) was reverted in b1991e0a11 2026-02-23, because under prefix seeks the shared span is truncated and the merging iterator needs the full span.
 
 ### pebble-018 — Return a cheap placeholder and resolve it only if it wins
 Lens: laziness · Source: Pebble
@@ -745,14 +737,6 @@ Why it is faster: Remote requests cost milliseconds and money each, while extra 
 Applies elsewhere: Web / backend: fetch a Parquet or ZIP footer and its directory with one range GET. Reuse HTTP/2 connections and presigned handles. • Native / systems: use `pread` on a shared fd rather than seek-plus-read under a lock. • Data / databases: lakehouse readers that cache file handles and coalesce adjacent column-chunk reads.
 Watch out: reading earlier than requested wastes bytes when the guess is wrong, so size it from the format's real layout. Cached handles can outlive credentials or object versions.
 Seen in Pebble: 06a31cdffe 2023-04-26 `sharedReadable.ReadAt` uses a temporary handle instead of a mutex. • 6f27886601 2023-05-17 The shared storage interface gained an open-once reader, so repeated reads skip the lookup. • c1cfad1db4 2024-05-15 Read-before when opening an `sstable.Reader` and when an iterator loads index or filter blocks: the top index is fetched together with the filter and lower index.
-
-### pebble-161 — Cap the number of in-flight reads
-Lens: io · Source: Pebble
-Principle: Limit concurrent block loads with a semaphore, so a storage stall cannot pile up unbounded memory and threads.
-Why it is faster: When the device slows down, every new reader allocates a buffer and a goroutine or thread and then waits. Without a bound, a stall becomes a memory spike and a scheduling storm that keep hurting after the device recovers. Bounded concurrency keeps the system near the device's useful queue depth.
-Applies elsewhere: Web / backend: bounded parallel S3 GETs and database connection limits. • Native / systems: I/O queue depth caps in storage daemons. • Embedded: limit outstanding DMA or flash transactions.
-Watch out: if the cap is too low it throttles healthy parallel I/O on fast NVMe. Tune it to the device, or make it adaptive.
-Seen in Pebble: 9b0824f2cd 2024-06-10 Added the `LoadBlockSema` option for `sstable.Reader` block loads.
 
 ### pebble-162 — Count buffered, not-yet-written data when deciding where to cut output files
 Lens: io · Source: Pebble

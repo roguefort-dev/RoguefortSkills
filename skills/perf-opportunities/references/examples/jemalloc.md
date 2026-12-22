@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (59 cards)
+# Before/after examples for jemalloc cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -1289,6 +1289,37 @@ heartbeat():
 # memory goes back later than before, by design
 ```
 
+## jemalloc-121 — Reuse resident (dirty) memory before clean or fresh memory, with a hysteresis buffer
+
+### Generic form
+Before:
+```text
+function release_block(p, b):
+    drop_pages(b)                        // a system call now, and page faults at the next use
+    append(p.free, b)
+function take_block(p):
+    if len(p.free) > 0:
+        return pop(p.free)
+    return map_block()
+```
+After:
+```text
+function release_block(p, b):            // p.warm: pages still there; p.cold: given back
+    append(p.warm, b)
+    if len(p.warm) > KEEP:
+        old = pop_front(p.warm)          // the one that was unused for longest
+        drop_pages(old)
+        append(p.cold, old)
+function take_block(p):
+    if len(p.warm) > 0:
+        return pop(p.warm)               // not zeroed: it still holds the old bytes
+    if len(p.cold) > 0:
+        return pop(p.cold)
+    return map_block()
+// simulated: 8.5x fewer purges, 4.6x fewer blocks with page faults (225 ns per page)
+// up to KEEP blocks stay in memory for nothing
+```
+
 ## jemalloc-123 — Make each release syscall cover as much memory as possible
 
 ### Generic form
@@ -1329,6 +1360,28 @@ alloc_zeroed(size):
   return p
 
 on_free(p): region_of(p).is_zero = false
+```
+
+## jemalloc-126 — Pick the zeroing mechanism by size: memset small, let the kernel zero large
+
+### Generic form
+Before:
+```text
+function zeroed(pool, n):
+    p = take(pool, n)                    // memory that was used before
+    fill_zero(p, n)                      // touches every page, also those never used
+    return p
+```
+After:
+```text
+function zeroed(pool, n):
+    if n < BIG:                          // measure it; here about 1 MB
+        p = take(pool, n)
+        fill_zero(p, n)
+        return p
+    return map_fresh(n)                  // the kernel zeroes each page at its first use
+// 16 MB: 190 us -> 4 us if hardly touched; but if every page is used, fresh pages cost 5x MORE
+// up to 256 KB clearing is faster than the system call alone
 ```
 
 ## jemalloc-130 — Do not let partial release break huge pages
@@ -1414,6 +1467,52 @@ After:
 table = map_anonymous(COUNT * ENTRY)     # reads as zero, no memory yet
 for (i, v) in few_entries:
     table[i] = v                         # only these pages become resident
+```
+
+## jemalloc-137 — Randomize periodic deadlines so instances do not act in lockstep
+
+### Generic form
+Before:
+```text
+function next_deadline(now):
+    return (floor(now / PERIOD) + 1) * PERIOD    // all of them wake at the same moment
+```
+After:
+```text
+function next_deadline(now):             // once in each period, at a random moment
+    slot = floor(now / PERIOD) + 1
+    return (slot * PERIOD) + random_below(PERIOD)
+// simulated, 50 users of one period: at most 4 at the same moment instead of 50
+// the gap between two runs varies from 0 to 2 periods
+```
+
+## jemalloc-138 — Amortize mprotect-style protections by caching protected regions
+
+### Generic form
+Before:
+```text
+function new_stack(size):
+    m = map_memory(size + PAGE)
+    protect(m, 0, PAGE)                  // the guard page
+    return m
+function free_stack(m):
+    unmap(m)
+```
+After:
+```text
+function new_stack(c, size):             // c.free starts empty, all of one size
+    if len(c.free) > 0:
+        return pop(c.free)               // its guard page is still in place
+    m = map_memory(size + PAGE)
+    protect(m, 0, PAGE)
+    return m
+function free_stack(c, m):
+    if len(c.free) < c.limit:
+        append(c.free, m)
+    else:
+        unmap(m)
+// counted: 8.6x fewer system calls
+// the next user sees the old content: clear it if it may be secret
 ```
 
 ## jemalloc-142 — Refuse to split a much larger free block for a small request

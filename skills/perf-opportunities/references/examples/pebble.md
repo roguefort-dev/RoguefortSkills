@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (59 cards)
+# Before/after examples for pebble cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1318,6 +1318,37 @@ function next_candidate():
 // many changes between two picks favour the scan again
 ```
 
+## pebble-153 — Reference data by logical ID so files can be rewritten without touching referrers
+
+### Generic form
+Before:
+```text
+function read_value(files, ref):         // ref: {file, at, size}
+    return read_file_at(get(files, ref.file), ref.at, ref.size)
+function compact_values(files, tables, old, live):
+    moved = write_new_file(files, live)
+    for t in tables:                     // every file that points into the old one
+        rewrite_refs(t, old, moved)
+```
+After:
+```text
+function read_value(files, ref):         // ref: {file, index}: the number of the value
+    f = get(files, ref.file)
+    p = f.places[ref.index]              // in the file's own table; none: it was dropped
+    return read_file_at(f.data, p.at, p.size)
+function compact_values(files, old, live):   // live: indexes that are still in use
+    f = get(files, old)
+    places = filled(len(f.places), none)
+    data = []
+    for i in live:
+        p = f.places[i]
+        places[i] = {at: len(data), size: p.size}
+        append_bytes(data, read_file_at(f.data, p.at, p.size))
+    put(files, old, {places: places, data: data})    // same name for all who point to it
+// the files that point here are no longer rewritten; each read costs one more lookup in memory
+// not worth it if values are read often and compacted rarely
+```
+
 ## pebble-158 — Copy compressed blocks verbatim instead of decoding and re-encoding
 
 ### Generic form
@@ -1335,6 +1366,21 @@ for b in blocks_in_range(src):
 // 6-68x for run-length coded blocks; a stronger codec gives more
 // same format, codec and dictionary needed; a block at the edge of the range brings extra rows
 // along: record the bounds, or decode just the first and last block
+```
+
+## pebble-162 — Count buffered, not-yet-written data when deciding where to cut output files
+
+### Generic form
+Before:
+```text
+function should_cut(w):
+    return w.written >= TARGET           // index, filter and the open block come on top
+```
+After:
+```text
+function should_cut(w):                  // everything that this file will still get
+    return w.written + len(w.block) + w.index_bytes + w.filter_bytes >= TARGET
+// simulated: largest file 60% above TARGET -> 2%
 ```
 
 ## pebble-165 — Positioning calls return the current entry; drop chatty getters

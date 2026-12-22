@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (104 cards)
+# Before/after examples for haproxy cards (113 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -2702,6 +2702,267 @@ function lookup_all(table, keys, out):       // out has room for len(keys)
             out[base + j] = e
 // 3.6x for 8M entries when hashing a key takes 15 ns; for 1M and a cheap hash 0.6-1.7x: measure
 // 0.6-1.0x for 4,096 entries in the cache with a cheap hash: the processor overlaps those by itself
+```
+
+## haproxy-143 — Attempt the I/O first; register for readiness only after it would block
+
+### Generic form
+Before:
+```text
+function start_send(poller, c, data):
+    append_bytes(c.out, data)
+    poller_set(poller, c.fd, WRITE)      // then wait for a turn, only to hear "yes"
+function on_writable(poller, c):
+    n = try_send(c.fd, c.out)
+    if n != WOULD_BLOCK:
+        drop_front(c.out, n)
+    if len(c.out) == 0:
+        poller_set(poller, c.fd, NOTHING)
+```
+After:
+```text
+function start_send(poller, c, data):    // c.armed starts as false
+    append_bytes(c.out, data)
+    if not c.armed:                      // armed: older bytes wait already, keep the order
+        push_out(poller, c)
+function push_out(poller, c):            // also the handler for "writable"
+    while len(c.out) > 0:
+        n = try_send(c.fd, c.out)
+        if n == WOULD_BLOCK:
+            if not c.armed:
+                poller_set(poller, c.fd, WRITE)
+                c.armed = true
+            return
+        drop_front(c.out, n)
+    if c.armed:
+        poller_set(poller, c.fd, NOTHING)
+        c.armed = false
+// counted: 4x fewer system calls for small messages, 1.6x when the peer is often full
+// no gain where the first try nearly always fails, as right after a connect
+```
+
+## haproxy-144 — Keep readiness subscriptions stable: defer, coalesce and cancel interest changes
+
+### Generic form
+Before:
+```text
+function want(poller, c, bits):
+    poller_set(poller, c.fd, bits)       // a system call for each change of mind
+```
+After:
+```text
+function want(poller, c, bits):          // c.want and c.have start at 0, c.queued at false
+    c.want = bits
+    if c.want != c.have and not c.queued:
+        c.queued = true
+        append(poller.changed, c)
+function before_wait(poller):            // right before the loop waits
+    for c in poller.changed:
+        c.queued = false
+        if c.want != c.have:             // opposite changes have cancelled out
+            poller_set(poller, c.fd, c.want)
+            c.have = c.want
+    clear(poller.changed)                // closing c.fd must take c out of this list
+// counted, a few random changes per turn: 2x fewer system calls
+// adds up to one turn of delay: do not go to sleep before the flush
+```
+
+## haproxy-145 — Treat a short read as "drained" and stop before the call that would fail
+
+### Generic form
+Before:
+```text
+function on_readable(c):
+    loop:
+        b = try_read(c.fd, SIZE)
+        if b == WOULD_BLOCK:
+            return                       // one call per wake-up only to hear this
+        take(c, b)
+        if len(b) == 0:
+            return
+```
+After:
+```text
+function on_readable(c):                 // level-triggered poller, plain stream socket
+    loop:
+        b = try_read(c.fd, SIZE)
+        if b == WOULD_BLOCK:
+            return
+        take(c, b)
+        if len(b) < SIZE:
+            return                       // short: drained (or ended); more data brings an event
+// counted: 1.4x fewer read calls; knowing the exact size (ev.pending) saves another 10%
+// not with edge triggering, and not for TLS, where a short read only ends a record
+```
+
+## haproxy-146 — Use protocol state to skip I/O attempts and wakeups that cannot succeed
+
+### Generic form
+Before:
+```text
+function on_wakeup(c):
+    b = try_read(c.fd)                   // fails while nothing can be there
+    if b != WOULD_BLOCK:
+        take(c, b)
+    n = try_send(c.fd, c.out)
+    if n != WOULD_BLOCK:
+        drop_front(c.out, n)
+```
+After:
+```text
+function on_wakeup(c):                   // c.waiting: requests sent and not answered yet
+    if c.connecting:
+        return                           // the poller reports the end of the connect
+    if c.waiting > 0 or c.watch_close:   // nobody answers before he was asked
+        b = try_read(c.fd)
+        if b != WOULD_BLOCK:
+            take(c, b)
+    if len(c.out) > 0 and not c.send_blocked:    // on_writable clears send_blocked
+        n = try_send(c.fd, c.out)
+        if n == WOULD_BLOCK:
+            c.send_blocked = true
+        else:
+            drop_front(c.out, n)
+// counted for a mostly idle request/reply connection: 4.2x fewer system calls
+// a wrong prediction is a stuck connection: when in doubt, try
+```
+
+## haproxy-147 — Use what the kernel already told you instead of asking again
+
+### Generic form
+Before:
+```text
+function on_incoming(listener):
+    fd = accept(listener)
+    set_nonblocking(fd)
+    set_close_on_exec(fd)
+    peer = get_peer_address(fd)          // 4 system calls per connection
+    open_conn(fd, peer)
+function on_event(c, bits):
+    b = try_read(c.fd)
+    while b != WOULD_BLOCK and len(b) > 0:
+        take(c, b)
+        b = try_read(c.fd)
+    if b != WOULD_BLOCK:
+        close_conn(c)
+```
+After:
+```text
+function on_incoming(listener):          // one call that takes the flags and gives the address
+    fd, peer = accept_with(listener, NONBLOCKING | CLOSE_ON_EXEC)
+    open_conn(fd, peer)
+function on_event(c, bits):
+    loop:
+        b = try_read(c.fd, SIZE)
+        if b == WOULD_BLOCK:
+            return
+        if len(b) > 0:
+            take(c, b)
+        if len(b) == 0 or (len(b) < SIZE and (bits & PEER_CLOSED) != 0):
+            close_conn(c)                // the event said so: no read that returns 0
+            return
+// counted: 6 calls -> 2 for a connection with one short message that the peer closes
+// the flags and the hang-up bit are not there on every platform: keep the long way
+```
+
+## haproxy-162 — Piggyback and coalesce acknowledgements and control frames
+
+### Generic form
+Before:
+```text
+function on_consumed(s, n):
+    send_frame(s, {credit: n})           // a small packet for each read
+```
+After:
+```text
+function on_consumed(s, n):              // s.owed starts at 0
+    s.owed += n
+    if s.owed >= floor(s.window / 2):    // the peer would have to stop soon
+        send_frame(s, {credit: s.owed})
+        s.owed = 0
+function send_data(s, data):
+    send_frame(s, {data: data, credit: s.owed})      // rides along for free
+    s.owed = 0
+// counted: 20x fewer credit frames
+// a window that is too small for the line stalls the sender while the credit is on its way
+```
+
+## haproxy-163 — Parse streamed protocols incrementally, with a fast path for complete input
+
+### Generic form
+Before:
+```text
+function on_read(c, b):
+    append_bytes(c.buf, b)
+    for i in 0..len(c.buf) - 3:          // from the start again, after each packet
+        if is_blank_line(c.buf, i):
+            handle_head(c, i + 4)
+            return
+```
+After:
+```text
+function on_read(c, b):                  // c.at starts at 0, also for the next message
+    append_bytes(c.buf, b)
+    for i in c.at..len(c.buf) - 3:
+        if is_blank_line(c.buf, i):      // the 4 bytes CR LF CR LF
+            c.at = 0
+            handle_head(c, i + 4)
+            return
+    c.at = max(len(c.buf) - 3, 0)        // the first 3 of these bytes may be there already
+// a header of 7 KB in pieces of 64 bytes: 19-34x; in 1 KB pieces: 1.7-2.4x
+// if it all comes in one read there is nothing to resume and no gain
+```
+
+## haproxy-164 — Adapt TLS record size to the traffic pattern
+
+### Generic form
+Before:
+```text
+function next_record_size(c, now):
+    return 16384                         // the reader can use none of it before all has come
+```
+After:
+```text
+function next_record_size(c, now):       // c.sent starts at 0, c.last at now
+    if now - c.last > 1000:
+        c.sent = 0                       // after a pause the network starts slowly again
+    c.last = now
+    if c.sent < 65536:
+        n = 1300                         // fits into one packet
+    else:
+        n = 16384
+    c.sent += n
+    return n
+// the first 64 KB can be used packet by packet; no gain for bulk transfer
+// small records cost about 2% more bytes and more calls: only at the start
+```
+
+## haproxy-170 — Pace with a sleeping timer and burst credit instead of busy re-wakeups
+
+### Generic form
+Before:
+```text
+function pace(p):
+    for x in p.queue:
+        while now_us() < p.next:
+            cpu_pause()                  // a busy core between two packets
+        send(p, x)
+        p.next = now_us() + (len(x) * 1000000 / RATE)
+```
+After:
+```text
+function on_timer(p, now):               // p.credit starts at 0; RATE in bytes per second
+    burst = (RATE * (TICK_US + p.late) / 1000000) + PACKET   // what one wait may cost
+    p.credit = min(p.credit + ((now - p.last) * RATE / 1000000), burst)
+    p.last = now
+    while len(p.queue) > 0 and p.credit > 0:
+        x = pop_front(p.queue)
+        send(p, x)
+        p.credit -= len(x)               // may go below 0: the next wait is longer then
+    if len(p.queue) > 0:
+        set_timer(p, max(TICK_US, ceil(-p.credit * 1000000 / RATE)))
+// simulated, 10 MB/s: the same speed with 232 timers instead of a busy core
+// sends up to 10 packets in a burst: not for a receiver with a tiny queue
 ```
 
 ## haproxy-171 — Prune protocol bookkeeping as soon as the peer proves it is obsolete

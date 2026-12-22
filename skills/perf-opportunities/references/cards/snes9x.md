@@ -1,4 +1,4 @@
-# Snes9x — technique cards (119)
+# Snes9x — technique cards (118)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -105,14 +105,6 @@ Why it is faster: —
 Applies elsewhere: GPU state caches, DOM diffing, debounced CSS-property writes, register shadow copies in device drivers.
 Watch out: —
 Seen in Snes9x: The GTK OpenGL and Xv drivers resized the X11 sub-window when the size differed from `output_window_width/height`, but `resize_window` never stored the new size. The window was therefore reconfigured on every draw. The fix stores `output_window_width = width; output_window_height = height;` after resizing. db6de9a6 2014-02 “Fix reconfiguring the X11 sub-window every draw.”
-
-### snes9x-022 — Filter and debounce system notifications before doing expensive rescans
-Lens: io · Source: Snes9x
-Principle: Broad OS notifications arrive often and in bursts. Act only on the subtypes that matter, and coalesce bursts with a one-shot timer, so a costly enumeration runs once per real change.
-Why it is faster: —
-Applies elsewhere: debouncing file-watcher events before rebuilding, throttling `resize` handlers in the browser, coalescing udev hotplug events.
-Watch out: —
-Seen in Snes9x: Win32's `WM_DEVICECHANGE` handler called `S9xDetectJoypads()` on every message. It was first limited to `DBT_DEVICEARRIVAL`/`DBT_DEVICEREMOVECOMPLETE`. Later it arms `SetTimer(hWnd, TIMER_SCANJOYPADS, 500, NULL)` and rescans once in `WM_TIMER`. 70cf3df1 2015-02 “Win32: only check joypads on arrival/disconnect” · f7c3117f 2018-04 “win32: do hotplugging detection 500ms after arrival/removal”
 
 ### snes9x-023 — Skip a processing pass that a later stage already performs
 Lens: algorithms · Source: Snes9x · Also: ripgrep

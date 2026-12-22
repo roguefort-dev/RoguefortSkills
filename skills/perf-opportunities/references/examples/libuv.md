@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (17 cards)
+# Before/after examples for libuv cards (24 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -341,6 +341,175 @@ attributes.stack_size = 1 MiB    // measured maximum + margin
 worker = create_thread(run, attributes)
 ```
 
+## libuv-084 — Harvest many events per wait, and keep polling while the buffer comes back full
+
+### Generic form
+Before:
+```text
+function turn(poller, timeout):
+    events = wait_events(poller, 1, timeout)     // one event per system call
+    for e in events:
+        handle(e)
+    run_timers()
+```
+After:
+```text
+function turn(poller, timeout):
+    events = wait_events(poller, 1024, timeout)
+    for round in 0..8:                   // a limit, or a flood would starve the timers
+        for e in events:
+            handle(e)
+        if len(events) < 1024:
+            break                        // not full: nothing more was waiting
+        events = wait_events(poller, 1024, 0)    // 0: do not sleep
+        if round == 7:
+            for e in events:
+                handle(e)
+    run_timers()
+// counted for bursts of 0-9,000 events: 800x fewer wait calls
+// no gain when one event comes at a time; 1,024 entries take 12 KB
+```
+
+## libuv-089 — Mask delivered events by current interest and fold error/hang-up into read/write
+
+### Generic form
+Before:
+```text
+function dispatch(w, bits):
+    handle(w, bits)                      // also for things that w did not ask for
+```
+After:
+```text
+function dispatch(w, bits):              // w.want: some of READ and WRITE
+    if (bits & (ERROR | HANGUP)) != 0 and (bits & (READ | WRITE)) == 0:
+        bits = bits | READ | WRITE       // a bare error: let the read or write path find it
+    bits = bits & w.want
+    if bits != 0:
+        handle(w, bits)                  // it reads or writes, sees the error and closes
+// no gain in speed by itself: it stops the loop from spinning on an event that nobody handles
+// a watcher with want = 0 has to leave the poller, or an error on it is reported for ever
+```
+
+## libuv-090 — Disarm lazily on stop, but deregister eagerly when the kernel's identity can outlive yours
+
+### Generic form
+Before:
+```text
+function start(poller, w):
+    w.active = true
+    poller_add(poller, w.fd)
+function stop(poller, w):
+    w.active = false
+    poller_remove(poller, w.fd)          // often started again a moment later
+function on_event(poller, w):
+    handle(w)
+```
+After:
+```text
+function start(poller, w):               // w.known: the kernel watches it; starts as false
+    w.active = true
+    if not w.known:
+        poller_add(poller, w.fd)
+        w.known = true
+function stop(poller, w):
+    w.active = false                     // no system call
+function on_event(poller, w):
+    if w.active:
+        handle(w)
+    else:
+        poller_remove(poller, w.fd)      // it does fire: pay now, or it fires for ever
+        w.known = false
+function close_watcher(poller, w):       // the kernel may keep the file longer than you do
+    w.active = false
+    if w.known:
+        poller_remove(poller, w.fd)      // before close: afterwards the number is not yours
+        w.known = false
+    close(w.fd)
+// counted for watchers that stop and start again at once: 3x fewer system calls
+// no gain for watchers that stay stopped
+```
+
+## libuv-094 — Change descriptor flags with the fewest syscalls, and skip changes that change nothing
+
+### Generic form
+Before:
+```text
+function set_blocking(h, on):
+    flags = get_flags(h.fd)
+    if on:
+        flags = flags & (ALL_BITS - NONBLOCKING)
+    else:
+        flags = flags | NONBLOCKING
+    set_flags(h.fd, flags)
+```
+After:
+```text
+function set_blocking(h, on):            // h.blocking: known since h was opened
+    if h.blocking == on:
+        return                           // no system call at all
+    set_nonblocking_mode(h.fd, not on)   // the one call that changes only this flag
+    h.blocking = on                      // wrong if other code changes the flag as well
+// counted: 2 system calls -> 1, and none if nothing changes
+```
+
+## libuv-095 — Defer only operations that tolerate being late; run destructive ones immediately
+
+### Generic form
+Before:
+```text
+function change(batch, op, fd, token):   // op: "add" or "remove"
+    append(batch, {op: op, fd: fd, token: token})
+function flush(poller, batch):           // once per loop turn
+    for x in batch:
+        apply_change(poller, x)          // fd may belong to somebody else by now
+    clear(batch)
+```
+After:
+```text
+function change(poller, batch, op, fd, token):
+    if op == "add":
+        append(batch, {op: op, fd: fd, token: token})    // late does no harm
+        return
+    keep = []
+    for x in batch:
+        if x.fd != fd:
+            append(keep, x)
+    was_new = len(keep) < len(batch)     // the kernel has not heard of it yet
+    clear(batch)
+    for x in keep:
+        append(batch, x)
+    if not was_new:
+        apply_change(poller, {op: "remove", fd: fd, token: token})   // before fd is closed
+function flush(poller, batch):
+    for x in batch:
+        apply_change(poller, x)
+    clear(batch)
+// no gain in speed: a late remove can hit a new file that has got the same number
+// the add and change calls still go out in one batch
+```
+
+## libuv-096 — Make one read syscall per request and return the partial result
+
+### Generic form
+Before:
+```text
+function read_some(fd, want):            // fills the request, or tries to
+    out = []
+    while len(out) < want:
+        b = try_read(fd, want - len(out))
+        if b == WOULD_BLOCK or len(b) == 0:
+            break                        // one more call, just to be told no
+        append_bytes(out, b)
+    return out
+```
+After:
+```text
+function read_some(fd, want):            // may return less; an empty list is the end
+    return try_read(fd, want)            // the caller handles short reads anyway
+// counted: 1.6x fewer read calls when data comes in small pieces
+// only for reads: a write has to go on, or later data would overtake the rest
+```
+
 ## libuv-102 — Recompute the remaining timeout from real elapsed time after an interrupted wait
 
 ### Generic form
@@ -396,4 +565,35 @@ function run_timers(lp, now):
             t.run()
 // no gain in speed: a timer of 0 ms that starts itself again no longer blocks the loop
 // timers that a callback starts wait for the next turn, even if they are due
+```
+
+## libuv-110 — Keep a spare descriptor to shed load at the fd limit
+
+### Generic form
+Before:
+```text
+function on_incoming(l):
+    fd = accept(l.fd)
+    if fd == TOO_MANY_FILES:
+        return                           // still waiting in the queue: reported at once again
+    start_session(l, fd)
+```
+After:
+```text
+function on_incoming(l):                 // l.spare: a descriptor on nothing, opened at start
+    fd = accept(l.fd)
+    if fd != TOO_MANY_FILES:
+        start_session(l, fd)
+        return
+    if l.spare == none:
+        return
+    close(l.spare)                       // makes room for exactly one
+    loop:
+        fd = accept(l.fd)
+        if fd < 0:
+            break                        // nobody left, or another thread took the place
+        close(fd)                        // the client hears "no" at once
+    l.spare = open_nothing()             // none if that fails: try again later
+// simulated: the queue of 19 is empty after 2 turns; before it kept the loop spinning
+// the clients are turned away, not served; other threads can take the free place
 ```

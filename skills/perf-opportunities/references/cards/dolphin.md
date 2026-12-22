@@ -1,4 +1,4 @@
-# Dolphin — technique cards (244)
+# Dolphin — technique cards (243)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -1393,14 +1393,6 @@ Why it is faster: —
 Applies elsewhere: map tile servers; page-granular mmap of remote files; chunked range requests for large blobs.
 Watch out: —
 Seen in Dolphin: CPU peeks into the emulated framebuffer used to read back the whole EFB. `FramebufferManager` gained a tile cache with a configurable size (`EFBAccessTileSize`, default 64). `IsEFBCacheTilePresent` picks the tile and `PopulateEFBCache(depth, tile_index)` copies only that rectangle. A `tiles` bitmap tracks validity. 6bc4bfd26a 2019-03 “FramebufferManager: Implement EFB tile cache”
-
-### dolphin-241 — Keep a handle you already know instead of asking the OS again on every poll
-Lens: io · Source: Dolphin
-Principle: OS queries such as "which window is under this point" and "which process owns it" are system calls. Run on every input poll, they add up. If the answer is known when the object is created, store it once and use it directly.
-Why it is faster: —
-Applies elsewhere: caching a resolved file descriptor or socket instead of reopening by path; storing `document.getElementById` results instead of querying in a `requestAnimationFrame` loop.
-Watch out: —
-Seen in Dolphin: On every update, the DInput `GetMousePos` called `WindowFromPoint` and `GetWindowThreadProcessId` and compared the result with the current process ID. `KeyboardMouse` now receives the render `HWND` in its constructor, and `UpdateCursorInput()` calls only `ScreenToClient(m_hwnd)` and `GetClientRect(m_hwnd)`. 8c1310d1d1 2019-04 “ControllerInterface/DInput: Optimize cursor position updating.”
 
 ### dolphin-243 — Parse the query once, then scan with a prebuilt predicate
 Lens: algorithms · Source: Dolphin · Also: simdjson, memchr

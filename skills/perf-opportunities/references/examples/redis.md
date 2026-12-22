@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (121 cards)
+# Before/after examples for redis cards (129 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -2808,6 +2808,185 @@ for field in fields: put(field)
 flush()                                      // do not lose the tail
 ```
 
+### curl 24726a437e 2023-03-30 · `lib/cf-socket.c` · `cf_socket_recv`
+Signal: every read request from the layer above goes straight to a recv syscall with the caller's requested length, so a parser that first reads a small header and then the body issues many tiny syscalls
+Source: https://github.com/curl/curl/commit/24726a437e (curl)
+Before:
+```c
+static ssize_t cf_socket_recv(struct Curl_cfilter *cf, struct Curl_easy *data,
+                              char *buf, size_t len, CURLcode *err)
+{
+  struct cf_socket_ctx *ctx = cf->ctx;
+  ssize_t nread;
+  nread = sread(ctx->sock, buf, len);
+  if(-1 == nread) {
+    int sockerr = SOCKERRNO;
+    if(EWOULDBLOCK == sockerr || EAGAIN == sockerr || EINTR == sockerr)
+      *err = CURLE_AGAIN;
+    else
+      *err = CURLE_RECV_ERROR;
+  }
+  return nread;
+}
+```
+After:
+```c
+#define NW_RECV_CHUNK_SIZE    (64 * 1024)
+#define NW_SMALL_READS        (1024)
+
+static ssize_t cf_socket_recv(struct Curl_cfilter *cf, struct Curl_easy *data,
+                              char *buf, size_t len, CURLcode *err)
+{
+  struct cf_socket_ctx *ctx = cf->ctx;
+  ssize_t nread;
+  if(ctx->buffer_recv && !Curl_bufq_is_empty(&ctx->recvbuf)) {
+    nread = Curl_bufq_read(&ctx->recvbuf, (unsigned char *)buf, len, err);
+  }
+  else if(ctx->buffer_recv && len < NW_SMALL_READS) {
+    /* small read: fill the 64K buffer with one recv, serve from it */
+    ssize_t nwritten = Curl_bufq_slurp(&ctx->recvbuf, nw_in_read, &rctx, err);
+    if(nwritten < 0 && Curl_bufq_is_empty(&ctx->recvbuf))
+      nread = -1;
+    else if(nwritten == 0)
+      nread = 0;  /* eof */
+    else
+      nread = Curl_bufq_read(&ctx->recvbuf, (unsigned char *)buf, len, err);
+  }
+  else {
+    /* large read: no extra copy */
+    nread = nw_in_read(&rctx, (unsigned char *)buf, len, err);
+  }
+  return nread;
+}
+```
+
+## redis-154 — Use a readiness event loop indexed by fd, on the best poller the OS offers
+
+### Generic form
+Before:
+```text
+function watch(lp, fd, want, handler):
+    append(lp.watchers, {fd: fd, want: want, handler: handler})
+function unwatch(lp, fd):
+    for i in 0..len(lp.watchers):
+        if lp.watchers[i].fd == fd:
+            remove_at(lp.watchers, i)
+            return
+function turn(lp):
+    ready = select_ready(lp.watchers)    // hands over and checks all of them, each time
+    for w in copy_of(lp.watchers):
+        if has(ready, w.fd):
+            w.handler(w.fd)
+```
+After:
+```text
+function watch(lp, fd, want, handler):   // lp.slots: array indexed by the descriptor
+    while fd >= len(lp.slots):           // the system gives out the lowest free number
+        append(lp.slots, none)
+    lp.slots[fd] = {want: want, handler: handler}
+    poller_set(lp.poller, fd, want)
+function unwatch(lp, fd):
+    poller_set(lp.poller, fd, NOTHING)
+    lp.slots[fd] = none
+function turn(lp):
+    for e in wait_events(lp.poller):     // only those that are ready
+        s = lp.slots[e.fd]
+        if s != none:                    // a handler before this one may have removed it
+            s.handler(e.fd)
+// lookup of the handler: 3-6x for 8 descriptors, 55x for 100, 500x for 2,000
+// the array grows to the highest descriptor in use
+```
+
+## redis-156 — Gather scattered buffers into one syscall (writev)
+
+### Generic form
+Before:
+```text
+function send_reply(c, parts):
+    for p in parts:                      // a system call, and perhaps a packet, for each part
+        send_all(c.fd, p)
+```
+After:
+```text
+function send_reply(c, parts):           // c.waiting: list of {data, at}, starts empty
+    for p in parts:
+        if len(p) > 0:
+            append(c.waiting, {data: p, at: 0})
+    push_out(c)
+function push_out(c):                    // also when the poller says "writable"
+    while len(c.waiting) > 0:
+        n = try_send_list(c.fd, view(c.waiting, 0, min(len(c.waiting), MAX_PARTS)))
+        if n == WOULD_BLOCK:
+            return                       // now ask the poller to report "writable"
+        while n > 0:                     // it may have stopped in the middle of a part
+            p = c.waiting[0]
+            k = min(n, len(p.data) - p.at)
+            p.at += k
+            n -= k
+            if p.at == len(p.data):
+                pop_front(c.waiting)
+// 4 parts of 100 bytes: 4-5x; 16 parts: 22x; 8 parts of 16 KB: 4x
+// gluing small parts together first is as fast; from 16 KB on the list wins by 1.1-1.3x
+```
+
+## redis-157 — Read straight into the parse buffer, and adopt big payloads without copying
+
+### Generic form
+Before:
+```text
+function on_readable(c):                 // a value of c.want bytes is coming
+    b = try_read(c.fd, 16384)
+    if b == WOULD_BLOCK:
+        return
+    append_bytes(c.buf, b)               // copy 1
+    while len(c.buf) >= c.want:          // store_value sets c.want for the next value
+        v = copy_of(view(c.buf, 0, c.want))      // copy 2
+        drop_front(c.buf, c.want)
+        store_value(c, v)
+```
+After:
+```text
+function on_readable(c):                 // c.buf was empty when the length was parsed
+    if c.want < BIG:
+        read_and_copy(c)                 // the version above: copies are cheap here
+        return
+    n = c.want - len(c.buf)              // not a byte of the next request
+    if try_read_append(c.fd, c.buf, n) == WOULD_BLOCK:   // straight to the end of c.buf
+        return
+    if len(c.buf) == c.want:
+        v = c.buf                        // the buffer itself becomes the value
+        c.buf = []                       // a new one: never touch the old one again
+        store_value(c, v)
+// no copy instead of two; the read calls stay the same
+// a client can announce a huge size: put a limit on c.want before you make room for it
+```
+
+## redis-161 — Seed once from the OS, then generate randomness in user space
+
+### Generic form
+Before:
+```text
+function new_id():
+    return os_random(20)                 // enters the kernel, on many systems
+```
+After:
+```text
+key = none
+counter = 0
+left = []
+function new_id():                       // one generator per thread; seed again after a fork
+    if key == none:
+        key = os_random(32)
+    if len(left) < 20:
+        left = cipher_block(key, counter)    // 64 bytes of a stream cipher
+        counter += 1
+    id = view(left, 0, 20)
+    left = view(left, 20, len(left))     // never hand out the same bytes twice
+    return id
+// 1.3-1.6x where the system's generator runs in user space already; more where it is a system call
+// one whole block for each id was 0.5x: keep the rest
+```
+
 ## redis-162 — Coalesce small output fragments into few, full buffers
 
 ### Generic form
@@ -2836,6 +3015,34 @@ function flush(client):
 // send() is assumed to take everything; if it can block, add buffers to a list instead. Send large values directly
 ```
 
+## redis-163 — Pipeline independent requests to pay one round trip, not N
+
+### Generic form
+Before:
+```text
+function get_all(c, names):
+    out = []
+    for k in names:
+        send(c, k)
+        append(out, read_reply(c))       // a round trip each
+    return out
+```
+After:
+```text
+function get_all(c, names):              // no request depends on an earlier reply
+    out = []
+    i = 0
+    while i < len(names):
+        n = min(len(names) - i, 1000)    // or both sides fill up and wait for each other
+        send(c, join(view(names, i, i + n)))
+        for k in 0..n:
+            append(out, read_reply(c))   // in the order of the requests
+        i += n
+    return out
+// counted: 2,500 round trips -> 3; with 0.5 ms each: 1.25 s -> 2 ms
+// an error in the middle does not stop the later requests
+```
+
 ## redis-165 — Parse streaming input with a cursor; compact the buffer once per batch
 
 ### Generic form
@@ -2859,6 +3066,68 @@ on input:
     scan = length(buffer)                    // never search the tail again
 ```
 
+## redis-166 — Reuse connections and remember per-connection session state
+
+### Generic form
+Before:
+```text
+function call(pool, host, db, cmd):
+    c = connect_new(host)
+    ask(c, "select " + db)
+    r = ask(c, cmd)
+    close(c)
+    return r
+```
+After:
+```text
+function call(pool, host, db, cmd):      // pool: host -> open connection
+    for attempt in 0..2:
+        c = get(pool, host)
+        if c == none:
+            c = connect_new(host)
+            c.db = 0                     // the state of a new connection
+            put(pool, host, c)
+        if c.db != db:
+            if ask(c, "select " + db) == LOST:
+                remove(pool, host)
+                continue
+            c.db = db
+        r = ask(c, cmd)
+        if r != LOST:
+            return r
+        remove(pool, host)               // it was closed: once more on a new one
+    return LOST                          // cmd may have run: only for those that may repeat
+// simulated: 17x fewer connections
+// any other state of a connection (user, settings) has to be tracked in the same way
+```
+
+## redis-167 — Resume a stream from an offset instead of resending everything
+
+### Generic form
+Before:
+```text
+function on_follower(s, f):
+    send_snapshot(s, f)                  // the whole data set after each short break
+```
+After:
+```text
+function add_change(s, b):               // s.ring: the last bytes sent; s.end starts at 0
+    for x in b:
+        s.ring[s.end % len(s.ring)] = x
+        s.end += 1                       // the position in the stream, never goes back
+function on_follower(s, f):              // f: {history, at}, both kept by the follower
+    oldest = max(s.end - len(s.ring), 0)
+    if f.history != s.history or f.at < oldest or f.at > s.end:
+        send_snapshot(s, f)              // another history, or too long away
+        return
+    out = []
+    for p in f.at..s.end:
+        append(out, s.ring[p % len(s.ring)])
+    send(f, out)
+// simulated: 76% of the reconnects need only the missing bytes
+// the ring has to hold what is written during a typical break
+```
+
 ## redis-168 — Write length prefixes directly when the count is cheap to compute
 
 ### Generic form
@@ -2874,6 +3143,31 @@ total = 0
 for block in input: total += reformatted_size(block)   # headers only
 write(total)
 for block in input: write_reformatted(block)           # straight to output
+```
+
+## redis-171 — Send a content hash instead of a payload the receiver already has
+
+### Generic form
+Before:
+```text
+function send_script(s, text):
+    send_to_all(s, {run: text})          // several KB for each call
+```
+After:
+```text
+function send_script(s, text):           // s.known: hashes that ALL receivers have; at first empty
+    h = strong_hash(text)
+    if has(s.known, h):
+        send_to_all(s, {run_hash: h})
+        return
+    send_to_all(s, {run: text})          // the receivers keep it under its hash
+    if len(s.known) == MAX_KNOWN:
+        clear(s.known)
+    add(s.known, h)
+function on_new_receiver(s):             // and when one restarts or drops its scripts
+    clear(s.known)
+// counted: 18x fewer full texts
+// one receiver that lost the script gives an error: send the text again
 ```
 
 ## redis-175 — Group commit: one write and one fsync per loop iteration, before any reply

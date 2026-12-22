@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (40 cards)
+# Before/after examples for ares cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -626,6 +626,83 @@ leave():
     depth = depth - 1
     if depth == 0:
         atomic_store(my_epoch, INACTIVE)
+```
+
+## ares-104 — Sleep for the computed drain time instead of spinning
+
+### Generic form
+Before:
+```text
+function push_samples(d, samples):
+    while queued_bytes(d) > TARGET:      // a system call each time, and a busy core
+        cpu_pause()
+    queue_bytes(d, samples)
+```
+After:
+```text
+function push_samples(d, samples):
+    extra = queued_bytes(d) - TARGET
+    while extra > 0:
+        sleep_us(ceil(extra * 1000000 / BYTES_PER_SECOND))   // when the device is that far
+        extra = queued_bytes(d) - TARGET
+    queue_bytes(d, samples)
+// simulated: 3,500x fewer calls
+// sleeping can take 1-15 ms too long: keep TARGET above that, or raise the timer resolution
+```
+
+## ares-105 — Bound producer queues to the latency target
+
+### Generic form
+Before:
+```text
+function push_sample(q, x):
+    append(q, x)                         // the producer ran ahead: that delay stays for ever
+```
+After:
+```text
+function push_sample(q, x):              // LIMIT = samples per second * accepted delay
+    if len(q) == LIMIT:
+        pop_front(q)                     // the oldest one goes
+    append(q, x)
+// the delay stays below LIMIT samples; costs one comparison
+// differs: samples are lost when the producer is ahead
+```
+
+## ares-106 — Load in the background and block only on unloaded bytes
+
+### Generic form
+Before:
+```text
+function open_image(path):
+    return {data: read_whole_file(path)}     // nothing happens for seconds
+function read_at(m, at, n):
+    return view(m.data, at, at + n)
+```
+After:
+```text
+function loader(m):                      // worker; m.data has room for m.size, m.loaded is 0
+    while m.loaded < m.size:
+        b = read_file_at(m.file, m.loaded, min(CHUNK, m.size - m.loaded))
+        copy_into(m.data, m.loaded, b)   // before m.loaded moves on
+        lock(m.mutex)
+        store_release(m.loaded, m.loaded + len(b))
+        if len(b) == 0:
+            m.failed = true
+        broadcast(m.more)
+        unlock(m.mutex)
+        if len(b) == 0:
+            return
+function read_at(m, at, n):              // at + n <= m.size; none: reading has failed
+    if load_acquire(m.loaded) < at + n:
+        lock(m.mutex)
+        while m.loaded < at + n and not m.failed:
+            wait(m.more, m.mutex)
+        unlock(m.mutex)
+        if m.loaded < at + n:
+            return none
+    return view(m.data, at, at + n)
+// the start no longer waits; a read waits only for the part that is not there yet
+// the first read at the end of the file still waits for all of it
 ```
 
 ## ares-107 — Use a single-instruction rounding intrinsic, guarded by feature macros

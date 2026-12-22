@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (61 cards)
+# Before/after examples for tigerbeetle cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -1460,6 +1460,34 @@ function codes(reply, n):                    // client; n: number of items that 
     return out
 // nothing instead of 4 bytes per item when all went well; bigger if more than half fail
 // the client must know how many items it sent
+```
+
+## tigerbeetle-154 — Keep connection churn O(1); do reclamation work only when needed
+
+### Generic form
+Before:
+```text
+function on_traffic(s, c):
+    remove(s.by_age, c)                  // searches the list, for every message
+    append(s.by_age, c)
+function make_room(s):
+    c = pop_front(s.by_age)
+    close_conn(c)
+    return c
+```
+After:
+```text
+function on_traffic(s, c, tick):
+    c.last_used = tick                   // one store
+function make_room(s):                   // only when all slots are taken
+    old = s.conns[0]
+    for c in s.conns:
+        if c.last_used < old.last_used:
+            old = c
+    close_conn(old)
+    return old
+// one store per message instead of a list operation; the scan runs once per new connection
+// a few hundred connections at most
 ```
 
 ## tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles

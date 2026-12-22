@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (93 cards)
+# Before/after examples for curl cards (90 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -965,116 +965,6 @@ static CURLcode wc_statemach(struct connectdata *conn)
   }
   return ret;
 }
-```
-
-## curl-021 — Register exactly the readiness the operation can act on
-
-### curl 53a8a6e5a6 2008-11-24 · `lib/ssh.c` · `ssh_easy_statemach`
-Signal: a loop that re-invokes a non-blocking operation immediately whenever it reports "try again", without waiting for the socket readiness direction the operation is actually blocked on
-Source: https://github.com/curl/curl/commit/53a8a6e5a6 (curl)
-Before:
-```c
-static CURLcode ssh_statemach_act(struct connectdata *conn)
-{
-  /* ... */
-    rc = libssh2_sftp_stat(/* ... */);
-    if(rc == LIBSSH2_ERROR_EAGAIN)
-      break;
-  /* ... */
-  return result;
-}
-
-static CURLcode ssh_easy_statemach(struct connectdata *conn)
-{
-  struct ssh_conn *sshc = &conn->proto.sshc;
-  CURLcode result = CURLE_OK;
-
-  while((sshc->state != SSH_STOP) && !result)
-    result = ssh_statemach_act(conn);
-
-  return result;
-}
-```
-After:
-```c
-static CURLcode ssh_statemach_act(struct connectdata *conn, bool *block)
-{
-  int rc = LIBSSH2_ERROR_NONE;
-  *block = 0;
-  /* ... */
-    rc = libssh2_sftp_stat(/* ... */);
-    if(rc == LIBSSH2_ERROR_EAGAIN)
-      break;
-  /* ... */
-  if(rc == LIBSSH2_ERROR_EAGAIN)
-    *block = TRUE;
-  return result;
-}
-
-static CURLcode ssh_easy_statemach(struct connectdata *conn)
-{
-  struct ssh_conn *sshc = &conn->proto.sshc;
-  CURLcode result = CURLE_OK;
-
-  while((sshc->state != SSH_STOP) && !result) {
-    bool block;
-    result = ssh_statemach_act(conn, &block);
-    if((CURLE_OK == result) && block) {
-      int dir = libssh2_session_block_directions(sshc->ssh_session);
-      curl_socket_t sock = conn->sock[FIRSTSOCKET];
-      curl_socket_t fd_read = CURL_SOCKET_BAD;
-      curl_socket_t fd_write = CURL_SOCKET_BAD;
-      if(LIBSSH2_SESSION_BLOCK_INBOUND & dir)
-        fd_read = sock;
-      if(LIBSSH2_SESSION_BLOCK_OUTBOUND & dir)
-        fd_write = sock;
-      /* wait for the socket to become ready */
-      Curl_socket_ready(fd_read, fd_write, 1000);
-    }
-  }
-  return result;
-}
-```
-
-### curl c175d184a2 2015-05-20 · `lib/http2.c` · `http2_send`
-Signal: a send path that hands one buffer to a lower layer and returns, leaving that layer's "wants to write" flag cleared while more upload data is still pending, so the event loop stops waiting for writability and the upload stalls until some other event
-Source: https://github.com/curl/curl/commit/c175d184a2 (curl)
-Before:
-```c
-    stream->upload_mem = mem;
-    stream->upload_len = len;
-    nghttp2_session_resume_data(h2, stream->stream_id);
-    rv = nghttp2_session_send(h2);
-    if(nghttp2_is_fatal(rv)) {
-      *err = CURLE_SEND_ERROR;
-      return -1;
-    }
-    len -= stream->upload_len;
-
-    return len;
-```
-After:
-```c
-    stream->upload_mem = mem;
-    stream->upload_len = len;
-    nghttp2_session_resume_data(h2, stream->stream_id);
-    rv = nghttp2_session_send(h2);
-    if(nghttp2_is_fatal(rv)) {
-      *err = CURLE_SEND_ERROR;
-      return -1;
-    }
-    len -= stream->upload_len;
-
-    stream->upload_mem = NULL;
-    stream->upload_len = 0;
-
-    if(stream->upload_left) {
-      /* more data to send: makes nghttp2_session_want_write() nonzero,
-         so the socket is checked for writability */
-      nghttp2_session_resume_data(h2, stream->stream_id);
-    }
-
-    return len;
 ```
 
 ## curl-022 — Keep running the state machine until it would actually block
@@ -5153,6 +5043,28 @@ while(WaitForMultipleObjectsEx(2, handles, FALSE, INFINITE, FALSE)
 
 ## curl-123 — Trust readiness: read until EAGAIN instead of probing before each read
 
+### Generic form
+Before:
+```text
+function on_readable(c):
+    while bytes_pending(c.fd) > 0:       // asks the kernel before every read
+        take(c, try_read(c.fd, SIZE))
+```
+After:
+```text
+function on_readable(c, later):          // the poller has just said that there is something
+    for i in 0..MAX_READS:               // a budget: one busy sender must not own the loop
+        b = try_read(c.fd, SIZE)
+        if b == WOULD_BLOCK:
+            return
+        take(c, b)
+        if len(b) == 0:
+            return                       // the end of the stream
+    append(later, c)                     // not drained: call again after the next poll
+// counted: 1.8x fewer system calls than asking first
+// data in a TLS or other user-space layer is invisible to the poller: look there before you wait
+```
+
 ### curl 21ecc7e376 2025-06-30 · `lib/cf-socket.c` · `cf_socket_data_pending`
 Signal: before reading from a descriptor that an outer event loop already reported ready, the code issues a zero-timeout readiness syscall to ask whether data is pending and returns early if it says no
 Source: https://github.com/curl/curl/commit/21ecc7e376 (curl)
@@ -5189,60 +5101,6 @@ struct Curl_cftype Curl_cft_tcp = {
   while(ts->keepon) {
     /* recv ... until CURLE_AGAIN */
   }
-```
-
-## curl-124 — Read in large blocks below the parser, and keep the leftovers
-
-### curl 24726a437e 2023-03-30 · `lib/cf-socket.c` · `cf_socket_recv`
-Signal: every read request from the layer above goes straight to a recv syscall with the caller's requested length, so a parser that first reads a small header and then the body issues many tiny syscalls
-Source: https://github.com/curl/curl/commit/24726a437e (curl)
-Before:
-```c
-static ssize_t cf_socket_recv(struct Curl_cfilter *cf, struct Curl_easy *data,
-                              char *buf, size_t len, CURLcode *err)
-{
-  struct cf_socket_ctx *ctx = cf->ctx;
-  ssize_t nread;
-  nread = sread(ctx->sock, buf, len);
-  if(-1 == nread) {
-    int sockerr = SOCKERRNO;
-    if(EWOULDBLOCK == sockerr || EAGAIN == sockerr || EINTR == sockerr)
-      *err = CURLE_AGAIN;
-    else
-      *err = CURLE_RECV_ERROR;
-  }
-  return nread;
-}
-```
-After:
-```c
-#define NW_RECV_CHUNK_SIZE    (64 * 1024)
-#define NW_SMALL_READS        (1024)
-
-static ssize_t cf_socket_recv(struct Curl_cfilter *cf, struct Curl_easy *data,
-                              char *buf, size_t len, CURLcode *err)
-{
-  struct cf_socket_ctx *ctx = cf->ctx;
-  ssize_t nread;
-  if(ctx->buffer_recv && !Curl_bufq_is_empty(&ctx->recvbuf)) {
-    nread = Curl_bufq_read(&ctx->recvbuf, (unsigned char *)buf, len, err);
-  }
-  else if(ctx->buffer_recv && len < NW_SMALL_READS) {
-    /* small read: fill the 64K buffer with one recv, serve from it */
-    ssize_t nwritten = Curl_bufq_slurp(&ctx->recvbuf, nw_in_read, &rctx, err);
-    if(nwritten < 0 && Curl_bufq_is_empty(&ctx->recvbuf))
-      nread = -1;
-    else if(nwritten == 0)
-      nread = 0;  /* eof */
-    else
-      nread = Curl_bufq_read(&ctx->recvbuf, (unsigned char *)buf, len, err);
-  }
-  else {
-    /* large read: no extra copy */
-    nread = nw_in_read(&rctx, (unsigned char *)buf, len, err);
-  }
-  return nread;
-}
 ```
 
 ## curl-125 — Fill the caller's buffer instead of returning one record per call
@@ -5420,6 +5278,23 @@ static int waitconnect(int sockfd, int timeout_msec)
 
 ## curl-130 — Rate-limit expensive tuning calls, per shared resource
 
+### Generic form
+Before:
+```text
+function on_send(stream, now):
+    tune_send_buffer(stream.conn.fd)     // two system calls per send of each stream
+```
+After:
+```text
+function on_send(stream, now):           // conn.next_tune starts at 0
+    c = stream.conn                      // the limit belongs to the socket, not to the stream
+    if now >= c.next_tune:
+        c.next_tune = now + 1000         // once per second
+        tune_send_buffer(c.fd)
+// counted, a send every ms: 1,000x fewer system calls
+// the setting follows a change of the network up to a second later
+```
+
 ### curl 5691a6cf36 2024-02-09 · `lib/transfer.c` · `readwrite_upload`
 Signal: a time-based rate limit on an OS tuning syscall for a socket is tracked per logical request, so many requests multiplexed over the same socket each re-run the syscall within the interval
 Source: https://github.com/curl/curl/commit/5691a6cf36 (curl)
@@ -5455,6 +5330,27 @@ struct connectdata {            /* one per connection/socket */
 ```
 
 ## curl-131 — Keep liveness probes cheap: zero timeout, only where needed, cached briefly
+
+### Generic form
+Before:
+```text
+function is_usable(c, now):
+    return wait_readable(c.fd, 1) == false   // 1 ms, or a whole time slice
+```
+After:
+```text
+function is_usable(c, now):              // only on the path that is about to use c
+    if len(c.in_buffer) > 0:
+        return false                     // checked each time: bytes that nobody asked for
+    if now - c.checked_at < 1000:
+        return true                      // may be out of date: a failed request is sent again
+    if peek_byte(c.fd) != WOULD_BLOCK:   // does not wait: data or the end has arrived
+        return false
+    c.checked_at = now                   // starts at -1000
+    return true
+// no wait instead of 1 ms or more, and one call per second for a busy connection
+// a peer that vanished without a word looks alive in any case
+```
 
 ### curl 2b34d4e1f7 2002-06-14 · `lib/url.c` · `SocketIsDead`
 Signal: a liveness check calls select() on a socket with a tiny non-zero timeout (one microsecond) instead of a pure zero-timeout poll, which on some platforms makes the call sleep for a scheduler tick
@@ -5782,6 +5678,39 @@ After:
 
 ## curl-138 — Keep exactly one buffering layer on file output
 
+### Generic form
+Before:
+```text
+function put_bytes(w, data):             // w.buf holds up to w.capacity bytes
+    at = 0
+    while at < len(data):
+        n = min(w.capacity - len(w.buf), len(data) - at)
+        append_bytes(w.buf, view(data, at, at + n))      // large blocks are copied twice
+        at += n
+        if len(w.buf) == w.capacity:
+            flush(w)
+function flush(w):
+    if len(w.buf) > 0:
+        write_file(w.f, w.buf)
+        clear(w.buf)
+```
+After:
+```text
+function put_bytes(w, data):
+    if len(w.buf) + len(data) > w.capacity:
+        flush(w)                         // first, to keep the order
+    if len(data) >= w.capacity:
+        write_file(w.f, data)            // large: straight from where it is
+        return
+    append_bytes(w.buf, data)
+function flush(w):
+    if len(w.buf) > 0:
+        write_file(w.f, w.buf)
+        clear(w.buf)
+// 2.8-3.5x for pieces of 64 KB and more; 0.96x for pieces of 100 bytes
+// without any buffer 100-byte pieces were 45x slower
+```
+
 ### curl 38ed72cd37 2012-10-08 · `lib/file.c` · `file_upload`
 Signal: data that already arrives in large blocks is written to a file through a buffered stdio stream (fopen/fwrite), adding a second buffer and an extra copy on top of the caller's own buffer
 Source: https://github.com/curl/curl/commit/38ed72cd37 (curl)
@@ -5863,6 +5792,38 @@ int my_fwrite(void *buffer, size_t size, size_t nmemb, void *stream)
 
 ## curl-139 — Read and compute only what you will use
 
+### Generic form
+Before:
+```text
+function read_small_file(path):
+    f = open_file(path)
+    out = []
+    loop:
+        b = read_file(f, 4096)           // a device or a pipe may never end
+        if len(b) == 0:
+            break
+        append_bytes(out, b)
+    close(f)
+    return out
+```
+After:
+```text
+function read_small_file(path, limit):   // limit: from what the file is for
+    f = open_file(path)
+    out = []
+    while len(out) <= limit:
+        b = read_file(f, min(4096, limit + 1 - len(out)))
+        if len(b) == 0:
+            break
+        append_bytes(out, b)
+    close(f)
+    if len(out) > limit:
+        return none                      // say so: never cut it off in silence
+    return out
+// no gain for normal files: it bounds the time and memory for endless ones
+// differs: a file above the limit is refused
+```
+
 ### curl a61aafa325 2007-01-23 · `src/main.c` · `main_init`
 Signal: file metadata calls such as stat() run with the platform's default behaviour of computing every field, including expensive ones (inode numbers, executable detection, directory sizes) the program never reads
 Source: https://github.com/curl/curl/commit/a61aafa325 (curl)
@@ -5886,6 +5847,43 @@ static CURLcode main_init(void)
 ```
 
 ## curl-142 — Wait for an in-progress connection instead of opening a parallel one
+
+### Generic form
+Before:
+```text
+function start_request(pool, host, r):
+    c = get(pool, host)
+    if c != none and c.state == "open" and c.shared:
+        send_on(c, r)
+    else:
+        put(pool, host, open_connection(host, [r]))      // a burst opens one for each
+```
+After:
+```text
+function start_request(pool, host, r):   // c.shared: carries many requests at once
+    c = get(pool, host)
+    if c != none and c.state == "open" and c.shared:
+        send_on(c, r)
+    else if c != none and c.state == "connecting":
+        append(c.waiting, r)             // a part of a round trip, instead of a handshake
+    else:
+        put(pool, host, open_connection(host, [r]))
+function on_connected(pool, host, c):    // c.state is "open" or "failed" by now
+    waiting = c.waiting
+    c.waiting = []
+    if c.state == "failed":
+        remove(pool, host)
+        for r in waiting:
+            fail_request(r)
+        return
+    for i in 0..len(waiting):
+        if i == 0 or c.shared:
+            send_on(c, waiting[i])
+        else:
+            open_connection(host, [waiting[i]])      // guessed wrong: one connection each
+// counted, 20 requests to a new host: 1 handshake instead of 20
+// if the host cannot share a connection, the 19 others have lost one handshake time
+```
 
 ### curl a464f33843 2015-12-21 · `lib/url.c` · `ConnectionExists`
 Signal: a connection-pool lookup skips candidates that are still connecting or handshaking and, finding no ready match, reports nothing usable so the caller opens a new parallel connection to the same origin
@@ -6122,70 +6120,46 @@ static CURLcode ws_flush(struct Curl_easy *data, struct websocket *ws,
 }
 ```
 
-## curl-147 — Fill packets and frames: aggregate small control frames, send headers with body, avoid slivers
+## curl-148 — Race connection attempts across addresses and families (Happy Eyeballs)
 
-### curl ead2b2d4f6 2023-02-08 · `lib/http2.c` · `send_callback`
-Signal: a send callback that writes every small protocol frame handed to it straight to the socket as its own write, producing many tiny packets in a row
-Source: https://github.com/curl/curl/commit/ead2b2d4f6 (curl)
+### Generic form
 Before:
-```c
-static ssize_t send_callback(nghttp2_session *h2, const uint8_t *buf,
-                             size_t blen, int flags, void *userp)
-{
-  struct Curl_cfilter *cf = userp;
-  ssize_t written;
-  CURLcode result = CURLE_OK;
-
-  written = Curl_conn_cf_send(cf->next, data, buf, blen, &result);
-  if(result == CURLE_AGAIN)
-    return NGHTTP2_ERR_WOULDBLOCK;
-  /* ... */
-  return written;
-}
-
-static int h2_session_send(struct Curl_cfilter *cf, struct Curl_easy *data)
-{
-  /* ... */
-  return nghttp2_session_send(ctx->h2);
-}
+```text
+function connect_any(addresses):
+    for a in addresses:
+        s = connect_wait(a, 30000)       // a dead address costs the whole 30 seconds
+        if s != none:
+            return s
+    return none
 ```
 After:
-```c
-/* in init: we want to aggregate small frames, SETTINGS, PRIO, UPDATES */
-Curl_dyn_init(&ctx->outbuf, 4*1024);
-
-static ssize_t send_callback(nghttp2_session *h2, const uint8_t *buf,
-                             size_t blen, int flags, void *userp)
-{
-  struct Curl_cfilter *cf = userp;
-  struct cf_h2_ctx *ctx = cf->ctx;
-  size_t buflen = Curl_dyn_len(&ctx->outbuf);
-
-  if(blen < 1024 && (buflen + blen + 1 < ctx->outbuf.toobig)) {
-    result = Curl_dyn_addn(&ctx->outbuf, buf, blen);
-    /* ... */
-    return blen;
-  }
-  if(buflen) {
-    /* not adding, flush buffer */
-    result = flush_output(cf, data);
-    if(result == CURLE_AGAIN)
-      return NGHTTP2_ERR_WOULDBLOCK;
-  }
-  written = Curl_conn_cf_send(cf->next, data, buf, blen, &result);
-  /* ... */
-}
-
-static CURLcode h2_session_send(struct Curl_cfilter *cf, struct Curl_easy *data)
-{
-  /* ... */
-  rv = nghttp2_session_send(ctx->h2);
-  /* ... */
-  return flush_output(cf, data);
-}
+```text
+function start_race(r):                  // r.addresses: not empty, families in turn; r.next is 0
+    r.running = []
+    start_next(r)
+function start_next(r):                  // also runs when the timer fires
+    if r.winner == none and r.next < len(r.addresses):
+        append(r.running, connect_start(r, r.addresses[r.next]))
+        r.next += 1
+        set_timer(r, 250)                // ms until the next one may start as well
+function on_result(r, s, ok):
+    remove(r.running, s)
+    if r.winner != none:
+        close(s)                         // the second to arrive
+        return
+    if ok:
+        r.winner = s
+        for x in copy_of(r.running):
+            close(x)
+        r.running = []
+        r.on_done(s)
+    else if r.next < len(r.addresses):
+        start_next(r)                    // failed: do not wait for the timer
+    else if len(r.running) == 0:
+        r.on_done(none)
+// simulated, 40% dead addresses: 33x less time until connected on average
+// a few more connections are opened and closed again
 ```
-
-## curl-148 — Race connection attempts across addresses and families (Happy Eyeballs)
 
 ### curl 7d7df83198 2013-10-26 · `lib/connect.c` · `Curl_connecthost`
 Signal: a connect loop that walks the resolved address list strictly one address at a time, waiting for each attempt to succeed or time out before trying the next, regardless of address family
@@ -6567,6 +6541,22 @@ win_update_buffer_size(conn->writesockfd);
 ```
 
 ## curl-157 — Jitter retry timeouts to avoid synchronized storms
+
+### Generic form
+Before:
+```text
+function retry_delay(attempt):
+    return min(BASE * (1 << min(attempt, 16)), LONGEST)      // all clients come back together
+```
+After:
+```text
+function retry_delay(attempt):
+    d = min(BASE * (1 << min(attempt, 16)), LONGEST)
+    half = floor(d / 2)
+    return half + random_below(d - half + 1)     // at least half, so that it still backs off
+// simulated: at most 20 of 1,000 clients in the same 20 ms instead of all
+// no gain in speed for the single client
+```
 
 ### curl 35d8fb0501 2009-01-13 · `ares/ares_process.c` · `ares__send_query`
 Signal: a retry timeout computed deterministically from the attempt number alone, so many requests started at the same moment all time out and retry at exactly the same moment

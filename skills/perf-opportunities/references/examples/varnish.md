@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (48 cards)
+# Before/after examples for varnish cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1095,20 +1095,106 @@ function release(obj):
 // thousands of threads on one object still fight for its counter
 ```
 
-## varnish-140 — Reserve file blocks up front with the filesystem's preallocation call
+## varnish-131 — Keep a connection on its worker while more input is likely
 
 ### Generic form
 Before:
 ```text
-fd = create_new(path)
-allocate_blocks(fd, size)              // unconditional
+function serve(poller, c):
+    r = read_request(c)
+    handle(c, r)
+    park(poller, c)                      // back to the event loop after every request
 ```
 After:
 ```text
-fd = create_new(path)
-truncate(fd, size)
-if filesystem_of(fd) is not in_memory:
-  allocate_blocks(fd, size)            // a hint; ignore failure
+function serve(poller, c):
+    loop:
+        r = read_request(c)              // from c.buf first; none: not complete, or closed
+        if r == none:
+            break
+        handle(c, r)
+        if len(c.buf) == 0 and not wait_readable(c.fd, LINGER_MS):
+            break                        // nothing came: do not hold the thread any longer
+    if not c.closed:
+        park(poller, c)                  // keeps what is in c.buf
+// counted, 4 requests of which 3 come close together: parked 2 times instead of 4
+// a thread is held for up to LINGER_MS per connection: not if threads are scarce
+```
+
+## varnish-135 — Set per-connection socket options only when they were not inherited
+
+### Generic form
+Before:
+```text
+function on_accept(l, fd):
+    for o in l.options:
+        set_option(fd, o.name, o.value)  // 4-6 system calls per connection
+```
+After:
+```text
+function on_accept(l, fd):               // l.checked starts at -1
+    if l.checked != l.version:           // version: goes up when a setting is changed
+        l.missing = []
+        for o in l.options:              // which ones came along from the listener?
+            if get_option(fd, o.name) != o.value:
+                append(l.missing, o)
+        l.checked = l.version
+    for o in l.missing:
+        set_option(fd, o.name, o.value)
+// counted, 1 of 3 options is not inherited: 1.9x fewer system calls
+// test it for each listener: systems differ in what they pass on
+```
+
+## varnish-138 — Pace and shed at the front door under overload
+
+### Generic form
+Before:
+```text
+function accept_loop(l):
+    while not l.stopped:
+        fd = accept(l.fd)
+        if fd == NO_ROOM:
+            continue                     // out of descriptors: spins at 100%
+        start_session(fd)
+```
+After:
+```text
+function accept_loop(l):
+    pause = 0                            // in ms
+    while not l.stopped:
+        fd = accept(l.fd)
+        if fd == NO_ROOM:
+            pause = min(pause + 10, 500)
+            l.failed += 1                // count it, so that somebody notices
+            sleep_ms(pause)
+            continue
+        pause = floor(pause / 2)         // recover step by step
+        if pause > 0:
+            sleep_ms(pause)
+        start_session(fd)
+// simulated, 1.5 s without descriptors: 150,000 failed calls -> 17
+// 13% fewer sessions in that run: it is still slow for a moment after the shortage
+```
+
+## varnish-142 — Bound descriptor-closing loops by the real highest fd, or close them in one call
+
+### Generic form
+Before:
+```text
+function close_inherited():
+    for fd in 3..max_descriptors():      // may be a million, nearly all of them not open
+        close(fd)
+```
+After:
+```text
+function close_inherited():
+    if close_range(3, LAST) == OK:       // one call, where the system has it
+        return
+    open = copy_of(open_descriptors())   // first the whole list, then close: from the system
+    for fd in open:
+        if fd >= 3:
+            close(fd)                    // the listing itself may be in the list: harmless
+// a limit of 1M descriptors: a million calls -> 1, or one per open descriptor
 ```
 
 ## varnish-144 — Coalesce identical misses: one fetch, many parked waiters
@@ -1147,6 +1233,70 @@ function on_origin(cache, key, v, ok):       // also called on an error or a tim
 // without the call after an error, the waiting ones wait for ever
 ```
 
+## varnish-145 — Release parked waiters in a paced, targeted way
+
+### Generic form
+Before:
+```text
+function on_ready(e):
+    for w in e.waiting:
+        wake(w)                          // 1,000 threads want the same lock now
+    clear(e.waiting)
+```
+After:
+```text
+function on_ready(e):                    // and at every other end of the fetch, errors too
+    release_some(e)
+function release_some(e):                // under the lock of e
+    for i in 0..2:
+        if len(e.waiting) > 0:
+            wake(pop_front(e.waiting))
+function after_wake(e, w):               // each of them, whatever became of its request
+    use_entry(e, w)
+    release_some(e)                      // 2, 4, 8, ... at a time
+// simulated, 1,000 waiting, 8 cores: at most 498 ready at once instead of 1,000
+// the last one is woken later; a wake-up that forgets release_some leaves the rest asleep
+```
+
+## varnish-150 — Queue briefly for scarce upstream slots and back off from failing ones
+
+### Generic form
+Before:
+```text
+function get_slot(b, r, now):
+    if b.used == b.limit:
+        fail(r)                          // the client tries again at once
+        return
+    b.used += 1
+    start_on(b, r)
+```
+After:
+```text
+function get_slot(b, r, now):            // b.used and b.down_until start at 0
+    if now < b.down_until or len(b.queue) == MAX_QUEUE:
+        fail(r)
+        return
+    if b.used == b.limit:
+        r.give_up = now + MAX_WAIT
+        append(b.queue, r)
+        return
+    b.used += 1                          // before the slow connect, not after it
+    start_on(b, r)
+function on_done(b, connected, now):     // for every start_on, exactly once
+    b.used -= 1
+    if not connected:
+        b.down_until = now + HOLD        // do not run into the same wall again
+    while len(b.queue) > 0 and b.used < b.limit:
+        r = pop_front(b.queue)
+        if now < b.down_until or now >= r.give_up:
+            fail(r)
+        else:
+            b.used += 1
+            start_on(b, r)
+// simulated with bursts and an outage of 300 ms: 38% more requests served
+// time in the queue adds to the latency: keep MAX_WAIT short, and expire the queue by a timer too
+```
+
 ## varnish-152 — Wrap plain bytes in "stored" deflate blocks to stay format-compliant for free
 
 ### Generic form
@@ -1170,6 +1320,56 @@ function add_plain(out, bytes):              // out must end at a byte boundary;
         p += n
 // runs at the speed of a copy (0.01 ns per byte), 5 bytes more per 65,535
 // no gain in size: only for small, random or already compressed pieces
+```
+
+## varnish-153 — Parse markup once at store time into a compact delivery program
+
+### Generic form
+Before:
+```text
+function deliver(c, body):
+    i = 0
+    while i < len(body):
+        n = include_length(body, i)      // looks for markup in every body, for every client
+        if n > 0:
+            send_page(c, include_name(body, i))
+            i += n
+        else:
+            send(c, view(body, i, i + 1))
+            i += 1
+```
+After:
+```text
+function compile_body(body):             // once, when the body is stored
+    steps = []
+    from = 0
+    i = 0
+    while i < len(body):
+        n = include_length(body, i)
+        if n > 0:
+            if i > from:
+                append(steps, {page: none, from: from, to: i})
+            append(steps, {page: include_name(body, i)})
+            from = i + n
+            i = from
+        else:
+            i += 1
+    if len(steps) == 0:
+        return none                      // no markup: send it as it is
+    if len(body) > from:
+        append(steps, {page: none, from: from, to: len(body)})
+    return steps
+function deliver(c, body, steps):
+    if steps == none:
+        send(c, body)
+        return
+    for s in steps:
+        if s.page != none:
+            send_page(c, s.page)
+        else:
+            send(c, view(body, s.from, s.to))
+// 40 KB with 40 includes: 39-52x (24-31 us -> 0.6 us)
+// costs one pass and a small list per stored body; not for bodies that are used once
 ```
 
 ## varnish-158 — Lock only to reserve space; publish by writing the header last behind a barrier

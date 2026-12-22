@@ -1,4 +1,4 @@
-# Varnish — technique cards (116)
+# Varnish — technique cards (114)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### varnish-NNN " varnish.md
 
@@ -705,22 +705,6 @@ Why it is faster: Accepting connections you cannot serve wastes descriptors, mem
 Applies elsewhere: Web / backend: AIMD admission in API gateways; bounded accept in Go servers. • Data / databases: connection limits that reject new sessions but keep in-flight transactions. • Embedded: back off accept when the buffer pool is empty.
 Watch out: pacing too aggressively leaves capacity unused after a transient spike; tune the decay and count every drop.
 Seen in Varnish: fdb33916dd 2006-09-20 "When ditching sessions due to overflow, only ditch new sessions"; sessions waiting on a busy object "will be cheap to serve". • 5c0fe1fac8 2009-05-11 `session_max` cap (100k): excess connections closed immediately. • d44838bf1b 2010-01-27 `acceptor_sleep_incr` 1 ms, `_max` 50 ms, `_decay` 0.9, with counters `accept_fail`, `client_drop`, `client_drop_late`.
-
-### varnish-139 — Expire idle connections from a deadline-ordered structure, swept on a timer
-Lens: io · Source: Varnish
-Principle: Find timed-out idle connections by looking only at the earliest deadlines, from a structure ordered by deadline, on a periodic tick rather than on every event; stagger the ticks of multiple loops.
-Why it is faster: Scanning every idle connection per event is O(n) per event. An arrival-ordered list (when all timeouts are equal) or a min-heap gives the next deadline in O(1) and expires in O(expired) or O(log n). Several loops ticking on the same period fall into phase and fire together; one central poker with an odd period spreads them, and a cached "oldest idle" value skips loops with nothing to expire.
-Applies elsewhere: Web / backend: keep-alive reaping in HTTP servers; jitter health checks across a fleet. • Native / systems: timer heaps or wheels in event loops; cache the minimum deadline so the check is O(1). • Data / databases: idle session and lease expiry in connection poolers and distributed caches.
-Watch out: coarse ticks make timeouts imprecise by up to one period; that is usually fine for idle reaping but not for protocol timers.
-Seen in Varnish: 0b3270bf0e 2006-09-11 "Only expire when the timer fires": sweep from the head of the time-ordered list until a non-expired session. • 42a33a776b 2008-06-02 Contributed: clean timed-out sockets "every 60 seconds instead of ... in every new connection received ... the performance is much better now". • b9d87969b5 2015-01-15 One poker thread with `usleep(990013/nwaiters)` rotating over waiters "to avoid thundering-herd/resonance phenomena"; 197bc2a25c 2015-01-15 caches `next_idle`. • 0f038349f7 2015-05-27 Binary heap on idle-plus-timeout in the kqueue waiter, deleted by stored index when the fd fires; 754f386d66 2015-05-27 same for poll; 427e00c9c6 2015-05-27 replaces the list of all entries with a count.
-
-### varnish-140 — Reserve file blocks up front with the filesystem's preallocation call
-Lens: io · Source: Varnish · Also: H2O, mold
-Principle: Preallocate a file-backed store or segment with `fallocate`/`posix_fallocate` so later writes into the mapping never hit holes, falling back to writing zeros only where required.
-Why it is faster: Sparse files fragment and can fail with ENOSPC or SIGBUS on a later mmap write. Metadata-only preallocation reserves blocks in one call instead of writing the whole size. Filesystem behaviour differs, so the call must be gated where it is known to work.
-Applies elsewhere: Data / databases: WAL and segment preallocation (PostgreSQL WAL, Kafka segments). • Native / systems: VM disk images, download managers, log preallocation.
-Watch out: preallocation semantics vary by filesystem and OS; detect support at runtime and keep a slow fallback. On memory-backed file systems it is pure overhead, so choose at run time and measure at different core counts.
-Seen in Varnish: e55924adaa 2014-10-21 `VFIL_allocate`: compares allocated blocks against size, calls `fallocate`, otherwise writes zeros in 64 KB chunks if `insist` is set; used by the file store and the shared-memory file. • 9f38e1a890 2015-09-15 `fallocate` only on ext4, because XFS reported ENOSPC on already allocated files. • 8643ead83f 2024-04-30 Switch to `posix_fallocate()` instead of writing zeros, reverted the same day in cc35e776b8 2024-04-30 because it broke SunOS. • Also seen in H2O (h2o-131): 8c36ffc3a0 2014-11-26 Socket input buffers of 32 MB or more switch to an unlinked temp file mapped with `MAP_SHARED`, so the kernel can page large bodies out. • 01daa6827c 2016-05-13 `posix_fallocate(fd, 0, new_allocsize)` on Linux, FreeBSD 9 or later and NetBSD 7 or later, with `ftruncate` elsewhere, to reduce the risk of SIGBUS. • 8bd023d7f6 2018-05-15 The threshold becomes a directive (`temp-buffer-threshold`, minimum 1 MB, can be turned off). • Also seen in mold (mold-092): e909535684 2023-11-30 Added the reservation; an 8-core machine went from 1.0 s to 0.95 s, while a 64-core machine got slower, from 0.37 s to 0.52 s, with less system time. • fc96c1b9ef 2026-03-05 Skipped it on tmpfs, where it took about 1 s for a 5 GiB output.
 
 ### varnish-142 — Bound descriptor-closing loops by the real highest fd, or close them in one call
 Lens: io · Source: Varnish · Also: H2O
