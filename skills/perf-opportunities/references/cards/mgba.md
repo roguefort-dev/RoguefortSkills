@@ -215,7 +215,7 @@ Lens: concurrency · Source: mGBA · Also: Filament, Folly
 Principle: Each condition-variable signal costs a syscall and possibly a context switch. Signal once per batch or watermark and let the consumer drain everything; use a try-lock where blocking just to signal is unnecessary.
 Why it is faster: —
 Applies elsewhere: a logger that wakes its flusher at 64 KB of buffered output rather than on every line.
-Watch out: Give a counting semaphore the total in one call, and do not hold the first item back long.
+Watch out: Give a counting semaphore the total in one call, and do not hold the first item back long. Release locks before calls that can block.
 Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState” • Also seen in mGBA (mgba-131): VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy” • Also seen in Filament (filament-069): 58187f5c2 2019-06-10 Flushed the command stream after each render pass. • 52573ecd9 2020-05-13 Reversed that: on low-end devices the driver thread went from about 40 ms to about 10 ms when it was no longer woken after every pass. • 240d8cd79 2020-04-08 Kept one flush where it matters, after the colour pass, reducing latency by about 2.5 ms on Pixel 4. • 9a24c4001 2021-05-26 Flushes every 128 object creations and before draw commands, so the buffer stays bounded in scenes with many objects. • Also seen in Folly (folly-024): fc61376d6d 2024-01-30 The multiplexed I/O pool posts once per main-loop round instead of once per event. • Also seen in mGBA (mgba-028): Frame hand-off evolved from unconditional texture uploads, to `usleep` polling, to two condition variables in `GBASync`. The mutex is now released before `SwapBuffers`, and the Qt GL painter runs on its own thread. The audio producer signals only at `>= 3×GBA_AUDIO_SAMPLES`, no wait happens when a frame is already pending, draw and audio threads use time-critical priority, and the audio thread is paused and resumed instead of recreated. cb48145ea 2013-04 “Move main emulation into thread”; b3d9a1918 2013-04 “Kludge to prevent busy-waiting while no frames are generating”; 00dd5bdaa 2013-04 “Dual condition-variable non-hacky waiting-on-frame”; c20efb42f 2013-05 “Clean up thread locking in the software renderer”; 4ef6a7073 2013-10 “Refactor frame synchronization”; 2b558a5a6 2014-01 “Rearchitect audio copying to make it cleaner and more atomic”; 575896461 2014-01 “Unlock mutex before swapping buffers”; 6407ad3ad 2014-01 “Video drawing in separate thread”; 6d12ef81a 2014-02 “Reuse an audio thread instead of shutting it down and making a new one”; 39b5396c0 2014-10 “Set thread priorities for time-critical threads”; 0a946a0b4 2014-10 “Don't wait on for a frame if we already have any pending”
 
 ### mgba-039 — Handlers should catch up on everything that is due
@@ -839,7 +839,7 @@ Lens: concurrency · Source: mGBA · Also: ares
 Principle: In a producer/consumer pipeline, waiting for the consumer at every flush makes the two run in lockstep. Use a barrier only where ordering actually requires it, and let the stages overlap everywhere else.
 Why it is faster: —
 Applies elsewhere: async log flushing by default with a sync flush on shutdown; `fsync` only at commit points.
-Watch out: —
+Watch out: Send whole commands in batches in between.
 Seen in mGBA: `mVideoLoggerRendererFlush` always waited for the render thread. A `waitOnFlush` flag now makes the wait conditional, and Qt turns it off. Reading pixels became a single wait instead of flush, post, flush. fc3e47a4b 2020-11 · d3019c306 2020-12 • Also seen in ares (ares-163): `Vulkan::render()` copies words into `buffer[0x10000]`, keeps partial commands for the next call, and calls `processor->enqueue_command`. Only `Op::SyncFull` calls `wait_for_timeline(signal_timeline())`. `scanoutAsync` calls `scanout_async_buffer` and waits on `scanout.fence` only before the next one. current code: ares/n64/vulkan/vulkan.cpp
 
 ### mgba-165 — Coalesce retries onto one persistent timer
@@ -903,7 +903,7 @@ Lens: other · Source: mGBA
 Principle: In hot functions, remove pairs of `+1`/`-1` that cancel each other, and don't precompute a value that is used only once. Fewer live values means fewer instructions and less register pressure.
 Why it is faster: —
 Applies elsewhere: avoid computing `len-1` only to add 1 back in the loop bound.
-Watch out: —
+Watch out: Measured on x86-64 in three small functions: folding +1 and -1 by hand and dropping values that are used once ran at 0.96 to 1.0x for a stall computation, 0.62 to 1.02x for one expression and 0.99 to 1.0x for a loop bound, because an optimising compiler already does it; do it only to make the code easier to read. Not tested: interpreters and builds without optimisation.
 Seen in mGBA: `GBAMemoryStall` dropped its `n2s = nonseq - seq + 1` temporary and the trailing `-1` corrections. The arithmetic folded into `stall += s + 1; wait -= nonseq - s`. 646a0e9b3 2023-03 “GBA Memory: Clean up stall function slightly”
 
 ### mgba-181 — Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase]
@@ -1099,12 +1099,12 @@ Watch out: —
 Seen in mGBA: The No-Intro SQLite database now runs `CREATE INDEX … md5` and `… sha1`, alongside the existing crc32 index, because ROMs are now also hashed with MD5 and SHA-1. 17cf2e623 2024-08 “No-Intro: Index database on MD5 and SHA1 too”
 
 ### mgba-224 — Hide byte order behind macros that compile to the host's native swapping load
-Lens: platform · Source: mGBA · Also: Snes9x
+Lens: platform · Source: mGBA · Also: Snes9x, Varnish
 Principle: Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction.
 Why it is faster: —
 Applies elsewhere: `le32toh` compiling to `movbe`, and FlatBuffers field access.
-Watch out: Drop bounds checks that the surrounding code already guarantees.
-Seen in mGBA: `LOAD_32`/`STORE_32` are a direct dereference on little-endian hosts and `__builtin_bswap32` on big-endian GCC. PowerPC uses inline `lwbrx`/`stwbrx` and MSVC uses `_byteswap_ulong`. current code: include/mgba-util/common.h • Also seen in Snes9x (snes9x-031): `blargg_config.h` now defines `BLARGG_NONPORTABLE 1`, so `GET_LE16`/`SET_LE16` in `blargg_endian.h` become direct `uint16_t` accesses on little-endian hosts. The same commit removed the `out >= m.out_end` overflow-to-`extra` branch from `SPC_DSP`'s sample-write macro and the null-buffer fallback in `set_output`. 287fab5f 2018-04 “Small optimizations to DSP.”
+Watch out: Drop bounds checks that the surrounding code already guarantees. Leave the swap out only if the byte order of the target is known for certain, else use the form that is right everywhere: a wrong guess gives wrong hashes without an error. Test both orders.
+Seen in mGBA: `LOAD_32`/`STORE_32` are a direct dereference on little-endian hosts and `__builtin_bswap32` on big-endian GCC. PowerPC uses inline `lwbrx`/`stwbrx` and MSVC uses `_byteswap_ulong`. current code: include/mgba-util/common.h • Also seen in Snes9x (snes9x-031): `blargg_config.h` now defines `BLARGG_NONPORTABLE 1`, so `GET_LE16`/`SET_LE16` in `blargg_endian.h` become direct `uint16_t` accesses on little-endian hosts. The same commit removed the `out >= m.out_end` overflow-to-`extra` branch from `SPC_DSP`'s sample-write macro and the null-buffer fallback in `set_output`. 287fab5f 2018-04 “Small optimizations to DSP.” • Also seen in Varnish (varnish-102): eefeafeb2a 2008-11-25 `vsha256.c` skips byte swapping "only ... if we have credible information that this is a big-endian platform", using `endian.h` detection.
 
 ### mgba-227 — Track dirty output units and snapshot their inputs
 Lens: laziness · Source: mGBA

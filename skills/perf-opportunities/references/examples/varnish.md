@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (94 cards)
+# Before/after examples for varnish cards (97 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1778,6 +1778,44 @@ function release(obj):
 // thousands of threads on one object still fight for its counter
 ```
 
+## varnish-118 — Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation
+
+### Generic form
+Before:
+```text
+function find(t, key):
+    lock(t.lock)
+    o = t.search(key)
+    if o != none:
+        o.users += 1
+    unlock(t.lock)
+    return o
+```
+After:
+```text
+function find(t, key):                   // o.users: 1 for the tree itself, 0 when it is on its way out
+    o = t.search(key)                    // without the lock: nodes are filled before they are linked, and freed late
+    if o != none and add_unless_zero(o, "users"):        // atomic
+        return o
+    lock(t.lock)                         // not there, or the tree is changing: look again
+    o = t.search(key)
+    if o != none and not add_unless_zero(o, "users"):
+        o = none
+    unlock(t.lock)
+    return o
+function release(t, o):
+    if fetch_add(o, "users", -1) == 1:   // the old value: this was the last user
+        lock(t.lock)
+        t.unlink(o)
+        append(t.cooling, {node: o, since: now()})
+        unlock(t.lock)
+function sweep(t):                       // called now and then with the lock held
+    while length(t.cooling) > 0 and now() - t.cooling[0].since > LONGEST_SEARCH:
+        t.cooling.shift().node.free()
+// counted for 10,000 lookups of which 1 % find nothing: 100 instead of 10,000 times the lock
+// a time is only safe if no search can take longer: otherwise count the readers in epochs
+```
+
 ## varnish-119 — Measure lock contention cheaply before optimizing it
 
 ### Generic form
@@ -1799,6 +1837,55 @@ function lock_counted(m):
     m.waited += clock() - start
 // timed with 1 thread: 8 to 11x faster than timing every use, 0.64 to 0.77x of a lock without any count
 // with 4 threads 0.67 to 1.76x of the plain lock: trying first can change who waits
+```
+
+## varnish-123 — A background pre-evaluator keeps lazily checked work short, and bounds it when it falls behind
+
+### Generic form
+Before:
+```text
+function lookup(c, key):                 // c.rules: "remove all that ..."; o.tested: how many of them o has passed
+    o = get(c.items, key)
+    if o == none:
+        return none
+    for i in o.tested..length(c.rules):  // an object that nobody asks for keeps all newer rules alive
+        if c.rules[i].hits(o):
+            remove(c.items, key)
+            return none
+    o.tested = length(c.rules)
+    return o
+```
+After:
+```text
+function passes(c, o):                   // each rule holds the objects that were last tested when it was the newest
+    for i in o.rule + 1 - c.first..length(c.rules):
+        if c.rules[i].hits(o):
+            return false
+    return true
+function move(c, o, ok):                 // c.first: the number of c.rules[0], which hits nothing at the start
+    remove(c.rules[o.rule - c.first].objects, o)
+    if ok:
+        o.rule = c.first + length(c.rules) - 1
+        add(c.rules[length(c.rules) - 1].objects, o)
+    else:
+        remove(c.items, o.key)
+function lookup(c, key):
+    o = get(c.items, key)
+    if o == none:
+        return none
+    move(c, o, passes(c, o))
+    return get(c.items, key)
+function sweep(c, budget):               // a background thread, some objects at a time
+    while length(c.rules) > 1 and (budget > 0 or length(c.rules[0].objects) == 0):
+        if length(c.rules[0].objects) == 0:
+            c.rules.shift()              // all objects have passed it
+            c.first += 1
+            continue
+        o = first_of(c.rules[0].objects)
+        move(c, o, length(c.rules) <= LIMIT and passes(c, o))    // too far behind: removed without a test
+        budget -= 1
+// simulated for 1,000 objects, a new rule every 50 lookups and 100 objects swept in between: 3 instead of 18 rules tested for each lookup, 8 instead of 205 at most; 8 instead of 400 rules kept
+// rules that look at the request can only be tested in lookup; past the limit good objects are lost
 ```
 
 ## varnish-126 — Run periodic jobs from one deadline heap on the shared pool, not one thread each
@@ -1954,6 +2041,31 @@ function serve(poller, c):
         park(poller, c)                  // keeps what is in c.buf
 // counted, 4 requests of which 3 come close together: parked 2 times instead of 4
 // a thread is held for up to LINGER_MS per connection: not if threads are scarce
+```
+
+## varnish-132 — Use the native readiness mechanism directly, with one-shot arming
+
+### Generic form
+Before:
+```text
+function on_open(p, socket):
+    p.poller.add(socket)
+function on_event(p, socket):
+    p.poller.remove(socket)              // or the next bytes give the same connection to a second worker
+    p.work.push(socket)
+function on_done(p, socket):             // the worker has answered
+    p.poller.add(socket)
+```
+After:
+```text
+function on_open(p, socket):
+    p.poller.add(socket, "once")
+function on_event(p, socket):            // the system has switched the socket off by itself
+    p.work.push(socket)
+function on_done(p, socket):
+    p.poller.arm(socket, "once")         // bytes that came in the meantime are reported at once
+// counted: 1 instead of 2 system calls for each request, and no moment in which two workers can have it
+// a loop that handles the events in its own thread needs neither: leave the socket registered
 ```
 
 ## varnish-135 — Set per-connection socket options only when they were not inherited

@@ -1618,3 +1618,49 @@ test:
     assert selected_kernel(operation) == expected_kernel(cpu_level())
 // also list the kernels that each build is supposed to contain
 ```
+
+### Opus 9b1da1fb 2024-02-15 · `silk/arm/NSQ_neon.h` · `silk_noise_shape_quantizer_short_prediction`
+Signal: a runtime dispatch that compares a detected CPU feature level for equality with one specific level even though higher levels are supersets of it.
+Source: https://github.com/xiph/opus/commit/9b1da1fb (BSD-3-Clause)
+Before:
+```c
+#define silk_short_prediction_create_arch_coef(out, in, order) \
+    do { if (arch == OPUS_ARCH_ARM_NEON) { silk_short_prediction_create_arch_coef_neon(out, in, order); } } while (0)
+
+#define silk_noise_shape_quantizer_short_prediction(in, coef, coefRev, order, arch)  \
+    (arch == OPUS_ARCH_ARM_NEON ? \
+        silk_noise_shape_quantizer_short_prediction_neon(in, coefRev, order) : \
+        silk_noise_shape_quantizer_short_prediction_c(in, coef, order))
+```
+After:
+```c
+#define silk_short_prediction_create_arch_coef(out, in, order) \
+    do { if (arch >= OPUS_ARCH_ARM_NEON) { silk_short_prediction_create_arch_coef_neon(out, in, order); } } while (0)
+
+#define silk_noise_shape_quantizer_short_prediction(in, coef, coefRev, order, arch)  \
+    (arch >= OPUS_ARCH_ARM_NEON ? \
+        silk_noise_shape_quantizer_short_prediction_neon(in, coefRev, order) : \
+        silk_noise_shape_quantizer_short_prediction_c(in, coef, order))
+```
+
+### Opus a1ae821c 2016-09-07 · `celt/bands.c` · `compute_band_energies`
+Signal: a call site that names the _c or reference variant of a function that has runtime- or compile-time-dispatched SIMD versions elsewhere.
+Source: https://github.com/xiph/opus/commit/a1ae821c (BSD-3-Clause)
+Before:
+```c
+void compute_band_energies(const CELTMode *m, const celt_sig *X, celt_ener *bandE, int end, int C, int LM)
+{
+   /* ... */
+   sum = 1e-27f + celt_inner_prod_c(&X[c*N+(eBands[i]<<LM)], &X[c*N+(eBands[i]<<LM)],
+                                    (eBands[i+1]-eBands[i])<<LM);
+}
+```
+After:
+```c
+void compute_band_energies(const CELTMode *m, const celt_sig *X, celt_ener *bandE, int end, int C, int LM, int arch)
+{
+   /* ... */
+   sum = 1e-27f + celt_inner_prod(&X[c*N+(eBands[i]<<LM)], &X[c*N+(eBands[i]<<LM)],
+                                  (eBands[i+1]-eBands[i])<<LM, arch);
+}
+```

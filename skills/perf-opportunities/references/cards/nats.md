@@ -1,4 +1,4 @@
-# NATS — technique cards (114)
+# NATS — technique cards (113)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nats-NNN " nats.md
 
@@ -905,11 +905,3 @@ Why it is faster: Per-message warnings during overload spend CPU on formatting a
 Applies elsewhere: Web / backend: log sampling; `isDebugEnabled()` guards or lazy log arguments. • Native / systems: `printk_ratelimit`-style suppression. • Embedded: error counters with periodic summary instead of per-event UART prints.
 Watch out: suppressed repeats should be counted and reported, or operators underestimate how often a problem occurs.
 Seen in NATS: 0e4369cb6a 2020-01-10 The write loop warns about missed wake-ups at most once every 10 minutes; e93f448d32 2020-11-15 consumer queue backlog warnings at most once a second. • 1d3cddfa7c 2021-06-22 Max-subscriptions error logged at most every 2 s per account. • 19783a9f11 2022-04-01 `RateLimitWarnf` using `LoadOrStore(statement, now)` for JetStream limit warnings; 6f54b032d6 2022-05-03 routes all Raft warnings through it; e234e773ab 2022-12-09 adds a debug variant. • 3ac6052b32 2022-11-11 Pending-append-entries warning at threshold 20,000 and then every 5,000. • 5064811289 2024-04-03 The subject-mapping trace `fmt.Sprintf` in the parser moves behind `if trace`.
-
-### nats-192 — Instrument where latency hides: callback budgets, queue depth, phase timing
-Lens: observability · Source: NATS
-Principle: Time synchronous callbacks on shared loops and warn above a threshold, register internal queues for inspection, count waits on limiters, label goroutines, and log the duration of long phases (startup, catch-up).
-Why it is faster: Head-of-line stalls and queue buildup are invisible in throughput averages. A cheap timer around each callback names the handler that blocks a read loop, which is what made the offloading work possible. Phase timings turn restart and catch-up speed into a tracked number.
-Applies elsewhere: Web / backend: event-loop lag monitors; slow-handler logs with route names. • Data / databases: slow-query logs; lock-wait statistics. • Embedded: watchdog timestamps per task to find the one that overruns.
-Watch out: instrumentation on every callback must itself be cheap (one clock read) and its warnings rate-limited.
-Seen in NATS: c3da392832 2022-03-17 Internal queues get an in-progress count and a registry for inspection. • 3358247e6b 2022-10-10 Internal subscription callbacks and API dispatch warn "took too long" past the read-loop report threshold. • b37c63e969 2025-01-08 Adds pprof labels to a consumer cleanup loop. • 649305589e 2025-10-30 Logs total JetStream startup time; 1dbca80434 2025-11-05 logs catch-up timing. • d0aa1986ef 2026-07-01 The disk I/O semaphore exposes wait counters.

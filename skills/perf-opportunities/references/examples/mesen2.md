@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (99 cards)
+# Before/after examples for mesen2 cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -1362,7 +1362,50 @@ function on_return(trace):
 // differs: after more than 512 nested calls the oldest returns give none
 ```
 
+## mesen2-088 — Check that your inlining macros mean what you think on every compiler
+
+### Generic form
+Before:
+```text
+function meaning_of_force_inline(compiler, whole_program):       // a header for compilers without this word
+    if compiler == "gcc" and whole_program:
+        return "always"
+    return "perhaps"                     // also replaces the word of a compiler that has it
+```
+After:
+```text
+function meaning_of_force_inline(compiler, whole_program):
+    if compiler == "msvc":
+        return "always"                  // its own word: do not define it again
+    if compiler == "gcc" and whole_program:
+        return "always"
+    return "perhaps"
+// counted over these two compilers with and without whole-program builds: 3 instead of 1 of 4 always inline
+// look into the finished program: neither mistake gives an error or a warning
+```
+
 ## mesen2-089 — Make sure the optimization flags reach the compiler
+
+### Generic form
+Before:
+```text
+function compile_flags(given):           // what make does with FLAGS += ... if FLAGS is on the command line
+    if given != none:
+        return given                     // every += in the file is ignored
+    return ["-O3", "-flto"]
+```
+After:
+```text
+function compile_flags(given):           // the user has a variable of their own, EXTRA_FLAGS
+    all = ["-O3", "-flto"]
+    if given != none:
+        append_all(all, given)           // last, so that the user can still change them
+    if not all.some(is_optimisation):
+        fail("this build is not optimised")
+    return all
+// counted for a call with and one without flags: 2 instead of 1 optimised builds
+// also print the full command of one file in the log of the build
+```
 
 ### liquid-dsp 641979de2 2025-01-04 · `CMakeLists.txt`
 Signal: a build script that calls a directory-scoped "add compile options" command for optimization or ISA flags after the targets it is meant to affect have already been declared.

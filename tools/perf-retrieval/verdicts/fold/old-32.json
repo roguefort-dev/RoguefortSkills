@@ -1,0 +1,50 @@
+[
+ {
+  "dup": "flycast-171",
+  "canonical": "ares-065",
+  "why": "both gate on the compiler's own feature macro",
+  "note": "Do the same for parallel loops: test the macro that the compiler sets for them, not a list of platforms kept by hand, which leaves out machines that could use them."
+ },
+ {
+  "dup": "jemalloc-129",
+  "canonical": "rocksdb-137",
+  "why": "both arrange memory so that huge pages can back it",
+  "note": "In an allocator make the blocks it takes from the system a multiple of the huge page size and aligned to it, or none of them qualifies. Give its own metadata huge pages only once the first block has been outgrown, so that a small process does not pay 2 MB for them."
+ },
+ {
+  "dup": "nats-192",
+  "canonical": "redis-192",
+  "why": "both leave latency attribution switched on",
+  "note": "Time each callback on a shared loop with one clock read and warn above a limit, at a limited rate. Let internal queues report their depth and limiters their waits, and log how long start-up and catch-up take."
+ },
+ {
+  "dup": "opus-119",
+  "canonical": "ffmpeg-153",
+  "why": "both pull a hot loop out as a replaceable kernel",
+  "note": "If the build already knows the instruction set, let the public name stand for the right version at compile time and give the portable one a name of its own; a function pointer is needed only for a choice at run time. Changing the signature later touches every caller and every version."
+ },
+ {
+  "dup": "opus-120",
+  "canonical": "faiss-111",
+  "why": "both verify that the fast kernel is reached",
+  "note": "Usual causes: a call that names the portable version directly, a test for one feature when the kernel uses two (AVX2 and FMA), a level compared with == instead of >=, and a build that presumes one level and thereby shuts off the next."
+ },
+ {
+  "dup": "seastar-129",
+  "canonical": "duckstation-254",
+  "why": "both detect the environment once and route accordingly",
+  "note": "The same holds for kernels, file systems and settings: switch a newer interface on only where it is known to work well. Write down why each exception exists and test it again after upgrades."
+ },
+ {
+  "dup": "tokio-061",
+  "canonical": "hashbrown-040",
+  "why": "both turn type facts into compile-time constants",
+  "note": "If both arms of a test on such a constant start large generic code, use a form that the compiler decides before it generates code (an associated constant, a compile-time if), so that the other arm is never generated."
+ },
+ {
+  "dup": "varnish-102",
+  "canonical": "mgba-224",
+  "why": "both skip byte swaps where the host order matches",
+  "note": "Leave the swap out only if the byte order of the target is known for certain, else use the form that is right everywhere: a wrong guess gives wrong hashes without an error. Test both orders."
+ }
+]

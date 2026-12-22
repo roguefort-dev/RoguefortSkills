@@ -1,4 +1,4 @@
-# Lens: io (284 techniques)
+# Lens: io (282 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -119,7 +119,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-125 | Track which memory is already zero and never zero or check it twice | Record per block whether its contents are known to be zero (fresh OS pages, or pages a zeroing purge just dropped) and skip memset, validation or zero-fill when they are. (also: mimalloc)
 - jemalloc-126 | Pick the zeroing mechanism by size: memset small, let the kernel zero large | For large zeroed requests, drop the pages and let the kernel supply zero pages on demand; for small ones, memset recycled memory instead of forcing a page-level operation.
 - jemalloc-127 | Purge oldest and emptiest first, from a cheap list, and finish the block that crosses the line | Choose what to release with an O(1) recency list (oldest first), prefer whole empty containers, and when the target is crossed by a large block, release all of it.
-- jemalloc-129 | Size and align regions to the huge-page size, and back hot metadata with huge pages adaptively | Make allocation granules huge-page-sized and aligned so the kernel can map them with 2 MiB pages, and give hot internal metadata huge pages only once the process is big enough to profit.
 - jemalloc-130 | Do not let partial release break huge pages | Avoid purging part of a huge-page-backed region; if you must, opt the region out of huge pages until it is fully free, and wait before re-forming huge pages that may be purged soon. (also: mimalloc)
 - jemalloc-133 | Grow backing reservations geometrically, but cap the step | Allocate each new backing block larger than the last along an exponential series so the number of mappings stays logarithmic, and bound the step so parallel misses cannot run away. (also: mimalloc)
 - jemalloc-134 | Grow large blocks in place by claiming the adjacent address range | To enlarge a large block, first try to obtain the address range immediately after it (from your own free pool or via an address-hinted map) so no bytes are copied. (also: yyjson)
@@ -247,7 +246,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-126 | Do not read what you will throw away | Request only the bytes you need, and let consumers say "skip N bytes" so the stream can seek instead of reading and discarding. (also: curl)
 - seastar-127 | Share one device across threads without a coordinator: lock-free token rovers | Let all threads draw from a shared capacity pool with two monotonically increasing counters (grabbed and released), refill lazily from elapsed time, and wake exactly when the head of the queue can run.
 - seastar-128 | Ask the kernel not to block, and retry elsewhere when it would | Submit asynchronous I/O with a "no wait" flag; on EAGAIN resubmit the same request through a helper thread, and push work such as fsync into the async interface when the kernel supports it. (also: Tokio)
-- seastar-129 | Detect kernel and environment quirks and fall back to the older mechanism | Probe kernel version, filesystem and configuration at startup and enable a faster interface only where it is known to work well.
 - seastar-131 | Know where the filesystem serialises, and serialise those operations yourself | If the filesystem takes an exclusive lock for certain operations, order them in a userspace queue so the kernel never makes the event-loop thread wait.
 - seastar-133 | Throttle on a smoothed dispatch/completion ratio, not an instantaneous one | Measure how much faster you dispatch than the device completes, smooth it with an exponential moving average, and raise per-request cost gradually when the ratio crosses a threshold.
 - seastar-134 | Dedicate cores to drive I/O for the others, paired by topology | Let a few cores run the kernel I/O rings on behalf of application cores, pairing each worker with an SMT sibling first, then a core on the same NUMA node.

@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (73 cards)
+# Before/after examples for h2o cards (75 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -982,6 +982,32 @@ function load_tail(memory, at, n):
 // memory checkers report the over-read: switch it off in such builds
 ```
 
+## h2o-078 — Let a general library do setup, then move the bulk phase to a lean specialized engine
+
+### Generic form
+Before:
+```text
+function send(c, data):
+    c.library.write(c.socket, data)      // complete, but copies each record and knows no fast paths
+```
+After:
+```text
+function on_handshake_done(c):           // the library has done the rare and difficult part; c.engine: none so far
+    s = c.library.export_state()         // the keys and the number of the next record
+    if s == none or not has(FAST_CIPHERS, s.cipher):
+        return                           // the library goes on
+    c.engine = make_engine(s)
+    c.library.free()
+    c.library = none
+function send(c, data):
+    if c.engine != none:
+        c.engine.write(c.socket, data)   // encrypts straight into the buffer to be sent
+    else:
+        c.library.write(c.socket, data)
+// counted: 1 instead of 2 passes over the data in a model with AES-GCM; the records are equal byte for byte
+// one wrong field of the state breaks the connection: hand over only between two records
+```
+
 ## h2o-080 — Replace a slow libm call on a hot path with a bounded-error polynomial
 
 ### Generic form
@@ -1850,6 +1876,35 @@ function fill_packet(room, data):        // the last frame may leave its length 
     return {with_length: true, n: length(data), unused: room - length(data) - head}
 // counted for a stream of 1 MB in packets of 1,200 bytes: 1.7 KB less; no empty frame only to say "end" either:
 // set the flag on the last frame with data
+```
+
+## h2o-148 — Pluggable congestion control tuned for fast ramp-up and gentle response
+
+### Generic form
+Before:
+```text
+function on_loss(c):                     // or a mark from the network
+    c.window = c.window / 2
+function on_ack(c):                      // for each packet that has arrived
+    c.window += 1 / c.window             // one packet more for each round trip
+```
+After:
+```text
+function on_loss(c, now, marked):        // seconds
+    keep = 0.7
+    if marked:
+        keep = 0.85                      // a mark comes before anything is lost
+    c.top = c.window
+    c.window *= keep
+    c.slow = c.window
+    c.half = cube_root(c.top * (1 - keep) / 0.4)         // until the old window is reached; once, not for each packet
+    c.since = now
+function on_ack(c, now):                 // after the first loss
+    d = now - c.since - c.half
+    c.slow += 1 / c.slow                 // what the old rule would allow: it is faster if round trips are short
+    c.window = max(c.slow, c.top + 0.4 * d * d * d)
+// simulated for a window of 1,000 packets and 100 ms: back at the old window after 9.1 instead of 50 seconds after a loss, 7.2 after a mark
+// this takes more from other connections: make the rule exchangeable and choose it for each path
 ```
 
 ## h2o-150 — Bound attacker-controlled protocol overhead before it costs work

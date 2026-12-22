@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (45 cards)
+# Before/after examples for libuv cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -756,6 +756,44 @@ attributes.stack_size = 1 MiB    // measured maximum + margin
 worker = create_thread(run, attributes)
 ```
 
+## libuv-068 — Completion-port I/O: handle inline successes inline and suppress packets nobody will dequeue
+
+### Generic form
+Before:
+```text
+function start(loop, handle, op):
+    handle.begin(op)                     // reports to the port, also if it has finished already
+    loop.waiting += 1
+function turn(loop, finish):
+    while loop.waiting > 0:
+        for op in loop.port.take():
+            loop.waiting -= 1
+            finish(op)
+```
+After:
+```text
+function on_open(loop, handle):          // false: an older system, or a layer that does not keep to it
+    handle.quiet = loop.port.no_report_if_finished(handle)
+function start(loop, handle, op):
+    finished = handle.begin(op)
+    if finished and handle.quiet:
+        append(loop.ready, op)           // not handled here: the caller does not expect that yet
+    else:
+        loop.waiting += 1
+function turn(loop, finish):             // loop.ready: empty at the start
+    while loop.waiting > 0 or length(loop.ready) > 0:
+        now = loop.ready
+        loop.ready = []                  // finish may start more
+        for op in now:
+            finish(op)
+        if loop.waiting > 0:
+            for op in loop.port.take():
+                loop.waiting -= 1
+                finish(op)
+// measured on Windows with small sends over TCP that all finished at once: 0.98 to 1.09x for one send in a turn, 0.90 to 1.2x for 32
+// no gain for reads of a file: none finished at once there, although the data was in the cache (0.96 to 1.05x)
+```
+
 ## libuv-069 — Use a zero-byte probe to wait for data on completion-based I/O, then read what is available
 
 ### Generic form
@@ -886,6 +924,35 @@ function on_timer(s):                    // at most every 50 ms, on another thre
             tell_listeners(v)
 // simulated, bursts of 100 events, 1 program in 20 is the wanted one: 493 -> 115 calls to listeners
 // a value that changes and changes back within 50 ms is never reported
+```
+
+## libuv-075 — Spawn processes without copying the parent's address space
+
+### Generic form
+Before:
+```text
+function run(system, command, folder):
+    child = system.fork()                // copies the page tables of the whole process
+    if child == 0:
+        system.change_folder(folder)
+        system.exec(command)
+    return child
+```
+After:
+```text
+function run(system, command, folder):   // system.spawn_works: none before the first use
+    if system.spawn_works == none:
+        system.spawn_works = system.child_shares_memory()        // one trial: some emulators only pretend
+    if system.spawn_works and (folder == none or system.spawn_can_change_folder):
+        return system.spawn(command, {folder: folder})   // shares the memory until the program starts
+    child = system.fork()                // still needed for everything that spawn cannot do
+    if child == 0:
+        if folder != none:
+            system.change_folder(folder)
+        system.exec(command)
+    return child
+// computed for a process that uses 8 GB in pages of 4 KB: no page tables to copy instead of 16 MB
+// a small process gains little
 ```
 
 ## libuv-077 — Pick the cheapest flush primitive that still gives the durability or ordering you promised

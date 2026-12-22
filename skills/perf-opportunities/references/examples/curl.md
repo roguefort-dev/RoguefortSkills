@@ -1972,6 +1972,27 @@ remove_expired(c); /* run this once, not on every cookie */
 
 ## curl-044 — Batch tool invocations and detection work in the build and test pipeline
 
+### Generic form
+Before:
+```text
+function check_all(files, system):
+    found = []
+    for f in files:
+        append_all(found, system.run("checker", [f]))    // starts a process for each file
+    return found
+```
+After:
+```text
+function check_all(files, system):
+    found = []
+    for i in 0..length(files) step 200:  // a command line has a limited length
+        end = min(i + 200, length(files))
+        append_all(found, system.run("checker", files[i..end]))
+    return found
+// measured with a small native tool on Windows: 9.3 to 11 times as fast for 10 files, 54 to 61 for 100, 67 to 81 for 400
+// no gain for a single file; the tool must go on after a file with an error and name the file in each message
+```
+
 ### curl 1b758b01c1 2011-04-22 · `lib/Makefile.am`
 Signal: a build rule that loops over every source file and spawns the same interpreter-based checker process once per file.
 Source: https://github.com/curl/curl/commit/1b758b01c1 (curl)

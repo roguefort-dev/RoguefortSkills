@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (66 cards)
+# Before/after examples for ares cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -117,6 +117,42 @@ function catch_up(b, time):
 // counted, a looks at b every 100 cycles: 1,366 instead of 95,610 switches, with the same result
 // needs a complete list of the places where one can see the other; interrupts that b raises must
 // end the run of a
+```
+
+## ares-010 — Generate fast and exact variants from one description
+
+### Generic form
+Before:
+```text
+FAST = ["read", "add 3"]                 // two versions by hand: a correction in one is forgotten in the other
+EXACT = ["tick", "tick", "read", "tick"]
+function run(steps, m):
+    for s in steps:
+        m.step(s)
+```
+After:
+```text
+LOAD = ["wait", "wait", "read", "wait"]  // the only description
+function make(steps, exact):             // runs when the program is built
+    out = []
+    waits = 0
+    for s in steps:
+        if s != "wait":
+            append(out, s)
+        else if exact:
+            append(out, "tick")          // other parts of the machine may act here
+        else:
+            waits += 1
+    if waits > 0:
+        append(out, "add " + waits)      // one addition for the whole operation
+    return out
+FAST = make(LOAD, false)
+EXACT = make(LOAD, true)
+function run(steps, m):
+    for s in steps:
+        m.step(s)
+// counted for this operation: 2 steps in the fast version, 4 in the exact one, from one text
+// the fast version may be used only where nobody looks at the time in the middle of an operation
 ```
 
 ## ares-011 — Defer independent work to a batch, then run it in parallel
@@ -597,6 +633,34 @@ function run(program, op):
     return plain_op(op)
 // timed for "deposit": 2.1 to 9.2x faster in a build for the processor, 1.0x in a build for any
 // so ship several builds, or choose once at the start of a long loop, which gave 1.6 to 9.2x in both
+```
+
+## ares-067 — Cache compiler output across rebuilds
+
+### Generic form
+Before:
+```text
+function build(files, flags, tool):
+    objects = []
+    for f in files:
+        append(objects, tool.compile(f, flags))
+    return objects
+```
+After:
+```text
+function build(files, flags, tool, store):       // store: kept between builds, may be shared by machines
+    objects = []
+    for f in files:
+        text = tool.preprocess(f, flags)         // with all headers in it: a changed header changes the key
+        key = tool.hash([tool.version, flags, text])
+        object = get(store, key)
+        if object == none:
+            object = tool.compile(f, flags)
+            set(store, key, object)
+        append(objects, object)
+    return objects
+// counted for 100 files, to another branch with 10 changed files and back: 110 instead of 300 compilations
+// a build in which everything is new gets slower: the preprocessor and the hash come on top
 ```
 
 ## ares-069 — Keep a decoded shadow copy, updated on write

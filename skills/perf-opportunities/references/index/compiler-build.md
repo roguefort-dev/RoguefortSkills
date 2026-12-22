@@ -1,4 +1,4 @@
-# Lens: compiler-build (218 techniques)
+# Lens: compiler-build (217 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -104,7 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-037 | Build callbacks in one shared function so that generic code is compiled once | In languages where every lambda has its own type, each call site that writes the same lambda creates a new copy of the generic function it calls.
 - hashbrown-038 | Write thin wrappers in hot libraries as plain branches | Small functional helpers and extra wrapper layers in heavily instantiated code all have to be generated and then optimised away again.
 - hashbrown-039 | Choose inlining by measurement, and let users pick speed or build time | Blanket inline hints make code fast to run and slow to compile.
-- hashbrown-040 | Turn facts about the element type into named compile-time constants | Size, alignment, "needs a destructor" and similar facts never change for a type.
+- hashbrown-040 | Turn facts about the element type into named compile-time constants | Size, alignment, "needs a destructor" and similar facts never change for a type. (also: Tokio)
 - hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators. (also: BLAKE3)
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
@@ -205,7 +205,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto)
 - tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT)
-- tokio-061 | Make type-dependent branches compile-time constants | When a branch depends only on properties of a type (size, alignment, capability), express it as a compile-time constant so the untaken arm is never instantiated.
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete. (also: mGBA)
 - tokio-063 | Skip re-registering a callback that is identical to the stored one | When interest is re-registered on every poll, compare the new waker or callback with the stored one by identity and replace it only if it would wake something different.
 - tokio-064 | Lend a borrowed handle during a call; refcount only when it escapes | While a task is being polled, give it a non-owning waker that points at the task header and whose drop does nothing.

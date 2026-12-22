@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (200 cards)
+# Before/after examples for duckstation cards (204 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -952,6 +952,29 @@ function shader(f):                      // text for the compiler: only the line
 // each variant is a compilation: make only those that occur, before they are needed
 ```
 
+## duckstation-074 — Keep upload/download buffers persistently mapped
+
+### Generic form
+Before:
+```text
+function upload(b, at, data):
+    p = b.map()                          // a call of the driver; it may wait for the GPU
+    p[at..at + length(data)] = data
+    b.unmap()
+```
+After:
+```text
+function on_create(b):
+    b.p = b.map()                        // stays mapped until the buffer is destroyed
+function upload(b, at, data):            // the caller knows that the GPU does not use this range now
+    b.p[at..at + length(data)] = data
+    if not b.coherent:
+        first = floor(at / b.unit) * b.unit      // whole units, as the driver demands
+        end = min(ceil((at + length(data)) / b.unit) * b.unit, b.size)
+        b.flush(first, end - first)      // only what was written
+// measured with memory shared between two views on Windows, not with a GPU: 259 to 371 times as fast for 256 bytes, 50 to 58 for 4 KB, 10 to 13 for 64 KB, 8.2 to 9.3 for 1 MB
+```
+
 ## duckstation-077 — Allocate immutable texture storage
 
 ### Generic form
@@ -1364,6 +1387,36 @@ struct Entry {key: 32 bits, value: 32 bits}  // nobody read the other three
 s = 0
 for e in entries: s += e.key + e.value       // eight per cache line
 // 32 to 8 bytes: 1.4-3.2x for 100 entries, 1.7-4x for 10,000, 3.1-4.5x for 1,000,000
+```
+
+## duckstation-103 — Specialize hot loops with templates, but limit how many variants you create
+
+### Generic form
+Before:
+```text
+function draw(dst, src, s):              // LOOPS: 9 * 5 * 2 * 2 * 2 = 360 copies, one for every setting
+    LOOPS[s.texture][s.blend][s.dither][s.mask][s.tint](dst, src)
+```
+After:
+```text
+function pixel_loop(dst, src, s, textured, blended):     // compiled 4 times: the last two are constants
+    for i in 0..length(dst):
+        if s.mask and dst[i] >= 32768:
+            continue
+        v = src[i]
+        if textured:
+            v = texel(s.texture, v)      // tells the 8 kinds of texture apart at run time
+        if s.tint:
+            v = v >> 1
+        if blended:
+            v = mix(s.blend, dst[i], v)  // and the 4 kinds of blending
+        if s.dither:
+            v = v ^ (i & 1)
+        dst[i] = v
+function draw(dst, src, s):
+    LOOPS[s.texture > 0][s.blend > 0](dst, src, s)
+// computed: 4 instead of 360 copies in the instruction cache and in the build
+// not measured: keep a setting as a constant only if its test in the innermost loop shows in a measurement
 ```
 
 ## duckstation-105 — Mark leaf classes final so calls can be devirtualized
@@ -1883,6 +1936,40 @@ function translate(code, out):
 // counted, half of 500 short blocks use no memory: no load in those, 276 instead of 500 loads in
 // all
 // a block with many calls or jump targets loads more often than once at the top would
+```
+
+## duckstation-141 — Don't optimize the pathological case; punt it to the slow path
+
+### Generic form
+Before:
+```text
+function plan(code, start):              // the instructions of one block and the pages to watch for changes
+    ops = []
+    pages = new_set()
+    i = start
+    repeat:
+        append(ops, i)
+        add(pages, i >> 10)
+        if code[i].jump:
+            append(ops, i + 1)           // the instruction behind a jump runs before the jump takes effect
+            add(pages, (i + 1) >> 10)
+            if code[i + 1].jump:         // hardly ever: one instruction at the first target runs as well
+                append(ops, code[i].to)
+                add(pages, code[i].to >> 10)     // a page anywhere: every write has to look at a list of pages
+            return {ops: ops, pages: pages}
+        i += 1
+```
+After:
+```text
+function plan(code, start):              // code ends with a jump and the instruction behind it
+    i = start
+    while not code[i].jump:
+        i += 1
+    if code[i + 1].jump:
+        return none                      // not translated: the interpreter runs it
+    return {first: start, end: i + 2}    // one range, and so are the pages to watch
+// counted: two numbers for each block instead of a list of instructions and a set of pages
+// check with real programs that the declined case is rare: there the interpreter does all the work
 ```
 
 ## duckstation-142 — Bake an indirection, not a value, when the value can change
@@ -4169,6 +4256,24 @@ replay: p = begin
 function run_draw(driver, r):
     driver.draw(r.args)
     return aligned_size(r)
+```
+
+## duckstation-271 — Write header functions so the linker can deduplicate them
+
+### Generic form
+Before:
+```text
+// limits.h, included by many files
+static int limit(int x) { return x < 0 ? 0 : x > 255 ? 255 : x; }        // each file gets a copy of its own
+static const int STEPS[256] = { 1, 2, 3 };       // and so does the table
+```
+After:
+```text
+// limits.h, C++17
+inline int limit(int x) { return x < 0 ? 0 : x > 255 ? 255 : x; }        // the linker keeps one of them
+inline constexpr int STEPS[256] = { 1, 2, 3 };   // one table for the whole program
+// measured with Visual C++ for 40 files: a program of 13 instead of 53 KB with optimisation, 15 instead of 59 KB without; most of it is the table
+// all files must contain the same text: different versions under one name are an error that no tool reports
 ```
 
 ## duckstation-272 — Return one named object so the compiler can elide the copy

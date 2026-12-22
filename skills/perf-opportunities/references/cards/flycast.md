@@ -1,4 +1,4 @@
-# Flycast — technique cards (105)
+# Flycast — technique cards (104)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -79,7 +79,7 @@ Lens: compiler-build · Source: Flycast · Also: DuckStation
 Principle: When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls. The compiler removes every guard above the count, which leaves straight-line code with no loop counter, no back-edge and a separate call site per position for the predictor. Keep a plain loop in debug builds.
 Why it is faster: —
 Applies elsewhere: fixed-size matrix and vector kernels, unrolled hash rounds in crypto code, and Duff's device-style copies.
-Watch out: —
+Watch out: In a code generator the count is often known when the code is written.
 Seen in Flycast: `fnblock<cnt>::execute()` swapped `for (i<cnt) ops[i]->execute();` for `DREP_512(0)`, which expands to `if (x < cnt) ops[x]->execute();` for x=0..511. A later commit restores the loop under `_DEBUG` and adds a compile-time `MIPS_COUNTER` option. 1710f76ab 2015-07 “unroll the execution loop” · 51a6ed214 2015-07 “rec/all: optional mips counter on recs” • Also seen in DuckStation (duckstation-097): On ARM, the per-block instruction-cache simulation used to call a C++ helper. `EmitICacheCheckAndUpdate()` now loops over `m_block->icache_line_count` at compile time and emits one `ldr`/`cmp`/`b.eq`/`str`/`add` group per line, each with a constant tag offset. Lines with zero fill cost are skipped, and blocks in uncached KSEG1 just add a constant number of ticks. 5ff978362 2021-07 “CPU/Recompiler/ARM: Optimize icache check”
 
 ### flycast-021 — Cap unit size so fixed reservations and tables stay valid
@@ -657,14 +657,6 @@ Why it is faster: —
 Applies elsewhere: `#define`-driven uber-shader permutations, and keeping varyings perspective-correct instead of hand-correcting them in fragment code.
 Watch out: —
 Seen in Flycast: The new `rend.NativeDepthInterpolation` option adds a `DIV_POS_Z` shader constant to the GL, GL4, DX9, DX11 and Vulkan shader generators. When it is set, the vertex shader does `vpos /= vpos.z; vpos.z = vpos.w;` and drops `NOPERSPECTIVE`. The commit removes the CPU-side Sutherland–Hodgman modifier-volume clipping from `dx11_renderer.cpp` (“to help AMD gpus”). 77a11d2a2 2022-05 “native depth interpolation option to help AMD gpus”
-
-### flycast-171 — Gate data-parallel code on the compiler's own feature macro
-Lens: concurrency · Source: Flycast
-Principle: Enable OpenMP whenever the toolchain supports it, and guard the parallel code with the standard `_OPENMP` macro instead of a hand-maintained “no OpenMP” define. Platforms that support it, macOS included here, then get the parallel path without per-platform exclusions.
-Why it is faster: —
-Applies elsewhere: `#ifdef __ARM_NEON` or `__AVX2__` SIMD paths, and Rust `cfg(target_feature)`.
-Watch out: —
-Seen in Flycast: CMake used to skip OpenMP on Apple and define `TARGET_NO_OPENMP`. Now `find_package(OpenMP)` runs whenever `USE_OPENMP` is set, and `TexCache.cpp` and the libretro core test `#ifdef _OPENMP`. The xBRZ texture upscaler (`UpscalexBRZ`) then splits its work across `omp_get_num_procs() - 1` threads wherever OpenMP is present. 12929c457 2022-05 “openmp: use _OPENMP preprocessor, search openmp pkg unconditionally if enabled”
 
 ### flycast-175 — Do the indirection lookup in the shader, filter by hand
 Lens: gpu-rendering · Source: Flycast

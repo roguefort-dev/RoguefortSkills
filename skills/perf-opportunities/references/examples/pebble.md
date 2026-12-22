@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (93 cards)
+# Before/after examples for pebble cards (95 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -2219,6 +2219,45 @@ function should_cut(w):                  // everything that this file will still
 // simulated: largest file 60% above TARGET -> 2%
 ```
 
+## pebble-163 — Keep hot and cold copies side by side, and summarize data by age with compact sketches
+
+### Generic form
+Before:
+```text
+function move_to_cold(v, hot, cold):
+    v.cold = cold.write(hot.read(v.hot))
+    hot.delete(v.hot)
+    v.hot = none                         // from now on every read is slow
+function bytes_older_than(files, age):
+    sum = 0
+    for f in files:
+        for v in f.read_all():           // reads all data to decide whether moving pays
+            if v.age >= age:
+                sum += v.size
+    return sum
+```
+After:
+```text
+function move_to_cold(v, hot, cold):
+    v.cold = cold.write(hot.read(v.hot))         // both places are known; reads use v.hot while it is there
+function on_space_needed(v, hot):
+    if v.cold != none and v.hot != none:
+        hot.delete(v.hot)
+        v.hot = none
+function finish_file(f, values):         // while the file is written, ages less than 2^32: bytes for each doubling of the age
+    f.bins = zeros(33)
+    for v in values:
+        f.bins[bit_length(v.age)] += v.size
+function bytes_older_than(files, age):   // exact if age is a power of two, else a little too much
+    sum = 0
+    for f in files:
+        for b in bit_length(age)..33:
+            sum += f.bins[b]
+    return sum
+// counted: 33 numbers for each file instead of all its values
+// both copies take space until the first one goes: decide when that is
+```
+
 ## pebble-164 — Make "lookup by prefix" a first-class mode pushed through every layer
 
 ### Generic form
@@ -2407,4 +2446,24 @@ for each restart interval, last to first:
         append the full key to key_bytes
     while cache is not empty:
         visit pop(cache)                 // entries come out in reverse
+```
+
+## pebble-172 — Randomly disable fast paths in test builds
+
+### Generic form
+Before:
+```text
+function seek(it, key):
+    if key >= it.key and it.steps_to(key) < 4:   // nearly always true in tests: the other way goes untested
+        return it.step_forward(key)
+    return it.search(key)
+```
+After:
+```text
+function seek(it, key):                  // TESTING: a constant, so that a real build has no trace of it
+    near = key >= it.key and it.steps_to(key) < 4
+    if near and not (TESTING and random() < 0.5):        // random: from a seed that the test prints
+        return it.step_forward(key)
+    return it.search(key)
+// simulated with an error in the search for 1 key in 10 and 1 of 1,000 calls that needs the search: found after 8 instead of 10,400 calls on average
 ```

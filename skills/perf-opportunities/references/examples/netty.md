@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (79 cards)
+# Before/after examples for netty cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -268,6 +268,33 @@ function turn(c):
 // be written, for 2789 instead of 3000 reads
 ```
 
+## netty-019 — Spin (busy-poll) before blocking, as an opt-in latency mode
+
+### Generic form
+Before:
+```text
+function wait(loop):
+    if length(loop.tasks) > 0:
+        return loop.poll(0)
+    return loop.poll(FOREVER)            // sleeps; the next event has to wake the thread
+```
+After:
+```text
+function wait(loop):                     // loop.look: microseconds; 0 unless the user asks for it
+    if length(loop.tasks) > 0:
+        return loop.poll(0)
+    end = now() + loop.look
+    while now() < end:
+        events = loop.poll(0)
+        if length(events) > 0 or length(loop.tasks) > 0:
+            return events
+        pause()                          // the hint for the processor
+    return loop.poll(FOREVER)
+// measured between two threads, looking for 20 us at most: an event every 3 us is seen after 0.1 to 0.2 instead of 0.9 to 2.3 us
+// no gain if events are further apart than the looking time; at one every 30 us it cost 77 to 78 % of a core instead of 11 to 12 %
+// a core is busy while it looks: not on shared machines
+```
+
 ## netty-020 — Read the clock once per batch, not once per item
 
 ### Generic form
@@ -387,6 +414,29 @@ for w in 0..n/64:
     while x != 0:
         process(w*64 + lowest_set_bit(x))    // slot order preserved
         x = x & (x-1)
+```
+
+## netty-033 — Keep startup paths cheap: no expensive probes, regexes or reflection, and overlap slow initialisation
+
+### Generic form
+Before:
+```text
+function start(s):
+    s.fast = s.try_it_out()              // opens sockets or writes files
+    s.seed = s.collect_randomness()      // may take long on a fresh machine
+    s.load()
+```
+After:
+```text
+function start(s):
+    task = s.in_background(s.collect_randomness)         // needed late, so begin it first
+    if s.version >= 5:                   // known since this version: no trial
+        s.fast = true
+    else:
+        s.fast = s.try_it_out()
+    s.load()
+    s.seed = task.result()               // waits only for what is left
+// simulated with 40 ms for the trial, 100 for the randomness and 80 for loading: ready after 100 instead of 220 ms
 ```
 
 ## netty-034 — Pay synchronisation once per batch: drain, swap or reserve in chunks
@@ -625,6 +675,35 @@ function copy_part(to, at, from, start, n):
         to.set(view(from, start, start + n), at)
 // timed in JavaScript: 4.8 to 8.8x faster with 4 bytes, 2 to 2.9x with 16; with 64 bytes the loop is slower
 // (0.8x) and with 1,024 far slower (0.06 to 0.09x), so views stay for longer copies
+```
+
+## netty-055 — Allocate in the memory kind the final consumer needs
+
+### Generic form
+Before:
+```text
+function send_text(socket, text):
+    b = new_block("managed", length(text))
+    b.write(text)
+    socket.write(b)                      // the system cannot read it: copied into native memory first
+function check_text(crypto, text):
+    b = new_block("native", length(text))
+    b.write(text)
+    return crypto.check(b)               // this library works on arrays: copied back
+```
+After:
+```text
+function send_text(socket, text):
+    b = socket.pool.take("native", length(text))         // from a pool: making native memory is slow
+    b.write(text)
+    socket.write(b)
+    socket.pool.give_back(b)
+function check_text(crypto, text):
+    b = new_block(crypto.wants, length(text))    // "managed" or "native": what the last user works on
+    b.write(text)
+    return crypto.check(b)
+// counted: 0 instead of 1 extra copy in both cases
+// without a pool a single small block is cheaper to copy than to make
 ```
 
 ## netty-056 — Reuse callback, task and future objects; offer allocation-free call shapes
@@ -929,6 +1008,29 @@ function get(c, key):                    // c.done: key -> a result that may sti
     return r
 // counted, 4 callers for one key at the same time: 1 instead of 4 computations, also when it fails
 // needs a limit on the number of entries
+```
+
+## netty-083 — Test exact classes before interface types on hot, multi-core paths
+
+### Generic form
+Before:
+```text
+function handle(m):                      // each question may write into the class, which all threads share
+    if has_interface(m, REQUEST):
+        on_request(m)
+    if has_interface(m, CONTENT):
+        on_content(m)
+```
+After:
+```text
+function handle(m):
+    full = class_of(m) == FullRequest    // the usual class, which is both; one comparison, no write
+    if full or has_interface(m, REQUEST):   // the question stays for all other classes
+        on_request(m)
+    if full or has_interface(m, CONTENT):
+        on_content(m)
+// measured in a model of the one-entry memory that Java 8 to 22 keep in each class: 3.6 to 4.0x with 1 thread, 8.9 to 34x with 4, 10 to 143x with 12
+// one interface alone that is asked for again and again costs little
 ```
 
 ## netty-084 — Make expected errors cheap: preallocated, stackless or lazily created exceptions
@@ -1585,6 +1687,29 @@ function send_all(t, parts):             // t.vector: one for each thread, IOV_M
     return sent
 // counted: 0 allocations instead of 1 for each call, and lists longer than IOV_MAX work
 // not across a point where another task of this thread can run: it would use the same array
+```
+
+## netty-130 — Attach finalizers and cleaners only when needed, and know what native release costs on your runtime
+
+### Generic form
+Before:
+```text
+function make_block(size, cleaner):
+    b = {bytes: new_bytes(size), handle: none}
+    cleaner.watch(b)                     // each one costs, and is collected later
+    return b
+```
+After:
+```text
+function make_block(size, cleaner):      // plain memory: the collector frees it alone
+    return {bytes: new_bytes(size), handle: none}
+function make_native_block(size, cleaner):
+    b = {bytes: none, handle: allocate_native(size)}
+    if CHECK_FOR_LEAKS:                  // on in tests; the owner has to free the block in any case
+        cleaner.watch(b)
+    return b
+// measured in node with small objects: making and collecting them is 5.1 to 8.1 times as fast if one in 100 is watched instead of all
+// without a watcher a forgotten block is lost until the program ends
 ```
 
 ## netty-132 — Let the kernel pick buffers: multishot requests with provided buffer rings

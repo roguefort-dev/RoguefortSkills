@@ -1920,6 +1920,50 @@ sum = dsp.sum_abs_diff_bytes(a, b, n)         # existing video kernel, SIMD
 dsp.float_to_fixed24(fixed, coef, n)           # one bulk primitive, then both consumers read fixed[]
 ```
 
+### Opus 06925511 2026-06-04 · `celt/celt_decoder.c` · `deemphasis`
+Signal: a hot per-sample loop written inline inside a larger function's branches, with no way to substitute a CPU-specific implementation.
+Source: https://github.com/xiph/opus/commit/06925511 (BSD-3-Clause)
+Before:
+```c
+void deemphasis(celt_sig *in[], opus_res *pcm, int N, int C, int downsample,
+      const opus_val16 *coef, celt_sig *mem, int accum)
+{
+   /* ... */
+   } else
+   {
+      for (j=0;j<N;j++)
+      {
+         celt_sig tmp = SATURATE(x[j] + VERY_SMALL + m, SIG_SAT);
+         m = MULT16_32_Q15(coef0, tmp);
+         y[j*C] = SIG2RES(tmp);
+      }
+   }
+   mem[c] = m;
+}
+```
+After:
+```c
+/* pitch.h */
+#ifndef OVERRIDE_CELT_DEEMPHASIS
+# define celt_deemphasis(y, x, coef, m, N, arch) \
+    ((void)(arch), celt_deemphasis_c(y, x, coef, m, N))
+#endif
+
+void deemphasis(celt_sig *in[], opus_res *pcm, int N, int C, int downsample,
+      const opus_val16 *coef, celt_sig *mem, int accum, int arch)
+{
+   /* ... */
+   } else if (C == 1)
+   {
+      m = celt_deemphasis(y, x, coef0, m, N, arch);
+   } else
+   {
+      for (j=0;j<N;j++) { /* strided stereo fallback as before */ }
+   }
+   mem[c] = m;
+}
+```
+
 ## ffmpeg-154 — In vector kernels, choose instructions and data flow that remove whole steps
 
 ### Generic form

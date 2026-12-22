@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (72 cards)
+# Before/after examples for tokio cards (73 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -1648,6 +1648,47 @@ function clear_ready(r, seen, bits):
         old = load(r.word)
 // look: 1.3 ns instead of 3.4 on one thread, 2 ns instead of 160 with 4 threads; change: 1.4x and 3x
 // an 8-bit tick or gen can come round again: give them more bits if events can be very late
+```
+
+## tokio-100 — Keep the registration path thin: owner-held handles, pointer tokens, no syscalls under locks
+
+### Generic form
+Before:
+```text
+function register(t, c):
+    lock(t.lock)
+    c.token = t.slots.insert(c)
+    t.poller.add(c.socket, c.token)      // a system call while all others wait for the lock
+    unlock(t.lock)
+function on_event(t, token):
+    c = t.slots.find(token)              // none if the slot has been used again
+    if c != none:
+        c.wake()
+```
+After:
+```text
+function register(t, c):
+    lock(t.lock)
+    add(t.all, c)                        // keeps c alive
+    unlock(t.lock)
+    t.poller.add(c.socket, address_of(c))
+function close(t, c):
+    c.socket.close()                     // the system forgets it, unless the socket was duplicated
+    lock(t.lock)
+    append(t.gone, c)                    // not freed yet: an event of this turn may still name it
+    unlock(t.lock)
+function turn(t):                        // one thread
+    lock(t.lock)
+    old = t.gone
+    t.gone = []
+    for c in old:
+        remove(t.all, c)
+    unlock(t.lock)
+    for c in old:
+        c.free()                         // closed before this wait begins, so no event can name it
+    for token in t.poller.wait():
+        object_at(token).wake()
+// measured: the way from the event to the object is 1.3 to 3.0 times as fast as through an array of slots with version numbers
 ```
 
 ## tokio-102 — Turn asynchronous OS notifications into one coalesced event-loop wakeup

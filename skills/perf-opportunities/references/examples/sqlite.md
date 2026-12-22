@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (155 cards)
+# Before/after examples for sqlite cards (156 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -3489,6 +3489,43 @@ function once(i):
     ran_in[i] = run
     return true
 // 3.8x with 4,096 flags of which 4 are used per run, 0.93x with 8 flags; 4 bytes per flag instead of 1
+```
+
+## sqlite-145 — Shape the grammar and the LR engine so each token needs fewer actions
+
+### Generic form
+Before:
+```text
+RULES = [["query", "SELECT", "list", "where"], ["list", "item"], ["list", "list", ",", "item"], ["item", "NAME"], ["where"], ["where", "WHERE", "item"]]
+function take(p, token):                 // p.states: starts as [0]; the table is made from RULES
+    repeat:
+        p.actions += 1
+        a = p.table[p.states[length(p.states) - 1]][token]
+        if a == none:
+            return false
+        if a.shift != none:
+            append(p.states, a.shift)
+            return true
+        reduce(p, RULES[a.rule], length(RULES[a.rule]) - 1)      // also for "item" and an empty "where"
+```
+After:
+```text
+RULES = [["query", "SELECT", "list"], ["query", "SELECT", "list", "WHERE", "NAME"], ["list", "NAME"], ["list", "list", ",", "NAME"]]
+function take(p, token):                 // the same language without empty rules and rules that only rename
+    repeat:
+        p.actions += 1
+        a = p.table[p.states[length(p.states) - 1]][token]
+        if a == none:
+            return false
+        if a.shift != none and a.rule == none:
+            append(p.states, a.shift)
+            return true
+        if a.shift != none:              // this token completes a rule: both in one action
+            reduce(p, RULES[a.rule], length(RULES[a.rule]) - 2)  // the token was never pushed
+            return true
+        reduce(p, RULES[a.rule], length(RULES[a.rule]) - 1)
+// counted for SELECT a, b, c: 8 instead of 15 actions for 7 tokens
+// changed rules can make the grammar ambiguous: compare the tables and run all tests of the parser
 ```
 
 ## sqlite-146 — Compress parser tables

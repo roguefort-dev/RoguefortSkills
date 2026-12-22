@@ -1,4 +1,4 @@
-# Lens: concurrency (481 techniques)
+# Lens: concurrency (480 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -154,7 +154,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-077 | Split data-parallel image work statically across cores | Per-pixel filters on large images parallelize trivially by rows.
 - flycast-079 | Load assets on a background thread and remember misses | Disk reads and PNG decoding on the render thread cause stalls. (also: Dolphin)
 - flycast-082 | Pass absolute deadlines to timed waits | POSIX `pthread_cond_timedwait` takes an absolute time.
-- flycast-171 | Gate data-parallel code on the compiler's own feature macro | Enable OpenMP whenever the toolchain supports it, and guard the parallel code with the standard `_OPENMP` macro instead of a hand-maintained “no OpenMP” define.
 - flycast-198 | Bound the producer–consumer queue and drop stale frames | An unbounded queue between the emulation and render threads lets the producer run arbitrarily far ahead, which builds latency and drift.
 - fmt-093 | Hold one lock for the whole operation, and buffer when callbacks may lock | Taking a lock once around a series of small writes is cheaper than locking for each. (also: BLAKE3)
 - folly-111 | Pay for protection only on slots known to be occupied | When visiting each element needs an expensive step, such as a memory fence, a lock or a reference count, use an occupancy bitmap to skip empty slots first.

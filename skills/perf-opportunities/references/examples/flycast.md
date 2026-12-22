@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (93 cards)
+# Before/after examples for flycast cards (96 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -628,6 +628,55 @@ function on_connect(i):                  // the other side starts without a stat
     for k in 0..4:
         send_across(k, i.state[k])
 // counted, 60 frames per second, 5 changes per second: 48x fewer calls, and no wait for the next frame
+```
+
+## flycast-043 — Offer cheaper framebuffer formats and hardware-accelerated surfaces
+
+### Generic form
+Before:
+```text
+function create_targets(gpu, w, h):
+    return [gpu.target(w, h, "colour 8-8-8-8"), gpu.target(w, h, "depth 32")]
+```
+After:
+```text
+function create_targets(gpu, w, h, setting):     // setting: "auto", "fast" or "exact", the choice of the user
+    small = setting == "fast" or (setting == "auto" and gpu.slow_memory)
+    if small and gpu.supports("colour 5-6-5") and gpu.supports("depth 16"):
+        return [gpu.target(w, h, "colour 5-6-5"), gpu.target(w, h, "depth 16")]
+    return [gpu.target(w, h, "colour 8-8-8-8"), gpu.target(w, h, "depth 32")]
+// computed for 1280 * 720: 3.7 instead of 7.4 MB for each full write of both
+// smooth colours show steps and far surfaces flicker; no gain where the drawing is held up by something else
+```
+
+## flycast-045 — Parallelize builds to the core count and keep per-target object directories
+
+### Generic form
+Before:
+```text
+function build(files, target, disk, tool):
+    old = []
+    for f in files:
+        name = "obj/" + f                // the same place for every target: they overwrite each other
+        if get(disk, name) != target:
+            append(old, [f, name])
+    tool.compile_all(old, target, 4)     // 4 at a time, on every machine
+    for o in old:
+        set(disk, o[1], target)
+```
+After:
+```text
+function build(files, target, disk, tool):
+    old = []
+    for f in files:
+        name = "obj-" + target + "/" + f
+        if get(disk, name) != target:
+            append(old, [f, name])
+    jobs = min(tool.processors, floor(tool.free_memory / tool.memory_of_a_job))
+    tool.compile_all(old, target, max(jobs, 1))
+    for o in old:
+        set(disk, o[1], target)
+// simulated for 120 equal files and 24 processors: 5 instead of 30 rounds; 0 instead of 120 files on the way back to the first target
 ```
 
 ## flycast-048 — Remember which register already holds a value
@@ -1850,6 +1899,26 @@ function on_samples(b, data):            // capacity: the longest normal gap and
     b.used += n
     b.dropped += len(data) - n           // on purpose: old sound is worth nothing
 // simulated, the reader stalls for 300 blocks: at most 10 blocks of lag instead of 301
+```
+
+## flycast-170 — Let fixed-function hardware interpolate, via shader variants
+
+### Generic form
+Before:
+```text
+function corner(p):                      // p.w: the distance; the division is done here
+    return {pos: [p.x / p.w, p.y / p.w, 1], u: p.u / p.w, v: p.v / p.w, q: 1 / p.w}
+function pixel(i):                       // u, v and q arrive interpolated in a straight line on the screen
+    return texel(i.u / i.q, i.v / i.q)
+```
+After:
+```text
+function corner(p):                      // a second version of the shader, chosen where a measurement says so
+    return {pos: [p.x, p.y, p.w], u: p.u, v: p.v}        // the last number is the distance
+function pixel(i):                       // the hardware has corrected u and v for the distance
+    return texel(i.u, i.v)
+// counted: no division in each pixel instead of 2; triangles that reach behind the viewer need no cutting by the processor
+// the results differ in the last bits; some GPUs are as fast with the first version
 ```
 
 ## flycast-175 — Do the indirection lookup in the shader, filter by hand

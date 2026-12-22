@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (200 cards)
+# Before/after examples for dolphin cards (203 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1569,6 +1569,45 @@ function peek(dev, cache, x, y):             // cache.tiles: a map, cleared by e
 // no gain for single reads far apart; a write or draw that does not clear the cache gives old data
 ```
 
+## dolphin-110 — Pick the buffer-upload path per driver, and say what you will overwrite
+
+### Generic form
+Before:
+```text
+function upload(d, data):                // d.at: 0 at the start
+    n = length(data)
+    if d.at + n > d.size:
+        d.at = 0
+    p = d.map(d.at, n, [])               // the driver keeps the old bytes and waits while the GPU reads any of them
+    p[0..n] = data
+    d.unmap()
+    at = d.at
+    d.at += n
+    return at
+```
+After:
+```text
+function reserve(d, n):                  // n is at most d.size
+    if d.at + n > d.size:
+        d.new_memory()                   // the GPU goes on reading the old one; the driver frees it later
+        d.at = 0
+    at = d.at
+    d.at += n
+    return at
+function upload(d, data):                // d.way: chosen for each driver by a measurement
+    n = length(data)
+    at = reserve(d, n)
+    if d.way == "map":
+        p = d.map(at, n, ["old bytes not needed", "do not wait"])        // nobody reads this range any more
+        p[0..n] = data
+        d.unmap()
+    else:
+        d.copy_into(at, data)            // on some drivers only a copy into their own memory
+    return at
+// simulated for 1,000 uploads and a GPU that is always one behind: 0 instead of 999 waits
+// "do not wait" is wrong for a range that the GPU may still read
+```
+
 ## dolphin-113 — Strength-reduce arithmetic on known constants and use addressing modes
 
 ### Generic form
@@ -1913,6 +1952,30 @@ function fill(g, data):                  // g.buffers: 3 of them; g.next starts 
     draw_from(b)
 // simulated, the GPU takes as long as the CPU for each frame: 2.0x more frames in the same time
 // one frame more memory for each buffer; many small pieces: one ring (duckstation-007)
+```
+
+## dolphin-130 — Back shared memory mappings with a RAM filesystem
+
+### Generic form
+Before:
+```text
+function share_memory(system, size):     // for two processes, or two views in one
+    file = system.create("/tmp/shared-memory")   // on a disk: the system writes changed pages back
+    file.set_size(size)
+    return system.map(file, size)
+```
+After:
+```text
+function share_memory(system, size):
+    file = system.memory_file(size)      // has no name and never reaches a disk by itself
+    if file == none:
+        name = "/dev/shm/" + system.unique_name()
+        file = system.create(name)       // a file system in memory
+        file.set_size(size)
+        system.unlink(name)              // disappears with the last process, also after a crash
+    return system.map(file, size)
+// counted: no page has a place on a disk to be written to, instead of all of them
+// measured on Windows, no clear gain in time: 1.0 to 1.2x for 4 MB and 0.79 to 0.90x for 64 MB, against a file that is deleted before it is written back
 ```
 
 ## dolphin-132 — Keep JIT tables within reach of short addressing
@@ -3462,6 +3525,40 @@ function load_image(gpu, file):          // gpu.formats: a set, asked from the d
     gpu.write(t, pixels)
     return t
 // computed for blocks of 4 x 4 pixels in 8 bytes: an eighth of the bytes to send and to keep, no decoding
+```
+
+## dolphin-230 — Recognize operations that are no-ops and emit nothing
+
+### Generic form
+Before:
+```text
+function emit_or(code, d, a, bits):      // d = a | bits, for registers kept in memory
+    append(code, ["load", a])
+    append(code, ["or", bits])
+    append(code, ["store", d])
+function blend(taps, rows, x):           // whole numbers
+    sum = 0
+    for k in 0..length(taps):
+        sum += taps[k] * rows[k].read(x)
+    return sum
+```
+After:
+```text
+function emit_or(code, d, a, bits):
+    if bits == 0 and a == d:
+        return                           // nothing changes: often used as "no operation"
+    append(code, ["load", a])
+    if bits != 0:
+        append(code, ["or", bits])
+    append(code, ["store", d])
+function blend(taps, rows, x):           // whole numbers: 0 * x is always 0, not so for NaN and infinity
+    sum = 0
+    for k in 0..length(taps):
+        if taps[k] != 0:                 // known when the shader is made, so test it there
+            sum += taps[k] * rows[k].read(x)
+    return sum
+// counted: 0 instead of 3 operations for "or 0" into the same register, 1 instead of 3 reads for the weights 0, 64, 0
+// operations that also set flags or can fail are not empty, even if the result stays the same
 ```
 
 ## dolphin-232 — Restrict slow paths to the pages that need them

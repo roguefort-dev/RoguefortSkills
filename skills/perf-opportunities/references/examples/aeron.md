@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (87 cards)
+# Before/after examples for aeron cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1794,6 +1794,27 @@ function scan(f, size):
         drop_front(buf, p)               // the rest of a record moves to the front
 // from the file cache: 93x for records of 1 KB, 1,500x for 28 bytes
 // not for a few records at random places
+```
+
+## aeron-129 — Do not dirty mapped pages you only need to read
+
+### Generic form
+Before:
+```text
+function describe(file, at, request, out):       // a tool that only looks; file: mapped for reading and writing
+    file[at] = request                   // the first field of the record is free for this
+    out.send(file[at..at + SIZE])
+```
+After:
+```text
+function open_to_look(system, path):
+    return system.map(path, "read only")         // a write by mistake now stops the program at once
+function describe(file, at, request, out):
+    record = copy_of(file[at..at + SIZE])
+    record[0] = request                  // changes the copy; the page stays clean
+    out.send(record)
+// measured on Windows for 8,192 records in pages of their own: the pass 23 to 56 times as fast, 11 to 15 times with the time to write the pages back
+// whoever has to change the file, for example to raise a counter in it, needs a mapping of its own for that
 ```
 
 ## aeron-131 — Size kernel socket buffers against the window and MTU, and verify what the OS granted

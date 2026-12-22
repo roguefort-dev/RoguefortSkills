@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (133 cards)
+# Before/after examples for duckdb cards (134 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -3411,6 +3411,36 @@ function sample(thread, n):
 // 8 threads: 100-130x (195 ns -> 2 ns); one thread: 2.2-2.4x for the lock alone
 // differs: other random numbers; they no longer depend on how the threads interleave
 // the same for compiled patterns and formatters, but a heavy object times 100 threads is memory
+```
+
+## duckdb-149 — Cache- and NUMA-affine work assignment
+
+### Generic form
+Before:
+```text
+function next_block(q, worker):          // q.next: 0 at the start of each round
+    i = fetch_add(q, "next", 1)
+    if i >= length(q.blocks):
+        return none
+    return q.blocks[i]                   // most likely in the cache or the memory of another core
+```
+After:
+```text
+function next_block(q, worker):          // q.own[w]: the blocks that w had last time, or that lie in memory near it
+    mine = q.own[worker]                 // each round starts with next = 0 and taken = false everywhere
+    while mine.next < length(mine.blocks):
+        b = mine.blocks[mine.next]
+        mine.next += 1
+        if swap(b, "taken", true) == false:      // atomic: the old value
+            return b
+    for d in 1..length(q.own):           // nothing left: help the others, or one slow worker holds up all
+        blocks = q.own[(worker + d) % length(q.own)].blocks
+        for i in length(blocks) - 1..=0 step -1:         // from the end, away from the owner
+            if swap(blocks[i], "taken", true) == false:
+                return blocks[i]
+    return none
+// measured with 12 threads on one processor with two L3 caches: 1.1 to 1.3x if all blocks take the same time, 0.93 to 1.2x if one thread owns the slow ones, 0.26 to 1.04x there without the help
+// not tested: several sockets, where far memory is slower still
 ```
 
 ## duckdb-153 — Measure at runtime and adapt (explore / exploit)

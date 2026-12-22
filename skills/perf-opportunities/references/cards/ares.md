@@ -235,12 +235,12 @@ Watch out: —
 Seen in ares: The N64 `InstructionCache` has two paths. `step(address)`, "used by the recompiler to simulate instruction cache fetch timing", sets `valid` and `tag` and charges 48 or 2 cycles. `fetch()`, used by the interpreter, calls `line.fill()`, which performs eight bus reads. 81e15695c 2022-08 “n64: a little more performance tuning”
 
 ### ares-065 — Gate SIMD per feature at compile time, with a scalar fallback
-Lens: simd · Source: ares
+Lens: simd · Source: ares · Also: Flycast
 Principle: Forcing `-msse4.2` on the whole build lets the compiler emit those instructions everywhere, so the program crashes at startup on older CPUs. Instead, compile for a chosen baseline, test the predefined feature macro (`__SSE4_1__`), select the vector or scalar implementation with `constexpr`, and tell the user when the slow path is active.
 Why it is faster: —
 Applies elsewhere: numeric libraries choosing AVX2 or SSE kernels, distributing x86-64-v2/v3 builds, Rust's `cfg(target_feature)`.
-Watch out: —
-Seen in ares: The global `-msse4.2` was removed from `n64/GNUmakefile`. `Architecture::sse41` is derived from `__SSE4_1__`, `Accuracy::RSP::SISD` includes `!Architecture::sse41`, and `RSP::power()` reports "RSP vectorization disabled". Official builds use `-march=nehalem`, and local builds use `-march=native`. Moving the baseline to x86-64-v2 was reverted because older GCC didn't accept the flag. acd2130a4 2022-04 “n64: fix SIGILL at startup when SSE4.2 is not supported” · 6399a5cd1 2022-04 “nall: sse42 -> sse41” · f7657dca4 2022-07 “desktop-ui: optimize for generic x86-64-v2 rather than nehalem” · 080b53a65 2022-07 “Revert …x86-64-v2…”
+Watch out: Do the same for parallel loops: test the macro that the compiler sets for them, not a list of platforms kept by hand, which leaves out machines that could use them.
+Seen in ares: The global `-msse4.2` was removed from `n64/GNUmakefile`. `Architecture::sse41` is derived from `__SSE4_1__`, `Accuracy::RSP::SISD` includes `!Architecture::sse41`, and `RSP::power()` reports "RSP vectorization disabled". Official builds use `-march=nehalem`, and local builds use `-march=native`. Moving the baseline to x86-64-v2 was reverted because older GCC didn't accept the flag. acd2130a4 2022-04 “n64: fix SIGILL at startup when SSE4.2 is not supported” · 6399a5cd1 2022-04 “nall: sse42 -> sse41” · f7657dca4 2022-07 “desktop-ui: optimize for generic x86-64-v2 rather than nehalem” · 080b53a65 2022-07 “Revert …x86-64-v2…” • Also seen in Flycast (flycast-171): CMake used to skip OpenMP on Apple and define `TARGET_NO_OPENMP`. Now `find_package(OpenMP)` runs whenever `USE_OPENMP` is set, and `TexCache.cpp` and the libretro core test `#ifdef _OPENMP`. The xBRZ texture upscaler (`UpscalexBRZ`) then splits its work across `omp_get_num_procs() - 1` threads wherever OpenMP is present. 12929c457 2022-05 “openmp: use _OPENMP preprocessor, search openmp pkg unconditionally if enabled”
 
 ### ares-067 — Cache compiler output across rebuilds
 Lens: compiler-build · Source: ares
@@ -439,7 +439,7 @@ Lens: compiler-build · Source: ares · Also: mimalloc, LuaJIT, Snes9x
 Principle: Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. It also parses shared headers once. Cold builds get faster and the binary gets slightly faster, at the cost of slower incremental rebuilds, so make it an option.
 Why it is faster: —
 Applies elsewhere: SQLite's amalgamation, CMake `UNITY_BUILD` in game engines, bundling JS modules so the minifier can inline across them.
-Watch out: —
+Watch out: For an interpreter this lets the compiler see all operations in one switch.
 Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)” • Also seen in mimalloc (mimalloc-037): 26a874eb3f 2019-06-19 First import: src/static.c already exists as a single file that includes the other sources. • f650cab4f3 2026-10-09 "for better codegen, we prefer the static.c single source for release builds"; also marks two arena iteration functions as force-inline so that their callbacks can be inlined. • Also seen in LuaJIT (luajit-090): 55b1695971 2009-12-08 The makefile has an amalgamation target that builds the core from the single file ljamalg.c. • Also seen in Snes9x (snes9x-150): `SMP::op_step()` is `switch (opcode_number) { #include "core/oppseudo_misc.cpp" #include "core/oppseudo_mov.cpp" ... }`. `smp.cpp` `#include`s `algorithms.cpp`, `core.cpp`, `memory.cpp` and `timing.cpp`, and `sdsp.cpp` includes `SPC_DSP.cpp`. The SMP runs with `while (clock < 0) op_step();`. current code: apu/bapu/smp/smp.cpp, apu/bapu/smp/core.cpp, apu/bapu/dsp/sdsp.cpp
 
 ### ares-114 — Accumulate cycle counts and flush only where they can be observed
@@ -543,7 +543,7 @@ Lens: io · Source: ares · Also: Snes9x
 Principle: If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty. Fix the device buffer at a small period and apply the requested latency to the input queue instead, with a larger refill threshold. Underruns go away and the latency setting is unchanged.
 Why it is faster: —
 Applies elsewhere: jitter buffers in VoIP; double-buffered DMA with a deep software ring.
-Watch out: —
+Watch out: Ask a sound server for a small minimum request and early notices, and measure the free space.
 Seen in ares: The SDL3 driver first quadrupled `bytesToWait`. It then switched to `desired_samples = _frequency / 100` (a 10 ms device buffer) with `_bufferSize = desired_samples * _bytesPerFrame * (_latency / 10)`. 8c41639a7 2026-06 “Increase bytes to wait in SDL audio to help performance” · 6dc3f3306 2026-06 “ruby: improve SDL3 audio performance” • Also seen in Snes9x (snes9x-096): The PulseAudio driver changed `buffer_attr.minreq` from -1 to `pa_usec_to_bytes(3000, &ss)`, used `PA_STREAM_EARLY_REQUESTS` instead of `PA_STREAM_ADJUST_LATENCY`, and dropped a `usleep` in the write path. The ALSA and PortAudio drivers now query `snd_pcm_avail`/`Pa_GetStreamWriteAvailable` after writing to feed dynamic rate control. e55b1331 2023-04 “Gtk: Tweak sound drivers for better performance.”
 
 ### ares-152 — Fixed-capacity binary heap with wraparound-safe compares

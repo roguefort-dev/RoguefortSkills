@@ -3019,6 +3019,31 @@ After:
 
 ## liquiddsp-052 — Make the build select hand-vectorized kernel sources per target ISA
 
+### Generic form
+Before:
+```text
+function sources(processor):
+    if processor == "x86_64":
+        return "dot.sse"
+    return "dot.plain"                   // everything else, without a word
+```
+After:
+```text
+NAMES = {x86_64: "x86", amd64: "x86", i686: "x86", aarch64: "arm", arm64: "arm", armv7: "arm", armv8: "arm"}
+KERNELS = {x86: ["avx512", "avx", "sse"], arm: ["neon"]}         // the widest first
+function sources(processor, can_use, log):
+    family = NAMES[processor]            // none for an unknown name
+    if family != none:
+        for k in KERNELS[family]:
+            if can_use(k):               // the target of this build has it
+                log("dot product: " + k)
+                return "dot." + k
+    log("dot product: plain, no fast version for " + processor)
+    return "dot.plain"
+// counted over these 7 names of processors: all get a vector version instead of 1
+// one file for many machines has to choose at run time instead
+```
+
 ### liquid-dsp 515da3a00 2025-01-03 · `CMakeLists.txt`
 Signal: a build file that always compiles the generic scalar version of a kernel even though optimized per-architecture source files for the same kernel exist in the tree.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/515da3a00 (MIT)

@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (98 cards)
+# Before/after examples for melonds cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -377,6 +377,25 @@ function show_frame(frame):
 // no gain if a row needs data from later rows, or if rows take less time than a semaphore
 ```
 
+## melonds-025 — Hand off a snapshot, not shared live state
+
+### Generic form
+Before:
+```text
+function frame(m, painter):              // the painter thread reads m.registers and holds the lock while it draws
+    m.run_until_picture_ends()           // waits for the lock at each write to a register
+    painter.start(m.registers)
+```
+After:
+```text
+function frame(m, painter):
+    m.run_until_picture_ends()
+    painter.wait_until_done()            // the last picture; only if the painter is slower than this thread
+    painter.start(copy_of(m.registers))  // from here on nobody else changes them
+// simulated for 500 pictures during which 20 registers change: 0 instead of 499 waits for the lock
+// large areas are better counted by version or copied only where they have changed
+```
+
 ## melonds-026 — Keep a neighbour-dependent pass streaming by lagging it one row
 
 ### Generic form
@@ -556,6 +575,31 @@ row = WAVE[duty and 7]                         // picked when the duty register 
 for each output sample:
     out = row[(pos >> 16) and 7]
     pos += step
+```
+
+## melonds-036 — Default builds to an optimised configuration
+
+### Generic form
+Before:
+```text
+function flags(kind):                    // kind: what the user has asked for, or none
+    if kind == "release":
+        return ["-O3"]
+    if kind == "debug":
+        return ["-g"]
+    return []                            // no optimisation at all, and nobody notices
+```
+After:
+```text
+function flags(kind):
+    if kind == none:
+        kind = "release"                 // only a start value: the user can still choose
+    if kind == "release":
+        return ["-O3"]
+    if kind == "debug":
+        return ["-g", "-Og"]             // people try the program with this one too
+    fail("unknown kind of build: " + kind)
+// counted over the three ways to call it (nothing, "release", "debug"): 3 instead of 1 optimised builds
 ```
 
 ## melonds-042 — Overlay several exit flags on one word and test them together
@@ -1799,6 +1843,28 @@ function read_sound(app):
 // counted: the device is open for 13 instead of 100% of the time
 // opening can take long and may ask the user for leave: do it off the main thread, and do not close
 // it for a pause of a second
+```
+
+## melonds-119 — Make generated code visible to your profiler
+
+### Generic form
+Before:
+```text
+function finish_block(jit, code):
+    at = jit.memory.place(code)
+    set(jit.blocks, code.source, at)
+    return at
+```
+After:
+```text
+function finish_block(jit, code):
+    at = jit.memory.place(code)
+    set(jit.blocks, code.source, at)
+    if jit.map_file != none:             // opened only if asked for; Linux perf: /tmp/perf-<process>.map
+        jit.map_file.write(hex(at) + " " + hex(length(code.bytes)) + " block_" + hex(code.source) + "\n")
+    return at
+// counted in a model: all of 1,000 samples in generated code get the name of their block instead of none
+// memory that is used again for another block gives wrong names: do not recycle it while you measure
 ```
 
 ## melonds-120 — Store instead of read-modify-write when the result is known

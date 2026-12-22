@@ -1,4 +1,4 @@
-# Lens: platform (113 techniques)
+# Lens: platform (111 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
 - duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices. (also: PCSX2, Snes9x)
-- duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
+- duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver. (also: Seastar)
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed. (also: Snes9x)
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them. (also: Flycast)
 - duckstation-338 | Place the JIT code buffer near the executable so calls stay short | Direct branches and calls have limited range (±32 MB on ARM32, ±128 MB on ARM64, ±2 GB rel32 on x64). (also: ares, Flycast, LuaJIT)
@@ -71,7 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-090 | Write overflow checks in a form the compiler maps to the carry flag | Compilers recognise idioms like `UINT_MAX - a < b` or `a + b < a` as the carry-out of an add and emit a single flag instruction.
 - mgba-098 | Choose cheaper algorithm variants per platform at compile time | On the weakest target, trade fidelity you can't perceive for CPU time by swapping in a cheaper variant at build time. (also: Filament)
 - mgba-142 | Use bit intrinsics instead of bit loops | popcount, clz/ctz and bswap are single instructions on most CPUs, and have branch-free SWAR fallbacks elsewhere. (also: melonDS, DuckStation, Opus)
-- mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction. (also: Snes9x)
+- mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction. (also: Snes9x, Varnish)
 - mimalloc-064 | Ask for an aligned address first, repair only if refused | When the system may return any address but you need a strongly aligned one, propose addresses from your own counter in an unused range.
 - mimalloc-065 | Prefer memory of the local NUMA node, and make the single-node case free | Tag big areas with their node, search local ones first and others as fallback.
 - mold-101 | Finish the work in a child process and let the parent exit at once | A process that has mapped gigabytes needs a long time to die, because the kernel must tear down its mappings.
@@ -87,8 +87,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-068 | Resize large blocks in place or by moving page tables, not bytes | For a reallocation, first check whether the current block already has room.
 - onetbb-070 | Tell the system where pages belong before touching them | To spread a large array over several memory nodes, set an interleave policy on the untouched address range.
 - opus-117 | Map fixed-point multiply macros onto native DSP and widening multiplies | Implement Q-format multiply, multiply-accumulate and saturate macros with the target's multiply-high, widening 32x32-to-64 or fused multiply-shift-accumulate instructions, and enable the 64-bit product path…
-- opus-119 | Factor hot loops into overridable kernels with a stable signature | Extract a hot inner loop into a standalone function, rename the portable version with a _c suffix, and make the public name a macro that resolves to the portable, compile-time SIMD or runtime-dispatched…
-- opus-120 | Audit dispatch so capable CPUs actually reach the fast kernel | Check that hot call sites go through the dispatching name rather than the _c reference, that runtime detection tests every extension the tier's code uses (AVX2 and FMA, not just AVX), that "presume level N"…
 - pcsx2-038 | Leave thread placement to the OS after a pinned measurement | Pinning a thread to one core makes sense for a timing measurement, such as calibrating a cycle counter.
 - pcsx2-039 | Use compiler-native thread-local variables instead of TLS API calls | OS TLS APIs such as `TlsGetValue` and `pthread_getspecific` make a function call and an index lookup on every access.
 - pcsx2-162 | Ask the driver for less validation and more threading | Graphics drivers spend CPU time on error checks and on serial command processing.

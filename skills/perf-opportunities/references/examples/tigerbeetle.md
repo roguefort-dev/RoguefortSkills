@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (111 cards)
+# Before/after examples for tigerbeetle cards (113 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -921,6 +921,28 @@ function take(): return pool.pop_back()      // the one used last, probably stil
 function give(b): pool.push_back(b)
 // 4 KB buffers, 4 in use, filled each time: 1.3x with 256 in the pool, 1.4-2x with 2,048
 // the same few buffers come back at once, which hides a use after give(): poison them in test builds
+```
+
+## tigerbeetle-062 — Give small and large buffers separate pools, until static sizing makes the split pointless
+
+### Generic form
+Before:
+```text
+function make_pools(slots):              // slots: the largest number of messages under way, by design
+    return {large: new_pool(slots, 1048576), small: new_pool(slots, 256)}
+function take(p, size):
+    if size <= 256:
+        return p.small.take()
+    return p.large.take()
+```
+After:
+```text
+function make_pools(slots):              // each slot may need a large message, so the small ones save nothing
+    return {large: new_pool(slots, 1048576)}
+function take(p, size):
+    return p.large.take()                // all have one size: the address alone is enough
+// computed for 1,000 slots: 256 KB and one pool less, 8 instead of 16 bytes for a reference without its size
+// a pool that is smaller than the worst case is another matter: there small messages must not use up the large blocks
 ```
 
 ## tigerbeetle-063 — Make a large static footprint resident, cheap to translate, and out of core dumps
@@ -2371,6 +2393,42 @@ function run_jobs(space, jobs):          // jobs in the same order on every mach
 // machines can work in parallel and still agree
 // blocks that are reserved and not used are missing for others until the end; the limit must be a
 // true upper limit
+```
+
+## tigerbeetle-132 — Grow LSM levels purely exponentially with disjoint tables everywhere
+
+### Generic form
+Before:
+```text
+function flush(t, memory):
+    t.fresh.unshift(sorted_file(memory))         // files with overlapping keys, merged later, 4 at a time
+function find(t, key):
+    for f in t.fresh:                    // each of them may hold the key
+        v = f.search(key)
+        if v != none:
+            return v
+    for level in t.levels:
+        f = file_for(level, key)
+        if f != none and f.search(key) != none:
+            return f.search(key)
+    return none
+```
+After:
+```text
+function flush(t, memory):
+    t.levels[0] = merge(t.levels[0], memory)     // rewrites only the files whose keys overlap; memory wins
+function largest(level):                 // the number of files in a level
+    return 8 ** (level + 1)
+function find(t, key):
+    for level in t.levels:               // in each level the files do not overlap: one at most
+        f = file_for(level, key)
+        if f != none:
+            v = f.search(key)
+            if v != none:
+                return v
+    return none
+// counted for a missing key, 3 levels and 4 fresh files: 3 instead of 7 files searched
+// each flush has to wait for its merge: spread the merging evenly over the writes, or they stall
 ```
 
 ## tigerbeetle-134 — Coalesce under-filled tables, but only when it matters

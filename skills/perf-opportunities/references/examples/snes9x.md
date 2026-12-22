@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (91 cards)
+# Before/after examples for snes9x cards (95 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -207,6 +207,32 @@ function sample_pair(x, i, t, out):                  // x interleaved: both chan
         out[ch] = k0 * b + k1 * (c - a) + k2 * (d - b) + k3 * c
 // 1.55-1.6x, clamping and position update included
 // differs by rounding of the lower precision: listen, or compare with a reference
+```
+
+## snes9x-015 — Check output quality before replacing floating point with fixed point
+
+### Generic form
+Before:
+```text
+function choose(points):
+    return hermite_16_bit                // whole numbers are faster here, so take them
+```
+After:
+```text
+function quality(f, points):             // in decibels; points: real signals, loud and quiet
+    signal = 0
+    noise = 0
+    for p in points:
+        exact = hermite_double(p)
+        signal += exact * exact
+        noise += (f(p) - exact) * (f(p) - exact)
+    return 10 * log10(signal / noise)
+function choose(points):
+    for f in [hermite_16_bit, hermite_32_bit]:   // the fastest first
+        if quality(f, points) >= 60:     // what the output needs
+            return f
+    return hermite_double
+// computed for a sine at 1/30 of the full level: 51 decibels with 16 bits, 69 with 32; at full level 81 and 98, so test quiet signals too
 ```
 
 ## snes9x-016 — Pace a producer by nudging its rate, not by blocking
@@ -954,6 +980,30 @@ IN_FLIGHT = 2
 // what belongs to an image, such as its view, is still chosen by the image's own number
 ```
 
+## snes9x-083 — Choose the presentation mode for the latency goal
+
+### Generic form
+Before:
+```text
+function choose_mode(d, sync):
+    if sync:
+        return "queue"
+    return "at once"                     // not every display has it
+```
+After:
+```text
+function choose_mode(d, sync):
+    if sync and not d.queue_stops_when_hidden:
+        return "queue"                   // each picture is shown once, in step with the display
+    if not sync and has(d.modes, "at once"):
+        return "at once"                 // the newest picture, with a visible cut
+    if has(d.modes, "newest"):
+        return "newest"                  // replaces the waiting picture and never blocks
+    return "queue"                       // the only one that is always there
+// simulated with 240 pictures a second at 60 Hz and room for 2: the picture shown is 2 instead of 33 ms old on average with "newest" instead of "queue"
+// "newest" draws pictures that nobody sees: limit their number to save power
+```
+
 ## snes9x-084 — Wait for actual presentation to keep CPU and display in lockstep
 
 ### Generic form
@@ -1068,6 +1118,26 @@ function to_planes(p, w, h, y, u, v):
                 v[at] = ((112 * r - 94 * g - 18 * b + 128) >> 8) + 128
 // timed with 8 pixels at a time in place of the library: 8x faster, same bytes for all 65,536 colours
 // check that the library uses the same rounding and takes the same pixel for the colour planes
+```
+
+## snes9x-092 — Replace a huge unrolled switch with compact rules, then force inlining
+
+### Generic form
+Before:
+```text
+function scale_pixel(p, k):              // k: which of the 8 neighbours differ, one bit each
+    return CASES[k](p)                   // 256 cases, thousands of lines from a generator
+```
+After:
+```text
+RULES = [[0x0A, 0x00, mix_both], [0x0A, 0x08, mix_left], [0x0A, 0x02, mix_up]]
+function scale_pixel(p, k):              // force this to be inlined, as well as the small mix functions
+    for r in RULES:                      // written out by the compiler: a few tests
+        if (k & r[0]) == r[1]:
+            return r[2](p)               // the first rule that fits
+    return keep(p)
+// counted: 3 rules and 4 small functions instead of 256 cases, with the same result for each k
+// not measured: a few tests for each pixel replace one jump
 ```
 
 ## snes9x-093 — Precompute filter weights per output phase in fixed point
@@ -1370,6 +1440,32 @@ function sync(b, t):
         run_one(b)
 // counted, BURST of 64 cycles, 1 access to shared memory in 100 instructions: 16x fewer switches,
 // and the same result
+```
+
+## snes9x-118 — Compile one source file twice with renamed symbols
+
+### Generic form
+Before:
+```text
+function step(cpu, n):                   // cpu: a pointer to the state of the first or the second processor
+    for i in 0..n:
+        op = cpu.code[cpu.pc & 255]
+        cpu.pc += 1
+        cpu.sum = (cpu.sum * 3 + op) & 0xFFFF
+```
+After:
+```text
+// the file "engine"; the state has a fixed address, no pointer is needed
+CPU = new_state()
+function step(n):
+    for i in 0..n:
+        op = CPU.code[CPU.pc & 255]
+        CPU.pc += 1
+        CPU.sum = (CPU.sum * 3 + op) & 0xFFFF
+// the file for the first processor:   include "engine"
+// the file for the second processor:  rename CPU to SECOND_CPU and step to second_step, then include "engine"
+// measured with a small interpreter on x86-64: 1.0 to 1.1x if 4 instructions run in turn, 0.98 to 1.7x if 100 or 2,000 do: often no gain
+// the code is there twice; a third processor, or a number known only at run time, needs the pointer
 ```
 
 ## snes9x-121 — Decode-on-demand cache with write invalidation

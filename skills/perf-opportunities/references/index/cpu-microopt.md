@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (668 techniques)
+# Lens: cpu-microopt (667 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -618,7 +618,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-096 | Turn strings and enums into small integers, bits or pointers, then dispatch by table | Classify a string field once into an enum bit or a canonical pointer.
 - varnish-098 | Make time cheap: one numeric representation, few clock reads, the fastest clock source | Represent time as a single scalar, read the clock as rarely as correctness allows, and choose the clock primitive by measurement on each platform.
 - varnish-100 | Make expensive checking switchable; keep only cheap asserts always on | Sort consistency checks by cost. Cheap ones stay on. Expensive ones can be compiled out. Verbose diagnostics sit behind a runtime bit, so production pays one bit test. (also: Envoy, Box2D)
-- varnish-102 | Use a platform-native fast path only with credible detection | If the platform already has the property an algorithm normalizes for, such as the right byte order, skip the normalization.
 - volk-009 | Stay in full-width registers instead of splitting into halves and reassembling | When working with wide vector registers, convert, pack and reorder whole registers rather than extracting halves, processing them in narrower or legacy registers and inserting them back.
 - volk-011 | Evaluate vector polynomials in Horner form with broadcast coefficients and FMA | When evaluating polynomials over arrays, broadcast coefficients once outside the loop, build higher powers from lower ones, and write each Horner step or coefficient-times-term addition as one fused…
 - volk-012 | Call the cheapest math routine that meets precision, folding constants | When inputs and outputs are single precision, call float variants such as sinf and cosf rather than double versions.
