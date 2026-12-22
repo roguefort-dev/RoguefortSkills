@@ -1,4 +1,4 @@
-# Lens: laziness (430 techniques)
+# Lens: laziness (433 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
 - brotli-022 | Check once whether a selector map is constant, then use a loop that never evaluates the selector | If a table chosen per item turns out to be the same for every selector value, find that out when the map is loaded and run a loop with the table fixed.
-- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic.
+- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen)
 - brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
 - capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
 - clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers.
@@ -91,6 +91,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage.
 - duckstation-311 | Answer reads by computing a projected value instead of advancing the simulation | If a counter grows linearly between events, a read can return `counter + elapsed * rate` without mutating state.
 - duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations. (also: Polars)
+- eigen-027 | Compute just the diagonal when only the diagonal of a product is read | If the caller reads only a few entries of a large result, evaluate these entries from the formula.
+- eigen-028 | Postpone wide updates and refresh only the column that is needed next | The next step often needs just one up-to-date column, not the whole matrix.
+- eigen-030 | Decide by cost whether to store an operand or compute it again | Lazy evaluation repeats the work for each read.
 - envoy-024 | Materialize per-thread replicas only for entities that see traffic | When every worker keeps its own copy of every configured entity, cost grows as entities × workers.
 - envoy-028 | Avoid redundant validation and transformation | Transform or validate once, where the data is produced or first built, not again at every consumer.
 - envoy-029 | Draw randomness or hashes only when the outcome depends on them | If a percentage check is 0% or 100%, the answer is fixed, so don't draw a random number.
@@ -154,7 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-027 | Skip no-op writes, empty items and repeated transitions; scope follow-up work to what changed | If the persisted or derived state would not change, do not write, track, send or log.
 - kafka-029 | Remove redundant pipeline stages: duplicate shuffles and double serialization | Rewrite a dataflow so each expensive stage (repartition, changelog copy, serialize/deserialize) happens once; reuse an existing source where it already serves the purpose.
 - kfr-007 | Touch only the range where the operation is not trivial | A gain curve or mask is often exactly 1 in one region and 0 in another.
-- kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment.
+- kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment. (also: Eigen)
 - libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
 - libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass.
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.

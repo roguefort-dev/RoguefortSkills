@@ -91,12 +91,12 @@ Watch out: Each extra loop is code to maintain. The map must not change while th
 Seen in Brotli: fe6e5d1 2015-04-01 Detects a trivial literal context map per metablock and decodes with a context-free loop: "makes it 20% faster when decoding data with trivial context map". • 755b909 2016-05-31 Refined the check to one bit per block type, computed by OR-ing the XOR of each entry with a sample.
 
 ### brotli-023 — Branch around an operation whose operand is almost always zero
-Lens: laziness · Source: Brotli
+Lens: laziness · Source: Brotli · Also: Eigen
 Principle: If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. This pays when the test is predictable.
 Why it is faster: A correctly predicted branch costs about one cycle. The skipped path contains a refill check, a mask, a shift and an accumulator update that would lengthen the dependency chain.
 Applies elsewhere: Web / backend: Avoid calling escape, trim or decode routines when a flag says nothing needs it. • Native / systems: Skip zero-length writes and empty batches before taking a lock. • Audio / DSP / graphics: Skip silent voices and zero-coefficient bands. • Embedded: Avoid peripheral access for an empty descriptor.
-Watch out: When zero and non-zero cases mix evenly, the mispredictions cost more than the unconditional work. Measure the share of zeros on real data. Measured for this catalogue on a Ryzen 9 7900X: with half the operands zero it ran at 0.31x to 1.21x, and with 90% zeros in 300,000 items at 0.74x to 0.97x
-Seen in Brotli: 3cd3a10 2015-09-28 "Small speedup of command decoding": the read of insert extra bits is skipped when their count is zero, and the non-zero case is marked unlikely.
+Watch out: When zero and non-zero cases mix evenly, the mispredictions cost more than the unconditional work. Measure the share of zeros on real data. Measured for this catalogue on a Ryzen 9 7900X: with half the operands zero it ran at 0.31x to 1.21x, and with 90% zeros in 300,000 items at 0.74x to 0.97x. After a step that makes an entry zero, store that zero and start the update behind it.
+Seen in Brotli: 3cd3a10 2015-09-28 "Small speedup of command decoding": the read of insert extra bits is skipped when their count is zero, and the non-zero case is marked unlikely. • Also seen in Eigen (eigen-042): e7c07de549 2012-07-24 Skips rotations for entries that are zero, sets the known values directly and limits the update to the columns that can change.
 
 ### brotli-025 — Detect regions that cannot benefit and route them around the expensive stage
 Lens: laziness · Source: Brotli

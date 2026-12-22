@@ -1,4 +1,4 @@
-# Lens: concurrency (485 techniques)
+# Lens: concurrency (487 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -79,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-136 | Skip locks the data model makes unnecessary | If data is immutable after a point (sealed, finalized, read-only), or a cheap atomic flag can show that nothing has changed, read it without the mutex. (also: jemalloc, NATS)
 - duckdb-137 | Keep hot writes core-local: per-thread accumulators, per-CPU counters, padded lines | Do not have every thread write to the same counter or cache line in an inner loop. (also: Kafka, Pebble, Netty, x264)
 - duckdb-138 | Publish to shared structures in batches, or sort first to coalesce lock acquisitions | Do not take a shared lock per chunk or per row. (also: jemalloc, Jolt Physics)
-- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss, Polars, Redis, zstd, Embree)
+- duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss, Polars, Redis, zstd, Embree, Eigen)
 - duckdb-141 | Preserve order under parallelism with batch indexes and a minimum in-flight watermark | Tag each input batch with a monotonically increasing index, let threads process batches in any order, and have the sink emit or flush batches in index order once the minimum index still in flight has passed… (also: mold)
 - duckdb-142 | Hunt down the remaining serial phases | After the main loop is parallel, profile for single-threaded tails (checkpoints, data generation, destructors, memsets, schema inference, mask building, materialization) and turn each one into tasks. (also: Jolt Physics)
 - duckdb-143 | Push-based pipelines with explicit sinks; stream instead of materializing | Structure execution as pipelines: a source produces chunks that are pushed through operators into a sink, and each pipeline owns local and global state.
@@ -102,6 +102,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-322 | Don't take or retake locks you don't need | Pass lock ownership into a callee (`std::unique_lock` by value) instead of unlocking and having the callee lock again. (also: Varnish, NATS)
 - duckstation-324 | Keep a persistent worker thread instead of starting and stopping it | Creating and joining threads whenever a feature toggles or media changes adds latency and failure points.
 - duckstation-326 | Produce directly into the shared ring buffer, and move heavy transforms to the consumer thread | Have the producer write into the consumer's ring buffer through a begin/end-write span.
+- eigen-114 | Prepare common data in parts and start with your own part | If all threads need the same prepared data, let each prepare one part in a shared buffer.
+- eigen-116 | Keep data per thread in a small insert-only hash table | Use the thread's identity as the key in a table with more slots than threads.
 - embree-069 | Update a tree in parallel by subtrees and finish the top serially | For a bottom-up pass, collect the nodes at a fixed small depth.
 - embree-076 | Partition chunks separately, then swap only what landed on the wrong side | To partition an array in parallel and in place, let each task partition its own chunk and report how many items went left.
 - embree-079 | Give each reader thread its own counter and let the writer check them all | For data that is read all the time and replaced rarely, let each thread announce its reading in a counter of its own.
@@ -136,7 +138,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-031 | Let the last worker to finish carry on with the next stage | Workers that complete a stage increment an atomic counter.
 - ffx-033 | Update a global statistic from a subset of threads and rescale it | A global average for control purposes does not need every element.
 - filament-055 | Give parallel writers their output slots with a prefix sum | When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results. (also: mold, Embree)
-- filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon)
+- filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon, Eigen)
 - filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon, Box2D, ClickHouse)
 - filament-063 | Run an urgently needed job on the waiting thread and cancel obsolete ones | If a thread needs a result whose job is still queued, waiting for a worker adds the whole queue delay.
 - filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal. (also: LMDB)
@@ -315,7 +317,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-037 | Detect "all empty" with a token that any producer can break | To clear a shared "work available" flag safely, first replace it with a token unique to this scan, then scan all queues, then try to swap the token for "empty".
 - onetbb-038 | Append to a many-producer list with a single exchange | Keep a pointer to the last node. A producer swaps itself in as the last node and then links the previous one to itself. Producers never retry. The single consumer handles the short moment when a node is…
 - onetbb-039 | Count outstanding work per thread, and touch the root only at zero crossings | A single counter of unfinished tasks is written twice per task by every thread.
-- onetbb-042 | Attach sleeping to any lock-free condition with an event count | A waiter registers, then checks its condition again, and only then sleeps.
+- onetbb-042 | Attach sleeping to any lock-free condition with an event count | A waiter registers, then checks its condition again, and only then sleeps. (also: Eigen)
 - onetbb-044 | Merge concurrent adjustments and let one thread apply the sum | When many threads adjust a shared total under a lock, let them first add their delta to a pending word.
 - onetbb-045 | Order updates per client with tickets instead of a global sequence | If updates must be applied in order only within one client, give each client its own ticket and serving counters.
 - onetbb-049 | After a failed lookup, restart only if growth moved this key | A lookup that raced with table growth may have searched the wrong bucket.
@@ -399,7 +401,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-152 | Get a consistent snapshot for free from process copy-on-write | Fork the process: the child sees a frozen point-in-time copy of memory and can serialise it while the parent keeps serving, with the OS copying pages only when the parent modifies them.
 - ripgrep-045 | Format results privately and publish each unit under one short lock | When workers emit multi-part output that must not interleave, let each build its complete unit in a private reusable buffer, then lock only for a single append.
 - ripgrep-046 | Pool scratch space and give the pool a slot for every running thread | Matchers shared between threads need mutable scratch.
-- ripgrep-047 | Give each worker its own stack and steal only when it runs dry | For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others. (also: Rayon, Embree)
+- ripgrep-047 | Give each worker its own stack and steal only when it runs dry | For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others. (also: Rayon, Embree, Eigen)
 - ripgrep-048 | Detect completion by counting active workers, not pending items | Work is finished when all workers are idle and the queues are empty.
 - rocksdb-158 | Hold the lock only to snapshot or publish state; do I/O and heavy work outside it | Under a shared mutex, take references or swap pointers and nothing else. (also: memcached, NATS, Pebble, mGBA, ares, DuckDB, Varnish, HAProxy, jemalloc, Kafka, curl, Netty, PostgreSQL, Tokio, dav1d, PPSSPP, nginx, ClickHouse, libvips)
 - rocksdb-159 | Defer frees, destruction and logging until after unlock, or hand them to a background thread | Under the lock, collect what must be freed, deleted or logged into a local list or buffer. (also: Varnish, Pebble, Tokio, Folly, LMDB, ClickHouse)

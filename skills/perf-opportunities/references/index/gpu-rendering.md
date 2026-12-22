@@ -221,7 +221,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-270 | Don't attach a depth buffer the draw can't observe | If depth writes are masked and the depth test provably always passes, the depth attachment has no effect except bandwidth, allocation and target growth.
 - pcsx2-271 | Push descriptors inline instead of allocating sets per frame | Allocating and updating descriptor sets from per-frame pools for every draw costs CPU time and pool management.
 - pcsx2-273 | Merge dirty rectangles into fewer uploads | Each texture upload has fixed driver and synchronization overhead.
-- pcsx2-274 | Prove no overlap before paying for a hazard copy or barrier | Sampling from the render target being drawn normally needs a copy or a barrier.
+- pcsx2-274 | Prove no overlap before paying for a hazard copy or barrier | Sampling from the render target being drawn normally needs a copy or a barrier. (also: Eigen)
 - pcsx2-276 | Stage constant data into device-local memory | Reading constants directly from CPU-visible upload heaps makes the GPU fetch them over the bus on every access.
 - pcsx2-298 | Cache pipeline objects under a packed state selector | Creating GPU pipeline objects is expensive. (also: Flycast)
 - ppsspp-003 | Defer and merge many small submissions into one batch | Fixed per-call overhead dominates when each call carries little data. (also: Dolphin, Flycast)

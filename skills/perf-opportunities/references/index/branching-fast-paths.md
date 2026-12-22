@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (245 techniques)
+# Lens: branching-fast-paths (246 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -15,12 +15,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
-- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items.
+- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen)
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
 - clickhouse-041 | Compare the field that differed last time first | When you only need to know whether two records differ, the order of the fields is free.
-- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
+- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape. (also: Eigen)
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
@@ -53,6 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-195 | Skip the read in read-modify-write when nothing will be kept | If the new value fully overwrites the destination (no blending, no masking, no partial lanes), the load of the old value is wasted bandwidth.
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
+- eigen-043 | End the factorization as soon as the remaining part is noise | With full pivoting, the largest remaining entry bounds everything that is left.
 - embree-028 | Walk a hit mask by its set bits, with short paths for one and two hits | A wide test gives one bit for each lane that passed.
 - embree-030 | Choose the near and far side once from the sign, not with a minimum in every test | When testing a direction against many ranges, its sign alone decides which end of a range comes first.
 - entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
@@ -169,7 +170,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-021 | Fold several rare conditions into the word you already compare | When the fast path compares an identifier for equality, store the flags of all rare cases in unused bits of the same word.
 - mimalloc-023 | Enlarge the table so the common range check becomes one shift | Size a lookup structure to cover the whole range that practically occurs, rounded to a power of two.
 - opus-027 | Keep values away from zero at the source instead of testing every use | Floor values with a tiny epsilon where they are produced, add an epsilon instead of clamping, or take one early return for tiny inputs, so consumers can drop per-element zero tests and divisor checks.
-- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars)
+- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars, Eigen)
 - opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
 - pcsx2-002 | Gate values with an AND mask instead of multiplying by 0 or 1 | If a per-channel on/off switch is stored as 0 or 1 and applied by multiplication, every sample pays for an integer multiply.
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.

@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### faiss-NNN " faiss.md
 
 ### faiss-001 — Add a matrix-vector path for a batch of one
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: Eigen
 Principle: A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides. For a single vector the packing can exceed the useful work. Detect the case and call a matrix-vector routine.
 Why it is faster: Packing touches every element of the matrix once, which is as much memory traffic as the product itself. The matrix-vector routine reads the matrix in place. The test for a batch of one costs nothing.
 Applies elsewhere: Web / backend: Give single-request inference its own path beside the batched one. • Native / systems: Skip sorting or indexing steps when a batch holds one element. • Audio / DSP / graphics: Apply one frame's transform without preparing a block pipeline. • Embedded: Provide a direct routine for one-shot transfers next to the queued one.
-Watch out: Test both paths against each other, because the single path is easy to forget when the interface changes.
-Seen in Faiss: 0236390f2f 2026-07-16 A linear transform always called the matrix product. For single queries, packing took 12.2% of cycles against 2.7% for the actual kernel, so a matrix-vector call was added.
+Watch out: Test both paths against each other, because the single path is easy to forget when the interface changes. Also test for a single row, a single number and an empty input before the general routine starts.
+Seen in Faiss: 0236390f2f 2026-07-16 A linear transform always called the matrix product. For single queries, packing took 12.2% of cycles against 2.7% for the actual kernel, so a matrix-vector call was added. • Also seen in Eigen (eigen-037): cf12474a8b 2020-11-12 Products that turn out to be inner products use a dot product. The message shows 13.3 ns falling to 4.6 ns for length 1 and gains up to 32k elements. • d920d57f38 2016-01-12 Contraction of a 2-D with a 1-D tensor became at least 3 times faster, according to the message. • 902713db0e 2026-04-26 Sends all tensor contractions whose result is a vector to the matrix-vector kernel, for four layouts. • 32fa4e7aab 2026-12-08 A triangular solve with a single right side uses the vector solver.
 
 ### faiss-003 — Accept any split point in a range when partitioning
 Lens: algorithms · Source: Faiss

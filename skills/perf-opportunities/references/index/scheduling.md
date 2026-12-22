@@ -1,4 +1,4 @@
-# Lens: scheduling (186 techniques)
+# Lens: scheduling (188 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -28,6 +28,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
+- eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there.
+- eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts.
 - embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
 - entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
@@ -48,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
-- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met.
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
@@ -141,7 +143,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage.
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)
 - rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.
-- rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching.
+- rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching. (also: Eigen)
 - rayon-066 | Get first-in-first-out order out of a stack by queuing tokens | If some jobs must run oldest first but the scheduler works newest first, put the real jobs in a side queue and push a token on the normal stack for each of them.
 - rayon-067 | Pop and run until you meet your own job instead of tracking depth | After finishing its first half, a worker needs the second half back, but nested calls may have queued more on top of it.
 - rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task. (also: Faiss)

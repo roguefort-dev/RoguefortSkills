@@ -4,7 +4,7 @@ Cost-based choice of execution strategy, predicate handling, plan rewrites.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- duckdb-025 | Read and carry only the columns that are still needed | Remove unreferenced columns at the scan, and drop columns from intermediates as soon as no later operator uses them. (also: SQLite)
+- duckdb-025 | Read and carry only the columns that are still needed | Remove unreferenced columns at the scan, and drop columns from intermediates as soon as no later operator uses them. (also: SQLite, Eigen)
 - duckdb-026 | Keep per-block min/max summaries and skip blocks that cannot match | Record cheap statistics (min, max, null and all-null information) per file, row group, segment and page. (also: Pebble)
 - duckdb-027 | Rewrite predicates into forms that block-skipping can use | Turn predicates that statistics cannot check (IN-lists, ORs, inequalities, functions of columns) into conservative range or set filters on bare columns. (also: ClickHouse)
 - duckdb-028 | Order joins by cost with exact search, bounded by a budget | Enumerate join orders with dynamic programming over connected subgraphs (DPccp/DPhyp), each pair exactly once.

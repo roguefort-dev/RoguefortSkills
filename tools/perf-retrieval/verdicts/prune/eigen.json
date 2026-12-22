@@ -1,0 +1,5 @@
+[
+ {"drop":"eigen-001","winner":"original","start":"a length cut into blocks with a small last block","result":"even blocks 0.88-1.12x of full blocks and a rest, blocks of 32 and 256, base and native, 3 runs"},
+ {"drop":"eigen-117","winner":"original","start":"width of the panels when factoring a matrix","result":"width from two costs 0.90-1.14x of a fixed width of 48 or 96, 12 to 1200 rows, both builds, 3 runs"},
+ {"drop":"eigen-118","winner":"original","start":"a length cut into blocks with a narrow last block","result":"rest taken by the last block 1.00-1.12x in products with blocks of 32, 0.89-1.15x with 256; tie in a panel factorization; both builds, 3 runs"}
+]

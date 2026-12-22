@@ -1,4 +1,4 @@
-# Lens: compression (105 techniques)
+# Lens: compression (107 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -21,6 +21,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-075 | Use heavyweight compression only where it pays: cold or large values, and adaptively for spill | General-purpose codecs (gzip, zstd) get great ratios but cost CPU on every access.
 - duckdb-076 | Compress strings with a per-block symbol table that keeps each string separately decodable (FSST) | Replace frequent 1-8 byte substrings with 1-byte codes from a small per-segment symbol table.
 - duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits.
+- eigen-123 | Count matching lanes with a mask and a population count | Compare all lanes at once, move one bit per lane to an integer, and count its bits.
+- eigen-125 | Compare packed floats through their bit patterns | Floats are stored as sign and magnitude, and larger magnitudes have larger bit patterns.
 - faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add.
 - faiss-104 | Store small integers as bit planes and multiply with AND and popcount | To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element.
 - faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order.

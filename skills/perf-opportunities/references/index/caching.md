@@ -1,4 +1,4 @@
-# Lens: caching (275 techniques)
+# Lens: caching (277 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -32,6 +32,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
 - duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars)
+- eigen-032 | Notice when the prepared inner block never changes and keep it | Nested block loops prepare one side again for every outer step.
+- eigen-035 | Separate the analysis of the structure from the work on the values | Many computations depend partly on structure and partly on values.
 - embree-023 | Keep the structure and refresh only its values when just the values changed | If items moved but none was added or removed, keep the old tree and recompute the stored values from the leaves up.
 - embree-024 | Keep one structure per part and rebuild only the parts that changed | Give each independent part its own structure, and join them with a small top level.
 - embree-026 | Expire a shared cache segment by segment with a time stamp | Fill a shared cache like a ring that is divided into a few segments.
@@ -90,9 +92,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value.
 - kafka-077 | Keep file-derived and listing-derived metadata in memory and update it on write | Values that are expensive to read back from a file or a remote listing, such as the last index entry, the file length or "all segments validated", should be held in memory, updated by the code that changes…
 - kafka-078 | Make binary search cache-friendly when lookups cluster at the tail | When most lookups target recent entries of a large sorted array, as in an append-only index, first check whether the target falls in a small fixed-size tail region and binary-search only that region.
-- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars, ClickHouse)
+- kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars, ClickHouse, Eigen)
 - kfr-013 | Pick the algorithm split by whether the job fits in cache | A tunable recursive split has one best value while the data fits in cache and another once it does not.
-- kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i).
+- kfr-014 | Swap symmetric tiles through registers for large index permutations | Bit reversal and transposition pair element (i, j) with (j, i). (also: Eigen)
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
 - libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
@@ -204,7 +206,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-027 | Summarise a chain of ancestors in one inherited flag | When each query walks a hierarchy that usually holds nothing relevant, compute at node creation whether any ancestor contributes, and skip the walk and its preparation if none does.
 - ripgrep-028 | Key a cache on raw bytes and look up the immediate parent first | If keys are stored in one canonical spelling, hash their bytes directly rather than through a normalising hash.
 - ripgrep-029 | Hold cache entries weakly when they can point back to the cache | If cached objects own a reference to the cache that stores them, let the cache store weak references and rebuild on a dead entry.
-- rocksdb-088 | Compute derived values when their inputs change, not on every read | If a value depends only on state that changes rarely, compute it at change time (construction, version install, insert) and store it. (also: Envoy, H2O, Netty, FFmpeg, SQLite, ares, melonDS, Aeron, mGBA, Polars)
+- rocksdb-088 | Compute derived values when their inputs change, not on every read | If a value depends only on state that changes rarely, compute it at change time (construction, version install, insert) and store it. (also: Envoy, H2O, Netty, FFmpeg, SQLite, ares, melonDS, Aeron, mGBA, Polars, Eigen)
 - rocksdb-089 | Build expensive derived structures once per immutable object | When every read needs the same transformation of data that doesn't change (a sorted list, a fragmented interval list, a resolved metadata location, a hash index), build it once when the object is opened or…
 - rocksdb-090 | Cache the ready-to-use form, not just the raw bytes | Store decoded or "digested" objects (a parsed filter reader, a prepared compression dictionary, decoded entries) in the cache entry itself, as self-contained data with no back-pointers, so a hit needs no… (also: Pebble)
 - rocksdb-093 | Replace the LRU list with CLOCK and pack each slot's state into one atomic word | Instead of moving an entry to the head of a list on every hit (which needs a lock), bump a small counter and let an eviction pointer sweep. (also: Pebble)

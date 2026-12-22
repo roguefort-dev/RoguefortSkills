@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (665 techniques)
+# Lens: cpu-microopt (672 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -19,7 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-063 | Finish with the instruction that already performs the reduction | After folding data to a 128-bit remainder, the classic final step uses more multiplications to reduce it.
 - abseil-064 | Recognize the few divisors that occur in practice | A general wide division is slow, but callers mostly divide by one nanosecond, microsecond, millisecond or a whole number of seconds.
 - abseil-065 | Place flag bits so that a combined test becomes one compare | To test "writer set, event clear, and not (waiters without a designated waker)", XOR the bits that should be set and then compare the masked value with a threshold.
-- abseil-066 | Draw a bounded integer without a division on the common path | Multiply a random word by the range size and take the high half. (also: crossbeam)
+- abseil-066 | Draw a bounded integer without a division on the common path | Multiply a random word by the range size and take the high half. (also: crossbeam, Eigen)
 - aeron-073 | Remove layers of indirection on the hot path | Every wrapper object, lambda field, delegate, smart-pointer dereference, synthetic accessor or helper-array lookup is another dependent load and another call.
 - aeron-075 | Choose the cheapest dispatch form for the case count and frequency | For a few cases, an `if` chain ordered by frequency (with the dominant message tested first) beats a `switch`; for many dense cases, keep switch constants contiguous so the compiler emits a jump table; for…
 - aeron-078 | Use branch-free integer idioms: leading-zero counts and wrap-safe comparisons | Compute logarithm-like quantities (digit count, bucket index) with a count-leading-zeros intrinsic plus a small table, and compare wrapping counters by the sign of their difference.
@@ -45,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-049 | Prove time zone properties once and use plain arithmetic | When the time zone is loaded, find out whether its offset ever changes in the supported range, and whether it changes only by whole hours.
 - clickhouse-050 | Check overflow against bounds computed before the loop | To scale values with saturation, compute the largest and smallest input that still fit.
 - clickhouse-051 | Multiply wide integers with two-limb halves | For a fixed size of 256 bits write the product out with 128-bit partial products, and leave out all parts above the result.
-- cmsisdsp-005 | Register-tile matrix multiply so each loaded operand feeds several accumulators | Compute a small tile of outputs per inner loop (2x2, 4x4, or eight rows against one column) with one independent accumulator per output, so every element loaded from either matrix is used several times.
+- cmsisdsp-005 | Register-tile matrix multiply so each loaded operand feeds several accumulators | Compute a small tile of outputs per inner loop (2x2, 4x4, or eight rows against one column) with one independent accumulator per output, so every element loaded from either matrix is used several times. (also: Eigen)
 - cmsisdsp-006 | Specialize filter kernels per tap-count bucket with coefficients held in registers | Instantiate one kernel per small range of filter lengths (rounded up to the vector width) from a macro or template where the number of coefficient vectors is a compile-time constant, preload all coefficients… (also: FFmpeg)
 - cmsisdsp-007 | Compute several adjacent outputs per pass so each coefficient load is shared | In sliding-window kernels (FIR, correlation, decimation), produce four to eight neighbouring outputs in one pass: load each coefficient or coefficient vector once and multiply it against the shifted input… (also: Opus, PFFFT, SoundTouch, speexdsp)
 - cmsisdsp-008 | Interchange long filter loops so coefficient blocks stay in registers | For long filters, make the outer loop walk over fixed-size groups of taps and the inner loop over the whole output block, carrying partial sums in a scratch buffer.
@@ -53,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cmsisdsp-011 | Use arithmetic types and functions that match the working precision | In single-precision code, call the float variants of math functions and write float literals so values are not promoted to double. (also: liquid-dsp, Opus, PFFFT)
 - cmsisdsp-012 | Unroll extreme-value searches with a base index plus constant offsets | Unroll a scalar search for the largest or smallest absolute value by four, tracking the winning position as a running base index plus a constant offset, and compute the absolute value inline or with a…
 - cmsisdsp-013 | Software-pipeline loads and index computation ahead of their use | Restructure a loop so the loads, and any index vectors needed for gathers, for the next iteration are issued between the arithmetic of the current iteration: preload before the loop, unroll with alternating… (also: FidelityFX, speexdsp)
-- cmsisdsp-015 | Hoist loop-invariant broadcasts and address arithmetic out of inner loops | Broadcast a loop-invariant scalar into a vector register once before the loop and use the vector-by-vector instruction inside, and compute pointers that depend only on an outer index once per outer iteration,… (also: KFR, Faiss)
+- cmsisdsp-015 | Hoist loop-invariant broadcasts and address arithmetic out of inner loops | Broadcast a loop-invariant scalar into a vector register once before the loop and use the vector-by-vector instruction inside, and compute pointers that depend only on an outer index once per outer iteration,… (also: KFR, Faiss, Eigen)
 - cmsisdsp-016 | Choose a fixed-point intermediate format that stays in 32-bit registers | Pick the Q format for intermediates so it leaves just enough headroom for later scaling steps, letting loop state and intermediate results stay in 32-bit variables instead of being promoted to 64-bit for…
 - cmsisdsp-017 | Inline single-element calls to block-processing routines as scalar operations | When a block-processing function is called on a length of one, passing the address of a scalar as both input and output, replace the call with the equivalent inline scalar expression or intrinsic.
 - croaring-044 | Run several binary searches in lockstep so their cache misses overlap | When many targets are searched in the same array, advance several searches together, one halving step at a time, with branch-free updates.
@@ -103,6 +103,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-106 | Unroll stubborn search loops by hand, and make the unrolled body cover whole blocks | Some loops (finding the next set bit across words, delta decoding) compile poorly.
 - duckdb-107 | Let the compiler and linker work for you: ISA baseline, LTO, release flags, binary size | Treat build configuration as a performance lever. (also: Redis, jemalloc, RocksDB, DuckStation, Flycast, PCSX2, ares, Snes9x)
 - duckdb-116 | Overlap cache misses: touch or prefetch a batch of addresses before the dependent loop | When a loop does scattered loads with branches or loop-carried dependencies (hash probes, bitmap and Bloom probes, packed-group decoding), first run a cheap, branchless pass with independent iterations over… (also: jemalloc)
+- eigen-048 | Give unused cache space to more rows when the inner dimension is short | Cache blocks are sized for a long inner dimension.
+- eigen-054 | Use plain narrow stores when the next instructions load the data again | A result that is reloaded immediately is served from the store queue.
+- eigen-061 | Merge the values themselves when the question is whether any is non-zero | The OR of integers is zero only if all of them are zero.
+- eigen-062 | Protect a norm from overflow with one scale per block | Squares of large or tiny numbers leave the number range.
+- eigen-063 | Scale by a power of two instead of by the exact maximum | To bring data near one, only the exponent matters.
+- eigen-064 | Multiply by a huge power of two in balanced factors | The factor 2^e may be out of range although the product is not.
+- eigen-065 | Keep the lost digits of a critical product in a second variable | A power is computed as 2 to the product of exponent and logarithm.
 - embree-034 | Prefetch a line for writing when you will change it | If a memory line will be read and then modified, request it in the exclusive state from the start.
 - embree-040 | Drop a normalisation whose factor cannot change the answer | Before normalising a vector, check what the result is used for.
 - embree-042 | Shrink the bin scale slightly so that the largest value needs no clamp | When mapping a value range to bin numbers, use a scale one percent below the exact one.
@@ -127,7 +134,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-052 | Choose the number encoding so that a correction term vanishes | A dot product of offset-encoded integers needs a correction for the sum of the digits.
 - faiss-053 | Replace a library rounding call when the range is known | Library rounding must handle negative values, huge values, NaN and exact halves.
 - ffmpeg-088 | Reorder nested loops so the inner loop accumulates into scalars with invariant conditions hoisted | If the inner loop updates a different array element each iteration, or re-tests a condition that depends only on the outer variable, swap the loops. (also: libvips)
-- ffmpeg-090 | Run the follow-up stage per strip, while the data is still in cache | Instead of finishing stage one over the whole frame and then starting stage two, run stage two on each row or block group as soon as its inputs are complete. (also: x264)
+- ffmpeg-090 | Run the follow-up stage per strip, while the data is still in cache | Instead of finishing stage one over the whole frame and then starting stage two, run stage two on each row or block group as soon as its inputs are complete. (also: x264, Eigen)
 - ffmpeg-092 | Turn element-at-a-time run handling into one bulk fill or copy per run | When data arrives as runs (run-length flags, padding, contiguous rows, native-endian samples), handle each run with a single block fill or block copy instead of a per-element loop with per-element state…
 - ffmpeg-094 | Prefetch data you can predict several items ahead, and only the candidates that are actually being used | When the address of future input depends on values that are cheap to estimate (a neighbour's motion vector, the next index), issue a prefetch a few items ahead. (also: meshoptimizer, Folly)
 - ffmpeg-095 | Rewrite boolean and arithmetic expressions so the latest-arriving input enters last | In round functions and accumulations, one operand is produced just before it is needed while others have been ready for a while.
@@ -229,7 +236,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-034 | Probe a hash table in batches: hash all, prefetch all, then collect misses without branching | Process lookups in groups. Compute every bucket address first and prefetch it, then test all first choices. Append the index of each miss to a list by always writing and only advancing on a miss. Visit second…
 - highway-035 | Run independent streams in separate passes if together they do not fit in the registers | If an algorithm keeps several independent states, choose between one pass holding all of them and one pass per state according to the register count.
 - highway-036 | Pad unused slots with a sentinel so the hot path never reads the element count | If empty slots can never match, the search result needs no clamping to the number of valid entries.
-- highway-039 | Evaluate polynomials as a tree rather than as one chain | Horner evaluation makes each multiply-add depend on the previous one.
+- highway-039 | Evaluate polynomials as a tree rather than as one chain | Horner evaluation makes each multiply-add depend on the previous one. (also: Eigen)
 - highway-041 | Zero the destination of instructions that merge into their old output | Some instructions write only part of their destination or merge under a mask. (also: LuaJIT)
 - highway-042 | Move a value between register files directly instead of through a store and reload | To read one element of a vector, shift it to the lowest position and use a register move.
 - highway-044 | Get the middle of three values by XORing them all with the minimum and maximum | If the smallest and largest of three values are known, the middle one is whatever is left: x XOR y XOR z XOR min XOR max.
@@ -238,7 +245,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-049 | Round floats and build powers of two by adding a magic constant | Adding 1.5 * 2^23 to a small float pushes all fraction bits out of the mantissa, so the sum is rounded to an integer.
 - highway-050 | Replace a piecewise coefficient table with one global rational fit after removing the pole | Use symmetry to express the function in x^2, multiply out its known singularities, and fit a small rational function to the smooth remainder over the entire range.
 - highway-051 | Order the operands first so that one division covers all cases | If a reduction would invert a quotient that is above one, divide the smaller by the larger from the start.
-- highway-053 | Shift the range-reduction boundaries so that the critical point lies inside an interval | For a logarithm, reduce the mantissa to [0.75, 1.5) instead of [1, 2), and expand around z = y - 1.
+- highway-053 | Shift the range-reduction boundaries so that the critical point lies inside an interval | For a logarithm, reduce the mantissa to [0.75, 1.5) instead of [1, 2), and expand around z = y - 1. (also: Eigen)
 - highway-054 | Evaluate narrow-format functions in the next wider format and round once | For half-precision inputs, convert to single precision, call the existing single-precision function, and convert back.
 - highway-056 | Convert integers to floating point by inserting them into the mantissa of a large constant | If you put a 32-bit integer into the low mantissa bits of 2^52, the resulting double has the value 2^52 plus the integer.
 - highway-057 | Split off the sign bit to use an unsigned-by-signed multiply without overflow | If only an unsigned-times-signed byte multiply with pairwise add is available, write a signed byte as a = low7 - high, where both parts are valid unsigned bytes.
@@ -282,7 +289,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-023 | Flush denormal numbers to zero around decaying feedback code | Recursive filters and decays drift toward extremely small numbers. (also: Embree)
 - kfr-024 | Advance a derived index from its previous value instead of recomputing it | When a loop needs a function of the counter, such as its bit-reversed value, look for an update rule from one value to the next. (also: libdeflate)
 - kfr-026 | Transform the threshold once instead of every element | A comparison f(x) >= t with a monotonic f equals x >= inverse_f(t). (also: Tantivy, ClickHouse)
-- kfr-027 | Generate sines, exponentials and ramps by vector recurrence | Uniformly sampled exponentials and sinusoids satisfy a simple recurrence. (also: Filament)
+- kfr-027 | Generate sines, exponentials and ramps by vector recurrence | Uniformly sampled exponentials and sinusoids satisfy a simple recurrence. (also: Filament, Eigen)
 - libdeflate-039 | Repeat a short pattern by storing one loaded word at the pattern stride | To extend a pattern of fewer than eight bytes, load one word containing it and store that same word repeatedly, moving forward by the pattern length.
 - libdeflate-040 | Let the common record imply its own step size | When walking a list of variable-size items, encode the most frequent kind so that its step is known from the branch taken, not from a field in the record.
 - libdeflate-044 | Split a serial computation into chunks, run them interleaved, then combine | If a state update is linear, compute several neighbouring chunks at the same time, each from its own state.
@@ -361,7 +368,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-025 | Randomise between a few sequential streams instead of fully | If order must be unpredictable but speed matters, divide the range in a small number of streams, walk each one sequentially, and choose the next stream at random.
 - mimalloc-026 | Align hot function entries and keep branches inside fetch blocks | Ask the compiler to align the few hottest functions, and to avoid jumps that cross a 32-byte boundary on CPUs where that disables the decoded-instruction cache. (also: LZ4)
 - mimalloc-027 | Cover variable sizes with overlapping writes instead of a loop | For sizes within a small range, write one block at the start and one that ends exactly at the end, and let them overlap in the middle. (also: zlib-ng, Abseil, Folly, fmt, Polars)
-- mimalloc-028 | Store a reciprocal next to a divisor that is fixed at run time | If many values are divided by a divisor that is only known at run time but rarely changes, compute ceil(2^64 / d) once when d is set. (also: melonDS, Highway, Folly, Tantivy)
+- mimalloc-028 | Store a reciprocal next to a divisor that is fixed at run time | If many values are divided by a divisor that is only known at run time but rarely changes, compute ceil(2^64 / d) once when d is set. (also: melonDS, Highway, Folly, Tantivy, Eigen)
 - mimalloc-029 | Test divisibility with a single multiply and compare | With the reciprocal r = ceil(2^64 / d), a 32-bit n is a multiple of d exactly when n*r mod 2^64 is smaller than r.
 - mimalloc-031 | Compute a log-linear bucket from the highest set bit | Divide each power-of-two range into a fixed number of equal steps. (also: oneTBB)
 - mimalloc-032 | Remove the lowest run of ones with one addition | Adding the lowest set bit to a word makes the carry travel through the lowest run of ones.
@@ -447,7 +454,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-110 | Choose the codec per block from a sampled, byte-weighted estimate | Compress a sample of blocks with both a fast and a strong codec, track an exponentially weighted per-byte estimate of the strong codec's extra reduction, and use the strong codec only while that estimate… (also: ClickHouse)
 - pebble-111 | Keep hot accessors under the inliner budget and assert codegen in CI | Treat "this function inlines" and "this loop has no bounds checks" as testable properties: restructure accessors to fit the budget and add build-time assertions so a later edit cannot silently regress them. (also: NATS)
 - pebble-112 | Make debug checks free in release builds and bounded in debug builds | Put debug hooks in build-tagged files so the release version is a literal constant the compiler removes.
-- pffft-009 | Prefetch the output lines when a loop is stalled on stores | If counters show the store buffer is full, prefetch the destination lines a short distance ahead, not the inputs.
+- pffft-009 | Prefetch the output lines when a loop is stalled on stores | If counters show the store buffer is full, prefetch the destination lines a short distance ahead, not the inputs. (also: Eigen)
 - pffft-010 | Trigger a cache workaround on the aliasing stride, not on total size | When several streams sit exactly a multiple of the L1 way size apart, they compete for the same cache set.
 - pffft-012 | Reduce the angle exactly in integers before calling sine and cosine | To tabulate cos and sin of 2 pi k / n, first fold k into the first eighth of a turn with integer arithmetic.
 - polars-054 | Keep a small flag in the unused top bit of an index | If an index never needs its highest bit, store a "seen" flag there, in the entry the probe reads anyway.
@@ -623,7 +630,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-008 | Reduce the input range once at the entrance and drop the guards inside the hot helper | When a helper is called several times in a chain, establish its precondition a single time before the chain and prove that each step preserves it.
 - wgn-009 | Compute directions from the hash by folding a grid onto a simple solid, not from a table | To pick one of many well-spread directions, read the hash as grid coordinates on a line, square or cube, and fold that grid onto a diamond, octahedron or its higher analogue.
 - wgn-010 | Use a first-order fit of the inverse square root when the length range is known | If the squared length of a vector is known to lie in a narrow band, 1/sqrt(r) can be replaced with a straight line c0 - c1*r fitted there.
-- wgn-011 | Apply a scale factor to the scalar result instead of to every vector component | Dot products are linear, so dot(s*g, d) equals s*dot(g, d).
+- wgn-011 | Apply a scale factor to the scalar result instead of to every vector component | Dot products are linear, so dot(s*g, d) equals s*dot(g, d). (also: Eigen)
 - x264-047 | Prefetch the rows of an upcoming block while working on the current one | Blocks of a 2D array touch many rows, so each block starts on a set of new cache lines.
 - x264-049 | Build line-crossing vectors from two aligned loads | On some processors a load that straddles two cache lines is many times slower than an aligned one.
 - x264-051 | Place the compare directly before its branch | Many processors join a compare and the following conditional jump into one internal operation.

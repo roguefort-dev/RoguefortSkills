@@ -267,12 +267,12 @@ Watch out: The case -32768 * -32768 saturates, and the instruction's rounding mu
 Seen in dav1d: 3e044a7dc5 2021-06-04 16-bit film grain on arm64: Cortex-A53 10396.8 to 9665.1, Cortex-A73 8718.3 to 7652.8, unchanged on Apple M1. • a8b13fc110 2021-06-03 Did the same multiplication in 16 instead of 32 bits for AVX2 high bit depth.
 
 ### dav1d-058 — Pad row strides that are multiples of a large power of two
-Lens: memory-layout · Source: dav1d · Also: x264
+Lens: memory-layout · Source: dav1d · Also: x264, Eigen
 Principle: When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets. Add one cache line to such strides.
 Why it is faster: A set-associative cache holds only 4 to 16 lines per set. Vertical access at an aliasing stride evicts its own rows although the cache is mostly empty. The extra line costs a tiny amount of memory per row.
 Applies elsewhere: Web / backend: Column scans over a large typed-array matrix with 1024 or 2048 columns show the same effect. • Native / systems: Matrix and grid code with power-of-two dimensions; also arrays of structs accessed by field. • Audio / DSP / graphics: Render or filter 1024, 2048 and 4096 wide images with padded rows. • Embedded: Small direct-mapped or 2-way caches suffer earlier; check table spacing too.
 Watch out: Interfaces that expect tightly packed rows need a copy or an explicit stride parameter.
-Seen in dav1d: 82eda83acd 2019-11-22 Adds 64 bytes to the picture stride when it is a multiple of 1024, to avoid L1 and L2 set collisions. • Also seen in x264 (x264-077): b9dd9cfb16 2010-07-15 Avoided strides that are large powers of two; on Core 2, +3% speed at widths 898 to 960 and +6% at 1922 to 1984, with most other sizes unaffected.
+Seen in dav1d: 82eda83acd 2019-11-22 Adds 64 bytes to the picture stride when it is a multiple of 1024, to avoid L1 and L2 set collisions. • Also seen in x264 (x264-077): b9dd9cfb16 2010-07-15 Avoided strides that are large powers of two; on Core 2, +3% speed at widths 898 to 960 and +6% at 1922 to 1984, with most other sizes unaffected. • Also seen in Eigen (eigen-091): 15f2271786 2026-09-16 Uses a padded workspace for eigenvalues from 128 rows on if the stride in bytes is divisible by 1024. The comment says that such strides concentrate the accesses in very few cache sets.
 
 ### dav1d-059 — Pass data between passes as a compact stream in consumption order
 Lens: memory-layout · Source: dav1d · Also: esbuild

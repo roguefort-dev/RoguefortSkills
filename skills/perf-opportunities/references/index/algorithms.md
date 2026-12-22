@@ -1,4 +1,4 @@
-# Lens: algorithms (882 techniques)
+# Lens: algorithms (904 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -162,6 +162,28 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel.
 - duckstation-310 | Don't reorder a priority queue for an update that ends where it started | Some "run now" operations move an event to the front of a sorted queue and then reschedule it back to roughly the same spot, which costs two linked-list walks for nothing.
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
+- eigen-002 | Skip the preparation step when the data already sits in the nearest cache | Reordering the operands only pays when they would otherwise miss the cache.
+- eigen-003 | Use each stored entry of a symmetric matrix for two results at once | An entry off the diagonal of a symmetric matrix belongs to two rows.
+- eigen-004 | Compute one half of a symmetric result with rectangles and small diagonal squares | When the result is symmetric, only one half is needed.
+- eigen-005 | Add long inputs as a tree of blocks to gain accuracy without slowing down | Split the range in halves until a block is small, sum that block with the fast loop, and add the partial sums on the way back.
+- eigen-006 | Simplify a permutation of axes before choosing a loop | Remove axes of length one and join neighbouring axes that stay neighbours.
+- eigen-007 | Combine several reflections into one block update | A product of reflections can be written as the identity minus one product of three matrices, with a small triangle in the middle.
+- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop.
+- eigen-009 | Accumulate many small rotations and apply them as one product | A sweep produces rotations of row pairs.
+- eigen-010 | Solve small diagonal triangles and leave the rest to products | Cut a triangular solve into blocks. Solve the small triangle on the diagonal, then subtract the effect of these results from all remaining rows as a plain product.
+- eigen-011 | Cut a chain where the connection is too small to matter | If the entry that links two parts is negligible against the size of the whole problem, set it to zero.
+- eigen-013 | Reduce a tall matrix to a small square one before iterating | An iterative method on a tall matrix touches all rows in every sweep.
+- eigen-014 | Decide on a random projection, then work on the full data | Pivoting needs the current norms of all columns, which forces an update after each choice.
+- eigen-015 | Reorder a chain of products so that the slow step stays small | Matrix products can be grouped in any way.
+- eigen-017 | Exploit a diagonal plus low-rank structure in products and solves | A matrix that is a diagonal plus a product of two thin matrices need not be formed.
+- eigen-018 | Apply a Kronecker product one factor at a time | A Kronecker product of two matrices acts on a vector that can be read as a small matrix.
+- eigen-019 | Compute common sub-determinants once | The cofactors of a small matrix share many 2 by 2 determinants.
+- eigen-020 | Sum sparse rows in a dense scratch row with a list of touched places | Adding many sparse rows by merging walks the growing result again and again.
+- eigen-021 | Sort the touched places or scan all flags, whichever is cheaper | The touched places come in random order.
+- eigen-022 | Order the unknowns so that elimination creates few new entries | Eliminating an unknown links all its neighbours with each other.
+- eigen-023 | Shorten paths in a tree while you walk them | The analysis climbs from many nodes to their current root.
+- eigen-024 | Find the affected columns first, then compute only with them | With a sparse right side most of the solution is zero.
+- eigen-025 | Rewrite an expression into the forms that the best kernel supports | The fast product kernel adds to or subtracts from its target.
 - embree-003 | Test the bounding interval of a whole group before testing its members | When many similar queries go through the same tree, keep the smallest and largest value of the group for each axis.
 - embree-004 | Remove candidates that a new best result has already beaten | One test often yields several candidates, each with a cheap lower bound.
 - embree-005 | When comparing two trees, open the larger of the two nodes | To find all overlapping pairs between two trees, do not open both nodes at each step.
@@ -206,7 +228,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-006 | Drop the sort when the traversal order is already deterministic | If items come from walking a graph in a fixed way from fixed roots, their order is stable from run to run.
 - esbuild-009 | Process everything uniformly, then subtract the exceptions | For a total or histogram that should leave out some parts, scan the entire input with a simple loop, then subtract the parts that do not count.
 - esbuild-010 | Assign reusable slots by nesting depth, then count per slot | Items in sibling scopes never coexist, so they can share numbers.
-- faiss-001 | Add a matrix-vector path for a batch of one | A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides.
+- faiss-001 | Add a matrix-vector path for a batch of one | A general matrix product packs its inputs into a friendly layout, and that cost is spread over many right-hand sides. (also: Eigen)
 - faiss-003 | Accept any split point in a range when partitioning | If a buffer must shrink to roughly k items, do not insist on exactly k.
 - faiss-004 | Select approximate top items in parallel lanes, then merge | When a small loss is acceptable, split the input into interleaved buckets, one per lane, and keep only the best N of each bucket.
 - faiss-006 | Replace the heap by counters when distances are small integers | If scores can only take a small number of integer values, keep one list per value, each limited to k entries.
@@ -277,7 +299,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-003 | Try a cheap approximation that knows when it may be wrong | Compute with limited precision and carry an error bound. (also: LuaJIT)
 - fmt-004 | Remove a large factor first, then continue in a narrower type | When repeated steps strip factors from a number, test for one large power first.
 - fmt-005 | Stop computing where the input holds no more information | Find the largest amount of output that can differ from a constant, and compute only that much.
-- fmt-006 | Compute a power by squaring and take out the factors of two | Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent.
+- fmt-006 | Compute a power by squaring and take out the factors of two | Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent. (also: Eigen)
 - fmt-007 | Measure output by counting instead of producing it | When only the length is needed, run the same producer with a sink that counts and discards.
 - fmt-008 | Copy runs between special characters as blocks | When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step. (also: esbuild)
 - fmt-010 | Collect all needed results in a single pass | When several properties of the same data are needed, compute them in one traversal.
@@ -326,7 +348,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-009 | Decouple a two-parameter search and stop at the first proof of failure | If a solution needs two parameters found by trial, look for the one that governs a cheap global property first.
 - highway-010 | Offer a reduced finalisation when the caller needs less than the full guarantee | Separate the guarantees of a primitive and let the caller name the one they need.
 - highway-011 | Split a full node unevenly when inserts arrive in order | If the node that overflows is the last one and the new key is the largest, leave the old node full and move only the new key to the new node. (also: Abseil, LMDB)
-- highway-013 | Visit items in a different pseudo-random order per worker with one addition and a modulo | If a step size is coprime to n, then repeatedly adding it modulo n visits each index exactly once.
+- highway-013 | Visit items in a different pseudo-random order per worker with one addition and a modulo | If a step size is coprime to n, then repeatedly adding it modulo n visits each index exactly once. (also: Eigen)
 - jemalloc-001 | Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima | When searches are "smallest adequate item", keep one small container per size class, mark non-empty classes in a bitmap, and cache each bucket's minimum key in a flat array, so a search is a bit-scan plus a… (also: LuaJIT)
 - jemalloc-002 | Track free slots with word-wide bit scans; add summary levels only when the bitmap is large | A bitmap plus a hardware find-first-set instruction finds the lowest free slot in one instruction per machine word; a hierarchical summary is only worth its extra writes when the bitmap spans many words. (also: TigerBeetle)
 - jemalloc-003 | Drain many free slots per bitmap word, searching and propagating once per word | When you need N free slots, find a non-empty word once, take all its set bits with popcount and clear-lowest-set-bit, and write back counters and summary state once per word rather than once per slot.
@@ -396,7 +418,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-004 | Compute the nearest point on a regular grid directly instead of searching | To find the closest of P equally spaced values (points on a ring, levels on a grid), divide the offset by the spacing and round, instead of looping over all P candidates comparing distances.
 - liquiddsp-005 | Generate partial-sum based windows with one prefix-sum pass | When each output sample is defined by a partial sum of a base sequence, compute the base sequence once and produce all outputs with a running prefix sum, instead of calling a per-sample function that…
 - liquiddsp-006 | Compute DCT and MDCT variants through an FFT instead of the defining sum | Cosine transforms and their modified variants can be computed by reordering, folding or symmetrically extending the input into an FFT of the same or small multiple length followed by a twiddle rotation,…
-- liquiddsp-007 | Run long FIR filters as FFT overlap-add block convolution | When a long filter is applied to blocks of samples, zero-pad each block, FFT it, multiply by the precomputed FFT of the taps, inverse FFT, and add the overlapping tail saved from the previous block, instead… (also: PFFFT)
+- liquiddsp-007 | Run long FIR filters as FFT overlap-add block convolution | When a long filter is applied to blocks of samples, zero-pad each block, FFT it, multiply by the precomputed FFT of the taps, inverse FFT, and add the overlapping tail saved from the previous block, instead… (also: PFFFT, Eigen)
 - liquiddsp-008 | Restrict maximum-likelihood search to tabulated neighbours of the hard decision | Instead of scoring a received soft word against every possible codeword, start from the hard-decision codeword and only score the small precomputed set of codewords at minimum distance from it.
 - liquiddsp-009 | Minimize expensive 1-D objectives with parabolic interpolation and early exit | When searching for the minimum of an expensive smooth one-dimensional function, fit a parabola through three bracketing points and jump to its vertex, stopping when the step falls below a tolerance, instead…
 - liquiddsp-010 | Skip operations on coefficients known to be zero or one | When the structure guarantees that some coefficients are always zero (every other bin) or one (a binary sparse matrix, the first DFT twiddle), stride past the zeros and replace multiplications by one with…
@@ -475,7 +497,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-007 | Compare hashes, and only look for duplicates that can exist | To remove duplicate large objects, compute a content hash per object once and compare hashes instead of bodies.
 - meshopt-009 | Clear and visit only the entries a small subset uses | When a call works on a small subset of a large indexed domain, replace whole-domain loops and clears with loops over the subset's indices. (also: Box2D, Brotli, EnTT)
 - meshopt-010 | Validate a slot against the data it points to and never clear the slot table | To find where a key was put in a short list, keep a direct-mapped array from key to position.
-- meshopt-011 | Accumulate into a scratch array, then score and reset in the same second walk | To rate every neighbour by a total over many links, do not compute each total separately.
+- meshopt-011 | Accumulate into a scratch array, then score and reset in the same second walk | To rate every neighbour by a total over many links, do not compute each total separately. (also: Eigen)
 - meshopt-012 | Remove finished items from adjacency lists by swapping in the last one | In a greedy algorithm that emits each item once, delete an emitted item from every list that contains it: overwrite it with the last live entry and reduce the count.
 - meshopt-013 | Reset a cache or visited set by moving a counter | Store the time of the last insertion per key, and treat a key as present when the current time minus its stamp is small enough.
 - meshopt-014 | Order by the exponent and top mantissa bits with one counting sort | For non-negative floats the bit pattern grows with the value.
@@ -484,7 +506,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them. (also: Embree)
 - meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
 - meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback. (also: Highway, Rayon)
-- meshopt-020 | Guess by interpolation first and fall back to bisection | To find the parameter at which a monotone but expensive function crosses a target, use the values already measured at the bracket ends to interpolate the next probe.
+- meshopt-020 | Guess by interpolation first and fall back to bisection | To find the parameter at which a monotone but expensive function crosses a target, use the values already measured at the bracket ends to interpolate the next probe. (also: Eigen)
 - meshopt-021 | Replace a priority queue by sorted passes with locks and an error limit | A greedy algorithm that always applies the cheapest operation can be run in passes: rank all candidates once, apply them in order, and skip any that touch something already changed in this pass.
 - meshopt-022 | Evaluate a symmetric candidate once and keep only the better direction | When a structure lists each pair from both sides, skip one side by an ordering rule on the ids.
 - meshopt-024 | Keep a small capped list of promising restart points | When a greedy process runs out of local candidates, a global search for the next start is expensive.
@@ -582,7 +604,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-057 | Search outward from the most likely position, and cache the answer | When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end.
 - pcsx2-065 | Bucket a cache by its lookup key and keep a last-hit shortcut | One global pool of cached entries means every lookup scans unrelated candidates.
 - pcsx2-086 | Derive repeated outputs by copying, not recomputing | If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ.
-- pcsx2-101 | One reciprocal instead of many divides | Several divisions by the same denominator can become one reciprocal and several multiplies.
+- pcsx2-101 | One reciprocal instead of many divides | Several divisions by the same denominator can become one reciprocal and several multiplies. (also: Eigen)
 - pcsx2-131 | Replace a counting loop with arithmetic | A loop that just decrements a counter once per fixed-size chunk can be replaced by one division.
 - pcsx2-147 | Build a reverse index instead of walking chains on each lookup | If finding the owner of a block means walking every file's cluster chain, each lookup costs O(total clusters).
 - pcsx2-151 | Check a precondition that unlocks a single-pass path | Multi-pass algorithms often exist only to handle overlap or dependencies between items.
@@ -732,7 +754,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-013 | Scan only the window that the longest key can reach | For anchored prefix or suffix rules, a match lies within the first or last L bytes, L being the longest key.
 - ripgrep-014 | Produce sorted output by ordering siblings during traversal | For a hierarchical key, visiting each node's children in order yields a globally ordered stream.
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS, mold)
-- rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite, LMDB)
+- rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite, LMDB, Eigen)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs. (also: crossbeam)
 - rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil, LMDB)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
@@ -849,7 +871,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-014 | Two indexes for two access patterns | One structure keyed by a mutable value (a count) cannot also find entries by identity.
 - varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early.
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table. (also: zlib-ng)
-- volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range.
+- volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen)
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.

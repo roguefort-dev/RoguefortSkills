@@ -499,12 +499,12 @@ Watch out: —
 Seen in PCSX2: `GSRasterizer::IsOneOfMyScanlines` used to compute `((scanline >> THREAD_HEIGHT) % m_threads) == m_id`. It now returns `m_myscanline[scanline >> THREAD_HEIGHT] != 0`. `SetThreadId` rebuilds the table only when the id or thread count changes. Multi-threaded mode got 5–10% faster. d20da5f26 2011-03 “GSdx: 5-10% speedup in multi-threaded mode, replaced that modulo operator with a lookup table.”
 
 ### pcsx2-101 — One reciprocal instead of many divides
-Lens: algorithms · Source: PCSX2
+Lens: algorithms · Source: PCSX2 · Also: Eigen
 Principle: Several divisions by the same denominator can become one reciprocal and several multiplies. Several divisions by related denominators can often be rewritten around a single shared quantity, such as a cross product. Horizontal SIMD instructions then collapse the per-lane leftovers without shuffles.
 Why it is faster: —
 Applies elsewhere: normalising a vector with `inv = 1/len` and three multiplies, perspective divide in a software rasteriser, or dividing a column of values by the same total.
-Watch out: —
-Seen in PCSX2: `GSRasterizer::DrawTriangle` used to divide each edge delta by its own `dy` (`dv[i] / dv[i].p.yyyy()`) in a three-way switch. It now computes the triangle's cross product once, takes `cross.rcpnr()` (a reciprocal with a Newton–Raphson step), and derives the gradients from it. A follow-up commit uses SSE3 `hsubps` in the same setup. 47713eee8 2011-03 “GSdx: Replaced a few divs with something more obscure in DrawTriangle” · 686b6da8e 2011-03 “GSdx: finally, some use for hsubps (SSE3).”
+Watch out: Check that 1/d neither overflows nor vanishes; divide where it does.
+Seen in PCSX2: `GSRasterizer::DrawTriangle` used to divide each edge delta by its own `dy` (`dv[i] / dv[i].p.yyyy()`) in a three-way switch. It now computes the triangle's cross product once, takes `cross.rcpnr()` (a reciprocal with a Newton–Raphson step), and derives the gradients from it. A follow-up commit uses SSE3 `hsubps` in the same setup. 47713eee8 2011-03 “GSdx: Replaced a few divs with something more obscure in DrawTriangle” · 686b6da8e 2011-03 “GSdx: finally, some use for hsubps (SSE3).” • Also seen in Eigen (eigen-070): 32fa4e7aab 2026-12-08 Triangular solves multiply by reciprocals that pass this test and divide by the other diagonal entries. The comment gives the bounds and says that Cholesky factors satisfy them by construction.
 
 ### pcsx2-103 — Detect invariants early and pick the cheaper variant
 Lens: laziness · Source: PCSX2
@@ -1315,12 +1315,12 @@ Watch out: —
 Seen in PCSX2: The VIF unpacker removed its `SSEXYZWMask` table. Unpacks that need to clear W now emit `xBLEND.PS(destReg, zeroReg, 0x8)`, where `zeroReg` (xmm2) is zeroed once per block for V2_32/V3 formats. dd2d4edff 2023-05 “VIF-JIT: Get rid of mem read for mask”
 
 ### pcsx2-262 — Overlap constant tables and index them with unaligned loads
-Lens: simd · Source: PCSX2 · Also: Highway
+Lens: simd · Source: PCSX2 · Also: Highway, Eigen
 Principle: A table of shifted masks or step vectors can be one array with sliding windows into it, instead of N separately aligned vectors. Unaligned loads read any window. The table shrinks, more offsets fit in a one-byte displacement, and less cache is used.
 Why it is faster: —
 Applies elsewhere: a single "sliding" byte array for tail masks, such as loading from `mask + 16 - n` to mask the last `n` bytes.
-Watch out: Limit the offset to the vector size, or the load reads past the table.
-Seen in PCSX2: The AVX2 rasterizer constants `m_shift` and `m_test` are now one strip each. `load_shift(i)` is `GSVector8::load<false>(&g_const_256b.m_shift[8 - i])`, and the edge mask is `i8to32(&m_test[16 - skip]) | i8to32(&m_test[0 - (steps & (steps >> 31))])`. The commit message says this "allows more instructions to use 1-byte offsets". a291936bf 2024-10 “GS:SW: Use unaligned loads to reduce constant size on AVX2” • Also seen in Highway (highway-023): 4a2426f014 2023-03-24 Contrast: with mask registers, computes the mask for the first n lanes by bit instructions and lets constant n fold completely. • 89003dd359 2026-08-20 Replaces computed shuffle indices with loads from a 48-byte table for sliding lanes by a variable amount on NEON.
+Watch out: Limit the offset to the vector size, or the load reads past the table. With mask registers, one or two instructions build the mask from the count without any load.
+Seen in PCSX2: The AVX2 rasterizer constants `m_shift` and `m_test` are now one strip each. `load_shift(i)` is `GSVector8::load<false>(&g_const_256b.m_shift[8 - i])`, and the edge mask is `i8to32(&m_test[16 - skip]) | i8to32(&m_test[0 - (steps & (steps >> 31))])`. The commit message says this "allows more instructions to use 1-byte offsets". a291936bf 2024-10 “GS:SW: Use unaligned loads to reduce constant size on AVX2” • Also seen in Highway (highway-023): 4a2426f014 2023-03-24 Contrast: with mask registers, computes the mask for the first n lanes by bit instructions and lets constant n fold completely. • 89003dd359 2026-08-20 Replaces computed shuffle indices with loads from a 48-byte table for sliding lanes by a variable amount on NEON. • Also seen in Eigen (eigen-036): f3ec3aac5b 2026-10-17 Tests segments shorter than a packet with one masked load. The mask comes from a table of bytes, so that the same table serves all lane widths.
 
 ### pcsx2-263 — Make a thread return early from work it doesn't own
 Lens: concurrency · Source: PCSX2
@@ -1411,12 +1411,12 @@ Watch out: —
 Seen in PCSX2: `GSDirtyRectList` lost `GetDirtyRectAndClear`, which popped one rect at a time. It gained an indexed, `const` `GetDirtyRect(index, TEX0, clamp)`, and the texture cache now combines rects before updating the target. The commit says: "Fewer texture uploads makes Intel GPUs happy." f0798f651 2023-02 “GS/HW: Combine dirty rectangles for target updates”
 
 ### pcsx2-274 — Prove no overlap before paying for a hazard copy or barrier
-Lens: gpu-rendering · Source: PCSX2
+Lens: gpu-rendering · Source: PCSX2 · Also: Eigen
 Principle: Sampling from the render target being drawn normally needs a copy or a barrier. If the sampled rectangle and the drawn rectangle don't intersect, or the primitives form non-overlapping quads, there is no hazard and both can be skipped.
 Why it is faster: —
 Applies elsewhere: alias analysis that allows `memcpy` instead of `memmove`, and fine-grained barrier tracking in render graphs.
-Watch out: —
-Seen in PCSX2: When the texture is the RT, `GSRendererHW` now computes `src_rect` from `m_vt.m_min/max.t` and returns early if `m_r.rintersect(src_rect).rempty()`. Separately, draw-list analysis recognizes triangle strips and fans whose triangles pair into non-overlapping quads by checking which side of the shared edge each unshared vertex falls on. Those draws need fewer barriers. 054e0509c 2026-05 “GS/HW: Avoid hazard copy if read and draw don't overlap” · a1173c53d 2026-01 “GS/HW: Reduce barriers in triangle strips/fans.”
+Watch out: The same test spares a temporary in array code; include strides, and check callers' promises in debug builds.
+Seen in PCSX2: When the texture is the RT, `GSRendererHW` now computes `src_rect` from `m_vt.m_min/max.t` and returns early if `m_r.rintersect(src_rect).rempty()`. Separately, draw-list analysis recognizes triangle strips and fans whose triangles pair into non-overlapping quads by checking which side of the shared edge each unshared vertex falls on. Those draws need fewer barriers. 054e0509c 2026-05 “GS/HW: Avoid hazard copy if read and draw don't overlap” · a1173c53d 2026-01 “GS/HW: Reduce barriers in triangle strips/fans.” • Also seen in Eigen (eigen-101): 94e1629a1b 2008-05-22 Lets the caller mark a product as safe for `c += a * b`. The message calls the temporary expensive and useless in such common cases. • a076632bfc 2026-09-19 Marks further products inside the library whose target is separate from the operands. • 889fe797f9 2026-11-15 Avoids product temporaries in updates with permutations and swaps. • 4f9519ab96 2026-12-05 Uses ownership: the comment says that two objects which own their storage share no memory unless they are the same object.
 
 ### pcsx2-276 — Stage constant data into device-local memory
 Lens: gpu-rendering · Source: PCSX2

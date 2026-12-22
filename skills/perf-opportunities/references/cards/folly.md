@@ -323,12 +323,12 @@ Watch out: Erase moves the last item, so pointers and iteration order change. Do
 Seen in Folly: 93d49bcf9a 2018-03-13 F14Vector keeps items in a dense array addressed by 32-bit indices, while F14Value stores them in the chunks. F14Fast picks Value for entries under 24 bytes and Vector above. • 3d169f4365 2019-01-02 Sized the dense array exactly on `reserve()`, saving about 40% of size times value size in multi-chunk Vector tables. • Also seen in Cap'n Proto (capnp-039): 8707e73193 2018-04-29 Adds `kj::Table`, a contiguous row array with separate hash or tree indexes. The message reports about 60% faster than libc++'s `unordered_set` in an ad hoc benchmark on a large table, with less memory and fewer allocations.
 
 ### folly-082 — Copy the whole fixed block instead of each live element
-Lens: memory-layout · Source: Folly
+Lens: memory-layout · Source: Folly · Also: Eigen
 Principle: If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block. This includes unused bytes and avoids a loop over live elements.
 Why it is faster: A constant-size copy becomes a few wide moves with no branches. A loop over the live count mispredicts at its end and pays per element. For hash tables, copying keeps the layout and avoids all rehashing.
 Applies elsewhere: Web / backend: Clone small immutable configuration tables as a block. • Native / systems: Copy flat hash tables and small fixed arrays this way. • Audio / DSP / graphics: Snapshot a whole voice or uniform block each frame. • Embedded: A DMA channel can copy the block with no CPU work.
 Watch out: Do not copy uninitialised bytes to a file or network peer, since that leaks memory contents. Large inline areas make the constant copy slower than the loop.
-Seen in Folly: a2c4f8cf58 2020-04-06 The single-writer fixed hash map is copied with one memory copy when the capacities match. • cb36f3c849 2021-07-08 `small_vector` copies its whole inline storage for trivially copyable types, which avoids a branchy loop. • 459cd15ab0 2026-12-18 Made that map's element trivial, so new storage is no longer initialised slot by slot.
+Seen in Folly: a2c4f8cf58 2020-04-06 The single-writer fixed hash map is copied with one memory copy when the capacities match. • cb36f3c849 2021-07-08 `small_vector` copies its whole inline storage for trivially copyable types, which avoids a branchy loop. • 459cd15ab0 2026-12-18 Made that map's element trivial, so new storage is no longer initialised slot by slot. • Also seen in Eigen (eigen-057): 41d7b3cdb1 2026-12-15 Copies, moves and swaps small buffers of plain data whole. The comment sets the limit at four 16-byte vectors, or 128 bytes with wider vectors.
 
 ### folly-085 — Use blocks of slots with a free list for stable addresses
 Lens: memory-layout · Source: Folly · Also: EnTT

@@ -147,12 +147,12 @@ Watch out: Setting a "not shared" flag through its public setter may trigger the
 Seen in CRoaring: 888f8b0263 2020-10-19 In-place operations on shared containers compute into a new container and release the old one, which avoids unnecessary allocations. • 472e34d524 2026-10-31 Overwriting a bitmap had first copied each shared container and then freed the copies. It now changes only the flag.
 
 ### croaring-029 — Switch from in-place inserts to one merge pass when the structure must change
-Lens: amortization · Source: CRoaring
+Lens: amortization · Source: CRoaring · Also: Eigen
 Principle: Inserting many keys into a sorted array one by one moves the tail each time. Work in place as long as keys match, and at the first key that has to be inserted, merge the rest of both sides into a new array in one pass.
 Why it is faster: Each insert moves up to n elements, so m interleaved inserts cost m times n. A merge moves every element once. The in-place path is kept for the common case where nothing needs to move, so no allocation happens there.
 Applies elsewhere: Web / backend: Collect array changes and rebuild once instead of calling `splice` in a loop. • Native / systems: Bulk loading sorted vectors, flat maps and index pages. • Audio / DSP / graphics: Merge a batch of new events into a sorted timeline in one pass before playback. • Embedded: Rewrite a sorted table sector once per batch rather than shifting records for each update.
-Watch out: Peak memory rises because both arrays exist for a moment. Reserve the exact size, or an upper bound, before merging. Measured for this catalogue on a Ryzen 9 7900X: for 4 new keys in 30,000 or more it ran at 0.06x to 0.13x of plain inserts, while a backward block move gained 1.3x to 1.9x.
-Seen in CRoaring: 025564d006 2026-07-22 Added the bulk merge for in-place union and symmetric difference to avoid a quadratic worst case. • 6d27052684 2026-12-02 Extended it to the lazy variants, and through them to the many-way unions, which had kept the one-by-one insertions.
+Watch out: Peak memory rises because both arrays exist for a moment. Reserve the exact size, or an upper bound, before merging. Measured for this catalogue on a Ryzen 9 7900X: for 4 new keys in 30,000 or more it ran at 0.06x to 0.13x of plain inserts, while a backward block move gained 1.3x to 1.9x. For sparse rows, write the slot of each place into a scratch table once per row and add through it.
+Seen in CRoaring: 025564d006 2026-07-22 Added the bulk merge for in-place union and symmetric difference to avoid a quadratic worst case. • 6d27052684 2026-12-02 Extended it to the lazy variants, and through them to the many-way unions, which had kept the one-by-one insertions. • Also seen in Eigen (eigen-100): ea0e26a8d9 2026-12-12 Adds a sparse product to a sparse matrix without a temporary. The comments describe the case where the target takes the product into its own values.
 
 ### croaring-030 — Answer sorted queries in one pass that carries the running prefix
 Lens: amortization · Source: CRoaring · Also: Tantivy

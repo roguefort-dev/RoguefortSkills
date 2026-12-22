@@ -1,4 +1,4 @@
-# Lens: amortization (177 techniques)
+# Lens: amortization (178 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -19,7 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array.
 - capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries.
 - capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length.
-- croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time.
+- croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time. (also: Eigen)
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
 - crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
 - curl-040 | Move maintenance sweeps out of the per-item path | Do not run an O(n) cleanup (expiry pruning, deduplication) on every lookup or every insert.
@@ -27,6 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls.
 - duckdb-056 | Replace many small sorts with one large sort keyed by group | Instead of sorting each group's buffer separately, prefix every row with its group id, run one sort on (group, keys), and hand each contiguous run to its consumer.
 - duckdb-057 | Keep setup alive across iterations of an iterative computation | In loops of query-like work (recursive CTEs, fixed-point solvers), reset and reuse operators, hash tables and filters instead of rebuilding them each round.
+- eigen-031 | Update a norm by the part that was removed, and recompute when precision is lost | When one item leaves a vector, its norm changes by a known amount.
 - entt-016 | Compact by filling known holes from the end in one pass | When the holes are already linked in a list, compaction needs no scan for them.
 - entt-017 | Maintain a join result as members change instead of recomputing it | When the same multi-set query runs far more often than its inputs change, store the result.
 - entt-019 | Take a queue as a batch and clear it once | To deliver queued events, fix the batch first, by its length or by swapping the queue with an empty one.
@@ -89,7 +90,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-021 | Precompute per-element correction factors that depend only on configuration | When every block multiplies element i by a factor that depends only on i and setup-time parameters (a phase rotation, a ratio of two calibration arrays, a normalization constant), compute that factor once…
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…
-- liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is… (also: speexdsp)
+- liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is… (also: speexdsp, Eigen)
 - lmdb-012 | Merge sparse pages only far below the split point, and inner pages only when they must | Splitting happens at 100 % full and leaves halves of about 50 %.
 - lmdb-013 | When a buffer is full, evict a fraction of it and keep what is in use | On overflow, write out only a part of the dirty blocks, for example an eighth.
 - luajit-020 | Swap the meaning of a mark instead of clearing all marks | Use two values for "not visited in this round" and alternate between them.

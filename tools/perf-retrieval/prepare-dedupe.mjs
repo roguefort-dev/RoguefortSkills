@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'libvips', prefix: 'libvips', name: 'libvips', url: 'https://github.com/libvips/libvips', license: 'LGPL-2.1' },
+  { repo: 'eigen', prefix: 'eigen', name: 'Eigen', url: 'https://gitlab.com/libeigen/eigen', license: 'MPL-2.0' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

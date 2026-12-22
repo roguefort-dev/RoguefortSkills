@@ -35,12 +35,12 @@ Watch out: The limit must be exact for the input type; one digit too few gives w
 Seen in fmt: f233b56cdd 2020-09-12 Limited the number of generated digits for very large precisions to 767. • 0016da7ab3 2020-09-19 Applied the limit to the general path as well.
 
 ### fmt-006 — Compute a power by squaring and take out the factors of two
-Lens: algorithms · Source: fmt
+Lens: algorithms · Source: fmt · Also: Eigen
 Principle: Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent. If the base is even, raise only its odd part and apply the power of two as one shift. This suits big numbers especially.
 Why it is faster: The number of steps falls from the exponent to its logarithm. The odd part produces shorter intermediate values, and the shift moves whole words.
 Applies elsewhere: Web / backend: Modular exponentiation and jump-ahead of counters. • Native / systems: Powers of a transition matrix, such as skipping a random generator forward. • Audio / DSP / graphics: Decay over n samples as a power of the per-sample coefficient. • Embedded: Replaces a table of large powers by a short loop.
-Watch out: Below about four steps the plain loop is shorter. In floating point the rounding differs from repeated multiplication. Measured for this catalogue on a Ryzen 9 7900X: for powers of ten up to 10^300, multiplying by the largest power that fits a word was 1.9x to 5.1x faster than squaring with a schoolbook multiply.
-Seen in fmt: b3bf665764 2019-09-08 Assigned powers of ten to the big integer by repeated squaring of five, followed by a shift. • c41cea8b18 2019-10-05 Added a dedicated squaring routine with a column accumulator for it.
+Watch out: Below about four steps the plain loop is shorter. In floating point the rounding differs from repeated multiplication. Measured for this catalogue on a Ryzen 9 7900X: for powers of ten up to 10^300, multiplying by the largest power that fits a word was 1.9x to 5.1x faster than squaring with a schoolbook multiply. Leave the loop before the last squaring, whose result nobody uses; for matrix powers this saves a whole product.
+Seen in fmt: b3bf665764 2019-09-08 Assigned powers of ten to the big integer by repeated squaring of five, followed by a shift. • c41cea8b18 2019-10-05 Added a dedicated squaring routine with a column accumulator for it. • Also seen in Eigen (eigen-016): 752d95c20e 2009-02-18 Added an integer power by squaring. • dda869051d 2013-07-20 Restructured the loop for matrix powers so that it exits before the last squaring.
 
 ### fmt-007 — Measure output by counting instead of producing it
 Lens: algorithms · Source: fmt

@@ -1,4 +1,4 @@
-# Head-to-head results (17)
+# Head-to-head results (20)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -8,6 +8,9 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat capnp-025 | check that an untrusted offset and then the size of the object behind it stay inside a block | the clamped offset ran at 0.79-1.16x of two plain tests and made the code 9-11% smaller; joining both tests or carrying a failure flag was as fast and as small or smaller; blocks of 256 bytes and 1 MB, 0, 5 and 50% bad offsets, both builds
 - duckdb-116 beat clickhouse-045 | count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead | a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for
 - the plain original beat kfr-029 | fill a buffer with uniform random floats | 1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster
+- the plain original beat eigen-001 | a length cut into blocks with a small last block | even blocks 0.88-1.12x of full blocks and a rest, blocks of 32 and 256, base and native, 3 runs
+- the plain original beat eigen-117 | width of the panels when factoring a matrix | width from two costs 0.90-1.14x of a fixed width of 48 or 96, 12 to 1200 rows, both builds, 3 runs
+- the plain original beat eigen-118 | a length cut into blocks with a narrow last block | rest taken by the last block 1.00-1.12x in products with blocks of 32, 0.89-1.15x with 256; tie in a panel factorization; both builds, 3 runs
 - box2d-001 beat embree-056 | the nodes of a finished search tree lie where the builder put them | 2K to 1M items, points anywhere or in a corner, both builds: depth-first order 1.0-2.0x over scattered nodes; busiest 4096 nodes first 1.0-1.2x, and with the rest depth first a tie with child pairs in depth-first order, or slower (0.85-1.03x)
 - cmsisdsp-031 beat libvips-053 | turn a float into a table index that must stay inside the table | 1.05x to 4.75x over library minimum and maximum, against 1.81x to 7.50x for processor minimum and maximum: 1.23x to 1.77x behind in all 6 cases (4,000 values to 96 MB; inside, 30% outside, NaN), both builds, six runs; a seventh, noisy run had it 1.14x ahead in one case
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
