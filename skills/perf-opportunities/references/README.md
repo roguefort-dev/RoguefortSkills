@@ -1,31 +1,31 @@
 # Technique library
 
-6678 distinct optimization techniques mined from the commit histories of 94 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4795 cross-project duplicates folded).
+6696 distinct optimization techniques mined from the commit histories of 95 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4887 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 939 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 944 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 437 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 185 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 287 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 289 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 148 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 251 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 676 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| cpu-microopt | 677 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 217 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 328 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 573 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| memory-layout | 576 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 409 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 481 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 196 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 285 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| concurrency | 483 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 197 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| io | 286 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 199 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 219 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 110 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 113 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 34 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 112 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -123,6 +123,7 @@
 | uWebSockets | uws | 10 |
 | Valkey | valkey | 20 |
 | Varnish | varnish | 101 |
+| VictoriaMetrics | victoriametrics | 18 |
 | VOLK | volk | 44 |
 | webgl-noise | wgn | 13 |
 | x264 | x264 | 56 |

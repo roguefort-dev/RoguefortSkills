@@ -179,12 +179,12 @@ Watch out: The owner cannot move, change or free the data without telling the in
 Seen in Dragonfly: 9c8be7d7d4 2026-01-26 Lets the nodes of the vector index hold a pointer to the vector instead of a copy. If a copy is needed, it goes into a separate memory block. • f648d572b5 2026-01-27 Excludes values from defragmentation if the index refers to their vectors, since such a value must not move.
 
 ### dragonfly-073 — Remove from a pool only what was never used in the last period
-Lens: allocation · Source: Dragonfly
+Lens: allocation · Source: Dragonfly · Also: VictoriaMetrics
 Principle: In each time window, record the smallest number of free objects in the pool. That many objects were never needed in the window. Release one or all of them at the end of the window.
 Why it is faster: A pool that only grows keeps the memory of its busiest moment. A rule based on idle objects shrinks slowly while the load is high and fast when it is low. It needs one number and one comparison per use.
 Applies elsewhere: Web / backend: Shrink a database connection pool by its idle minimum. • Native / systems: Return free pages of an allocator to the system. • Audio / DSP / graphics: Release render targets that no frame of the last second used. • Embedded: Reduce the number of active buffers when traffic is low.
-Watch out: A short window reacts to noise and causes new allocations. Remove few objects per window if creation is expensive. Measured for this catalogue on a Ryzen 9 7900X: one release per window hardly shrank the pool (1.07-1.14x fewer buffers held); the variant that releases all buffers idle in the window held 10-63x fewer
-Seen in Dragonfly: a918c527d6 2025-02-18 Tracks the minimum size of the request pool in windows of 10 ms and releases an object if the minimum was above zero. The old rule needed as many plain dispatches as there were connections.
+Watch out: A short window reacts to noise and causes new allocations. Remove few objects per window if creation is expensive. Measured for this catalogue on a Ryzen 9 7900X: one release per window hardly shrank the pool (1.07-1.14x fewer buffers held); the variant that releases all buffers idle in the window held 10-63x fewer. For one buffer per owner, count the periodic visits that find it empty; new data resets the count.
+Seen in Dragonfly: a918c527d6 2025-02-18 Tracks the minimum size of the request pool in windows of 10 ms and releases an object if the minimum was above zero. The old rule needed as many plain dispatches as there were connections. • Also seen in VictoriaMetrics (victoriametrics-073): 87a22e362d 2026-10-09 Releases the row buffer of a shard after 30 empty flushes, about a minute. The message explains that each partition kept a buffer of 8 MiB per CPU core, which adds up when many old monthly partitions are written.
 
 ### dragonfly-082 — Represent a key lock by two counters
 Lens: concurrency · Source: Dragonfly

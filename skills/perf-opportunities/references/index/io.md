@@ -1,4 +1,4 @@
-# Lens: io (285 techniques)
+# Lens: io (286 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -54,7 +54,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-120 | Make persistence cost proportional to what changed | On checkpoint, snapshot or save, rewrite only dirty units and point to the previous version of everything else. (also: TigerBeetle)
 - duckdb-121 | Write bulk data as it is produced; commit by linking, log pointers not payload | For large writes, persist finished blocks to their final location right away.
 - duckdb-122 | Group commit: one fsync for many committers, with I/O outside the lock | Do transaction-private I/O before taking the commit lock, append only a small marker under the lock, and let concurrent committers share one durable sync. (also: PostgreSQL, Pebble, Kafka)
-- duckdb-124 | Turn random point accesses into computed seeks or sorted batches | Do not reach item k by scanning items 0..k-1, and do not fetch rows one at a time in random order. (also: PostgreSQL)
+- duckdb-124 | Turn random point accesses into computed seeks or sorted batches | Do not reach item k by scanning items 0..k-1, and do not fetch rows one at a time in random order. (also: PostgreSQL, VictoriaMetrics)
 - duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need. (also: Pebble, Polars, ClickHouse, ScyllaDB, QuestDB)
 - duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working. (also: zstd, ScyllaDB)
 - duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together.
@@ -124,7 +124,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-134 | Grow large blocks in place by claiming the adjacent address range | To enlarge a large block, first try to obtain the address range immediately after it (from your own free pool or via an address-hinted map) so no bytes are copied. (also: yyjson)
 - jemalloc-135 | Trigger maintenance when an owner goes away, but only if nobody else will | When a thread or owner exits, run the purge its activity would have triggered, and purge fully if it was the last user, unless a background reclaimer already covers it.
 - jemalloc-136 | Back large sparse structures with demand-zero virtual memory | Allocate big, mostly empty index nodes from fresh anonymous mappings so only the pages actually written become resident, and skip memset because they read as zero.
-- jemalloc-137 | Randomize periodic deadlines so instances do not act in lockstep | Place each periodic deadline uniformly at random inside its interval instead of on a fixed grid. (also: HAProxy, NATS)
+- jemalloc-137 | Randomize periodic deadlines so instances do not act in lockstep | Place each periodic deadline uniformly at random inside its interval instead of on a fixed grid. (also: HAProxy, NATS, VictoriaMetrics)
 - jemalloc-138 | Amortize mprotect-style protections by caching protected regions | When regions need guard pages or other protection syscalls, reuse already-protected regions through a cache, and carve frequently reused ones from one large pre-protected reservation.
 - libuv-084 | Harvest many events per wait, and keep polling while the buffer comes back full | Use the multi-result form of the wait call with a large result array.
 - libuv-088 | Copy file data inside the kernel, with an ordered downgrade chain | Move bytes between files or from file to socket with in-kernel primitives (reflink clone, `copy_file_range`, `sendfile`) and fall back step by step to a user-space read/write loop only when each is unavailable.
@@ -220,13 +220,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-058 | Drop the staging buffer when there is only one producer | Intermediate buffering exists to prevent interleaving.
 - ripgrep-059 | Resolve names lexically, once, and only if something consumes them | Making a path absolute can be string work on the current directory, whereas canonicalising consults the file system for every component.
 - ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory. (also: esbuild)
-- rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka, Tantivy, PostgreSQL)
+- rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka, Tantivy, PostgreSQL, VictoriaMetrics)
 - rocksdb-139 | Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API | Turn each blocking read into a suspension point (coroutine, async task) backed by an async I/O engine.
 - rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB, Tantivy, Polars, ScyllaDB, QuestDB)
 - rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble, Tantivy, Polars, ScyllaDB)
 - rocksdb-142 | Double-buffer sequential reads so I/O overlaps consumption | While the consumer drains buffer A, an async read fills buffer B. (also: PCSX2)
 - rocksdb-143 | Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state | Use the caller's limits (upper bound, prefix, declared scan ranges) and what is already cached to shrink every read to the bytes that will actually be consumed and are actually missing. (also: ScyllaDB)
-- rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate, LMDB, nginx, Redis)
+- rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate, LMDB, nginx, Redis, VictoriaMetrics)
 - rocksdb-145 | Fetch a file's metadata region in one read, sized exactly | When opening a file means reading several metadata structures from a known region (footer, indexes, properties), read that whole region at once.
 - rocksdb-146 | Write back incrementally behind the writer instead of one giant sync at the end | Ask the OS to start writing dirty data every N bytes, a little behind the current write offset, and cap how much unsynced data can pile up. (also: Pebble, PostgreSQL, Redis)
 - rocksdb-147 | Throttle and deprioritize background I/O to protect foreground latency | Put bulk maintenance I/O (compaction, flush, deletion, backup) behind a rate limiter and a lower I/O priority, and keep it from queue-jumping user reads in device caches. (also: PostgreSQL, TigerBeetle, Kafka)
@@ -287,5 +287,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-137 | Make closing a socket never block a worker | Use lingering close only for orderly shutdowns, abort with linger 0 on timeouts, set dropped sockets non-blocking before `close()`, and half-close with `shutdown(SHUT_WR)` when another component still watches…
 - varnish-138 | Pace and shed at the front door under overload | When descriptors, sessions or threads run out, add a growing sleep to the accept loop and drop new connections past a cap, while keeping work that is already cheap to finish.
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
+- victoriametrics-097 | Read through the mapping when the page is in memory, else by a system call | Copying from a memory-mapped file is the fastest way for data in the page cache.
 - yyjson-061 | Save parser state only at token boundaries and plant a stop byte at the end of the data | To parse input that arrives in pieces, record a resume point after each finished token.
 - zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units. (also: libvips, Valkey)

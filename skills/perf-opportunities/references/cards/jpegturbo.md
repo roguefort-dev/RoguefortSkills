@@ -91,12 +91,12 @@ Watch out: All accesses must go through the checking function, in ascending orde
 Seen in libjpeg-turbo: bc79e0680a 1995-08-02 Version 6 introduced a flag for virtual arrays by which only the accessed part is zeroed. The source comment gives improved locality as the reason.
 
 ### jpegturbo-016 — Produce several outputs from a single pass over the expensive input
-Lens: amortization · Source: libjpeg-turbo
+Lens: amortization · Source: libjpeg-turbo · Also: VictoriaMetrics
 Principle: When several derived results of the same source are needed, decode the source once, retain the intermediate form and generate all results from it in one call.
 Why it is faster: If reading and decoding dominate, the cost per additional output falls to its own generation. An interface with one result per call would repeat the fixed part each time.
 Applies elsewhere: Web / backend: Generate all thumbnail sizes from one decoded upload. Compute several aggregates in one table scan. • Native / systems: Batch queries on the same file or snapshot, such as several checksums in one read. • Audio / DSP / graphics: Feed one FFT to the meter, the pitch detector and the spectrum display. • Embedded: Reading a sensor once and distributing the value saves bus time and energy.
-Watch out: The intermediate form has to stay in memory until the last output is complete. Handle an empty request list first, and decide what happens to the other results if one fails.
-Seen in libjpeg-turbo: 0a325197de 2011-03-02 Extended the lossless transform interface to several operations per call, with the reason that such transforms have a "high fixed performance cost". The source coefficients then have to be read only once. • 2fa570c514 2026-10-12 Refined the interface: output buffer sizes are tracked per result, so buffers can be reused over repeated calls and needless reallocations disappear.
+Watch out: The intermediate form has to stay in memory until the last output is complete. Handle an empty request list first, and decide what happens to the other results if one fails. For several quantiles of one list, copy it once, select the middle rank first, then each side only among its own items.
+Seen in libjpeg-turbo: 0a325197de 2011-03-02 Extended the lossless transform interface to several operations per call, with the reason that such transforms have a "high fixed performance cost". The source coefficients then have to be read only once. • 2fa570c514 2026-10-12 Refined the interface: output buffer sizes are tracked per result, so buffers can be reused over repeated calls and needless reallocations disappear. • Also seen in VictoriaMetrics (victoriametrics-029): 5a44be0e52 2021-09-17 Calculates all requested quantiles of a point from one filled histogram. Before, the whole aggregation ran once per quantile on a copy of the series.
 
 ### jpegturbo-017 — Cache processor detection per instance and give the unset state a safe meaning
 Lens: caching · Source: libjpeg-turbo · Also: BLAKE3

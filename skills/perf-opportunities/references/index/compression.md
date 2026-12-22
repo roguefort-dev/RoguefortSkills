@@ -1,4 +1,4 @@
-# Lens: compression (110 techniques)
+# Lens: compression (113 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -12,16 +12,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
 - dragonfly-116 | Store ASCII text with seven bits per character | The top bit of each ASCII byte is zero. Remove it and store eight characters in seven bytes. Keep a mark that says whether the text is packed, because other text must stay as it is.
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse, QuestDB)
-- duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB)
+- duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
 - duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB)
 - duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes.
-- duckdb-072 | Encode runs, constants and sparse bitmaps compactly | Store repetitive data as (value, run length) pairs.
+- duckdb-072 | Encode runs, constants and sparse bitmaps compactly | Store repetitive data as (value, run length) pairs. (also: VictoriaMetrics)
 - duckdb-073 | Push filters and row selections into the decoder | Give each codec two operations: "which rows match this predicate" (evaluated on encoded data where possible) and "decode only these rows". (also: QuestDB)
 - duckdb-074 | Write each decoder for its common case | When scans are decode-bound, rewrite each encoding's inner loop for the dominant shape: fewer per-value branches, bulk copies for long runs, structure-of-arrays metadata unpacked up front, and table-driven…
 - duckdb-075 | Use heavyweight compression only where it pays: cold or large values, and adaptively for spill | General-purpose codecs (gzip, zstd) get great ratios but cost CPU on every access.
 - duckdb-076 | Compress strings with a per-block symbol table that keeps each string separately decodable (FSST) | Replace frequent 1-8 byte substrings with 1-byte codes from a small per-segment symbol table.
-- duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits. (also: QuestDB)
+- duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits. (also: QuestDB, VictoriaMetrics)
 - eigen-123 | Count matching lanes with a mask and a population count | Compare all lanes at once, move one bit per lane to an integer, and count its bits.
 - eigen-125 | Compare packed floats through their bit patterns | Floats are stored as sign and magnitude, and larger magnitudes have larger bit patterns.
 - faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. (also: Valkey)
@@ -90,6 +90,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-106 | Cut the large empty ranges out of a sparse value domain | Values from a huge domain, such as 128-bit addresses, usually sit in a few dense clusters.
 - tantivy-107 | Subtract one from quantities that are never zero | Gaps between distinct sorted ids and occurrence counts are at least one.
 - tantivy-108 | Build a variable-length integer in a register and write it once | Spread the 7-bit groups into the bytes of a 64-bit word with masks and shifts, set the end marker, and determine the length by comparing the value with the class limits.
+- victoriametrics-108 | Record the planned sampling time while the real one stays close to it | A periodic job fires a few milliseconds early or late.
+- victoriametrics-109 | Write length-prefixed nested messages backwards | In formats where each nested message starts with its length, fill the buffer from the end.
+- victoriametrics-110 | Limit the number of distinct keys with a bitmap of fixed size | To allow at most n distinct keys per period, set a few hashed bits per key in a bitmap.
 - x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
