@@ -111,7 +111,7 @@
  },
  {
   "dup": "duckstation-149",
-  "canonical": "ppsspp-272",
+  "canonical": "mgba-030",
   "why": "same level check before building log arguments"
  },
  {

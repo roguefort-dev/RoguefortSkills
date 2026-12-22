@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (21 cards)
+# Before/after examples for h2o cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -108,6 +108,24 @@ function add(s, a, b):                       // s.last: the highest range, kept 
             s.tree.set(a, if e == null then b else e)
 // 1.8x for 2,000 pieces in order, 1.4-1.5x with every second one late
 // a tree without the kept last range: 0.35x in order, 0.9-1.0x otherwise. Start with last = [0, 0]
+```
+
+## h2o-020 — Do not rediscover what the code already knows
+
+### Generic form
+Before:
+```text
+write_format(out, "HTTP/1.1 {} OK\r\nContent-Length: {}\r\n\r\n", status, length)
+```
+After:
+```text
+out.append("HTTP/1.1 ")                      // a copy of known length
+append_decimal(out, status)
+out.append(" OK\r\nContent-Length: ")
+append_decimal(out, length)
+out.append("\r\n\r\n")
+// 2.1-2.2x for a head of about 40 bytes, against a formatter that was parsed at compile time
+// a formatter that reads its pattern at run time loses more
 ```
 
 ## h2o-021 — Make repeatable actions idempotent with a cheap membership check

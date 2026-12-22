@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (35 cards)
+# Before/after examples for simdjson cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -191,6 +191,26 @@ for r in resources:
   if r.last == pass: list.push(r)
 ```
 
+## simdjson-021 — Make readable slack past the end of the input part of the contract
+
+### Generic form
+Before:
+```text
+function load_up_to_8(p, n):                 // n in 0..=8
+    x = 0
+    for k in 0..n: x = x | (p[k] << (8 * k))
+    return x
+```
+After:
+```text
+// contract: every input buffer has at least 7 readable bytes after its end
+function load_up_to_8(p, n):
+    if n == 0: return 0                      // and avoids a shift by 64
+    return load64_little_endian(p) & (ALL_ONES >> (64 - 8 * n))
+// 2.0-2.3x for lengths 0 to 8 at random positions
+// buffers that come from outside must be copied into padded ones, or have their last bytes treated apart
+```
+
 ## simdjson-022 — Store a tree as one flat array of tagged fixed-width words in document order
 
 ### Generic form
@@ -245,6 +265,29 @@ function next_sibling(tape, i):
 // more than 100x when skipping large containers; nothing to gain when every element is read anyway
 ```
 
+## simdjson-024 — Put variable-length strings in one length-prefixed bump arena, and roll it back for temporaries
+
+### Generic form
+Before:
+```text
+strings = []
+for w in words: strings.append(copy(w))      // one allocation per string
+```
+After:
+```text
+arena.clear()                                // kept between documents
+refs = []
+for w in words:
+    refs.append(len(arena))                  // an offset, because the arena may move while it grows
+    arena.append32(len(w))
+    arena.extend(w)
+function get(ref):
+    n = load32(arena, ref)
+    return view(arena, ref + 4, n)
+// 5.4-5.7x for 261 short words
+// all strings of a document go at once; copy one that has to outlive it
+```
+
 ## simdjson-026 — Over-allocate output buffers so writes can be fixed-size and unconditional
 
 ### Generic form
@@ -261,6 +304,31 @@ function emit(out, at, src, from, n):          // both buffers have 16 spare byt
     return at + n                    // the next write covers the excess
 // 7.4-7.7x for pieces of 0 to 15 bytes; 2.6-2.9x for 0 to 40 bytes with a loop of 16-byte copies
 // only for output written front to back: bytes after the piece are overwritten
+```
+
+## simdjson-028 — Reserve a header slot and back-fill it once when the enclosed content is done
+
+### Generic form
+Before:
+```text
+function encode(node):
+    if node is a number: return bytes32(node)
+    body = []
+    for c in node.children: body.extend(encode(c))       // each level copies all below it
+    return bytes32(len(body)) + body
+```
+After:
+```text
+function encode(node, out):
+    if node is a number:
+        out.append32(node)
+        return
+    at = len(out)
+    out.append32(0)                          // room for the length
+    for c in node.children: encode(c, out)
+    store32(out, at, len(out) - at - 4)      // now it is known
+// 30x for 16 bytes, 40x for 184 bytes at depth 4, 42x for 6 KB at depth 9
+// not possible once the first bytes have been sent; a variable-width length needs a fixed-width form
 ```
 
 ## simdjson-034 — Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer

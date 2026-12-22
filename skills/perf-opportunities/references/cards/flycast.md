@@ -1,4 +1,4 @@
-# Flycast — technique cards (132)
+# Flycast — technique cards (131)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -55,8 +55,8 @@ Lens: concurrency · Source: Flycast
 Principle: Run rendering on its own thread and give it one pending-work slot. If a new frame arrives while the slot is still full, recycle the new one instead of queueing it. The producer never waits for the GPU, latency stays bounded at one frame, and memory stays bounded. The producer waits only for the short parse/prepare phase that must happen in order, not for the draw.
 Why it is faster: —
 Applies elsewhere: "latest value wins" mailboxes for sensor data, coalescing `requestAnimationFrame` updates, and video encoders that drop frames when the encode queue is full.
-Watch out: —
-Seen in Flycast: `QueueRender` (`pvr/ta_ctx.cpp`) now returns false and calls `tactx_Recycle(ctx); fskip++` if `rqueue` is occupied. `rend_thread` calls `rend->Process()` (TA parse and texture cache), then signals `re.Set()` before the async `Render()`. `rend_end_render` waits on `re` only if a render is pending, and `FinishRender` clears the slot. A later commit added `rend_framePending()` so frontends can check the slot, and builds without threads call `rend_single_frame()` inline. 411aade5e 2014-05 “Improve async/mt rendering & sync logic.” · 057b1075b 2015-07 “ta/mt: add rend_framePending? for better mt sync from clients” · 59c6012db 2015-02 “pvr/rend_if: TARGET_NO_THREADS support” · 29906d841 2014-12 “Texkill, palette_update on correct place.”
+Watch out: Frames rendered to a texture were at first waited for, and that wait killed performance.
+Seen in Flycast: `QueueRender` (`pvr/ta_ctx.cpp`) now returns false and calls `tactx_Recycle(ctx); fskip++` if `rqueue` is occupied. `rend_thread` calls `rend->Process()` (TA parse and texture cache), then signals `re.Set()` before the async `Render()`. `rend_end_render` waits on `re` only if a render is pending, and `FinishRender` clears the slot. A later commit added `rend_framePending()` so frontends can check the slot, and builds without threads call `rend_single_frame()` inline. 411aade5e 2014-05 “Improve async/mt rendering & sync logic.” · 057b1075b 2015-07 “ta/mt: add rend_framePending? for better mt sync from clients” · 59c6012db 2015-02 “pvr/rend_if: TARGET_NO_THREADS support” · 29906d841 2014-12 “Texkill, palette_update on correct place.” • Also seen in Flycast (flycast-076): When a frame was already queued, `QueueRender` in `core/hw/pvr/ta_ctx.cpp` used to `frame_finished.Wait()` for render-to-texture frames. It now always calls `tactx_Recycle(ctx); fskip++; return false;`, and the FIXME notes that waiting “kills performance”. b02eccd5c 2018-05 “Fix performance problem with RTT waiting”
 
 ### flycast-011 — Evict cache entries by age, a few per frame
 Lens: memory-layout · Source: Flycast
@@ -369,14 +369,6 @@ Why it is faster: —
 Applies elsewhere: picking BGRA over RGBA for uploads on some platforms, choosing a camera API's native YUV layout, and avoiding unaligned DMA formats on embedded GPUs.
 Watch out: —
 Seen in Flycast: The RTT path in `RenderFrame` checks `glGetString(GL_RENDERER)`. On Adreno 506 it uses `GL_UNSIGNED_BYTE` instead of `GL_UNSIGNED_SHORT_5_5_5_1`, because the comment notes rendering is “extremely slow (probably by some internal format conversions)”. `handleARGB1555` then reads back RGBA8 and uploads it without `texconv`. 127072ec8 2018-12 “RTT: Fixed slow rendering of RGBA5551 framebuffer format on Adreno 506”
-
-### flycast-076 — Drop a frame instead of blocking the producer
-Lens: concurrency · Source: Flycast
-Principle: When the consumer is still busy with the previous item, making the producer wait serializes the two threads and wastes the parallelism. Discarding the new item, or replacing the queued one, keeps the producer running at full speed and the system responsive.
-Why it is faster: —
-Applies elsewhere: video streaming that drops late frames, telemetry with lossy queues, and UI frameworks that coalesce redundant repaint requests.
-Watch out: —
-Seen in Flycast: When a frame was already queued, `QueueRender` in `core/hw/pvr/ta_ctx.cpp` used to `frame_finished.Wait()` for render-to-texture frames. It now always calls `tactx_Recycle(ctx); fskip++; return false;`, and the FIXME notes that waiting “kills performance”. b02eccd5c 2018-05 “Fix performance problem with RTT waiting”
 
 ### flycast-077 — Split data-parallel image work statically across cores
 Lens: concurrency · Source: Flycast

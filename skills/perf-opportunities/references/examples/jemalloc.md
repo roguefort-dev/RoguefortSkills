@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (37 cards)
+# Before/after examples for jemalloc cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -494,6 +494,26 @@ first_block_offset(region):
 # blocks per region stay the same; addresses differ by design
 ```
 
+## jemalloc-044 — Space size classes geometrically with a fixed number of steps per doubling
+
+### Generic form
+Before:
+```text
+function class_of(size):                     // 16, 32, 48, 64, 80, 96, 112, 128, 160, 192, ...
+    for i in 0..len(class_size):
+        if class_size[i] >= size: return i
+```
+After:
+```text
+function class_of(size):                     // size >= 1; four classes per doubling above 64
+    if size <= 64: return (size - 1) >> 4
+    x = size - 1
+    log = index of the highest set bit of x
+    return 4 * (log - 5) + ((x >> (log - 2)) & 3)
+// sizes up to 256: 2.2-2.3x over a scan; up to 1 MB: 11x over a scan, 2.3-2.7x over binary search
+// rounding wastes at most a fifth of a block above 64 bytes, against half with powers of two
+```
+
 ## jemalloc-047 — Represent a free-object cache as a dense pointer stack with boundary pointers
 
 ### Generic form
@@ -687,6 +707,25 @@ fill(out, n):
     if my_shard == NONE: my_shard = atomic_add(next_id, 1) mod SHARDS
     s = pool[my_shard]               # aligned to a cache line
     lock(s);  s.engine.fill(out, n);  unlock(s)
+```
+
+## jemalloc-100 — Protect many small objects without a lock per object: lock bits, hashed lock pools, state in the index
+
+### Generic form
+Before:
+```text
+lock(global)
+objects[i].count += 1
+unlock(global)
+```
+After:
+```text
+// 256 locks, each on its own cache line, for any number of objects
+lock(pool[hash(address of objects[i]) & 255])
+objects[i].count += 1
+unlock(pool[hash(address of objects[i]) & 255])
+// 100,000 objects: 1.0x on 1 thread, 34x on 4, 32x on 12
+// two objects can share a lock: never hold one while taking another without ordering by pool index
 ```
 
 ## jemalloc-112 — Hand off work through a lock-free MPSC queue with one CAS per batch

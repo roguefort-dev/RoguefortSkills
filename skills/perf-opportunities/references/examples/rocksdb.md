@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (54 cards)
+# Before/after examples for rocksdb cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -345,6 +345,25 @@ After:
 keys = array of key;  payloads = separate region
 for i in 0..n:
     if keys[i] matches: use(payloads[i])                 // only key bytes scanned
+```
+
+## rocksdb-060 — Index with the shortest key that separates two blocks, and nothing more
+
+### Generic form
+Before:
+```text
+// one index entry per block: a copy of the first key of the next block, about 59 bytes
+for i in 0..blocks - 1: index.append(block[i + 1].first_key)
+```
+After:
+```text
+function separator(last, first):             // last < first; result s with last < s <= first
+    i = 0
+    while i < len(last) and last[i] == first[i]: i += 1
+    return first[0..i + 1]                   // up to and including the first difference
+for i in 0..blocks - 1: index.append(separator(block[i].last_key, block[i + 1].first_key))
+// 125 blocks with random keys: 520 bytes instead of 7,316, and searches 1.43x as fast
+// keys with long common prefixes gain little; separators are not keys, so never return them to a caller
 ```
 
 ## rocksdb-068 — Add a tiny hash directory to sorted blocks for point lookups
@@ -980,6 +999,33 @@ struct Slot aligned to LINE:
 counters = array of N Slot
 bump(i):
     counters[i].value += 1
+```
+
+## rocksdb-163 — Publish an immutable, refcounted snapshot of shared state, and cache it per thread
+
+### Generic form
+Before:
+```text
+function read():
+    lock_shared(rw)
+    s = current                              // adds a reference: shared counter
+    unlock_shared(rw)
+    return use(s)
+```
+After:
+```text
+thread_local mine = none, seen = 0           // version starts at 1
+function read():
+    v = version.load(acquire)
+    if v != seen:
+        lock_shared(rw); mine = current; unlock_shared(rw)   // adds a reference
+        seen = v
+    return use(mine)
+
+function publish(s):                         // s is never modified afterwards
+    lock(rw); swap(current, s); version.fetch_add(1, release); unlock(rw)
+// 2.9x on 1 thread, 61-92x on 4, 210x on 12, when the state does not change
+// an idle thread keeps its old snapshot alive until it reads again or ends
 ```
 
 ## rocksdb-166 — Use the weakest atomic operation that is still correct

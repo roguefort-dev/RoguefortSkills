@@ -85,7 +85,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-237 | Drop packed structs on hot data | `#pragma pack(1)` takes away natural alignment. (also: TigerBeetle)
 - duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end.
 - duckstation-276 | Keep snapshots in the cheaper memory tier | When frequent snapshots of state would use up a scarce resource (VRAM, device memory), keep an equivalent snapshot in a cheaper tier.
-- duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct.
+- duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct. (also: melonDS)
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size.
 - duckstation-315 | Place co-accessed fields adjacently and load them as a pair | If two fields are always read together, put them next to each other and enforce it with `static_assert(offsetof(...))`.
 - envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null. (also: Folly)

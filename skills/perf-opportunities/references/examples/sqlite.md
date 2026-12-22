@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (75 cards)
+# Before/after examples for sqlite cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -484,6 +484,25 @@ function receive(c, row): c.process(row)
 // a callee that keeps the row must copy it
 ```
 
+## sqlite-047 — Validate once, at the boundary or on the slow path
+
+### Generic form
+Before:
+```text
+function read_u16(page, offset):
+    if page.header is invalid: fail          // cannot change between the calls
+    return page.data[offset], page.data[offset + 1] as u16
+
+for o in offsets: sum += read_u16(page, o)
+```
+After:
+```text
+if page.header is invalid: fail              // once, at the boundary
+for o in offsets: sum += read_u16_unchecked(page, o)
+// 1.2-1.4x for 4,096 reads
+// checks that depend on the offset stay in the loop; with no offsets at all the check now still runs
+```
+
 ## sqlite-050 — Maintain aggregates and membership incrementally instead of scanning
 
 ### Generic form
@@ -775,6 +794,24 @@ free(st);
 
 ## sqlite-070 — Zero and write only the memory that will be read before it is written
 
+### Generic form
+Before:
+```text
+// struct Cursor {page, key, count, flags, byte scratch[2048]}
+function init(c, page):
+    fill(c, 0)                               // 2,072 bytes
+    c.page = page
+```
+After:
+```text
+// the fields that need a value stand first; scratch is always written before it is read
+function init(c, page):
+    c.page = page
+    c.key = 0; c.count = 0; c.flags = 0      // 24 bytes
+// 14x
+// clear the rest too before the struct leaves the process: it still holds old data
+```
+
 ### Opus 4a4a5464 2011-08-29 · `libcelt/os_support.h` · `celt_alloc`
 Signal: A generic allocation wrapper that always calls calloc even though its callers initialise the memory themselves.
 Source: https://github.com/xiph/opus/commit/4a4a5464 (BSD-3-Clause)
@@ -819,6 +856,22 @@ work buffer holds [overlap | new]; next frame reads overlap from the tail in pla
 cur, prev = prev, cur                        # swap indices
 filter_input = new_reference(decoded_frame)  # refcount, release callback
 complex_multiply_into(out[i], out[j], a, b)
+```
+
+## sqlite-072 — Pass values in the form the consumer needs and write results straight into their destination
+
+### Generic form
+Before:
+```text
+function next_id(value): return to_string(value)
+function store(slot, text): slot.value = parse_integer(text) + 1
+store(slot, next_id(value))
+```
+After:
+```text
+function store(slot, value): slot.value = value + 1     // the number itself, into its final place
+store(slot, value)
+// 44-47x for a 6-digit number: formatting, allocating and parsing are gone
 ```
 
 ## sqlite-073 — Size allocations from actual need, and use all of what the allocator returns
@@ -1933,4 +1986,46 @@ After:
 cc -O3 -DFEATURES="a,b" -c library.c
 # or generate a single file with just those parts
 make-single-file --with-a --with-b
+```
+
+## sqlite-176 — One lock per independent object, not one global lock
+
+### Generic form
+Before:
+```text
+lock(global)
+objects[i].update()
+unlock(global)
+```
+After:
+```text
+// every object holds its own lock, on its own cache line
+lock(objects[i].lock)
+objects[i].update()
+unlock(objects[i].lock)
+// 16 objects: 1.0x on 1 thread, 6x on 4, 3.2-3.4x on 12
+// no gain if all threads want the same object; take several locks only in a fixed order
+// the table of objects needs its own protection if it can change
+```
+
+## sqlite-178 — Keep per-slot holder counts instead of scanning all lock holders
+
+### Generic form
+Before:
+```text
+function can_read(table):
+    for p in participants:                   // under the lock that guards all of this
+        if p.table == table and p.mode == EXCLUSIVE: return false
+    return true
+```
+After:
+```text
+// table.holders: number of shared holders, or -1 for one exclusive holder
+function can_read(table):
+    return table.holders >= 0
+
+on grant:    table.holders = -1 if exclusive else table.holders + 1
+on release:  table.holders = 0 if exclusive else table.holders - 1
+// 1.8-2x for 2 participants, 8-9x for 12, 57-60x for 100
+// every path that takes or drops a lock must update it; an upgrade has to check for holders == 1
 ```

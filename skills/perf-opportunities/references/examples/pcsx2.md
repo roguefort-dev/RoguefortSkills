@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (51 cards)
+# Before/after examples for pcsx2 cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -115,6 +115,29 @@ function same_ranges(e, input):
 // a build that reads different ranges for other input is safe: the bytes that steer it are in the list too
 ```
 
+## pcsx2-022 — Deduplicate constants in a pool using a small hash
+
+### Generic form
+Before:
+```text
+function slot_for(x):
+    pool.append(x)                           // a new copy each time; the pool fills up
+    return len(pool) - 1
+```
+After:
+```text
+hint = [0] * 256                             // 16-bit positions in the pool
+function slot_for(x):
+    h = (x * 0x9E3779B1 mod 2^32) >> 24
+    i = hint[h]
+    if i < len(pool) and pool[i] == x: return i      // a stale hint fails this test
+    pool.append(x)
+    hint[h] = len(pool) - 1
+    return len(pool) - 1
+// 4,000 requests for 60 constants: 60 slots instead of 4,000; for 1,000 constants 3,076 slots
+// slower than appending (0.4-0.5x), but 2.2-2.4x over a scan of the pool with 10 constants, 8-9x with 60
+```
+
 ## pcsx2-030 — Specialize the dominant format pair in a generic copy loop
 
 ### Generic form
@@ -153,6 +176,27 @@ for y in rows:
     base = ROW[y0 + y]
     for x in columns: out[y][x] = mem[base + COL[x0 + x]]
 // works when the address splits into a row part plus a column part
+```
+
+## pcsx2-041 — Don't shrink short-lived buffers after use
+
+### Generic form
+Before:
+```text
+function build(n):
+    list = []
+    for i in 0..n: list.append(item(i))
+    list.shrink_to_fit()                     // may allocate again and copy
+    return list                              // freed soon after
+```
+After:
+```text
+function build(n):
+    list = []
+    for i in 0..n: list.append(item(i))
+    return list                              // the slack goes away with the list
+// 0.98-1.12x for 100 to 1,000,000 numbers, with an allocator that shrinks a block in place
+// shrink a list that stays for long: its slack can be as large as its content
 ```
 
 ## pcsx2-042 — Append in bulk and use shifts for power-of-two radixes
@@ -238,6 +282,28 @@ read():      byte = buffer[read_pos & mask];   read_pos += 1
 used = write_pos - read_pos                   // nothing is ever moved
 ```
 
+## pcsx2-053 — Copy while you parse, in one pass
+
+### Generic form
+Before:
+```text
+function take(src, dst):
+    if any byte of src >= 128: return false  // first pass
+    copy(src, dst[0..len(src)])              // second pass
+    return true
+```
+After:
+```text
+function take(src, dst):
+    seen = 0
+    for i in 0..len(src):
+        seen = seen | src[i]
+        dst[i] = src[i]
+    return seen < 128                        // on failure dst holds bytes that must be ignored
+// 0.92-1.05x from 30 bytes to 16 MB: both passes are vectorised, and the block copy is very fast
+// worth it only when the parse step is a byte-by-byte loop anyway
+```
+
 ## pcsx2-054 — Stream large one-shot writes past the cache, then fence once
 
 ### Generic form
@@ -301,6 +367,31 @@ function find(buckets, last, key, params):
     return null
 // 29-30x from the buckets; 44-45x with the last hit when 90% of the lookups repeat
 // for random lookups the last-hit test costs a little: 24x. Clear it when an entry is removed
+```
+
+## pcsx2-075 — Bulk-load records into preallocated blocks with a pre-sized index, off the startup path
+
+### Generic form
+Before:
+```text
+function load(records):
+    items = []; index = hash_map()
+    for r in records:                        // both grow and move many times
+        index.insert(r.key, len(items))
+        items.append(r.body)
+    return (items, index)
+```
+After:
+```text
+function load(records):
+    n = len(records)                         // or the count from the file header, checked against its size
+    items = list with room for n
+    index = hash_map with room for n
+    for r in records:
+        index.insert(r.key, len(items))
+        items.append(r.body)
+    return (items, index)
+// 2.2-2.4x for 100 records of 48 bytes, 2.2-2.7x for 10,000, 1.8x for 1,000,000
 ```
 
 ## pcsx2-086 — Derive repeated outputs by copying, not recomputing
@@ -442,6 +533,27 @@ function read_all(records, fields):
 // 6.5-6.7x for the common layout of three fields in 24 bytes
 ```
 
+## pcsx2-106 — Memoise expensive derived maps by a packed key
+
+### Generic form
+Before:
+```text
+function block_map(w, h, bpp): return build_map(w, h, bpp)   // the same few shapes again and again
+```
+After:
+```text
+maps = hash_map()
+function block_map(w, h, bpp):               // w, h < 4096, bpp < 256
+    key = w | (h << 12) | (bpp << 24)
+    m = maps.get(key)
+    if m == NONE:
+        m = build_map(w, h, bpp)
+        maps.insert(key, m)
+    return m                                 // shared: callers must not change it
+// 290x for 200 requests over 36 shapes of 256 to 4,096 entries
+// needs a cap when the shapes come from outside
+```
+
 ## pcsx2-110 — Direct-indexed arrays for small key spaces
 
 ### Generic form
@@ -464,6 +576,31 @@ function get(cache, key, make):      // cache = array(32, none): one slot per po
     return v
 // 16-57x per lookup over a library hash map (4096 slots, 32-bit values)
 // memory grows with 2^bits, used or not
+```
+
+## pcsx2-114 — Bin work to the workers whose region it touches
+
+### Generic form
+Before:
+```text
+push(job) to every worker
+
+worker me:
+    for job in jobs:
+        for band in bands(job): if band mod T == me: draw(job, band)
+```
+After:
+```text
+// producer
+seen = 0                                     // bit per worker, T <= 64
+for band in bands(job):
+    w = band mod T
+    if ((seen >> w) & 1) == 0:
+        seen |= 1 << w
+        push(job) to worker w
+// the workers alone get 1.6-3.5x faster, but the binning is serial:
+// 0.7-1.1x in total with rejection this cheap; pays when a worker's rejection costs more
+// or when the producer has time to spare
 ```
 
 ## pcsx2-125 — One large read instead of a read and seek per record
@@ -532,6 +669,22 @@ function consume(left, chunk):
     return n, left - n * chunk
 // 28x when the loop ran for many rounds
 // 0.33-0.39x when it runs 0 or 1 times: a compare is cheaper than a division
+```
+
+## pcsx2-132 — Drop checks that rarely pay off
+
+### Generic form
+Before:
+```text
+if data != previous:                         // reads both blocks to the end
+    copy(data, previous)
+```
+After:
+```text
+copy(data, previous)                         // always
+// blocks that nearly always differ, at the very end: 1.7-5.5x for 256 bytes, 1.7-2.0x for 64 KB
+// 9 of 10 equal: 1.1-1.5x for 256 bytes, but 0.7-0.9x for 64 KB
+// keep the test when a difference triggers more than the copy, such as an upload
 ```
 
 ## pcsx2-145 — Reset and reuse codec state instead of rebuilding it
@@ -608,6 +761,44 @@ function texels(u, size):
 // 0.90-0.92x when every group leaves the range
 ```
 
+## pcsx2-158 — Copy only payload bytes, not the source stride
+
+### Generic form
+Before:
+```text
+copy(src[0..pitch * rows], dst)              // the padding of every row comes along
+```
+After:
+```text
+for y in 0..rows:
+    copy(src[y * pitch..y * pitch + width], dst[y * width..y * width + width])
+// rows are now `width` apart in dst
+// pitch 4,096: 26-30x for a width of 64, 4.4-7.4x for 1,024, 1.0x for 3,840
+// 0.18x for rows of 60 in a pitch of 64: many tiny copies lose against a big one
+```
+
+## pcsx2-171 — Tune work-unit granularity for parallel workers
+
+### Generic form
+Before:
+```text
+loop:                                        // each worker
+    i = next.fetch_add(1, relaxed)
+    if i >= n: break
+    process(i)
+```
+After:
+```text
+chunk = max(1, n / (threads * 8))
+loop:
+    a = next.fetch_add(chunk, relaxed)
+    if a >= n: break
+    for i in a .. min(a + chunk, n): process(i)
+// items of about 1 ns: chunks of 64 gave 15-22x on 4 threads and 19-28x on 12, of 4,096 63-180x
+// with items of very different cost large chunks leave threads idle at the end
+// n + threads * chunk must not overflow the counter
+```
+
 ## pcsx2-174 — End chains with a sentinel instead of storing their length
 
 ### Generic form
@@ -628,6 +819,31 @@ function find(bucket, key):          // one pointer; the list ends with an entry
         i += 1
 // all lookups hit: 1.7x with 2 entries per bucket, 1.3x with 8
 // the sentinel's key may equal a real key: its code is none, so the answer is still right
+```
+
+## pcsx2-175 — Pack lookup keys and cache derived values in the entry
+
+### Generic form
+Before:
+```text
+struct Key {address, width_log, height, format, mode}        // five 32-bit fields
+function find(key):
+    for e in entries:
+        if e.address == key.address and e.width_log == key.width_log and e.height == key.height
+           and e.format == key.format and e.mode == key.mode: return e
+    return NONE
+```
+After:
+```text
+// real ranges: 32 + 11 + 11 + 5 + 5 bits
+function pack(k): return k.address | (k.width_log << 32) | (k.height << 43) | (k.format << 54) | (k.mode << 59)
+function find(key):
+    p = pack(key)
+    for e in entries:
+        if e.packed == p: return e
+    return NONE
+// scan of 256 entries 1.25-1.3x; of 32 entries 0.7-1.0x, of 4 entries 0.94x
+// assert the ranges when packing: a height of 2,048 would run into the format bits
 ```
 
 ## pcsx2-176 — Use scalar compares for short early-exit searches
@@ -927,6 +1143,29 @@ r_down = shuffle(v, load(T + 16 + n))         // 0 <= n <= 16
 r_up   = shuffle(v, load(T + 16 - n))
 // M = 16 times 0xFF, then 16 times 0
 mask_first_n = load(M + 16 - n)
+```
+
+## pcsx2-263 — Make a thread return early from work it doesn't own
+
+### Generic form
+Before:
+```text
+for job in jobs:                             // every worker sees every job
+    s = setup(job)
+    for y in job.top .. job.bottom:
+        if owner(y) == me: draw_row(s, y)
+```
+After:
+```text
+for job in jobs:
+    first = job.top >> BAND_SHIFT            // owner(y) = (y >> BAND_SHIFT) mod T; skip empty jobs before
+    last = (job.bottom - 1) >> BAND_SHIFT
+    if last - first < T - 1 and no band b in first..=last has b mod T == me: continue
+    s = setup(job)
+    for y in job.top .. job.bottom:
+        if owner(y) == me: draw_row(s, y)
+// setup of 165 ns, jobs up to 40 rows, bands of 32: 2.2x on 4 workers, 5.4x on 12
+// no gain when most jobs cover all workers
 ```
 
 ## pcsx2-265 — Fill linear runs of a swizzled layout with a plain vector fill

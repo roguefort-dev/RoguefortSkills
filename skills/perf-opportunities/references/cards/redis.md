@@ -535,7 +535,7 @@ Lens: memory-layout · Source: Redis
 Principle: Mostly-empty structures use a run-length or opcode encoding that costs a few bytes; once they cross a size threshold, convert one way to a fixed-size dense array that is fast to access.
 Why it is faster: An empty 12 KB HyperLogLog becomes a 2-byte opcode, and cardinality 100 takes 271 bytes. Dense access is O(1) with simple arithmetic, so the threshold is a CPU-versus-memory dial; Redis sets it well below the ~12 KB break-even (3000 bytes) to save CPU on sparse operations.
 Applies elsewhere: Data / databases: Roaring bitmaps (array, bitmap, run containers); sparse vs dense vectors in feature stores. • Web / backend: Sparse arrays/maps for mostly-empty grids that switch to typed arrays when filled. • Embedded: Run-length encode mostly-idle sensor logs.
-Watch out: Sparse updates are slower and can grow the encoding; conversion is one-way, so oscillating workloads should not be able to thrash between forms.
+Watch out: Sparse updates are slower and can grow the encoding; conversion is one-way, so oscillating workloads should not be able to thrash between forms. Measured: 20 updates 1.9-5.6x, 700 updates 0.06-0.12x, 20,000 updates 0.31x; past a few dozen entries only memory gains.
 Seen in Redis: da2fbcf93 2014-04-09 Documents ZERO/XZERO/VAL opcodes for sparse HLL. • c756936b1 2014-04-11 a79386b1a 2014-04-12 1fc04a622 2014-04-12 Sparse representation, sparse-by-default creation and sparse-to-dense conversion. • 402110f9f 2014-04-15 Switch point made configurable (`hll-sparse-max-bytes`, default 3000).
 
 ### redis-073 — Factor out what neighbouring records share: base values, deltas and schema templates

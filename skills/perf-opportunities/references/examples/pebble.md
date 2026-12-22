@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (28 cards)
+# Before/after examples for pebble cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -183,6 +183,28 @@ function seek(it, target):                   // it.low = 1, it.high = 0 at first
 // loses at random (0.77-0.83x); reset the range whenever the keys change
 ```
 
+## pebble-014 — Keep your current position and loaded state after a negative or same-place answer
+
+### Generic form
+Before:
+```text
+function seek(key):
+    b = find_block(key)                      // binary search in the index
+    block = load(b)                          // and decode, even if it is the current one
+    return position of the first key >= key in block
+```
+After:
+```text
+function seek(key):
+    if block is loaded and key >= first_key(block) and key <= last_key(block):
+        return position of the first key >= key in block
+    b = find_block(key)
+    block = load(b)
+    return position of the first key >= key in block
+// blocks of 64 keys, loading is a copy: 11x for steps of about 1 key, 1.5-1.6x for 40
+// 0.97-1.03x for steps of 3,000; a load that decompresses gains more
+```
+
 ## pebble-018 — Return a cheap placeholder and resolve it only if it wins
 
 ### Generic form
@@ -211,6 +233,31 @@ function merge_first(files, n):
 // first 200 keys of 8 files with 1,024 keys: 4.7x when the files do not overlap
 // a tie (0.96-0.98x) when all of them start in the range that is read
 // if the index holds only a lower bound, take the real key after decoding and choose again
+```
+
+## pebble-020 — Skip comparisons whose answer an invariant already implies
+
+### Generic form
+Before:
+```text
+// entries sorted by key, then newest version first; collect the newest version of each key
+i = 0
+while i < n:
+    emit(entries[i])
+    j = i + 1
+    while j < n and compare(entries[j].key, entries[i].key) == 0: j += 1
+    i = j
+```
+After:
+```text
+// the writer sets last_version on the final entry of each key
+i = 0
+while i < n:
+    emit(entries[i])
+    while not entries[i].last_version: i += 1                // no key is compared
+    i += 1
+// 3.3-3.5x with one version per key, 1.6-1.8x with one to three
+// the bit must be right on every entry: the last entry of a file cut in mid-key needs it set as well
 ```
 
 ## pebble-021 — Ask the cheapest question that suffices: equality over ordering, prefix proxies, dominant field first
@@ -270,6 +317,31 @@ function sum_below(keys, values, bound):     // the length is a multiple of 256
     return s
 // 65,536 keys: 6x when half or all are below the bound (13x with AVX-512), 3.4-4.4x at 1%
 // most of the gain is that the inner loop without the exit vectorises
+```
+
+## pebble-023 — Update incrementally, and skip a rebuild when a cheap check shows nothing relevant changed
+
+### Generic form
+Before:
+```text
+for e in entries:                            // key = prefix of the bundle + suffix of the entry
+    key = concat(e.bundle.prefix, e.suffix)
+    use(key)
+```
+After:
+```text
+key = empty growable buffer
+current = none
+for e in entries:
+    if e.bundle is not current:
+        key.clear()
+        key.append(e.bundle.prefix)
+        plen = len(e.bundle.prefix)
+        current = e.bundle
+    key.truncate(plen)
+    key.append(e.suffix)
+    use(key)                                 // valid only until the next step
+// 2.5-2.8x with 16 entries per bundle; 0.97-1.15x when the bundle changes at every entry
 ```
 
 ## pebble-032 — Accumulate operands and combine once at the end
@@ -363,6 +435,23 @@ store base, then (v - base) in width bytes for each v
 get(i): return base + deltas[i]        // still O(1)
 ```
 
+## pebble-038 — Fixed-width offset tables for positional lookup instead of searchable key/value blocks
+
+### Generic form
+Before:
+```text
+function locate(id):
+    i = lower_bound(ids, id)                 // binary search, though ids are 0, 1, 2, ...
+    return (start[i], length[i])
+```
+After:
+```text
+// offset has n + 1 entries: the end of item i is the start of item i + 1
+function locate(id):                         // the caller checks id < n
+    return (offset[id], offset[id + 1] - offset[id])
+// 3.8-4.7x for 100 items, 9-11x for 10,000, 27-29x for 1,000,000; 4 bytes per item instead of 12
+```
+
 ## pebble-039 — Bit-pack k-bit codes and read them with one unaligned word load
 
 ### Generic form
@@ -436,6 +525,28 @@ function next_set(words, summary, i):          // summary bit w is set when word
 // a tie or slightly slower (0.9-1.07x) when half are set
 ```
 
+## pebble-043 — Precompute expensive read-time facts at write time and store them as per-row bits
+
+### Generic form
+Before:
+```text
+for i in 0..n:                               // sorted by key, newest version first
+    if i > 0 and key[i] == key[i - 1]: continue      // an older version
+    emit(i)
+```
+After:
+```text
+// the writer compares neighbours once: bit i of shadowed = (key[i] == key[i - 1])
+for w in 0..number of 64-bit words in shadowed:
+    live = ~shadowed[w]
+    if last word: live = live & mask of the rows that exist
+    while live != 0:
+        emit(w * 64 + count_trailing_zeros(live))
+        live = live & (live - 1)
+// 24-byte keys: 1.2-1.6x with no shadowed rows, 1.7-2.1x with 30%, 17x with 95%
+// readers of an old snapshot may need a shadowed row: they must take the slow way
+```
+
 ## pebble-044 — Encode "same prefix as previous" bits so readers find the next distinct key without comparing
 
 ### Generic form
@@ -457,6 +568,26 @@ function next_key(is_new, count, i):           // bit i of is_new: prefix differ
         i = ((i >> 6) + 1) << 6      // rest of the word is the same key
     return count
 // 7.5x with one version per key, 22x with 3, 290-400x with 50
+```
+
+## pebble-045 — Put small block-wide summaries in the header to unlock fast paths
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if bit(null_bits, i) == 0: s += value[i]
+```
+After:
+```text
+// has_nulls: one byte in the block header, set by the writer
+if not has_nulls:
+    for i in 0..n: s += value[i]             // no test per row, vectorised
+else:
+    for i in 0..n:
+        if bit(null_bits, i) == 0: s += value[i]
+// blocks without nulls: 4.4x, 15x with wide vectors; 1.0x with a null
+// every writer has to maintain the flag: treat "unknown" as true
 ```
 
 ## pebble-047 — Keep the field each comparison needs inline in the node, already decoded
@@ -502,6 +633,29 @@ while (nodes[i].next_and_op & OP_MASK) != END:
   i = nodes[i].next_and_op >> OP_BITS
 ```
 
+## pebble-058 — Append-style APIs and single-buffer formatting
+
+### Generic form
+Before:
+```text
+function key(prefix, id, suffix):
+    return format("{}:{}", prefix, format("{}/{}", id, suffix))     // two strings per key
+for id in ids: put(key("user", id, "profile"))
+```
+After:
+```text
+function append_key(out, prefix, id, suffix):
+    out.append(prefix); out.append(":")
+    append_decimal(out, id)                  // digits go straight into out
+    out.append("/"); out.append(suffix)
+buf = []
+for id in ids:
+    buf.clear()
+    append_key(buf, "user", id, "profile")
+    put(buf)                                 // put() must copy what it wants to keep
+// 14-15x for 100 keys of about 18 bytes
+```
+
 ## pebble-061 — Reset pooled objects in place, and clear only the dirty prefix
 
 ### Generic form
@@ -521,6 +675,29 @@ function reset(state, seed):
         state.seed = seed
     fillZero(from state.used to state.total)     # counters only
 # creation must set a seed and its matching table once
+```
+
+## pebble-076 — Intern repeated strings and keep only the metadata someone reads
+
+### Generic form
+Before:
+```text
+function make(records):
+    for r in records:
+        r.name = new shared string(r.raw_name)       // the same 20 names again and again
+```
+After:
+```text
+function make(records):
+    names = map from text to shared string           // for a small, bounded vocabulary
+    for r in records:
+        s = names.get(r.raw_name)
+        if s == NONE:
+            s = new shared string(r.raw_name)
+            names.insert(r.raw_name, s)
+        r.name = s                                   // one more reference
+// 1.7-1.8x for 20,000 records with 20 names, and 20 strings instead of 20,000
+// with unbounded names the table itself becomes the leak
 ```
 
 ## pebble-081 — Per-file membership filters, built from one hash and keyed on a prefix
@@ -614,6 +791,25 @@ function entry(offsets, i):
     return (start, (w >> 16) - start)
 // 1.9-2.15x with random i
 // a load that begins just after one of the two was stored must wait for the store
+```
+
+## pebble-158 — Copy compressed blocks verbatim instead of decoding and re-encoding
+
+### Generic form
+Before:
+```text
+for b in blocks_in_range(src):
+    rows = decompress(b)
+    out.append(compress(rows))
+```
+After:
+```text
+for b in blocks_in_range(src):
+    out.append_bytes(b.raw)                  // checksum and format stay valid
+    out_index.add(b.first_key, position)
+// 6-68x for run-length coded blocks; a stronger codec gives more
+// same format, codec and dictionary needed; a block at the edge of the range brings extra rows
+// along: record the bounds, or decode just the first and last block
 ```
 
 ## pebble-166 — Push iteration bounds to the leaves and elide them where a whole unit is inside

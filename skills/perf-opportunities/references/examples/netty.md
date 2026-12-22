@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (33 cards)
+# Before/after examples for netty cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -292,6 +292,26 @@ if need > capacity:
 // at very large sizes plain doubling copies less; the cap trades time for memory
 ```
 
+## netty-058 — Parse and format without temporary strings
+
+### Generic form
+Before:
+```text
+function same_number(n, text): return to_string(n) == text
+```
+After:
+```text
+function same_number(n, text):               // n: unsigned 32 bits
+    if len(text) == 0 or len(text) > 10: return false
+    if text[0] == "0" and len(text) > 1: return false      // to_string never writes "01"
+    v = 0                                    // 64 bits, so ten digits cannot overflow
+    for c in text:
+        if c < "0" or c > "9": return false
+        v = v * 10 + digit(c)
+    return v == n
+// 9-15x for numbers of 1 to 10 digits, half of them equal
+```
+
 ## netty-059 — Share immutable instances for markers, empty results and defaults
 
 ### Opus 40603b2f 2010-08-25 · `libcelt/modes.c` · `celt_mode_create`
@@ -333,6 +353,32 @@ if (error)
 return NULL;
 ```
 
+## netty-060 — Predict the next buffer size from recent history
+
+### Generic form
+Before:
+```text
+function next_capacity(): return 1024        // for every read
+// loop: buf = allocate(next_capacity()); n = read(buf); stop when n < len(buf)
+```
+After:
+```text
+size = 1024; small = 0
+function next_capacity(): return size
+function after_read(n):                      // n bytes arrived in a buffer of `size`
+    if n == size:
+        size = min(size * 4, 65536)          // full: grow at once
+        small = 0
+    else if n * 2 <= size:
+        small += 1
+        if small == 2:                       // shrink only after two small reads in a row
+            size = max(size / 2, 1024)
+            small = 0
+    else: small = 0
+// with about 180 ns per read call: 3.9-5.8x for 100 KB messages, 2.8-4.3x for 200 and 60,000 bytes in turn
+// 1.0x for 300-byte messages; a fixed 64 KB is as fast on large ones, but 2.0-2.7x slower on small ones
+```
+
 ## netty-061 — Damp grow/shrink and create/destroy oscillation with hysteresis
 
 ### Generic form
@@ -355,6 +401,36 @@ every_heartbeat():
     c.expire -= 1
     if c.expire == 0: destroy(c)
 # the container lives longer than before, by design
+```
+
+## netty-064 — Bump-pointer chunks sized from observed request sizes
+
+### Generic form
+Before:
+```text
+nodes = []
+for n in sizes: nodes.append(allocate(n))    // one general-purpose allocation each
+use(nodes)
+for p in nodes: free(p)
+```
+After:
+```text
+CHUNK = 65536
+chunks = []; at = CHUNK
+function bump(n):                            // n <= CHUNK
+    n = round_up(n, 16)                      // keeps every piece aligned
+    if at + n > CHUNK:
+        chunks.append(allocate(CHUNK))
+        at = 0
+    p = last(chunks) + at
+    at += n
+    return p
+nodes = []
+for n in sizes: nodes.append(bump(n))
+use(nodes)
+for c in chunks: free(c)                     // everything at once
+// 2,000 pieces: 24-25x for 1 to 48 bytes, 1.8x for 1 to 400
+// one piece that lives on keeps its whole chunk: group pieces by lifetime
 ```
 
 ## netty-072 — Cache derived forms (hash, string, address) on the object
@@ -682,6 +758,72 @@ clear(p, n):
   while i + 8 <= n: store8(p + i, 0);  i = i + 8
   while i < n: store1(p + i, 0);  i = i + 1
 # check the output: some compilers turn the loops back into the call
+```
+
+## netty-114 — Read shared state once per operation: one volatile snapshot instead of many reads
+
+### Generic form
+Before:
+```text
+for step in operation:
+    use(cfg_a.load(seq_cst), cfg_b.load(seq_cst), cfg_c.load(seq_cst))        // may mix old and new
+```
+After:
+```text
+c = config.load(acquire)                     // pointer to an immutable object with a, b and c
+for step in operation:
+    use(c.a, c.b, c.c)
+
+function change(new):  config.store(new, release)            // a new object, never edited in place
+// 2.7-3.2x with 4 steps, on 1, 4 and 12 threads
+// the old object may be freed only when no operation uses it any more (garbage collector, epochs,
+// reference counts); a change shows only in the next operation
+```
+
+## netty-115 — Lifecycle state as one atomic integer with CAS transitions instead of locks
+
+### Generic form
+Before:
+```text
+function submit(task):
+    lock(m); running = (state == STARTED); unlock(m)
+    if not running: return reject(task)
+    enqueue(task)
+```
+After:
+```text
+function submit(task):
+    if state.load(acquire) != STARTED: return reject(task)
+    enqueue(task)
+
+function shutdown():
+    if state.compare_exchange(STARTED, STOPPING, acq_rel): begin_shutdown()   // one caller wins
+// the check: 5-8x on 1 thread, 200-430x on 4, 420-590x on 12
+// in both versions the state can change before enqueue: drain the queue once more after stopping
+```
+
+## netty-122 — Split reference count: plain increments by the owner, atomic decrements by anyone
+
+### Generic form
+Before:
+```text
+function retain():  refs.fetch_add(1, relaxed)               // only ever called by the owner
+function release():                          // any thread
+    if refs.fetch_sub(1, acq_rel) == 1: free(this)
+```
+After:
+```text
+up = 1                                       // plain integer, touched by the owner only
+shared = atomic 0                            // minus the releases so far, until the owner detaches
+
+function retain():  up += 1
+function release():                          // before detach the old value is <= 0: never frees
+    if shared.fetch_sub(1, acq_rel) == 1: free(this)
+function detach():                           // owner, once; no retain() afterwards
+    n = up
+    if shared.fetch_add(n, acq_rel) + n == 0: free(this)
+// 2-2.6x for retain + release on 1 to 12 threads
+// the owner's own reference is one of up, so it still calls release(); freed exactly once in 300 races
 ```
 
 ## netty-138 — Mirror kernel state in user space and skip syscalls that change nothing

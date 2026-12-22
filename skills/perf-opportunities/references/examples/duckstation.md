@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (63 cards)
+# Before/after examples for duckstation cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -90,6 +90,26 @@ function advance(t, n):
         return true
     return false
 // 1.1-1.27x for a call per step
+```
+
+## duckstation-032 — Copy bulk transfers with a single memcpy
+
+### Generic form
+Before:
+```text
+function dma(dst, words):
+    for i in 0..len(words): write32(dst + 4 * i, words[i])   // tests the address every time
+```
+After:
+```text
+function dma(dst, words):
+    n = 4 * len(words)
+    if dst + n <= RAM_SIZE:                  // the whole range is plain memory
+        copy(bytes of words, ram[dst..dst + n])
+        return
+    for i in 0..len(words): write32(dst + 4 * i, words[i])   // devices, mixed ranges
+// 5-5.7x for 16 words, 38-46x for 1,024, 0.8x for a single word
+// needs the machine's byte order to be that of the memory image, and no write hooks in the range
 ```
 
 ## duckstation-033 — Use fixed-point arithmetic instead of float round trips
@@ -261,6 +281,23 @@ function word_index(addr):
     return none
 // 1.2-2.3x; regions must be aligned powers of two
 // here it also accepts mirrors that the switch left out (0x20..., 0xBF...)
+```
+
+## duckstation-102 — Remove dead fields from per-element structs
+
+### Generic form
+Before:
+```text
+struct Entry {key: 32 bits, value: 32 bits, hits: 64 bits, last_frame: 64 bits, debug_id: 64 bits}
+s = 0
+for e in entries: s += e.key + e.value       // two entries per cache line
+```
+After:
+```text
+struct Entry {key: 32 bits, value: 32 bits}  // nobody read the other three
+s = 0
+for e in entries: s += e.key + e.value       // eight per cache line
+// 32 to 8 bytes: 1.4-3.2x for 100 entries, 1.7-4x for 10,000, 3.1-4.5x for 1,000,000
 ```
 
 ## duckstation-106 — Make hot-path assertions debug-only and force-inline only in release builds
@@ -709,6 +746,27 @@ remap_units   : allocated only when remapping is on, sized to pixel count
 queue         : smallest depth that measurements show does not starve
 ```
 
+## duckstation-187 — Carry payloads inline in the queue instead of heap-allocated closures
+
+### Generic form
+Before:
+```text
+function send_add(q, a, b): q.push(new closure(state => state.sum += a ^ b))    // heap block
+function drain(q, state):
+    while q is not empty: q.pop().call(state)        // an indirect call
+```
+After:
+```text
+function send_add(q, a, b): q.push(Message{ADD, a, b})     // a tagged value inside the slot
+function drain(q, state):
+    while q is not empty:
+        m = q.pop()
+        if m.tag == ADD: state.sum += m.a ^ m.b
+        else if m.tag == NAME: rename(state, m.name)
+// 10-11x for 1,000 messages of 16 bytes, two kinds, one thread
+// every slot is as large as the largest kind: put rare big payloads behind a pointer
+```
+
 ## duckstation-192 — Emulate missing SIMD instructions so one code path serves older CPUs
 
 ### Opus 4710bdf7 2023-07-21 · `dnn/vec_avx.h` · `mm_dpbusds_epi32`
@@ -833,6 +891,31 @@ After:
 struct Buffer:
     inline: byte[500]
     no_storage_if_empty allocator: DefaultAllocator
+```
+
+## duckstation-202 — Bound a cache by count and bytes, and evict by age with one sort
+
+### Generic form
+Before:
+```text
+function trim(cache, budget):
+    while cache.bytes > budget:
+        victim = entry with the smallest last_use   // a scan of the whole cache
+        cache.bytes -= victim.size
+        cache.remove(victim)
+```
+After:
+```text
+function trim(cache, budget):
+    if cache.bytes <= budget: return
+    list = [(e.last_use, e.key) for e in cache]
+    sort(list)
+    for (_, key) in list:
+        if cache.bytes <= budget: break
+        cache.bytes -= cache.get(key).size
+        cache.remove(key)
+// 1,000 entries: 5-6x when 8 go, 94-110x when 200 go; 20,000 entries and 2,000 victims: 580-680x
+// 0.7-0.8x when a single entry goes: trim below the budget, so that a pass evicts several
 ```
 
 ## duckstation-216 — Reset only the used prefix of a large buffer
@@ -987,6 +1070,32 @@ function hex(data):
     return text(out)
 // 10x for 4,096 bytes, 2.4x for 4 bytes
 // digit = x + 48 + 39 * (x > 9) in place of the table lets the compiler use vectors: 15-19x for 4,096 bytes
+```
+
+## duckstation-231 — Borrow views into retained data instead of copying strings
+
+### Generic form
+Before:
+```text
+function parse(text):
+    entries = []
+    for line in lines(text):
+        i = index_of(line, "=")
+        if i == NONE: continue
+        entries.append((copy(line[0..i]), copy(line[i + 1..len(line)])))
+    return entries
+```
+After:
+```text
+function parse(text):                        // text must stay alive and unchanged with the result
+    entries = []
+    for line in lines(text):                 // views, no copies
+        i = index_of(line, "=")
+        if i == NONE: continue
+        entries.append((view(line, 0, i), view(line, i + 1, len(line))))
+    return entries
+// 4.9-5.1x for 100 lines
+// a value that is kept for long should be copied, or it keeps the whole text in memory
 ```
 
 ## duckstation-233 — Vectorize horizontal reductions, then finish with a scalar tail
@@ -1286,6 +1395,26 @@ find(map, bytes, len):
     return map.find(view)                # hash(view) == hash(string)
 ```
 
+## duckstation-246 — Check for a change before doing the expensive update
+
+### Generic form
+Before:
+```text
+function set_title(v):
+    title = v
+    layout()                                 // expensive, also when v is what it was
+```
+After:
+```text
+function set_title(v):
+    if has_title and v == title: return      // has_title: false until the first call
+    title = v
+    has_title = true
+    layout()
+// 46-48x when 49 of 50 calls bring the same value: the comparison is almost free
+// compare exactly what layout() reads; a changed list behind the same pointer would be missed
+```
+
 ## duckstation-260 — Defer startup work until first use, and make it thread-safe with call_once
 
 ### Generic form
@@ -1373,6 +1502,34 @@ function read(regs, sel):
     return regs[index] & mask        // mask 0 makes unused selectors read as 0
 // 1-5.5x per call with 10 cases
 // slower (0.2-0.9x) if the switch can be inlined in a loop where the registers do not change
+```
+
+## duckstation-283 — Store a fixed-capacity container inline instead of behind a heap pointer
+
+### Generic form
+Before:
+```text
+struct Queue {data: pointer, capacity, head, count}
+function push(q, x):
+    if q.count == q.capacity: return false
+    q.data[(q.head + q.count) mod q.capacity] = x
+    q.count += 1
+    return true
+```
+After:
+```text
+struct Queue {data: 16 items inside the struct, head: 32 bits, tail: 32 bits}
+function push(q, x):
+    if q.tail - q.head == 16: return false   // the counters run free and wrap around
+    q.data[q.tail & 15] = x
+    q.tail += 1
+    return true
+function pop(q):
+    if q.tail == q.head: return NONE
+    q.head += 1
+    return q.data[(q.head - 1) & 15]
+// 1.4-1.55x for a push and a pop
+// every object carries the full capacity: only for small, known maxima
 ```
 
 ## duckstation-291 — Invalidate only the affected cache entries instead of flushing everything

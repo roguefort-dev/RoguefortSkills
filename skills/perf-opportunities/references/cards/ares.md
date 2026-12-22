@@ -703,7 +703,7 @@ Lens: memory-layout · Source: ares
 Principle: Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time. Every access then becomes `data[addr & mask]`, with no modulo or range branch.
 Why it is faster: —
 Applies elsewhere: ring buffers with power-of-two capacity; hash tables that index by mask.
-Watch out: —
+Watch out: Measured: 2.2x for chains of dependent reads; independent reads 0.93-1.25x in cache and 0.58x at 48 MB.
 Seen in ares: `Readable::allocate` sets `mask = bit::round(size) - 1`. `load()` fills `data[size..mask]` from `mirror(address, size)`, and `read()` is `self.data[address & self.mask]`. current code: ares/ares/memory/readable.hpp
 
 ### ares-156 — Build an exact three-operand saturating add from SIMD min/max

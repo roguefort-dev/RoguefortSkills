@@ -1,4 +1,4 @@
-# mGBA — technique cards (176)
+# mGBA — technique cards (174)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -127,7 +127,7 @@ Lens: memory-layout · Source: mGBA
 Principle: Run multi-pass read-modify-write work in a small buffer that stays in cache, next to the other state the code uses, and publish the result to the large destination with one sequential copy.
 Why it is faster: —
 Applies elsewhere: tile-based canvas compositing, formatting into a stack buffer and then one `write()`.
-Watch out: —
+Watch out: Measured: 1.2-1.7x for a 33 MB frame, 0.58-0.91x for one of 192 KB that fits in the cache.
 Seen in mGBA: Layers used to composite directly into the framebuffer row. They now composite into an embedded `uint32_t row[240]` inside the renderer struct, followed by one `memcpy` per line. 85e1c2d57 2013-08 “Exploit cache locality for slightly faster drawing”
 
 ### mgba-021 — SWAR: one multiply blends several packed fields
@@ -203,12 +203,12 @@ Watch out: Decide to skip in the producer, without taking a lock.
 Seen in mGBA: `drawScanline` returns immediately while `frameskip > 0`, and `finishFrame` counts it down without signalling the display. SDL events are polled only after each presented frame, and vsync is disabled when frame sync is off. 813b2c069 2013-05 “Partially implement frameskip”; 374aca2ff 2013-05 “Move event polling to after framedraw only”; ce33adf5e 2013-10 “Don't wait on frame swap when we aren't doing frame synchronization in the first place”; bd74fa1fb 2014-10 “Add frameskip” • Also seen in mGBA (mgba-057): The frameskip counter moved from the mutex-guarded `GBASync` into `GBAVideo` (`frameskipCounter`), which gates `drawScanline` and `finishFrame`. Qt now posts `nullptr` for skipped frames so it doesn't re-upload. This is the same in HEAD `video.c`. f128f844a 2015-09 “GBA: Revamp frameskip” · d4ab0564e 2015-04 “Qt: Post empty frames if frameskipping” • Also seen in Flycast (flycast-009): `ta_parse_vdrc` (`pvr/ta_vtx.cpp`) went from all-or-nothing `if (!settings.pvr.ta_skip)` to `if (0 == (ta_parse_cnt % (ta_skip+1)))`, so frames are skipped in a fixed ratio. On Pandora, `rend_thread` alternated a `frameskip` flag and skipped `Render()`/`Present()` for non-RTT frames. Android exposed frame-skip up/down buttons wired to `JNIdc.frameskip`. 05571cf7e 2014-01 “Frameskip, unstable opts” · c74f91d42 2013-12 “PANDORA: Force 1 frameskip (seems useless)” · 94879b0ca 2014-02 “Repurpose fast forward as actual frame skipping options”
 
 ### mgba-030 — Filter at the source so disabled logging and checks cost nothing
-Lens: laziness · Source: mGBA · Also: curl, Seastar
+Lens: laziness · Source: mGBA · Also: curl, Seastar, PPSSPP, DuckStation
 Principle: Check log levels before formatting or handing messages to another thread. Gate debug assertions on compile-time constants so the compiler removes them, and skip whole code paths when the hardware they serve is absent.
 Why it is faster: —
 Applies elsewhere: `if (log.isDebugEnabled())`, `NODE_ENV` dead-code elimination, `assert` compiled out under NDEBUG.
-Watch out: —
-Seen in mGBA: The level filter now runs before the variadic log handler. Qt drops disabled levels in the emulator thread before emitting a cross-thread signal. Renderer invariant checks are wrapped in `if (VIDEO_CHECKS && UNLIKELY(...))`, which is false under NDEBUG. GPIO register checks are skipped when `gpioDevices == GPIO_NONE`. 24c826e5b 2014-10 “Don't log everything to the log handler when that log level is disabled”; 942ae92c4 2014-11 “GBA Video: Disable sentinel code in release builds”; 65d74a2e3 2014-11 “Qt: Discard log levels without cross-thread communication if we can”; 6bb61bc67 2014-12 “GBA Memory: Don't call into GPIO write calls if GPIO devices are absent” • Also seen in curl (curl-034): 3fef839f75 2007-05-15 Line-buffered memdebug logging guarded by `MEMDEBUG_LOG_SYNC`, "disabled by default for speed"; 31a1af5ebb 2011-08-17 malloc and free fill patterns only with explicit defines. • 3509aa8023 2017-02-05 darwinssl: server certificate parsing in connect step 3 runs only when verbose, under `#ifndef CURL_DISABLE_VERBOSE_STRINGS`. • aabc7ae5ec 2019-02-11 Per-expire "Expire in" messages removed from the multi hot path. • d70a5b5a0f 2020-11-02 The `set.verbose` check moved into `Curl_debug()`, removing duplicate checks at about 20 call sites. • Also seen in Seastar (seastar-029): 15ad5bc2f1 2018-07-19 `logger::is_enabled()` is predicted false: "logging is so slow anyway that we don't care" about mispredicting enabled levels. • 0d250d15ac 2022-01-28 `current_backtrace()` ("very expensive") on allocation failure runs only if debug logging is enabled, because some callers expect and suppress failures. • 63afb6fb0d 2021-12-06 A "silencer" log level below all others stops syslog→malloc→log recursion and "helps to avoid extra if's on hot paths". • 608a8dbc1a 2021-12-16 `scoped_critical_alloc_section` touches its TLS counter only when fault injection is compiled in. cfd31fdf0e 2023-05-29 Gate-holder tracking exists only under `SEASTAR_GATE_HOLDER_DEBUG`.
+Watch out: Point the global enabled setting at a dummy true value, so that the check needs no null test.
+Seen in mGBA: The level filter now runs before the variadic log handler. Qt drops disabled levels in the emulator thread before emitting a cross-thread signal. Renderer invariant checks are wrapped in `if (VIDEO_CHECKS && UNLIKELY(...))`, which is false under NDEBUG. GPIO register checks are skipped when `gpioDevices == GPIO_NONE`. 24c826e5b 2014-10 “Don't log everything to the log handler when that log level is disabled”; 942ae92c4 2014-11 “GBA Video: Disable sentinel code in release builds”; 65d74a2e3 2014-11 “Qt: Discard log levels without cross-thread communication if we can”; 6bb61bc67 2014-12 “GBA Memory: Don't call into GPIO write calls if GPIO devices are absent” • Also seen in curl (curl-034): 3fef839f75 2007-05-15 Line-buffered memdebug logging guarded by `MEMDEBUG_LOG_SYNC`, "disabled by default for speed"; 31a1af5ebb 2011-08-17 malloc and free fill patterns only with explicit defines. • 3509aa8023 2017-02-05 darwinssl: server certificate parsing in connect step 3 runs only when verbose, under `#ifndef CURL_DISABLE_VERBOSE_STRINGS`. • aabc7ae5ec 2019-02-11 Per-expire "Expire in" messages removed from the multi hot path. • d70a5b5a0f 2020-11-02 The `set.verbose` check moved into `Curl_debug()`, removing duplicate checks at about 20 call sites. • Also seen in Seastar (seastar-029): 15ad5bc2f1 2018-07-19 `logger::is_enabled()` is predicted false: "logging is so slow anyway that we don't care" about mispredicting enabled levels. • 0d250d15ac 2022-01-28 `current_backtrace()` ("very expensive") on allocation failure runs only if debug logging is enabled, because some callers expect and suppress failures. • 63afb6fb0d 2021-12-06 A "silencer" log level below all others stops syslog→malloc→log recursion and "helps to avoid extra if's on hot paths". • 608a8dbc1a 2021-12-16 `scoped_critical_alloc_section` touches its TLS counter only when fault injection is compiled in. cfd31fdf0e 2023-05-29 Gate-holder tracking exists only under `SEASTAR_GATE_HOLDER_DEBUG`. • Also seen in PPSSPP (ppsspp-272): `GENERIC_LOG` became `if ((int)v <= MAX_LOGLEVEL && GenericLogEnabled(t, v)) GenericLog(...)`, where `GenericLogEnabled` is inline over `g_log[type].IsEnabled(level) && *g_bLogEnabledSetting`. An earlier commit made `g_bLogEnabledSetting` default to `&g_bDummySetting`. 8e3df92aff 2025-03 “Avoid formatting log messages in more cases.” · 0ecd72416b 2025-03 “Reduce overhead of logging further.” • Also seen in DuckStation (duckstation-149): The fmt logging template now wraps `WriteFmtArgs(..., fmt::make_format_args(args...))` in `if (level <= GetLogLevel())`. 03d650025 2024-01 “Log: Skip argument packing when below filter level”
 
 ### mgba-031 — Default to optimized builds, feed profiles back, and benchmark headless
 Lens: compiler-build · Source: mGBA
@@ -401,14 +401,6 @@ Why it is faster: —
 Applies elsewhere: WebSocket push instead of `setInterval(fetch, 1000)`.
 Watch out: —
 Seen in mGBA: `DisplayQt` dropped its 12 ms `QTimer` and now calls `update()` from `framePosted`. 9df80a437 2015-04 “Qt: Add framePosted slot to Display for push-based updates”
-
-### mgba-061 — Idempotent setters and one invalidate per batch
-Lens: laziness · Source: mGBA
-Principle: Return early when a setter's value hasn't changed, and apply many mutations before a single redraw. This removes duplicate draws and costly thread round trips.
-Why it is faster: —
-Applies elsewhere: React's setState bail-out on equal values; batching DOM writes before one layout.
-Watch out: —
-Seen in mGBA: Duplicated `forceDraw(); forceDraw();` calls were removed. The GL widget overrides `paintEvent` as empty. `setTurbo` returns early instead of calling `threadInterrupt()` when nothing changed. The palette view repaints once after setting all 512 swatches. 0d6cc88f9 2015-03 “Qt: Remove unneeded second draws” · 3ff3c2482 2015-04 “Qt: DisplayGL does not use paintEvent” · 65543bdd6 2015-04 “Qt: Return early from setTurbo if possible” · 8b19ad780 2015-04 “Qt: Optimize palette view drawing”
 
 ### mgba-062 — Pre-render static drawables and cache them by input
 Lens: lookup-tables · Source: mGBA
@@ -1249,14 +1241,6 @@ Why it is faster: —
 Applies elsewhere: service discovery every 30 s with health checks every 1 s, and a USB host stack polling endpoints while handling enumeration on hotplug events.
 Watch out: —
 Seen in mGBA: The SDL gamepad driver ran a full `updateGamepads()` on every 8 ms poll. It now runs from a 1 Hz `QTimer`, and each poll does only `SDL_JoystickUpdate()`. Name and serial are stored as `QString`s in the constructor instead of calling `SDL_JoystickName`/`GetSerial` on every query. 6d84b3a9b 2026-03 “Qt: Throttle SDL gamepad enumeration”; 119a28bef 2026-03 “Qt: Cache visible name and serial for SDL gamepads”
-
-### mgba-206 — Iterate containers of smart pointers by reference
-Lens: allocation · Source: mGBA
-Principle: Each `shared_ptr` copy does an atomic increment, and its destruction an atomic decrement, on a shared control block. That cache line bounces between cores. Iterating by reference avoids both operations.
-Why it is faster: —
-Applies elsewhere: iterate `&Vec<Arc<T>>` in Rust, and use `const auto&` throughout C++ range loops.
-Watch out: —
-Seen in mGBA: `for (auto driver : m_inputDrivers)` and the similar loops over action lists became `for (auto& …)` in InputController and Window. Keyboard mapping runs one of these loops on every key event. 16fe12cc9 2023-08 “Qt: Remove shared_ptr copies in for loops”
 
 ### mgba-207 — Let buffers with disjoint lifetimes share one allocation
 Lens: allocation · Source: mGBA · Also: TigerBeetle, x264

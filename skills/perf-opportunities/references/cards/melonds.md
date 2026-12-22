@@ -1,4 +1,4 @@
-# melonDS — technique cards (125)
+# melonDS — technique cards (124)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -545,14 +545,6 @@ Why it is faster: —
 Applies elsewhere: `std::sort` with a comparator type versus `qsort` with a function pointer, Rust generics versus `dyn Trait`, pixel-format-specialized blitters in SDL and Skia, and per-dtype kernels in NumPy/PyTorch.
 Watch out: —
 Seen in melonDS: `GPU2D` used to set a `DrawPixel` member pointer (`DrawPixel_Accel`/`_Normal`) and call it per pixel. Now `DrawBG_Text/Affine/Extended/Large` and `InterleaveSprites` take `template<bool mosaic, DrawPixel drawPixel>`, chosen once per layer by the `DoDrawBG` macros. `DMA::Run9/Run7` similarly dropped the `BusRead16/BusWrite32` function pointers for `template <int ConsoleType>`, calling `DSi::ARM9Write16` or `NDS::ARM9Write16` directly per unit transferred. 690eed9e 2020-11 “GPU2D: don't an indirect call in tight loops” · 842379c4 2020-11 “harmless DMA micro optimisation”
-
-### melonds-097 — Make container capacity a compile-time constant
-Lens: allocation · Source: melonDS
-Principle: A ring buffer whose size is a runtime field lives on the heap, behind a pointer, and its wraparound uses a variable compare or modulo. If the size is known in advance, make it a template parameter. The storage is then embedded inline (no allocation, one less indirection, better locality) and the bounds become immediates the compiler can optimize.
-Why it is faster: —
-Applies elsewhere: `std::array` versus `std::vector`, `boost::static_vector`/`SmallVector`, lock-free SPSC queues with power-of-two template sizes, and fixed-size message buffers in embedded RTOS queues.
-Watch out: —
-Seen in melonDS: `FIFO<T>* InputFIFO = new FIFO<u32>(16)` became `FIFO<u32, 16> InputFIFO`, with `T Entries[NumEntries]` inline, across AES, NWifi, SD, the GX command FIFO and IPC. The `new`/`delete` in `Init`/`DeInit` and the `->` indirections went away. The current `FIFO.h` keeps both the static `template<typename T, u32 NumEntries>` and a dynamic variant. fa4363ed 2020-12 “make FIFO size static whene possible”
 
 ### melonds-102 — Snapshot shared inputs so a worker thread gets more slack
 Lens: concurrency · Source: melonDS

@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (62 cards)
+# Before/after examples for zstd cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -410,6 +410,44 @@ for i in first..len:
 # by design: fewer entries, lookups may find other positions
 ```
 
+## zstd-025 — Insert only a few representative positions after a hit
+
+### Generic form
+Before:
+```text
+// table: hash of the next 4 bytes -> position; a match of length n was found at pos
+for p in pos + 1 .. pos + n:
+    if p + 4 <= len(input): table[hash4(input, p)] = p       // index every skipped position
+pos += n
+```
+After:
+```text
+end = pos + n
+for p in [pos + 2, end - 2]:
+    if p > pos and p + 4 <= len(input): table[hash4(input, p)] = p
+pos = end
+// 1.2x on text of words (output 0.4% smaller), 1.7x on input with long matches (output 3.4% smaller)
+// the output is a different, equally valid compression; on other data it can be larger: measure the size
+```
+
+## zstd-026 — Index only the part of the reference data the index can hold
+
+### Generic form
+Before:
+```text
+for p in 0 ..= len(ref) - 4:                 // ref may be far larger than the table can remember
+    table[hash4(ref, p)] = p                 // later positions overwrite earlier ones
+```
+After:
+```text
+keep = 8 * len(table)
+start = max(0, len(ref) - keep)
+for p in start ..= len(ref) - 4:             // empty when ref is shorter than 4 bytes
+    table[hash4(ref, p)] = p
+// 29-31x for a 1 MB reference and 4,096 slots; 85% of the slots end up identical
+// not the same table: slots whose only entries lay before start stay empty, so a few old matches are lost
+```
+
 ## zstd-029 — Decide partitions from cheap fingerprints, with effort tiers
 
 ### Generic form
@@ -428,6 +466,25 @@ num_recent += 1
 if num_recent >= 512 and block_size >= MIN_SIZE:
     if differs(recent, since_start): end_block()
     else: merge recent into since_start and clear it
+```
+
+## zstd-031 — Read answers from data you already have
+
+### Generic form
+Before:
+```text
+has_zero = false
+for v in data:
+    count[v] += 1
+    if v == 0: has_zero = true               // one more test per element
+```
+After:
+```text
+for v in data:
+    count[v] += 1
+has_zero = count[0] > 0                      // the histogram already knows
+// 1.6x, 1.1x with wide vector instructions
+// only for facts the summary holds exactly; a sampled or saturating histogram cannot answer this
 ```
 
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from
@@ -606,6 +663,22 @@ function find(t, key):               // each entry also holds the top 32 bits of
         i = (i + 1) & t.mask
     return -1
 // 43-byte keys, table half full: 1.3x for hits and 1.55x for misses at 300,000 keys, 1.1x at 1,000
+```
+
+## zstd-048 — Align hot tables and rows to cache lines
+
+### Generic form
+Before:
+```text
+rows = allocate(64 * n)                      // any address: a row can lie across two cache lines
+function sum(i): return sum_of_bytes(rows + 64 * i)
+```
+After:
+```text
+rows = allocate_aligned(64 * n, 64)          // row i is exactly one cache line
+function sum(i): return sum_of_bytes(rows + 64 * i)
+// random rows, wide vectors: 1.17-1.18x for 1 MB and 16 MB, 1.0x for 16 KB
+// 1.0x when the row is read byte by byte: the work hides the second line
 ```
 
 ## zstd-049 — Fixed-size buckets used as rings with an in-band head

@@ -351,7 +351,7 @@ Lens: memory-layout · Source: zstd
 Principle: Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines.
 Why it is faster: A misaligned row can straddle an extra line, which costs one more miss and one more prefetch. Alignment also allows aligned vector loads. The cost is a little padding per table.
 Applies elsewhere: Native / systems: per-core counters and queue head/tail fields padded to separate lines (also avoids false sharing). • Data / databases: column vectors aligned for SIMD kernels; hash buckets sized to one line.
-Watch out: padding many small objects wastes memory. Align the few hot tables, not every allocation.
+Watch out: padding many small objects wastes memory. Align the few hot tables, not every allocation. Measured: 64-byte rows 1.17-1.18x with wide vectors above 1 MB; 0.99-1.0x in cache or in a baseline build.
 Seen in zstd: 980f3bbf83 2021-04-01 The workspace allocator aligns all tables to 64 bytes. • dd4f6aa9e6 2021-06-09 Tag rows aligned to 16 bytes, with SSE2 switched to aligned loads.
 
 ### zstd-049 — Fixed-size buckets used as rings with an in-band head

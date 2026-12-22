@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (35 cards)
+# Before/after examples for postgresql cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -834,4 +834,29 @@ function send(data):
         c = checksum(c, piece[0..n])
     return c
 // 1.16-1.19x for 4 MB with two very fast passes; the buffer also shrinks from 4 MB to 16 KB
+```
+
+## postgresql-181 — Make cache replacement cheap and contention-free (clock sweep)
+
+### Generic form
+Before:
+```text
+on hit(i):
+    lock(m); lru.move_to_front(i); unlock(m)
+on miss:
+    victim = lru.last()
+```
+After:
+```text
+on hit(i):
+    u = usage[i].load(relaxed)
+    if u < 5: usage[i].compare_exchange(u, u + 1, relaxed)   // a lost bump does no harm
+on miss:                                     // under the eviction lock
+    loop:
+        i = hand; hand = (hand + 1) mod N
+        u = usage[i].load(relaxed)
+        if u == 0 and entry i is not in use: victim = i; break
+        if u > 0: usage[i].compare_exchange(u, u - 1, relaxed)
+// hits only: 2.4x on 1 thread, 190-210x on 4, 520-550x on 12
+// hit rate on a skewed load as good as LRU (59.5% against 58.8%); 0.8x on 1 thread with 40% misses
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (15 cards)
+# Before/after examples for aeron cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -244,6 +244,25 @@ Container:
   prev, next, heap                  # slow path only
 ```
 
+## aeron-038 — Write shared cache lines only when something actually changed
+
+### Generic form
+Before:
+```text
+// flag shares a cache line with data that other threads read
+function mark_dirty():
+    flag.store(1, release)                   // takes the line away from every reader
+```
+After:
+```text
+function mark_dirty():
+    if flag.load(relaxed) != 1:
+        flag.store(1, release)
+// 1.0x on 1 thread, 1.8-1.9x on 4, 8.5-8.8x on 12, when the flag is nearly always set already
+// skipping the store also skips its release ordering: a reader that uses the flag to see data
+// written before this call needs the store (or a fence)
+```
+
 ## aeron-040 — Flatten pointer chains on hot paths
 
 ### Generic form
@@ -266,6 +285,23 @@ function total(objs, order):         // the value is embedded in the object at b
 // every write to the value must now go to the object itself: no second owner may keep the old buffer
 ```
 
+## aeron-041 — Read and write messages in place with flyweights over raw bytes
+
+### Generic form
+Before:
+```text
+function price_of(msg):                      // id, quantity, price, then two strings
+    order = decode(msg)                      // builds an object with two strings
+    return order.price
+```
+After:
+```text
+const PRICE_AT = 12
+function price_of(msg): return load64_little_endian(msg, PRICE_AT)   // message at least 20 bytes long
+// 90-93x for one field of a 53-byte message
+// when nearly all fields are used, or used many times, decoding once is as good
+```
+
 ## aeron-047 — Reserve space in the destination and encode in place (claim, write, commit)
 
 ### Generic form
@@ -282,6 +318,55 @@ start = length(queue)
 reserve(queue, max_out(n))        # grow once if needed
 made = process(queue, start, input, n)   # write in place
 commit(queue, start + made)       # publish the real count
+```
+
+## aeron-048 — Gather multi-part messages straight into the destination
+
+### Generic form
+Before:
+```text
+function append(dst, parts):                 // for example a header and a body
+    tmp = []
+    for p in parts: tmp.extend(p)
+    dst.extend(tmp)
+```
+After:
+```text
+function append(dst, parts):
+    n = 0
+    for p in parts: n += len(p)
+    dst.reserve(len(dst) + n)
+    for p in parts: dst.extend(p)            // each part goes straight to its place
+// 9.6x for 16 + 64 bytes and 6.8-8.3x for 16 + 1,024, where the temporary is an allocation
+// 0.82-0.88x at 64 KB: the copy itself decides there
+```
+
+## aeron-051 — Iterate plain arrays by index; replace them copy-on-write when membership changes
+
+### Generic form
+Before:
+```text
+function visit_all():
+    lock(m)
+    copy = clone(items)                      // so that visit() runs without the lock
+    unlock(m)
+    for x in copy: visit(x)
+function add(x):
+    lock(m); items.append(x); unlock(m)
+```
+After:
+```text
+function visit_all():
+    lock(m)
+    list = items                             // counted reference to an immutable array
+    unlock(m)
+    for i in 0..len(list): visit(list[i])
+function add(x):
+    lock(m)
+    items = immutable(items + [x])           // a new array; readers keep the old one alive
+    unlock(m)
+// 4.3x for 4 items, 2.1x for 64, one thread
+// each change copies the whole array: only for lists that change rarely
 ```
 
 ## aeron-066 — Check against a local snapshot of another thread's value, and refresh it only when exhausted
@@ -364,4 +449,27 @@ atomic_add(stats.count, 1)
 After:
 ```text
 store_relaxed(stats.count, load_relaxed(stats.count) + 1)    # one writer only
+```
+
+## aeron-101 — Do expensive work before claiming shared space
+
+### Generic form
+Before:
+```text
+lock(log)
+slot = log.claim(len(msg))
+slot.checksum = checksum(msg)                // everyone waits for this
+copy(msg, slot.data)
+unlock(log)
+```
+After:
+```text
+c = checksum(msg)                            // depends on the message only
+lock(log)
+slot = log.claim(len(msg))
+slot.checksum = c
+copy(msg, slot.data)
+unlock(log)
+// with 165 ns of checksum: 1.0x on 1 thread, 4x on 4, 1.9x on 12
+// msg must not change in between; parts that depend on the claimed position stay inside
 ```

@@ -1,4 +1,4 @@
-# Lens: allocation (402 techniques)
+# Lens: allocation (399 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -28,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-140 | Move containers through queues instead of copying them | Pushing a `std::vector` into a queue by const reference deep-copies its heap buffer, and popping by assignment copies it again.
 - dolphin-169 | Pool expensive resources and expire them by age | Creating and destroying GPU textures or other driver objects is costly and often repeats every frame. (also: DuckStation, PCSX2)
 - dolphin-224 | Tune object pools so steady-state work doesn't churn | A pool that refuses to hand out recently used objects, or that discards caches when the configuration flips, forces fresh allocations in a cycle.
-- dolphin-235 | Avoid incidental copies and heap allocations of static data | Iterating a map by value copies every key and string.
+- dolphin-235 | Avoid incidental copies and heap allocations of static data | Iterating a map by value copies every key and string. (also: mGBA)
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
 - dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares, yyjson)
 - dolphin-311 | One container entry per owner, not one per item | If many small records are created and destroyed together (per block, per request), store them as a vector under one map key.
@@ -57,7 +57,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-231 | Borrow views into retained data instead of copying strings | If you parse a large document and keep the source buffer alive, every string field can be a `string_view` into it. (also: Varnish, NATS)
 - duckstation-242 | Store many small strings in one bump-allocated pool and refer to them by offset | Thousands of separate `std::string` objects mean thousands of heap allocations and pointer-chasing. (also: Pebble, memcached)
 - duckstation-244 | Look up string keys by view so no temporary string is built | If a map's key is `std::string`, a lookup with a `string_view` or a literal builds a temporary `std::string`, which may allocate, just to hash and compare it. (also: NATS, Folly)
-- duckstation-245 | Decode straight into the final buffer | Library convenience calls often want an array of row pointers or a scratch buffer, which costs an extra allocation and sometimes a copy.
 - duckstation-269 | Use a plain function pointer and inline payload for queued commands | A `std::function` holding a capturing lambda can allocate, needs a destructor call, and calls through two levels of indirection. (also: Filament)
 - duckstation-317 | Size lookup tables to the active configuration, in one allocation | Tables sized for the largest possible configuration waste memory and cache.
 - duckstation-347 | Stack-buffered strings and fixed-capacity containers for hot temporaries | Most formatted strings and queues in a hot path are small and short-lived. (also: PCSX2)
@@ -73,7 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-074 | Bound buffered bytes with high/low watermarks and backpressure | Give every buffer a high and a low watermark; above high, stop reading from the source; below low, resume; and stop reading entirely while waiting on an async dependency or when buffering is only speculative.
 - envoy-075 | Account buffer memory per stream and reclaim from the largest first | Charge buffered bytes to per-stream accounts kept in log2 size-class buckets, move an account only when its class changes, and under pressure reset the largest consumers first with a cap per pass.
 - envoy-076 | Route all allocations through one allocator and let it release memory in the background | Send third-party allocations through the main allocator, use its native background maintenance instead of ad-hoc release timers, tune page release rate, and measure pressure from bytes actually allocated.
-- envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish)
+- envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish, curl)
 - ffmpeg-199 | Allocate once from a known or bounded size; grow geometrically and without copying when unknown | If the final element count is in a header, size the array up front and fill it directly.
 - ffmpeg-205 | Embed the private part of an object in the same allocation as the public part | Instead of a public struct holding a pointer to a separately allocated "internal" struct, make the public struct the first member of a larger private struct and allocate once.
 - ffmpeg-206 | Pool reference-counted objects so taking and sharing a reference never allocates | Put the reference count in a hidden header in front of the object and recycle whole objects through a pool with a reset callback.
@@ -160,7 +159,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-037 | Route every internal allocation through a replaceable allocator hook | Wrap malloc/free/realloc/calloc/strdup behind library-internal functions that call user-replaceable pointers.
 - libuv-038 | Pass the user's entry point and argument straight through instead of boxing them | When a native API already takes a function pointer and a context argument, pass the user's directly rather than allocating a context struct for a trampoline.
 - lz4-053 | Do not initialise memory that another table guards | If a location is always written before anything can lead to it, its initial contents are irrelevant.
-- melonds-097 | Make container capacity a compile-time constant | A ring buffer whose size is a runtime field lives on the heap, behind a pointer, and its wraparound uses a variable compare or modulo.
 - melonds-128 | Pass strings by const reference | Passing `std::string` by value copies it, and if it is longer than the small-string buffer that means a heap allocation and a free on every call. (also: Flycast)
 - melonds-141 | Pool GPU resources in size-class free lists | Creating and destroying GPU textures or buffers is slow and fragments driver memory.
 - melonds-143 | Bitmask slot allocator over a static region, with a heap fallback | For a few large, fixed-size blocks, carve a static buffer into N slots and track free slots in one integer.
@@ -179,7 +177,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-055 | Resize the memory limit at runtime and give freed pages back to the OS | Let the memory limit grow or shrink while running.
 - mesen2-064 | Reuse buffers, presize containers, construct in place | In a loop, allocate a scratch string once and `clear()` it each pass.
 - mesen2-075 | Batch collection updates behind one change notification | Observable collections that raise an event per `Clear`/`Add` make bound views re-measure for every item.
-- mesen2-099 | Decode straight into the destination buffer | A decoder that fills a temporary byte vector, which is then `memcpy`'d into the real typed array, allocates and touches every byte twice.
+- mesen2-099 | Decode straight into the destination buffer | A decoder that fills a temporary byte vector, which is then `memcpy`'d into the real typed array, allocates and touches every byte twice. (also: DuckStation)
 - mesen2-110 | Reuse buffers across periodic refreshes in garbage-collected code | A tool window that refreshes 30–60 times a second and allocates new arrays for memory dumps each time causes frequent GC pauses.
 - mesen2-111 | Pin with a scoped fixed block instead of allocating a GC handle | Allocating a pinned `GCHandle` creates a handle-table entry, requires an explicit free, and leaks if an exception hits before `Free()`.
 - mesen2-132 | Build immutable dispatch tables once per process | A table that depends only on code, such as an opcode-to-handler map, should be static and filled once.
@@ -199,7 +197,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-165 | Coalesce retries onto one persistent timer | Repeated "try again soon" requests shouldn't each allocate a timer. (also: NATS)
 - mgba-187 | Hand over a whole block when your layout already matches the sink | Calling a buffered-write API once per element repeats the bounds and wrap bookkeeping each time.
 - mgba-189 | Give queues skip and early-exit operations that only move indices | To discard data from a buffer, advance the read index instead of copying the data into scratch memory. (also: Tokio)
-- mgba-206 | Iterate containers of smart pointers by reference | Each `shared_ptr` copy does an atomic increment, and its destruction an atomic decrement, on a shared control block.
 - mgba-207 | Let buffers with disjoint lifetimes share one allocation | If two buffers are never in use at the same time, such as arguments and then results, one reused vector halves the allocations and keeps its capacity warm. (also: TigerBeetle, x264)
 - mgba-208 | Intern constant keys and build short-lived records on the stack | Heap-allocating identical key strings and boxed values on every event wastes time in malloc and free.
 - mgba-209 | Send large buffers to the page allocator and small ones to malloc | Big long-lived buffers taken directly from the OS with mmap are page-aligned, zeroed lazily, and returned to the OS on free.

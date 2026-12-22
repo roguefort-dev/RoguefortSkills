@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (68 cards)
+# Before/after examples for redis cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -708,6 +708,22 @@ for i in 0..n:
             emit(i)
 ```
 
+## redis-040 — Operate on the native encoding; never decode just to re-encode or compare
+
+### Generic form
+Before:
+```text
+function equal(a, b): return to_string(a) == to_string(b)
+```
+After:
+```text
+function equal(a, b):
+    if a and b are both stored as integers: return a.number == b.number
+    return to_string(a) == to_string(b)
+// 590x and more over 1,000 pairs of 6-digit integers, in a loop that can be vectorised
+// valid because an integer is only stored as one when its text is canonical: "007" has to stay a string
+```
+
 ## redis-041 — Stream results straight to the output; skip intermediate collections
 
 ### Generic form
@@ -751,6 +767,43 @@ function count_equal(key, patterns):
 // nothing to gain when the compiler can see that the helper is pure and the key does not change
 ```
 
+## redis-044 — Remove steps the semantics do not require
+
+### Generic form
+Before:
+```text
+members = sort(set.members())                // the order of the members is not visible in the result
+digest = 0
+for m in members: digest = wrapping_add(digest, hash(m))
+```
+After:
+```text
+digest = 0
+for m in set.members():                      // any order gives the same sum
+    digest = wrapping_add(digest, hash(m))
+// 7.5-8x for 100 members, 14x for 10,000
+// only when the combining step is commutative and associative (floating-point sums are not)
+```
+
+## redis-046 — Push filters into the iterator so rejects are never materialized
+
+### Generic form
+Before:
+```text
+rows = [copy(r) for r in table.scan()]
+return [r for r in rows if r.type == wanted]
+```
+After:
+```text
+out = []
+for r in table.scan():                       // r is a view into the table
+    if r.type != wanted: continue            // rejected before anything is copied
+    out.append(copy(r))
+return out
+// one row in ten kept: 8-9x for rows of 100 bytes, 39x for 4,000
+// put the cheapest test first; a slow filter under a lock holds up the writers
+```
+
 ## redis-047 — Prune partitions the predicate provably excludes
 
 ### Generic form
@@ -775,6 +828,29 @@ function find_keys(parts, pattern):
             if matches(pattern, k): out.append(k)
     return out
 // 63x with 64 partitions of 256 keys when the pattern pins one, a tie when it does not
+```
+
+## redis-049 — Decode and validate only what you consume
+
+### Generic form
+Before:
+```text
+function field(record, name):
+    map = decode_all(record)                 // two strings per field
+    return map.get(name)
+```
+After:
+```text
+function field(record, name):                // record: length, name, length, value, ...
+    i = 0
+    while i < len(record):
+        n = record[i]; v = record[i + 1 + n]
+        at = i + 2 + n
+        if record[i + 1..i + 1 + n] == name: return view(record, at, v)
+        i = at + v
+    return NONE
+// 12 fields: 200x and more for the first, 29-30x for the last, 54x for an absent one
+// it trusts the lengths: validate a record once, when it enters the system
 ```
 
 ## redis-050 — Use invariants to skip regions known to be empty
@@ -817,6 +893,26 @@ function update_score(list, pos, score):
     list.insert_sorted(e)
 // changes that keep the position: 11-12x in a sorted array of 128, 7x with 4,096
 // a tie (1.0-1.03x) when every update moves the element
+```
+
+## redis-052 — Implement bulk replace as a pointer swap; bound loops to the target
+
+### Generic form
+Before:
+```text
+function swap_databases(a, b):
+    tmp = a.take_all_entries()
+    for (k, v) in b.take_all_entries(): a.insert(k, v)
+    for (k, v) in tmp: b.insert(k, v)
+```
+After:
+```text
+// clients hold a pointer to the wrapper a or b, never to the table inside it
+function swap_databases(a, b):
+    swap(a.table, b.table)
+    swap(a.expiry_table, b.expiry_table)     // and every other per-dataset structure
+// 3 ns at any size: 700x for 100 entries, 70,000x for 10,000
+// whoever caches a pointer into the table (iterators, watchers, blocked clients) must be told
 ```
 
 ## redis-055 — Reject on length before parsing
@@ -984,6 +1080,73 @@ After:
 // c is clamped to 14 bits: values above 16383 are stored as 16383; t in 0..3
 packed[i] = min(c, 16383) | (t << 14)
 if (packed[i] >> 14) == 3: total += packed[i] & 16383
+```
+
+## redis-072 — Pick the representation by fill level: sparse run-length that promotes to dense
+
+### Generic form
+Before:
+```text
+function new_sketch(): return [0] * 16384    // one byte per register, nearly all stay 0
+function raise(s, i, v): s[i] = max(s[i], v)
+```
+After:
+```text
+function new_sketch(): return empty sorted list of (i, v)
+function raise(s, i, v):                     // v > 0
+    if s is dense: s[i] = max(s[i], v); return
+    p = lower_bound(s, i)
+    if p < len(s) and s[p].i == i: s[p].v = max(s[p].v, v)
+    else if len(s) < 750: s.insert(p, (i, v))
+    else: convert s to 16,384 dense registers; s[i] = max(s[i], v)      // once, never back
+// build and read a sketch with 20 updates: 1.9-5.6x and 80 bytes instead of 16,384
+// 0.06-0.12x for 700 updates, 0.3x for 20,000: set the limit by memory, and lower it when updates are hot
+```
+
+## redis-075 — Decode compact inputs once into a simple working format before combining them
+
+### Generic form
+Before:
+```text
+// a sketch: n six-bit registers packed without gaps
+for s in sketches:
+    for i in 0..n:
+        v = get6(s, i)
+        if v > get6(result, i): set6(result, i, v)
+```
+After:
+```text
+max = [0] * n                                // one byte per register
+for s in sketches:
+    for i in 0..n: max[i] = maximum(max[i], get6(s, i))
+for i in 0..n: set6(result, i, max[i])       // only when the packed form is needed again
+// 16,384 registers, without the packing step: 2.2-2.4x for one sketch, 1.7-3.2x for 3, 2.3x for 20
+```
+
+## redis-086 — Size byte buffers right the first time: good first guess, exact length, reserve then shrink
+
+### Generic form
+Before:
+```text
+function format(args):
+    size = 16
+    loop:
+        buf = new array of size bytes
+        n = print_into(buf, args)            // returns the full length, even when it does not fit
+        if n <= size: return buf[0..n]
+        size = size * 2                      // print everything again
+```
+After:
+```text
+function format(args):
+    byte tmp[128]                            // on the stack; covers the usual result
+    n = print_into(tmp, args)
+    if n <= 128: return copy(tmp[0..n])
+    buf = new array of n bytes               // the first call told the exact length
+    print_into(buf, args)
+    return buf
+// 1.4-1.8x for 17 bytes, 2.7-3.3x for 85, 3-4.2x for 136 and 1,020
+// reserve one more byte where print_into() ends the text with a zero
 ```
 
 ## redis-087 — Transfer ownership of buffers instead of copying, and use data in place on the common path
@@ -1601,6 +1764,26 @@ After:
 for i in 0..stripes:
     prefetchForRead(data + 64*i + PREFETCH_DISTANCE)
     absorb(acc, data + 64*i, key + 8*i)
+```
+
+## redis-143 — Make shared counters progressively cheaper: atomics, relaxed ordering, per-thread slots, single writers
+
+### Generic form
+Before:
+```text
+total.fetch_add(1, relaxed)                  // all threads write one cache line
+```
+After:
+```text
+// slots[t] is aligned to 128 bytes, and only thread t ever writes it
+c = slots[t]
+c.store(c.load(relaxed) + 1, relaxed)        // no read-modify-write instruction
+
+function read_total():
+    return sum over t of slots[t].load(relaxed)
+// 4.5-5x on 1 thread, 64x on 4, 153-165x on 12; of this the plain store gives 4.5x
+// 8-12x slower again if the slots share cache lines
+// with two writers per slot counts are lost; the total is a moment's approximation
 ```
 
 ## redis-153 — Buffer in user space so you make one syscall per block, not per field

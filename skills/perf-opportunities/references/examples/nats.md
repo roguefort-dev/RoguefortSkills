@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (18 cards)
+# Before/after examples for nats cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -186,6 +186,24 @@ function f(table, needs_order):
 // storage order may differ from run to run: never let it reach visible output
 ```
 
+## nats-019 — Offer a cheap summary call next to the expensive full state
+
+### Generic form
+Before:
+```text
+function stats():
+    return {messages, bytes, per_subject: copy of the whole map}
+if stats().messages > limit: ...
+```
+After:
+```text
+function summary(): return {messages, bytes}         // counters that are kept anyway
+function details(): return {messages, bytes, per_subject: copy of the whole map}
+if summary().messages > limit: ...
+// 32-36x with 10 subjects, 8,000x and more with 10,000
+// under a lock the difference also shortens the time that others wait
+```
+
 ## nats-020 — Derive values arithmetically from invariants instead of tracking or scanning
 
 ### Generic form
@@ -282,6 +300,30 @@ function visit_live(live, values, visit):    // bits at or past len(values) are 
             visit(values[i])
 // 65,536 positions: 49-54x with 1% live, 8-12x with 50% at random
 // about a tie (0.94-1.2x) when all are live
+```
+
+## nats-046 — Encode monotonic integers as varint deltas from a base, at the precision needed
+
+### Generic form
+Before:
+```text
+function encode(out, rows):                  // (sequence, time), both never decreasing
+    for (seq, time) in rows:
+        store64(out, seq); store64(out, time)
+```
+After:
+```text
+function put_varint(out, v):
+    while v >= 128:
+        out.append((v & 127) | 128)
+        v = v >> 7
+    out.append(v)
+function encode(out, base_seq, base_time, rows):     // the bases go into the header
+    for (seq, time) in rows:
+        put_varint(out, seq - base_seq); put_varint(out, time - base_time)
+        base_seq = seq; base_time = time
+// 1,000 rows: 3,988 bytes instead of 16,000
+// in memory the time goes up: encoding 0.22-0.24x, decoding 0.08-0.09x; no random access either
 ```
 
 ## nats-065 — Allocate only on the path that needs it
@@ -424,6 +466,54 @@ function f(items, start, count):     // items is not empty
         if i == n: i = 0
     return out
 // 1.3-1.8x
+```
+
+## nats-100 — Match the lock mode to the real access, in both directions
+
+### Generic form
+Before:
+```text
+lock(m)
+r = compute(table)                           // reads only
+unlock(m)
+```
+After:
+```text
+lock_shared(rw)
+r = compute(table)
+unlock_shared(rw)
+// read of 2,000 items (0.7 us): 1.0x on 1 thread, 4.4x on 4, 13x on 12
+// read of one item: 0.92x on 1 thread, 3x on 4, 1.15x on 12: the lock word itself is contended
+// nothing may be written under the shared lock, not even a cached result
+```
+
+## nats-105 — Batch-drain queue: mutex plus slice (or list) plus a 1-slot signal, instead of channels
+
+### Generic form
+Before:
+```text
+// producer
+lock(m); queue.push(x); unlock(m)
+notify(cond)                                 // for every item
+// consumer
+lock(m)
+while queue is empty: wait(cond, m)
+x = queue.pop(); unlock(m)
+handle(x)
+```
+After:
+```text
+// producer
+lock(m); queue.push(x); first = (len(queue) == 1); unlock(m)
+if first: notify(cond)                       // only when it goes from empty to not empty
+// the one consumer
+lock(m)
+while queue is empty: wait(cond, m)
+swap(queue, batch); unlock(m)
+for x in batch: handle(x)
+batch.clear()
+// one producer, one consumer: notifying less 1.2-1.8x for the producer, swapping 1.7-2.8x in all
+// needs a consumer that always takes everything; with several consumers one can sleep on
 ```
 
 ## nats-110 — Run small work inline; hand off past a size, count or time budget

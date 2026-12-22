@@ -1,13 +1,13 @@
 # Technique library
 
-6256 distinct optimization techniques mined from the commit histories of 66 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2693 cross-project duplicates folded).
+6246 distinct optimization techniques mined from the commit histories of 66 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2703 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
 | algorithms | 701 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 421 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| laziness | 417 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 144 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 244 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 136 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
@@ -16,8 +16,8 @@
 | compiler-build | 241 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 285 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 499 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 402 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 477 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| allocation | 399 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 474 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 157 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 338 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
@@ -40,18 +40,18 @@
 | Aeron | aeron | 102 |
 | ares | ares | 91 |
 | CMSIS-DSP | cmsisdsp | 41 |
-| curl | curl | 97 |
+| curl | curl | 96 |
 | dav1d | dav1d | 50 |
 | Dolphin | dolphin | 254 |
 | DuckDB | duckdb | 146 |
-| DuckStation | duckstation | 267 |
+| DuckStation | duckstation | 266 |
 | Envoy | envoy | 118 |
 | FastNoiseLite | fnl | 9 |
 | FFmpeg | ffmpeg | 214 |
 | FFTW | fftw | 33 |
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
-| Flycast | flycast | 132 |
+| Flycast | flycast | 131 |
 | fmt | fmt | 57 |
 | Folly | folly | 70 |
 | H2O | h2o | 88 |
@@ -65,22 +65,22 @@
 | libuv | libuv | 67 |
 | liquid-dsp | liquiddsp | 53 |
 | LZ4 | lz4 | 38 |
-| melonDS | melonds | 125 |
+| melonDS | melonds | 124 |
 | memcached | memcached | 91 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 123 |
+| Mesen2 | mesen2 | 122 |
 | meshoptimizer | meshopt | 76 |
-| mGBA | mgba | 176 |
+| mGBA | mgba | 174 |
 | mimalloc | mimalloc | 39 |
 | NATS | nats | 123 |
 | Netty | netty | 112 |
 | nginx | nginx | 139 |
 | Opus | opus | 71 |
-| PCSX2 | pcsx2 | 232 |
+| PCSX2 | pcsx2 | 231 |
 | Pebble | pebble | 106 |
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 134 |
-| PPSSPP | ppsspp | 231 |
+| PPSSPP | ppsspp | 229 |
 | RE2 | re2 | 58 |
 | Redis | redis | 174 |
 | ripgrep | ripgrep | 52 |

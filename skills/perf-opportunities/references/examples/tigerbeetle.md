@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (27 cards)
+# Before/after examples for tigerbeetle cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -356,6 +356,55 @@ function flush(buffer, store):
 // records leave in map order: only where the order between keys does not matter
 ```
 
+## tigerbeetle-024 — Do not maintain derived data nobody reads
+
+### Generic form
+Before:
+```text
+function update(row, new_value):
+    index.remove((row.value, row.id))
+    index.insert((new_value, row.id))
+    row.value = new_value
+```
+After:
+```text
+// no query ever asks for value == 0, the default
+function update(row, new_value):
+    if row.value != 0: index.remove((row.value, row.id))
+    if new_value != 0: index.insert((new_value, row.id))
+    row.value = new_value
+// 92-181x when all values are the default, 15-18x at 90%
+// 0.85-1.0x when none is; a query for the default value now needs a full scan
+```
+
+## tigerbeetle-027 — Drop lookups and dedup that the caller or upstream already guarantees
+
+### Generic form
+Before:
+```text
+old = table.get(id)
+new = apply(old, change)
+table.update(id, new)
+
+function update(id, new):
+    old = this.get(id)                       // second lookup, for the index entry to remove
+    index.replace(old.key, new.key, id)
+    this.put(id, new)
+```
+After:
+```text
+old = table.get(id)
+new = apply(old, change)
+table.update(id, old, new)
+
+function update(id, old, new):
+    debug_assert(this.get(id) == old)
+    index.replace(old.key, new.key, id)
+    this.put(id, new)
+// 1.3-1.4x
+// old must still be the stored value: nothing may write the row between get and update
+```
+
 ## tigerbeetle-028 — Hash a key once and carry the fingerprint through every stage
 
 ### Generic form
@@ -422,6 +471,146 @@ loop:
         if x[i] <= y[j]: emit x[i];  i += 1
         else:            emit y[j];  j += 1
     x = x[i..];  y = y[j..]
+```
+
+## tigerbeetle-041 — Store each fact once: derive counts, project keys, reference by index
+
+### Generic form
+Before:
+```text
+function element(k):                         // the k-th element over all nodes
+    for i in 0..nodes:
+        if k < count[i]: return node[i][k]
+        k -= count[i]
+```
+After:
+```text
+// first[i]: number of elements before node i; first[nodes]: the total. It replaces count[]
+function count(i): return first[i + 1] - first[i]
+function element(k):                         // the caller checks k < first[nodes]
+    i = (first index with first[index] > k) - 1      // binary search
+    return node[i][k - first[i]]
+// random reads: 2.8x with 64 nodes, 14-15x with 512, 0.8x with 8
+// inserting into node i now changes every first[] after it
+```
+
+## tigerbeetle-043 — Separate hot and cold data, and measure whether the split pays
+
+### Generic form
+Before:
+```text
+struct Item {state: 32 bits, other: 32 bits, payload: 120 bytes}
+n = 0
+for it in items:
+    if it.state == READY: n += 1             // 128 bytes per item pass through the cache
+```
+After:
+```text
+state = [32 bits per item]                   // dense, scanned often
+payload = [120 bytes per item]               // same index, touched only for the items that match
+n = 0
+for s in state:
+    if s == READY: n += 1
+// scan: 1.5-6x for 100 items, 5-17x for 10,000, 37-58x for 1,000,000
+// 0.8-0.96x when single items are read whole at random: two places instead of one
+```
+
+## tigerbeetle-046 — Run-length compress mostly uniform bitmaps before persisting them
+
+### Generic form
+Before:
+```text
+function store(bitmap): write(bitmap)        // 65,536 words, mostly all 0 or all 1
+```
+After:
+```text
+function store(bitmap):                      // 64-bit words
+    i = 0
+    while i < len(bitmap):
+        run = bitmap[i]; a = i
+        if run == 0 or run == ALL_ONES:
+            while a < len(bitmap) and bitmap[a] == run: a += 1
+        b = a                                // then words with mixed bits
+        while b < len(bitmap) and bitmap[b] != 0 and bitmap[b] != ALL_ONES: b += 1
+        ones = 1 if (run == ALL_ONES) else 0
+        write(ones | ((a - i) << 1) | ((b - a) << 32))   // the marker: bit, run length, literals
+        write(bitmap[a..b])
+        i = b
+// 65,536 words: 3 words when all runs are long, 203 with 100 stray bits, 9,318 with 5,000
+// encoding takes 1.7-4.4x the time of a plain copy in memory: worth it when the write is the slow part
+```
+
+## tigerbeetle-050 — Reserve capacity up front and use assume-capacity, single-probe operations
+
+### Generic form
+Before:
+```text
+counts = hash_map()
+for k in keys:
+    if not counts.contains(k): counts.insert(k, 0)      // probe, probe
+    counts.set(k, counts.get(k) + 1)                    // probe, probe
+```
+After:
+```text
+counts = hash_map with room for the most keys that can occur
+for k in keys:
+    slot = counts.get_or_insert(k, 0)        // one probe, returns a pointer to the value
+    slot.value += 1
+// both with room reserved: 2.7x for 1,000 new keys, 2.1-2.3x for 50 repeated ones, 1.7-1.8x for 100,000 keys
+// the slot pointer is valid only until the next insertion
+```
+
+## tigerbeetle-054 — Touch only the bytes that matter: zero, copy and read the minimum
+
+### Generic form
+Before:
+```text
+function fill_block(buf, payload):           // buf: 65,536 bytes, reused
+    fill(buf, 0)
+    copy(payload, buf[0..len(payload)])
+    write(buf[0..round_up(len(payload), 512)])
+```
+After:
+```text
+function fill_block(buf, payload):
+    n = len(payload)
+    end = round_up(n, 512)                   // the sectors that will be written
+    copy(payload, buf[0..n])
+    fill(buf[n..end], 0)                     // only the padding that leaves the process
+    write(buf[0..end])
+// 3.5x for 100 bytes, 8x for 5,000, 1.6-1.7x for 60,000
+// bytes after `end` stay stale: assert that nothing writes or hashes past it
+```
+
+## tigerbeetle-058 — Recycle fixed buffers through free lists: LIFO for warmth, one queue per lifecycle stage
+
+### Generic form
+Before:
+```text
+function take(): return pool.pop_front()     // the buffer that has rested the longest
+function give(b): pool.push_back(b)
+```
+After:
+```text
+function take(): return pool.pop_back()      // the one used last, probably still in cache
+function give(b): pool.push_back(b)
+// 4 KB buffers, 4 in use, filled each time: 1.3x with 256 in the pool, 1.4-2x with 2,048
+// the same few buffers come back at once, which hides a use after give(): poison them in test builds
+```
+
+## tigerbeetle-064 — State the overlap at each call site: memcpy versus memmove
+
+### Generic form
+Before:
+```text
+move(src, dst, n)                            // allows overlap, so it tests for it
+```
+After:
+```text
+assert src + n <= dst or dst + n <= src      // states the precondition, checked in test builds
+copy_disjoint(src, dst, n)
+// 1.0x for 100, 1,000 and 100,000 bytes, 0.9-1.0x for 16: the library routines cost the same
+// the value is the stated and checked assumption; shifting inside one buffer still needs move()
 ```
 
 ## tigerbeetle-067 — Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it
@@ -559,6 +748,33 @@ function find(set, key):             // set.tags[i] = top byte of keys[i], 16 by
     return none
 // 1.9-3x, half the lookups being misses
 // comparing the tags in a scalar loop was slower than comparing the keys (0.6-0.8x)
+```
+
+## tigerbeetle-099 — Lock-free multi-producer submission with coalesced wakeups
+
+### Generic form
+Before:
+```text
+function submit(req):                        // many threads
+    lock(m); list.append(req); unlock(m)
+function drain():                            // one thread
+    lock(m); swap(list, local); unlock(m)
+    for r in local: handle(r)
+```
+After:
+```text
+function submit(req):
+    h = head.load(relaxed)
+    loop:
+        req.next = h
+        if head.compare_exchange_weak(h, req, release, relaxed): break        // reloads h on failure
+    if h is none: signal(event)              // event stays set until waited for
+function drain():
+    wait(event)
+    r = head.exchange(none, acquire)         // may be none after a late signal
+    for q in reverse(r): handle(q)           // read q.next before handling: q may be freed
+// 2x on 1 thread, 4.4-5.8x on 4, 1.7-2.5x on 12, without the signal
+// safe from ABA only because nobody ever pops a single node
 ```
 
 ## tigerbeetle-100 — Do not pay for locks you do not need: skip unused mutexes, test before swapping

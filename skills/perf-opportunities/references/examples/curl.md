@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (94 cards)
+# Before/after examples for curl cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -1757,118 +1757,6 @@ static void process_pending_handles(struct Curl_multi *multi)
 }
 ```
 
-## curl-035 — Prescan cheaply, and fast-path the input that needs nothing
-
-### curl 862b02f894 2017-04-04 · `lib/telnet.c` · `send_telnet_data`
-Signal: a loop that escapes a buffer one byte at a time and issues a poll plus a socket write for every single byte, even though most inputs contain no byte that needs escaping.
-Source: https://github.com/curl/curl/commit/862b02f894 (curl)
-Before:
-```c
-unsigned char outbuf[2];
-int out_count;
-
-while(!result && nread--) {
-  outbuf[0] = *buffer++;
-  out_count = 1;
-  if(outbuf[0] == CURL_IAC)
-    outbuf[out_count++] = CURL_IAC;
-
-  total_written = 0;
-  do {
-    /* poll for POLLOUT, then: */
-    result = Curl_write(conn, conn->sock[FIRSTSOCKET],
-                        outbuf+total_written, out_count-total_written,
-                        &bytes_written);
-    total_written += bytes_written;
-  } while(!result && total_written < out_count);
-}
-```
-After:
-```c
-/* Determine size of new buffer after escaping */
-escapes = 0;
-for(i = 0; i < nread; i++)
-  if((unsigned char)buffer[i] == CURL_IAC)
-    escapes++;
-outlen = nread + escapes;
-
-if(outlen == nread)
-  outbuf = (unsigned char *)buffer;
-else {
-  outbuf = malloc(nread + escapes + 1);
-  j = 0;
-  for(i = 0; i < nread; i++) {
-    outbuf[j++] = buffer[i];
-    if((unsigned char)buffer[i] == CURL_IAC)
-      outbuf[j++] = CURL_IAC;
-  }
-}
-
-total_written = 0;
-while(!result && total_written < outlen) {
-  /* poll for POLLOUT, then: */
-  result = Curl_write(conn, conn->sock[FIRSTSOCKET],
-                      outbuf + total_written, outlen - total_written,
-                      &bytes_written);
-  total_written += bytes_written;
-}
-if(outbuf != (unsigned char *)buffer)
-  free(outbuf);
-```
-
-### curl 00d5562650 2026-06-25 · `lib/proxy.c` · `proxy_detect_proxy`
-Signal: on every request, a lookup key is built with a printf-style format and then uppercased for a retry, even for the two dominant input values whose keys are fixed constant strings.
-Source: https://github.com/curl/curl/commit/00d5562650 (curl)
-Before:
-```c
-char proxy_env[20];
-
-curl_msnprintf(proxy_env, sizeof(proxy_env), "%s_proxy", scheme->name);
-proxy = curl_getenv(proxy_env);
-
-if(!proxy && !curl_strequal("http_proxy", proxy_env)) {
-  /* There was no lowercase variable, try the uppercase version: */
-  Curl_strntoupper(proxy_env, proxy_env, sizeof(proxy_env));
-  proxy = curl_getenv(proxy_env);
-}
-
-if(!proxy) {
-  if(curl_strequal("ws_proxy", proxy_env))
-    proxy = curl_getenv("http_proxy");
-  else if(curl_strequal("wss_proxy", proxy_env)) {
-    proxy = curl_getenv("https_proxy");
-    if(!proxy)
-      proxy = curl_getenv("HTTPS_PROXY");
-  }
-  /* ... all_proxy / ALL_PROXY ... */
-}
-```
-After:
-```c
-char name_buf[20];
-
-if((scheme != &Curl_scheme_https) && (scheme != &Curl_scheme_http)) {
-  curl_msnprintf(name_buf, sizeof(name_buf), "%s_proxy", scheme->name);
-  proxy = curl_getenv(name_buf);
-  if(!proxy) {
-    Curl_strntoupper(name_buf, name_buf, sizeof(name_buf));
-    proxy = curl_getenv(name_buf);
-  }
-}
-
-if(!proxy &&
-   ((scheme == &Curl_scheme_https) || (scheme == &Curl_scheme_wss))) {
-  proxy = curl_getenv("https_proxy");
-  if(!proxy)
-    proxy = curl_getenv("HTTPS_PROXY");
-}
-else if(!proxy &&
-        ((scheme == &Curl_scheme_http) || (scheme == &Curl_scheme_ws))) {
-  proxy = curl_getenv("http_proxy");
-}
-/* ... all_proxy / ALL_PROXY ... */
-```
-
 ## curl-036 — Add optional pipeline stages and bookkeeping only when a consumer exists
 
 ### curl 4b02b84897 2015-03-23 · `lib/http2.c` · `Curl_http2_request_upgrade`
@@ -2542,6 +2430,30 @@ else {
 ```
 
 ## curl-066 — Validate first, allocate later
+
+### Generic form
+Before:
+```text
+function parse(line):
+    item = new Item
+    c = index_of(line, ":")                  // len(line) when there is none
+    item.name = copy(line[0..c])
+    item.value = copy(line[min(c + 1, len(line))..len(line)])
+    if not acceptable(line, c): return null  // three allocations for nothing
+    return item
+```
+After:
+```text
+function parse(line):
+    c = index_of(line, ":")
+    if not acceptable(line, c): return null  // the test reads the line, it needs no copy
+    item = new Item
+    item.name = copy(line[0..c])
+    item.value = copy(line[c + 1..len(line)])
+    return item
+// 7-11x for a rejected line of 38 bytes, 1.03x for an accepted one
+// acceptable() must reject a line without ":", or c + 1 runs past the end
+```
 
 ### curl f27b8dba73 2023-11-24 · `lib/fopen.c` · `Curl_fopen`
 Signal: a function heap-allocates a derived string at entry, then takes an early-return shortcut that never uses it and has to free it again.
@@ -4895,6 +4807,25 @@ static ssize_t cf_socket_recv(struct Curl_cfilter *cf, struct Curl_easy *data,
 ```
 
 ## curl-125 — Fill the caller's buffer instead of returning one record per call
+
+### Generic form
+Before:
+```text
+loop:
+    r = source.next_record()                 // a call through every layer per record
+    if r is none: break
+    consume(r)
+```
+After:
+```text
+buf[64]
+loop:
+    n = source.fill(buf)                     // decodes until buf is full or no more data is ready
+    if n == 0: break                         // end of stream; would-block is reported separately
+    for i in 0..n: consume(buf[i])
+// 6-8x for small records and a call that cannot be inlined
+// return what is there instead of waiting for a full buffer
+```
 
 ### curl b74bba9aad 2023-03-10 · `lib/vtls/vtls.c` · `ssl_cf_recv`
 Signal: a decoding layer's read function makes a single call to the underlying decoder and returns whatever one record yields, even though the caller's buffer has room for much more and more input is already available

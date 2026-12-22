@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (21 cards)
+# Before/after examples for varnish cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -126,6 +126,31 @@ function find(list, key):
 // new entries must be added at the tail; with several ready entries of one key the most recent wins
 ```
 
+## varnish-021 — Decide relevance at the first record; don't collect what you'll discard
+
+### Generic form
+Before:
+```text
+groups = map()
+for r in stream:
+    groups[r.id].append(r)                   // copies the records of every group
+    if r.is_last:
+        g = groups.remove(r.id)
+        if wanted(g[0].type): output(g)
+```
+After:
+```text
+groups = map()                               // holds only the groups that are kept
+for r in stream:
+    if r.is_first and wanted(r.type): groups[r.id] = []
+    g = groups.find(r.id)
+    if g is none: continue                   // dropped at its first record
+    g.append(r)
+    if r.is_last: output(groups.remove(r.id))
+// 8.5-8.9x with 5% of the groups kept
+// needs the deciding field in the first record of each group; gains shrink as more groups are kept
+```
+
 ## varnish-025 — Lazy invalidation: append a rule with a generation, test on access
 
 ### Generic form
@@ -214,6 +239,30 @@ function has_attr(o, k): return ((o.present >> k) & 1) != 0
 // every path that adds or removes an attribute must update the bitmap
 ```
 
+## varnish-047 — Serialize stored records into one flat blob and read fields straight from it
+
+### Generic form
+Before:
+```text
+// headers: a list of (name string, value string), 32 allocations for 16 headers
+function load(obj): return deep_copy(obj.headers)
+```
+After:
+```text
+// one block: length, name, length, value, length, name, ...; lengths are 16 bits
+function load(obj): return copy(obj.block)   // or just a view of it
+function find(block, name):
+    i = 0
+    while i < len(block):
+        n = load16(block, i); v = load16(block, i + 2 + n)
+        value = i + 4 + n
+        if block[i + 2..i + 2 + n] == name: return view(block, value, v)
+        i = value + v
+    return NONE
+// 38-39x for a copy of 16 headers; finding one runs at 0.73x of the list
+// replacing a value means building a new block; check the lengths when the block comes from a file
+```
+
 ## varnish-049 — Store the length with constant strings
 
 ### Generic form
@@ -289,6 +338,60 @@ function attempt(arena, parts):      // assumes the arena has room for all parts
     return r
 // 53-60x for the allocation work of a scope with many small temporaries
 // a result that points into the scope must be copied out before the rollback
+```
+
+## varnish-062 — Build in throwaway scratch, then copy once into exact-size long-lived storage
+
+### Generic form
+Before:
+```text
+function escape(s):
+    out = []                                 // grows by doubling and keeps its slack
+    for c in s:
+        if c == '"': out.append('\\')
+        out.append(c)
+    return out                               // stored for a long time
+```
+After:
+```text
+scratch = []                                 // one per thread, keeps its capacity
+function escape(s):
+    scratch.clear()
+    for c in s:
+        if c == '"': scratch.append('\\')
+        scratch.append(c)
+    return copy_exact(scratch)               // one allocation of the final size
+// 2.6-3.4x for 30 bytes, 1.3-1.7x for 1,000, 1.03x for 50,000; the result has no slack
+// one huge input leaves a huge scratch buffer: release it above a limit
+```
+
+## varnish-064 — For unknown-length data, allocate in capped chunks and trim only when the slack is worth it
+
+### Generic form
+Before:
+```text
+function receive(source):
+    body = []
+    while (piece = source.next()) != END:
+        body.extend(piece)                   // doubling copies all that has arrived
+    return body
+```
+After:
+```text
+function receive(source):
+    chunks = []; size = 4096
+    while (piece = source.next()) != END:
+        while len(piece) > 0:
+            if chunks is empty or last(chunks) is full:
+                chunks.append(new chunk with room for size)
+                size = min(size * 2, 65536)
+            n = min(len(piece), room left in last(chunks))
+            last(chunks).extend(piece[0..n])
+            piece = piece[n..len(piece)]
+    if chunks is not empty and room left in last(chunks) > 1024: trim(last(chunks))
+    return chunks
+// 1.5-1.9x for 20,000 bytes, 1.1-2.5x for 1,000,000; the result is a list of chunks
+// 0.57x for 500 bytes: the first chunk is too large and gets trimmed
 ```
 
 ## varnish-083 — Pre-serialize each cached variant's match key, and build the request's key once per lookup
@@ -419,6 +522,27 @@ on hit(e):
 on evict():
     return pop_back(list)
 // the gain is avoided lock traffic; single-threaded it is no faster
+```
+
+## varnish-109 — Lease from the global, serve locally: per-thread cached references and ID blocks
+
+### Generic form
+Before:
+```text
+function next_id():
+    return global_id.fetch_add(1, relaxed)
+```
+After:
+```text
+thread_local id = 0, end = 0
+function next_id():
+    if id == end:
+        id = global_id.fetch_add(1024, relaxed)
+        end = id + 1024
+    id += 1
+    return id - 1
+// 7x on 1 thread, 46-67x on 4, 145-164x on 12
+// unique, but not in order of time across threads; a thread that ends leaves a gap
 ```
 
 ## varnish-111 — Thread pool: reuse the hottest idle thread, grow from observed demand, back off at the limit

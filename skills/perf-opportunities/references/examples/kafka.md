@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (28 cards)
+# Before/after examples for kafka cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -402,6 +402,33 @@ function total_load(moves, load):    // moves hold ids; load is a plain array
 // renumber when the set of names changes
 ```
 
+## kafka-055 — Return views of collections instead of materializing unions, translations, sublists or defensive copies
+
+### Generic form
+Before:
+```text
+function count_known(sets, queries):
+    all = new set
+    for s in sets: all.insert_all(s)         // copies every element
+    n = 0
+    for q in queries:
+        if all.contains(q): n += 1
+    return n
+```
+After:
+```text
+function count_known(sets, queries):
+    n = 0
+    for q in queries:
+        for s in sets:                       // the union as a view: ask each part
+            if s.contains(q):
+                n += 1
+                break
+    return n
+// 3 sets of 500: 880-900x for one lookup, 11.5x for 100, 0.8x for 5,000
+// build the union when it is queried many times or has many parts
+```
+
 ## kafka-057 — Pool equal-sized buffers under a global memory cap, with fair waiting or a non-blocking fallback
 
 ### Generic form
@@ -417,6 +444,29 @@ pool = make_pool(size, on_release = return_to_free_list)
 on_payload(size):
   buf = pool.get()                 # recycled when available
   fill(buf); emit(buf)             # release returns it to the pool
+```
+
+## kafka-059 — Copy on first write when deriving a new result from an old one, and keep the sharing path reachable
+
+### Generic form
+Before:
+```text
+function apply(old, changes):                // old: list of shared, immutable parts
+    parts = [deep_copy(p) for p in old]
+    for (i, j, value) in changes: parts[i][j] = value
+    return parts
+```
+After:
+```text
+function apply(old, changes):
+    parts = shallow_copy(old)                // references only
+    for (i, j, value) in changes:
+        if parts[i][j] == value: continue    // not a change
+        if parts[i] is old[i]: parts[i] = copy(old[i])     // first write to this part
+        parts[i][j] = value
+    return parts
+// 100 parts of 32 values: 17-20x with no change, 11-12x with 3, 0.94x with all of them
+// callers can now skip parts for which new[i] is old[i]
 ```
 
 ## kafka-067 — Keep a secondary or inverted index for the dominant lookup, built eagerly or lazily as the access pattern demands

@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (32 cards)
+# Before/after examples for nginx cards (35 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -374,6 +374,20 @@ function set(list, key, value):              // at most one live entry per key
 // the entry keeps its old place in the order, and a reader that holds the entry sees the new value
 ```
 
+## nginx-038 — Key on compact binary forms, not text, and store only what the index does not already hold
+
+### Generic form
+Before:
+```text
+function limit_for(ip): return limits.get(format_ip(ip))     // key "192.168.10.24"
+```
+After:
+```text
+function limit_for(ip): return limits.get(ip)                // key: the 32-bit address itself
+// 15-17x when the text was made for the lookup, 1.8-1.9x when it was already there
+// normalise first: one address must not have two binary forms (IPv4 inside IPv6)
+```
+
 ## nginx-039 — Use the free low bits of aligned pointers as tags
 
 ### Generic form
@@ -513,6 +527,34 @@ parse(sizes)
 data = builder.view_internal()           # points into builder's own buffer
 use(data)
 builder.release()
+```
+
+## nginx-057 — Reuse freed bookkeeping slots with a bounded scan
+
+### Generic form
+Before:
+```text
+function track(p): slots.append(p)
+function release(p):
+    i = last index with slots[i] == p
+    free(p)
+    slots[i] = NONE                          // the slot is lost until the arena goes
+```
+After:
+```text
+function track(p):
+    n = len(slots)
+    for i in 1..=min(4, n):                  // look at the newest four only
+        if slots[n - i] == NONE:
+            slots[n - i] = p
+            return
+    slots.append(p)
+function release(p):
+    i = last index with slots[i] == p
+    free(p)
+    slots[i] = NONE
+// 4,000 random operations, 2 to 4 blocks alive: 4 slots instead of 2,001, and 1.06-1.14x
+// 50 to 100 alive: 1,918 instead of 2,032 and 0.95x, because most holes lie outside the window
 ```
 
 ## nginx-058 — Exploit the bump pointer: reset instead of rebuild, grow in place when you are last
@@ -778,4 +820,30 @@ function next_id(gen):
     return keyed_hash(gen.key, gen.counter)  // key: drawn once from the secure source
 // 10.9x, or 39x with wide vectors, against one cipher block per id
 // a secure generator that spends each block on 8 ids is 7.8-8.2x: enough where ids must stay secret
+```
+
+## nginx-106 — Spin briefly with test-and-test-and-set and exponential pause, then sleep in the kernel
+
+### Generic form
+Before:
+```text
+while flag.exchange(1, acquire) == 1:        // each try takes the cache line from the holder
+    pass
+critical_section()
+flag.store(0, release)
+```
+After:
+```text
+pauses = 1
+loop:
+    if flag.load(relaxed) == 0 and flag.exchange(1, acquire) == 0: break
+    if pauses <= 64:
+        repeat pauses times: cpu_pause()
+        pauses *= 2
+    else:
+        yield_thread()                       // or sleep in the kernel until the holder wakes us
+critical_section()
+flag.store(0, release)
+// 1.0x on 1 thread, 2.5-2.9x on 4, 1.6-2.9x on 12
+// a kernel sleep needs a waiters flag, so that unlock knows whom to wake
 ```

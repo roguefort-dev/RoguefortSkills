@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (71 cards)
+# Before/after examples for ppsspp cards (83 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -88,6 +88,32 @@ for v in vertices:
 // loses for a few vertices (cache lookup) and against inlined, predictable format tests
 ```
 
+## ppsspp-009 — Key caches by content hash, not by location
+
+### Generic form
+Before:
+```text
+function get_texture(addr, len):
+    e = cache[addr]
+    if e is none or e.source != memory[addr .. addr + len]:
+        e = convert(memory[addr .. addr + len])              // same images again and again
+        cache[addr] = e
+    return e
+```
+After:
+```text
+function get_texture(addr, len):
+    h = hash64(memory[addr .. addr + len])
+    e = cache[(h, len, format)]              // the address is not part of the key
+    if e is none:
+        e = convert(memory[addr .. addr + len])
+        cache[(h, len, format)] = e
+    return e
+// 5x with four 4 KB images taking turns at one address
+// 0.8x where the conversion was vectorised and cheaper than the hash
+// equal hashes are taken as equal contents: use 64 bits or more, or compare on a hit
+```
+
 ## ppsspp-010 — Back off revalidation for items that keep proving stable
 
 ### Generic form
@@ -112,6 +138,47 @@ function check(items, frame):                // e.next = 0, e.interval = 1 at fi
         e.next = frame + e.interval
 // 64 items over 64 frames: 8x when nothing changes, 2.5x when 30% of the items change on every frame
 // a stable item that changes is noticed up to 16 frames late: only for content where that is acceptable
+```
+
+## ppsspp-012 — Compute derived values lazily, and only once
+
+### Generic form
+Before:
+```text
+function load_palette(src):
+    palette = copy(src)
+    palette_hash = hash(palette)             // most loads are replaced before anyone draws
+```
+After:
+```text
+function load_palette(src):
+    palette = copy(src)
+    hash_valid = false
+
+function get_palette_hash():
+    if not hash_valid:
+        palette_hash = hash(palette)
+        hash_valid = true
+    return palette_hash
+// 10-11x when one load in ten is used; 1.0-1.1x when all are
+// every write to palette must clear hash_valid
+```
+
+## ppsspp-017 — Ping-pong between scratch buffers to avoid in-place shuffling
+
+### Generic form
+Before:
+```text
+// buf holds n one-byte indexes at its start and gets n two-byte colours
+for i in n-1 down to 0:                      // backwards, or unread indexes are overwritten
+    buf16[i] = palette[buf8[i]]
+```
+After:
+```text
+// the stage before writes its n indexes into tmp instead
+for i in 0..n: out16[i] = palette[tmp[i]]    // forwards, no overlap
+// 1.75x for 64 pixels, 1.7-1.9x for 65,536
+// needs a second buffer; the next stage can read out16 and write into tmp
 ```
 
 ## ppsspp-018 — Put the range field in the high bits of an ordered key
@@ -841,6 +908,27 @@ function record(items):
 // anything that edits an item later must recompute the hash
 ```
 
+## ppsspp-094 — Dirty bits gate expensive state derivation
+
+### Generic form
+Before:
+```text
+for draw in draws:
+    apply_state_changes(draw)
+    pipeline = pipelines[hash(state)]        // hash and lookup in every draw
+```
+After:
+```text
+dirty = true
+for draw in draws:
+    if apply_state_changes(draw): dirty = true               // returns true if a value changed
+    if dirty:
+        pipeline = pipelines[hash(state)]
+        dirty = false
+// 15-16x with one change in 20 draws
+// a setter that forgets the bit draws with old state; use one bit per group of inputs
+```
+
 ## ppsspp-095 — Table-driven side effects instead of per-entry callbacks
 
 ### Generic form
@@ -970,6 +1058,31 @@ on ask(input):
         memo[input] = expensive(input)
     return memo[input]
 // loses when inputs rarely repeat; a direct array is faster for dense ids
+```
+
+## ppsspp-109 — Parse and split without temporary allocations
+
+### Generic form
+Before:
+```text
+function find_host(line):
+    n = 0
+    for t in split(line, " "):               // a list and one string per token
+        if lowercase(t) == "host": n += 1    // and one more
+    return n
+```
+After:
+```text
+function find_host(line):
+    n = 0; i = 0
+    loop:
+        start = i
+        while i < len(line) and line[i] != " ": i += 1
+        if i - start == 4 and equals_ignoring_case(line[start..i], "host"): n += 1
+        if i == len(line): return n
+        i += 1
+// 30-47x for a line of 58 bytes with 7 tokens
+// compares ASCII letters only; a lowercase() that knows Unicode also changes other characters
 ```
 
 ## ppsspp-114 — Limit work to the region actually used
@@ -1197,6 +1310,33 @@ function weights(u, v):
 // 0.3x when the pairs never repeat, and the map then grows without end
 ```
 
+## ppsspp-159 — Check an atomic flag before taking a lock
+
+### Generic form
+Before:
+```text
+function poll():
+    lock(m)
+    item = queue.pop() or none               // nearly always none
+    unlock(m)
+    return item
+```
+After:
+```text
+function push(item):
+    lock(m); queue.push(item); has_work.store(true, release); unlock(m)
+
+function poll():
+    if not has_work.load(acquire): return none
+    lock(m)
+    item = queue.pop() or none
+    has_work.store(queue is not empty, release)              // changed only under the lock
+    unlock(m)
+    return item
+// empty queue: 8x on 1 thread, 230-480x on 4, 290-520x on 12
+// a poll can miss an item pushed at that moment: fine when polling again, not before going to sleep
+```
+
 ## ppsspp-160 — Fast path for the aligned, full-size case
 
 ### Generic form
@@ -1226,6 +1366,26 @@ function read_block(tex, w, x, y, off, turned):
             out[(4 * j + i + off) & 15] = tex[(v % w) * w + u % w]
     return out
 // 2.3-2.4x when all blocks are plain; the test is wasted work for the others
+```
+
+## ppsspp-165 — Fixed-size and stack buffers instead of heap containers on hot paths
+
+### Generic form
+Before:
+```text
+function count_distinct(regs):               // register numbers 0..32
+    seen = new list of 32 flags              // on the heap, for every call
+    for r in regs: seen[r] = true
+    return number of set flags in seen
+```
+After:
+```text
+function count_distinct(regs):
+    flags seen[32] = all false               // fixed size, on the stack
+    for r in regs: seen[r] = true
+    return number of set flags in seen
+// 2.8-3.1x for 6 registers
+// only for a small, known maximum; check r < 32 when it comes from outside
 ```
 
 ## ppsspp-169 — Generate repeating integer patterns with vector adds
@@ -1564,6 +1724,59 @@ function hidden(vertices, world, planes):
 // if the matrix stays the same, keep the converted planes
 ```
 
+## ppsspp-237 — Block-linked byte queue with per-block scanning
+
+### Generic form
+Before:
+```text
+function push(data): queue.extend(data)
+function take(n):                            // n <= len(queue)
+    out = queue[0..n]
+    queue.remove_front(n)                    // moves all the rest
+    return out
+```
+After:
+```text
+function push(data):                         // blocks: list of 4,096-byte blocks
+    while len(data) > 0:
+        if blocks is empty: blocks.append(new_block()); start = 0; end = 0
+        else if end == 4096: blocks.append(new_block()); end = 0
+        n = min(len(data), 4096 - end)       // end: fill of the last block
+        copy(data[0..n], last(blocks)[end..end + n])
+        end += n; data = data[n..len(data)]
+function take(out):                          // returns the number of bytes delivered
+    got = 0
+    while got < len(out) and blocks is not empty:
+        limit = end if len(blocks) == 1 else 4096
+        n = min(limit - start, len(out) - got)
+        copy(first(blocks)[start..start + n], out[got..got + n])
+        got += n; start += n
+        if start == limit: recycle(blocks.pop_front()); start = 0
+    return got
+// 1.2-1.5x with 1,000 bytes queued, 71-74x with 100,000, 240-260x with 1,000,000
+```
+
+## ppsspp-238 — Virtualize long lists and cache their source data
+
+### Generic form
+Before:
+```text
+every frame:
+    rows = load_rows()                       // rebuilt every frame
+    for i in 0..len(rows): draw_row(i, rows[i])
+```
+After:
+```text
+if data_changed: rows = load_rows()          // cached between frames
+every frame:
+    first = clamp(floor(scroll_y / row_height), 0, len(rows))
+    last = clamp(ceil((scroll_y + view_height) / row_height), first, len(rows))
+    for i in first..last: draw_row(i, rows[i])
+    set_content_height(len(rows) * row_height)               // keeps the scroll bar right
+// 215-223x with 30 of 5,000 rows visible
+// needs rows of equal height, or a prefix sum of heights with a binary search
+```
+
 ## ppsspp-239 — Evaluate edge functions for a group of pixels at once
 
 ### Generic form
@@ -1744,6 +1957,33 @@ function f(due, steps):
 // 3x at 50 steps, 60-80x at 2000, when entries live for a few steps only
 ```
 
+## ppsspp-252 — Keep append-heavy buffers allocation-free and reuse their capacity
+
+### Generic form
+Before:
+```text
+function run(passes, input):
+    cur = copy(input)
+    for p in passes:
+        out = []                             // grows from nothing in every pass
+        p(cur, out)
+        cur = out
+    return cur
+```
+After:
+```text
+a = []; b = []                               // kept between calls, with their capacity
+function run(passes, input):
+    a.clear(); a.extend(input)
+    for p in passes:
+        b.clear()
+        p(a, b)                              // reads a, appends to b
+        swap(a, b)
+    return a                                 // valid until the next call
+// six passes: 5-9x for 64 bytes, 1.6-2.1x for 1,000, 1.1x for 30,000
+// one pair of buffers per thread
+```
+
 ## ppsspp-253 — Record a summary while producing data, and skip passes it rules out
 
 ### Generic form
@@ -1793,6 +2033,26 @@ function f(index, LIMIT, s, e):
 // LIMIT must bound every small interval; pick it so that large stays a handful
 ```
 
+## ppsspp-266 — Separate producer and consumer fields onto their own cache lines
+
+### Generic form
+Before:
+```text
+struct Ring:
+    head: atomic                             // written by the consumer
+    tail: atomic                             // written by the producer
+    slots: [N]
+```
+After:
+```text
+struct Ring:
+    align(128) head: atomic
+    align(128) tail: atomic
+    align(128) slots: [N]
+// one producer, one consumer: 1.3-1.6x
+// 256 bytes more per ring; no gain when one thread uses it alone
+```
+
 ## ppsspp-269 — Generate output directly in its final format
 
 ### Generic form
@@ -1813,6 +2073,29 @@ function store(k, re, im):
     elif k == n / 2: out[n - 1] = re
     else: out[2 * k - 1] = re; out[2 * k] = im
 transform_into(x, n, store)
+```
+
+## ppsspp-274 — Parallelize bulk copies only above a size threshold, with a thread cap
+
+### Generic form
+Before:
+```text
+copy(dst, src, n)
+```
+After:
+```text
+if n < 256 KB:
+    copy(dst, src, n)
+else:
+    T = min(pool.size, 4)
+    part = ceil_div(n, T)
+    parallel for t in 0..T:                  // on a pool that is already running
+        a = min(t * part, n)
+        b = min(a + part, n)
+        copy(dst + a, src + a, b - a)
+// 1 MB: 4.3-4.6x on 4 threads, 6.3x on 12; 64 MB: 1.2x and 1.9x; 16 KB: 0.2-1.0x
+// starting new threads for it: 0.2x at 1 MB, 1.25x at 64 MB
+// measure the threshold; the 256 KB here lies between the sizes tested
 ```
 
 ## ppsspp-284 — Shadow array indexed by address for block lookup

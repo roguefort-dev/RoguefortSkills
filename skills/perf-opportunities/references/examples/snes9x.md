@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (40 cards)
+# Before/after examples for snes9x cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -100,6 +100,34 @@ else if pattern is only a set of plain strings:
     search(engine)               # already a pure string search
 else:
     search(build_filter(pattern), then verify with engine)
+```
+
+## snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer
+
+### Generic form
+Before:
+```text
+function push(now): history[count mod 64] = copy(now); count += 1        // 64 KB each
+```
+After:
+```text
+function put(i, d):                          // log: a ring of cap pairs, cap a power of two
+    log[head & (cap - 1)] = (i, d); head += 1
+    if head - tail > cap: tail += 1          // the oldest pair is gone
+function push(last, now):                    // afterwards last equals now
+    put(MARK, 0)
+    for i in 0..len(now):
+        d = last[i] ^ now[i]
+        if d != 0: put(i, d); last[i] = now[i]
+function undo(last):                         // last becomes the snapshot before
+    n = head
+    while n > tail and log[(n - 1) & (cap - 1)].i != MARK: n -= 1
+    if n == tail: return false               // no complete step left
+    for k in n..head: (i, d) = log[k & (cap - 1)]; last[i] = last[i] ^ d
+    head = n - 1
+    return true
+// 16,384 words, 50 changed: 400 bytes per step instead of 65,536
+// the time goes up: 0.2-0.4x of a plain copy, 0.4-0.5x when every word changes
 ```
 
 ## snes9x-032 — Fold a clamp into a small lookup table
@@ -221,6 +249,30 @@ function parse(lines):
 // 1.2-1.3x for 50 lines, 8.8-11.6x for 5,000: removing lines from the middle of a list is quadratic
 ```
 
+## snes9x-060 — Swap an overlay into memory on toggle instead of checking it on every read
+
+### Generic form
+Before:
+```text
+function read(addr):
+    if addr >= 0xFFC0 and overlay_on: return overlay[addr & 63]
+    return ram[addr]
+```
+After:
+```text
+function set_overlay(on):
+    if on == overlay_on: return
+    if on: copy(ram[0xFFC0..0x10000], hidden); copy(overlay, ram[0xFFC0..0x10000])
+    else:  copy(hidden, ram[0xFFC0..0x10000])
+    overlay_on = on
+function read(addr): return ram[addr]
+function write(addr, v):
+    if addr >= 0xFFC0 and overlay_on: hidden[addr & 63] = v
+    else: ram[addr] = v
+// reads: 1.2-1.5x with one in eight in the window
+// saving the state has to undo the swap; the original project reverted it over such a case
+```
+
 ## snes9x-064 — Use count-leading-zeros instead of a shift loop to normalise
 
 ### Generic form
@@ -259,6 +311,22 @@ function reverse_bytes(v)
     return shuffle(v, load(T))
 ```
 
+## snes9x-066 — Load and store whole words instead of assembling bytes
+
+### Generic form
+Before:
+```text
+function read16(p): return p[0] | (p[1] << 8)
+```
+After:
+```text
+function read16(p):
+    if machine is little-endian: return load16_unaligned(p)
+    return p[0] | (p[1] << 8)
+// 1.6-2.2x here, where each byte also had its own bounds test
+// many compilers merge the two plain loads by themselves: look at the output first
+```
+
 ## snes9x-070 — Load independent assets in parallel
 
 ### Generic form
@@ -275,6 +343,34 @@ parallel for i in 0..slots.count:
     slots[i] = decode(document.images[i].bytes)
 for i in 0..slots.count:
     upload(slots[i])            // on the thread that owns the device
+```
+
+## snes9x-074 — Single-producer/single-consumer ring buffer with separate indices
+
+### Generic form
+Before:
+```text
+// ring[N], count shared by both threads
+push(x):  while count.load(acquire) == N: wait
+          ring[tail] = x; tail = (tail + 1) mod N; count.fetch_add(1, release)
+pop():    while count.load(acquire) == 0: wait
+          x = ring[head]; head = (head + 1) mod N; count.fetch_sub(1, release); return x
+```
+After:
+```text
+// N is a power of two; indices only grow and wrap with the word size
+push(x):                                     // one producer thread
+    t = tail.load(relaxed)
+    if t - head.load(acquire) == N: return false             // full
+    ring[t & (N - 1)] = x
+    tail.store(t + 1, release)               // publishes the slot
+pop():                                       // one consumer thread
+    h = head.load(relaxed)
+    if tail.load(acquire) == h: return none  // empty
+    x = ring[h & (N - 1)]
+    head.store(h + 1, release)               // hands the slot back
+// two threads: 3.5-10x against the shared count, 12-17x against a mutex
+// exactly one producer and one consumer
 ```
 
 ## snes9x-085 — Make pipeline barriers as narrow as possible
@@ -365,6 +461,26 @@ function read(bus, a):               // one entry per 4 KB page: {bytes, start} 
 // host addresses must all be larger than the tags; remapping only rewrites page entries
 ```
 
+## snes9x-109 — Separate read and write translation tables
+
+### Generic form
+Before:
+```text
+function write(addr, v):
+    p = addr >> 12
+    if read_only[p]: return
+    if page[p] != NONE: page[p][addr & 4095] = v
+```
+After:
+```text
+// write_page[p] is NONE for read-only and for unmapped pages; read_page[p] still points at the data
+function write(addr, v):
+    p = write_page[addr >> 12]
+    if p != NONE: p[addr & 4095] = v
+// 1.3-1.55x for random pages, 1.5x for one RAM page
+// both tables have to change together when a page is mapped anew
+```
+
 ## snes9x-111 — Classify by bit tests instead of range comparisons
 
 ### Generic form
@@ -384,6 +500,24 @@ function is_registers(address):
     return ((address & 0x400000) | (t & 0x8000)) == 0 and (t & 0x4000) != 0
 // 16x, or 3.4x with wide vectors, for counting random addresses; 3.2-3.4x with a branch on the result
 // only for borders that fall on single bits
+```
+
+## snes9x-112 — Merge two narrow accesses when no boundary is crossed
+
+### Generic form
+Before:
+```text
+function read16(addr): return read8(addr) | (read8(addr + 1) << 8)       // two page lookups
+```
+After:
+```text
+function read16(addr):
+    if (addr & 4095) != 4095:                // both bytes on one page
+        p = page[(addr >> 12) & 15]
+        return load16_little_endian(p + (addr & 4095))
+    return read8(addr) | (read8(addr + 1) << 8)
+// 1.0-1.1x with plain page tables, where the second lookup comes almost free
+// expect more when read8() is a real call or has handlers to test
 ```
 
 ## snes9x-115 — Exact rational clock conversion with a carried remainder
@@ -634,6 +768,70 @@ function render(source, palette, height):
     return out32 if rich else (out8, palette)
 // 52x when no line needs the rich format, and still 1.1x when line 0 or line 50 of 200 needs it
 // the consumer must accept both formats; a consumer that converts out8 itself gives the gain back
+```
+
+## snes9x-141 — Cache resolved pointers across repeated small transfers
+
+### Generic form
+Before:
+```text
+function sum(addr, n):
+    for i in 0..n: s = s * 31 + read8(addr + i)      // finds the page again for each byte
+```
+After:
+```text
+function sum(addr, n):
+    while n > 0:
+        k = min(n, 4096 - (addr & 4095))     // up to the end of this page
+        p = page[(addr >> 12) & 15] + (addr & 4095)
+        for i in 0..k: s = s * 31 + p[i]
+        addr += k; n -= k
+// 1.3-1.9x for 64 bytes, 1.1-1.7x for 20,000, 1.1x for 4
+// drop the pointer when the mapping can change during the walk
+```
+
+## snes9x-142 — Decompress a whole block up front, then stream from the buffer
+
+### Generic form
+Before:
+```text
+function next_byte():                        // called by the consumer for every byte
+    if run_left == 0: (run_value, run_left) = decode_next_run()
+    run_left -= 1
+    return run_value
+```
+After:
+```text
+buffer = allocate(range_length)
+decode_all(source, buffer)                   // one tight loop for the whole range
+pos = 0
+// the consumer reads buffer[pos], pos += 1, with pos < range_length
+// 3.7-3.8x for 64 KB read in full
+// wasteful when only a small part is read, and the buffer holds the whole range
+```
+
+## snes9x-143 — Chunked on-demand decoding into a power-of-two ring
+
+### Generic form
+Before:
+```text
+function next_byte():
+    return decode_one_byte()                 // decoder state is loaded and stored per byte
+```
+After:
+```text
+SIZE = 64                                    // power of two
+ring[SIZE]
+rd = 0; wr = 0                               // only grow; the mask picks the slot
+function next_byte():
+    if rd == wr:
+        for k in 0..SIZE: ring[(wr + k) & (SIZE - 1)] = decode_one_byte()     // inlined
+        wr += SIZE
+    v = ring[rd & (SIZE - 1)]
+    rd += 1
+    return v
+// 1.6x
+// decodes up to 63 bytes too many, so the decoder must give padding at the end of the stream
 ```
 
 ## snes9x-144 — Split bit permutations into per-byte lookup tables
@@ -957,4 +1155,25 @@ for j in 0..h: for i in 0..w:                               // one 4x4 output bl
     for d in 0..4: for k in 0..4:
         out[4*j + d][4*i + k] = mix(top[k], bottom[k], W[d])
 // clamp i+1 to w-1 and j+1 to h-1 at the edges
+```
+
+## snes9x-164 — Data-parallel post-processing by horizontal bands
+
+### Generic form
+Before:
+```text
+filter(src, dst, 0, height)                  // each output row reads rows y - 1, y, y + 1 of src
+```
+After:
+```text
+// persistent pool of T threads
+rows = ceil_div(height, T)
+parallel for t in 0..T:
+    y0 = min(t * rows, height)
+    y1 = min(y0 + rows, height)
+    filter(src, dst, y0, y1)                 // clamps neighbours to the image, not to the band
+wait for all
+// 320x200, cheap filter: 2.5-2.7x on 4 threads, 3.4-4.9x on 12; 1080p, heavy filter: 4-4.8x and 7-8x
+// starting new threads per frame loses: 0.01-0.17x at 320x200, 0.3-0.75x at 1080p with the cheap filter
+// src and dst must be different buffers
 ```

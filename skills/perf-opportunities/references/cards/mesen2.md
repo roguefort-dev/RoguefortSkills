@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (123)
+# Mesen2 — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -587,12 +587,12 @@ Watch out: Measured: with only 4 rules the memo ran at 0.5x to 0.6x; with ids th
 Seen in Mesen2: `HdNesPack::ProcessAdditionalSprites` compared every sprite on every pixel with every `<addition>` rule, including fallback-tile lookups. The first version kept an `unordered_set` of tiles that had no additions. The next replaced it with `unordered_map<HdTileKey, vector<HdPackAdditionalSpriteInfo>> _additionalTilesByKey`, filled on first sight, and added `while(ScreenTiles[j].SpriteCount == 0) ++j;` to skip pixels with no sprites. 9e7a5ab1 2023-03 “NES: HD Packs - Improved performance when a large number of <addition> tags are defined” · 99acfc71 2023-03 “NES: HD Packs - Small performance improvement for additional sprites”
 
 ### mesen2-099 — Decode straight into the destination buffer
-Lens: allocation · Source: Mesen2
+Lens: allocation · Source: Mesen2 · Also: DuckStation
 Principle: A decoder that fills a temporary byte vector, which is then `memcpy`'d into the real typed array, allocates and touches every byte twice. Template the decoder on the element type, or hand it the final storage, so it writes in place. Use `resize()` on an existing vector instead of constructing a new zero-filled one.
 Why it is faster: —
 Applies elsewhere: `read()` into a preallocated `ArrayBuffer` instead of concatenating chunks; image libraries that decode into a caller-provided surface; protobuf parse-in-place.
-Watch out: —
-Seen in Mesen2: `PNGHelper::ReadPNG`/`DecodePNG` became `template<typename T>` over the output vector and size it as `out_size / sizeof(T)`. `HdPackLoader::ProcessImgTag` now decodes directly into `bitmapInfo.PixelData` (`vector<uint32_t>`), and the `pixelData` temporary and the `memcpy` are gone. `LoadFile` switched from `fileData = vector<uint8_t>(fileSize, 0)` to `fileData.resize(fileSize)`. 21afcb5b 2023-03 “NES: Slightly improve hd pack load times by reducing memory allocations” · e92685c5 2023-03 “NES: HD packs load optimizations”
+Watch out: Calling a library's per-row function also saves the array of row pointers that its whole-image call wants.
+Seen in Mesen2: `PNGHelper::ReadPNG`/`DecodePNG` became `template<typename T>` over the output vector and size it as `out_size / sizeof(T)`. `HdPackLoader::ProcessImgTag` now decodes directly into `bitmapInfo.PixelData` (`vector<uint32_t>`), and the `pixelData` temporary and the `memcpy` are gone. `LoadFile` switched from `fileData = vector<uint8_t>(fileSize, 0)` to `fileData.resize(fileSize)`. 21afcb5b 2023-03 “NES: Slightly improve hd pack load times by reducing memory allocations” · e92685c5 2023-03 “NES: HD packs load optimizations” • Also seen in DuckStation (duckstation-245): The PNG loader built a `std::vector<png_bytep>` for `png_read_image()`. It now loops over `png_set_interlace_handling()` passes and calls `png_read_row(png_ptr, image->GetRowPixels(y), nullptr)` for each row. 8f78f8358 2025-09 “Image: Don't use png_read_image()”
 
 ### mesen2-100 — Scan text in place instead of splitting it into a vector of strings
 Lens: io · Source: Mesen2
@@ -953,14 +953,6 @@ Why it is faster: —
 Applies elsewhere: WAF rules indexed by HTTP method, alerting rules precompiled into bytecode, and event filters with per-type subscriber flags.
 Watch out: —
 Seen in Mesen2: `BreakpointManager::CheckBreakpoint` is `__forceinline` and starts with `if(!_hasBreakpointType[(int)operationInfo.Type]) return -1;`. Breakpoint conditions are turned into `ExpressionData` RPN lists with `GetRpnList` when breakpoints are set, and `ExpressionEvaluator` keeps an `unordered_map<string, ExpressionData> _cache` of parsed expressions. current code: Core/Debugger/BreakpointManager.h, Core/Debugger/BreakpointManager.cpp, Core/Debugger/ExpressionEvaluator.h
-
-### mesen2-165 — Spin first, then back off to sleeping
-Lens: concurrency · Source: Mesen2
-Principle: Locks that are held only briefly are cheapest to acquire by spinning on an atomic flag, which avoids a kernel transition. Cap the spinning: after many failed attempts, sleep between retries so a long hold doesn't burn a core. Allowing reentrancy from the owning thread prevents self-deadlock.
-Why it is faster: —
-Applies elsewhere: adaptive mutexes such as glibc's `PTHREAD_MUTEX_ADAPTIVE_NP`, and spin-then-park in Java and Rust parking_lot.
-Watch out: —
-Seen in Mesen2: `SimpleLock::WaitForAcquire` loops on `_lock.test_and_set()`. After `++attempts >= 10000` it calls `sleep_for` for 1 ms, or 10 ms when a timeout was given, between tries. `Acquire` just increments `_lockCount` when `_holderThreadID == _threadID`. current code: Utilities/SimpleLock.cpp
 
 ### mesen2-166 — Replace number-to-text conversion with a 256-entry string table
 Lens: lookup-tables · Source: Mesen2

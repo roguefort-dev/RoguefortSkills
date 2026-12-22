@@ -1,4 +1,4 @@
-# Lens: laziness (421 techniques)
+# Lens: laziness (417 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -25,7 +25,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-136 | Turn per-access timing calls into a counter add | Inside compiled code, a full timing step on every bus access can trigger synchronization in the middle of a block.
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
-- curl-035 | Prescan cheaply, and fast-path the input that needs nothing | Before an expensive transform (normalization, escaping, glob expansion, formatting a name), run a cheap read-only test that decides whether the transform is needed.
 - curl-036 | Add optional pipeline stages and bookkeeping only when a consumer exists | Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing.
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
@@ -45,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault.
 - dolphin-170 | Cache derived objects next to the cache entry that produces them | If every cache hit is followed by a second lookup for a derived object, store the derived object in the same entry.
 - dolphin-188 | Schedule events instead of polling every time slice | If a subsystem checks a "something changed?" condition on every scheduler tick, put that work on the scheduler's event queue at the moment the change happens.
-- dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka)
+- dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP)
 - dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. (also: Snes9x)
 - dolphin-227 | Derive counters from timestamps instead of ticking them | A counter that advances at a known rate does not need a periodic event to update it. (also: Seastar, melonDS, mGBA)
 - dolphin-253 | Read settings once when they change, not on every hot-path call | A settings lookup that takes a lock, searches maps and parses a string is cheap on its own but costly inside a per-tick function. (also: Mesen2)
@@ -72,7 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-170 | Compile shaders lazily and persist compiled pipelines | Compiling every shader variant at startup front-loads seconds of work for variants that may never be used.
 - duckstation-220 | Wait at the point of use, not the point of issue | If an operation runs asynchronously, block only when something actually reads a result it is still producing. (also: FFmpeg)
 - duckstation-222 | Defer heavyweight callbacks out of the fast path to a safe point | If an event fires in the middle of a tight loop, such as from a side effect inside JIT code, handling it there forces the loop to exit early.
-- duckstation-246 | Check for a change before doing the expensive update | Compare the new value with the old one and return early if they match, or collect change flags and notify once. (also: NATS, curl, Mesen2)
+- duckstation-246 | Check for a change before doing the expensive update | Compare the new value with the old one and return early if they match, or collect change flags and notify once. (also: NATS, curl, Mesen2, mGBA)
 - duckstation-247 | Run speculative re-execution only when its input actually changed | Speculative schemes such as rollback, runahead and optimistic UI pay a large cost each time they are invalidated.
 - duckstation-256 | Rebuild compiled artifacts only when an input they depend on changes | Pipelines, shaders and query plans are expensive to build.
 - duckstation-260 | Defer startup work until first use, and make it thread-safe with call_once | Work done at construction is paid even when the feature is never used. (also: FFmpeg)
@@ -189,11 +188,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-018 | Rebuild lazily on read with a dirty flag, then cull early | When writes are frequent and bursty, mark the data dirty and rebuild a compact list on the next read instead of maintaining it on every write.
 - mgba-027 | Gate periodic updates on liveness and use infinite-deadline sentinels | Skip updates for components that are inactive or silent.
 - mgba-029 | Decouple simulation from presentation and drop frames | Keep the simulation exact but let rendering, the most expensive stage, skip frames. (also: Flycast)
-- mgba-030 | Filter at the source so disabled logging and checks cost nothing | Check log levels before formatting or handing messages to another thread. (also: curl, Seastar)
+- mgba-030 | Filter at the source so disabled logging and checks cost nothing | Check log levels before formatting or handing messages to another thread. (also: curl, Seastar, PPSSPP, DuckStation)
 - mgba-034 | Prove a busy-wait is side-effect-free, then sleep to the next event | A polling loop that touches no external state can only exit when an external event fires.
 - mgba-037 | Coalesce writes with a coarse dirty bitmap | Track modifications at chunk granularity with one bit per chunk, and dedupe at write time: if the bit is already set, return.
 - mgba-060 | Push updates instead of polling on a timer | Repaint exactly when new data arrives. A polling timer wastes work when nothing has changed and adds latency when something has.
-- mgba-061 | Idempotent setters and one invalidate per batch | Return early when a setter's value hasn't changed, and apply many mutations before a single redraw.
 - mgba-063 | Defer updates to invisible views | Queue changes destined for a hidden view and apply them when it is shown.
 - mgba-070 | Cache "this will never succeed" and stop retrying | Once a poll condition is found to be permanently false, record that fact so the hot path skips the check, instead of redoing expensive rescheduling each time. (also: libuv, NATS)
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
@@ -305,13 +303,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-177 | Defer populating hidden UI | Filling a large widget nobody can see wastes startup time.
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
 - ppsspp-203 | Don't produce data that no consumer reads | Trace each intermediate to whoever uses it.
-- ppsspp-209 | Load data and run scans only when first needed | Data and scans that only some code paths need should run the first time they are needed, not at startup.
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation)
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
 - ppsspp-269 | Generate output directly in its final format | If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. (also: PostgreSQL, speexdsp, meshoptimizer)
-- ppsspp-272 | Check whether a log line is enabled inline, before formatting it | A disabled log call should cost one load and a compare at the call site. (also: DuckStation)
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
 - ppsspp-281 | Don't hash what you know changes every time, and dedupe linear-scan lists | Change detection on data that is new by definition wastes work and pollutes secondary caches.

@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (25 cards)
+# Before/after examples for envoy cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -311,6 +311,133 @@ per packet:
 at close: free(ctx.units)
 ```
 
+## envoy-077 — Transform or allocate only when the input actually needs it
+
+### Generic form
+Before:
+```text
+function canonical(s): return copy_lowercase(s)      // always a new string
+```
+After:
+```text
+function canonical(s):                       // may return s itself, so treat the result as read-only
+    for c in s:
+        if c >= "A" and c <= "Z": return copy_lowercase(s)
+    return s
+// 4.4-4.6x for 25 bytes that are already lowercase
+// 0.83-0.86x when the only capital stands at the end, 1.0x when it comes first
+```
+
+### curl 862b02f894 2017-04-04 · `lib/telnet.c` · `send_telnet_data`
+Signal: a loop that escapes a buffer one byte at a time and issues a poll plus a socket write for every single byte, even though most inputs contain no byte that needs escaping.
+Source: https://github.com/curl/curl/commit/862b02f894 (curl)
+Before:
+```c
+unsigned char outbuf[2];
+int out_count;
+
+while(!result && nread--) {
+  outbuf[0] = *buffer++;
+  out_count = 1;
+  if(outbuf[0] == CURL_IAC)
+    outbuf[out_count++] = CURL_IAC;
+
+  total_written = 0;
+  do {
+    /* poll for POLLOUT, then: */
+    result = Curl_write(conn, conn->sock[FIRSTSOCKET],
+                        outbuf+total_written, out_count-total_written,
+                        &bytes_written);
+    total_written += bytes_written;
+  } while(!result && total_written < out_count);
+}
+```
+After:
+```c
+/* Determine size of new buffer after escaping */
+escapes = 0;
+for(i = 0; i < nread; i++)
+  if((unsigned char)buffer[i] == CURL_IAC)
+    escapes++;
+outlen = nread + escapes;
+
+if(outlen == nread)
+  outbuf = (unsigned char *)buffer;
+else {
+  outbuf = malloc(nread + escapes + 1);
+  j = 0;
+  for(i = 0; i < nread; i++) {
+    outbuf[j++] = buffer[i];
+    if((unsigned char)buffer[i] == CURL_IAC)
+      outbuf[j++] = CURL_IAC;
+  }
+}
+
+total_written = 0;
+while(!result && total_written < outlen) {
+  /* poll for POLLOUT, then: */
+  result = Curl_write(conn, conn->sock[FIRSTSOCKET],
+                      outbuf + total_written, outlen - total_written,
+                      &bytes_written);
+  total_written += bytes_written;
+}
+if(outbuf != (unsigned char *)buffer)
+  free(outbuf);
+```
+
+### curl 00d5562650 2026-06-25 · `lib/proxy.c` · `proxy_detect_proxy`
+Signal: on every request, a lookup key is built with a printf-style format and then uppercased for a retry, even for the two dominant input values whose keys are fixed constant strings.
+Source: https://github.com/curl/curl/commit/00d5562650 (curl)
+Before:
+```c
+char proxy_env[20];
+
+curl_msnprintf(proxy_env, sizeof(proxy_env), "%s_proxy", scheme->name);
+proxy = curl_getenv(proxy_env);
+
+if(!proxy && !curl_strequal("http_proxy", proxy_env)) {
+  /* There was no lowercase variable, try the uppercase version: */
+  Curl_strntoupper(proxy_env, proxy_env, sizeof(proxy_env));
+  proxy = curl_getenv(proxy_env);
+}
+
+if(!proxy) {
+  if(curl_strequal("ws_proxy", proxy_env))
+    proxy = curl_getenv("http_proxy");
+  else if(curl_strequal("wss_proxy", proxy_env)) {
+    proxy = curl_getenv("https_proxy");
+    if(!proxy)
+      proxy = curl_getenv("HTTPS_PROXY");
+  }
+  /* ... all_proxy / ALL_PROXY ... */
+}
+```
+After:
+```c
+char name_buf[20];
+
+if((scheme != &Curl_scheme_https) && (scheme != &Curl_scheme_http)) {
+  curl_msnprintf(name_buf, sizeof(name_buf), "%s_proxy", scheme->name);
+  proxy = curl_getenv(name_buf);
+  if(!proxy) {
+    Curl_strntoupper(name_buf, name_buf, sizeof(name_buf));
+    proxy = curl_getenv(name_buf);
+  }
+}
+
+if(!proxy &&
+   ((scheme == &Curl_scheme_https) || (scheme == &Curl_scheme_wss))) {
+  proxy = curl_getenv("https_proxy");
+  if(!proxy)
+    proxy = curl_getenv("HTTPS_PROXY");
+}
+else if(!proxy &&
+        ((scheme == &Curl_scheme_http) || (scheme == &Curl_scheme_ws))) {
+  proxy = curl_getenv("http_proxy");
+}
+/* ... all_proxy / ALL_PROXY ... */
+```
+
 ## envoy-083 — Compile output templates: pre-render static parts and fold constant templates
 
 ### Generic form
@@ -376,6 +503,59 @@ function less(a, b, c, d):
 // 2-2.2x
 // exact, where the divided form can call two different ratios equal
 // signed values: only while b and d are positive
+```
+
+## envoy-111 — Shrink critical sections: swap queues out, move bookkeeping out, lock once per batch
+
+### Generic form
+Before:
+```text
+loop:
+    lock(m)
+    if queue is empty: unlock(m); break
+    item = queue.pop_front()
+    unlock(m)
+    process(item)
+```
+After:
+```text
+batch = []
+loop:
+    lock(m)
+    swap(batch, queue)                       // everything at once
+    unlock(m)
+    if batch is empty: break
+    for item in batch: process(item)
+    batch.clear()                            // keeps its memory for the next swap
+// 1.95x on 1 thread; 0.95-1.08x on 4 and 12, where producers taking the lock per item dominate
+// items posted meanwhile wait for the next round
+```
+
+## envoy-122 — Lock-free rate limiting: one atomic "virtual time" with refill on access
+
+### Generic form
+Before:
+```text
+lock(m)
+tokens = min(burst, tokens + (now - last) * rate)
+last = max(last, now)
+ok = tokens >= 1
+if ok: tokens -= 1
+unlock(m)
+```
+After:
+```text
+// times in integer ns; interval = ns per token; span = burst * interval
+// used_until: atomic, starts at 0; the clock must start above span
+t = used_until.load(relaxed)
+loop:
+    start = max(t, now - span)               // idle time refills at most burst tokens
+    if start + interval > now: return false
+    if used_until.compare_exchange_weak(t, start + interval, relaxed): return true
+    // a failed exchange has put the current value in t
+// same decisions as the bucket in 100,000 requests at random times
+// all admitted: 1.0x on 1 thread, 4.5x on 4, 3x on 12; nearly all refused (a read only): 6x, 390x, 570x
+// relaxed is enough: the limiter guards no other data
 ```
 
 ## envoy-136 — Don't make per-operation system queries whose answer nobody uses

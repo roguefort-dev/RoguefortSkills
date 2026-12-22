@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (54 cards)
+# Before/after examples for mgba cards (65 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -70,6 +70,31 @@ for each tick:
 // also recompute next when an event is added or moved
 ```
 
+## mgba-007 — Keep a lookahead register instead of re-fetching
+
+### Generic form
+Before:
+```text
+while running:
+    op = bus.read32(pc)                      // indirect call through the memory map
+    next = bus.read32(pc + 4)                // the same word is read again in the next step
+    pc += 4
+    execute(op, next)
+```
+After:
+```text
+op = bus.read32(pc)
+while running:
+    next = bus.read32(pc + 4)
+    pc += 4
+    execute(op, next)
+    if jumped: op = bus.read32(pc)           // a jump makes the kept word useless
+    else: op = next
+// 1.6-1.8x; one read per step instead of two
+// reads must have no side effects; a write to the kept address does not reach it: wanted here
+// (the hardware prefetches too), but refetch where the new value has to be seen
+```
+
 ## mgba-009 — Normalize switch keys into a dense range
 
 ### Generic form
@@ -118,6 +143,29 @@ function f(x):
 // no branches, so random data costs nothing extra; 6.5-9x one word at a time, 18-22x vectorised
 // the compiler's builtin was exactly as fast, with and without a popcount instruction
 // use this only where the builtin becomes a library call
+```
+
+## mgba-013 — Put the sort key in a value's top bits so ordering is one compare
+
+### Generic form
+Before:
+```text
+// layer[k][x] = {priority, colour}; lower priority numbers are in front
+for x in 0..w:
+    best = {255, 0}
+    for k in 0..layers:
+        if layer[k][x].priority < best.priority: best = layer[k][x]
+    out[x] = best.colour
+```
+After:
+```text
+// layer[k][x] = (priority << 16) | colour, one 32-bit word; no two layers share a priority
+for x in 0..w:
+    best = 0xFFFFFFFF
+    for k in 0..layers: best = min(best, layer[k][x])
+    out[x] = best & 0xFFFF
+// 1.4-1.8x for 4 layers and 1,024 pixels
+// with equal priorities the colour would decide: put the layer number below the priority
 ```
 
 ## mgba-014 — Work at the data's natural block size and skip empty blocks
@@ -212,6 +260,25 @@ for i in 0..n:
     acc += step
 ```
 
+## mgba-020 — Composite in a small hot scratch buffer, then copy out once
+
+### Generic form
+Before:
+```text
+fill(frame, 0)
+for k in 0..layers:
+    for y in 0..h: blend(frame.row(y), k)    // reads and writes the whole frame per layer
+```
+After:
+```text
+for y in 0..h:
+    fill(line, 0)                            // one row that stays in cache
+    for k in 0..layers: blend(line, k)
+    copy(line, frame.row(y))
+// 4 layers: 1.2-1.7x for 3840 x 2160
+// 0.6-0.9x for 256 x 192, which fits in the cache anyway, so that the copy is extra work
+```
+
 ## mgba-021 — SWAR: one multiply blends several packed fields
 
 ### Generic form
@@ -228,6 +295,45 @@ sa = (a & 0xF81F) | ((a & 0x07E0) << 16)   // move green up, leaving guard bits
 sb = (b & 0xF81F) | ((b & 0x07E0) << 16)
 m  = ((sa*wa + sb*wb) >> 4) & 0x07E0F81F    // one multiply-add blends all channels
 out = low16(m | (m >> 16))
+```
+
+## mgba-027 — Gate periodic updates on liveness and use infinite-deadline sentinels
+
+### Generic form
+Before:
+```text
+function tick(now):
+    for u in units:
+        if u.enabled and now >= u.due: u.due += u.period; run(u)
+```
+After:
+```text
+const NEVER = the largest time
+// disabling a unit: u.due = NEVER; enabling: u.due = now + u.period; after both: next = smallest due
+function tick(now):
+    if now < next: return                    // one comparison for all units
+    for u in units:
+        if now >= u.due: u.due += u.period; run(u)
+    next = smallest u.due over units         // NEVER when all are off
+// 2,000 ticks, 8 units: 11x with one enabled, 7.4-7.9x with all, periods of 100 to 370
+// never add to NEVER: it would wrap around to a time that has passed
+```
+
+## mgba-030 — Filter at the source so disabled logging and checks cost nothing
+
+### Generic form
+Before:
+```text
+function log(level, text):
+    if level <= max_level: write(text)
+log(DEBUG, format("reg {:x} <- {}", r, v))   // formats, then throws the text away
+```
+After:
+```text
+if DEBUG <= max_level:                       // tested where the call stands
+    log(DEBUG, format("reg {:x} <- {}", r, v))
+// a disabled line costs under 1 ns instead of 44 ns and an allocation
+// a macro or a lazy argument keeps the test out of sight; arguments with side effects now run only sometimes
 ```
 
 ## mgba-037 — Coalesce writes with a coarse dirty bitmap
@@ -355,6 +461,28 @@ each step:
     i = event with the smallest deadline
     now = deadline[i]                      // advancing time is one store
     fire(i); deadline[i] = now + period(i)
+```
+
+## mgba-079 — Bound event frequency by the observation rate, not the simulated rate
+
+### Generic form
+Before:
+```text
+function on_overflow():                      // an event every `period` units
+    count += 1
+    schedule(on_overflow, now + period)
+function read_counter(): return count
+```
+After:
+```text
+// start: the time when the counter was started or its period last changed
+function read_counter(): return base + (now - start) / period
+function set_period(p):
+    base = read_counter()
+    start = now - ((now - start) mod period) // keeps the elapsed part; if that is over p, it counts at once
+    period = p
+// reads every 4,096 units: 25x for a period of 1,024, 350x for 64, 5,300x for 4
+// an overflow that raises an interrupt still needs an event: schedule only that one
 ```
 
 ## mgba-080 — Classify state as "can't affect output" and short-circuit it
@@ -724,6 +852,22 @@ cap = decode_capacity(header)     # nothing to save
 pos = start(h, cap)
 ```
 
+## mgba-141 — Keep internal state in the host's native byte order
+
+### Generic form
+Before:
+```text
+// registers kept as big-endian bytes, as in the file format
+function add(i, v): store_big32(reg[i], load_big32(reg[i]) + v)
+```
+After:
+```text
+// converted once when the state is loaded, and back when it is saved
+function add(i, v): reg[i] = reg[i] + v
+// 1.7-1.9x for single registers; whole arrays 6x in a baseline build
+// 1.0x for arrays in a build for a CPU with a fast byte shuffle, which hides the swaps
+```
+
 ## mgba-142 — Use bit intrinsics instead of bit loops
 
 ### Generic form
@@ -865,6 +1009,29 @@ for i in 0..n:
 sum += high * volume                           // volume is constant inside the batch
 count += n
 // a compiler often finds the same form by itself; measured gain only for short batches
+```
+
+## mgba-147 — Reschedule only if the scan found something
+
+### Generic form
+Before:
+```text
+function on_hook(event):
+    for t in timers:
+        if t.armed_by == event: t.start(now)
+    next_deadline = min over timers of t.deadline            // recomputed on every hook
+```
+After:
+```text
+function on_hook(event):
+    found = false
+    for t in timers:
+        if t.armed_by == event:
+            t.start(now)
+            found = true
+    if found: next_deadline = min over timers of t.deadline
+// 1.8-1.9x when no hook finds anything
+// every other place that changes a deadline must recompute next_deadline itself
 ```
 
 ## mgba-151 — Track which buckets are occupied and skip empty ones
@@ -1071,6 +1238,47 @@ for b in data:
     crc = table[(crc xor b) & 255] xor (crc >> 8)
 ```
 
+## mgba-187 — Hand over a whole block when your layout already matches the sink
+
+### Generic form
+Before:
+```text
+function write(ring, data):                  // len(ring.data) is a power of two
+    for x in data:
+        ring.data[ring.head & (len(ring.data) - 1)] = x
+        ring.head += 1
+```
+After:
+```text
+function write(ring, data):                  // the caller checks len(data) <= free space
+    cap = len(ring.data)
+    p = ring.head & (cap - 1)
+    first = min(len(data), cap - p)
+    copy(data[0..first], ring.data[p..p + first])
+    copy(data[first..len(data)], ring.data[0..len(data) - first])
+    ring.head += len(data)
+// 64 bytes: 2.1-3x over an inlined loop, 10-12x over a call per byte; 3,000 bytes: 22-31x and more
+// 4 bytes: 0.35-0.5x of the inlined loop, so keep single pushes for tiny writes
+```
+
+## mgba-189 — Give queues skip and early-exit operations that only move indices
+
+### Generic form
+Before:
+```text
+function skip(ring, n):
+    trash = new array of n bytes
+    read(ring, trash, n)                     // copies what nobody looks at
+    free(trash)
+```
+After:
+```text
+function skip(ring, n):                      // the caller checks n <= filled bytes
+    ring.tail += n
+// constant time: 26x for 4 bytes, 40-46x for 64, 900x and more for 3,000
+// between threads, store the new tail with release order, as read() does
+```
+
 ## mgba-197 — Put a tiny bloom-style bitset in front of a membership scan
 
 ### Generic form
@@ -1125,6 +1333,26 @@ function convert(regs, words, width):
         for k in 0..width: s += (words[8 * g + k] >> shift) & mask
     return s
 // 1.4-2.35x with narrow vectors; 3.8-14x where wide ones could only be used for a fixed width
+```
+
+## mgba-201 — Apply all deltas first, then materialize once
+
+### Generic form
+Before:
+```text
+state = base
+for d in deltas:
+    apply(d, state)
+    view = build_view(state)                 // the whole state, each time
+return view
+```
+After:
+```text
+state = base
+for d in deltas: apply(d, state)
+return build_view(state)
+// 64 KB state, 100 bytes per delta: 7.4-8.5x for 10 deltas, 17x for 50, 1.0x for one
+// correct only when no delta reads the view
 ```
 
 ## mgba-207 — Let buffers with disjoint lifetimes share one allocation

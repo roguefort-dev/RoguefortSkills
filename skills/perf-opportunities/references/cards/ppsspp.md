@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (231)
+# PPSSPP — technique cards (229)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -47,7 +47,7 @@ Lens: laziness · Source: PPSSPP · Also: Dolphin
 Principle: When data is often rewritten in place with identical contents, or the same contents show up at several addresses, a location-keyed cache misses all the time. Put a hash of the contents in the key instead, so identical payloads share one entry wherever they live. A secondary cache keyed purely by full hash catches contents that flip back and forth.
 Why it is faster: —
 Applies elsewhere: content-addressed build caches (Bazel, ccache), deduplicating blob stores, HTTP ETags based on body hashes, asset pipelines that key on file digest instead of path.
-Watch out: Invalidate only overlapping entries with a bounded range query on an ordered index.
+Watch out: Invalidate only overlapping entries with a bounded range query on an ordered index. Measured: 0.79x when the conversion was vectorised (4 KB images, native build) and so cheaper than the content hash; 5x with a scalar conversion.
 Seen in PPSSPP: `TextureCache::SetTexture` built its key from `clutaddr << 32`; it now uses `QuickClutHash(clutaddr)`, which the commit says makes Final Fantasy Tactics "immensely faster". A `secondCache` keyed by `fullhash | cluthash << 32` is consulted only for entries invalidated more than 2 and fewer than 128 times, so textures that keep alternating are found again without being decoded. 0cd65102af 2013-04 “Cache cluts by hash not address.” · 02c88b9517 2013-05 “Add a secondary texture cache again.” • Also seen in Dolphin (dolphin-082): `EncodeToRamFromTexture` (D3D9/OGL) now computes `GetHash64(dest_ptr, …)` and returns early if `TextureCache::Find(address, hash)` matches. The commit reports a 35% speed-up in New Super Mario Bros. Wii. `TextureCache::InvalidateRange` now iterates from `lower_bound(start)` to `upper_bound(start+size)` instead of from `begin()` to `end()`. A follow-up moved the check so the destination texture isn't invalidated, and it was later put behind an option, `bEFBCopyCacheEnable`. 8775abacc6 2010-11 “Optimised EFB copy to RAM.” · 6666b400a3 2010-11 “Updated with a less aggressive optimisation to EFB copy to RAM.” · 60ed57b32a 2010-12 “Add an option to toggle caching EFB->RAM copies.”
 
 ### ppsspp-010 — Back off revalidation for items that keep proving stable
@@ -1306,14 +1306,6 @@ Applies elsewhere: image-size probes for HTML layout, container sniffing in medi
 Watch out: —
 Seen in PPSSPP: `PNGHeaderPeek` is a packed struct (`magic`, `ihdrTag`, `be_width`, `be_height`, ...) with `IsValidPNGHeader()`. The texture replacer uses it in place of a `png_image_begin_read_from_memory` call. The memstick folder move uses `MoveIfFast`: for matching path types it tries `Android_MoveFile` on content URIs or `Rename`, and recurses whole directories. It falls back to `Copy` only when that fails. The commit calls it “Drastically faster.” 76c6058abe 2023-03 “Texture replacer: Faster way to get width/height from a png” · c6c0d0bf42 2024-01 “Android memstick folder moves: Do recursive moves if in the same device. Drastically faster.”
 
-### ppsspp-209 — Load data and run scans only when first needed
-Lens: laziness · Source: PPSSPP
-Principle: Data and scans that only some code paths need should run the first time they are needed, not at startup. Examples are lookup tables for rare instructions, a language mapping, or a full-tree size scan. Block on the result only where it is used. Startup time and memory then reflect what actually runs.
-Why it is faster: —
-Applies elsewhere: lazy-loaded locale bundles and dynamic `import()`, on-demand ICU or timezone data, and IDEs that index on demand.
-Watch out: —
-Seen in PPSSPP: The VFPU sine/rsqrt/exp tables moved to `assets/vfpu/*.dat`. `load_vfpu_table` reads them through `g_VFS` behind a `static bool loaded = LOAD_TABLE(...) && ...` guard the first time a table is needed. `langValuesMapping` is likewise read and cached only when first requested. `MemoryStick` now starts the recursive SAVEDATA size calculation only when the `MemstickFixedFree` compat flag is set. `BlockUntilReady()` moved inside the branch that consumes the result. 098e07fc33 2023-03 “Implement load-on-demand of vfpu tables” · 93e5060137 2022-12 “Load and cache langValuesMapping on demand” · 84154e837e 2024-11 “Avoid running the initial savedata size scan except on games that need it.”
-
 ### ppsspp-210 — Pad or convert during the final copy, not in stored data
 Lens: memory-layout · Source: PPSSPP
 Principle: If a consumer needs data in a padded or converted layout, keep the compact original in memory and apply the transform while copying into the destination buffer. That copy happens anyway, so the transform adds little, and the stored data is smaller.
@@ -1689,14 +1681,6 @@ Why it is faster: —
 Applies elsewhere: shader precompilation in game launchers, regex or template compilation caches warmed at server start, ahead-of-time warmup lists in JVM and .NET runtimes.
 Watch out: —
 Seen in PPSSPP: `MetalPipelineState` is created on compile threads. Draws record the handle, and the render thread calls `-wait`. Shader IDs and pipeline keys are saved per game in `<discID>.mtlshadercache` and recreated at boot. A cold 5-second Wipeout Pure run took 1.6 s instead of 3.0 s. 51d775cb97 2026-10 “Metal: Compile shaders and pipelines in the background, and cache them”
-
-### ppsspp-272 — Check whether a log line is enabled inline, before formatting it
-Lens: laziness · Source: PPSSPP · Also: DuckStation
-Principle: A disabled log call should cost one load and a compare at the call site. Put the per-channel level table in a global the macro can read, and test it before calling the variadic formatter. Point the global "logging enabled" setting at a dummy true value, so the check never needs a null test.
-Why it is faster: —
-Applies elsewhere: `if (log.isDebugEnabled())` guards in Java, compile-time and runtime level filters in spdlog and tracing crates, kernel dynamic debug.
-Watch out: —
-Seen in PPSSPP: `GENERIC_LOG` became `if ((int)v <= MAX_LOGLEVEL && GenericLogEnabled(t, v)) GenericLog(...)`, where `GenericLogEnabled` is inline over `g_log[type].IsEnabled(level) && *g_bLogEnabledSetting`. An earlier commit made `g_bLogEnabledSetting` default to `&g_bDummySetting`. 8e3df92aff 2025-03 “Avoid formatting log messages in more cases.” · 0ecd72416b 2025-03 “Reduce overhead of logging further.” • Also seen in DuckStation (duckstation-149): The fmt logging template now wraps `WriteFmtArgs(..., fmt::make_format_args(args...))` in `if (level <= GetLogLevel())`. 03d650025 2024-01 “Log: Skip argument packing when below filter level”
 
 ### ppsspp-273 — Iterate parsed data in place instead of materializing copies
 Lens: allocation · Source: PPSSPP

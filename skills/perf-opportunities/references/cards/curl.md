@@ -1,4 +1,4 @@
-# curl — technique cards (97)
+# curl — technique cards (96)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
 
@@ -169,14 +169,6 @@ Why it is faster: Waking every waiter makes them all compete; all but one go bac
 Applies elsewhere: Native / systems: `pthread_cond_signal` rather than `broadcast`; `EPOLLEXCLUSIVE` on accept sockets. • Web / backend: connection-pool waiter queues; semaphore-gated job queues. • Data / databases: lock managers granting to the next compatible waiter only.
 Watch out: if the woken task cannot use the slot (wrong host, cancelled), it must pass the wake on, or capacity sits idle.
 Seen in curl: 7f9ce0851a 2018-03-13 `process_pending_handles()` moves only the first pending transfer to CONNECT, called from `multi_done()` and only for multiplexed connections: "Some test cases got a factor 30(!) speed improvement." • 85e18a5b9a 2025-07-28 Restores one-at-a-time after 8.14.0 had moved them all, which "lead to unwanted performance drops".
-
-### curl-035 — Prescan cheaply, and fast-path the input that needs nothing
-Lens: laziness · Source: curl
-Principle: Before an expensive transform (normalization, escaping, glob expansion, formatting a name), run a cheap read-only test that decides whether the transform is needed. Special-case the dominant inputs so they skip the generic path.
-Why it is faster: Most inputs need no change: most URLs have no `..`, most data needs no escaping, most proxy lookups are for http or https. A `memchr` or length test costs a fraction of the transform and avoids its allocation entirely. The transform runs only for the rare input.
-Applies elsewhere: Web / backend: skip HTML escaping when no `<>&"` is present; check `isNormalized` before Unicode normalization; GET-only fast path in routers. • Data / databases: skip quoting for identifiers that need none; point-lookup fast path in planners. • Embedded: pass packets through untouched when no byte needs stuffing.
-Watch out: the prescan must be exactly as strict as the transform; a prescan that misses a case the transform would have changed is a correctness or security bug.
-Seen in curl: 862b02f894 2017-04-04 TELNET counts IAC bytes first; if there are none, the input buffer is sent as-is with no escaping copy. • 63c53ea627 2023-02-02 `dedotdotify()` returns early when the path is shorter than 2 or has no `.`, which "saves an allocation for many/most URLs"; 804d5293f8 2023-02-01 treats path `/` like no path. • eae88a7473 2026-08-12 `needs_dedotdot()` runs before `dedotdotify()`, which now returns NULL for "no change". • 00d5562650 2026-06-25 For http and https URLs, skip building `"%s_proxy"` and the uppercase retry, and read the fixed environment names directly ("We do this for every transfer"). • 91e0ed51a5 2026-09-14 Tool globbing: if `strpbrk(url, "{}[]")` finds nothing, the URL is used as-is instead of parsed and copied.
 
 ### curl-036 — Add optional pipeline stages and bookkeeping only when a consumer exists
 Lens: laziness · Source: curl

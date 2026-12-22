@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (77 cards)
+# Before/after examples for duckdb cards (81 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -790,6 +790,25 @@ function sum_visible(values, deleted_at, block_has_deletes, snapshot):
 // a tie when every block contains one
 ```
 
+## duckdb-053 — Bound exploratory work: sample by block, and draw only what you need
+
+### Generic form
+Before:
+```text
+for row in rows:                             // Bernoulli sample
+    if random() < fraction: sample.append(row)
+```
+After:
+```text
+BLOCK = 100
+for b in 0 .. ceil_div(len(rows), BLOCK):
+    if random() < fraction:                  // one random number per block
+        sample.append_all(rows[b * BLOCK .. min((b + 1) * BLOCK, len(rows))])
+// 91-111x for 10,000 to 1,000,000 rows
+// a different sample: the same expected size, but neighbours come together,
+// so it is a poor sample when nearby rows are alike
+```
+
 ## duckdb-054 — Hand out results that materialize on access
 
 ### Generic form
@@ -1225,6 +1244,31 @@ After:
 ```text
 out = caller_get_buffer(known_size)    # caller may supply its own memory
 encode(input, out)
+```
+
+## duckdb-087 — Pack many small objects into shared full-size blocks
+
+### Generic form
+Before:
+```text
+function store(item):                        // len(item) <= BLOCK
+    b = new zeroed block of BLOCK bytes      // one block per item, mostly empty
+    copy(item, b[0..len(item)])
+    return (b, 0, len(item))
+```
+After:
+```text
+current = NONE; at = BLOCK                   // the block that is being filled
+function store(item):                        // len(item) <= BLOCK
+    if at + len(item) > BLOCK:
+        current = new zeroed block of BLOCK bytes
+        at = 0
+    copy(item, current[at..at + len(item)])
+    ref = (current, at, len(item))
+    at += len(item)
+    return ref
+// 4 KB blocks, build and read back: 13-46x for 40-byte items, 7-13x for 300, 2.7-3.8x for 1,500
+// a block can be freed only when its last item is gone: do not mix short and long lifetimes
 ```
 
 ## duckdb-093 — Cache per-distinct-value results next to the dictionary, keyed by dictionary identity
@@ -1837,6 +1881,52 @@ parallel for w in 0..workers
     partial[w].value = s                 // partial[] entries are 128 bytes apart
 total = 0
 for w in 0..workers: total += partial[w].value
+```
+
+## duckdb-138 — Publish to shared structures in batches, or sort first to coalesce lock acquisitions
+
+### Generic form
+Before:
+```text
+for row in my_rows:
+    lock(m)
+    shared.append(row)
+    unlock(m)
+```
+After:
+```text
+local = []                                   // one per worker
+for row in my_rows:
+    local.append(row)
+    if len(local) == 64:
+        lock(m); shared.append_all(local); unlock(m)
+        local.clear()
+if len(local) > 0:                           // the final flush
+    lock(m); shared.append_all(local); unlock(m)
+// 5x on 1 thread, 44x on 4, 21x on 12
+// rows of different workers interleave differently, and show up later
+```
+
+## duckdb-144 — Make sequential-looking work splittable: search for split points, resync at boundaries
+
+### Generic form
+Before:
+```text
+for line in split_lines(data): total += parse(line)
+```
+After:
+```text
+function boundary(k):                        // start of the first record at or after k/T of the data
+    p = len(data) * k / T
+    if k == 0 or k == T: return p
+    while p > 0 and p < len(data) and data[p - 1] != '\n': p += 1
+    return p
+
+parallel for k in 0..T:
+    part[k] = sum of parse(line) for line in split_lines(data[boundary(k) .. boundary(k + 1)])
+total = sum(part)
+// 4 MB: 3.8x on 4 threads, 10x on 12
+// a newline inside quotes breaks this: then find the quotes first, or fall back to one thread
 ```
 
 ## duckdb-153 — Measure at runtime and adapt (explore / exploit)

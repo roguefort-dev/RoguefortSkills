@@ -1,4 +1,4 @@
-# Lens: concurrency (477 techniques)
+# Lens: concurrency (474 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -43,7 +43,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-014 | Run the work on the calling thread instead of handing it off | If thread A only starts thread B and then sleeps in a loop until B finishes, the second thread adds a context switch and sleep latency and runs nothing in parallel. (also: LZ4)
 - dolphin-017 | Snapshot the data, then do slow I/O on a background thread | Disk writes, compression and image encoding can stall a real-time loop for hundreds of milliseconds. (also: DuckStation)
 - dolphin-064 | Shrink lock scope to the work that actually shares data | Taking a lock around the whole loop iteration, or on every producer write "just for safety", serializes threads that could run in parallel and adds an atomic operation per call.
-- dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for.
+- dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for. (also: PCSX2)
 - dolphin-133 | Move a self-contained job onto its own thread | A substantial job that runs synchronously on the main thread adds its full latency there. (also: PPSSPP)
 - dolphin-182 | Single-producer/single-consumer lock-free queue for cross-thread events | If one thread posts work and one thread drains it, a linked FIFO where the producer only writes the tail and the consumer only reads the head needs no lock.
 - dolphin-183 | Atomics with a lock-free fast path instead of mutexes for simple shared state | A counter or flag shared between threads doesn't need a mutex. (also: Envoy, NATS, mGBA)
@@ -121,7 +121,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-033 | Split the output into bands, one per thread, with all mutable state per thread | Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band.
 - flycast-037 | Keep blocking work off the UI or event thread, and don't over-parallelize it | Directory scans, network fetches, log generation and the main emulation loop all block whatever thread they run on.
 - flycast-042 | Raise the priority of the thread that matters | When an optional subsystem such as audio is turned off, give the main work thread maximum priority so the scheduler doesn't share time with threads that have nothing useful to do.
-- flycast-076 | Drop a frame instead of blocking the producer | When the consumer is still busy with the previous item, making the producer wait serializes the two threads and wastes the parallelism.
 - flycast-077 | Split data-parallel image work statically across cores | Per-pixel filters on large images parallelize trivially by rows.
 - flycast-079 | Load assets on a background thread and remember misses | Disk reads and PNG decoding on the render thread cause stalls.
 - flycast-081 | Replace spin-waits and shared counters with events and a ring buffer | A `while (flag) ;` loop burns a whole core while it waits.
@@ -248,7 +247,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-109 | Double-buffer frames so the producer never waits on the consumer | If the producer has to hand off a frame synchronously, it stalls until the consumer is done. (also: ares)
 - mesen2-144 | Give latency-critical polling timers a higher dispatcher priority | UI frameworks run timer callbacks by priority.
 - mesen2-162 | Pipeline frame production across threads with a one-slot handoff | Run the expensive post-processing of frame N, such as filtering and scaling, on its own thread while the producer computes frame N+1.
-- mesen2-165 | Spin first, then back off to sleeping | Locks that are held only briefly are cheapest to acquire by spinning on an atomic flag, which avoids a kernel transition.
 - meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last…
 - mgba-028 | Block on condition variables, batch signals, and never hold locks across blocking calls | Run simulation and presentation on separate threads.
 - mgba-035 | Record a command stream, replay it on a worker thread | Split a cheap state-change producer from an expensive consumer: the producer appends small ordered records, another core replays them, and the two synchronise only at batch or frame boundaries.
@@ -293,7 +291,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-102 | Shared-nothing workers: one single-threaded event loop per core, pinned | Run N independent worker processes (N = cores). (also: Envoy, H2O, memcached)
 - nginx-103 | Tame the thundering herd on shared listen sockets, and hand balancing to the kernel when it can do it | When many workers wait on one listening socket, make sure only one wakes per connection. (also: H2O)
 - nginx-104 | Let a saturated worker stop competing for new work | A worker near its capacity limit voluntarily skips the competition for new connections for a while, so less-loaded peers take them.
-- nginx-106 | Spin briefly with test-and-test-and-set and exponential pause, then sleep in the kernel | Make the uncontended lock a single CAS. Under contention, first read the lock word plainly and spin with doubling `pause` counts, but only on multi-CPU machines. If it is still held, block on a kernel… (also: jemalloc)
+- nginx-106 | Spin briefly with test-and-test-and-set and exponential pause, then sleep in the kernel | Make the uncontended lock a single CAS. Under contention, first read the lock word plainly and spin with doubling `pause` counts, but only on multi-CPU machines. If it is still held, block on a kernel… (also: jemalloc, Mesen2)
 - nginx-107 | Read-mostly sharing: single-word reader/writer lock, then per-item locks for mutation | Encode the lock state in one atomic word (0 = free, -1 = writer, N = N readers), so readers run concurrently.
 - nginx-109 | Get atomics from the compiler where possible, and keep hand-written ones tight | Use compiler builtins or language atomics so CAS and fetch-add compile to the native lock-prefixed (or LL/SC) instruction on every target. (also: libuv)
 - nginx-111 | Keep readers lock-free: publish snapshots, and synchronise only when state must change | When one writer updates rarely and many readers read constantly, the writer fills a fresh slot and publishes a pointer to it behind a barrier, so readers never lock. (also: Aeron, Kafka, Netty)
@@ -303,7 +301,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-035 | Size producer–consumer queues for bursty workloads | If a ring buffer between threads is smaller than the largest burst, the producer stalls waiting for the consumer, and the two threads end up running in lockstep.
 - pcsx2-036 | Drop thread-safety the program doesn't need | Libraries and drivers often lock on every call when asked for multithreaded mode. (also: memcached)
 - pcsx2-037 | Block on events instead of sleep-polling, and use fine timer resolution | Sleep-and-recheck loops either waste CPU when they spin or add latency when they oversleep, and coarse OS timer granularity makes it worse.
-- pcsx2-049 | Park idle worker threads on a semaphore instead of spinning | A thread that spins while waiting for work burns a whole core and competes with the threads that are doing useful work, especially when there are fewer cores than threads.
 - pcsx2-050 | Wake a blocked producer only after a useful amount of room frees up | If a producer outruns its consumer, it should sleep.
 - pcsx2-051 | Tune how far a pipelined producer may run ahead | A producer/consumer pipeline needs enough queued work to hide jitter on both sides.
 - pcsx2-112 | Send only the fields the consumer reads | Every byte you put in a cross-thread queue costs bandwidth and ring capacity, and a full ring stalls the producer.

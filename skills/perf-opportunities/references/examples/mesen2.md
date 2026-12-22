@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (39 cards)
+# Before/after examples for mesen2 cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -334,6 +334,25 @@ function f(items, wanted):
 // 3-5x at 4-16 items, 1.6x at 64, slower at 1000 (0.3x)
 ```
 
+## mesen2-033 — Bulk-copy blocks instead of per-element virtual calls
+
+### Generic form
+Before:
+```text
+for i in 0..n: out[i] = device.read(start + i)       // an indirect call per byte
+```
+After:
+```text
+interface Device:
+    read(addr)
+    read_block(addr, out):                   // default, for devices with side effects
+        for i in 0..len(out): out[i] = self.read(addr + i)
+class Ram implements Device:
+    read_block(addr, out): copy(self.bytes[addr..addr + len(out)], out)
+device.read_block(start, out)
+// 8-12x for 16 bytes, 64-112x for 256, 78-109x for 64 KB
+```
+
 ## mesen2-035 — Make incremental caches stop at the first valid entry
 
 ### Generic form
@@ -373,6 +392,24 @@ function has_match(state, lines, typed):     // state.failed: null at first and 
     state.failed = typed
     return false
 // 37-47x for typing 10 letters over 5,000 lines, when nothing matches from the third letter on
+```
+
+## mesen2-042 — Sort and truncate by cheap metadata before reading contents
+
+### Generic form
+Before:
+```text
+files = [ (f.time, read_contents(f)) for f in list ]
+sort files by time, newest first
+show(files[0 .. min(10, len(files))])
+```
+After:
+```text
+files = [ (f.time, f) for f in list ]        // cheap metadata only
+sort files by time, newest first
+for (_, f) in files[0 .. min(10, len(files))]: show(read_contents(f))
+// 85-90x for 10 of 500 entries of 4 KB in memory; opening real files makes it larger
+// not possible when the ranking needs the contents; break equal times the same way in both
 ```
 
 ## mesen2-046 — Skip idle subsystems with a "needs work" flag
@@ -531,6 +568,62 @@ function any_pending(active, disabled):
 // 4-55x with 8 sources
 ```
 
+## mesen2-062 — Bulk-copy arrays of plain values instead of per-element encoding
+
+### Generic form
+Before:
+```text
+function save(values, out):                  // 32-bit numbers, stored low byte first
+    for v in values:
+        for k in 0..4: out.append((v >> (8 * k)) & 255)
+```
+After:
+```text
+function save(values, out):
+    if machine is little-endian:
+        out.extend(the memory of values as 4 * len(values) bytes)
+        return
+    for v in values:
+        for k in 0..4: out.append((v >> (8 * k)) & 255)
+// 2.5-2.7x for 4 values, 47-50x for 256, 30x for 65,536
+// only for types without padding or pointers
+```
+
+## mesen2-063 — Serialize only the live part of fixed-capacity buffers
+
+### Generic form
+Before:
+```text
+for i in 0..64: write(queue.items[i])        // the capacity
+write(queue.count)
+```
+After:
+```text
+write(queue.count)
+for i in 0..queue.count: write(queue.items[i])
+// loading: read count, reject it when it is above 64, then read that many items
+// 13x for 5 live items of 32 bytes out of 64, 200x for none, 1.0x for a full queue
+// the snapshot no longer has a fixed size, and old files need a version number
+```
+
+## mesen2-067 — Bind references to cache entries instead of copying structs
+
+### Generic form
+Before:
+```text
+for i in 0..len(table):
+    entry = copy(table[i])                   // 256 bytes
+    s += weigh(entry)
+```
+After:
+```text
+for i in 0..len(table):
+    entry = reference to table[i]
+    s += weigh(entry)
+// 5-7x when weigh() is opaque to the compiler, 1.04-1.35x when it sees that two fields are enough
+// copy when the loop body can change the table
+```
+
 ## mesen2-072 — Skip the write when serialized output hasn't changed
 
 ### Generic form
@@ -546,6 +639,23 @@ save:
     if data != last:
         write_file(data)
         last = data
+```
+
+## mesen2-075 — Batch collection updates behind one change notification
+
+### Generic form
+Before:
+```text
+for x in new_items:
+    list.append(x)
+    notify(list)                             // every listener lays out the whole list again
+```
+After:
+```text
+for x in new_items: list.append(x)
+notify(list)                                 // once, "everything changed"
+// 1.9-2.7x for 100 items with a listener that only adds up numbers; it grows with n and with its cost
+// listeners that count single additions need the number of new items in the notice
 ```
 
 ## mesen2-082 — Hand-written span tokenizer instead of backtracking regexes
@@ -687,6 +797,29 @@ function on_item(rules, memo, id):           // memo: hash map id -> list of rul
 // loses with 4 rules (0.5-0.6x) and when ids do not repeat (0.1-0.3x, and the memo grows without limit)
 ```
 
+## mesen2-099 — Decode straight into the destination buffer
+
+### Generic form
+Before:
+```text
+function decode(src, dst):                   // src: runs of (count, low byte, high byte)
+    tmp = []
+    for (n, lo, hi) in src:
+        repeat n times: tmp.append(lo); tmp.append(hi)
+    copy(tmp as 16-bit values, dst)          // at most len(dst) values
+```
+After:
+```text
+function decode(src, dst):
+    at = 0
+    for (n, lo, hi) in src:
+        n = min(n, len(dst) - at)            // never past the end of dst
+        fill(dst[at..at + n], lo | (hi << 8))
+        at += n
+// 24-41x for runs of 64, 2.6-2.9x for runs of 4, 1.1-1.3x for single values
+// a broken input leaves dst half written, where the temporary could have been dropped
+```
+
 ## mesen2-100 — Scan text in place instead of splitting it into a vector of strings
 
 ### Generic form
@@ -705,6 +838,25 @@ loop:
     parse(line)
     if e == end of text: stop
     p = e + 1
+```
+
+## mesen2-103 — Store snapshots as XOR deltas against periodic keyframes, then compress quickly
+
+### Generic form
+Before:
+```text
+function save(state): return compress(state)
+```
+After:
+```text
+function save(state):                        // keyframe: the last full state, renewed from time to time
+    for i in 0..len(state): diff[i] = state[i] ^ keyframe[i]
+    return compress(diff)                    // long runs of zeros
+function load(blob):
+    diff = decompress(blob)
+    for i in 0..len(diff): state[i] = diff[i] ^ keyframe[i]
+// 64 KB of noise, a compressor that drops zero words: 30 changed bytes give 488 bytes instead of 65,544 and 1.9x
+// 3,000 changed bytes: half the size, but 0.82-0.85x; each blob needs its own keyframe to load
 ```
 
 ## mesen2-118 — Filter rules when they are installed, not when they are checked
@@ -751,6 +903,26 @@ function run(accesses, chip):                // chip.has_hook: declared once at 
     return s
 // 2.5-3.0x when the hook is empty
 // no loss measured (1.0-1.8x) when the hook is used, since the flag never changes
+```
+
+## mesen2-132 — Build immutable dispatch tables once per process
+
+### Generic form
+Before:
+```text
+class Decoder:
+    function init():
+        self.table = new array of 256
+        for i in 0..256: self.table[i] = compute_entry(i)    // the same for every instance
+```
+After:
+```text
+static TABLE = [compute_entry(i) for i in 0..256]    // once per process, or at compile time
+class Decoder:
+    function init(): nothing
+    // methods read TABLE[...]
+// 3.7-4x when an instance handles 16 bytes, 1.02x at 1,000 bytes, 1.0x at 100,000
+// a table filled on first use needs a once-guard that is safe between threads
 ```
 
 ## mesen2-135 — Count with bit arithmetic instead of if/else
@@ -867,6 +1039,28 @@ class Plain extends Base<Plain>:
     pixel(v) = v + 5                         // inlined, so the loop can vectorise
 ```
 
+## mesen2-159 — Run a subsystem only when a deadline could be crossed
+
+### Generic form
+Before:
+```text
+every cpu tick:
+    timer.step(1)                            // its output matters only when it fires
+```
+After:
+```text
+every cpu tick:
+    now += 1
+    if now >= timer.next_event: catch_up()
+
+function catch_up():                         // also before any read or write of timer registers
+    timer.run(now - timer.done)              // the whole gap in one batch
+    timer.done = now
+    timer.next_event = now + timer.ticks_until_next_event()
+// 1.2-1.4x with a very cheap step; the heavier the step, the more it gives
+// a register write can move the event: recompute next_event after it
+```
+
 ## mesen2-160 — Mix audio only at timestamps where the output changes
 
 ### Generic form
@@ -890,6 +1084,27 @@ for t in stamps:                               // only ticks where something cha
         emit(t, m - previous);  previous = m
 clear stamps
 // slower than the full scan when most ticks carry a change, because of the sort
+```
+
+## mesen2-163 — Record raw state in a ring buffer and format it only when viewed
+
+### Generic form
+Before:
+```text
+function log(pc, cycle, value):
+    rows[head & 255] = format("{:04X} cycle {} value {:02X}", pc, cycle, value)
+    head += 1
+```
+After:
+```text
+function log(pc, cycle, value):
+    rows[head & 255] = {pc, cycle, value}    // 12 bytes, no text
+    head += 1
+function visible_row(i):                     // only for the rows on screen; i < min(head, 256)
+    r = rows[(head - 1 - i) & 255]
+    return format("{:04X} cycle {} value {:02X}", r.pc, r.cycle, r.value)
+// 36x for 1,000 events of which 20 get shown
+// store what the text needs now: names or memory may differ when the row is formatted later
 ```
 
 ## mesen2-166 — Replace number-to-text conversion with a 256-entry string table

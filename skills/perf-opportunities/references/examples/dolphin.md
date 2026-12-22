@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (67 cards)
+# Before/after examples for dolphin cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -322,6 +322,26 @@ fn write_time(out, time, locale):
         convert_encoding(...)
 ```
 
+## dolphin-040 — Store values contiguously and skip temporary strings
+
+### Generic form
+Before:
+```text
+points = []
+for i in 0..n: points.append(new Point(i))   // one heap block per element
+s = 0
+for p in points: s += p.z                    // follow a pointer each time
+```
+After:
+```text
+points = []
+for i in 0..n: points.append(Point(i))       // stored by value, side by side
+s = 0
+for i in 0..n: s += points[i].z
+// building: 7.6-15x; scanning 1,000,000 of 16 bytes: 3.9x, 15x with wide vectors
+// scanning up to 10,000 in cache: 1.0x in a baseline build. Growth moves the elements, so keep indices, not pointers
+```
+
 ## dolphin-041 — Use a fixed-capacity ring buffer for streaming queues
 
 ### Generic form
@@ -525,6 +545,25 @@ function f(xs, shifts):
 // slower (0.2-0.25x) where AVX-512 vectorises the division and the table needs a gather
 ```
 
+## dolphin-077 — Materialize derived state only for consumers that read it
+
+### Generic form
+Before:
+```text
+for op in block:
+    cpu.pc += 4                              // stored in every step, read by few
+    execute(op)
+```
+After:
+```text
+for i in 0..len(block):
+    if needs_pc(block[i]): cpu.pc = block.start + 4 * i      // materialise it for this one
+    execute(block[i])
+cpu.pc = block.start + 4 * len(block)
+// 1.3-1.45x for 1,000 cheap operations of which none read it
+// the needs_pc() test belongs to translation time; every way to leave the block early must set pc too
+```
+
 ## dolphin-078 — Use a fixed-capacity stack array instead of a growable vector on hot paths
 
 ### Generic form
@@ -579,6 +618,49 @@ TABLE = [ load<0>, load<1>, ... load<16> ]
 TABLE[count](dst, src)
 ```
 
+## dolphin-091 — Decode directly into the format the consumer wants
+
+### Generic form
+Before:
+```text
+for p in src: tmp.append(to_rgba_bytes(p))   // 5-6-5 bits to four bytes
+for i in 0..len(tmp): dst[i] = pack_bgra(tmp[i])     // and then to what the display wants
+```
+After:
+```text
+for i in 0..len(src):
+    r = src[i] & 31; g = (src[i] >> 5) & 63; b = src[i] >> 11
+    r = (r << 3) | (r >> 2); g = (g << 2) | (g >> 4); b = (b << 3) | (b >> 2)
+    dst[i] = 0xFF000000 | (r << 16) | (g << 8) | b
+// 5.7-5.8x, 11-13x with wide vectors, for 256 and for 1,000,000 pixels
+// one decoder per output format: worth it for the one or two formats in real use
+```
+
+## dolphin-093 — Small set-associative cache in front of a slow translation
+
+### Generic form
+Before:
+```text
+function translate(page): return table.lookup(page)      // a hash table, on every access
+```
+After:
+```text
+// 64 sets of 2 entries; tag starts as NO_PAGE, a value that is never asked for
+function translate(page):
+    s = page & 63
+    for w in 0..2:
+        if tag[s][w] == page:
+            oldest[s] = 1 - w
+            return value[s][w]
+    v = table.lookup(page)
+    w = oldest[s]
+    tag[s][w] = page; value[s][w] = v
+    oldest[s] = 1 - w
+    return v
+// in front of a lookup of 8 ns: 6.5x for 40 live pages, 5x for 100, 1.2x for 400, 0.87x for 5,000
+// clear all tags whenever the table changes
+```
+
 ## dolphin-097 — Widen packed data with unpack instructions, not per-element broadcasts
 
 ### Generic form
@@ -617,6 +699,33 @@ function make_filter():              # once per object
     if cpu_has(NARROW): return filter_narrow
     return filter_plain
 filter = make_filter()               # then: filter(block)
+```
+
+## dolphin-101 — Revalidate a cache only after events that could change its source
+
+### Generic form
+Before:
+```text
+function converted(tex):
+    h = hash(tex.source)                     // on every use
+    if h != tex.hash:
+        tex.result = convert(tex.source)
+        tex.hash = h
+    return tex.result
+```
+After:
+```text
+generation = 1                               // += 1 wherever the source memory can change
+function converted(tex):
+    if tex.seen != generation:
+        h = hash(tex.source)
+        if h != tex.hash:
+            tex.result = convert(tex.source)
+            tex.hash = h
+        tex.seen = generation
+    return tex.result
+// an unchanged source costs one comparison instead of a hash: 0.3 us for 1 KB, 19 us for 64 KB
+// a writer that forgets to raise the generation leaves a stale result: find all of them
 ```
 
 ## dolphin-116 — Put a bitset in front of an ordered-map range query
@@ -662,6 +771,48 @@ function f(entries, a, b):             // a, b: unsigned 32-bit
     return m.get(a << 32 | b)
 // 2-3.7x at 16 entries, 13x at 1000, 20x+ at 1M
 // gives up ordered iteration and range queries on the first field
+```
+
+## dolphin-140 — Move containers through queues instead of copying them
+
+### Generic form
+Before:
+```text
+function push(q, v): q.append(copy(v))
+function pop(q):
+    v = copy(q.front())
+    q.drop_front()
+    return v
+```
+After:
+```text
+function push(q, v): q.append(move(v))       // the caller gives up its buffer
+function pop(q): return move(q.take_front()) // only pointer, length and capacity change hands
+// 2.9x for 64 bytes, 3x for 4 KB, 8.7-13x for 256 KB (the producer's own allocation included)
+// not possible when the producer still needs the buffer: share it by reference count then
+```
+
+## dolphin-143 — Record bookkeeping in a side table, materialize it only on the slow path
+
+### Generic form
+Before:
+```text
+for i in 0..len(ops):
+    cpu.pc = ops[i].address                  // needed only if this store faults
+    memory[ops[i].target] = ops[i].value
+```
+After:
+```text
+// built once, when the block is translated
+side_table[code_offset(i)] = ops[i].address
+
+for i in 0..len(ops):
+    memory[ops[i].target] = ops[i].value
+
+on_fault(code_position):                     // rare
+    cpu.pc = side_table[code_position - block.code_start]
+// 1.4-1.5x for a loop of plain stores
+// every instruction that can fault needs an entry; code that is moved or patched needs its table updated
 ```
 
 ## dolphin-158 — Narrow the slow path to exactly the inputs that need it
@@ -959,6 +1110,83 @@ function invalidate(c):              // c.clear starts true with every slot 0
 // every path that fills a slot must reset the flag
 ```
 
+## dolphin-179 — Don't zero buffers you will overwrite, and reset reusable state objects
+
+### Generic form
+Before:
+```text
+buf = zeroed(n)
+got = read(source, buf, n)
+```
+After:
+```text
+got = read(source, buf, n)                   // buf is reused and holds old data
+fill_zero(buf[got .. n])                     // only what the read did not cover
+// 1.9x for 4 KB, 1.5x for 1 MB, with a source in memory
+// on an error clear everything (got = 0), or old data leaks to the caller
+```
+
+## dolphin-180 — Cache the last decoded block and decrypt in place
+
+### Generic form
+Before:
+```text
+function read(pos, out, len):                // len stays within one block
+    decode(blocks[pos / BLOCK], tmp)
+    copy(tmp[pos mod BLOCK ..], out, len)
+```
+After:
+```text
+cached = none
+function read(pos, out, len):
+    b = pos / BLOCK
+    if cached != b:
+        cached = none                        // in case decode fails half way
+        decode(blocks[b], tmp)
+        cached = b
+    copy(tmp[pos mod BLOCK ..], out, len)
+// 4 KB blocks: 36-44x for steps of about 100 bytes, 1.2-1.4x for steps of about 5,000
+// one per reader: threads must not share tmp; clear cached when the source changes
+```
+
+## dolphin-183 — Atomics with a lock-free fast path instead of mutexes for simple shared state
+
+### Generic form
+Before:
+```text
+lock(m)
+count += 1
+unlock(m)
+```
+After:
+```text
+count.fetch_add(1, relaxed)                  // relaxed: only the number matters
+// 2.2x on 1 thread, 8.5-9x on 4, 6.5x on 12
+// use acquire/release when the value tells another thread that other data is ready
+// still one shared cache line: a slot per thread is far cheaper under load
+```
+
+## dolphin-185 — Answer "which thread am I?" with a thread-local flag
+
+### Generic form
+Before:
+```text
+function on_worker_thread():
+    return current_thread_id() == worker_id
+```
+After:
+```text
+thread_local is_worker = false
+
+function worker_main():
+    is_worker = true                         // first thing the thread does
+    ...
+function on_worker_thread():
+    return is_worker
+// 6-8x per check
+// with several objects of this kind keep the owner's address in the variable, not a flag
+```
+
 ## dolphin-190 — Retire hand-tuned routines once the platform library is better
 
 ### Generic form
@@ -992,6 +1220,21 @@ After:
 #include "dsplib.h"
 #undef MAX16
 #define MAX16(a,b) _max(a,b)
+```
+
+## dolphin-200 — Merge adjacent loads and stores into wide or paired ones
+
+### Generic form
+Before:
+```text
+function is_riff(p): return p[0] == "R" and p[1] == "I" and p[2] == "F" and p[3] == "F"
+```
+After:
+```text
+const RIFF = the bytes "RIFF" read as one 32-bit word     // in the byte order of the machine
+function is_riff(p): return load32(p) == RIFF             // 4 bytes must be readable
+// 4.9-8.4x over 1,024 records, for rare matches and for frequent ones
+// use a load that allows unaligned addresses
 ```
 
 ## dolphin-203 — Hardware CRC32 as a fast hash, with independent lanes
@@ -1138,6 +1381,42 @@ function read(c, now): return (now - c.start) / c.period
 // changing the period or stopping the counter must fold the count so far into a base value
 ```
 
+## dolphin-235 — Avoid incidental copies and heap allocations of static data
+
+### Generic form
+Before:
+```text
+for (key, value) in copy_of_each(settings):  // a by-value loop variable copies two strings
+    total += len(key) + len(value)
+```
+After:
+```text
+for (key, value) in references_into(settings):
+    total += len(key) + len(value)
+// 73-82x for 200 entries of about 25 bytes each: 400 allocations fewer
+// the references end when the map changes: copy only the entries that must outlive the loop
+```
+
+## dolphin-239 — Cache remote data in tiles and fetch only the tile that was asked for
+
+### Generic form
+Before:
+```text
+function peek(x, y):
+    if cache == NONE: cache = fetch(0, 0, width, height)     // the whole surface
+    return cache[y * width + x]
+```
+After:
+```text
+function peek(x, y):
+    t = (y >> 6) * tiles_per_row + (x >> 6)
+    if tile[t] == NONE:                      // 64 x 64; parts outside the surface stay unused
+        tile[t] = fetch(x & ~63, y & ~63, 64, 64)
+    return tile[t][(y & 63) * 64 + (x & 63)]
+// 1920 x 1080 words, a plain copy as fetch: 165x for one read, 99-121x for 50
+// 0.8-0.9x for 3,000 scattered reads, which touch every tile; a slow bus moves that limit up
+```
+
 ## dolphin-243 — Parse the query once, then scan with a prebuilt predicate
 
 ### Generic form
@@ -1220,6 +1499,62 @@ After:
 ```text
 draw<Op>(dst, src, n, op: Op):               // the callable's own type is the parameter
     for i in 0..n: dst[i] = op(src[i])       // direct and inlinable
+```
+
+## dolphin-255 — Use liveness to skip computing results nobody reads
+
+### Generic form
+Before:
+```text
+for (d, s) in ops:
+    r = reg[d] + reg[s]
+    flags = compute_flags(reg[d], reg[s], r) // zero, sign, carry, overflow
+    reg[d] = r
+```
+After:
+```text
+// once per block, backwards: is the result of this operation's flags ever read?
+wanted = true                                // whatever follows the block may read them
+for i in len(ops)-1 down to 0:
+    live[i] = wanted
+    wanted = reads_flags(ops[i])             // each operation here overwrites all flags
+// at run time
+for i in 0..len(ops):
+    (d, s) = ops[i]
+    r = reg[d] + reg[s]
+    if live[i]: flags = compute_flags(reg[d], reg[s], r)
+    reg[d] = r
+// 1.8-1.9x with one reader in 25 operations
+// an operation that sets only some flags needs one wanted bit per flag; so does an exit in mid-block
+```
+
+## dolphin-260 — Write straight into the output buffer, and skip buffers for data you'll reuse
+
+### Generic form
+Before:
+```text
+function write_block(out, records):
+    tmp = []
+    for r in records:
+        tmp.extend(bytes16(r.id))
+        tmp.extend(bytes32(r.value))
+    out.extend(bytes32(len(tmp)))
+    out.extend(tmp)
+```
+After:
+```text
+function write_block(out, records):
+    n = 6 * len(records)                     // the size is known before the first byte
+    at = len(out)
+    out.resize(at + 4 + n)
+    store32(out, at, n)
+    at += 4
+    for r in records:
+        store16(out, at, r.id)
+        store32(out, at + 2, r.value)
+        at += 6
+// 4.3x for 4 records, 6.7-7.4x for 100, 2.7x for 10,000
+// needs a size that is cheap to compute; else write a placeholder and patch it afterwards
 ```
 
 ## dolphin-261 — Use a hash map of sets for a reverse index with frequent deletes
@@ -1318,6 +1653,29 @@ for key in keys:
     if escapes == 0:
         if equal_bytes(key, token): return key
     else if equal_while_decoding(key, token): return key
+```
+
+## dolphin-281 — Coalesce duplicate cross-thread notifications and shared work
+
+### Generic form
+Before:
+```text
+function on_change(new_state):               // any thread
+    state.store(new_state, relaxed)
+    queue.push(refresh_task)                 // one task per change
+```
+After:
+```text
+function on_change(new_state):
+    state.store(new_state, relaxed)
+    if not pending.exchange(true, acq_rel):  // always the exchange, never a plain load first
+        queue.push(refresh_task)
+
+refresh_task():
+    pending.exchange(false, acq_rel)         // clear BEFORE reading the state
+    refresh(state.load(relaxed))
+// receiver drains after every 100 changes: 50x on 1 thread, 6-9x on 4, 9-10x on 12
+// clearing after the read loses the last change; only for tasks that read the current state
 ```
 
 ## dolphin-284 — Direct-mapped table over a sparse key space, backed by lazily committed memory
@@ -1497,6 +1855,25 @@ function same_key(a, b):             // a and b are packed; hash the word the sa
 // a field that outgrows its 6 bits silently aliases other keys: check the range when packing
 ```
 
+## dolphin-311 — One container entry per owner, not one per item
+
+### Generic form
+Before:
+```text
+tree = ordered_map()                         // key: (owner, index)
+function add(owner, i, rec): tree.insert((owner, i), rec)
+function drop_owner(owner):
+    for key in tree.keys_between((owner, 0), (owner + 1, 0)): tree.remove(key)
+```
+After:
+```text
+tree = ordered_map()                         // key: owner, value: list of records
+function add(owner, rec): tree.get_or_insert(owner, []).append(rec)
+function drop_owner(owner): tree.remove(owner)
+// 2.5-2.9x with 4 records per owner, 6.2x with 20, 1.0-1.1x with one
+// finding one record inside an owner is a scan of its list
+```
+
 ## dolphin-315 — Process whole blocks straight from the input buffer
 
 ### Generic form
@@ -1519,6 +1896,29 @@ while remaining >= 64:
     process(input[pos .. pos + 64])     # in place, no copy
     pos += 64
 copy the tail into block; fill = tail length
+```
+
+## dolphin-318 — Build off-lock, then swap under the lock
+
+### Generic form
+Before:
+```text
+lock(rw)
+table.clear()
+for s in sources: table.insert(s.key, build(s))              // readers wait for all of it
+unlock(rw)
+```
+After:
+```text
+fresh = new table
+for s in sources: fresh.insert(s.key, build(s))              // no lock held
+lock(rw)
+swap(table, fresh)
+unlock(rw)
+destroy(fresh)                               // the old contents, also outside the lock
+// longest wait of a reader, 20,000 entries: 8-9 us instead of 4,100-4,600 us
+// the rebuild itself is no faster, and both tables exist for a while
+// updates made to table during the build are lost: let one thread rebuild, or replay them
 ```
 
 ## dolphin-323 — Classify by decoded fields, not by comparing names

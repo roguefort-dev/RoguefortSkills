@@ -4204,6 +4204,20 @@ for (i=0;i<dim;i++) {
 
 ## opus-097 — Store identical lookup-table rows once and index into them
 
+### Generic form
+Before:
+```text
+// 16,384 rows of 64 numbers, only 20 different ones: 2 MB
+function value(r, c): return row[r][c]
+```
+After:
+```text
+// built once: distinct holds each different row, id[r] says which one row r is
+function value(r, c): return distinct[id[r]][c]      // 18 KB in total
+// random reads: 1.1-1.35x for 2 MB of rows, 0.95-1.2x for 32 MB, 0.84-1.0x for 32 KB
+// the sure gain is the size, about 110x here; the second load eats most of the time saved
+```
+
 ### Opus 6a0d97eb 2008-03-10 · `libcelt/dump_modes.c` · `dump_modes`
 Signal: a table generator that writes one constant array per entry even though many consecutive entries share the same contents (or the same pointer at runtime).
 Source: https://github.com/xiph/opus/commit/6a0d97eb (BSD-3-Clause)
@@ -4503,6 +4517,26 @@ st = (OpusEncoder *)opus_alloc(size);
 
 ## opus-110 — Size scratch arrays from runtime or generated dimensions, not fixed maxima
 
+### Generic form
+Before:
+```text
+function process(x):                         // len(x) <= 2880
+    int32 tmp[2880] = zeros                  // sized and cleared for the longest frame
+    for i in 0..len(x): tmp[i] = scale(x[i])
+    return finish(tmp[0..len(x)])
+```
+After:
+```text
+function process(x, scratch):                // the caller owns scratch, at least len(x) long
+    n = len(x)
+    assert n <= len(scratch)
+    tmp = scratch[0..n]
+    for i in 0..n: tmp[i] = scale(x[i])      // writes every element before it is read
+    return finish(tmp)
+// 2.7-6.9x for 120 of 2,880 samples, 1.2-2x for 960, 1.1-1.4x for a full frame
+// the gain is the clearing: a language that leaves tmp uninitialised loses little here
+```
+
 ### Opus c152d602 2013-05-08 · `silk/NSQ.c` · `silk_NSQ`
 Signal: functions that declare several local arrays dimensioned by compile-time maximums while the loop bounds come from runtime configuration fields.
 Source: https://github.com/xiph/opus/commit/c152d602 (BSD-3-Clause)
@@ -4560,6 +4594,28 @@ void compute_gru(const GRULayer *gru, float *state, const float *input)
 ```
 
 ## opus-113 — Run the per-channel chain one channel at a time through small scratch
+
+### Generic form
+Before:
+```text
+a = new array of channels * n
+for c in 0..channels:
+    for i in 0..n: a[c][i] = gain(x[c][i])
+b = new array of channels * n
+for c in 0..channels: filter(a[c], b[c])
+for c in 0..channels:
+    for i in 0..n: out[c][i] = b[c][i] * window[i]
+```
+After:
+```text
+a = scratch of n; b = scratch of n           // one channel, reused
+for c in 0..channels:
+    for i in 0..n: a[i] = gain(x[c][i])
+    filter(a, b)
+    for i in 0..n: out[c][i] = b[i] * window[i]
+// 960 samples: 1.8-4x for 2 channels, 2.4-4.3x for 8; 64 channels of 4,800: 2.9-5.5x
+// part of the gain is the allocation; steps that mix channels must stay outside the loop
+```
 
 ### Opus bdc7b933 2014-01-06 · `celt/celt_decoder.c` · `celt_synthesis`
 Signal: a function that fills an intermediate buffer sized channels×frame for all channels and only afterwards runs a per-channel transform over it.

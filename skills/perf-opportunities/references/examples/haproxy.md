@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (55 cards)
+# Before/after examples for haproxy cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -585,6 +585,55 @@ get():
 put(p): p.next = free_head;  free_head = p
 ```
 
+## haproxy-060 — A per-thread hot-object cache in front of the shared pool, sized to L2
+
+### Generic form
+Before:
+```text
+function get():      lock(m); x = pool.pop();  unlock(m); return x
+function put(x):     lock(m); pool.push(x);    unlock(m)
+```
+After:
+```text
+thread_local cache = []                      // at most 64
+function get():
+    if cache is empty: refill(cache)         // from the shared pool, several at once
+    return cache.pop()                       // the one freed last: still in the CPU cache
+function put(x):
+    if len(cache) == 64: spill(cache)
+    cache.push(x)
+// get + put: 8x on 1 thread, 300-770x on 4, 460-880x on 12
+// each thread keeps up to 64 objects from the others; give them back when the thread ends
+```
+
+## haproxy-062 — Move objects between local and shared pools in clusters
+
+### Generic form
+Before:
+```text
+function get():
+    if cache is not empty: return cache.pop()
+    lock(m); x = pool.pop(); unlock(m)       // one lock per object
+    return x
+function put(x):
+    if len(cache) < 64: cache.push(x)
+    else: lock(m); pool.push(x); unlock(m)
+```
+After:
+```text
+function get():
+    if cache is empty:
+        lock(m); move up to 32 objects from pool to cache; unlock(m)
+        if cache is empty: return allocate()
+    return cache.pop()
+function put(x):
+    if len(cache) == 64:
+        lock(m); move 32 objects from cache to pool; unlock(m)
+    cache.push(x)
+// taking and returning 200 at a time: 3.3-3.8x on 1 thread, 16-20x on 4, 7-9.5x on 12
+// no gain while the cache never runs empty or full
+```
+
 ## haproxy-066 — Do not zero or poison memory that is about to be overwritten
 
 ### Generic form
@@ -604,6 +653,56 @@ function receive(conn, size):
 // 64 KB buffer: 6.2-6.8x for a 100-byte read, 1.5x when filled; 1.3x for 4 KB filled
 // no gain at 4 MB, where a fresh allocation is zeroed by the operating system anyway
 // never let the bytes after len reach a peer or a file: they hold old data
+```
+
+## haproxy-068 — Move data by swapping buffer ownership, not by copying
+
+### Generic form
+Before:
+```text
+function forward(dst, src):                  // {data, start, end}; the caller checked the room
+    n = src.end - src.start
+    copy(src.data[src.start..src.end], dst.data[dst.end..dst.end + n])
+    dst.end += n
+    src.start = 0; src.end = 0
+```
+After:
+```text
+function forward(dst, src):
+    if dst.start == dst.end and len(dst.data) == len(src.data):
+        swap(dst, src)                       // three words each
+        src.start = 0; src.end = 0
+        return
+    n = src.end - src.start
+    copy(src.data[src.start..src.end], dst.data[dst.end..dst.end + n])
+    dst.end += n
+    src.start = 0; src.end = 0
+// 2.3-2.5x for 1,400 bytes, 19-20x for 16,000; 0.75x for 100
+// nobody may hold a pointer into either buffer across the call
+```
+
+## haproxy-069 — Reserve headroom and align reads so data lands where its final container expects it
+
+### Generic form
+Before:
+```text
+function frame(buf, payload):
+    buf.clear()
+    buf.extend(payload)
+    buf.insert_front(header(len(payload)))   // moves the payload by 9 bytes
+```
+After:
+```text
+HEAD = 9                                     // the largest header that can follow
+function frame(buf, payload):
+    buf.clear()
+    buf.resize(HEAD)                         // room in front
+    buf.extend(payload)
+    h = header(len(payload))                 // may be shorter than HEAD
+    copy(h, buf[HEAD - len(h)..HEAD])
+    buf.start = HEAD - len(h)
+// 1.3-1.5x for 64 bytes, 2.0-2.3x for 1,400, 2.0-2.6x for 16 KB
+// worth it when the payload is received straight into place; the consumer must honour buf.start
 ```
 
 ## haproxy-070 — Produce directly into the final destination; remove intermediate buffers
@@ -743,6 +842,29 @@ void celt_fir_c(const opus_val16 *x, const opus_val16 *num, opus_val16 *y,
       /* ... */
    }
 }
+```
+
+## haproxy-071 — Avoid compaction that moves more bytes than it saves
+
+### Generic form
+Before:
+```text
+function before_read(b, want):
+    n = b.end - b.start
+    move(b.data[b.start..b.end], to b.data[0..n])    // before every read
+    b.start = 0; b.end = n
+```
+After:
+```text
+function before_read(b, want):
+    if b.start == b.end:
+        b.start = 0; b.end = 0               // empty: nothing to move
+    else if len(b.data) - b.end < want:      // no room behind the data
+        n = b.end - b.start
+        move(b.data[b.start..b.end], to b.data[0..n])
+        b.start = 0; b.end = n
+// 1.8x for a stream read 100 bytes at a time with up to 8 KB waiting in a 16 KB buffer
+// 1.0-1.05x with reads of 1,400 bytes and more, where the copy is small beside the work
 ```
 
 ## haproxy-076 — Create hot-path resources at startup instead of lazily under a lock
@@ -1280,6 +1402,24 @@ read (rare): return sum of slot[t] for all t
 // loses to one shared atomic when the total is read on every event
 ```
 
+## haproxy-107 — Separate write-hot fields from read-mostly fields
+
+### Generic form
+Before:
+```text
+struct Server:
+    config: 4 x u32                          // read by every thread, almost never written
+    hits: atomic u64                         // written all the time
+```
+After:
+```text
+struct Server:
+    align(128) config: 4 x u32
+    align(128) hits: atomic u64              // 128: neighbouring lines are fetched in pairs
+// reading config while one thread counts: 1.0x on 1 thread, 3-3.7x on 4, 4-4.3x on 12
+// costs up to 256 bytes per object: not for millions of small objects
+```
+
 ## haproxy-108 — Read before writing shared memory; write only on a real change
 
 ### Generic form
@@ -1307,6 +1447,49 @@ After:
 ```text
 atomic_add(count, 1, relaxed)      // no lock for one independent field
 // keep the lock when several fields must change together
+```
+
+## haproxy-110 — Pack related state into one word so one atomic op updates it
+
+### Generic form
+Before:
+```text
+lock(m)
+active += 1
+peak = max(peak, active & 255)
+unlock(m)
+```
+After:
+```text
+// one 64-bit word: low half active, high half peak
+old = word.load(relaxed)
+loop:
+    a = (low32(old) + 1) mod 2^32            // must not carry into the high half
+    p = max(high32(old), a & 255)
+    if word.compare_exchange_weak(old, (p << 32) | a, acq_rel, relaxed): break
+    // a failed exchange has put the current value in old
+// 1.1x on 1 thread, 4-5x on 4, 1.7-2.1x on 12
+// one load gives both fields from the same moment; each field must fit its half
+```
+
+## haproxy-111 — Make each CAS count: small window, good guess, use the returned value
+
+### Generic form
+Before:
+```text
+loop:
+    old = sum.load(acquire)
+    d = expensive(item)                      // redone after every failure, and widens the window
+    if sum.compare_exchange(old, old + d): break
+```
+After:
+```text
+d = expensive(item)                          // does not depend on old
+old = sum.load(relaxed)
+while not sum.compare_exchange_weak(old, old + d, acq_rel, relaxed):
+    pass                                     // the failed exchange has already reloaded old
+// with 165 ns of work: 1.0x on 1 thread, 4x on 4, 4.3-4.9x on 12
+// for a plain sum fetch_add needs no loop at all
 ```
 
 ## haproxy-112 — Use native atomic instructions instead of CAS retry loops
@@ -1340,6 +1523,23 @@ add(reference_count, 1, relaxed) // caller already owns one
 // the final decrement still needs acquire + release
 ```
 
+## haproxy-116 — Give independent sub-structures their own locks
+
+### Generic form
+Before:
+```text
+lock(server.lock); server.stats += 1; unlock(server.lock)    // some threads
+lock(server.lock); server.queue.push(x); unlock(server.lock) // other threads
+```
+After:
+```text
+lock(server.stats_lock); server.stats += 1; unlock(server.stats_lock)
+lock(server.queue_lock); server.queue.push(x); unlock(server.queue_lock)
+// each lock and its data on a cache line of its own
+// 1.0x on 1 thread, 4.8x on 4, 1.7x on 12
+// only if no operation needs both to match; if one takes both, fix the order
+```
+
 ## haproxy-118 — Decide without the lock whether you need the lock at all
 
 ### Generic form
@@ -1358,6 +1558,30 @@ if load(pending_hint) > 0:           // plain atomic read
         store(pending_hint, pending)
     unlock(m)
 // producers update pending and pending_hint under the lock
+```
+
+## haproxy-121 — Elect a single doer with one atomic bit; everyone else leaves
+
+### Generic form
+Before:
+```text
+function on_drop():
+    dropped.fetch_add(1, relaxed)
+    lock(m)                                  // every thread queues up to report
+    report(dropped.exchange(0, relaxed))
+    unlock(m)
+```
+After:
+```text
+function on_drop():
+    dropped.fetch_add(1, seq_cst)
+    while dropped.load(seq_cst) != 0:        // looks again after clearing busy: nothing is stranded
+        if busy.exchange(1, seq_cst) == 1: return            // the reporter will see our event
+        n = dropped.exchange(0, seq_cst)
+        if n > 0: report(n)
+        busy.store(0, seq_cst)
+// report of 165 ns: 1.0x on 1 thread, 4.5-8x on 4, 6x on 12; no event lost in 1.9 million
+// fewer, larger reports; one unlucky thread may report for a long time
 ```
 
 ## haproxy-122 — Trylock, and skip or defer when someone else holds the lock
@@ -1399,6 +1623,47 @@ while exchange_acquire(flag, true):
         repeat delay times: cpu_pause()
         if delay > 512: yield_thread()
         delay = min(delay * 2, 1024)
+```
+
+## haproxy-133 — Read a thread-local or coarsened copy of a hot global
+
+### Generic form
+Before:
+```text
+function now():                              // clock that never goes back, shared by all threads
+    t = read_clock()
+    return max(t, global_now.fetch_max(t, acq_rel))
+```
+After:
+```text
+thread_local left = 0, cached = 0
+function now():
+    if left == 0:
+        t = read_clock()
+        cached = max(t, global_now.fetch_max(t, acq_rel))
+        left = 64
+    left -= 1
+    return cached
+// clock reading left out: 3.3x on 1 thread, 24x on 4, 26x on 12
+// up to 63 calls old, however long those take: refresh at the top of the event loop instead if there is one
+```
+
+## haproxy-134 — Allow lossy updates for estimates
+
+### Generic form
+Before:
+```text
+old = avg.load(relaxed)
+while not avg.compare_exchange_weak(old, old - (old >> 6) + sample, relaxed):
+    pass                                     // a failed exchange reloads old
+```
+After:
+```text
+old = avg.load(relaxed)
+avg.compare_exchange(old, old - (old >> 6) + sample, relaxed)
+// a failure is ignored: another thread has just fed the average
+// 0.9-1.1x on 1 thread, 1.2x on 4, 1.5x on 12
+// samples get lost under contention; never for counts that must be exact
 ```
 
 ## haproxy-175 — Make disabled instrumentation cost nothing, including its arguments

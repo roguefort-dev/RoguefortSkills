@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (27 cards)
+# Before/after examples for ares cards (31 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -22,6 +22,20 @@ function advance(now, step, trigger):
     return next, (trigger > now) and (trigger <= next)
 // 4.7-11.7x for steps of 4, 22-64x for steps of 64
 // a counter that wraps needs the comparison made on distances from now
+```
+
+## ares-004 — Poll idle waits at a coarse interval
+
+### Generic form
+Before:
+```text
+while not interrupt_pending(now): now += 1   // one unit per check
+```
+After:
+```text
+while not interrupt_pending(now): now += 16  // wakes up to 15 units late
+// 16-32x fewer nanoseconds spent waiting, for waits of 1,000 and 100,000 units
+// if the wake-up time is known, jump: now = max(now, next_event)
 ```
 
 ## ares-016 — Build each line's working set once before the per-pixel pass
@@ -205,6 +219,33 @@ on run at entry e:
     run(front[e])
 ```
 
+## ares-063 — Model only the cost of a cache, not its contents
+
+### Generic form
+Before:
+```text
+function load_cost(addr):
+    line = addr >> 5; s = line & 255
+    if tag[s] != line:
+        tag[s] = line
+        copy(memory[line * 32..line * 32 + 32], data[s])
+        clock += 20
+    else: clock += 1
+    return data[s][addr & 31]
+```
+After:
+```text
+function load_cost(addr):
+    line = addr >> 5; s = line & 255
+    if tag[s] != line:
+        tag[s] = line                        // only the tags are modelled
+        clock += 20
+    else: clock += 1
+    return memory[addr]                      // the value comes from memory itself
+// 1.5-2.4x for sequential reads, 2.1-2.2x for random ones
+// differs when memory changes behind the cache: programs that rely on stale lines need the full model
+```
+
 ## ares-069 — Keep a decoded shadow copy, updated on write
 
 ### Generic form
@@ -368,6 +409,32 @@ function f(year, month):
 // 31 for odd months up to July and for even months from August on
 // 1.4-2.3x, 2.2-5.8x where the compiler vectorises the loop over dates
 // a constant table that is not rebuilt gains about the same (1.3-3.4x)
+```
+
+## ares-099 — Reserve only what was used, and zero on demand
+
+### Generic form
+Before:
+```text
+function reset(arena):
+    fill(arena.words, 0)                     // the whole arena
+    arena.at = 0
+function alloc(arena, n):                    // the caller checks that n words are left
+    p = arena.at
+    arena.at += n
+    return p
+```
+After:
+```text
+function reset(arena):
+    arena.at = 0
+function alloc(arena, n):
+    p = arena.at
+    arena.at += n
+    fill(arena.words[p..p + n], 0)           // only what is handed out
+    return p
+// 17-19x with 800 of 131,072 words used between resets
+// 0.25x with 64,000 words used by 8,000 small objects: one big fill beats many tiny ones when most is used
 ```
 
 ## ares-108 — Raise the ISA baseline and check it before startup
@@ -609,6 +676,23 @@ function pop(h):                       // h.n >= 1
         h.at[i] = h.at[c];  i = c
     h.at[i] = t
     return top      // before(a, b) = 0 < (b - a) mod 2^32 < 2^31; the scan won at 8 events (0.87x), heap 3x at 64
+```
+
+## ares-154 — Round memories up to a power of two and pre-fill the mirrors
+
+### Generic form
+Before:
+```text
+function read(data, addr): return data[addr mod len(data)]     // 3 * 4096 bytes, not a power of two
+```
+After:
+```text
+// once: pad to the next power of two and fill the padding with what the mirror would return
+size = next_power_of_two(len(data))
+for i in len(data)..size: data.append(data[i mod old_length])
+function read(data, addr): return data[addr & (size - 1)]
+// 2.2x when each address depends on the byte read before
+// 0.6-1.25x for independent reads: a fast divider hides the cost, and at 48 MB the padding costs cache misses
 ```
 
 ## ares-156 — Build an exact three-operand saturating add from SIMD min/max

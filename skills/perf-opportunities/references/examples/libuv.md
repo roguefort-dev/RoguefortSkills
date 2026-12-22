@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (8 cards)
+# Before/after examples for libuv cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -137,6 +137,23 @@ function set_reading(h, on):
     if on != 0: h.flags = h.flags | READING
 // testing three states: 3.3-14x over arrays of handles
 // setting one flag becomes a read-modify-write, unsafe if another thread writes a different flag
+```
+
+## libuv-025 — Remove an index table whose mapping is always the identity
+
+### Generic form
+Before:
+```text
+for i in 0..n: order[i] = i                  // always the identity
+s = 0
+for i in 0..n: s += items[order[i]]
+```
+After:
+```text
+s = 0
+for i in 0..n: s += items[i]
+// 3-4x, 7-9x with wide vectors: the loop can be vectorised once the indirection is gone
+// prove that nothing reorders the table first
 ```
 
 ## libuv-044 — Read before you write atomically, and use exchange when there is no retry loop

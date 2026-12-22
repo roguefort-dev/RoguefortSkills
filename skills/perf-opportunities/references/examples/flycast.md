@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (22 cards)
+# Before/after examples for flycast cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -157,6 +157,28 @@ function f(x, y):
 // 1.2-1.6x with AVX-512 or unpredictable outcomes
 // slower (0.8x) in a baseline x86-64 build when outcomes are predictable
 // negative zero counts as negative here
+```
+
+## flycast-036 — Swap through a scalar temporary, not a temporary array
+
+### Generic form
+Before:
+```text
+function exchange(a, b):
+    tmp = new array of len(a)
+    copy(a, tmp)
+    copy(b, a)
+    copy(tmp, b)
+```
+After:
+```text
+function exchange(a, b):                     // same length, no overlap
+    for i in 0..len(a):
+        t = a[i]                             // stays in a register
+        a[i] = b[i]
+        b[i] = t
+// 14x for 16 numbers, where the allocation dominates, 1.4-1.9x for 1,000, 10-19x for 1,000,000
+// when whole buffers change owner, swap the pointers instead
 ```
 
 ## flycast-050 — Map 4-wide math onto SIMD lanes

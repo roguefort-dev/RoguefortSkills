@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (232)
+# PCSX2 — technique cards (231)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -119,7 +119,7 @@ Lens: memory-layout · Source: PCSX2
 Principle: Appending a fresh copy of every constant that generated code references fills the constant area quickly and forces resets. Look the value up in a small direct-mapped cache of recently pooled constants first, and reuse the existing slot on a hit.
 Why it is faster: —
 Applies elsewhere: string interning, literal pools in assemblers, deduplicating uniform buffers in renderers.
-Watch out: —
+Watch out: Measured: 0.36-0.50x of plain appending, 8-9x over scanning a pool of 60; 1,000 constants in 256 hints left 3 copies each.
 Seen in PCSX2: `recAllocStackMem(8,4)` was replaced with `recGetImm64(hi, lo)`. It checks `imm64_cache[lo % 509]` and returns the existing pointer if both words match. Otherwise it appends to `recConstBuf`. The commit says this means fewer recompiler resets, for example in Espgaluda, which had been resetting every couple of seconds. 5bd531e21 2009-07 “reuse recent constants rather than duplicating for every instance, resulting in less recompiler resets”
 
 ### pcsx2-023 — On reset, clear only what is actually stale
@@ -247,7 +247,7 @@ Lens: allocation · Source: PCSX2
 Principle: Calling shrink-to-fit on a temporary that will soon be freed costs an extra allocation and copy for no lasting benefit. It also defeats any over-allocation done up front to avoid reallocating. Shrink only long-lived objects with significant slack.
 Why it is faster: —
 Applies elsewhere: `std::string::shrink_to_fit` in formatting helpers, Java `trimToSize` on temporary lists, Go slices re-sliced instead of copied.
-Watch out: —
+Watch out: Measured: 0.98-1.12x for 100 to 1,000,000 values where the allocator shrinks in place.
 Seen in PCSX2: In the bundled wxWidgets `string.cpp`, the `Shrink()` after printf-style formatting was commented out. That function starts with a 1 KB buffer, which the shrink immediately threw away. 4047e0ee9 2009-10 “Cure wxWidgets of some over-joyous re-allocation of formatted strings”
 
 ### pcsx2-042 — Append in bulk and use shifts for power-of-two radixes
@@ -298,14 +298,6 @@ Applies elsewhere: video encoder presets, database isolation levels, floating-po
 Watch out: —
 Seen in PCSX2: Clamping added to `iVUmicroUpper.cpp` runs only under `CHECK_VU_EXTRA_OVERFLOW` because it slowed games down. superVU's `SUPERVU_X86CACHING`, labeled “faster”, was turned off after measurement showed it was much slower (Persona 4, Tekken 5). A five-level VU cycle-stealing slider (`VUCycleHack`) speeds up 3D geometry at increasing risk. af89808f8 2009-02 “Disabled a superVU optimization that slowed down VU intense games lots” · 1f01b4583 2009-02 “calmping code added in r579 is enabled only in "extra" setting or above, because it slows down some games” · 4d2adcae9 2009-04 “New speed hack mainly targeting 3D geometry” • Also seen in ares (ares-009): bsnes v068 shipped accuracy, compatibility and performance cores. The performance core has a new range-tested S-CPU, a scanline PPU and blargg's DSP. The changelog lists 58 / 172 / 274 fps for asnes / bsnes / csnes. Later, cycle-exact SA-1 sync became an opt-in `ACCURATE_SA1` define, because enabling it cost 51% in SA-1 games. a59ecb3dd 2010-08 “Include all the code from the bsnes v068 tarball.” · 1a32ed7cf 2010-10 “Updated to 20100813 release.” · a3e0f6da2 2018-09 “Update to v106r60 release.” • Also seen in ares (ares-068): The SNES PPU stopped choosing `ppu-performance` with a `#if defined(PROFILE_PERFORMANCE)`. `PPUBase` now holds an `Implementation*` with virtual `load`/`power`/`serialize` methods, both PPUs are compiled, and a "pixel accurate" setting selects one. The performance renderers for MD, SFC and PCE were deleted and then restored by a revert. The PCE performance VDP sets `renderingCycle` to 128 or 32 instead of 512 for a handful of named games. The WonderSwan gained a "Pixel Accuracy" option that switches to per-scanline rendering. 3be1ced3e 2022-03 “sfc: runtime pixel accurate PPU setting” · dc5ff13b5 2022-02 “ares: remove performance renderers” · c78d931e2 2022-02 “Revert "ares: remove performance renderers"” · 7e48079a4 2022-08 “pce: performance vdp timing overrides” · 6b70091f6 2022-12 “ws: support pixel inaccuracy mode…”
 
-### pcsx2-049 — Park idle worker threads on a semaphore instead of spinning
-Lens: concurrency · Source: PCSX2
-Principle: A thread that spins while waiting for work burns a whole core and competes with the threads that are doing useful work, especially when there are fewer cores than threads. Blocking on a semaphore hands the core back to the OS until work arrives. A single short spin is still worth keeping on the coordinating thread when the wait is nearly always tiny.
-Why it is faster: —
-Applies elsewhere: thread-pool workers that block on a condition variable instead of polling a queue; embedded RTOS tasks that pend on a semaphore rather than loop on a flag.
-Watch out: —
-Seen in PCSX2: The GSdx software rasterizer used to have 2–6 worker threads spin-waiting for scanline jobs. `GSRasterizerMT` now waits on `sem_t m_semaphore` and signals completion through a shared `m_finished` semaphore. The author kept one spinning finish on the main (MTGS) thread behind `UseSpinningFinish`, noting it "leaves one spinwait in the rasterizer, but that's still worlds better than 2-6 spinning threads like before." 97041701a 2009-12 “GSdx: SW rasterizer converted to use pthreads semaphores in the place of spinwaits…”
-
 ### pcsx2-050 — Wake a blocked producer only after a useful amount of room frees up
 Lens: concurrency · Source: PCSX2
 Principle: If a producer outruns its consumer, it should sleep. But waking it for every freed slot means a context switch per item. Have the producer record how much room it needs. The consumer counts down and signals once, when that much is free. For very short waits, spinning is cheaper than a sleep/wake round trip.
@@ -335,7 +327,7 @@ Lens: memory-layout · Source: PCSX2
 Principle: If data must be both validated and moved, a parse pass followed by a copy pass reads the input twice. Do the copy inside the parse loop instead. Each cache line is touched once, and the copy can use wide moves because the parser already knows the record boundaries.
 Why it is faster: —
 Applies elsewhere: a network stack that computes the checksum while copying the packet; a JSON or CSV reader that unescapes into the output buffer as it tokenizes; memcpy-with-CRC in DMA drivers.
-Watch out: —
+Watch out: Measured: 0.92-1.05x from 30 bytes to 16 MB for an ASCII check with a copy; both passes vectorise.
 Seen in PCSX2: GIF packets were run through `GIFPath_ParseTag` to find their size and then `memcpy`'d into the MTGS ring. `GIFPath_CopyTag(pathidx, const u128* pMem, size)` now writes each 128-bit quadword into `RingBuffer.m_Ring[ringpos]` with `_mm_store_ps(_mm_loadu_ps(...))` during the parse. The commit calls this a "big speedup over the old parse-then-copy strategy". a9084741b 2010-07 “ReorderingMTGS: * Implemented GIFPath_CopyTag, which performs a "copy-in-place" while parsing tags…”
 
 ### pcsx2-054 — Stream large one-shot writes past the cache, then fence once
@@ -719,7 +711,7 @@ Lens: concurrency · Source: PCSX2
 Principle: If work is split by spatial region but every job is broadcast to every worker, each worker spends time rejecting jobs that aren't its own. Compute the job's bounding box once on the producer side and enqueue it only to the workers whose regions intersect it.
 Why it is faster: —
 Applies elsewhere: tile binning in GPU and software rasterisers, routing events to the shard that owns the key range, or spatial partitioning in physics broadphase.
-Watch out: —
+Watch out: Measured: 0.7-1.1x in total for 50,000 small jobs on 4 and 12 workers; workers gained 1.6-3.5x, but serial binning cost as much.
 Seen in PCSX2: `GSRasterizerList::Queue` computes `bbox = data->bbox.rintersect(data->scissor)` and calls `r->Queue(data)` only if `r->IsOneOfMyScanlines(bbox.top, bbox.bottom)`. The old per-thread reject check at the top of `DrawTriangle` was removed. b86e3ebd1 2011-12 “GSdx: Polished the recent changes a bit. … everything needed is packed and copied for the worker threads”
 
 ### pcsx2-116 — Cap how far the producer can run ahead
@@ -1047,7 +1039,7 @@ Lens: memory-layout · Source: PCSX2
 Principle: Shrink key fields to their real range so the key fits in fewer machine words. Use the freed space to store values computed from the key, so a hit doesn't recompute them.
 Why it is faster: —
 Applies elsewhere: cache a string's hash in its header. Store a precomputed bounding box with geometry. Pack flags into spare bits of an ID.
-Watch out: —
+Watch out: Measured: scanning 256 entries 1.25-1.29x, 32 entries 0.73-1.01x, 4 entries 0.94x, packing included.
 Seen in PCSX2: `nVifBlock` packed `cl` and `wl` from `u16` to `u8` and added a `u16 length`, the precomputed transfer length, that the dispatch code uses on a hit. Key comparison then became two integer compares (`key0`, `key1`). 1a3206243 2016-12 “vif: repack nVifBlock struct”
 
 ### pcsx2-176 — Use scalar compares for short early-exit searches

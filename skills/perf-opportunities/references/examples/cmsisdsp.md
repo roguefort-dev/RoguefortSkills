@@ -5,6 +5,23 @@ awk '/^## cmsisdsp-NNN /{p=1;print;next} /^## /{p=0} p' cmsisdsp.md
 
 ## cmsisdsp-001 — Represent a matrix-vector product as a lazy expression fused into its consumer
 
+### Generic form
+Before:
+```text
+t = multiply(matrix, x)                      // a new vector
+u = add(t, bias)                             // another one
+for i in 0..rows: out[i] = max(u[i], 0)
+```
+After:
+```text
+for i in 0..rows:                            // one pass, each row used as soon as it is known
+    s = 0
+    for j in 0..cols: s += matrix[i][j] * x[j]
+    out[i] = max(s + bias[i], 0)
+// 2.8-2.9x for 8 x 8, where two allocations dominate; 1.0-1.1x for 64 x 64; 1.0x for 512 x 512
+// out must not overlap x
+```
+
 ### CMSIS-DSP 4401dfc9 2026-08-11 · `dsppp/Include/dsppp/autodiff/operators/matrix_multiply.hpp` · `MatrixMultiplyOperator::backward`
 Signal: a loop that computes each element of a matrix-vector product with a separate dot-product call and then adds it into an existing array, or an eager product stored into a temporary before being combined with another vector.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/4401dfc9 (Apache-2.0)

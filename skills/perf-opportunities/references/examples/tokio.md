@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (14 cards)
+# Before/after examples for tokio cards (17 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -230,6 +230,49 @@ loop:
     buf.length += n
 ```
 
+## tokio-045 — Buffer small transfers, bypass the buffer for large ones, and size it for the syscall
+
+### Generic form
+Before:
+```text
+function write(w, data):                     // w.buf holds up to 8192 bytes
+    while len(data) > 0:
+        n = min(len(data), 8192 - len(w.buf))
+        w.buf.extend(data[0..n])
+        data = data[n..len(data)]
+        if len(w.buf) == 8192: w.sink(w.buf); w.buf.clear()
+```
+After:
+```text
+function write(w, data):
+    if len(w.buf) + len(data) > 8192:
+        if len(w.buf) > 0: w.sink(w.buf)     // first what came before, to keep the order
+        w.buf.clear()
+    if len(data) >= 8192: w.sink(data)       // no detour through the buffer
+    else: w.buf.extend(data)
+// into memory: 1.8-1.9x for writes of 8 KB, 1.1x for 64 KB, 1.0-1.2x for 100 bytes and 4 KB
+// with a system call per sink() it also saves calls: 64 KB goes out in one instead of eight
+```
+
+## tokio-047 — Keep allocations out of frequent "status" paths
+
+### Generic form
+Before:
+```text
+function poll_read(s):
+    if not s.ready: return Error(new string("would block: " + s.name))
+    return s.take()
+```
+After:
+```text
+const WOULD_BLOCK = Error("would block")     // static, shared, never freed
+function poll_read(s):
+    if not s.ready: return WOULD_BLOCK
+    return s.take()
+// 32x when 3 of 4 polls are not ready
+// the caller knows which source it polled, so the name can be added where the error is reported
+```
+
 ## tokio-057 — Tell the optimizer invariants it cannot prove
 
 ### Generic form
@@ -310,4 +353,27 @@ enqueue(x):
     tail.items[tail.used] = x
     tail.used += 1                      # published with release order
 # initial tail is a segment stored inside the queue object
+```
+
+## tokio-087 — Conflate to the latest value when only current state matters
+
+### Generic form
+Before:
+```text
+// producer                                  // the consumer wants the current state only
+lock(m); queue.push(state); unlock(m)
+// consumer
+for s in take_all(queue): show(s)
+```
+After:
+```text
+// producer
+lock(m); latest = state; version += 1; unlock(m)
+// consumer
+lock(m); s = latest; v = version; unlock(m)
+if v != seen:
+    seen = v
+    show(s)
+// consumer looks after every 64 updates: 32x on 1 thread, 2.5-3x on 4, 3.7-4x on 12
+// intermediate values are lost: not for events or differences; memory stays constant
 ```

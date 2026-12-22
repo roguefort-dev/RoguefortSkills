@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (47 cards)
+# Before/after examples for melonds cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -64,6 +64,25 @@ function tick(units, active):
         active = active & (active - 1)
 // 12-39x with 1 of 16 active
 // with all 16 active: 2.8x with AVX-512, 0.7x in a baseline build
+```
+
+## melonds-009 — Flatten configuration into a page-granular lookup table
+
+### Generic form
+Before:
+```text
+function attributes(addr):
+    for r in ranges:
+        if addr >= r.start and addr < r.end: return r.value
+    return 0
+```
+After:
+```text
+// on every change of the ranges, which start and end on 4 KB boundaries:
+for p in 0..256: table[p] = find_range_value(p << 12)
+function attributes(addr): return table[addr >> 12]       // addr < 256 * 4096
+// 1.7-1.9x for 3 ranges, 2.9-3.4x for 12, 10x for 40
+// a change costs one pass over the table; ranges that end inside a page need the slow way
 ```
 
 ## melonds-010 — Cache a direct pointer to the current region; refresh it only on region change
@@ -247,6 +266,29 @@ function edges(z, w, h):             // z has one extra column and row of zeros:
     return n
 // 3.6-13.5x with four neighbours and a border on all sides
 // the border must be restored if anything writes into it
+```
+
+## melonds-026 — Keep a neighbour-dependent pass streaming by lagging it one row
+
+### Generic form
+Before:
+```text
+for y in 0..h: render_row(y, frame.row(y))
+for y in 0..h:                               // a second pass over a cold frame
+    below = frame.row(min(y + 1, h - 1))
+    for x in 0..w: out.row(y)[x] = (frame.row(y)[x] + below[x]) >> 1
+```
+After:
+```text
+if h == 0: return
+render_row(0, a)                             // a and b: two row buffers
+for y in 0..h:
+    if y + 1 < h: render_row(y + 1, b)
+    else: copy(a, b)                         // the last row stands in for the row below it
+    for x in 0..w: out.row(y)[x] = (a[x] + b[x]) >> 1
+    swap(a, b)
+// 2.1-3.5x for 256 x 192, 2.8-4.8x for 1920 x 1080 (the big frame is allocated per call)
+// 0.8-0.9x for one row
 ```
 
 ## melonds-028 — Pack a multi-field ordering into one integer key
@@ -435,6 +477,23 @@ function set(state, table, k, value):
 ```
 
 ## melonds-050 — Swap buffer pointers instead of copying buffers
+
+### Generic form
+Before:
+```text
+render(back)
+copy(back, front)                            // a whole frame
+show(front)
+```
+After:
+```text
+render(buffer[back])
+back = 1 - back                              // the finished frame is now the other one
+show(buffer[1 - back])
+// 1.1-1.9x for 256 x 192 words with a very cheap renderer
+// render() must draw every pixel: its buffer holds the frame before the last one
+// with two threads, exchange the index under a lock or with an atomic exchange, and use three buffers
+```
 
 ### Opus 44c63350 2008-03-25 · `libcelt/vq.c` · `alg_quant`
 Signal: a per-iteration block that copies an entire array to a second buffer, modifies one element of the copy, then swaps the buffer pointers.
@@ -1019,6 +1078,32 @@ else
     write(cache_path, key, program.binary)        // failure to write is not an error
 ```
 
+## melonds-143 — Bitmask slot allocator over a static region, with a heap fallback
+
+### Generic form
+Before:
+```text
+function take(used):                         // 32 flags, one per slot
+    for i in 0..32:
+        if not used[i]:
+            used[i] = true
+            return i
+    return NONE
+function give(used, i): used[i] = false
+```
+After:
+```text
+free = 0xFFFFFFFF                            // bit i set: slot i is free
+function take():
+    if free == 0: return NONE
+    i = count_trailing_zeros(free)
+    free = free & (free - 1)                 // clear the lowest set bit
+    return i
+function give(i): free = free | (1 << i)
+// 2.1-2.8x with 16 slots taken, 3.5-4.8x with 31, 0.7-1.0x when slot 0 is free
+// guard both functions with one lock, or a compare-and-swap loop, when threads share the slots
+```
+
 ## melonds-145 — Upload only the dirty sub-ranges of a GPU texture
 
 ### Generic form
@@ -1039,6 +1124,25 @@ while b < blocks:
     upload(texture, first * 512, source + first * 512, end - first * 512)
 clear dirty
 // when every block is dirty this costs slightly more than one upload
+```
+
+## melonds-148 — One power-of-two ring buffer instead of back buffer plus copy
+
+### Generic form
+Before:
+```text
+function mix(src):
+    for i in 0..len(src): back[i] = src[i] >> 1
+    for i in 0..len(src): ring[(head + i) & (cap - 1)] = back[i]     // hand over a full block
+    head += len(src)
+```
+After:
+```text
+function mix(src):                           // the caller checks for room; cap is a power of two
+    for i in 0..len(src): ring[(head + i) & (cap - 1)] = src[i] >> 1
+    head += len(src)                         // with a reader on another thread: store with release order
+// 1.5-2.7x for blocks of 32 samples, 1.0-1.2x for 735
+// samples can be read as soon as they are mixed, not a block later
 ```
 
 ## melonds-153 — Direct-mapped, tagged lookup table for translated code

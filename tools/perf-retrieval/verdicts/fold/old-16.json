@@ -1,0 +1,62 @@
+[
+ {
+  "dup": "duckstation-245",
+  "canonical": "mesen2-099",
+  "why": "Both decode straight into the final storage and drop the temporary buffer",
+  "note": "Calling a library's per-row function also saves the array of row pointers that its whole-image call wants."
+ },
+ {
+  "dup": "melonds-097",
+  "canonical": "duckstation-283",
+  "why": "Both store a fixed-capacity queue inline in its owner instead of behind a pointer",
+  "note": "With the capacity as a compile-time constant, wraparound also becomes a mask or an immediate compare."
+ },
+ {
+  "dup": "flycast-076",
+  "canonical": "flycast-010",
+  "why": "Both drop the new frame when the single pending slot is occupied; same function",
+  "note": "Frames rendered to a texture were at first waited for, and that wait killed performance."
+ },
+ {
+  "dup": "pcsx2-049",
+  "canonical": "dolphin-102",
+  "why": "Both replace a spinning wait with blocking on an event or semaphore",
+  "note": "One short spin is still worth keeping on the coordinating thread when its wait is nearly always tiny."
+ },
+ {
+  "dup": "mgba-061",
+  "canonical": "duckstation-246",
+  "why": "Both return early on unchanged values and send one notification per batch",
+  "note": "The palette view repaints once after setting all 512 swatches."
+ },
+ {
+  "dup": "ppsspp-209",
+  "canonical": "dolphin-213",
+  "why": "Both load or compute expensive data on first use instead of at startup",
+  "note": "It also works for scans: block on the result only in the branch that uses it."
+ },
+ {
+  "dup": "mgba-206",
+  "canonical": "dolphin-235",
+  "why": "Both iterate containers by reference instead of copying every element",
+  "note": "With shared pointers, each copy also costs an atomic increment and decrement on a shared cache line."
+ },
+ {
+  "dup": "curl-035",
+  "canonical": "envoy-077",
+  "why": "Both scan read-only first and return the input when nothing needs changing",
+  "note": "The scan must be exactly as strict as the transform; missing a case is a correctness or security bug."
+ },
+ {
+  "dup": "mesen2-165",
+  "canonical": "nginx-106",
+  "why": "Both spin briefly on an atomic flag, then sleep between tries",
+  "note": "Allowing the owning thread to take the lock again prevents it from deadlocking itself."
+ },
+ {
+  "dup": "ppsspp-272",
+  "canonical": "mgba-030",
+  "why": "Both test the log level before formatting the message",
+  "note": "Point the global enabled setting at a dummy true value, so that the check needs no null test."
+ }
+]

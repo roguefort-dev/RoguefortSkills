@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (17 cards)
+# Before/after examples for seastar cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -127,6 +127,28 @@ take():
     if empty(h.free): h.free = atomic_exchange(h.inbox, empty)
     if empty(h.free): return NONE        # get a new chunk
     return pop(h.free)
+```
+
+## seastar-053 — Use a single-thread, intrusive refcount when objects never cross threads
+
+### Generic form
+Before:
+```text
+// block: {atomic strong, atomic weak, value}
+function clone(p): atomic_add(p.strong, 1, relaxed); return p
+function drop(p):
+    if atomic_sub(p.strong, 1, release) == 1:          // returns the old count
+        fence(acquire); destroy(p)
+```
+After:
+```text
+// block: {count, value}; every reference stays on the thread that made it
+function clone(p): p.count += 1; return p
+function drop(p):
+    p.count -= 1
+    if p.count == 0: destroy(p)
+// 4.5x for a clone and a drop without any contention
+// one copy that slips to another thread is a data race: enforce the rule by type or by a debug check
 ```
 
 ## seastar-076 — Reduce generic state handling to byte copies and constructions the compiler can see through

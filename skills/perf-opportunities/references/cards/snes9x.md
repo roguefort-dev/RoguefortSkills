@@ -159,7 +159,7 @@ Lens: memory-layout · Source: Snes9x
 Principle: Consecutive snapshots differ in only a few words. Store `(index, old ^ new)` pairs for the words that changed, separated by sentinels. XOR is its own inverse, so applying the same record restores the previous state. A power-of-two buffer replaces modulo with `& mask`, and swapping the current and previous buffers avoids a copy.
 Why it is faster: —
 Applies elsewhere: undo history in editors, incremental VM or container checkpoints, game replay and rollback netcode, delta-encoded telemetry.
-Watch out: —
+Watch out: Measured: 160x less memory with 50 of 16,384 words changed, but saving runs at 0.16-0.36x of a plain copy.
 Seen in Snes9x: The new `StateManager` (rewind, based on SSNES code by Themaister) freezes state into `in_state`. `generate_delta` pushes `(i << 32) | xor_` for each differing `uint32` into a `uint64_t` ring sized with `nearest_pow2_size`, then swaps the `tmp_state`/`in_state` pointers. `pop()` XORs records back until it reaches the 0 sentinel. 486cde43 2012-03 “Win32: add rewind support” • Also seen in Snes9x (snes9x-156): `StateManager::generate_delta()` compares 32-bit words of the serialized state and pushes `buffer[top_ptr] = (i << 32) | xor_` into a `uint64_t` ring masked by `buf_size_mask` (from `nearest_pow2_size`). `pop()` applies `tmp_state[addr] ^= xor_` back to the sentinel. `push()` swaps the `tmp_state`/`in_state` buffers instead of copying. current code: statemanager.cpp 8e1b726b
 
 ### snes9x-029 — Force a GPU sync after present, touching as little data as possible
@@ -671,7 +671,7 @@ Lens: memory-layout · Source: Snes9x
 Principle: A multi-byte read normally goes through the byte path twice. Check once whether the access stays inside one page. If it does, do one native wide load. Only boundary-straddling accesses take the split path.
 Why it is faster: —
 Applies elsewhere: reading a little-endian `u32` straight from a packet buffer when it fits in the current segment; vectorized string scanning that falls back near page ends.
-Watch out: —
+Watch out: Measured: 1.01-1.09x with an inlined page-table lookup; the second lookup is almost free.
 Seen in Snes9x: `S9xGetWord` computes a wrap-dependent `mask`. When `(Address & mask) != mask` it skips the two-byte route and does `word = READ_WORD(GetAddress + (Address & 0xffff))`. On LSB-first hosts `READ_WORD` is `*(uint16 *)(s)`. current code: getset.h (S9xGetWord/S9xSetWord), port.h (READ_WORD)
 
 ### snes9x-115 — Exact rational clock conversion with a carried remainder

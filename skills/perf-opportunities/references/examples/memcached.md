@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (12 cards)
+# Before/after examples for memcached cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -132,6 +132,21 @@ take():
 # initially carved = CAP; an extra test per take, no page pre-touch
 ```
 
+## memcached-049 — Don't zero memory that is already zero, but do wipe memory that might not be
+
+### Generic form
+Before:
+```text
+p = allocate(n)
+fill(p[0..n], 0)                             // writes every page
+```
+After:
+```text
+p = allocate_zeroed(n)                       // large blocks come from the system already zeroed
+// 1 MB: 7x when a sixteenth of it is used, 1.5-1.7x when one byte per page is touched; 64 MB: 16x and 1.3x
+// 4 KB: 0.85-0.88x, there the allocator must clear a recycled block itself
+```
+
 ## memcached-056 — Use a segmented LRU with lazy, flag-based promotion
 
 ### Generic form
@@ -202,6 +217,28 @@ item.finished = true
 remaining -= 1
 schedule_next()
 unlock(global_lock)
+```
+
+## memcached-090 — Take each lock once per operation, and take the heavy path only when needed
+
+### Generic form
+Before:
+```text
+lock(m)
+v = table.get(key)
+unlock(m)
+lock(m)
+table.put(key, v + 1)                        // an update made in between is lost
+unlock(m)
+```
+After:
+```text
+lock(m)
+e = table.find(key)
+if e exists: e.value += 1                    // one lookup, one lock, nothing lost
+unlock(m)
+// 1.8-2x on 1 and 4 threads, 1.5-1.6x on 12
+// keep slow work out of the merged section: it now holds the lock during both steps
 ```
 
 ## memcached-129 — Tokenize once, in place, into a compact offset index
