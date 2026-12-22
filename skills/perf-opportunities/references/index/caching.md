@@ -1,4 +1,4 @@
-# Lens: caching (235 techniques)
+# Lens: caching (237 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -61,6 +61,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest.
+- jpegturbo-017 | Cache processor detection per instance and give the unset state a safe meaning | Feature detection can be slow, so do it once and store the result.
+- jpegturbo-018 | Compute nearest matches on demand and store them in a coarse direct-mapped grid | When each input needs the nearest entry of a small set, quantise the input to a grid cell and remember the answer per cell.
 - kafka-067 | Keep a secondary or inverted index for the dominant lookup, built eagerly or lazily as the access pattern demands | When code repeatedly asks "which X belongs to key K?" or "is K owned by anyone?", maintain a map from K to X next to the primary data.
 - kafka-071 | Detect "unchanged" with a version stamp or content hash, and invalidate derived caches precisely | Do not recompute or diff large state to find out whether anything changed.
 - kafka-072 | Put repeated expensive conversions and remote fetches behind a bounded cache with a real eviction policy | Cache expensive derived results keyed by their input, with a size bound and an eviction policy that fits the workload: access-ordered LRU, frequency-aware admission, or time-based expiry. (also: Seastar)

@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (46 cards)
+# Before/after examples for zstd cards (47 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -1029,6 +1029,23 @@ for round in 0..ROUNDS:
     best = min(best, elapsed / count)
     count = ceiling(TARGET / best)     # clamp to the integer range
 report best; use sink
+```
+
+## zstd-144 — Treat code layout as a variable: align hot loops and compare across many layouts
+
+### Generic form
+Before:
+```text
+emit_symbol:                          // address depends on code above
+    ...
+    jump_if_more emit_symbol
+```
+After:
+```text
+align 16
+emit_symbol:                          // starts at a fetch boundary
+    ...
+    jump_if_more emit_symbol
 ```
 
 ## zstd-154 — Bundle every size-reducing knob into one minimal-size build profile

@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (21 cards)
+# Before/after examples for mesen2 cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -19,6 +19,28 @@ CLASS = constant table of 256 entries:
     CLASS[v] = 0 for v < 3, 1 for 3..=32, 2 above
 function class_of(v):
     return CLASS[v]
+```
+
+## mesen2-006 — Hoist loop-invariant computations out of per-element loops
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    out[pos + red_offset[ctx.format]] = r[i]
+    out[pos + green_offset[ctx.format]] = g[i]
+    out[pos + blue_offset[ctx.format]] = b[i]
+    pos += pixel_size[ctx.format]
+```
+After:
+```text
+red = red_offset[ctx.format]; green = green_offset[ctx.format]
+blue = blue_offset[ctx.format]; size = pixel_size[ctx.format]
+for i in 0..n:
+    out[pos + red] = r[i]
+    out[pos + green] = g[i]
+    out[pos + blue] = b[i]
+    pos += size
 ```
 
 ## mesen2-007 — Turn runtime mode flags into template parameters
@@ -529,4 +551,23 @@ function append_hex(out, data):
         p += 2
 // 45-52x over formatting, about 2x over two lookups in "0123456789abcdef"
 // arithmetic (n + 48, plus 39 if n > 9) in a vectorisable loop was 2.5-9x faster still
+```
+
+## mesen2-168 — Upscale by building one row, then copying it
+
+### Generic form
+Before:
+```text
+for v in 0..v_factor:                 // expands again for each row
+    for i in 0..n:
+        for h in 0..h_factor:
+            out[v][(i * h_factor) + h] = input[i]
+```
+After:
+```text
+for i in 0..n:                        // once
+    for h in 0..h_factor:
+        out[0][(i * h_factor) + h] = input[i]
+for v in 1..v_factor:
+    copy(out[v], out[0], n * h_factor)
 ```

@@ -963,12 +963,12 @@ Watch out: Detect empty rows with a bulk memory comparison.
 Seen in mGBA: Sprite preprocessing returns a `spriteLayers` bitmask, and compositing for a priority runs only `if (spriteLayers & (1<<prio))`. Affine reference points are advanced only for enabled BGs. GB `DrawRange` returns immediately when `startX >= endX`. 0352125ca 2021-06 “Backport many rendering changes from medusa” · 2d4294e41 2021-09 · 1b81c08de 2021-03 • Also seen in meshoptimizer (meshopt-026): 5961de2e48 2026-09-23 Tagged rows without data and skipped polygonisation when all four rows of a block are empty. • 442298ba8f 2026-09-23 Skipped empty rows in the interior fill; 20-30% faster at higher resolutions. • 54c908f0f2 2026-09-23 Built the map for count-only runs too; counting 30-60% faster under WebAssembly, where the fill is not vectorised. • b67edd4219 2026-09-24 Used a bulk compare to find empty rows; about 10% faster at higher resolutions.
 
 ### mgba-153 — Clear in bulk, then set the exceptions
-Lens: allocation · Source: mGBA
+Lens: allocation · Source: mGBA · Also: libjpeg-turbo
 Principle: One wide clear, which compiles to vector stores, followed by the few non-zero assignments is smaller and faster than resetting each field individually.
 Why it is faster: —
 Applies elsewhere: `memset`/`= {0}` for a struct reset; `Object.assign(obj, DEFAULTS)`.
-Watch out: —
-Seen in mGBA: `GBAVideoSoftwareRendererReset` zeroed about 20 BG fields one by one. It now does `memset(bg,0,sizeof *bg)` and then sets `dx`, `dmy`, `yCache` and `index`. f4217a7a7 2022-06 “Use memset instead of manually assigning”
+Watch out: For very sparse use of a large array, clear only the touched positions instead.
+Seen in mGBA: `GBAVideoSoftwareRendererReset` zeroed about 20 BG fields one by one. It now does `memset(bg,0,sizeof *bg)` and then sets `dx`, `dmy`, `yCache` and `index`. f4217a7a7 2022-06 “Use memset instead of manually assigning” • Also seen in libjpeg-turbo (jpegturbo-062): 88aeed428f 1992-12-10 Version 4 cleared the coefficient blocks wholesale before decoding. The comment calls this wholesale zeroing and assumes that it is faster than "retail".
 
 ### mgba-154 — Let the consumer derive data it can compute itself
 Lens: allocation · Source: mGBA

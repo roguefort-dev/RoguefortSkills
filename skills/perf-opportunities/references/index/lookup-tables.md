@@ -1,4 +1,4 @@
-# Lens: lookup-tables (116 techniques)
+# Lens: lookup-tables (119 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -29,7 +29,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-279 | Put per-opcode metadata next to the handler pointer in a constexpr table | If every handler starts by checking "do I have enough input yet?" against a per-opcode constant, store that constant in the dispatch table beside the function pointer.
 - duckstation-339 | Two-level page tables of function pointers for address-keyed dispatch | Look up "what code runs at address X" or "which handler serves address X" with a two-level table: top bits select a table, low bits select a slot.
 - ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form.
-- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264)
+- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
 - ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR)
@@ -49,6 +49,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
 - highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough.
+- jpegturbo-021 | Clamp with a padded lookup table and mask the index so it can never leave the table | Precompute the clamped result for every value that valid input can produce, including the overshoot on both sides and any constant offset.
+- jpegturbo-022 | Turn a fixed linear combination of bytes into table lookups with the rounding folded in | If each input has at most a few hundred values and is multiplied by constant weights, tabulate the products in fixed point.
+- jpegturbo-023 | Store table entries already multiplied by their stride so that the index is a plain sum | When a combined index is formed as a * stride_a + b * stride_b + c, and a, b, c come from tables, store the products in the tables.
 - liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled.
 - liquiddsp-027 | Count bits or parity only over the bytes a narrow value can occupy | When an operand is known to fit in 12, 16 or 24 bits, compute its population count or parity with only the byte-table lookups those bits need, inline, instead of calling a generic full-word popcount function…
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)

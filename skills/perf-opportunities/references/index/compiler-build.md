@@ -1,4 +1,4 @@
-# Lens: compiler-build (224 techniques)
+# Lens: compiler-build (225 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -102,6 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction.
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil)
+- jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform.
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
@@ -118,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-138 | Bake runtime configuration into shader source as constants | Values that are fixed for a whole session, such as resolution, tile size or buffer strides, can be injected as `#define`s before compiling.
 - melonds-152 | Set optimisation defaults in the build system without clobbering user flags | Release builds benefit from the highest optimisation level, and debug builds from `-Og`, which optimises but stays debuggable.
 - memchr-020 | Return a bare result from the hot loop and do the bookkeeping in the caller | A scan loop should contain only the scan and return the smallest possible result.
-- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA)
+- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo)
 - mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2)
 - mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264)
@@ -128,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-088 | Check that your inlining macros mean what you think on every compiler | Portability shims that `#define` a compiler keyword can silently replace a strong hint with a weak one on a compiler that already understood the original.
 - mesen2-089 | Make sure the optimization flags reach the compiler | In make, a variable set on the command line overrides every `+=` in the makefile.
 - mesen2-090 | Turn off safety instrumentation and frame pointers in release builds | Compiler security checks (MSVC `/sdl`), inlining limited to explicitly marked functions, and kept frame pointers each cost a little on every call.
-- mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter.
+- mesen2-091 | Turn a runtime constant into a template parameter and pick the instance once | If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. (also: libjpeg-turbo)
 - mesen2-092 | Pass call-site facts as template flags to strip branches from shared hooks | When one hook function serves several callers and each caller already knows which subset of the work applies, add a compile-time flag parameter with a default value.
 - mesen2-126 | Reselect a specialized function pointer when the mode changes | If a hot operation takes a parameter that changes rarely, such as a speed setting, generate one unrolled version per value.
 - mesen2-127 | Put a hot loop and its callees in the same translation unit | If a driver loop lives in one source file and the per-step functions live in another, every step is an opaque call.
@@ -223,7 +224,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - volk-015 | Gate each kernel on exactly the instruction-set features it uses | Guard a vector kernel by the minimal set of feature flags whose instructions appear in its body, and give code that only works on one ISA revision (such as hand-written assembly) its own flag.
 - volk-016 | Compile with limited-range complex arithmetic to skip Annex G checks | Compile with a flag that lets the compiler implement complex multiply and divide with the textbook formulas, skipping the NaN and infinity recovery code required by strict C99 Annex G.
 - wgn-012 | Write derived constants as literals when the compiler may not fold them | Expressions such as -1 + 2*C or 1/41 inside a hot function are free only if the compiler folds them.
-- xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel.
+- xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel. (also: libjpeg-turbo)
 - xxhash-025 | Derive every address from one counter and bound it by the raw length | Write loops with a single index, compute each pointer from it, and compare it with a value already at hand.
 - xxhash-027 | Declare functions without side effects so repeated calls can be merged | If a function only reads its arguments and the memory they point to, state that in its declaration.
 - xxhash-029 | Sort plain keys with a sort that inlines the comparison | A sort routine that takes a comparison callback makes an indirect call for each comparison.

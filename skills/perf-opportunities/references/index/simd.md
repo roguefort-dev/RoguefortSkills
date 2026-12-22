@@ -1,4 +1,4 @@
-# Lens: simd (269 techniques)
+# Lens: simd (275 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -88,8 +88,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-161 | Change the data contract so the vector kernel needs no edge handling | Have the caller guarantee what the kernel wants: widths rounded to a lane multiple, a non-empty region, intermediate results staged in a flat padded buffer, and index/weight tables stored as separate arrays.
 - ffmpeg-162 | Lay data out so each step splits into two independent computation chains | Choose the in-register layout (for example even and odd elements in separate registers rather than real and imaginary parts) so that every stage becomes two computations that do not depend on each other.
 - ffmpeg-163 | Filter in the data's native orientation instead of transposing to reuse another kernel | Reusing a horizontal kernel for vertical filtering by transposing the block in and out is convenient but pays two transposes.
-- ffmpeg-166 | Choose the vector length and register grouping per kernel, at run time if needed | On scalable-vector hardware the best element grouping depends on the hardware vector length and on the problem size (for example the filter order).
-- ffmpeg-167 | Rework loops so vector loads are unit-stride; do the reordering in registers | Strided, reversed or gathered loads and stores are far slower than contiguous ones on most vector hardware.
+- ffmpeg-166 | Choose the vector length and register grouping per kernel, at run time if needed | On scalable-vector hardware the best element grouping depends on the hardware vector length and on the problem size (for example the filter order). (also: libjpeg-turbo)
+- ffmpeg-167 | Rework loops so vector loads are unit-stride; do the reordering in registers | Strided, reversed or gathered loads and stores are far slower than contiguous ones on most vector hardware. (also: libjpeg-turbo)
 - ffmpeg-168 | Use integer dot-product instructions, and split kernels so each half can use the best instruction set | Byte-wise multiply-accumulate instructions compute four products and their sum per 32-bit lane in one step. (also: dav1d)
 - ffmpeg-169 | Add a kernel that produces several adjacent outputs so shared inputs are loaded once | When consecutive calls of a line kernel read mostly the same source rows and recompute the same intermediates, add an entry point that produces two or three output lines per call (including any plain copy in…
 - ffmpeg-170 | Collapse any chain of byte-moving operations into a single table shuffle | A sequence such as unpack, reorder channels, swap endianness, widen with zero, set alpha to a constant only moves bytes or writes constants. (also: Dolphin, VOLK)
@@ -127,6 +127,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-083 | Serve signed, reversed and other variants with one kernel by flipping bits before and after | XOR with the sign bit maps signed order to unsigned order.
 - highway-084 | Emulate a missing narrow operation with a wider one and a mask | If shifts exist only for 16-bit lanes, shift those and clear the bits that crossed from the neighbouring byte.
 - highway-085 | Compare multi-word keys by combining per-word results and moving the result, not the inputs | For two-word keys: less = lt_high or (eq_high and lt_low).
+- jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block.
+- jpegturbo-053 | Split a constant above one into an integer part and a small remainder to stay in narrow lanes | A signed 16-bit multiply-high can only represent factors in a limited range.
+- jpegturbo-054 | Expand a shared-multiplication butterfly into independent two-term dot products | Fast algorithms often save a multiplication by sharing an intermediate product.
+- jpegturbo-055 | Reduce element width before transposing or shuffling, not after | If a data rearrangement is adjacent to a conversion to a smaller type, do the conversion first.
+- jpegturbo-056 | Do not let a fused scalar path displace separate vectorised stages | Fusion saves memory traffic, while vectorisation saves arithmetic.
+- jpegturbo-057 | Compute the last vector completely and store it in halving pieces | For a remainder that may not be written as a full vector, still do the arithmetic for all lanes.
 - kfr-034 | Derive block width from register width times register count | The best unroll factor depends on how many values the machine can hold in registers, not only on vector length.
 - kfr-035 | Run a serial cascade as a pipeline with one stage per vector lane | Filters in series cannot be vectorised over time because each output feeds back.
 - kfr-039 | Decompose a wide shuffle into two in-register permutes and a blend | If a shuffle of a multi-register value takes its results from only two registers, permute each of them separately and merge with a mask.
@@ -165,7 +171,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-089 | Register-block matrix-vector products and broadcast the input | For y += W*x with weights stored so each output block is contiguous, keep a block of outputs (for example 16) in vector registers across the whole column loop, broadcast each x element, and… (also: speexdsp)
 - opus-093 | Compute 8-bit dot products with byte multiply-add and pairwise widening | With 8-bit weights and inputs (one side offset to unsigned), compute four-element dot products for several outputs at once using a byte multiply-add to 16 bits followed by a pairwise add to 32 bits, or…
 - opus-094 | Cascade wide, narrow and scalar blocks for vector remainders | Instead of using a SIMD kernel only when the size divides the vector width, run wide blocks while enough elements remain, then narrower blocks, then scalar.
-- opus-095 | Split serial and vectorisable work into separate loops | Break a loop that mixes vectorisable arithmetic, nonlinear functions or divisions, and a serial step into separate passes over temporary arrays.
+- opus-095 | Split serial and vectorisable work into separate loops | Break a loop that mixes vectorisable arithmetic, nonlinear functions or divisions, and a serial step into separate passes over temporary arrays. (also: libjpeg-turbo)
 - pcsx2-018 | Compare fixed-size keys with aligned SIMD and order fields for early exit | For a fixed-size, aligned struct used as a lookup key, a generic `memcmp` is slower than comparing 16 bytes at a time with vector equality plus a movemask.
 - pcsx2-045 | Pack and unpack bitfields with lane-parallel shifts | Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element. (also: DuckStation)
 - pcsx2-046 | Evaluate transcendentals with SIMD polynomials instead of x87 | Switching between legacy x87 and SIMD state is costly, and x87 instructions are slow.

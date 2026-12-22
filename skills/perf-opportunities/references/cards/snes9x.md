@@ -915,12 +915,12 @@ Watch out: —
 Seen in Snes9x: `S9xBlitPixSimple2x2` and the smooth/TV filters keep `XDelta`. The inner loop does `if (currentPixel != lastPixel) { ... dP1[0] = currentPixA; ...; *xP = *bP; }` and compares two 16-bit pixels per 32-bit word. `S9xBlitClearDelta()` forces a full redraw. current code: filter/blit.cpp
 
 ### snes9x-158 — Pad the edges so the inner loop has no boundary checks
-Lens: memory-layout · Source: Snes9x
+Lens: memory-layout · Source: Snes9x · Also: libjpeg-turbo
 Principle: Write a temporary sentinel past the end of a row (duplicating the edge pixel), or allocate guard rows around a buffer. Neighbourhood reads at the border then need no special case, and the original value is restored afterwards.
 Why it is faster: —
 Applies elsewhere: image convolution with replicate-border padding; parsers that put a NUL sentinel at the end of the input; ghost cells in stencil computations.
-Watch out: —
-Seen in Snes9x: `S9xBlitPixSmooth2x2` saves `savePixel = *(uint16 *)(srcPtr + lineBytes)`, overwrites it with the last real pixel, and mirrors it into the delta buffer so the look-ahead `nextPixel = *bP++` is always valid. `S9xGraphicsInit` allocates `MAX_SNES_HEIGHT + 64` lines and sets `GFX.Screen = &GFX.ScreenBuffer[GFX.RealPPL * 32]`. The gtk xBRZ path feeds two extra rows above and below. current code: filter/blit.cpp (S9xBlitPixSmooth2x2), gfx.cpp (S9xGraphicsInit), gtk/src/filter_xbrz.cpp
+Watch out: Repeated samples influence sums and averages taken over the padded row.
+Seen in Snes9x: `S9xBlitPixSmooth2x2` saves `savePixel = *(uint16 *)(srcPtr + lineBytes)`, overwrites it with the last real pixel, and mirrors it into the delta buffer so the look-ahead `nextPixel = *bP++` is always valid. `S9xGraphicsInit` allocates `MAX_SNES_HEIGHT + 64` lines and sets `GFX.Screen = &GFX.ScreenBuffer[GFX.RealPPL * 32]`. The gtk xBRZ path feeds two extra rows above and below. current code: filter/blit.cpp (S9xBlitPixSmooth2x2), gfx.cpp (S9xGraphicsInit), gtk/src/filter_xbrz.cpp • Also seen in libjpeg-turbo (jpegturbo-030): 36a4ccccd3 1994-09-24 The version 5 downsampler extends the right edge of its input rows so that the standard loop produces all outputs. A source comment notes that handling padded output separately would be more efficient, but chooses the simpler form. • 975307775c 2018-06-15 The Neon smooth upsamplers rely on buffer padding and an offset so as to avoid falling back to "a slow scalar tail case" for the last samples.
 
 ### snes9x-159 — Blend packed colour channels with masked multiplies
 Lens: simd · Source: Snes9x · Also: melonDS

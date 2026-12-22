@@ -1,4 +1,4 @@
-# Lens: allocation (390 techniques)
+# Lens: allocation (393 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -13,7 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-058 | Allocate and copy only on the branch that needs it, and drop references early | Do not decode, copy or allocate data that most callers never use.
 - aeron-060 | In C and C++, never construct, copy or relocate what you may not need | Pass callables by reference or perfect-forward them, embed members by value, look up before emplacing, move rather than copy, and grow buffers with `realloc`.
 - ares-099 | Reserve only what was used, and zero on demand | If a producer asks for a worst-case buffer but writes less, give the unused tail back to the bump allocator so allocations stay dense.
-- curl-060 | Retain capacity across uses; release on idle only when memory, not CPU, is the constraint | Do not shrink or free a buffer after each use if it will be needed again soon: grow it to the largest size seen and keep it. (also: simdjson)
+- curl-060 | Retain capacity across uses; release on idle only when memory, not CPU, is the constraint | Do not shrink or free a buffer after each use if it will be needed again soon: grow it to the largest size seen and keep it. (also: simdjson, libjpeg-turbo)
 - curl-064 | Stage small writes in a fixed buffer and emit them in runs | When output is produced a byte or a field at a time, collect it in a small fixed buffer and hand whole runs to the growable buffer, file or socket.
 - curl-065 | Hold streaming data in a chunked queue with a spare-chunk pool, consumed by cursor | Keep in-flight data in a queue of fixed-size chunks instead of one contiguous growable buffer, consume by advancing offsets rather than moving bytes, cap the queue, and recycle freed chunks through a small…
 - curl-066 | Validate first, allocate later | Run every accept/reject check and every early return before allocating storage for the item.
@@ -140,6 +140,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-148 | Search for an exact aligned fit before over-allocating for alignment | For an aligned request, check whether existing free blocks happen to satisfy the alignment instead of always demanding `size + alignment` worth of space.
 - jemalloc-149 | Trim an over-sized block before committing it | Split off the unneeded parts of an over-sized block while it is still uncommitted, then commit only the piece you keep.
 - jemalloc-150 | Keep memory that cannot be returned in its own pool and reuse it first | Tag memory that the OS cannot reclaim (pinned, hugetlb) at the source, keep it out of decay and purge logic, and reuse it before ordinary memory.
+- jpegturbo-070 | Allocate small objects from pools grouped by lifetime and release each pool as a whole | Give every allocation a lifetime class, such as "until the image ends" or "until the instance is destroyed".
+- jpegturbo-071 | Collect all large buffer requests first and decide their sizes together | Let modules register the size and access pattern of the large arrays they need during initialisation.
+- jpegturbo-072 | Allocate a two-dimensional array in large chunks with a separate list of row pointers | Instead of one allocation per row, reserve as many consecutive rows as the allocator's limit allows and set row pointers into the chunk.
 - kafka-053 | Send stored bytes without copying them through the application, and keep that path when adding layers | When serving data you store verbatim, hand the kernel a file region (or a list of buffers) to send directly.
 - kafka-055 | Return views of collections instead of materializing unions, translations, sublists or defensive copies | When a caller only iterates, searches or checks membership, give it a lightweight view that computes on access.
 - kafka-057 | Pool equal-sized buffers under a global memory cap, with fair waiting or a non-blocking fallback | When most buffers have the same size, recycle them through a free list and account all memory, pooled or not, against one cap. (also: FFmpeg)
@@ -188,7 +191,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-116 | Allocate once at init, clear on reset, and combine allocations with the same lifetime | Move allocation out of reset and reuse paths: clear the memory instead of freeing and remapping it.
 - mgba-117 | Skip copy-on-write when you already own the buffer | Copy-on-write protects data that is shared or mapped from a file.
 - mgba-128 | Size buffers to the actual data and copy only the live region | Copying a buffer's full capacity instead of its used length wastes bandwidth in proportion to the gap. (also: ripgrep)
-- mgba-153 | Clear in bulk, then set the exceptions | One wide clear, which compiles to vector stores, followed by the few non-zero assignments is smaller and faster than resetting each field individually.
+- mgba-153 | Clear in bulk, then set the exceptions | One wide clear, which compiles to vector stores, followed by the few non-zero assignments is smaller and faster than resetting each field individually. (also: libjpeg-turbo)
 - mgba-154 | Let the consumer derive data it can compute itself | Don't build and ship data structures to a consumer that could compute them, particularly across a thread or process boundary where the copy also has to be marshalled.
 - mgba-163 | A small recycled pool where the newest value wins | For streams where only the latest value matters, keep a fixed pool of preallocated buffers.
 - mgba-165 | Coalesce retries onto one persistent timer | Repeated "try again soon" requests shouldn't each allocate a timer. (also: NATS)

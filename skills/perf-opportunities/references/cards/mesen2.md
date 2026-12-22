@@ -27,12 +27,12 @@ Watch out: —
 Seen in Mesen2: `Ppu::RenderTilemap`, `DrawSprites` and `RenderBgColor` now return immediately when `_pixelsDrawn == 256` (main screen) or `_subPixelsDrawn == 256` (sub screen). Each pixel write increments these counters. This was part of a commit that reported about 20% faster PPU emulation. 596d6b9c 2019-02 “PPU: Optimizations (runs ~20% faster)”
 
 ### mesen2-006 — Hoist loop-invariant computations out of per-element loops
-Lens: compiler-build · Source: Mesen2 · Also: mGBA
+Lens: compiler-build · Source: Mesen2 · Also: mGBA, libjpeg-turbo
 Principle: Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. Compute it once before the loop.
 Why it is faster: —
 Applies elsewhere: compute the row pointer once per row in image kernels, read `array.length` or a config lookup once before a JS loop, precompute a stride in matrix code.
-Watch out: —
-Seen in Mesen2: In `Ppu::RenderTilemap`, the tilemap row, Y offset and base address were computed for every pixel. They moved above the `for(x)` loop. A later commit introduced `outBaseAddress = (_scanline << 8)` in every per-pixel loop, and then `pixelFlags` (derived from `_colorMathEnabled`) was hoisted out of the inner pixel loop. 596d6b9c 2019-02 “PPU: Optimizations (runs ~20% faster)” · 86326215 2019-02 “PPU: Precalculate some flags through templates for performance” · e09b7a05 2019-07 “PPU: Minor color math optimization” • Also seen in mGBA (mgba-087): Mode 2 precomputes `uint8_t* screenBase` and `charBase` instead of casting `vram` on every pixel. Sprites compute `stride` once instead of evaluating a `DISPCNT` ternary per pixel. LDM/STM stopped reassigning `waitstatesRegion` after every register and instead fold the N→S correction into the initial `wait`. f5ee8330f 2016-08 “GBA Video: Minor mode 2 optimization”; d77793231 2016-10 “GBA Video: Minor sprite optimization”; 5e50a635c 2016-08 “GBA Memory: Optimize Load-/StoreMultiple”
+Watch out: Write locals that hold modified state back on every exit from the loop.
+Seen in Mesen2: In `Ppu::RenderTilemap`, the tilemap row, Y offset and base address were computed for every pixel. They moved above the `for(x)` loop. A later commit introduced `outBaseAddress = (_scanline << 8)` in every per-pixel loop, and then `pixelFlags` (derived from `_colorMathEnabled`) was hoisted out of the inner pixel loop. 596d6b9c 2019-02 “PPU: Optimizations (runs ~20% faster)” · 86326215 2019-02 “PPU: Precalculate some flags through templates for performance” · e09b7a05 2019-07 “PPU: Minor color math optimization” • Also seen in mGBA (mgba-087): Mode 2 precomputes `uint8_t* screenBase` and `charBase` instead of casting `vram` on every pixel. Sprites compute `stride` once instead of evaluating a `DISPCNT` ternary per pixel. LDM/STM stopped reassigning `waitstatesRegion` after every register and instead fold the N→S correction into the initial `wait`. f5ee8330f 2016-08 “GBA Video: Minor mode 2 optimization”; d77793231 2016-10 “GBA Video: Minor sprite optimization”; 5e50a635c 2016-08 “GBA Memory: Optimize Load-/StoreMultiple” • Also seen in libjpeg-turbo (jpegturbo-047): 49dcbfbf13 2009-03-09 Fetched the per-stage function pointers into locals before the block loop when the forward DCT was split into stages. • 23f2bbaeda 2011-02-27 Moved the lookups of colour offsets and pixel size out of the inner loops of the decompression colour converters. • 5a9d6c3722 2011-02-27 The same change in the colour converters on the compression side.
 
 ### mesen2-007 — Turn runtime mode flags into template parameters
 Lens: compiler-build · Source: Mesen2 · Also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2
@@ -539,12 +539,12 @@ Watch out: —
 Seen in Mesen2: In `Core.vcxproj`, the optimized configurations went from `SDLCheck=true` to `false` and from `InlineFunctionExpansion=Disabled` to `AnySuitable`. `OmitFramePointers` became `true` in the configuration that still had it off. `InteropDLL.vcxproj` switched PGO to explicit `/GENPROFILE:NOPATH` and `/USEPROFILE`, which avoided a link step of more than 10 minutes. 2a930149 2022-09 “Minor tweaks to debugger code for performance, set NOPATH option for PGO to avoid 10+ min link time (VS bug?)”
 
 ### mesen2-091 — Turn a runtime constant into a template parameter and pick the instance once
-Lens: compiler-build · Source: Mesen2
+Lens: compiler-build · Source: Mesen2 · Also: libjpeg-turbo
 Principle: If a value such as a scale factor is fixed for the lifetime of an object but read in the innermost loop, make it a template parameter. Use one `switch` at construction to create the matching instance. Loop bounds become compile-time constants, so the compiler can fully unroll, use `if constexpr` for special cases, and drop the per-pixel loads of the setting.
 Why it is faster: —
 Applies elsewhere: image resizers specialized per channel count; codecs with a template per bit depth; matrix kernels instantiated for 2×2, 3×3 and 4×4 sizes; protocol encoders specialized per field width.
-Watch out: —
-Seen in Mesen2: `HdNesPack` became `HdNesPack<uint32_t scale>`. `HdVideoFilter`'s constructor switches over `hdData->Scale` 1–10 to create the right instance. `DrawColor` now has `if constexpr(scale == 1)` for a single store, an unrolled 2×2 case, and the generic loop for everything else. Reads of `_hdData->Scale` in `DrawCustomBackground` and `OnLineStart` became uses of the template parameter `scale`. 78acaee8 2023-03 “NES: HD Packs - Small performance improvements”
+Watch out: Specialise only the hot loop, because every parameter combination multiplies the code size.
+Seen in Mesen2: `HdNesPack` became `HdNesPack<uint32_t scale>`. `HdVideoFilter`'s constructor switches over `hdData->Scale` 1–10 to create the right instance. `DrawColor` now has `if constexpr(scale == 1)` for a single store, an unrolled 2×2 case, and the generic loop for everything else. Reads of `_hdData->Scale` in `DrawCustomBackground` and `OnLineStart` became uses of the template parameter `scale`. 78acaee8 2023-03 “NES: HD Packs - Small performance improvements” • Also seen in libjpeg-turbo (jpegturbo-048): f25c071eb7 2009-04-03 Added direct conversion from and to several RGB orders and pixel sizes. The SIMD source is assembled once per layout from one include file. • 720e161083 2009-04-05 Extended the layouts to the fused upsampling and conversion routines. • b4570bbf8c 2011-09-07 Did the same for the C colour converters: the loop body moved to a file that is included for each pixel format with constant offsets, using forced inlining.
 
 ### mesen2-092 — Pass call-site facts as template flags to strip branches from shared hooks
 Lens: compiler-build · Source: Mesen2
@@ -995,9 +995,9 @@ Watch out: —
 Seen in Mesen2: The HQX scaler's initialization fills `uint32_t RGBtoYUV[16777216]` with `(y << 16) + (u << 8) + v` for every 24-bit color. The hq2x, hq3x and hq4x kernels then look up neighbour colors in it when they compare them. current code: Utilities/HQX/init.cpp
 
 ### mesen2-168 — Upscale by building one row, then copying it
-Lens: memory-layout · Source: Mesen2
+Lens: memory-layout · Source: Mesen2 · Also: libjpeg-turbo
 Principle: For nearest-neighbour upscaling, each output row is repeated `scale` times. Build the first expanded row pixel by pixel, then fill the remaining copies with bulk `memcpy` from that row, which is much faster than writing every pixel again.
 Why it is faster: —
 Applies elsewhere: pixel-art scaling in games, thumbnail generation, and LED-matrix framebuffer doubling.
-Watch out: —
-Seen in Mesen2: `ScaleFilter::ApplyPrescaleFilter` writes each source pixel `_filterScale` times, then runs `for(i = 1; i < _filterScale; i++) memcpy(outputBuffer, outputBuffer - _width*_filterScale, _width*_filterScale*4);`. `UpdateOutputBuffer` reallocates only when the dimensions change. current code: Core/Shared/Video/ScaleFilter.cpp
+Watch out: If the consumer accepts repeated row pointers, even the copy is unnecessary.
+Seen in Mesen2: `ScaleFilter::ApplyPrescaleFilter` writes each source pixel `_filterScale` times, then runs `for(i = 1; i < _filterScale; i++) memcpy(outputBuffer, outputBuffer - _width*_filterScale, _width*_filterScale*4);`. `UpdateOutputBuffer` reallocates only when the dimensions change. current code: Core/Shared/Video/ScaleFilter.cpp • Also seen in libjpeg-turbo (jpegturbo-063): 36a4ccccd3 1994-09-24 The version 5 upsampler generates one expanded row per input row and copies it for the remaining output rows, both in the 2x2 and in the general integer case.

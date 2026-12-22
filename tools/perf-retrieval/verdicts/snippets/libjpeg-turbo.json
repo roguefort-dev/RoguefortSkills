@@ -1,0 +1,10 @@
+{
+ "cmsisdsp-031": {
+  "before": "for i in 0..n:\n    if x[i] < lo:      v = lo\n    else if x[i] > hi: v = hi\n    else:              v = x[i]\n    if v == MIN:       out[i] = MAX   // -MIN does not fit\n    else if v < 0:     out[i] = -v\n    else:              out[i] = v",
+  "after": "// signed integers, lo <= hi; every operation is lane-wise\nfor i in 0..n step LANES:             // the rest: masked or scalar\n    v = min(max(load(x + i), lo), hi)\n    neg = saturating_subtract(0, v)   // -MIN becomes MAX\n    store(out + i, max(v, neg))"
+ },
+ "mgba-111": {
+  "before": "// fields: a = bits 0..5, b = bits 5..11, c = bits 11..16 (end excluded)\nword[i] = (word[i] & ~0x1F) | a           // load, mask, or, store\nword[i] = (word[i] & ~(0x3F << 5)) | (b << 5)\nword[i] = (word[i] & ~(0x1F << 11)) | (c << 11)\nword[i] = word[i] & 0xFFFF                // unused upper bits = 0",
+  "after": "// a < 32, b < 64, c < 32; every bit of the word is set here\n// not valid if any old bit has to survive\nword[i] = a | (b << 5) | (c << 11)        // one store, no load"
+ }
+}

@@ -1,4 +1,4 @@
-# Lens: amortization (137 techniques)
+# Lens: amortization (138 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -46,6 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-025 | Do periodic maintenance incrementally: a bounded slice per trigger, rate-limited by time | Instead of sweeping everything, visit one or a few buckets per trigger in round-robin order, trim only what went unused since the last visit (below a low-water mark), and require a minimum interval between…
 - jemalloc-026 | Replace many per-target counters with one randomized trigger | Instead of one countdown per (thread, target) pair, keep one counter per thread whose reset value is drawn from a geometric distribution, so each target still fires at the same average rate with O(1) state.
 - jemalloc-027 | Buffer many small writes into few large ones | Wrap a write callback that may be a raw syscall in a buffered writer with the same signature, and fall back to unbuffered output if the buffer cannot be allocated.
+- jpegturbo-016 | Produce several outputs from a single pass over the expensive input | When several derived results of the same source are needed, decode the source once, retain the intermediate form and generate all results from it in one call.
 - kafka-031 | Concentrate items so batches fill, and keep batches whole | Instead of spreading items round-robin across destinations (many thin batches), stick to one destination until a byte budget fills, switch only at batch boundaries, and never split a stored batch to satisfy a…
 - kafka-033 | Adaptive batching: send immediately when idle, coalesce while busy | Instead of a fixed timer, send as soon as nothing is in flight, and let items that arrive meanwhile accumulate until the outstanding work completes (or until a flush event queued behind pending writes runs).
 - kafka-035 | One file or store write per batch, not per item; throttle checkpoints by change volume | When a batch operation touches many items that share a persisted file or record, apply all changes in memory and write once.

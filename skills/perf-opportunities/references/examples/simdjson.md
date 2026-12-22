@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (18 cards)
+# Before/after examples for simdjson cards (21 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -132,6 +132,26 @@ v = insert_lane(v, 0, scalar_fix)
 # or: reload only with the width that was stored
 ```
 
+## simdjson-057 — Software-pipeline independent work into a long-latency instruction's shadow
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    x = early(input[i])               // long-latency multiplies
+    out[i] = late(x)                  // stalls waiting for x
+```
+After:
+```text
+if n > 0:
+    x = early(input[0])               // prologue
+    for i in 1..n:
+        next = early(input[i])        // interleaved with late()
+        out[i - 1] = late(x)
+        x = next
+    out[n - 1] = late(x)              // epilogue
+```
+
 ## simdjson-063 — Pass small handles by value, wide aggregates by reference, and inline leaf cases
 
 ### Generic form
@@ -206,6 +226,36 @@ if max_over_lanes(hit) != 0:       // yes/no test
   mask = low byte of each (pair >> 4), packed into 64 bits
   mask = mask & 0x8888888888888888 // keep one bit per lane
   return i + count_trailing_zeros(mask) / 4
+```
+
+## simdjson-076 — Detect what the OS enables, not only what the CPU advertises
+
+### Generic form
+Before:
+```text
+if cpuid(7).ebx & WIDE_BIT:           // garbage if leaf 7 is absent
+    use_wide_kernels()
+```
+After:
+```text
+if max_cpuid_leaf() >= 7 and (cpuid(7).ebx & WIDE_BIT):
+    if os_uses_extended_save() and saved_state_includes(WIDE_REGISTERS):
+        use_wide_kernels()
+```
+
+## simdjson-080 — Prefer instructions that are cheap everywhere over ones that are slow on some cores
+
+### Generic form
+Before:
+```text
+// one instruction, non-temporal and microcoded on some CPUs
+masked_store(out, pos, value, mask)
+```
+After:
+```text
+// read, select, write back: three simple operations
+old = load(out, pos)
+store(out, pos, (value & mask) | (old & ~mask))
 ```
 
 ## simdjson-082 — Make micro-choices per-ISA knobs instead of one global decision

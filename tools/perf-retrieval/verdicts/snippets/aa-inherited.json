@@ -1086,5 +1086,45 @@
  "jemalloc-089": {
   "before": "fill(out, n):\n    lock(global);  global.engine.fill(out, n);  unlock(global)",
   "after": "fill(out, n):\n    if my_shard == NONE: my_shard = atomic_add(next_id, 1) mod SHARDS\n    s = pool[my_shard]               # aligned to a cache line\n    lock(s);  s.engine.fill(out, n);  unlock(s)"
+ },
+ "duckstation-303": {
+  "before": "for i in 0..n:                        // stage 1: replicate\n    wide[2 * i] = chroma[i]\n    wide[(2 * i) + 1] = chroma[i]\nfor i in 0..(2 * n):                  // stage 2: combine\n    out[i] = clamp(luma[i] + ((wide[i] * 91881) >> 16))",
+  "after": "for i in 0..n:\n    add = (chroma[i] * 91881) >> 16   // once per pair\n    out[2 * i] = clamp(luma[2 * i] + add)\n    out[(2 * i) + 1] = clamp(luma[(2 * i) + 1] + add)"
+ },
+ "simdjson-080": {
+  "before": "// one instruction, non-temporal and microcoded on some CPUs\nmasked_store(out, pos, value, mask)",
+  "after": "// read, select, write back: three simple operations\nold = load(out, pos)\nstore(out, pos, (value & mask) | (old & ~mask))"
+ },
+ "zstd-144": {
+  "before": "emit_symbol:                          // address depends on code above\n    ...\n    jump_if_more emit_symbol",
+  "after": "align 16\nemit_symbol:                          // starts at a fetch boundary\n    ...\n    jump_if_more emit_symbol"
+ },
+ "mesen2-006": {
+  "before": "for i in 0..n:\n    out[pos + red_offset[ctx.format]] = r[i]\n    out[pos + green_offset[ctx.format]] = g[i]\n    out[pos + blue_offset[ctx.format]] = b[i]\n    pos += pixel_size[ctx.format]",
+  "after": "red = red_offset[ctx.format]; green = green_offset[ctx.format]\nblue = blue_offset[ctx.format]; size = pixel_size[ctx.format]\nfor i in 0..n:\n    out[pos + red] = r[i]\n    out[pos + green] = g[i]\n    out[pos + blue] = b[i]\n    pos += size"
+ },
+ "opus-095": {
+  "before": "for k in 0..n:\n    v = coef[order[k]]\n    mag = abs(v) >> shift\n    if mag == 0:\n        run += 1\n    else:\n        emit(run, mag, v < 0)\n        run = 0",
+  "after": "for k in 0..n:                        // vectorisable\n    mags[k] = abs(coef[order[k]]) >> shift\n    negs[k] = coef[order[k]] < 0\nfor k in 0..n:                        // serial, little work left\n    if mags[k] == 0:\n        run += 1\n    else:\n        emit(run, mags[k], negs[k])\n        run = 0"
+ },
+ "mgba-153": {
+  "before": "while k < 64:\n    run = runs[i]\n    for j in 0..run:                  // scattered single stores\n        block[order[k + j]] = 0\n    k += run\n    if k < 64: block[order[k]] = values[i]\n    k += 1; i += 1",
+  "after": "fill(block, 0)                        // wide stores, several blocks at once\nwhile k < 64:\n    k += runs[i]\n    if k < 64: block[order[k]] = values[i]\n    k += 1; i += 1"
+ },
+ "mesen2-168": {
+  "before": "for v in 0..v_factor:                 // expands again for each row\n    for i in 0..n:\n        for h in 0..h_factor:\n            out[v][(i * h_factor) + h] = input[i]",
+  "after": "for i in 0..n:                        // once\n    for h in 0..h_factor:\n        out[0][(i * h_factor) + h] = input[i]\nfor v in 1..v_factor:\n    copy(out[v], out[0], n * h_factor)"
+ },
+ "curl-060": {
+  "before": "capacity = 0\nfor n in result_sizes:\n    capacity = last_length            // real capacity is lost\n    while capacity < n:\n        capacity = capacity == 0 ? 16 : capacity * 2\n        reallocs += 1\n    last_length = n",
+  "after": "capacity = 0\nfor n in result_sizes:                // capacity is kept\n    while capacity < n:\n        capacity = capacity == 0 ? 16 : capacity * 2\n        reallocs += 1\n    last_length = n"
+ },
+ "simdjson-057": {
+  "before": "for i in 0..n:\n    x = early(input[i])               // long-latency multiplies\n    out[i] = late(x)                  // stalls waiting for x",
+  "after": "if n > 0:\n    x = early(input[0])               // prologue\n    for i in 1..n:\n        next = early(input[i])        // interleaved with late()\n        out[i - 1] = late(x)\n        x = next\n    out[n - 1] = late(x)              // epilogue"
+ },
+ "simdjson-076": {
+  "before": "if cpuid(7).ebx & WIDE_BIT:           // garbage if leaf 7 is absent\n    use_wide_kernels()",
+  "after": "if max_cpuid_leaf() >= 7 and (cpuid(7).ebx & WIDE_BIT):\n    if os_uses_extended_save() and saved_state_includes(WIDE_REGISTERS):\n        use_wide_kernels()"
  }
 }

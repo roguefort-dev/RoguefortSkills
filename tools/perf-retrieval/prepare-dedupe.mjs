@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'abseil', prefix: 'abseil', name: 'Abseil', url: 'https://github.com/abseil/abseil-cpp', license: 'Apache-2.0' },
+  { repo: 'libjpeg-turbo', prefix: 'jpegturbo', name: 'libjpeg-turbo', url: 'https://github.com/libjpeg-turbo/libjpeg-turbo', license: 'IJG AND BSD-3-Clause AND Zlib' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

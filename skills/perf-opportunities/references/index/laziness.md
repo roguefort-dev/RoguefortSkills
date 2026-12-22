@@ -1,4 +1,4 @@
-# Lens: laziness (414 techniques)
+# Lens: laziness (419 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -130,6 +130,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-015 | Skip checks and preparation the source already guarantees or the next step will overwrite | Do not validate memory whose state is guaranteed by its source, and do not prepare (purge, zero, fill) memory that the very next step rewrites. (also: liquid-dsp)
 - jemalloc-017 | Create expensive state on first real need, but promote callers stuck on the slow path | Allocate heavy per-thread or per-feature state only when an event actually needs it, and gather costly data only for sampled items; if lazy setup leaves some callers permanently on a slow path, promote them…
 - jemalloc-018 | Remove items from an index lazily when they tend to come back | If an item often re-enters a set soon after leaving, leave it in place with a staleness flag and clean it up when the index is next consumed.
+- jpegturbo-010 | Serve a pending run from a counter before touching any decoder state | If a single code can announce that many following units are empty, remember the count.
+- jpegturbo-011 | Give the parser a discard mode that advances the stream but computes and stores nothing | When later data depends on the stream position but the current values are not needed, run the same symbol decoder with value extraction, reconstruction and stores removed.
+- jpegturbo-013 | Restrict reconstruction to the requested region and advance only the state elsewhere | For a crop, separate what is needed for correct progress (parsing, predictors) from what produces pixels.
+- jpegturbo-014 | Install a no-op stage while discarding, instead of writing to a dummy buffer | If a pipeline must keep running to maintain its state but its result is not wanted, replace the final stage temporarily by a function that does nothing.
+- jpegturbo-015 | Zero a large array section by section when it is first accessed | Keep a mark for how far the array has been initialised.
 - kafka-023 | Stream, don't materialize, and stop as soon as the answer is known | Decompress, convert and iterate one record at a time through a streaming iterator, and close it once the search, budget or limit is satisfied instead of building the full result first.
 - kafka-024 | Pass bytes through untouched when nothing needs to change | If an intermediary does not need to alter a payload (same codec, offsets already assigned, no records removed), forward or rewrite only the envelope and copy the original bytes as-is, never decompressing and…
 - kafka-027 | Skip no-op writes, empty items and repeated transitions; scope follow-up work to what changed | If the persisted or derived state would not change, do not write, track, send or log.
@@ -241,7 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-032 | Do not recompute what another layer already computes | If a library or hardware offload already produces a value (a checksum, framing), use its result instead of computing it again in your wrapper. (also: LZ4)
 - nginx-033 | Overwrite an existing entry instead of tombstoning it and appending a new one | When replacing a value in a list or table, reuse the existing slot rather than marking the old one dead and pushing a new element.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
-- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp)
+- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed.

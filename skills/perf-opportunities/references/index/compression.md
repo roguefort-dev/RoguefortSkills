@@ -1,4 +1,4 @@
-# Lens: compression (72 techniques)
+# Lens: compression (74 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -19,9 +19,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-076 | Compress strings with a per-block symbol table that keeps each string separately decodable (FSST) | Replace frequent 1-8 byte substrings with 1-byte codes from a small per-segment symbol table.
 - duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits.
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position.
-- ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length).
-- ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits.
-- ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store. (also: x264)
+- ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length). (also: libjpeg-turbo)
+- ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits. (also: libjpeg-turbo)
+- ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store. (also: x264, libjpeg-turbo)
 - ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
 - ffmpeg-262 | Make the adaptive binary arithmetic decoder branch-free and reshape its state for fewer operations | The most-probable / least-probable decision in an adaptive binary decoder is unpredictable by design.
 - ffmpeg-263 | Turn a small fixed decision tree walk into straight-line nested tests | A generic "walk tree nodes until a leaf" loop is flexible but slow for a tiny tree that never changes.
@@ -38,6 +38,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.
 - highway-107 | Split an entropy-coded stream into interleaved lanes so that decoding can run in parallel | An entropy decoder is serial, because the next symbol depends on the updated state.
 - highway-108 | Pack bits vertically: combine whole vectors with shifts so that no field crosses a lane | Instead of appending values to one bit stream, let each lane form its own stream.
+- jpegturbo-076 | Accumulate variable-length codes in the widest register and drain several bytes at once | Collect output bits in the largest integer the machine holds in one register, and only move data to memory when a good part of that register is full.
+- jpegturbo-079 | Build a bitmap of non-zero elements and jump between them with a trailing-zero count | For a small, mostly empty array, first compute one bit per element that says whether it is non-zero.
 - lz4-069 | Pack two usually small fields into one byte, with an escape for large values | When two numbers are nearly always small, give each half a byte and reserve the top value to mean "more bytes follow".
 - meshopt-095 | Pack small groups at a fixed bit width and escape outliers with a sentinel | Split a byte stream into small fixed groups and give each group the narrowest width that suits most of its values.
 - meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".
@@ -58,7 +60,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end.
 - zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full.
-- zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group.
+- zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group. (also: libjpeg-turbo)
 - zlibng-060 | Refill a bit reader with one unaligned word load and no "do I need more" loop | Load 64 bits at the current byte position, OR them above the bits still held, and advance the pointer by the number of bytes that really became valid.
 - zstd-110 | Split a mixed token stream into homogeneous sub-streams, each with its own model | When one output interleaves fields with different statistics, store each field kind in its own array and code it with its own table. (also: Filament, meshoptimizer)
 - zstd-112 | Reuse the previous unit's coding table when it is still valid and still cheap | Keep the last table. Before building a new one, check that the old one can encode every symbol present and that its estimated size is no worse than a new table plus its header. Track this per table.

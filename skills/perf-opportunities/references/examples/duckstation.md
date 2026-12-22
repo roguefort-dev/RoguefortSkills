@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (42 cards)
+# Before/after examples for duckstation cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -1188,6 +1188,25 @@ c = min(max(v, MIN), MAX)                // conditional moves, no branch
 flag |= (c != v)
 v = c
 // keep the branchy form where saturation is rare and predictable
+```
+
+## duckstation-303 — Compute shared terms once per larger unit
+
+### Generic form
+Before:
+```text
+for i in 0..n:                        // stage 1: replicate
+    wide[2 * i] = chroma[i]
+    wide[(2 * i) + 1] = chroma[i]
+for i in 0..(2 * n):                  // stage 2: combine
+    out[i] = clamp(luma[i] + ((wide[i] * 91881) >> 16))
+```
+After:
+```text
+for i in 0..n:
+    add = (chroma[i] * 91881) >> 16   // once per pair
+    out[2 * i] = clamp(luma[2 * i] + add)
+    out[(2 * i) + 1] = clamp(luma[(2 * i) + 1] + add)
 ```
 
 ## duckstation-312 — Early-out when an increment doesn't cross any threshold

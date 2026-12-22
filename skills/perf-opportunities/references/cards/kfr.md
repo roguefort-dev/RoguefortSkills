@@ -315,9 +315,9 @@ Watch out: Printing from hot code floods the log; aggregate by signature. Do not
 Seen in KFR: b6320ef 2019-02-21 Introduced the hook and placed it in the generic versions of vector operations. • 237db95 2019-03-13 Enabled it for the assembly test target. • da09e68 2026-09-24 Added a specialised path for shuffles that draw from two registers, and kept the hook in the remaining fallbacks.
 
 ### kfr-061 — Build optional per-stage timers into a staged pipeline
-Lens: observability · Source: KFR
+Lens: observability · Source: KFR · Also: libjpeg-turbo
 Principle: Where a pipeline is a list of stage objects, let each accumulate its own time if a build option is set. Report the average per call next to the stage name.
 Why it is faster: A total time does not show which stage to tune, and a sampling profiler blurs stages that share inlined code. Compiled-out timers leave release builds untouched.
 Applies elsewhere: Web / backend: Per-middleware timing headers in development. • Native / systems: Query plans that show time per operator. • Audio / DSP / graphics: Per-effect load display, GPU timer queries per pass. • Embedded: Toggle a pin per stage or read the cycle counter.
-Watch out: Timer calls disturb very short stages; average over many runs and compare the sum with an uninstrumented total.
-Seen in KFR: 3d44d1f 2026-03-24 Added a build option that records time per DFT stage and prints microseconds per invocation by stage and in total.
+Watch out: Timer calls disturb very short stages; average over many runs and compare the sum with an uninstrumented total. Print each stage's share of the total, because it limits the possible overall gain.
+Seen in KFR: 3d44d1f 2026-03-24 Added a build option that records time per DFT stage and prints microseconds per invocation by stage and in total. • Also seen in libjpeg-turbo (jpegturbo-090): 7b844bfda6 2023-07-28 Related: the x86-64 SIMD functions received standard stack frames so that profilers can capture reliable backtraces, with fewer instructions in entry and exit code. • b0c5e0b573 2025-09-15 Introduced a build option that accumulates and prints the throughput of colour conversion, sampling, DCT, quantisation and entropy coding. • 231c68fbc6 2025-09-26 Renamed the option to describe profiling and documented it. • ac8443aa39 2026-02-05 Added total time and each algorithm's percentage, expressly to estimate the best-case speedup according to Amdahl's law. • ff920a8404 2026-03-24 Corrected the total time for decompression, which had come out near zero in a certain call sequence.

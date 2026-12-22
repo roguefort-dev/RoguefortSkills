@@ -1,10 +1,10 @@
-# Lens: signal-processing (29 techniques)
+# Lens: signal-processing (31 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway)
+- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results. (also: speexdsp)
 - ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264)
@@ -20,6 +20,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-287 | Assemble transforms from small registered kernels chosen by priority | Instead of one monolithic routine per transform type and size, register small building blocks (each stating the sizes, factors and CPU features it supports and a priority) and let an init-time constructor…
 - ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies. (also: dav1d)
 - ffmpeg-290 | Process vertical passes in blocks of columns through a packed scratch buffer | A column-at-a-time vertical filter walks memory with a large stride and cannot be vectorised across columns.
+- jpegturbo-082 | Test for an all-zero tail and replace the transform by a fill | In a separable transform, a row or column whose elements are all zero except the first has a constant result.
+- jpegturbo-084 | Produce a smaller result directly from the low-frequency part of the data | When the consumer needs a reduced version, use a representation that already separates coarse from fine detail and evaluate only the coarse part at the target size.
 - kfr-052 | Use a self-sorting variant when a scratch buffer is affordable | Some in-place algorithms leave the result scrambled and need a final reordering.
 - kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp)
 - kfr-054 | Precompute the part of a sum that cannot change within the block | A partitioned convolution sums products of filter partitions with past input blocks.

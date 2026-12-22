@@ -1803,12 +1803,12 @@ Watch out: —
 Seen in DuckStation: `SPU::Voice::DecodeBlock` used to compute `(data[i/2] >> ((i%2)*4)) & 0xF` for each of the 28 samples. It now loops over the 14 bytes and emits the low and high nibble in sequence, with the filter coefficients hoisted to locals. a24350c47 2026-09 “SPU: Decode ADPCM nibbles in pairs”
 
 ### duckstation-296 — Special-case inputs where most of the work collapses to zero
-Lens: algorithms · Source: DuckStation
+Lens: algorithms · Source: DuckStation · Also: libjpeg-turbo
 Principle: Real data is often skewed toward degenerate cases: zero filter coefficients, or only the low-frequency corner of a transform being non-zero. Detect that cheaply up front and run a path that skips the terms known to be zero, but measure the hit rate first.
 Why it is faster: —
 Applies elsewhere: sparse-matrix fast paths, JPEG decoders' DC-only IDCT, and skipping the alpha blend for fully opaque pixels.
-Watch out: —
-Seen in DuckStation: When both ADPCM predictor coefficients are zero, the block decodes as `(nibble << 12) >> shift` with no feedback. The MDEC IDCT detects blocks whose coefficients all lie in the top-left 4×4. For those, the last four rows of the first pass and the upper half of every row are skipped. Such blocks are about half of all blocks, and over 80% in some FMVs, and are about 1.9× faster. 5b37f3d91 2026-10 “SPU: Fast-path ADPCM blocks without predictors” · 16dc60f97 2026-10 “MDEC: Add IDCT fast path for low frequency blocks”
+Watch out: Rounding must match the full kernel exactly, or the output depends on the path.
+Seen in DuckStation: When both ADPCM predictor coefficients are zero, the block decodes as `(nibble << 12) >> shift` with no feedback. The MDEC IDCT detects blocks whose coefficients all lie in the top-left 4×4. For those, the last four rows of the first pass and the upper half of every row are skipped. Such blocks are about half of all blocks, and over 80% in some FMVs, and are about 1.9× faster. 5b37f3d91 2026-10 “SPU: Fast-path ADPCM blocks without predictors” · 16dc60f97 2026-10 “MDEC: Add IDCT fast path for low frequency blocks” • Also seen in libjpeg-turbo (jpegturbo-083): 5129e3960f 2011-09-06 Added a special case to the Neon accurate inverse DCT for a zero right half of the block. It is detected by ORing the coefficients of that half, after which a shorter second pass is used. • ed581cd935 2019-06-12 The intrinsics version carries this further, choosing sparse variants per 4x8 half block in both passes.
 
 ### duckstation-297 — Skip computing an output that will be multiplied by zero
 Lens: laziness · Source: DuckStation
@@ -1851,12 +1851,12 @@ Watch out: —
 Seen in DuckStation: `MDEC::IDCTRow` used to return one `s16` per call from a `madd_s16().addp_s32()` dot product. It now returns a whole `GSVector4i` row, built from `row.xxxx()/yyyy()/zzzz()/wwww()` times eight matrix vectors. The high and low halves are combined with an overflow-free average trick that keeps the rounding exact. The commit reports about 2.4× faster on x64. 8fb990710 2026-10 “MDEC: Vectorize IDCT across matrix rows”
 
 ### duckstation-303 — Compute shared terms once per larger unit
-Lens: algorithms · Source: DuckStation
+Lens: algorithms · Source: DuckStation · Also: libjpeg-turbo
 Principle: When several outputs share an input at lower resolution, as with chroma subsampled 2:1 under four luma blocks, process the whole unit together and compute the shared terms once. Values already known to be narrow can also use narrower (16-bit) multiplies.
 Why it is faster: —
 Applies elsewhere: YUV420→RGB converters, mip-chain generation, and any per-group precompute in a batch job.
-Watch out: —
-Seen in DuckStation: `YUVToRGB_New` used to be called four times per macroblock (one per luma block), recomputing the Cr/Cb terms each time. It now converts the whole 16×16 macroblock: chroma terms once per chroma row, multiplies split to fit 16 bits, and the 9-bit sign extension folded into one shift. About 1.9× faster. d5bfad7d7 2026-10 “MDEC: Convert whole macroblock in YUVToRGB_New()”
+Watch out: A fused loop without vector code can lose to separate vectorised stages.
+Seen in DuckStation: `YUVToRGB_New` used to be called four times per macroblock (one per luma block), recomputing the Cr/Cb terms each time. It now converts the whole 16×16 macroblock: chroma terms once per chroma row, multiplies split to fit 16 bits, and the 9-bit sign extension folded into one shift. About 1.9× faster. d5bfad7d7 2026-10 “MDEC: Convert whole macroblock in YUVToRGB_New()” • Also seen in libjpeg-turbo (jpegturbo-004): 36a4ccccd3 1994-09-24 Version 5 introduced fused chroma upsampling and colour conversion for the common 2:1 cases. It is chosen only if simple replication is acceptable and no other option needs the separate stages. • a2e6a9dd47 2006-02-04 The x86 import added MMX and SSE2 versions of the fused routines. • 7723d7f7d0 2016-07-13 Limits the fused path: where colour conversion has a SIMD version but the fused routine does not, separate stages are faster and are used instead.
 
 ### duckstation-304 — Index with the natural element width instead of gathering words and extracting fields
 Lens: simd · Source: DuckStation

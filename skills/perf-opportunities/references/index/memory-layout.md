@@ -1,4 +1,4 @@
-# Lens: memory-layout (478 techniques)
+# Lens: memory-layout (484 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -110,7 +110,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-185 | Produce sub-images by adjusting offset and stride, not by copying pixels | If the output is a rectangular or row-interleaved subset of the input, describe it as a new view: same storage, different start pointer, row step and dimensions.
 - ffmpeg-186 | Keep just the edge rows and columns a neighborhood filter needs, not a second frame | An in-loop filter that reads unfiltered neighbors across block boundaries seems to require a full unfiltered copy.
 - ffmpeg-187 | Fuse multiple scans into one pass and transform only the part you will read | A parser that scans for unit boundaries, then un-escapes each unit, then scans again for headers reads the data several times.
-- ffmpeg-189 | Keep one shared copy of large kernels and tables, and spend the saved footprint on specialised variants | Macro-expanded cores duplicated into every entry point, and identical tables instantiated per build variant, bloat code and data.
+- ffmpeg-189 | Keep one shared copy of large kernels and tables, and spend the saved footprint on specialised variants | Macro-expanded cores duplicated into every entry point, and identical tables instantiated per build variant, bloat code and data. (also: libjpeg-turbo)
 - ffmpeg-190 | Run a serial recurrence on several adjacent columns at once, or in small square tiles | A vertical IIR or column transform has a dependency along the column, so one column cannot be vectorised.
 - ffmpeg-191 | Permute by reading through the index table, not writing through it | When data must be reordered through a permutation table, store the inverse table so the loop writes sequentially and reads at random (out[i] = in[lut[i]]) instead of reading sequentially and writing at random…
 - ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis)
@@ -164,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets.
 - highway-092 | Collect a full cache line of results locally and write it past the cache | If outputs are produced slowly, one scalar at a time, gather one line in a small aligned buffer.
 - highway-093 | Place all synchronisation state in one aligned block with a fixed maximum size | Set an upper bound for the number of workers and embed their state as an array in the pool object.
-- highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector.
+- highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector. (also: libjpeg-turbo)
 - jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches.
 - jemalloc-030 | Pack small fields into one machine word and size structs to cache lines | Fold flags, small enums, counters and indices into the bitfields of a single word, then shrink the struct until it fits a whole number of cache lines, with all hot fields in the first one.
 - jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc)
@@ -173,6 +173,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on… (also: Abseil)
 - jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway)
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
+- jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output.
+- jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller.
+- jpegturbo-065 | Provide context rows by rearranging pointers instead of moving rows | A filter that needs rows above and below the current group can address its rows through a pointer list.
+- jpegturbo-066 | Give the same array a second meaning when its first purpose is finished | If two phases need arrays of the same shape and the first is no longer needed when the second begins, use one array for both.
+- jpegturbo-067 | Pack all fields of a state-table entry into one word | If every step of a state machine reads several small fields of the same entry, combine them into a single integer and extract them with shifts.
+- jpegturbo-068 | Use a one-unit work buffer when a single pass is enough | If data can be passed on immediately, let the producer reuse a small buffer that is filled and consumed unit by unit.
 - kafka-044 | Renumber entities to dense integers and keep per-entity data in primitive arrays | When a computation works over a fixed set of entities, give each one a small integer id once.
 - kafka-046 | Use variable-length integers and zero-cost optional fields in serialized formats | Encode lengths and counts as varints, so small values take one byte.
 - kafka-047 | Store positions relative to a base, so inner data never changes and only a fixed header field is patched | Inside a block, store small offsets relative to the block's base and keep the absolute value in one fixed-width header field.
@@ -236,9 +242,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-120 | Release window graphs on close: named handlers, disposed view models | A lambda subscribed to a long-lived object's event captures its surroundings and keeps them alive.
 - mesen2-130 | Embed a small lookup table by value in an inline-able helper | If a lookup table sits behind a heap pointer and its getter is out of line, every lookup costs a call plus a pointer chase.
 - mesen2-155 | Map address pages with a pointer table | Split the address space into fixed-size pages and keep an array of pointers to the backing memory of each page, or to a handler for it. (also: Snes9x)
-- mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times.
+- mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times. (also: libjpeg-turbo)
 - meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to.
-- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array.
+- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo)
 - meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry.
 - meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
 - meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
@@ -428,7 +434,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-109 | Separate read and write translation tables | Keep distinct page tables for reads and writes.
 - snes9x-112 | Merge two narrow accesses when no boundary is crossed | A multi-byte read normally goes through the byte path twice.
 - snes9x-141 | Cache resolved pointers across repeated small transfers | If a stream of small accesses walks sequentially through memory, resolve the address to a host pointer once, advance the pointer, and invalidate it only when the walk crosses a region boundary or a slow case…
-- snes9x-158 | Pad the edges so the inner loop has no boundary checks | Write a temporary sentinel past the end of a row (duplicating the edge pixel), or allocate guard rows around a buffer.
+- snes9x-158 | Pad the edges so the inner loop has no boundary checks | Write a temporary sentinel past the end of a row (duplicating the edge pixel), or allocate guard rows around a buffer. (also: libjpeg-turbo)
 - speexdsp-043 | Reorder steps so each temporary is used up before the next is made | If one loop writes a large set of temporaries and a later loop reads them, look for an order in which each part is consumed right after it is produced.
 - speexdsp-044 | Store overlapping triangular bands as one index and two weights | In a filterbank of overlapping triangles every input element belongs to two neighbouring bands at most.
 - speexdsp-046 | Store trained tables in the narrowest type that keeps their precision | Tables from training or measurement rarely carry more than a few significant bits.

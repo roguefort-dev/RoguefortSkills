@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (34 cards)
+# Before/after examples for mgba cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -419,6 +419,24 @@ resamp2 resamp2_recreate(resamp2 _q, unsigned int _m, float _fc, float _As)
 }
 ```
 
+## mgba-111 — Overwrite the whole word instead of updating packed fields
+
+### Generic form
+Before:
+```text
+// fields: a = bits 0..5, b = bits 5..11, c = bits 11..16 (end excluded)
+word[i] = (word[i] & ~0x1F) | a           // load, mask, or, store
+word[i] = (word[i] & ~(0x3F << 5)) | (b << 5)
+word[i] = (word[i] & ~(0x1F << 11)) | (c << 11)
+word[i] = word[i] & 0xFFFF                // unused upper bits = 0
+```
+After:
+```text
+// a < 32, b < 64, c < 32; every bit of the word is set here
+// not valid if any old bit has to survive
+word[i] = a | (b << 5) | (c << 11)        // one store, no load
+```
+
 ## mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches
 
 ### Generic form
@@ -634,6 +652,28 @@ for pass in passes:
         if row_info[r] == EMPTY: continue
         for x in 0..width:
             if grid[r][x] != 0: pass(r, x)
+```
+
+## mgba-153 — Clear in bulk, then set the exceptions
+
+### Generic form
+Before:
+```text
+while k < 64:
+    run = runs[i]
+    for j in 0..run:                  // scattered single stores
+        block[order[k + j]] = 0
+    k += run
+    if k < 64: block[order[k]] = values[i]
+    k += 1; i += 1
+```
+After:
+```text
+fill(block, 0)                        // wide stores, several blocks at once
+while k < 64:
+    k += runs[i]
+    if k < 64: block[order[k]] = values[i]
+    k += 1; i += 1
 ```
 
 ## mgba-157 — Divide by multiplying with a reciprocal, then shift

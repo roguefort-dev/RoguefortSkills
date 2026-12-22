@@ -731,12 +731,12 @@ Watch out: —
 Seen in melonDS: Constructors and methods of `FATStorage`, `DSi_MMCStorage`, `ARCodeFile`, `Savestate` and `Platform` took `std::string` by value and now take `const std::string&`. `InjectFile` used to reassign `path = "0:/" + path`. It now builds `std::string prefixedPath("0:/"); prefixedPath += path;`. 4b170b94 2023-04 “pointless micro optimisations” • Also seen in Flycast (flycast-117): The INI writer copied every `ConfigSection` and `ConfigEntry` (`ConfigSection section = section_it->second;`). It now uses `const auto&`, and `get_string()` returns `const string&`. The block manager loops over `blkmap` by `const auto&`. clang-tidy's `performance-unnecessary-value-param` changed `AddRef(RuntimeBlockInfoPtr)` and others to take const references. 834082519 2019-09 “ini: use reference to avoid copies. simplify” · bad10bae2 2019-09 “...Use const ref to avoid copies” · fe17d79e8 2021-03 “clang-tidy: run performance-unnecessary-value-param”
 
 ### melonds-129 — Serialise into a memory buffer, then write once
-Lens: io · Source: melonDS
+Lens: io · Source: melonDS · Also: libjpeg-turbo
 Principle: Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. On some platforms they also pay a syscall or a slow filesystem. Serialise into a growable in-memory buffer and do one bulk transfer. The same buffer also serves cases that never touch disk, such as rewind or netplay snapshots.
 Why it is faster: —
 Applies elsewhere: protobuf/FlatBuffers into a byte array before sending, `BufferedOutputStream`, building an HTTP response body before a single `write`, game save systems on consoles.
-Watch out: —
-Seen in melonDS: `Savestate` wrapped a `FILE*` and called `fwrite`/`fread` for every field. The old code had a `// TODO: buffering system! ... repeated fread/fwrite is slow on Switch`. It now works on `u8* buffer` with `buffer_offset`/`buffer_length`, and `Var8..64` are inline wrappers over `VarArray` in the header. The frontend writes the whole buffer at once and can also keep it in RAM. 391ad8c9 2023-06 “Implement in-memory savestates (#1693)”
+Watch out: A short read on a pipe or socket does not yet mean the end of the data.
+Seen in melonDS: `Savestate` wrapped a `FILE*` and called `fwrite`/`fread` for every field. The old code had a `// TODO: buffering system! ... repeated fread/fwrite is slow on Switch`. It now works on `u8* buffer` with `buffer_offset`/`buffer_length`, and `Var8..64` are inline wrappers over `VarArray` in the header. The frontend writes the whole buffer at once and can also keep it in RAM. 391ad8c9 2023-06 “Implement in-memory savestates (#1693)” • Also seen in libjpeg-turbo (jpegturbo-075): 049aef51d4 2011-04-25 Replaced the loop of single-byte reads in the BMP reader by one block read per row. The commit describes the old behaviour as excessive I/O overhead. • 83c8f14fa2 2011-04-25 The same change on the older stable branch.
 
 ### melonds-130 — Grant peers a run-ahead budget instead of syncing every step
 Lens: concurrency · Source: melonDS

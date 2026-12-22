@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (185 techniques)
+# Lens: branching-fast-paths (189 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
 - dolphin-047 | Test the common case first and let rare cases fall through | Checking for NaN on every float compare before the ordinary <, >, == tests puts the rare case on the hot path.
 - dolphin-072 | Fold several range checks into one mask test | When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps.
-- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng)
+- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng, libjpeg-turbo)
 - dolphin-118 | Guard an expensive slow path with cheap state tests | Leaving the fast path unconditionally "just in case" (for instance, to check for pending interrupts) costs the full exit every time.
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
@@ -70,10 +70,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
-- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time.
+- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo)
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
+- jpegturbo-025 | Derive magnitude and one's-complement form from the sign mask | Shift a signed value right by its width minus one to get a mask that is all ones for negative numbers and zero otherwise.
+- jpegturbo-026 | Extend a variable-width signed field with a mask instead of a table and a branch | Some formats store a signed value of s bits so that patterns below half the range stand for negative numbers.
+- jpegturbo-028 | Perform the common action first and undo it in the rare branch | Do the work for the usual case unconditionally, then test for the exception and reverse the effect there.
+- jpegturbo-031 | Let the special first step install the handler for all following steps | If the first element needs different treatment, begin with a special function that replaces the function pointer by the general one when it finishes.
 - kfr-018 | Use index symmetry to give every iteration the same work | An involutive permutation usually needs a three-way test: swap, already swapped, or fixed point.
 - kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once.
 - kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max.
@@ -171,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-138 | Skip passes whose output cannot be seen | Before running an expensive stage, check cheaply whether its result can affect the output, and skip it if not.
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
-- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest. (also: meshoptimizer)
+- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest. (also: meshoptimizer, libjpeg-turbo)
 - speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation)

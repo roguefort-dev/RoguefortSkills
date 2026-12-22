@@ -3845,6 +3845,31 @@ static inline void sgemv(float *out, const float *weights, int rows, int cols, i
 
 ## opus-095 — Split serial and vectorisable work into separate loops
 
+### Generic form
+Before:
+```text
+for k in 0..n:
+    v = coef[order[k]]
+    mag = abs(v) >> shift
+    if mag == 0:
+        run += 1
+    else:
+        emit(run, mag, v < 0)
+        run = 0
+```
+After:
+```text
+for k in 0..n:                        // vectorisable
+    mags[k] = abs(coef[order[k]]) >> shift
+    negs[k] = coef[order[k]] < 0
+for k in 0..n:                        // serial, little work left
+    if mags[k] == 0:
+        run += 1
+    else:
+        emit(run, mags[k], negs[k])
+        run = 0
+```
+
 ### Opus 984f35b3 2023-11-24 · `dnn/lpcnet_enc.c` · `compute_frame_features`
 Signal: A loop that maintains a sliding-window sum and divides an output by an expression of that sum in every iteration.
 Source: https://github.com/xiph/opus/commit/984f35b3 (BSD-3-Clause)

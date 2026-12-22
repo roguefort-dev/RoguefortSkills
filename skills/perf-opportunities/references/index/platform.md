@@ -1,4 +1,4 @@
-# Lens: platform (117 techniques)
+# Lens: platform (118 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus, Filament)
 - dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated… (also: PCSX2)
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add.
-- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash, dav1d, x264)
+- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash, dav1d, x264, libjpeg-turbo)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
 - duckstation-015 | Use the modern presentation model and allow tearing when unsynced | Legacy blit-model presentation adds a copy and extra compositor latency.
 - duckstation-016 | Keep debug layers and validation out of release runs | API debug callbacks, validation layers and debug devices check every call and can cut throughput several-fold.
@@ -35,7 +35,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-296 | Use a compiler-native type only when the target executes it in hardware | A language-level type such as a 16-bit float compiles everywhere, but on targets without the instructions it becomes a call to a software emulation routine.
 - ffmpeg-297 | Re-measure hand-written fast paths against current compilers and CPUs and remove the losers | An assembly routine or manual unroll that beat the compiler years ago may now be slower than plain code, and hardware mitigations can invert the ranking of instruction-set variants.
 - ffmpeg-298 | Align hot code and constants and resolve branch conditions early | Give functions and constant tables cache-line-friendly alignment by default, and in unrolled loops compute the loop counter's flags several instructions before the conditional branch so they are resolved by…
-- fftw-042 | Reset the upper register halves before leaving wide-vector code | On x86, end every function that used 256- or 512-bit registers with the instruction that clears their upper parts.
+- fftw-042 | Reset the upper register halves before leaving wide-vector code | On x86, end every function that used 256- or 512-bit registers with the instruction that clears their upper parts. (also: libjpeg-turbo)
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
@@ -46,6 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-115 | Use the lightest native lock primitive on each OS | Platform lock types differ widely in size and cost.
 - jemalloc-116 | Pick the right spin-wait instruction per architecture, detected at runtime | Spin loops need a CPU hint that delays roughly like x86 `pause` without wasting the pipeline.
 - jemalloc-117 | Match atomics to what the platform does natively | Provide atomics through the best backend each toolchain offers (inline assembly, C11 atomics, compiler builtins), know the ISA's implicit semantics, and keep hot atomics word-sized on platforms where wider…
+- jpegturbo-088 | Compare emulated SIMD with plain code and disable the kernels that lose | Compatibility layers map intrinsics of one architecture to another.
 - libuv-066 | Try the best OS primitive, detect "unsupported" at runtime, and fall back per request | Ship one binary that calls the newest, fastest mechanism.
 - libuv-068 | Completion-port I/O: handle inline successes inline and suppress packets nobody will dequeue | In a completion-based I/O model, an operation that finishes synchronously should be handled right away rather than also queued as a completion.
 - libuv-069 | Use a zero-byte probe to wait for data on completion-based I/O, then read what is available | On a completion API that needs a buffer up front, post a zero-length read as a readiness probe.
@@ -102,9 +103,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-081 | Make tables constant and remove start-up constructors | Declare lookup tables as constants of plain types so that they live in read-only memory, and create the few objects that need code on first use instead of before main.
 - ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones.
 - ripgrep-063 | Delay-load libraries that only a rare path calls | A dynamic library imported for a fallback path is still loaded and initialised at each start.
-- simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early.
+- simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early. (also: libjpeg-turbo)
 - simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add…
-- simdjson-080 | Prefer instructions that are cheap everywhere over ones that are slow on some cores | Some instructions are fast on one microarchitecture and microcoded or costly on another; a slightly longer sequence of simple ALU ops, or a register form instead of a memory form, often wins across the fleet.
+- simdjson-080 | Prefer instructions that are cheap everywhere over ones that are slow on some cores | Some instructions are fast on one microarchitecture and microcoded or costly on another; a slightly longer sequence of simple ALU ops, or a register form instead of a memory form, often wins across the fleet. (also: libjpeg-turbo)
 - simdjson-081 | Do not assume the wider vector ISA is faster | When a kernel's bottleneck is moving masks from vector to scalar registers, a wider ISA with costlier cross-lane operations can lose; benchmark and default dispatch to the narrower kernel where it wins.
 - simdjson-082 | Make micro-choices per-ISA knobs instead of one global decision | Early-out branches, batch sizes and bit-iteration strategies that win on one core and lose on another should be per-target compile-time switches, adapted to whichever primitive is cheap on that ISA. (also: KFR)
 - simdjson-083 | Design the scalar fallback for the scalar machine, not as emulated SIMD | On targets without suitable SIMD, write a byte loop that exploits what scalar cores do well (predictable branches on rare classes, tight run-skipping loops over a classification table, SWAR on 64-bit words)…
@@ -119,5 +120,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU.
 - soundtouch-023 | Use the integer build when floating point is emulated | Make the sample type a build setting and let the build choose integers when the target has no floating-point unit.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
-- xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads.
+- xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads. (also: libjpeg-turbo)
 - zlibng-062 | Hand the whole operation to a hardware unit when the request fits, and keep software for the rest | Some machines implement a complete algorithm in one instruction or device.

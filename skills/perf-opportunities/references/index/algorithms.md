@@ -1,4 +1,4 @@
-# Lens: algorithms (666 techniques)
+# Lens: algorithms (672 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -105,9 +105,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-273 | Format numbers with locale-free primitives, not streams | `std::ostringstream` with an imbued locale allocates, takes locale locks and dispatches through virtual facets.
 - duckstation-293 | Walk arrays by pointer and consume bitmasks by shifting | Indexing `array[i]` into large structs needs a multiply by the stride, and testing `(mask >> i) & 1` needs a variable shift every iteration.
 - duckstation-295 | Process packed sub-word items in pairs to halve loop overhead | When each input byte holds two 4-bit items, decode both per iteration.
-- duckstation-296 | Special-case inputs where most of the work collapses to zero | Real data is often skewed toward degenerate cases: zero filter coefficients, or only the low-frequency corner of a transform being non-zero.
+- duckstation-296 | Special-case inputs where most of the work collapses to zero | Real data is often skewed toward degenerate cases: zero filter coefficients, or only the low-frequency corner of a transform being non-zero. (also: libjpeg-turbo)
 - duckstation-299 | Factor algebra to cut multiplies | Expressions like the 2D cross product `x0*y1 + x1*y2 + x2*y0 - x0*y2 - x1*y0 - x2*y1` regroup into `x0*(y1-y2) + x1*(y2-y0) + x2*(y0-y1)`.
-- duckstation-303 | Compute shared terms once per larger unit | When several outputs share an input at lower resolution, as with chroma subsampled 2:1 under four luma blocks, process the whole unit together and compute the shared terms once.
+- duckstation-303 | Compute shared terms once per larger unit | When several outputs share an input at lower resolution, as with chroma subsampled 2:1 under four luma blocks, process the whole unit together and compute the shared terms once. (also: libjpeg-turbo)
 - duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel.
 - duckstation-310 | Don't reorder a priority queue for an update that ends where it started | Some "run now" operations move an event to the front of a sorted queue and then reschedule it back to roughly the same spot, which costs two linked-list walks for nothing.
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
@@ -218,6 +218,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-010 | Derive several independent hashes from one wide hash call | A hash function that emits 128 bits in one call yields two independent 64-bit hashes at no extra cost, which is all cuckoo or double hashing needs.
 - jemalloc-011 | Use a cheap LCG for non-cryptographic randomness: take high bits, reject to stay unbiased | For jitter, offsets and sampling, an LCG is enough if you take its top bits (low bits are weak) and get an unbiased value in [0, range) by retrying when a power-of-two draw exceeds the range.
 - jemalloc-012 | Order pointer writes so an existing field serves as the temporary | In linked-structure splices, reorder the writes so a field you are about to overwrite holds the intermediate value, removing temporaries and type parameters.
+- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit.
+- jpegturbo-002 | Compact the live items and find the two smallest in a single pass | Greedy merging repeatedly needs the two smallest entries.
+- jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically.
+- jpegturbo-006 | Perform the operation on the encoded representation instead of decoding and re-encoding | Look for operations that have a direct equivalent in the transformed or encoded domain.
+- jpegturbo-008 | Discard candidates for a whole box by comparing minimum and maximum distances | For all points of a box together, compute for each candidate its smallest and largest possible distance.
+- jpegturbo-009 | Record the few changes made and undo those, instead of saving the whole block | If an operation may have to be abandoned and repeated, note the positions it changes.
 - kafka-002 | Know the real cost of each collection operation | Library calls that look O(1) or O(n) can be O(n·m) or O(n²) depending on the argument types.
 - kafka-006 | Check, register on all keys, check again (not once per key) | For an operation that waits on K keys, try to complete it once, register it on all K keys, then try once more.
 - kafka-007 | Scan for expired items only when the earliest deadline could have passed | Track the minimum expiry time (or keep items in expiry order) and look at candidates only once that minimum is due.
@@ -426,7 +432,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-011 | Track many thresholds with a min-heap "frontier" instead of checking each one per item | When many observers each need a callback once a sorted stream passes their key, keep their thresholds in a min-heap.
 - pffft-001 | Compose several levels of permutation into a single sweep | When nested stages each leave the data in a shuffled order, do not undo the shuffles one at a time.
 - pffft-002 | Merge a leftover tiny stage into its neighbour as one larger kernel | When a size does not divide evenly, multi-stage algorithms end with a very small stage that has high overhead for little work.
-- postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg)
+- postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg, libjpeg-turbo)
 - postgresql-004 | Make recursive rewrites visit each node once | Recursive transforms must reuse the results they have already computed for a subtree and must not re-walk regions they did not change.
 - postgresql-006 | Prefer contiguous arrays and direct indexing over linked structures and searches | Store sequences in growable arrays, and when keys come from a dense bounded domain, index an array by key instead of searching a list, a tree or a sorted table.
 - postgresql-007 | Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing | Use a hash function that mixes all input bits, size tables as powers of two so bucket selection is a mask, and for hot paths use a flat open-addressing table specialized at compile time for the key type.

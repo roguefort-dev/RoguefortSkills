@@ -2111,6 +2111,27 @@ void Curl_expire(struct Curl_easy *data, time_t milli, expire_id id)
 
 ## curl-060 — Retain capacity across uses; release on idle only when memory, not CPU, is the constraint
 
+### Generic form
+Before:
+```text
+capacity = 0
+for n in result_sizes:
+    capacity = last_length            // real capacity is lost
+    while capacity < n:
+        capacity = capacity == 0 ? 16 : capacity * 2
+        reallocs += 1
+    last_length = n
+```
+After:
+```text
+capacity = 0
+for n in result_sizes:                // capacity is kept
+    while capacity < n:
+        capacity = capacity == 0 ? 16 : capacity * 2
+        reallocs += 1
+    last_length = n
+```
+
 ### curl a46944a599 2025-08-08 · `src/tool_cb_wrt.c` · `win_console`
 Signal: a per-chunk output routine mallocs a temporary conversion buffer, uses it once and frees it on every call.
 Source: https://github.com/curl/curl/commit/a46944a599 (curl)

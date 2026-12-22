@@ -171,12 +171,12 @@ Watch out: Measure at the real table size. Once lookups miss the last-level cach
 Seen in Highway: a603fa21ae 2026-06-19 The two-bucket set always issues both gathers. The header says this beats the variant with an early exit for up to 16 million keys and has about half its speed above that. • 3e98d6580c 2026-07-09 Notes for the scalar lookup that an early-out does not help latency, and computes the second bucket from the first hash.
 
 ### highway-028 — Always perform the read or write and make only the cursor movement conditional
-Lens: branching-fast-paths · Source: Highway
+Lens: branching-fast-paths · Source: Highway · Also: libjpeg-turbo
 Principle: If an optional input or output step depends on data that is hard to predict, do it speculatively every time. Load the next word and select whether to use it, or store the word and let the next store overwrite it. Then advance the cursor by 0 or by the size.
 Why it is faster: A coin-flip branch costs about half a misprediction, seven to ten cycles, per element. A spare load or store to an L1 line costs less than one cycle of throughput. The compare result feeds an add and a shift or select instead.
 Applies elsewhere: Web / backend: Filters that append matching rows to a selection vector. • Native / systems: Merging sorted runs, run-length and varint encoders. • Audio / DSP / graphics: Stream compaction of visible items on the CPU. • Embedded: Useful on cores with a branch penalty and conditional moves.
 Watch out: There must be slack behind both cursors. Check that the compiler really emits a conditional move. If the outcome is predictable, the branch is faster.
-Seen in Highway: 84eb071647 2026-06-22 Collects hash misses with the same pattern. • 680627387f 2026-09-23 Applies this to encoder and decoder renormalisation and to the choice between a new and a repeated match offset; the comments call the original check one of the worst mispredictors in the decoder.
+Seen in Highway: 84eb071647 2026-06-22 Collects hash misses with the same pattern. • 680627387f 2026-09-23 Applies this to encoder and decoder renormalisation and to the choice between a new and a repeated match offset; the comments call the original check one of the worst mispredictors in the decoder. • Also seen in libjpeg-turbo (jpegturbo-024): 087c29e07f 2018-10-22 Removed the branches from the flush code this way. The message is candid: it was not faster than branching in itself, but execution was very sensitive to the alignment of branch targets, and the branchless form needs no padding and is therefore smaller.
 
 ### highway-029 — Run an unchecked interior loop while far from every limit, then a fully checked loop
 Lens: branching-fast-paths · Source: Highway · Also: zlib-ng
@@ -555,12 +555,12 @@ Watch out: The bound costs memory for small pools and must be raised for new har
 Seen in Highway: 195cff95d4 2025-03-03 Holds all worker state in the pool object, with size checks. • a0b07d08a6 2025-08-13 Same idea in the profiler: a fixed array instead of allocations removes an indirection, and interleaving groups of zones by thread prevents false sharing. Overhead drops from 1.05-1.06x to 1.04x. • dfe4049549 2025-09-23 Relies on the size check alone and removes packing directives.
 
 ### highway-094 — Pad every row of a multi-dimensional array to a multiple of the vector size
-Lens: memory-layout · Source: Highway
+Lens: memory-layout · Source: Highway · Also: libjpeg-turbo
 Principle: Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector.
 Why it is faster: An unaligned load that crosses a cache line occupies both load ports, which matters in loops that mainly load, such as dot products. Padding also removes the special tail handling for reads, and rows processed by different threads share no line if the padding is a full line.
 Applies elsewhere: Web / backend: Embedding matrices, feature tables. • Native / systems: Image planes, tiles, depth buffers. • Audio / DSP / graphics: Multi-channel sample blocks. • Embedded: Frame buffers with a DMA burst-aligned stride.
-Watch out: Strides that are a large power of two cause cache-set conflicts between rows; add one extra line in that case. Code that assumes contiguous data must honour the stride.
-Seen in Highway: 06945680dc 2022-09-07 The FAQ explains why aligned loads still matter on CPUs with fast unaligned loads: a split load uses two ports. • b17c0e474c 2023-10-17 Adds the aligned array type. • 6a89077abe 2023-11-01 Pads the innermost dimension automatically.
+Watch out: Strides that are a large power of two cause cache-set conflicts between rows; add one extra line in that case. Code that assumes contiguous data must honour the stride. Buffers supplied by the user still need an exact tail.
+Seen in Highway: 06945680dc 2022-09-07 The FAQ explains why aligned loads still matter on CPUs with fast unaligned loads: a split load uses two ports. • b17c0e474c 2023-10-17 Adds the aligned array type. • 6a89077abe 2023-11-01 Pads the innermost dimension automatically. • Also seen in libjpeg-turbo (jpegturbo-069): 5557fd2217 2009-03-09 Reworked the memory manager so that it can guarantee any alignment, not only that of C types. • 7311830680 2009-03-09 Raised the alignment to 16 bytes, as required by most SIMD implementations. • 35c4719638 2009-03-09 Took the transform workspace from the same allocators, so that the alignment logic exists only once. • 57423076e6 2011-01-05 In the TurboJPEG wrapper, dropped the platform-specific aligned allocation functions and aligned the memory itself.
 
 ### highway-097 — Pass a callback as a plain function pointer plus the address of the caller's closure
 Lens: allocation · Source: Highway · Also: Abseil

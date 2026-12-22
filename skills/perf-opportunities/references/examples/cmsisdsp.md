@@ -2134,6 +2134,26 @@ indexVec = vpselq(curExtremIdxVec, vdupq_n_u32(blockSize), p0);
 
 ## cmsisdsp-031 — Replace branchy clamp and absolute value with saturating or min/max instructions
 
+### Generic form
+Before:
+```text
+for i in 0..n:
+    if x[i] < lo:      v = lo
+    else if x[i] > hi: v = hi
+    else:              v = x[i]
+    if v == MIN:       out[i] = MAX   // -MIN does not fit
+    else if v < 0:     out[i] = -v
+    else:              out[i] = v
+```
+After:
+```text
+// signed integers, lo <= hi; every operation is lane-wise
+for i in 0..n step LANES:             // the rest: masked or scalar
+    v = min(max(load(x + i), lo), hi)
+    neg = saturating_subtract(0, v)   // -MIN becomes MAX
+    store(out + i, max(v, neg))
+```
+
 ### CMSIS-DSP 68dd797c 2021-02-18 · `Source/BasicMathFunctions/arm_clip_f32.c` · `arm_clip_f32`
 Signal: a per-sample loop that clamps values with an if/else-if chain comparing against an upper and a lower bound.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/68dd797c (Apache-2.0)
