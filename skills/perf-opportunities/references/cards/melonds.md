@@ -1,4 +1,4 @@
-# melonDS — technique cards (115)
+# melonDS — technique cards (114)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -33,14 +33,6 @@ Why it is faster: —
 Applies elsewhere: physics at a fixed step with AI at a lower tick rate, per-request versus per-second metrics aggregation, polling a sensor at different rates according to its bandwidth.
 Watch out: —
 Seen in melonDS: `TimerStart` now sets bit `0x01<<n` (a “tight” timer, prescaler 1) or `0x10<<n` (a “loose” timer, prescaled). `RunTightTimers` runs wherever cycle-exact timing matters. `RunLooseTimers(0, arm9cycles)` runs once per main-loop iteration, after the CPU or DMA has finished its slice. 78d384a7 2018-12 “temp commit”
-
-### melonds-008 — Hoist per-step bookkeeping out of the inner loop into batches
-Lens: other · Source: melonDS
-Principle: Side work that only has to be correct at slice boundaries shouldn't run on every iteration. Accumulate the elapsed amount and apply it once per batch. That removes a call and its bookkeeping from the hottest loop.
-Why it is faster: —
-Applies elsewhere: flushing log or metric buffers per batch rather than per event, coalescing DOM writes into one animation frame, updating a progress bar every N items.
-Watch out: —
-Seen in melonDS: `ARMv5::Execute` used to call `NDS::RunTimingCriticalDevices(0, diff >> ClockShift)` after every instruction, and `DMA::Run` called it after every unit transferred. “make it fasterer” comments out both and calls `RunTimingCriticalDevices` once per iteration in `RunFrame`, after the ARM9 (or its DMAs) and the ARM7 have run their slices. Shortly before that, `7ba32ea0` had already merged the separate ARM9 and ARM7 branches into one `diff >> ClockShift` / `diff & ClockDiffMask` pair. b569c038 2018-12 “make it fasterer” · 7ba32ea0 2018-11 “make the ARM clock shift configurable…”
 
 ### melonds-009 — Flatten configuration into a page-granular lookup table
 Lens: memory-layout · Source: melonDS
@@ -299,12 +291,12 @@ Watch out: —
 Seen in melonDS: `uiGLSetVSync(0)` looks up `WGL_EXT_swap_control` and calls `wglSwapIntervalEXT(0)` on the main window's GL context. Later the Qt frontend's `GLRenderer::RenderFrame()` got a trailing `glFlush()`. f59094e0 2019-06 “OpenGL: disable vsync, atleast under Windows” · 24de8de5 2020-05 “flushing the john makes it a bit better”
 
 ### melonds-054 — Do nothing when nothing is happening
-Lens: other · Source: melonDS
+Lens: other · Source: melonDS · Also: mGBA
 Principle: Idle work burns CPU and battery and steals time from the threads that matter. Pause device callbacks and redraws while the app is stopped or paused. When there is no frame-rate limit, sleep briefly so an unthrottled loop never spins at 100%.
 Why it is faster: —
 Applies elsewhere: `requestAnimationFrame` instead of tight loops, suspending `AudioContext` when hidden, stopping sensor polling in background mobile apps, capping menu-screen FPS in games.
 Watch out: —
-Seen in melonDS: The SDL audio and mic devices now open paused. `Run()` and unpause call `SDL_PauseAudioDevice(..., 0)`, and `Stop()` and pause call it with 1. `GLScreen_DrawScreen` skips the texture uploads and draw call unless `RunningSomething` is set. With the limiter off, the emu thread calls `SDL_Delay(1)` whenever a frame took under 1 ms, which caps it at about 1000 FPS. 64ab8302 2019-01 “pause audio/mic devices when they're not needed.” · 1a3314f0 2019-05 “GL: don't draw the screens when nothing is running” · 3984491c 2019-12 “…cap framerate at 1000FPS”
+Seen in melonDS: The SDL audio and mic devices now open paused. `Run()` and unpause call `SDL_PauseAudioDevice(..., 0)`, and `Stop()` and pause call it with 1. `GLScreen_DrawScreen` skips the texture uploads and draw call unless `RunningSomething` is set. With the limiter off, the emu thread calls `SDL_Delay(1)` whenever a frame took under 1 ms, which caps it at about 1000 FPS. 64ab8302 2019-01 “pause audio/mic devices when they're not needed.” · 1a3314f0 2019-05 “GL: don't draw the screens when nothing is running” · 3984491c 2019-12 “…cap framerate at 1000FPS” • Also seen in mGBA (mgba-202): Rewinding with an empty buffer used to re-emulate the same frame forever. It now sends `mTHREAD_REQ_REWIND_EMPTY`, which pauses the thread until rewinding stops. 766e4995d 2026-03 “Core: Pause a rewinding thread when empty instead of running one frame repeatedly”
 
 ### melonds-055 — Store power-of-two scale factors as shift counts
 Lens: branching-fast-paths · Source: melonDS

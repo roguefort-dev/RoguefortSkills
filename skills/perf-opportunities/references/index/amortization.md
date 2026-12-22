@@ -1,4 +1,4 @@
-# Lens: amortization (175 techniques)
+# Lens: amortization (173 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each… (also: hashbrown, Jolt Physics)
 - aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more. (also: NATS)
 - aeron-029 | Batch naturally: drain what is available, then publish progress or flush once | Consume everything that is ready up to a limit, then do the per-batch cost once: one head update, one write call.
-- aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop.
+- aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop. (also: HAProxy)
 - aeron-031 | Run secondary work at a lower rate: every Nth cycle, on idle, or on a deadline | Keep the per-iteration loop to the latency-critical data path. (also: crossbeam)
 - aeron-032 | Coalesce updates to shared or remote state with hysteresis and publish-once | Don't publish a position, limit, counter or acknowledgement on every advance.
 - aeron-033 | Spread bulk maintenance across cycles in proportion to throughput | Move large maintenance jobs (zeroing buffers, deleting files, freeing resources) off the producer's path onto a housekeeping loop.
@@ -50,10 +50,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-028 | Skip the restore step between tasks with the same context | When consecutive tasks need the same ambient state, change it only when the next task differs. (also: oneTBB)
 - h2o-022 | Coalesce small writes into one flush per loop turn, but flush at once when idle | Gather output from many producers (streams, frames, header plus body) into one buffer or vector and emit it with a single write at a defined flush point. (also: NATS, Netty, Envoy, memcached, FFmpeg, Seastar, Cap'n Proto)
 - h2o-023 | Accumulate control-plane changes and reconcile them once | Do not issue a kernel call for every interest change or submission.
-- h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL, Varnish)
+- h2o-024 | Make each call into a per-call-cost API do as much work as possible | When an API has a fixed cost per invocation (setup, state checks, flush, syscall, iovec walk), give it the largest input it can process: whole buffers instead of fixed small slices, full blocks instead of… (also: DuckStation, Dolphin, PostgreSQL, Varnish, HAProxy, Snes9x)
 - h2o-025 | Switch strategies at a measured break-even size | A technique with a fixed setup cost (compression framing, creating a pipe, zero-copy bookkeeping) pays off only above some payload size. (also: Abseil)
 - h2o-027 | Group a received batch by destination before dispatching | After pulling many items in one go, hand consecutive items for the same destination (connection, partition, tenant) to it in one call, so lookup and state setup are paid once per run rather than once per item.
-- h2o-029 | Acknowledge in batches sized to the flow | Do not acknowledge every packet. Let the sender ask for an ACK every N packets, with N derived from a fraction of the congestion window, and tolerate small reordering before sending an immediate ACK.
 - haproxy-042 | Pay once at ingest: index, canonicalize and parse a single time | Do the work every later consumer would otherwise repeat (locate fields, lowercase names, validate) once, when the data enters the system, and store the result so later operations are cheap byte compares or… (also: liquid-dsp)
 - haproxy-043 | Size batches for the cache, not for the maximum | Batching amortizes overhead, but past the point where a batch's working set leaves the cache, each item is revisited cold and the batch gets slower; measure and pick the size that keeps the batch hot.
 - haproxy-044 | Do more per wakeup: receive and demux several rounds before notifying consumers | While downstream buffers are free, keep receiving and parsing a bounded number of extra rounds, and make one upward call per pass instead of one per frame. (also: curl, memcached, Kafka)
@@ -106,7 +105,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-033 | Wait briefly while a batch is still growing, then flush | After a write kick, delay the flush a little so more data joins the same write.
 - nats-035 | Put a floor on how often event-driven background work runs | Work triggered by events or short deadlines (expiry timers, pending scans, broadcasts, pruning) can fire far more often than needed.
 - nats-036 | Perform bulk operations under one lock acquisition, suspending per-item cache upkeep | When many items change together (a connection closing with thousands of subscriptions), take the lock once for the whole batch.
-- nats-037 | Aggregate per-item notifications into one | Accumulate deltas across a batch and fire a single callback, with a single lock release and reacquire, instead of one per item.
+- nats-037 | Aggregate per-item notifications into one | Accumulate deltas across a batch and fire a single callback, with a single lock release and reacquire, instead of one per item. (also: Dolphin)
 - nats-038 | Write many records into the buffer, then flush once | When an operation writes many records (tombstones during compaction or purge), append them all without flushing or signalling the flusher, then issue one flush.
 - nats-039 | Offer bulk read APIs and compute shared values once per batch | Let callers fetch N items in one request or one locked pass.
 - nats-040 | Sort work by destination so each unit is visited once | Group many point operations by the storage unit or receiver they touch, sort them, and process each unit once in order.
@@ -122,7 +121,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-016 | Advance a combinatorial count row by its recurrence instead of recomputing each value | When a loop needs a family of counts f(n,k) whose parameters change by one per step, keep one row of values and step it forward or backward with the recurrence.
 - pebble-027 | Wait a little on purpose so more work can join the batch | When sync or flush requests arrive faster than a threshold, delay the next one by a small fixed interval so more requests arrive to share it.
 - pebble-029 | Batch updates per lock acquisition, with a bounded batch size | Instead of taking an exclusive lock for every small update, buffer the updates and apply them in groups under one acquisition.
-- pebble-030 | Hand large or conflicting bulk inputs over as whole immutable units instead of copying or flushing first | When a write is too large for the in-memory buffer, or an ingest overlaps buffered data, queue it as its own immutable unit in the flush pipeline.
 - pebble-032 | Accumulate operands and combine once at the end | When folding many partial updates into one value, collect the operands and do the expensive combine or serialize step once in a finish call.
 - pebble-033 | Amortize full snapshots against accumulated deltas | For a log of edits that is periodically compacted into a fresh snapshot, trigger the rewrite when the accumulated edit volume is comparable to the snapshot size.
 - pffft-004 | Compute loop geometry once at setup, not on every call | Counts and strides that depend only on the configured size should be stored in the plan object.
@@ -145,7 +143,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial.
 - redis-037 | Stream accumulated deltas to the background worker continuously | While a background job builds a snapshot, the foreground keeps producing changes.
 - ripgrep-022 | Retain just the history that later output can still ask for | In a sliding-window stream, separate look-back needs from look-ahead needs.
-- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars)
+- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars, Envoy)
 - ripgrep-024 | Derive an item's key parts once and hand the bundle to every matcher | When many matchers inspect the same item, compute normalised path, base name and extension a single time into a small struct, and let each borrow the field it needs.
 - rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure.
 - rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP, CRoaring, Box2D)

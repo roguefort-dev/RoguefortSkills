@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (59 cards)
+# Before/after examples for flycast cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -105,6 +105,30 @@ function sweep(cache, now):                  // t.dirty_since: frame number, 0 i
                 return                       // the rest goes in the next frames
 // the longest sweep frees 5 textures instead of all of them; the total work stays the same
 // until then the memory stays in use: raise the 5 if more than that dies per frame in the long run
+```
+
+## flycast-013 — Keep expensive debug checks behind a runtime flag marked unlikely
+
+### Generic form
+Before:
+```text
+function draw(x):
+    call_driver(x)
+    e = read_error()                     // the driver has to finish everything before it answers
+    if e != 0:
+        report(e, x)
+```
+After:
+```text
+function draw(x):
+    call_driver(x)
+    if check_errors:                     // off by default; mark the branch as unlikely
+        check(x)
+function check(x):                       // not inlined, so the usual path stays short
+    e = read_error()
+    if e != 0:
+        report(e, x)
+// timed with a check of 18 ns: 49-68x, and as fast as a program without the check
 ```
 
 ## flycast-016 — Run work in fixed time slices and do bookkeeping between slices
@@ -979,6 +1003,37 @@ function on_texture_freed(g, t):         // when the GPU is done with it as well
             remove(g.sets, k)
 // counted, 2,000 draws in a frame with 150 textures: 2,000 sets written in every frame -> 150 in the
 // first one, then none
+```
+
+## flycast-131 — Measure throughput and shed optional work when behind
+
+### Generic form
+Before:
+```text
+function run_frame(e):
+    simulate(e)
+    draw(e)
+    write_sound(e)                       // waits while the queue is full
+```
+After:
+```text
+function run_frame(e):                   // e.speed: 1.0 at first; e.skipped: 0
+    start = now()
+    simulate(e)
+    if e.speed > 0.98 or e.skipped >= 3:           // never without a picture for long
+        draw(e)
+        e.skipped = 0
+    else:
+        e.skipped += 1
+    if e.speed > 0.98:
+        write_sound(e)
+    else:
+        write_sound_without_waiting(e)   // drops what does not fit
+    wait_for_next_frame(e)
+    took = now() - start
+    e.speed = 0.9 * e.speed + 0.1 * min(PERIOD / took, 1)
+// simulated, 5 of 12 s are too heavy: 719 instead of 688 steps in the time for 719, with 490
+// instead of 688 pictures
 ```
 
 ## flycast-137 — Pool large per-frame objects and recycle idle ones

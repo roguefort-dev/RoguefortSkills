@@ -1,4 +1,4 @@
-# simdjson — technique cards (74)
+# simdjson — technique cards (73)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdjson-NNN " simdjson.md
 
@@ -521,14 +521,6 @@ Why it is faster: Decoding into a scratch arena and then copying into a `std::st
 Applies elsewhere: Data / databases: drivers decoding short text columns into language strings. • Native / systems: any parser filling `std::string`, Rust small-string types or folly fbstring. • Web / backend: header-name and key decoding, where nearly all values are short.
 Watch out: SSO capacity is library-specific; query it rather than hard-coding, and keep the long-string path correct.
 Seen in simdjson: e532d61e16 2026-01-22 Saves and restores `string_buf_loc` around `get_string(std::string&)`. • 449f38e637 2026-11-13 `json_iterator::unescape(raw_json_string, string_type&, bool)` with `sso_capacity = std::string().capacity()` evaluated at compile time.
-
-### simdjson-101 — Pipeline the bulk pass of the next batch on a persistent worker while the current batch is consumed
-Lens: concurrency · Source: simdjson
-Principle: In a multi-stage design whose stages are independent across batches, run stage 1 on batch N+1 in a background worker while the caller runs stage 2 on batch N, handing results over by swapping buffers.
-Why it is faster: Throughput approaches the slower stage instead of the sum of both. The handoff is a pointer swap, not a copy. A persistent worker with a mutex and condition variable avoids paying thread-creation cost per batch, which otherwise sets a floor on how small batches can be, and smaller batches mean better cache residency and lower latency. Allocating the worker only when threading is actually used keeps single-threaded use free of its setup cost.
-Applies elsewhere: Data / databases: decompress block N+1 while parsing block N; ETL extract/transform overlap; tokenize the next log chunk while indexing the current one. • Web / backend: receive-and-parse overlap in servers handling streamed uploads. • Native / systems: media demux/decode pipelines with a persistent worker pool.
-Watch out: a two-stage pipeline caps out near 2x; gains vanish when one stage dominates or batches are so small that synchronisation costs more than the work.
-Seen in simdjson: 29fc51522a 2019-11-21 JsonStream concurrency mode: `std::thread` runs stage 1 on the next batch into a second index buffer, then `join()` and `std::swap` of the index arrays. • 6d14afd80e 2019-11-22 Threading made optional in CMake (`SIMDJSON_THREADS_ENABLED`). • 4dfbf98e4e 2020-06-12 One persistent `stage1_worker` instead of a thread per batch: about 40% benefit from threading, reaching the same peak speed with smaller batches. • 5c590b8434 2021-07-20 The same worker pipeline for the On-Demand `document_stream`; 645033a8c8 2022-05-24 measures a 40% speed benefit for the threaded case on large inputs. • 9b89b82d61 2026-08-12 The worker's thread, mutex and condition variable are allocated only when threading starts, not on every stream construction.
 
 ### simdjson-102 — Cut input into record-aligned slices for any number of threads, bounding each slice's search to its own block
 Lens: concurrency · Source: simdjson

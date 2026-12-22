@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (71 cards)
+# Before/after examples for aeron cards (73 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1462,6 +1462,33 @@ function make_file(path, n):
 // the disk can still be full at the first write: reserve the blocks if that must not happen
 ```
 
+## aeron-121 — Choose sparse or fully allocated files per use, and size buffers to their traffic
+
+### Generic form
+Before:
+```text
+function create_segment(path, size):
+    f = create_file(path)
+    write_zeros(f, size)                 // every stream, also one that sends little
+    return f
+```
+After:
+```text
+function create_segment(path, size, stream):
+    f = create_file(path)
+    if stream.sparse:
+        mark_sparse(f)                   // blocks are assigned when they are first written
+        set_size(f, size)
+    else:
+        set_size(f, size)
+        allocate_blocks(f, size)         // so that a full disk shows now and not during a write
+    return f
+// timed on Windows, 256 MB: 0.3 ms to create instead of 60 with zeros, and 0.1-0.2 ms for the first
+// distant write to the sparse file
+// on Windows a file that is only set to its size writes zeros up to the first distant write: 50-65
+// ms
+```
+
 ## aeron-123 — Share one reference-counted mapping per file across all users in a process
 
 ### Generic form
@@ -1722,6 +1749,33 @@ function send_to_all(s, packet):         // s.first and s.done start at 0
     s.first = (s.first + 1) % max(len(s.peers), 1)
     return true
 // no gain in speed: peer 0 no longer has an advantage, and a full queue does not burn a core
+```
+
+## aeron-143 — Encode liveness and gap-filling as the smallest possible frame
+
+### Generic form
+Before:
+```text
+function send_idle(s):
+    send(s, frame(HEARTBEAT, zeros(MTU - HEADER)))
+function pad(s, n):
+    send(s, frame(PADDING, zeros(n)))    // the end of the buffer, unused
+```
+After:
+```text
+function send_idle(s):
+    send(s, header(DATA, s.position, 0))           // length 0: "I am alive, and this far"
+function pad(s, n):
+    send(s, header(PADDING, s.position, n))        // only says how much is left out
+    s.position += n
+function on_frame(r, h):
+    r.last_seen = now()
+    if h.kind == PADDING:
+        r.position += h.length           // no bytes follow
+    else if h.length > 0:
+        r.position += take_payload(r, h.length)
+// counted with a header of 24 bytes and packets of 1,408: a sign of life takes 24 bytes, whatever
+// the amount left out
 ```
 
 ## aeron-147 — Diagnostics must never back-pressure or disrupt the data path

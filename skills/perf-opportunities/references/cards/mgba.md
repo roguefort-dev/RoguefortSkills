@@ -1,4 +1,4 @@
-# mGBA — technique cards (167)
+# mGBA — technique cards (161)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -379,12 +379,12 @@ Watch out: Where only the latest value matters, replace all queued ones by the n
 Seen in mGBA: `PainterGL::enqueue` copies each frame into one of two preallocated buffers from `m_free`, stealing the oldest queued buffer when none is free, and `dequeue` returns it. A 0-ms polling `QTimer` was replaced by event-driven draws. The GL context became `SingleBuffer`, and the double `forceDraw()` calls were removed. e7798091d 2015-06 “Qt: Start revamping sync” · 870c8ebb8 2015-08 “Qt: Fix sync, hopefully” · 9a5ac0bf7 2015-08 “Qt: Fix pausing and disable double buffering, since it is no longer needed” • Also seen in mGBA (mgba-163): `dequeueAll(keep)` collapses the frame queue down to the newest buffer and returns the others to `m_free`, a pool of 3 preallocated frames. 0a7f8fa55 2021-04 “Qt: Fix frames getting backlogged”
 
 ### mgba-060 — Push updates instead of polling on a timer
-Lens: laziness · Source: mGBA
+Lens: laziness · Source: mGBA · Also: Flycast
 Principle: Repaint exactly when new data arrives. A polling timer wastes work when nothing has changed and adds latency when something has.
 Why it is faster: —
 Applies elsewhere: WebSocket push instead of `setInterval(fetch, 1000)`.
-Watch out: —
-Seen in mGBA: `DisplayQt` dropped its 12 ms `QTimer` and now calls `update()` from `framePosted`. 9df80a437 2015-04 “Qt: Add framePosted slot to Display for push-based updates”
+Watch out: Send bytes at once instead of holding them until the end of a frame arrives.
+Seen in mGBA: `DisplayQt` dropped its 12 ms `QTimer` and now calls `update()` from `framePosted`. 9df80a437 2015-04 “Qt: Add framePosted slot to Display for push-based updates” • Also seen in mGBA (mgba-136): Wii audio moved from the per-frame `_drawFrame` to the `postAudioBuffer` callback. DMA starts as soon as a buffer fills, and reads are 32-byte aligned. 825c70bbf 2018-08 “Wii: Move audio handling to callbacks” • Also seen in Flycast (flycast-201): DCNet's `PPPSocket::send(u8)` appends to `sendBuffer` and calls `doSend()` right away. It no longer waits for a `0x7e` PPP flag or a full buffer. The modem read path uses `io_context::post()` instead of a timer and the `TsQueue<u8> fromModem`. 305cae496 2025-03 “dcnet: don't try to detect ppp frames on output. send data immediately” · 0414a9050 2025-02 “dcnet: don't use timer for modem. better error reporting. race condition”
 
 ### mgba-062 — Pre-render static drawables and cache them by input
 Lens: lookup-tables · Source: mGBA
@@ -401,14 +401,6 @@ Why it is faster: —
 Applies elsewhere: pausing chart updates while `document.visibilityState` is hidden, then catching up on `visibilitychange`.
 Watch out: —
 Seen in mGBA: `LogView::postLog` appends to the text widget only if `isVisible()`; otherwise it queues lines in `m_pendingLines`, which `showEvent` drains. ad9ea7125 2015-12 “Qt: Optimize log viewer to not mess with text rendering if hidden” • Also seen in PPSSPP (ppsspp-177): `CDisasm::NotifyMapLoaded` used to fill the Win32 function listbox with every symbol at game start. It now sets `deferredSymbolFill_` when the window is hidden, and `CDisasm::Show(true)` fills it on first display. 84b36d6e61 2020-09 “Speed up game start under Windows by not filling the symbol listbox until the disasm window is opened.”
-
-### mgba-064 — Don't probe children eagerly to decorate a listing
-Lens: io · Source: mGBA
-Principle: Evaluate subdirectories on demand. Opening everything up front to decide what to display multiplies I/O, which hurts on slow storage.
-Why it is faster: —
-Applies elsewhere: a file-tree UI that lazily loads a folder's contents when it is expanded.
-Watch out: —
-Seen in mGBA: The console file browser used to open every file in every subdirectory and run `filter()` to decide whether to list the folder. It now lists folders unconditionally. 8284e7ded 2015-10 “GUI: Don't scan subdirectories immediately”
 
 ### mgba-065 — Allocate textures once, update in place, describe native layout
 Lens: gpu-rendering · Source: mGBA · Also: Flycast
@@ -561,14 +553,6 @@ Why it is faster: —
 Applies elsewhere: `__builtin_add_overflow` in bignum or checked-arithmetic libraries.
 Watch out: —
 Seen in mGBA: `ARM_CARRY_FROM` went from `(M>>31)+(N>>31) > (D>>31)` to `UINT_MAX - M < N`. ADC keeps the old form as `ARM_CARRY_FROM_CARRY`. 1c3162da5 2017-01 “ARM: Slightly optimize CARRY check”
-
-### mgba-094 — Remove thread hops that buy nothing
-Lens: concurrency · Source: mGBA
-Principle: If a component's backend already runs asynchronously, wrapping it in another thread only adds blocking cross-thread calls, latency and deadlock risk.
-Why it is faster: —
-Applies elsewhere: dropping a worker-thread wrapper around an already non-blocking async I/O client.
-Watch out: —
-Seen in mGBA: The Qt `AudioProcessor` used to live on its own `QThread` and was called with `BlockingQueuedConnection`. It is now called directly, since the audio backends have their own callback threads. 03f96911b 2017-03 “Qt: Remove audio thread”
 
 ### mgba-095 — Use futex-style locks: atomics on the fast path, kernel only on contention
 Lens: io · Source: mGBA · Also: Filament, oneTBB, Cap'n Proto
@@ -785,14 +769,6 @@ Why it is faster: —
 Applies elsewhere: a UI state store that coalesces several updates into one render per animation frame.
 Watch out: —
 Seen in mGBA: `dequeue` now only keeps a reference to the newest buffer. The texture upload happens in `performDraw` right before drawing, and the free pool was raised to 3. b4cd441ef 2020-02 “Qt: Defer texture updates until frame is drawn”
-
-### mgba-136 — Drive consumers when data arrives, not from an unrelated clock
-Lens: concurrency · Source: mGBA
-Principle: Coupling a consumer to an unrelated timer, such as feeding audio once per video frame, adds latency and jitter. Push data when it becomes available.
-Why it is faster: —
-Applies elsewhere: Node streams with `'data'` events and backpressure rather than `setInterval` polling.
-Watch out: —
-Seen in mGBA: Wii audio moved from the per-frame `_drawFrame` to the `postAudioBuffer` callback. DMA starts as soon as a buffer fills, and reads are 32-byte aligned. 825c70bbf 2018-08 “Wii: Move audio handling to callbacks”
 
 ### mgba-137 — Re-benchmark old flag decisions and tell the compiler the exact target
 Lens: compiler-build · Source: mGBA
@@ -1114,14 +1090,6 @@ Applies elsewhere: database page flushes with `pwrite`, and Windows OVERLAPPED o
 Watch out: —
 Seen in mGBA: `VFileSce.sync` did seek(cur), seek(0), write, seek(cur). It now makes a single `sceIoPwrite(fd, buf, size, 0)` call. 5479ab130 2024-01 “Vita: Use sceIoPwrite in VFileSce.sync” • Also seen in Aeron (aeron-127): f2e9dcf9e9 2020-01-16 `RecordingWriter` uses `write(byteBuffer, fileOffset)` "so that the underlying implementation is unlikely to use fwrite and buffer the IO which could cause issues for live replays". • c7a93d01ba 2020-01-17 The extra `position(segmentOffset)` call for padding frames is removed.
 
-### mgba-196 — Wait on event sources with a timeout instead of blocking
-Lens: io · Source: mGBA
-Principle: A loop that serves several sources should never park indefinitely in one blocking read. A bounded `poll`/`select` wait keeps the other duties, such as timers and control requests, responsive.
-Why it is faster: —
-Applies elsewhere: `epoll_wait(…, 16)` in a game server, or an event loop that computes its poll timeout from the timer heap.
-Watch out: —
-Seen in mGBA: Debugger modules now receive `paused(module, timeoutMs)`. The CLI backend gained `poll(timeoutMs)`, and `GDBStubUpdate(stub, timeoutMs)` replaced the old blocking `shouldBlock` mode. `mDebuggerRun` uses a 50 ms timeout. 257122796 2023-05 “Debugger: Add debugger polling to avoid blocking”
-
 ### mgba-197 — Put a tiny bloom-style bitset in front of a membership scan
 Lens: algorithms · Source: mGBA · Also: LuaJIT
 Principle: If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. Rebuild the bitset whenever the set changes, and fall back to the exact check on a hit.
@@ -1161,14 +1129,6 @@ Why it is faster: —
 Applies elsewhere: replay an undo stack and re-render once, or apply a batch of event-sourcing events before rebuilding the projection.
 Watch out: —
 Seen in mGBA: Qt used to call `mCoreRewindRestore()` N times, and every call deserialized a full savestate. `mCoreRewindRestore(ctx, core, count)` now applies N XOR patches in a loop and calls `mCoreLoadStateNamed` once. 49d9b70e6 2024-02 “Core: Move rewind state coalescing into mCoreRewindRestore”
-
-### mgba-202 — Block when the work has become a no-op
-Lens: laziness · Source: mGBA
-Principle: If a loop's work no longer produces any visible effect, move to a waiting state instead of spinning. This saves CPU time, power and heat.
-Why it is faster: —
-Applies elsewhere: a consumer waits on a condition variable when its queue is empty, and a renderer stops its rAF loop when the scene is static.
-Watch out: —
-Seen in mGBA: Rewinding with an empty buffer used to re-emulate the same frame forever. It now sends `mTHREAD_REQ_REWIND_EMPTY`, which pauses the thread until rewinding stops. 766e4995d 2026-03 “Core: Pause a rewinding thread when empty instead of running one frame repeatedly”
 
 ### mgba-203 — Publish on change instead of making synchronous cross-thread queries
 Lens: concurrency · Source: mGBA
@@ -1313,14 +1273,6 @@ Why it is faster: —
 Applies elsewhere: XOR-compressed dirty pages in VM live migration, and replay buffers in game engines.
 Watch out: —
 Seen in mGBA: `diffPatchFast` compares `iptr[0..3] ^ optr[0..3]` per iteration and records the extents that differ. `applyPatchFast` XORs those extents back. Rewind stores one such patch per frame. current code: src/util/patch-fast.c, src/core/rewind.c
-
-### mgba-233 — Memory-map large files and use anonymous mappings for big zeroed arenas
-Lens: io · Source: mGBA
-Principle: Mapping a file avoids copying it through read(). Anonymous mappings give page-aligned memory that the OS zeroes lazily, on first touch.
-Why it is faster: —
-Applies elsewhere: SQLite's `mmap_size`, LMDB, and large arena allocators.
-Watch out: —
-Seen in mGBA: `_vfdMap` uses `mmap` (`MAP_PRIVATE` or `MAP_SHARED`) on POSIX and `MapViewOfFile` on Windows. Work RAM is allocated with `anonymousMemoryMap(EWRAM+IWRAM)`. current code: src/util/vfs/vfs-fd.c, src/gba/memory.c
 
 ### mgba-235 — Store the full hash with each entry; grow geometrically with a fresh seed
 Lens: algorithms · Source: mGBA

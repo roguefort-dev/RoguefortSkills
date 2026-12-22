@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (56 cards)
+# Before/after examples for ares cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -794,6 +794,26 @@ function f(year, month):
 // 31 for odd months up to July and for even months from August on
 // 1.4-2.3x, 2.2-5.8x where the compiler vectorises the loop over dates
 // a constant table that is not rebuilt gains about the same (1.3-3.4x)
+```
+
+## ares-097 — Store a counter in the unit its hottest consumer uses
+
+### Generic form
+Before:
+```text
+function add_time(t, n):
+    t.cycles += n
+function read_time(t):                   // called in each step of the loop
+    return floor(t.cycles * 9 / 7)       // the reader counts in another unit
+```
+After:
+```text
+function add_time(t, n):                 // rare
+    t.scaled += n * 9                    // units of 1/7: nothing is rounded here
+    t.time = floor(t.scaled / 7)         // converted when it changes, not when it is read
+function read_time(t):
+    return t.time
+// timed, read in each step and changed in 1 of 64: 0.34 instead of 1.1 ns for a step
 ```
 
 ## ares-099 — Reserve only what was used, and zero on demand

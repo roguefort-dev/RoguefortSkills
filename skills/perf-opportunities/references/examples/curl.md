@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (87 cards)
+# Before/after examples for curl cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -967,6 +967,110 @@ static CURLcode wc_statemach(struct connectdata *conn)
 }
 ```
 
+## curl-020 — Drive many operations from one thread with resumable state machines
+
+### Generic form
+Before:
+```text
+function fetch(url):                     // needs a thread for each transfer
+    s = connect(url.host)                // waits
+    write_all(s, request(url))           // waits
+    return read_to_end(s)                // waits
+```
+After:
+```text
+function step(t):                        // one transfer; never waits. t.at: 0 at first
+    repeat:
+        if t.at == 0:
+            t.s = start_connect(t.host)
+            t.at = 1
+        else if t.at == 1:
+            if not connected(t.s):
+                return "wants write"
+            t.at = 2
+        else if t.at == 2:
+            t.sent += try_write(t.s, t.request, t.sent)    // 0 if there is no room
+            if t.sent < len(t.request):
+                return "wants write"
+            t.at = 3
+        else:
+            b = try_read(t.s)            // none: nothing there; "": the other side has closed
+            if b == none:
+                return "wants read"
+            if b == "":
+                return "done"
+            t.data = t.data + b
+function run_all(list):
+    live = []
+    for t in list:
+        t.wants = step(t)
+        append(live, t)
+    while len(live) > 0:
+        for t in wait_for_any(live):     // a single wait, for what each one wants
+            t.wants = step(t)
+            if t.wants == "done":
+                remove(live, t)
+// simulated, 200 runs with up to 8 transfers and random short reads and writes: all complete, with
+// one thread instead of one for each transfer
+// errors need a state of their own; name look-up and file access can still block the thread
+```
+
+### curl c5fdeef41d 2001-10-01 · `lib/connect.c` · `Curl_connecthost`
+Signal: a loop over candidate addresses calls connect() on a blocking socket, so the thread stalls for the full OS connect timeout on each unreachable address and no caller-defined timeout can be enforced
+Source: https://github.com/curl/curl/commit/c5fdeef41d (curl)
+Before:
+```c
+/* url.c, ConnectPlease */
+  conn->firstsocket = -1;
+  for (ai = conn->hp; ai; ai = ai->ai_next) {
+    conn->firstsocket = socket(ai->ai_family, ai->ai_socktype,
+                               ai->ai_protocol);
+    if (conn->firstsocket < 0)
+      continue;
+    if (connect(conn->firstsocket, ai->ai_addr, ai->ai_addrlen) < 0) {
+      sclose(conn->firstsocket);
+      conn->firstsocket = -1;
+      continue;
+    }
+    break;
+  }
+```
+After:
+```c
+static int waitconnect(int sockfd, int timeout_msec)
+{
+  fd_set fd;
+  struct timeval interval;
+  FD_ZERO(&fd);
+  FD_SET(sockfd, &fd);
+  interval.tv_sec = timeout_msec/1000;
+  interval.tv_usec = (timeout_msec%1000)*1000;
+  rc = select(sockfd+1, NULL, &fd, NULL, &interval);
+  if(-1 == rc) return -1;   /* error */
+  if(0 == rc)  return 1;    /* timeout */
+  return 0;                 /* connected */
+}
+
+/* Curl_connecthost */
+  for (ai = conn->hp; ai; ai = ai->ai_next) {
+    sockfd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
+    if (sockfd < 0)
+      continue;
+    nonblock(sockfd, TRUE);
+    rc = connect(sockfd, ai->ai_addr, ai->ai_addrlen);
+    if(0 == rc)
+      break;
+    rc = waitconnect(sockfd, timeout);
+    if(0 != rc) {
+      sclose(sockfd);
+      sockfd = -1;
+      continue;
+    }
+    nonblock(sockfd, FALSE);
+    break;
+  }
+```
+
 ## curl-022 — Keep running the state machine until it would actually block
 
 ### Generic form
@@ -1147,6 +1251,24 @@ void Curl_expire_latest(struct SessionHandle *data, long milli)
 
 ## curl-025 — Match timer precision to what the loop can act on
 
+### Generic form
+Before:
+```text
+function wait_time(deadline, now):       // times in us, the wait in ms
+    return floor((deadline - now) / 1000)      // 0 for the last 999 us: the loop spins
+```
+After:
+```text
+function wait_time(deadlines, now):
+    if len(deadlines) == 0:
+        return -1                        // no limit
+    d = min(deadlines)                   // of the caller and of the library itself
+    if d <= now:
+        return 0
+    return ceil((d - now) / 1000)        // up to 1 ms late, but only one wake-up
+// simulated, 200 deadlines, 3 us for a turn: 200 instead of 33875 turns; at most 1.0 ms late
+```
+
 ### curl eb68aa38e3 2008-05-07 · `lib/multi.c` · `multi_timeout`
 Signal: timer deadlines stored in a priority structure keyed by whole seconds, truncating the sub-second part, so expiry checks and "time until next deadline" are only accurate to a second
 Source: https://github.com/curl/curl/commit/eb68aa38e3 (curl)
@@ -1324,6 +1446,32 @@ struct Curl_sh_entry {
 ```
 
 ## curl-027 — Consume data buffered above the socket before waiting on the socket
+
+### Generic form
+Before:
+```text
+function on_turn(c):
+    if poll(c.socket, c.timeout):        // but the rest may lie in the buffer of the TLS library
+        m = read_message(c)
+        if m != none:
+            handle(m)                    // one message per wait
+```
+After:
+```text
+function on_turn(c):
+    left = c.timeout
+    if has_buffered(c):                  // must ask each layer that keeps data
+        left = 0                         // look at the socket, but do not wait
+    if poll(c.socket, left):
+        fill_buffer(c)
+    repeat:                              // all complete messages; at most the size of the buffer
+        m = read_message(c)              // none if the rest is not complete
+        if m == none:
+            return
+        handle(m)
+// simulated, 30 packets with 3 messages each: all 90 handled after 30 waits; the version before
+// handled 88, then waited while the last 2 lay in its buffer
+```
 
 ### curl 779043f7a3 2001-12-03 · `lib/ftp.c` · `Curl_GetFTPResponse`
 Signal: a line-oriented response reader that reads a chunk from the socket, stops at the first terminating line, drops any bytes after it, and on the next call blocks in select() on the socket even though the following response may already have been read
@@ -1571,96 +1719,6 @@ while(!done && !mcode) {
     mcode = curl_multi_perform(multi, &still_running);
   }
 }
-```
-
-## curl-029 — Replace completion polling and sleeps with an event the loop can wait on
-
-### curl 62a018762e 2014-12-26 · `tests/server/sockfilt.c` · `select_ws_wait_thread`
-Signal: a helper thread that polls a pipe or file for new data and, when none is available, sleeps for a fixed 100 ms before checking again, adding up to that much latency to every event.
-Source: https://github.com/curl/curl/commit/62a018762e (curl)
-Before:
-```c
-if(PeekNamedPipe(handle, NULL, 0, NULL, &length, NULL)) {
-  /* if there is no data available, sleep and continue waiting */
-  if(length == 0) {
-    SleepEx(100, FALSE);
-    continue;
-  }
-}
-else {
-  if(GetLastError() == ERROR_BROKEN_PIPE) {
-    SleepEx(100, FALSE);
-    continue;
-  }
-}
-```
-After:
-```c
-if(PeekNamedPipe(handle, NULL, 0, NULL, &length, NULL)) {
-  /* if there is no data available, yield and continue waiting */
-  if(length == 0) {
-    SleepEx(0, FALSE);
-    continue;
-  }
-}
-else {
-  if(GetLastError() == ERROR_BROKEN_PIPE) {
-    SleepEx(0, FALSE);
-    continue;
-  }
-}
-```
-
-### curl 83baac43a8 2025-06-10 · `src/tool_cb_rea.c` · `tool_readbusy_cb`
-Signal: a callback that, when its input source has delivered nothing, sleeps for a fixed interval computed from a rolling rate estimate instead of waiting on the input descriptor itself.
-Source: https://github.com/curl/curl/commit/83baac43a8 (curl)
-Before:
-```c
-if(config->readbusy) {
-  static timediff_t rate = 500;
-  static struct curltime prev;
-  static curl_off_t ulprev;
-
-  if(ulprev == ulnow) {
-    struct curltime now = curlx_now();
-    if(prev.tv_sec)
-      rate -= rate/4 - curlx_timediff(now, prev)/4;
-    prev = now;
-  }
-  else {
-    rate = 50;
-    ulprev = ulnow;
-  }
-  if(rate >= 50) {
-    config->readbusy = FALSE;
-    curl_easy_pause(per->curl, CURLPAUSE_CONT);
-  }
-  else
-    /* sleep half a period */
-    curlx_wait_ms(25);
-}
-```
-After:
-```c
-static curl_off_t ulprev;
-
-if(config->readbusy) {
-  if(ulprev == ulnow) {
-    fd_set bits;
-    struct timeval timeout;
-    /* wait this long at the most */
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 1000;
-
-    FD_ZERO(&bits);
-    FD_SET(per->infd, &bits);
-    select(per->infd + 1, &bits, NULL, NULL, &timeout);
-  }
-
-  config->readbusy = FALSE;
-  curl_easy_pause(per->curl, CURLPAUSE_CONT);
-}
-ulprev = ulnow;
 ```
 
 ## curl-030 — Mark tasks dirty instead of faking timers or events
@@ -4501,47 +4559,6 @@ function acquire(pool, key, now):
 // differs: with the gaps, two threads could both find c stale and close it twice
 ```
 
-## curl-106 — Set up process-wide state at global init, not in racy lazy statics
-
-### curl 5c22bd5384 2025-11-27 · `lib/vtls/mbedtls_threadlock.c` · `Curl_mbedtlsthreadlock_thread_setup`
-Signal: a fixed-size, compile-time-known array of process-wide locks that is heap-allocated at setup through a global pointer and freed at cleanup
-Source: https://github.com/curl/curl/commit/5c22bd5384 (curl)
-Before:
-```c
-#define NUMT 2
-static MBEDTLS_MUTEX_T *mutex_buf = NULL;
-
-int Curl_mbedtlsthreadlock_thread_setup(void)
-{
-  int i;
-  mutex_buf = calloc(1, NUMT * sizeof(MBEDTLS_MUTEX_T));
-  if(!mutex_buf)
-    return 0;
-  for(i = 0; i < NUMT; i++) {
-    if(pthread_mutex_init(&mutex_buf[i], NULL))
-      return 0;
-  }
-  return 1;
-}
-/* cleanup: destroy each, then free(mutex_buf); mutex_buf = NULL; */
-```
-After:
-```c
-#define NUMT 2
-static MBEDTLS_MUTEX_T mutex_buf[NUMT];
-
-int Curl_mbedtlsthreadlock_thread_setup(void)
-{
-  int i;
-  for(i = 0; i < NUMT; i++) {
-    if(pthread_mutex_init(&mutex_buf[i], NULL))
-      return 0;
-  }
-  return 1;
-}
-/* cleanup: destroy each, nothing to free */
-```
-
 ## curl-109 — Export only the public API and give internals internal linkage
 
 ### Generic form
@@ -5236,64 +5253,6 @@ out:
 }
 ```
 
-## curl-126 — Make every socket operation non-blocking
-
-### curl c5fdeef41d 2001-10-01 · `lib/connect.c` · `Curl_connecthost`
-Signal: a loop over candidate addresses calls connect() on a blocking socket, so the thread stalls for the full OS connect timeout on each unreachable address and no caller-defined timeout can be enforced
-Source: https://github.com/curl/curl/commit/c5fdeef41d (curl)
-Before:
-```c
-/* url.c, ConnectPlease */
-  conn->firstsocket = -1;
-  for (ai = conn->hp; ai; ai = ai->ai_next) {
-    conn->firstsocket = socket(ai->ai_family, ai->ai_socktype,
-                               ai->ai_protocol);
-    if (conn->firstsocket < 0)
-      continue;
-    if (connect(conn->firstsocket, ai->ai_addr, ai->ai_addrlen) < 0) {
-      sclose(conn->firstsocket);
-      conn->firstsocket = -1;
-      continue;
-    }
-    break;
-  }
-```
-After:
-```c
-static int waitconnect(int sockfd, int timeout_msec)
-{
-  fd_set fd;
-  struct timeval interval;
-  FD_ZERO(&fd);
-  FD_SET(sockfd, &fd);
-  interval.tv_sec = timeout_msec/1000;
-  interval.tv_usec = (timeout_msec%1000)*1000;
-  rc = select(sockfd+1, NULL, &fd, NULL, &interval);
-  if(-1 == rc) return -1;   /* error */
-  if(0 == rc)  return 1;    /* timeout */
-  return 0;                 /* connected */
-}
-
-/* Curl_connecthost */
-  for (ai = conn->hp; ai; ai = ai->ai_next) {
-    sockfd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
-    if (sockfd < 0)
-      continue;
-    nonblock(sockfd, TRUE);
-    rc = connect(sockfd, ai->ai_addr, ai->ai_addrlen);
-    if(0 == rc)
-      break;
-    rc = waitconnect(sockfd, timeout);
-    if(0 != rc) {
-      sclose(sockfd);
-      sockfd = -1;
-      continue;
-    }
-    nonblock(sockfd, FALSE);
-    break;
-  }
-```
-
 ## curl-130 — Rate-limit expensive tuning calls, per shared resource
 
 ### Generic form
@@ -5595,57 +5554,28 @@ for(i = 0; i < MAX_SOCKSPEREASYHANDLE; i++) {
 }
 ```
 
-## curl-135 — Wake event loops through a descriptor, using the lightest primitive available
+## curl-136 — Block on readiness with a real timeout, never sleep-poll or zero-poll
 
-### curl eb9a604f8d 2019-07-26 · `lib/asyn-thread.c` · `Curl_resolver_getsock`
-Signal: an event loop waiting for a background thread to finish has no descriptor to watch, so it re-arms a timer with a back-off schedule and repeatedly wakes to check a done flag
-Source: https://github.com/curl/curl/commit/eb9a604f8d (curl)
+### Generic form
 Before:
-```c
-int Curl_resolver_getsock(struct connectdata *conn,
-                          curl_socket_t *socks, int numsocks)
-{
-  timediff_t ms = Curl_timediff(Curl_now(), reslv->start);
-  time_t milli;
-  if(ms < 3)
-    milli = 0;
-  else if(ms <= 50)
-    milli = ms/3;
-  else if(ms <= 250)
-    milli = 50;
-  else
-    milli = 200;
-  Curl_expire(data, milli, EXPIRE_ASYNC_NAME);
-  return 0;   /* no socket to wait on */
-}
+```text
+function wait_for_answer(s):
+    while not readable(s):
+        sleep(1)                         // ms; found out up to one sleep too late
+    return read(s)
 ```
 After:
-```c
-/* init */
-  if(socketpair(AF_LOCAL, SOCK_STREAM, 0, &tsd->sock_pair[0]) < 0)
-    goto err_exit;
-
-/* worker thread, when done */
-  if(tsd->sock_pair[1] != CURL_SOCKET_BAD) {
-    buf[0] = 1;
-    if(write(tsd->sock_pair[1], buf, sizeof(buf)) < 0)
-      tsd->sock_error = SOCKERRNO;
-  }
-  tsd->done = 1;
-
-int Curl_resolver_getsock(struct connectdata *conn,
-                          curl_socket_t *socks, int numsocks)
-{
-  if(td) {
-    /* event loop waits for the read end to become readable */
-    socks[0] = td->tsd.sock_pair[0];
-    return GETSOCK_READSOCK(0);
-  }
-  /* ... timer fallback as before ... */
-}
+```text
+function wait_for_answer(s, deadline):
+    repeat:
+        left = deadline - now()
+        if poll(s, max(left, 0)):        // sleeps until data arrives; true also for a closed socket
+            return read(s)
+        if left <= 0:                    // looked once more after the time was up
+            return "timeout"
+// timed: noticed 1-20 us after the arrival instead of 750-930 us; each wake-up costs processor time
+// (12% of a core for an item every 30 us)
 ```
-
-## curl-136 — Block on readiness with a real timeout, never sleep-poll or zero-poll
 
 ### curl 62a018762e 2014-12-26 · `tests/server/sockfilt.c` · `select_ws_wait_thread`
 Signal: a wait loop checks whether input is available and, if not, sleeps a fixed 100 ms before checking again, so every arrival of data waits up to the full sleep
@@ -6023,6 +5953,28 @@ After:
 
 ## curl-144 — Disable Nagle (TCP_NODELAY) for request/response and multiplexed traffic
 
+### Generic form
+Before:
+```text
+function open_connection(address):
+    return connect(address)              // a small write waits until the previous one is acknowledged
+function send_request(s, r):
+    write(s, r.head)
+    write(s, r.body)
+```
+After:
+```text
+function open_connection(address):
+    s = connect(address)
+    set_option(s, "TCP_NODELAY", true)   // on the accepted side as well
+    return s
+function send_request(s, r):
+    write_gather(s, [r.head, r.body])    // one call, so one packet: this gains more than the option
+// timed on one machine, a request in two writes: 32 us with the option, 38-54 us without, 22 us as
+// a single write; across a real network the delay is a round trip or 40 ms
+// a program that still makes many tiny writes sends many tiny packets now
+```
+
 ### curl 4732ca5724 2016-06-30 · `lib/url.c` · `Curl_init_userdefined`
 Signal: a connection setup that leaves the Nagle algorithm on by default and only disables it (TCP_NODELAY) for one specific protocol path, so small request/handshake writes on other connections wait for the peer's ACK
 Source: https://github.com/curl/curl/commit/4732ca5724 (curl)
@@ -6300,6 +6252,30 @@ for(i=0; i<2; i++) {
 
 ## curl-149 — Cut name-resolution latency: query in parallel, avoid hidden lookups, skip resolution when the answer is known
 
+### Generic form
+Before:
+```text
+function addresses_of(host):
+    a = resolve(host, "A")
+    b = resolve(host, "AAAA")            // starts when the first answer is there
+    return a + b
+```
+After:
+```text
+function addresses_of(host):
+    ip = parse_address(host)
+    if ip != none:
+        return [ip]                      // nothing to ask
+    if host == "localhost" or ends_with(host, ".localhost"):
+        return ["127.0.0.1", "::1"]
+    a = start_resolve(host, "A")
+    b = start_resolve(host, "AAAA")      // both are on their way
+    return wait_for(a) + wait_for(b)
+// simulated, answers after 20 and 30 ms: 30 instead of 50 ms for a name, and no query for addresses
+// and names of this machine
+// ask only for what is used: no names behind names, no reverse look-ups
+```
+
 ### curl 3d5732d4e0 2002-02-18 · `lib/hostip.c` · `Curl_getaddrinfo`
 Signal: a name lookup that asks the resolver for all address families even though only one family will be used, triggering extra queries (e.g. AAAA) whose answers are discarded
 Source: https://github.com/curl/curl/commit/3d5732d4e0 (curl)
@@ -6355,6 +6331,28 @@ error = getaddrinfo(hostname, sbuf, &hints, &res);
 ```
 
 ## curl-150 — Overlap local setup with the handshake round trip
+
+### Generic form
+Before:
+```text
+function open_secure(host):
+    c = connect(host)
+    store = parse_certificates()         // 20 ms, while nothing travels
+    return handshake(c, store)
+```
+After:
+```text
+function open_secure(host):
+    c = connect(host)
+    send_hello(c)
+    store = parse_certificates()         // the answer is on its way meanwhile
+    a = read_answer(c)
+    if not check(a, store):              // needs the store only here
+        close(c)
+        return none
+    return finish(c, a)
+// simulated, 20 ms for the certificates, a round trip of 50: 50 instead of 70 ms
+```
 
 ### curl e8b00fcd6a 2023-02-08 · `lib/vtls/openssl.c` · `ossl_connect_step1`
 Signal: an expensive local preparation step (loading and parsing a trust/certificate store) done synchronously before the first handshake message is sent, so it adds directly to connection latency instead of overlapping the network round trip
@@ -6489,6 +6487,32 @@ else if(!data->state.authdone && (data->info.httpcode < 400)) {
 ```
 
 ## curl-152 — Stop waiting for what you don't need, and tell the peer at once
+
+### Generic form
+Before:
+```text
+function end_transfer(c, t):
+    drain(c)                             // reads on until the server closes
+    say_goodbye(c)                       // waits for an answer that may never come
+```
+After:
+```text
+function end_transfer(c, t):
+    if c.broken:
+        close(c)                         // no farewell on a dead connection
+        return
+    if t.missing == 0:                   // all announced bytes are here: ready for the next one
+        put_back(c)
+        return
+    if c.has_streams:
+        send(c, {reset: t.stream})       // only this one ends
+        flush(c)                         // now, or the server goes on sending
+        put_back(c)
+    else:
+        close(c)                         // the rest is not wanted
+// counted: a finished transfer costs no further round trip, and a cancelled stream stops the server
+// after half a round trip
+```
 
 ### curl 29610e5f3d 2024-08-26 · `lib/transfer.c` · `sendrecv_dl`
 Signal: a receive loop that, after all wanted data has already arrived, keeps waiting on a would-block read for an explicit end-of-stream marker from the peer before finishing the request

@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (162 cards)
+# Before/after examples for ppsspp cards (163 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -2022,6 +2022,35 @@ function poll_slots(slots, frame):       // s.next_try starts at 0
         if s.state == none:
             s.next_try = frame + 60 + s.index    // + index: not all in the same frame
 // simulated: 98% fewer calls to empty slots; a new device was seen after 58 frames at most
+```
+
+## ppsspp-143 — Post notifications asynchronously instead of waiting for them
+
+### Generic form
+Before:
+```text
+function on_state_change(e, s):
+    call_in_ui_thread(show, s)           // waits until the window has drawn it, and for ever if the
+                                         // window waits for this thread
+```
+After:
+```text
+function on_state_change(e, s):
+    lock(e.mutex)
+    e.shown = copy(s)                    // only the newest state counts; s goes on changing
+    first = not e.posted
+    e.posted = true
+    unlock(e.mutex)
+    if first:
+        post_to_ui_thread(on_posted, e)
+function on_posted(e):
+    lock(e.mutex)
+    s = e.shown
+    e.posted = false                     // before the drawing: a later change posts again
+    unlock(e.mutex)
+    show(s)
+// simulated, 2,000 random schedules: the caller never waits for the window, 6.7 instead of 10
+// messages for 10 changes, and the last state is always shown
 ```
 
 ## ppsspp-144 — Rebuild derived objects only when their inputs changed

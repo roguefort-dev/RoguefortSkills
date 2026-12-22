@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (57 cards)
+# Before/after examples for tokio cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -151,6 +151,51 @@ function choose_mode(data):                  // a guess: a wrong one may only co
 // takes text in other scripts for binary, and binary data behind a plain header for text
 ```
 
+## tokio-008 — Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock
+
+### Generic form
+Before:
+```text
+function next_task(p, me):
+    lock(p.mutex)                        // every worker, for every task
+    t = pop_front(p.tasks)
+    unlock(p.mutex)
+    return t
+```
+After:
+```text
+function next_task(p, me):               // me.own: queue of this worker, stealing takes its front
+    me.n += 1
+    if me.n % 61 == 0:                   // now and then the shared queue first, or it could starve
+        t = take_shared(p)
+        if t != none:
+            return t
+    t = pop(me.own)
+    if t == none:
+        t = take_shared(p)
+    if t == none:
+        t = steal(p, me)
+    return t                             // none: look once more after announcing the sleep
+function take_shared(p):
+    if load(p.shared_len) == 0:          // the usual case, without the lock
+        return none
+    lock(p.mutex)
+    t = pop_front(p.shared)              // may be empty by now
+    store(p.shared_len, len(p.shared))
+    unlock(p.mutex)
+    return t
+function add_task(p, me, t):             // me: none if the caller is no worker
+    if me != none:
+        append(me.own, t)
+        return
+    lock(p.mutex)
+    append(p.shared, t)
+    store(p.shared_len, len(p.shared))
+    unlock(p.mutex)
+// timed, tasks that make tasks, 4-12 workers: 5-6x over one queue for tasks without work, 1.3x (4)
+// to 4.5x (12) for tasks of 1 us; 1.2x and nothing with one worker
+```
+
 ## tokio-009 — Same-thread submissions skip synchronization
 
 ### Generic form
@@ -235,6 +280,42 @@ function refill(w, pool):                    // the local queue is empty
 // simulated, 1,000 tasks: 6 locks instead of 744
 ```
 
+## tokio-013 — Check the shared queue first every N ticks, with N tuned from measured task cost
+
+### Generic form
+Before:
+```text
+function next_task(w):
+    w.n += 1
+    if w.n % 61 == 0:                    // 61 tasks of 1 ms: others wait for 61 ms
+        t = take_shared()
+        if t != none:
+            return t
+    return pop_front(w.own)
+```
+After:
+```text
+function next_task(w):                   // w.every: 61 at first; w.mean: 0; w.n: 0
+    w.n += 1
+    if w.n >= w.every:
+        w.n = 0
+        time = now()
+        mean = (time - w.since) / w.every          // of the tasks since the last look
+        w.since = time
+        w.mean = 0.9 * w.mean + 0.1 * mean
+        w.every = min(max(floor(GOAL / max(w.mean, 1)), 2), 255)   // GOAL: 200 us
+        t = take_shared()
+        if t != none:
+            return t
+    t = pop_front(w.own)
+    if t == none:
+        t = take_shared()
+    return t
+// simulated: with tasks of 1 ms work from outside waits up to 1 instead of 60 ms; with tasks of 2
+// us the shared queue is looked at once per 102 instead of 61 tasks
+// a time spent asleep must not count: set w.since after each sleep
+```
+
 ## tokio-015 — Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest
 
 ### Generic form
@@ -280,6 +361,31 @@ consumer, when it finds nothing:
         kernel_wait()                // a post is on its way: consume it
 ```
 
+## tokio-017 — Make the event poller the thread parker, and let one idle worker at a time own it
+
+### Generic form
+Before:
+```text
+function idle(p, w):
+    wait_for_task(w)                     // and another thread that waits for events and timers
+```
+After:
+```text
+function idle(p, w):
+    if try_lock(p.driver):               // one idle worker waits for events for all of them
+        poll_events(p, next_timer(p))    // ends early when wake() is called for this worker
+        unlock(p.driver)
+        return
+    wait_for_wake(w)                     // the others wait for a cheap signal
+function wake(p, w):
+    store(w.woken, true)                 // first, so that a worker about to wait sees it
+    signal_event(p)                      // harmless if w is not the one that polls
+    signal(w.wake)
+// simulated, 3,000 random schedules of 3 workers: never two of them in the poller, no wake-up lost,
+// and no extra thread that only waits for events
+// a worker that stops polling because it got work must wake another idle one to poll instead
+```
+
 ## tokio-018 — Spin briefly before parking, and measure how brief
 
 ### Generic form
@@ -309,6 +415,32 @@ fn next_job() {
     }
   }
 }
+```
+
+## tokio-019 — When a task must block, hand off the worker's queues, not the task
+
+### Generic form
+Before:
+```text
+function block_on(w, f):
+    r = f()                              // tasks in w.queue wait for as long as this takes
+    return r
+```
+After:
+```text
+function block_on(w, f):                 // f may block; w: the state of this worker
+    if w.next != none:
+        push_front(w.queue, w.next)      // a private place that no thief can see
+        w.next = none
+    c = w.core                           // queue, timers and the duty to poll
+    w.core = none
+    start_or_wake_thread(run_worker, c)  // goes on with them at once
+    r = f()
+    w.core = take_idle_core()            // none: this thread ends its work after the task
+    return r
+// simulated, a call that blocks for 1,000 steps with 4 tasks waiting: the last of them starts after
+// 3 instead of 1003 steps
+// each call may start a thread: only for calls that block for a while, not for short ones
 ```
 
 ## tokio-020 — An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly
@@ -382,6 +514,70 @@ function copy_step(src, dst):
         dst.write(x)
 // simulated, two tasks with 300 ready items each: the second starts after 128 items, not 300
 // costs one test and one decrement per item; a source that does not count can still block all
+```
+
+## tokio-022 — Budget accounting rules: charge only for progress, after acquisition, and exempt watchdogs
+
+### Generic form
+Before:
+```text
+function poll_all(budget, sources):
+    for s in sources:
+        budget.left -= 1                 // also if there was nothing: 128 idle ones use it up
+        if budget.left < 0:
+            return "again later"
+        x = try_receive(s)
+        if x != none:
+            return x
+    return none
+```
+After:
+```text
+function poll_all(budget, sources):
+    for s in sources:
+        if budget.left <= 0:
+            return "again later"
+        x = try_receive(s)
+        if x != none:
+            budget.left -= 1             // only for real progress
+            return x
+    return none
+function with_deadline(budget, deadline, work):
+    r = work(budget)
+    if r == "again later" and now() >= deadline:           // looks at the clock without the budget,
+        return "timeout"                                   // or a busy task would never time out
+    return r
+// simulated, 128 idle sources and a ready one behind them, a budget of 128: its 3 items are
+// received; before none was, however often the task ran
+```
+
+## tokio-023 — Yield to a deferred list that is flushed after the event driver runs
+
+### Generic form
+Before:
+```text
+function yield_now(w, task):
+    push_front(w.queue, task)            // it runs again at once; events and others go on waiting
+```
+After:
+```text
+function yield_now(w, task):
+    append(w.deferred, task)             // not in the queue yet
+function turn(w):
+    for i in 0..61:
+        t = pop_front(w.queue)
+        if t == none:
+            break
+        run(t)
+    timeout = none
+    if len(w.queue) > 0 or len(w.deferred) > 0:
+        timeout = 0                      // there is work: look, but do not sleep
+    poll_events(w, timeout)              // tasks that it wakes stand before the deferred ones
+    for t in take_all(w.deferred):
+        append(w.queue, t)
+// simulated, a task yields 300 times: the task behind it starts after 2 instead of 301 steps, an
+// event that came after 5 steps is seen after 6 instead of 302
+// a worker that hands its queue to another one must hand over w.deferred too
 ```
 
 ## tokio-027 — Re-run work only when it was signalled, and drop signals that cannot matter

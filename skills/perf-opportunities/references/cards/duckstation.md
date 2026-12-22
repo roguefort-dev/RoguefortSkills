@@ -1,4 +1,4 @@
-# DuckStation — technique cards (248)
+# DuckStation — technique cards (240)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -216,7 +216,7 @@ Principle: Re-parsing many files to rebuild an index on every launch is slow. St
 Why it is faster: —
 Applies elsewhere: media library scanners (Plex, Lightroom), `git`'s index stat cache, IDE symbol indexes, the Python `__pycache__` mtime check.
 Watch out: Treat very recent modification times as unusable, because a second change may carry the same time value. Store "not a usable file" too, or each start opens the bad files again.
-Seen in DuckStation: The game list opened every disc image to read the game code and region. `GameList` now writes a binary cache of entries, each with its file size and modification time (`FILESYSTEM_STAT_DATA`). On refresh it uses cached entries whose stat data still matches. c03c1451f 2020-01 “GameList: Support caching entries” • Also seen in esbuild (esbuild-023): b6bf44d546 2020-11-19 Added a file cache for repeated builds that uses the metadata call to avoid reading unchanged files. • Also seen in DuckStation (duckstation-232): For EXE game-list entries, the file was opened for the header and then reopened by `GetGameHashFromFile`. Now it is read once with `ReadBinaryFile(fp)` and hashed from the buffer. Subchannel loaders take an already open `std::FILE*` instead of calling `FileExists()` and then opening. The game list stores invalid files as entries of type `EntryType::Count` (`MakeInvalidEntry`), so they aren't rescanned every time the application starts. 7d2216c28 2024-10 “GameList: Avoid double fopen/read of EXEs” · 160c34ef2 2025-02 “CDROM: Avoid additional stat() call loading subchannel” · dd885cfe2 2025-03 “GameList: Cache invalid entries”
+Seen in DuckStation: The game list opened every disc image to read the game code and region. `GameList` now writes a binary cache of entries, each with its file size and modification time (`FILESYSTEM_STAT_DATA`). On refresh it uses cached entries whose stat data still matches. c03c1451f 2020-01 “GameList: Support caching entries” • Also seen in esbuild (esbuild-023): b6bf44d546 2020-11-19 Added a file cache for repeated builds that uses the metadata call to avoid reading unchanged files. • Also seen in DuckStation (duckstation-232): For EXE game-list entries, the file was opened for the header and then reopened by `GetGameHashFromFile`. Now it is read once with `ReadBinaryFile(fp)` and hashed from the buffer. Subchannel loaders take an already open `std::FILE*` instead of calling `FileExists()` and then opening. The game list stores invalid files as entries of type `EntryType::Count` (`MakeInvalidEntry`), so they aren't rescanned every time the application starts. 7d2216c28 2024-10 “GameList: Avoid double fopen/read of EXEs” · 160c34ef2 2025-02 “CDROM: Avoid additional stat() call loading subchannel” · dd885cfe2 2025-03 “GameList: Cache invalid entries” • Also seen in DuckStation (duckstation-180): Resolving a CHD's parent used to `FindFiles()` the directory and open every candidate. `s_chd_hash_cache` (a vector of `pair<filename, chd_header>` behind a `recursive_mutex`) now remembers which hash came from which file. 9112b6a85 2023-09 “CDImageCHD: Cache parent hashes”
 
 ### duckstation-040 — Use one ring buffer between producer and consumer, and notify outside the lock
 Lens: concurrency · Source: DuckStation
@@ -482,22 +482,6 @@ Applies elsewhere: audio threads on Android (`getExclusiveCores`), DPDK pinning 
 Watch out: —
 Seen in DuckStation: `EmulationThread.setExclusiveCores()` calls `Process.getExclusiveCores()` (API 24+) and passes the result to native `setThreadAffinity`, which builds a `cpu_set_t` and calls `sched_setaffinity(gettid(), ...)`. 35dc530b9 2021-01 “Android: Pin emu thread to exclusive cores where supported”
 
-### duckstation-087 — Keep heap allocation off hot or optional paths
-Lens: allocation · Source: DuckStation
-Principle: Short-lived conversions such as path encoding can use the stack. Large tables that only an optional feature needs should be allocated when the feature turns on, not reserved statically. Static reservations cost page commits, binary size and, on some platforms, slower addressing.
-Why it is faster: —
-Applies elsewhere: small-string optimization, `alloca`/`SmallVector`, lazy singletons, allocating GPU resources only when a feature is enabled.
-Watch out: —
-Seen in DuckStation: On Windows, `FileSystem::FileExists`/`DirectoryExists` converted UTF-8 to a `std::wstring`. They now `MultiByteToWideChar` into an `alloca` buffer. PGXP's 6MB `static PGXP_value Mem[...]` and its vertex cache became heap pointers, allocated in `PGXP::Initialize()` only when `gpu_pgxp_enable` is set. The commit message says the static arrays had caused "performance issues on ARM". f1086b18f 2020-09 “FileSystem: Remove heap allocations from FileExists/DirectoryExists” · a2eaaf0e8 2020-09 “PGXP: Allocate large storage dynamically”
-
-### duckstation-089 — Cache expensive derived resources with a bound
-Lens: allocation · Source: DuckStation
-Principle: Decoding an image or formatting a string every time it is drawn wastes CPU, while caching everything forever wastes memory. Put decoded resources in an LRU cache with a capacity limit, and compute strings that rarely change once, when their inputs change.
-Why it is faster: —
-Applies elsewhere: browser image caches, Glide/Picasso on Android, memoized React selectors, prepared-statement caches, i18n strings resolved once at locale change.
-Watch out: —
-Seen in DuckStation: A generic `LRUCache<K,V>` (a `std::map` plus a `last_access` counter) was added. The fullscreen UI's cover map now stores only paths, and the textures live in `s_texture_cache` with `SetMaxCapacity(128)`. The save-state selector builds `m_load_legend` and the other legends in `RefreshHotkeyLegend()` when it opens or settings change, instead of on every frame. e540ab703 2021-02 “Common: Add LRUCache class” · 47e26b1ad 2021-02 “FullscreenUI: Put cover images through the texture cache” · 78f9136fb 2021-02 “Save State UI: Cache legend strings”
-
 ### duckstation-091 — Stop optimizing code that keeps changing
 Lens: jit-interpreters · Source: DuckStation
 Principle: Compilation only pays off if the compiled result gets reused. Count how often each unit is recompiled within a time window. Past a threshold, mark it "don't compile" and run it on the slow general path, which beats compiling it again on every execution.
@@ -721,14 +705,6 @@ Why it is faster: —
 Applies elsewhere: font subsetting with `pyftsubset`/`glyphhanger` for web fonts, tree-shaking icon libraries, PurgeCSS, stripping unused locales from Moment or ICU bundles.
 Watch out: —
 Seen in DuckStation: `scripts/generate_update_fa_glyph_ranges.py` finds every `ICON_FA_*` token in `src/`, maps each one to its UTF-16 codepoint, and rewrites `range_fa[]` in `imgui_manager.cpp`, so only the icons in use get rasterized. A companion script builds the Japanese and Chinese glyph ranges from the characters that appear in the `.ts` translation files. ea8d77996 2022-08 “ImguiManager: Only rasterize font awesome glyphs which we need” · 0d03aa2b4 2022-08 “generate GlyphRanges for ja/zh-cn based on *.ts files”
-
-### duckstation-129 — Never block the UI thread on a network round trip
-Lens: concurrency · Source: DuckStation
-Principle: Making the UI thread wait synchronously for a worker (even while pumping events) freezes the UI for the duration of a network call and risks re-entrancy bugs. Post the work, return immediately, and deliver the result back to the UI thread through a queued callback.
-Why it is faster: —
-Applies elsewhere: Android `NetworkOnMainThreadException`, `async`/`await` in UI frameworks, JS `fetch().then` instead of synchronous XHR, Qt `QueuedConnection`.
-Watch out: —
-Seen in DuckStation: The RetroAchievements login dialog ran `executeOnEmulationThread(..., true)` (blocking) inside `processEvents`. It now posts the login lambda without blocking, and the lambda calls `QMetaObject::invokeMethod(this, "processLoginResult", Qt::QueuedConnection, Q_ARG(bool, result))`. 2e86b65bf 2021-04 “Qt/AchievementLoginDialog: Make login fully asynchronous”
 
 ### duckstation-130 — Dispatch through a two-level table of code pointers and link blocks directly
 Lens: jit-interpreters · Source: DuckStation · Also: PCSX2
@@ -1010,14 +986,6 @@ Applies elsewhere: non-blocking `getQueryParameter` in WebGL, `try_recv` with ba
 Watch out: —
 Seen in DuckStation: D3D11 GPU timing queries now `break` out of the readback loop on “Data not ready yet” instead of spinning on `GetData`. 547587af1 2024-05 “D3D11Device: Don't spin on CPU when GPU results aren't available”
 
-### duckstation-177 — Event-driven I/O: epoll, poll-as-sleep and no Nagle for request/response
-Lens: io · Source: DuckStation
-Principle: Use the OS's scalable readiness API (epoll) rather than per-call select. When the loop has idle time, sleep inside the poll call so incoming messages wake it immediately rather than waiting for the next frame. For small interactive request/response traffic, disable Nagle's algorithm so replies aren't held back to coalesce. For many concurrent transfers, use one multiplexed async handle rather than a thread pool of blocking calls.
-Why it is faster: —
-Applies elsewhere: libuv and Node's event loop, Redis using `TCP_NODELAY`, game servers polling sockets during frame sleep, the curl multi interface in download managers.
-Watch out: —
-Seen in DuckStation: `SocketMultiplexer` uses `epoll_create1()` on Linux. When PINE clients are connected, the frame throttler sleeps in `PollEventsWithTimeout(sleep_ms)` so a query→response chain isn't limited to one message per frame (“Should significantly reduce PINE latency”). PINE sockets call `SetNagleBuffering(false)`. `HTTPDownloaderCurl` moved from a `cb::ThreadPool` of blocking requests to `curl_multi`. ad374ef5e 2024-07 “Sockets: Use epoll on Linux” · bc73dacea 2024-07 “System: Use socket multiplier for sleeping when connected” · 3172eac8d 2024-07 “PINE: Disable nagle buffering” · 5b00ffb6c 2023-11 “HTTPDownloaderCurl: Switch to multi/async API”
-
 ### duckstation-179 — Size and share buffers by actual need, not worst case
 Lens: memory-layout · Source: DuckStation · Also: Aeron, NATS, Flycast, FFmpeg
 Principle: Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. Compute the bound from the active configuration. Don't duplicate large blobs you already own, and build caches only for the ranges you will actually use.
@@ -1026,21 +994,13 @@ Applies elsewhere: undo stacks sized per document, font atlases limited to the n
 Watch out: Put related tables into one allocation.
 Seen in DuckStation: Rewind and runahead buffers use `GetMaxSaveStateSize()`: 5 MB with 2 MB RAM, 11 MB with 8 MB. They used to use a fixed 32 MB per slot. ImGui font atlases rasterize only ASCII for the debug and fixed fonts. A patch stops imgui copying font data on atlas build (“up to 20MB+”). e6a682f8d 2024-08 “System: Reduce rewind/runahead memory usage w/o 8MB enabled” · 4c51337ed 2024-09 “ImGuiManager: Don't rasterize full glyph range for debug font” · 44471a66f 2024-08 “dep/imgui: Don't copy the font data on building” • Also seen in Aeron (aeron-044): 87b5fb75e5 2016-05-10 The send-side endpoint only ever receives status and NAK messages, so it allocates a receive buffer of `max(NAK, SM header length)`, "This will save a lot of memory". • 353f5f2bc1 2016-06-21 "Reduce memory footprint and processing overhead for dealing with tracking NAKs" (also d15fc455d1 2016-06-22). 8b5aa4b48a 2015-12-16 removed a field that is easily calculated. • 93b8d73e80 2017-05-03 Driver command queue 1024 → 256 entries "as not very many commands should be inflight". 8c3baf60f2 2017-11-30 cluster timer wheel 512 → 128 ticks. • 78f19c56b0 2018-01-17 Removed reference counting from the managed-resource interface "because the majority don't use it". 1ff1174e85 2018-08-14 replaced a `LongHashSet` of image ids with a scan of the small images array. 2920b4ec78 2018-01-17 merged two typed fields into one. • 37f71c5c3c 2019-02-08 Pre-sized identity maps to 1 or 8 entries by role. ca8c8250ff 2019-05-09 shrank the egress buffer by the data-header length. • 0da7bf73cc 2021-04-08 Replaced a `char channel[AERON_MAX_PATH]` copy in flow-control state with a pointer to the channel, "given the channel outlasts the flow control strategy". • a5195d85b7 2024-10-18 The archive's local control channel default became `aeron:ipc?term-length=64k`, shrinking a multi-MB mapped log for a low-volume control stream. • 220b64ecfb 2026-08-24 Fixed a capacity expression that made each sender, receiver and resource-agent command ring 128 MB. They are now 128 KB ("unnecessarily large"). • Also seen in NATS (nats-044): 768f23b5b4 2016-04-03 Dynamic read buffers: start at 512 B, double when a read fills the buffer, up to 64 KB, minimum 128 B. 6299e034cb (2018-06-04) shrinks only after several consecutive reads used less than half. • b3388db53f 2016-04-15 Dynamic write buffers sized from flush pressure (grow when writes overflowed before the batch flush, halve when no forced flush was needed). • 2e579b8220 2018-11-01 "Remove double allocation": drops an eager route-cache `make`. • f1d06d6c5b 2019-04-17 "Reduce startup memory for cluster": maps are no longer presized to their maximum, `[4096]*Account` becomes `make(..., len(s.accounts))`, and stack arrays shrink from 4096 entries to 32 and from 2×maxBufSize to 1 KB. d8098c134b (2019-04-17) does the same for gateways; 887e744d07 (2019-07-29) cuts the per-account route cache cap from 32768 to 4096. • 4de3142b8c 2024-03-21 The pull-request wait queue drops a ring buffer preallocated to `MaxWaiting` for an intrusive linked list (a `next` pointer in each pooled request), after "very large MaxWaiting configured and causing memory and GC issues". • Also seen in Flycast (flycast-114): The GD-ROM read cache went from `u8 cache[2352 * 8192]` (about 19 MB, "up to 8192 sectors") to `2352 * 32`. Save states shrank by about 20 MB when the serializer stopped writing redundant data. 64249eb68 2020-04 “gdrom: shrink gdrom buffer to decent size” · 1b49bdd31 2020-01 “reduce save states size by ~20mb” • Also seen in FFmpeg (ffmpeg-197): c9168717bf 2025-09-18 The H.274 film grain database becomes one shared static object: sizeof(H264Context) shrinks by 92.88%, HEVCContext by 97.78%, VVCContext by 99.86%. • d2dd0a0a8f 2026-05-30 H.265 VPS hrd_parameters allocated dynamically instead of an inline array that made the structure about 7.9 MB per VPS NAL. • b67cf79683 2025-04-02 FFv1 allocates its remap unit array only when needed and only as large as the slice. • 9997fd0606 2026-08-27 D3D12 decoder allocates bitstream upload buffers dynamically: HEVC 2160p process memory 1024.63 to 764.11 MiB at unchanged fps; 4320p VP9 2329.95 to 1372.44 MiB. • fd4b5b24ce 2025-09-03 ffmpeg's scheduler lowers the default frame queue size after tests showed 2 frames perform like 8; the larger queue could add about 50% memory per input. • e76daf6279 2025-03-11 PCM decoders that do not use the 256-entry table no longer carry it in their context. • a9557c1f26 2025-05-03 APV builds its VLC lookup table once per process instead of once per decoding thread. • Also seen in DuckStation (duckstation-248): PGXP shadow memory was always `(RAM_8MB + scratchpad)/4` values. It is now `scratch + g_ram_size/4`, and the save-state size depends on `enable_8mb_memory`. Runahead copies this array every frame, and the commit reports “roughly a 3x performance improvement” with PGXP and runahead together. e62de2322 2026-03 “CPU/PGXP: Allocate storage based on active RAM size” • Also seen in DuckStation (duckstation-317): The code-cache LUTs (`lut_code_pointers`, `lut_block_pointers`) were two `unique_ptr` arrays. They are now one allocation covering at least 8 MB of RAM, with EXP1 included only when a PIO device is enabled. `ReallocateLUTs()` runs when a save state changes the RAM size. 042261b59 2026-11 “CPU/CodeCache: Size LUTs to installed RAM and PIO device”
 
-### duckstation-180 — Memoize expensive directory scans
-Lens: io · Source: DuckStation
-Principle: Repeatedly scanning a directory and opening every file to read headers is pure I/O cost. Cache the (filename → header) results process-wide behind a mutex, and look them up before touching the filesystem.
-Why it is faster: —
-Applies elsewhere: module-resolution caches in bundlers, `ccache`, IDE file indexes, DNS caches.
-Watch out: —
-Seen in DuckStation: Resolving a CHD's parent used to `FindFiles()` the directory and open every candidate. `s_chd_hash_cache` (a vector of `pair<filename, chd_header>` behind a `recursive_mutex`) now remembers which hash came from which file. 9112b6a85 2023-09 “CDImageCHD: Cache parent hashes”
-
 ### duckstation-181 — Pick a compression level for throughput, not maximum ratio
-Lens: io · Source: DuckStation · Also: PCSX2
+Lens: io · Source: DuckStation · Also: PCSX2, Dolphin, Mesen2
 Principle: Maximum compression levels can be 10–100× slower for a few percent smaller output. For data written interactively, the default level is usually the better tradeoff.
 Why it is faster: —
 Applies elsewhere: zstd -3 vs -19 for logs and backups, gzip level 6 for HTTP, LZ4 for real-time caches.
-Watch out: —
-Seen in DuckStation: Save-state compression changed from `Z_BEST_COMPRESSION` to `Z_DEFAULT_COMPRESSION`, and from zstd level 19 to 0 (default). 33f6cc246 2024-07 “System: Use default compression level” • Also seen in PCSX2 (pcsx2-048): Savestate writing calls `gzsetparams(m_file, Z_BEST_SPEED, Z_DEFAULT_STRATEGY)` after opening the gzip stream, a “big speedup for when making savestates”. e9d722ba1 2009-03 “Set zlib to use fast compression for savestate”
+Watch out: Write through a large buffer as well, so that the file takes few calls. Data that is thrown away soon gets the fastest level, or none at all.
+Seen in DuckStation: Save-state compression changed from `Z_BEST_COMPRESSION` to `Z_DEFAULT_COMPRESSION`, and from zstd level 19 to 0 (default). 33f6cc246 2024-07 “System: Use default compression level” • Also seen in PCSX2 (pcsx2-048): Savestate writing calls `gzsetparams(m_file, Z_BEST_SPEED, Z_DEFAULT_STRATEGY)` after opening the gzip stream, a “big speedup for when making savestates”. e9d722ba1 2009-03 “Set zlib to use fast compression for savestate” • Also seen in Dolphin (dolphin-050): `State.cpp` switched `bCompressed` to true and compresses the serialized state in chunks with minilzo's `LZO1X_1`, using a static `wrkmem` work buffer. 795c3bc4e0 2008-09 “Added the LZO external library. Added very fast LZO save state compression.” • Also seen in PCSX2 (pcsx2-077): The gzip savestate writer now calls `gzsetparams(m_gzfp, Z_BEST_SPEED, Z_FILTERED)` and `gzbuffer(m_gzfp, 0x100000)`, a 1 MB buffer. This fixed heavy NTFS fragmentation and was also "a small speedup". Loading uses the same 1 MB buffer. f2c11e23a 2010-03 “Tweaks to the savestate system that fix some heavy file fragmentation on NTFS in windows…” • Also seen in Mesen2 (mesen2-030): Rewind compression switched from default `compress()` to `compress2(…, MZ_BEST_SPEED)`, and the interval between rewind snapshots went from 30 to 60 frames. For run-ahead, `Serializer::Save` gained a `compressionLevel == 0` path that writes raw bytes, plus a matching uncompressed load. 4aea5123 2019-07 “Rewind: Tweak rewind to make it less cpu/memory intensive” · 5f2c502b 2019-12 “Run ahead support (+ improved save/load state performance) …”
 
 ### duckstation-182 — Tell the scheduler your deadline, and throttle before presenting
 Lens: platform · Source: DuckStation
@@ -1282,14 +1242,6 @@ Applies elsewhere: Linux softirqs and bottom halves; `queueMicrotask` instead of
 Watch out: —
 Seen in DuckStation: A GPUSTAT read by the CPU can tick the CRTC past the end of a frame. `CRTCTickEvent` now checks `if (!TimingEvents::IsRunningEvents())` and, if so, schedules a zero-delay `s_frame_done_event` instead of calling `System::FrameDone()` in the middle of a block. This prevents “interruption/execution exiting”. f169b892c 2024-09 “GPU: Defer frame done if not running events”
 
-### duckstation-223 — Track dirtiness so flushes and resets happen only after real changes
-Lens: other · Source: DuckStation
-Principle: Writing a settings file, resetting a descriptor pool or interrupting execution on every "apply" wastes I/O or driver work when nothing changed. Check whether the new value equals the old one before setting a dirty flag, and make the flush conditional on that flag.
-Why it is faster: —
-Applies elsewhere: React's bail-out when `setState` gets an equal value; ORMs that UPDATE only changed columns; `make` skipping up-to-date targets.
-Watch out: —
-Seen in DuckStation: `INISettingsInterface::Set*Value` returns early when the stored value already matches, and `QtHost::SaveSettings()` writes only `if (IsDirty())`. `VulkanDevice` calls `vkResetDescriptorPool` only when `needs_descriptor_pool_reset` was set by an allocation. `System::ApplySettings()` no longer calls `InterruptExecution()` and resets performance counters on every settings change. e7aa0495a 2024-09 “System: Not all setting changes need to interrupt” · 6bea16b6e 2025-06 “INISettingsInterface: Only set changed if the value actually changes” · 5f2355510 2025-06 “Qt: Only write settings ini if it is changed” · 889df1d8b 2025-06 “VulkanDevice: Only reset descriptor pool if used”
-
 ### duckstation-224 — Make disabled diagnostics nearly free
 Lens: other · Source: DuckStation
 Principle: Logging and debug markers sit on hot paths. Turn the filter check into a bit test on an enum index instead of a string search, short-circuit everything when no sink is active, and compile GPU debug labels out of release builds entirely. A disabled log statement then costs one predictable branch.
@@ -1466,14 +1418,6 @@ Applies elsewhere: database connection pools, a reused `HttpClient`, a long-live
 Watch out: —
 Seen in DuckStation: `VulkanDevice` now keeps its `VkInstance` for the whole process. The commit notes that recreating it leaked 20–30 MB and that keeping it “reduces startup time too”. Cubeb streams share one ref-counted `CubebContextHolder`. `CoreAudioStream::UpdateParameters()` applies stretch and buffer changes to the live stream, and a restart is needed only for latency changes. 69458bd90 2025-12 “VulkanDevice: Persist instance throughout launches” · 132ca44f0 2025-12 “CubebAudioStream: Use a single shared context” · f2adc3970 2026-01 “CoreAudioStream: Handle parameter changes without restarting” • Also seen in Snes9x (snes9x-020): On resize, the GTK OpenGL and Xv drivers' `resize_window` did `XDestroyWindow`, `create_window`, then `glXMakeCurrent` and swap-control setup again. They now call `XConfigureWindow(display, xwindow, CWWidth | CWHeight, &changes)`. 52defdc1 2011-01 “Use XConfigureWindow instead of creating new ones. ...”
 
-### duckstation-258 — Run network I/O on a worker that blocks on readiness
-Lens: io · Source: DuckStation
-Principle: Driving transfers by polling from a client thread ties throughput to how often that thread happens to poll. A dedicated worker blocking in the multiplexer (`poll`/`epoll`, `curl_multi_poll`) reacts as soon as data arrives, and a wakeup handle lets other threads interrupt it. Waiters that do have to poll should sleep for a reasonable interval rather than spinning at 1 ms.
-Why it is faster: —
-Applies elsewhere: Node's libuv thread, a dedicated Netty event loop, background download managers on mobile.
-Watch out: —
-Seen in DuckStation: `HTTPDownloaderCurl` gained `WorkerThreadEntryPoint()`. Requests are queued under a mutex, and `curl_multi_wakeup` is used for shutdown. The commit says it “should significantly speed up update downloads”. The `InternalPollRequests()` hook was then removed. `WaitForAllRequests` now sleeps 16 ms instead of 1 ms. e2b3f6513 2025-11 “HTTPDownloaderCurl: Use worker thread for processing” · a1162731a 2025-11 “HTTPDownloader: Remove InternalPollRequests()” · 574be46fe 2026-04 “HTTPDownloader: Increase poll interval to 16ms”
-
 ### duckstation-260 — Defer startup work until first use, and make it thread-safe with call_once
 Lens: laziness · Source: DuckStation · Also: FFmpeg, Tantivy
 Principle: Work done at construction is paid even when the feature is never used. Load fonts, lay out views and compile shaders the first time they are needed. When several threads might trigger that first load, `std::call_once` (or a double-checked flag) does it exactly once, and the fast path after that costs almost nothing.
@@ -1497,14 +1441,6 @@ Why it is faster: —
 Applies elsewhere: Go's `singleflight`, CDN request collapsing, a browser HTTP cache, a service-worker cache-first strategy.
 Watch out: —
 Seen in DuckStation: `util/http_cache` provides `Lookup`, `LookupOrFetch` and `Prefetch` on top of the new `ObjectArchive` (index and blob files). Pending callbacks are grouped per URL so a request is never queued twice. Achievements, game-list covers and Qt downloads moved to it, replacing the `achievement_images` directory of loose files. 1690c6949 2026-04 “Util: Add HTTPCache module” · 331571b38 2026-04 “Util: Add ObjectArchive class” · 32ab1b70f 2026-04 “Achievements: Use HTTP cache instead of loose files”
-
-### duckstation-263 — Cache decoded assets in memory with an LRU, and parse from memory
-Lens: io · Source: DuckStation
-Principle: Re-reading and re-parsing a small asset from disk every time it is used costs a syscall and a decode each time. Keep the decoded form in a bounded LRU and play or draw from it. Parse from an in-memory span so the cached bytes can be decoded without going through file I/O again.
-Why it is faster: —
-Applies elsewhere: UI sound-effect pools in games, an image-decode cache in browsers, template caches in web frameworks.
-Watch out: —
-Seen in DuckStation: `SoundEffectManager` keeps an `LRUCache<std::string, CachedEffectPtr>` of 32 decoded sample arrays and plays a `PlayingCachedEffect` instead of reopening a `WAVReader`. Reads happen asynchronously. `WAVReader` gained in-memory chunk parsing over a `std::span<const u8>`. a49447722 2025-12 “SoundEffectManager: Add caching and async reading” · c7c29d414 2025-12 “WAVReader: Add in-memory parsing”
 
 ### duckstation-266 — Give the renderer data in its native format
 Lens: other · Source: DuckStation

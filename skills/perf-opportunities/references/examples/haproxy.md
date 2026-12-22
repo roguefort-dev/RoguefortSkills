@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (127 cards)
+# Before/after examples for haproxy cards (133 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -522,6 +522,69 @@ function next_queue(queues):
     return lowest_bit(pending)
 // 6-7x with 64 queues of which one has work
 // shared by several threads, the word is a contended cache line: use a flag per thread then
+```
+
+## haproxy-027 — Make wakeups readiness-driven, not speculative
+
+### Generic form
+Before:
+```text
+function on_data(p, data):
+    append(p.buffer, data)
+    wake(p.reader)                       // also if it cannot go on: it looks and sleeps again
+```
+After:
+```text
+function subscribe(p, task):             // the task calls it when it can use more data
+    if len(p.buffer) > 0 or p.closed:
+        wake(task)                       // it is there already
+    else:
+        p.waiting = task
+function on_data(p, data):
+    append(p.buffer, data)
+    notify(p)
+function on_close(p):
+    p.closed = true                      // forgotten often: the reader would sleep for ever
+    notify(p)
+function notify(p):
+    t = p.waiting
+    p.waiting = none
+    if t != none:
+        wake(t)
+// simulated, a reader that is busy for 5 steps after each read: 498 instead of 1749 wake-ups, 0
+// instead of 1096 of them for nothing
+```
+
+## haproxy-030 — Admit expensive operations through a bounded, load-aware queue
+
+### Generic form
+Before:
+```text
+function start_handshake(t, c):
+    run(c)                               // 200 at once: all of them are late
+```
+After:
+```text
+function start_handshake(t, c):          // t: state of this thread
+    if t.running < MAX_RUNNING:
+        t.running += 1
+        run(c)
+    else:
+        c.since = now()
+        append(t.waiting, c)
+function on_handshake_done(t, c):        // also after an error
+    t.running -= 1
+    while t.running < MAX_RUNNING:
+        n = pop_front(t.waiting)
+        if n == none:
+            return
+        if now() - n.since > LIMIT:
+            close(n)                     // the client has given up already
+        else:
+            t.running += 1
+            run(n)
+// simulated, 200 handshakes of 2 ms arrive together: 148 instead of 0 are done within 300 ms; the
+// last one takes as long as before
 ```
 
 ## haproxy-032 — Make unused features cost nothing: one cheap test at the call site
@@ -1244,6 +1307,44 @@ function put(x):
 // no gain while the cache never runs empty or full
 ```
 
+## haproxy-063 — Drop your own global pool layer when the system allocator already caches per thread
+
+### Generic form
+Before:
+```text
+function take(t):
+    if len(t.local) > 0:
+        return pop(t.local)
+    lock(global.mutex)                   // own list for all threads behind the lists of the threads
+    o = pop(global.free)                 // none if it is empty
+    unlock(global.mutex)
+    if o == none:
+        o = allocate(SIZE)
+    return o
+function give(t, o):
+    if len(t.local) < LIMIT:
+        append(t.local, o)
+        return
+    lock(global.mutex)
+    append(global.free, o)
+    unlock(global.mutex)
+```
+After:
+```text
+function take(t):
+    if len(t.local) > 0:
+        return pop(t.local)
+    return allocate(SIZE)                // the allocator has lists for each thread already
+function give(t, o):
+    if len(t.local) < LIMIT:
+        append(t.local, o)
+    else:
+        release(o)                       // and other sizes can use the memory now
+// timed: with one thread the locked pool takes 6 ns and the Windows allocator 22-24; with 8 threads
+// the pool takes 510-680 ns, the allocator 44-45
+// measure with your own allocator: one that locks for each call would lose here
+```
+
 ## haproxy-064 — Allocate optional parts lazily, only for the objects and phases that use them
 
 ### Generic form
@@ -1638,6 +1739,31 @@ function put_buffer(p):                      // returns who goes on, or none
 
 ## haproxy-076 — Create hot-path resources at startup instead of lazily under a lock
 
+### Generic form
+Before:
+```text
+function on_request(r):
+    lock(table_mutex)                    // each request asks whether the table exists
+    if table == none:
+        table = build_table()            // the first one waits for it, and it may fail here
+    t = table
+    unlock(table_mutex)
+    return serve(t, r)
+```
+After:
+```text
+function start_program(app):
+    app.table = build_table()            // before the threads start, so they see it finished
+    if app.table == none:
+        return "cannot start"            // now, and not in the middle of the traffic
+    start_threads(app)
+function on_request(app, r):
+    return serve(app.table, r)
+// timed, 8 threads: the look-up costs 1.4-1.5 instead of 320 ns; no request pays the 68 us for
+// making the table. A look-up that needs one load only (made once, then published) is as fast
+// what most runs never need is better made at its first use
+```
+
 ### Opus f7cec83c 2008-04-18 · `libcelt/stack_alloc.h`
 Signal: A macro or prologue at the top of many hot functions that tests whether a global buffer is null and allocates it if so.
 Source: https://github.com/xiph/opus/commit/f7cec83c (BSD-3-Clause)
@@ -1656,6 +1782,45 @@ After:
 ALLOC_STACK;
 /* every processing function: */
 SAVE_STACK;
+```
+
+### curl 5c22bd5384 2025-11-27 · `lib/vtls/mbedtls_threadlock.c` · `Curl_mbedtlsthreadlock_thread_setup`
+Signal: a fixed-size, compile-time-known array of process-wide locks that is heap-allocated at setup through a global pointer and freed at cleanup
+Source: https://github.com/curl/curl/commit/5c22bd5384 (curl)
+Before:
+```c
+#define NUMT 2
+static MBEDTLS_MUTEX_T *mutex_buf = NULL;
+
+int Curl_mbedtlsthreadlock_thread_setup(void)
+{
+  int i;
+  mutex_buf = calloc(1, NUMT * sizeof(MBEDTLS_MUTEX_T));
+  if(!mutex_buf)
+    return 0;
+  for(i = 0; i < NUMT; i++) {
+    if(pthread_mutex_init(&mutex_buf[i], NULL))
+      return 0;
+  }
+  return 1;
+}
+/* cleanup: destroy each, then free(mutex_buf); mutex_buf = NULL; */
+```
+After:
+```c
+#define NUMT 2
+static MBEDTLS_MUTEX_T mutex_buf[NUMT];
+
+int Curl_mbedtlsthreadlock_thread_setup(void)
+{
+  int i;
+  for(i = 0; i < NUMT; i++) {
+    if(pthread_mutex_init(&mutex_buf[i], NULL))
+      return 0;
+  }
+  return 1;
+}
+/* cleanup: destroy each, nothing to free */
 ```
 
 ## haproxy-077 — Grow buffers in rounded steps, not by the exact few bytes needed
@@ -2758,6 +2923,56 @@ function change(obj):
 // only if work is safe in several threads at once; the bits limit the number of threads
 ```
 
+## haproxy-129 — Hand off work between threads through rings of small, contiguous entries
+
+### Generic form
+Before:
+```text
+function send(q, data):
+    m = copy_to_new_object(data)
+    lock(q.mutex)
+    append(q.list, m)
+    unlock(q.mutex)
+```
+After:
+```text
+function send(q, data):                  // q.words: N words, all 0; q.head, q.tail count for ever
+    need = 1 + len(data)
+    if need > N / 4:
+        return false
+    repeat:
+        t = load(q.tail)
+        left = N - t % N
+        skip = 0
+        if left < need:
+            skip = left                  // a record is never cut in two by the end
+        if t + skip + need - load(q.head) > N:
+            return false                 // full: the caller decides
+        if cas(q.tail, t, t + skip + need):
+            break
+    if skip > 0:
+        store(q.words[t % N], -skip)     // tells the reader to go on at the start
+    p = (t + skip) % N
+    for i in 0..len(data):
+        q.words[p + 1 + i] = data[i]
+    store(q.words[p], need)              // last, with release: now the record is there
+    return true
+function receive(q, f):                  // one reader
+    h = q.head
+    n = load(q.words[h % N])
+    if n == 0:
+        return false                     // empty, or a sender is still copying
+    if n > 0:
+        f(q.words[h % N + 1 .. h % N + n])
+    for i in 0..abs(n):
+        q.words[h % N + i] = 0           // before the place is given back
+    store(q.head, h + abs(n))
+    return true
+// timed, records of up to 40 bytes to one reader: 18-23 instead of 91-110 ns with one sender, 84
+// instead of 280 with 4, 115-130 instead of 320-340 with 12
+// keep q.head and q.tail on cache lines of their own; a sender that stops halfway holds up the rest
+```
+
 ## haproxy-130 — Pick the cheapest lock primitive that fits, and keep waiting in user space
 
 ### Generic form
@@ -3231,6 +3446,32 @@ function send_chunks(c, chunks):
 // only if the next chunk is ready now; every layer in between has to pass the flag on
 ```
 
+## haproxy-160 — Keep about one bandwidth-delay product in flight on the send side
+
+### Generic form
+Before:
+```text
+function fill_socket(c):
+    while has_data(c):
+        if not send(c, first_block(c)):  // until the system takes no more: megabytes, and an
+            return                       // urgent answer has to wait behind all of them
+        drop_first(c)
+```
+After:
+```text
+function fill_socket(c):                 // called again when an acknowledgement comes
+    limit = c.window + c.window / 4      // what the path can hold, and a little for the next step
+    while has_data(c) and c.unacked < limit:
+        b = first_block(c)               // the most urgent one of this moment
+        if not send(c, b):
+            return                       // it stays in the queue
+        drop_first(c)
+        c.unacked += len(b)
+// simulated, 10 KB per ms, a round trip of 10 ms: an urgent block leaves after at most 3 instead of
+// 400 ms, with 100.0% of the throughput
+// too small a reserve leaves gaps when this thread is late
+```
+
 ## haproxy-162 — Piggyback and coalesce acknowledgements and control frames
 
 ### Generic form
@@ -3301,6 +3542,33 @@ function next_record_size(c, now):       // c.sent starts at 0, c.last at now
     return n
 // the first 64 KB can be used packet by packet; no gain for bulk transfer
 // small records cost about 2% more bytes and more calls: only at the start
+```
+
+## haproxy-165 — Make on-the-fly compression cheap: light codecs, measured knobs, batched flushes, shared history
+
+### Generic form
+Before:
+```text
+function on_data(c, data):
+    write(c.out, compress_and_flush(c.z, data))     // each small write ends a block
+```
+After:
+```text
+function on_data(c, data):
+    append(c.wait, data)
+    c.bytes += len(data)
+    if c.bytes >= 16384 or c.live:       // c.live: each event must arrive at once
+        flush_out(c)
+function on_input_empty(c):              // nothing more has come for now
+    flush_out(c)
+function flush_out(c):
+    if c.bytes == 0:
+        return
+    write(c.out, compress_and_flush(c.z, join(c.wait)))    // keeps its window between the calls
+    c.wait = []
+    c.bytes = 0
+// timed, 2,000 writes of 60 to 140 bytes that come 50 at a time: 40 instead of 2000 flushes, 2.5
+// instead of 56 ms, 60 instead of 86 KB
 ```
 
 ## haproxy-166 — Exploit the protocol's header compression fully, with a fast path for small values

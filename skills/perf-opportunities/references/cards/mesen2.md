@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (115)
+# Mesen2 — technique cards (113)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -121,14 +121,6 @@ Why it is faster: —
 Applies elsewhere: `const T&` in range-for loops, passing slices or spans instead of copying arrays, avoiding `structuredClone` of a whole store when a selector needs one field.
 Watch out: —
 Seen in Mesen2: `BreakpointManager::CheckBreakpoint` copied each `Breakpoint bp = breakpoints[i]`. It now indexes in place, which fixed slowdowns with many breakpoints. Later, condition evaluation stopped filling a whole `DebugState` (CPU, PPU, SPC, DMA, coprocessors) and instead uses `BaseState& state = _debugger->GetStateRef(_cpuType)`. 7226e7db 2019-03 “Debugger: Fixed performance issue when adding multiple breakpoints” · 27aec67f 2021-04 “CPU state rework”
-
-### mesen2-030 — Match compression effort to how long the data lives
-Lens: io · Source: Mesen2
-Principle: Snapshots that are thrown away within a frame shouldn't be compressed at all, and frequent short-lived ones should use the fastest level. Taking snapshots less often cuts the cost further. Use strong compression only for data written to disk.
-Why it is faster: —
-Applies elsewhere: LZ4 or no compression for in-memory caches but zstd for archives, uncompressed scratch files in build systems, low gzip levels for dynamic HTTP responses.
-Watch out: —
-Seen in Mesen2: Rewind compression switched from default `compress()` to `compress2(…, MZ_BEST_SPEED)`, and the interval between rewind snapshots went from 30 to 60 frames. For run-ahead, `Serializer::Save` gained a `compressionLevel == 0` path that writes raw bytes, plus a matching uncompressed load. 4aea5123 2019-07 “Rewind: Tweak rewind to make it less cpu/memory intensive” · 5f2c502b 2019-12 “Run ahead support (+ improved save/load state performance) …”
 
 ### mesen2-032 — Produce output at native resolution and upscale only when needed
 Lens: memory-layout · Source: Mesen2
@@ -387,12 +379,12 @@ Watch out: —
 Seen in Mesen2: `VideoRenderer::RenderThread` called `_renderer->Reset()` every time the thread started, which happened on every game load. That call was removed. 81c351fa 2022-02 “Video: Don't reset renderer each time a game is loaded” • Also seen in Snes9x (snes9x-069): In win32/wsnes9x.cpp, opening some dialogs called `S9xGraphicsDeinit(); S9xGraphicsInit();`. Those calls were removed. In the Qt port, changing the OSD message mode or font size called `recreateCanvas()`, which rebuilt the whole OpenGL/Vulkan canvas. It now calls the new `recreateUIAssets()`, which only reinitialises ImGui with the new font. The Vulkan `Texture::from_buffer` only calls `destroy()`/`create()` when `width`/`height` differ from the existing image. 6e738950 2023-11 “win32: Don't realloc graphics buffers when dialog shown.” · 8bb1e774 2023-07 “UI element resize without canvas recreate...” · 259dfd07 2022-06 “Vulkan support.”
 
 ### mesen2-072 — Skip the write when serialized output hasn't changed
-Lens: io · Source: Mesen2
+Lens: io · Source: Mesen2 · Also: Flycast
 Principle: Remember the bytes last read or written. If a fresh serialization produces the same bytes, don't touch the disk. Unchanged saves then cost one string comparison instead of file I/O, which also avoids extra flash wear and file-watcher events.
 Why it is faster: —
 Applies elsewhere: build tools that skip rewriting identical generated files to preserve timestamps, config sync agents that compare content hashes, React's bailout when state is `Object.is`-equal.
-Watch out: —
-Seen in Mesen2: `Configuration.Deserialize` now keeps the file contents in `_fileData`. `Save()` serializes to `cfgData` and calls `File.WriteAllText` only when `_fileData != cfgData`. This fixed the slowdown when closing the event viewer. Separately, startup stopped calling `Config.Save()` right after applying defaults. 8f96e612 2022-01 “Debugger: Fixed performance issue when closing event viewer + minor refactoring” · 68d2447f 2022-07 “UI: Small tweaks to startup code...” • Also seen in Mesen2 (mesen2-145): The PC Engine CD-ROM keeps `_orgSaveRam`, which is filled with `memcpy` right after the battery file is loaded. `SaveBattery` now writes only `if(memcmp(_orgSaveRam, _saveRam, _saveRamSize) != 0)`, so a game that never touches save RAM never gets a .sav file. 2aa9cc59 2024-09 “PCE: ... only create .sav file if game actually writes to save ram”
+Watch out: Ask for the size of a file instead of a trial run that only counts bytes.
+Seen in Mesen2: `Configuration.Deserialize` now keeps the file contents in `_fileData`. `Save()` serializes to `cfgData` and calls `File.WriteAllText` only when `_fileData != cfgData`. This fixed the slowdown when closing the event viewer. Separately, startup stopped calling `Config.Save()` right after applying defaults. 8f96e612 2022-01 “Debugger: Fixed performance issue when closing event viewer + minor refactoring” · 68d2447f 2022-07 “UI: Small tweaks to startup code...” • Also seen in Mesen2 (mesen2-145): The PC Engine CD-ROM keeps `_orgSaveRam`, which is filled with `memcpy` right after the battery file is loaded. `SaveBattery` now writes only `if(memcmp(_orgSaveRam, _saveRam, _saveRamSize) != 0)`, so a game that never touches save RAM never gets a .sav file. 2aa9cc59 2024-09 “PCE: ... only create .sav file if game actually writes to save ram” • Also seen in Flycast (flycast-087): `cfgOpen` in `core/cfg/cfg.cpp` used to reopen the config with `"wt"` and call `cfgdb.save` right after parsing. That rewrite was removed. `dc_loadstate` used to call `dc_serialize(&data, &total_size)` just to size its buffer, and now takes the size from the state file with `fseek(f, 0, SEEK_END); ftell(f)`. 99d75220e 2015-08 “cfg/cfg: Don't save the config immediately after opening.” · 4b78e2475 2019-02 “allocate mem based on state file size instead of current state size”
 
 ### mesen2-074 — Precompute reflection metadata once per type
 Lens: lookup-tables · Source: Mesen2 · Also: Pebble
@@ -811,12 +803,12 @@ Watch out: —
 Seen in Mesen2: The HD pack constructor now calls `CleanupInvalidRules()`. It removes, with `remove_if`, the `<addition>` sprite rules whose `IsChrRamTile` doesn't match whether the loaded cartridge uses CHR RAM, so per-frame sprite matching never sees them. 45846435 2024-01 “NES: HD Packs - Remove invalid <addition> rules after loading the pack”
 
 ### mesen2-148 — Keep synchronous console logging off by default
-Lens: io · Source: Mesen2
+Lens: io · Source: Mesen2 · Also: PCSX2, Flycast
 Principle: Writing to stdout with `std::endl` flushes on every line and can block when the terminal is slow. Keep logs in memory and mirror them to the console only when explicitly asked.
 Why it is faster: —
 Applies elsewhere: log-level gates in production services, buffered log appenders, and turning off verbose serial logging in firmware.
-Watch out: —
-Seen in Mesen2: `MessageManager::Log` always ran `std::cout << message << std::endl`. It now does so only `if(_outputToStdout)`, which is set by a new `--enableStdout` option. Messages about ignored Linux input devices were also put behind a `logInformation` check. a17bb92d 2025-06 “General: Disable stdout output by default...”
+Watch out: Test the switch before the message is formatted.
+Seen in Mesen2: `MessageManager::Log` always ran `std::cout << message << std::endl`. It now does so only `if(_outputToStdout)`, which is set by a new `--enableStdout` option. Messages about ignored Linux input devices were also put behind a `logInformation` check. a17bb92d 2025-06 “General: Disable stdout output by default...” • Also seen in PCSX2 (pcsx2-129): `_dmaSPR0`'s “SPR0 stall” message moved from `Console.WriteLn` to `DevCon.Warning`, which fixed a “huge slowdown” in Star Trek Voyager – Elite Force. IPU stall messages in `IPUdma.cpp` were demoted the same way. In `DEV9ghzdrk`, `__Log` now returns immediately when `Log` is 0, and the flag defaults to off. 00132caca 2011-05 “Disabling some console spam … that was causing a huge slowdown in Star Trek Voyager - Elite Force.” · b9bb76474 2013-05 “Moved some stall related logs to DevCon(sole) as games that trigger them will slow down.” · 7a00d19b5 2013-03 “DEV9ghzdrk: Fixed the bad slowness.” • Also seen in Flycast (flycast-014): Several per-event `printf`s were removed: `"AUDIO: Backend is NULL!"` on every push when audio is off, the decoder's div-match-broken message, and reios logging, which now goes through `#define debugf(...)`. In the render path, a `#if 0` around a per-frame `printf` carries the comment that it "takes quite some time". f62d532b7 2015-07 “Audiostream: Don't log on every push if audio is disabled” · 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch” · 13f67e2d1 2015-02 “reios: ... reduced log spam ...” · 411aade5e 2014-05 “Improve async/mt rendering & sync logic.”
 
 ### mesen2-152 — Render in batches, catching up only when state changes
 Lens: laziness · Source: Mesen2 · Also: Snes9x
@@ -873,14 +865,6 @@ Why it is faster: —
 Applies elsewhere: event-driven logic simulation, sparse time-series aggregation, and MIDI synthesizers that render only between note events.
 Watch out: —
 Seen in Mesen2: `NesSoundMixer::AddDelta` stores `_channelOutput[channel][time] += delta` and pushes `time`, but only if the delta is non-zero. `EndFrame` sorts the timestamps and removes duplicates with `unique`, then accumulates the channels and calls `blip_add_delta(_blipBufLeft, stamp, current - previous)` for each one. The right channel is mixed only when panning is in use. The Game Boy, PCE and SMS sound code also uses `blip_add_delta`. current code: Core/NES/NesSoundMixer.cpp, Core/Gameboy/APU/GbApu.cpp, Core/PCE/PcePsg.cpp
-
-### mesen2-162 — Pipeline frame production across threads with a one-slot handoff
-Lens: concurrency · Source: Mesen2
-Principle: Run the expensive post-processing of frame N, such as filtering and scaling, on its own thread while the producer computes frame N+1. A single slot with a "busy" flag is enough. If the consumer is still busy, the producer briefly spins rather than paying the latency of a sleep and wake-up.
-Why it is faster: —
-Applies elsewhere: game engines with separate simulation and render threads, camera capture to encode pipelines, and double-buffered audio callbacks.
-Watch out: —
-Seen in Mesen2: `VideoDecoder::UpdateFrame` spins `while(_frameChanged)` if the previous decode isn't finished. The source comment explains why: "sometimes Signal() introduces a 25-30ms delay". It then stores the frame, sets `_frameChanged = true` and signals `_decodeThread`. A separate `VideoRenderer` render thread presents the frames, and when nothing arrives it wakes every 32 ms to keep the HUD updated. current code: Core/Shared/Video/VideoDecoder.cpp, Core/Shared/Video/VideoRenderer.cpp
 
 ### mesen2-163 — Record raw state in a ring buffer and format it only when viewed
 Lens: laziness · Source: Mesen2

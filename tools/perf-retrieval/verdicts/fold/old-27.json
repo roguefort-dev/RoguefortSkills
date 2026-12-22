@@ -1,0 +1,650 @@
+[
+ {
+  "dup": "haproxy-031",
+  "canonical": "nginx-003",
+  "why": "both compute when work becomes possible and sleep until then",
+  "note": "This also holds for rate limits, pacing credits and retries: compute when they lift."
+ },
+ {
+  "dup": "netty-155",
+  "canonical": "nginx-126",
+  "why": "both remove handshake round trips by early data and session resumption",
+  "note": "For small requests also switch off the delay of small writes (TCP_NODELAY)."
+ },
+ {
+  "dup": "nginx-119",
+  "canonical": "redis-140",
+  "why": "both keep blocking file calls off the event loop"
+ },
+ {
+  "dup": "seastar-116",
+  "canonical": "redis-140",
+  "why": "both run cheap calls on the loop and offload only blocking ones"
+ },
+ {
+  "dup": "duckstation-129",
+  "canonical": "dolphin-133",
+  "why": "both move slow work off the main thread and post the result back"
+ },
+ {
+  "dup": "ppsspp-232",
+  "canonical": "dolphin-133",
+  "why": "both move independent slow work off the main thread",
+  "note": "Use a pool with priorities rather than a thread for each kind of job."
+ },
+ {
+  "dup": "dolphin-050",
+  "canonical": "duckstation-181",
+  "why": "both choose the fastest compressor for data that is written often"
+ },
+ {
+  "dup": "pcsx2-077",
+  "canonical": "duckstation-181",
+  "why": "both use the fastest level for snapshots",
+  "note": "Write through a large buffer as well, so that the file takes few calls."
+ },
+ {
+  "dup": "curl-126",
+  "canonical": "curl-020",
+  "why": "both drive many transfers from one thread without blocking"
+ },
+ {
+  "dup": "mgba-196",
+  "canonical": "curl-136",
+  "why": "both wait for events with a real timeout"
+ },
+ {
+  "dup": "duckstation-258",
+  "canonical": "curl-136",
+  "why": "both block on readiness instead of looking on a timer",
+  "note": "Give other threads a handle that wakes the waiting worker."
+ },
+ {
+  "dup": "duckstation-177",
+  "canonical": "curl-136",
+  "why": "both sleep inside the wait for events"
+ },
+ {
+  "dup": "mgba-136",
+  "canonical": "mgba-060",
+  "why": "both act when data arrives and not on a timer"
+ },
+ {
+  "dup": "flycast-201",
+  "canonical": "mgba-060",
+  "why": "both act when data arrives and not on a timer",
+  "note": "Send bytes at once instead of holding them until the end of a frame arrives."
+ },
+ {
+  "dup": "curl-135",
+  "canonical": "libuv-052",
+  "why": "both wake the loop through the cheapest descriptor the system offers"
+ },
+ {
+  "dup": "curl-029",
+  "canonical": "libuv-052",
+  "why": "both let another thread wake the loop through a descriptor"
+ },
+ {
+  "dup": "netty-143",
+  "canonical": "nginx-123",
+  "why": "both send many datagrams with one call",
+  "note": "Receive several datagrams per call as well (recvmmsg, GRO)."
+ },
+ {
+  "dup": "haproxy-148",
+  "canonical": "h2o-024",
+  "why": "both give each costly call as much data as possible"
+ },
+ {
+  "dup": "varnish-143",
+  "canonical": "h2o-024",
+  "why": "both ask for everything in one call",
+  "note": "Loop only when a read returned less than was asked for."
+ },
+ {
+  "dup": "snes9x-075",
+  "canonical": "h2o-024",
+  "why": "both collect small pieces and hand them on in one call"
+ },
+ {
+  "dup": "libuv-092",
+  "canonical": "lmdb-054",
+  "why": "both write many buffers at an offset with one gather call",
+  "note": "Cut long lists at the limit of the system (IOV_MAX)."
+ },
+ {
+  "dup": "nginx-115",
+  "canonical": "haproxy-149",
+  "why": "both let the kernel move the bytes"
+ },
+ {
+  "dup": "kafka-053",
+  "canonical": "haproxy-149",
+  "why": "both send stored bytes without copying them through the program",
+  "note": "When a layer such as TLS is added, keep the direct path for the cases that do not need it."
+ },
+ {
+  "dup": "mgba-233",
+  "canonical": "sqlite-166",
+  "why": "both read a large file through a mapping",
+  "note": "Large arenas that must start as zeros can be mapped without a file: pages cost time only when touched."
+ },
+ {
+  "dup": "nginx-122",
+  "canonical": "rocksdb-144",
+  "why": "both tell the kernel how a file will be read",
+  "note": "For very large files that are read once, go round the page cache."
+ },
+ {
+  "dup": "redis-160",
+  "canonical": "rocksdb-144",
+  "why": "both tell the kernel that pages will not be used again",
+  "note": "Pages that are not written yet cannot be dropped: sync first."
+ },
+ {
+  "dup": "envoy-121",
+  "canonical": "libuv-056",
+  "why": "both size the worker pool from affinity mask and quota"
+ },
+ {
+  "dup": "netty-022",
+  "canonical": "libuv-056",
+  "why": "both size the thread pool from the machine and measurements",
+  "note": "Share one pool between components instead of a pool for each."
+ },
+ {
+  "dup": "aeron-105",
+  "canonical": "pcsx2-211",
+  "why": "both place threads by cores and shared cache",
+  "note": "Threads made later inherit the affinity of their maker: reset it for helpers."
+ },
+ {
+  "dup": "seastar-115",
+  "canonical": "pcsx2-211",
+  "why": "both place threads by hardware topology",
+  "note": "Skip the topology when threads are not pinned: then the placement does not hold."
+ },
+ {
+  "dup": "h2o-099",
+  "canonical": "pcsx2-211",
+  "why": "both bind loop threads to processors",
+  "note": "A protocol that is heavy on state can be kept to some of the threads."
+ },
+ {
+  "dup": "haproxy-028",
+  "canonical": "jemalloc-137",
+  "why": "both spread periodic work at random over the interval",
+  "note": "Move periodic tasks to a less loaded thread, found by looking at a few at random."
+ },
+ {
+  "dup": "rocksdb-179",
+  "canonical": "varnish-126",
+  "why": "both run the periodic jobs of all instances from one scheduler",
+  "note": "Start the scheduler with the first job, and give each instance a phase of its own."
+ },
+ {
+  "dup": "haproxy-022",
+  "canonical": "aeron-030",
+  "why": "both limit the work of one loop turn and tune the limit"
+ },
+ {
+  "dup": "nats-185",
+  "canonical": "varnish-113",
+  "why": "both refuse new work early once a limit is reached",
+  "note": "Limit handshakes too: they cost most of the processor time of a new client."
+ },
+ {
+  "dup": "envoy-155",
+  "canonical": "varnish-113",
+  "why": "both refuse new work at its entry",
+  "note": "Memory use is a second trigger next to the length of the queue."
+ },
+ {
+  "dup": "varnish-147",
+  "canonical": "netty-140",
+  "why": "both stop the producer when too many bytes are waiting"
+ },
+ {
+  "dup": "pebble-152",
+  "canonical": "rocksdb-034",
+  "why": "both store large values apart from the keys",
+  "note": "Old versions, which are rarely read, can move out as well."
+ },
+ {
+  "dup": "pebble-157",
+  "canonical": "rocksdb-018",
+  "why": "both take over finished files by metadata only",
+  "note": "If the file system refuses a hard link, copy the bytes."
+ },
+ {
+  "dup": "pebble-030",
+  "canonical": "rocksdb-033",
+  "why": "both queue a large batch as an immutable unit of its own"
+ },
+ {
+  "dup": "nats-150",
+  "canonical": "kafka-129",
+  "why": "both store records in append-only segment files",
+  "note": "Put a checksum behind each record, and record deletions as records too."
+ },
+ {
+  "dup": "varnish-086",
+  "canonical": "kafka-129",
+  "why": "both append to segments and close them one by one",
+  "note": "Write the index of a segment once, when it is closed."
+ },
+ {
+  "dup": "kafka-122",
+  "canonical": "kafka-120",
+  "why": "both rebuild state from a snapshot and the tail of the log",
+  "note": "Skip history that is already past its retention."
+ },
+ {
+  "dup": "duckdb-123",
+  "canonical": "tigerbeetle-121",
+  "why": "both sync only data that must survive a crash",
+  "note": "Data that can be made again needs no log, no checksum and no sync."
+ },
+ {
+  "dup": "rocksdb-153",
+  "canonical": "tigerbeetle-121",
+  "why": "both leave out syncs that are not needed",
+  "note": "One sync of a directory serves all files made in it."
+ },
+ {
+  "dup": "dolphin-108",
+  "canonical": "tigerbeetle-121",
+  "why": "both avoid a sync for each insert",
+  "note": "A cache that can be made again is synced at shutdown, or never."
+ },
+ {
+  "dup": "tigerbeetle-101",
+  "canonical": "rocksdb-147",
+  "why": "both limit background I/O to protect the load of users"
+ },
+ {
+  "dup": "kafka-139",
+  "canonical": "rocksdb-147",
+  "why": "both limit background rewrites in bytes per second",
+  "note": "Pack small results of neighbouring segments into one output file."
+ },
+ {
+  "dup": "duckstation-180",
+  "canonical": "duckstation-038",
+  "why": "both cache what was read from the headers of files"
+ },
+ {
+  "dup": "duckstation-263",
+  "canonical": "pcsx2-142",
+  "why": "both keep decoded data in an LRU cache with a size limit"
+ },
+ {
+  "dup": "duckstation-089",
+  "canonical": "pcsx2-142",
+  "why": "both keep decoded data in an LRU cache with a limit"
+ },
+ {
+  "dup": "haproxy-065",
+  "canonical": "nginx-050",
+  "why": "both give buffers back as soon as a connection is idle",
+  "note": "A connection that only waits for its close can shrink to a small object."
+ },
+ {
+  "dup": "tigerbeetle-152",
+  "canonical": "nginx-125",
+  "why": "both keep connections open for later requests",
+  "note": "Give static files a version in their name, so that clients need not ask again."
+ },
+ {
+  "dup": "pcsx2-237",
+  "canonical": "nginx-125",
+  "why": "both keep the connection open between requests",
+  "note": "Allow several commands in one message."
+ },
+ {
+  "dup": "duckdb-118",
+  "canonical": "nginx-125",
+  "why": "both reuse connections instead of a handshake per request",
+  "note": "Leave out requests that only ask whether something exists; read long listings page by page."
+ },
+ {
+  "dup": "postgresql-044",
+  "canonical": "rocksdb-138",
+  "why": "both start all independent requests before waiting for one"
+ },
+ {
+  "dup": "envoy-159",
+  "canonical": "curl-149",
+  "why": "both leave out name lookups whose answer changes nothing"
+ },
+ {
+  "dup": "kafka-112",
+  "canonical": "haproxy-116",
+  "why": "both split a coarse lock by what really conflicts",
+  "note": "A lock on a file between processes can go when another guard already keeps the other process out."
+ },
+ {
+  "dup": "zstd-137",
+  "canonical": "haproxy-116",
+  "why": "both split one lock by the data it protects"
+ },
+ {
+  "dup": "pcsx2-036",
+  "canonical": "sqlite-173",
+  "why": "both switch off locking when only one thread uses the object"
+ },
+ {
+  "dup": "sqlite-174",
+  "canonical": "sqlite-173",
+  "why": "both leave out coordination that nobody else can need",
+  "note": "This also covers files that never change and files that one process owns."
+ },
+ {
+  "dup": "redis-147",
+  "canonical": "duckdb-140",
+  "why": "both use several threads only when the load pays for them"
+ },
+ {
+  "dup": "dolphin-265",
+  "canonical": "nats-100",
+  "why": "both choose the lightest lock that fits the access",
+  "note": "A variable that is only used under a lock need not be atomic as well."
+ },
+ {
+  "dup": "sqlite-177",
+  "canonical": "nats-100",
+  "why": "both take a shared lock where that is enough"
+ },
+ {
+  "dup": "mesen2-162",
+  "canonical": "tigerbeetle-089",
+  "why": "both overlap the stages of neighbouring items on two threads"
+ },
+ {
+  "dup": "simdjson-101",
+  "canonical": "tigerbeetle-089",
+  "why": "both run the first stage of the next batch in the background"
+ },
+ {
+  "dup": "pebble-130",
+  "canonical": "rocksdb-178",
+  "why": "both keep flushes from waiting behind long merges",
+  "note": "Flush all waiting buffers in one pass."
+ },
+ {
+  "dup": "seastar-024",
+  "canonical": "rocksdb-178",
+  "why": "both give urgent work helper threads of its own",
+  "note": "Report each completion at once, not after the whole batch."
+ },
+ {
+  "dup": "h2o-105",
+  "canonical": "netty-018",
+  "why": "both order the steps of a loop turn on purpose"
+ },
+ {
+  "dup": "seastar-023",
+  "canonical": "netty-018",
+  "why": "both order the steps of a loop turn on purpose",
+  "note": "Put the step that makes work before the step that uses it, so it is done in the same turn."
+ },
+ {
+  "dup": "libuv-011",
+  "canonical": "netty-018",
+  "why": "both order the steps of a loop turn on purpose",
+  "note": "Run each step once per turn."
+ },
+ {
+  "dup": "tokio-024",
+  "canonical": "aeron-099",
+  "why": "both start at another source in each round",
+  "note": "Wake waiters in the order in which they came."
+ },
+ {
+  "dup": "varnish-125",
+  "canonical": "memcached-098",
+  "why": "both move housekeeping to a background thread"
+ },
+ {
+  "dup": "varnish-124",
+  "canonical": "haproxy-122",
+  "why": "both try the lock and put off contested items",
+  "note": "Sleep only when all items that are left are contested."
+ },
+ {
+  "dup": "seastar-025",
+  "canonical": "dolphin-014",
+  "why": "both run the work on the caller instead of handing it off"
+ },
+ {
+  "dup": "mgba-094",
+  "canonical": "dolphin-014",
+  "why": "both remove a thread that runs nothing in parallel"
+ },
+ {
+  "dup": "pcsx2-062",
+  "canonical": "h2o-104",
+  "why": "both act at once when a delay gains nothing"
+ },
+ {
+  "dup": "tokio-115",
+  "canonical": "netty-012",
+  "why": "both run at once when already on the owning thread"
+ },
+ {
+  "dup": "zstd-136",
+  "canonical": "memcached-093",
+  "why": "both block instead of spinning on a lock"
+ },
+ {
+  "dup": "duckdb-139",
+  "canonical": "libuv-055",
+  "why": "both feed lasting workers from one queue"
+ },
+ {
+  "dup": "haproxy-026",
+  "canonical": "rocksdb-174",
+  "why": "both wake only the thread that has work"
+ },
+ {
+  "dup": "tokio-014",
+  "canonical": "seastar-015",
+  "why": "both look for events without blocking while busy and block when idle",
+  "note": "Look at every source of work once more before blocking."
+ },
+ {
+  "dup": "tokio-107",
+  "canonical": "netty-016",
+  "why": "both remove a timer as soon as it no longer matters",
+  "note": "A timer that is already due when it is made need not enter the structure."
+ },
+ {
+  "dup": "nats-181",
+  "canonical": "kafka-153",
+  "why": "both carry control data on messages that are sent anyway"
+ },
+ {
+  "dup": "h2o-029",
+  "canonical": "haproxy-162",
+  "why": "both answer many packets with one acknowledgement",
+  "note": "Let the sender name the number of packets, as a part of its window."
+ },
+ {
+  "dup": "pcsx2-129",
+  "canonical": "mesen2-148",
+  "why": "both keep console output off the hot path",
+  "note": "Test the switch before the message is formatted."
+ },
+ {
+  "dup": "memcached-139",
+  "canonical": "nats-187",
+  "why": "both call a service in the same process without sockets"
+ },
+ {
+  "dup": "redis-098",
+  "canonical": "haproxy-063",
+  "why": "both drop an own object pool in favour of the allocator"
+ },
+ {
+  "dup": "ppsspp-110",
+  "canonical": "rocksdb-045",
+  "why": "both allocate large buffers at their first use",
+  "note": "Give the memory back when the feature is switched off."
+ },
+ {
+  "dup": "ppsspp-193",
+  "canonical": "rocksdb-045",
+  "why": "both allocate only for the workers that exist"
+ },
+ {
+  "dup": "duckstation-087",
+  "canonical": "rocksdb-045",
+  "why": "both allocate tables of optional features at their first use"
+ },
+ {
+  "dup": "pebble-056",
+  "canonical": "nats-060",
+  "why": "both shape functions so that small data stays on the stack"
+ },
+ {
+  "dup": "memcached-050",
+  "canonical": "tigerbeetle-063",
+  "why": "both lock the working memory in RAM"
+ },
+ {
+  "dup": "seastar-063",
+  "canonical": "tigerbeetle-063",
+  "why": "both make memory resident before it is needed",
+  "note": "Leave the system enough free memory."
+ },
+ {
+  "dup": "duckstation-223",
+  "canonical": "sqlite-157",
+  "why": "both compare first and write only real changes"
+ },
+ {
+  "dup": "flycast-087",
+  "canonical": "mesen2-072",
+  "why": "both skip writes that bring nothing new",
+  "note": "Ask for the size of a file instead of a trial run that only counts bytes."
+ },
+ {
+  "dup": "dolphin-234",
+  "canonical": "nats-037",
+  "why": "both send one notification for a whole batch"
+ },
+ {
+  "dup": "ppsspp-044",
+  "canonical": "blake3-040",
+  "why": "both get several answers from one system call",
+  "note": "Pass on the open handle instead of opening the file again."
+ },
+ {
+  "dup": "mgba-064",
+  "canonical": "ppsspp-206",
+  "why": "both ask the file system only when the answer is needed"
+ },
+ {
+  "dup": "aeron-100",
+  "canonical": "haproxy-129",
+  "why": "both copy small records into a ring that threads share",
+  "note": "With only one sender, a ring for a single producer needs no compare-and-swap."
+ },
+ {
+  "dup": "tigerbeetle-144",
+  "canonical": "h2o-055",
+  "why": "both let the caller own the memory of a request"
+ },
+ {
+  "dup": "curl-106",
+  "canonical": "haproxy-076",
+  "why": "both create shared state at the start of the program"
+ },
+ {
+  "dup": "envoy-124",
+  "canonical": "ripgrep-023",
+  "why": "both build a costly object once and share it by reference"
+ },
+ {
+  "dup": "ppsspp-280",
+  "canonical": "dolphin-230",
+  "why": "both recognise operations without effect and emit nothing"
+ },
+ {
+  "dup": "zstd-132",
+  "canonical": "libuv-064",
+  "why": "both start threads only when they are first needed",
+  "note": "When more threads are asked for, add the missing ones instead of a new pool."
+ },
+ {
+  "dup": "h2o-057",
+  "canonical": "sqlite-162",
+  "why": "both keep data in memory and move it to a file above a limit",
+  "note": "The spill file can be an unlinked temporary file mapped into memory, so the code keeps seeing ordinary memory."
+ },
+ {
+  "dup": "mgba-202",
+  "canonical": "melonds-054",
+  "why": "both wait instead of working without visible effect"
+ },
+ {
+  "dup": "melonds-008",
+  "canonical": "ares-114",
+  "why": "both add up the steps and apply them once per batch"
+ },
+ {
+  "dup": "varnish-154",
+  "canonical": "h2o-135",
+  "why": "both send the length of the body when it is known",
+  "note": "Answer 304 without a body when the copy of the client is still good."
+ },
+ {
+  "dup": "redis-188",
+  "canonical": "nats-151",
+  "why": "both store derived state next to the data",
+  "note": "Give the stored format a version, and rebuild when it is unknown."
+ },
+ {
+  "dup": "nginx-112",
+  "canonical": "redis-140",
+  "why": "both hand blocking calls from the event loop to helper threads",
+  "note": "Wake the loop through a descriptor that it already watches."
+ },
+ {
+  "dup": "mesen2-030",
+  "canonical": "duckstation-181",
+  "why": "both choose the compression effort by how the data is used",
+  "note": "Data that is thrown away soon gets the fastest level, or none at all."
+ },
+ {
+  "dup": "haproxy-141",
+  "canonical": "pcsx2-211",
+  "why": "both place threads by the topology of the processor",
+  "note": "Use the fast cores first and keep threads that share data on one shared cache."
+ },
+ {
+  "dup": "sqlite-154",
+  "canonical": "tigerbeetle-121",
+  "why": "both sync only where the guarantee needs it",
+  "note": "One sync per commit, not per write; use the weakest call that still gives the guarantee."
+ },
+ {
+  "dup": "nginx-103",
+  "canonical": "envoy-135",
+  "why": "both let the kernel spread connections over the workers",
+  "note": "If workers share a socket, let only one wake for each connection (EPOLLEXCLUSIVE)."
+ },
+ {
+  "dup": "haproxy-017",
+  "canonical": "tokio-008",
+  "why": "both give each worker a queue of its own",
+  "note": "Keep the timers of a task with the same thread; another thread sends it a message."
+ },
+ {
+  "dup": "duckdb-029",
+  "canonical": "sqlite-026",
+  "why": "both feed the cost model with measured sizes instead of guesses",
+  "note": "Cheap sources are file sizes, counts of different values and the statistics of blocks."
+ }
+]

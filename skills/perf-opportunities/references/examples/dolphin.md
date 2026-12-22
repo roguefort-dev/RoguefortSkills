@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (157 cards)
+# Before/after examples for dolphin cards (162 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -166,6 +166,32 @@ wait for th                          // caller does nothing meanwhile
 After:
 ```text
 run job on the calling thread
+```
+
+## dolphin-017 — Snapshot the data, then do slow I/O on a background thread
+
+### Generic form
+Before:
+```text
+function save_image(state, path):        // on the thread that draws 60 pictures per second
+    write_file(path, compress(state.pixels))
+```
+After:
+```text
+function save_image(state, w, path):
+    if len(w.jobs) >= 4:                 // the disk is behind: do not collect copies without end
+        return false
+    append(w.jobs, {path: path, data: copy(state.pixels)})  // the picture changes from now on
+    signal(w.wake)
+    return true
+function worker(w):
+    repeat:
+        job = wait_for_job(w)            // none after the end, when the list is empty
+        if job == none:
+            return
+        write_file(job.path, compress(job.data))
+// timed, 1 MB: the drawing thread is held up for 0.12 instead of 2.4 ms, without the time for the
+// disk
 ```
 
 ## dolphin-018 — Skip the flush when nothing changed
@@ -915,6 +941,28 @@ on each call:
     fill(items, count);  use(items, count)
 ```
 
+## dolphin-079 — Make sure one-time initialization really runs only once
+
+### Generic form
+Before:
+```text
+function checksum(t, data):
+    if t.entries[0] == 0:                // but entry 0 of this table is 0 when it is ready, too
+        fill(t.entries)
+    return compute(t.entries, data)
+```
+After:
+```text
+function checksum(t, data):
+    if not t.ready:                      // several threads: fill it before they start
+        fill(t.entries)
+        t.ready = true
+    return compute(t.entries, data)
+// counted, 100 calls: the table is filled once instead of 100 times; timed with a filling that
+// costs 20-40 ns: 1.6-1.9x for 16 bytes, nothing at 4 KB
+// a table that the compiler fills needs no test at all
+```
+
 ## dolphin-080 — Precompute per-address analysis flags and test them in the hot loop
 
 ### Generic form
@@ -1216,6 +1264,39 @@ function get_program(state):
     return cache[k]
 // 29-32x over 1,000 draws in which an unused field took 50 values, with a 0.8 us compile
 // a field that compile reads but the key lacks gives wrong programs: derive both from one description
+```
+
+## dolphin-107 — Skip output-only work when a generator runs just to compute a key
+
+### Generic form
+Before:
+```text
+function find_program(cache, state):
+    text = generate(state)               // formats the whole text, only to get its key
+    key = hash(text)
+    if cache[key] == none:
+        cache[key] = compile(text)
+    return cache[key]
+```
+After:
+```text
+function find_program(cache, state):
+    key = generate(state, none)
+    if cache[key] == none:
+        out = []
+        generate(state, out)
+        cache[key] = compile(join(out))
+    return cache[key]
+function generate(state, out):           // one routine for both, so that they cannot differ
+    key = 0
+    for s in state.steps:
+        key = mix(key, s)                // everything that changes the text must go in here
+        if out != none:
+            append(out, text_of(s))
+    return key
+// counted, 500 look-ups of 10 programs: 30 instead of 1500 pieces of text; timed, 32 steps: the key
+// alone takes 18-27 ns, with the text 1,200-1,600
+// use a key of 64 bits or more, or compare the states as well
 ```
 
 ## dolphin-109 — Turn many tiny readbacks into one block read plus a cache
@@ -2202,6 +2283,36 @@ function run_slice(events, now):
     run_events(events, now)
 // 18-23x per slice for 8 idle devices (10 ns -> 0.5 ns)
 // every place that changes the state must call on_change
+```
+
+## dolphin-189 — Hoist per-iteration setup and teardown out of the loop
+
+### Generic form
+Before:
+```text
+function process_all(q, items):
+    for x in items:
+        lock(q.mutex)
+        old = save_state(q)
+        set_mode(q)                      // the same for each item
+        process(q, x)
+        restore_state(q, old)
+        unlock(q.mutex)
+```
+After:
+```text
+function process_all(q, items):
+    if len(items) == 0:
+        return
+    lock(q.mutex)
+    old = save_state(q)
+    set_mode(q)
+    for x in items:
+        process(q, x)                    // must not depend on the restored state; after an error
+    restore_state(q, old)                // the state must be restored as well
+    unlock(q.mutex)
+// timed, a lock and 64 bytes of state around a small item: 0.4 instead of 8 ns for each item
+// others wait for the lock longer now: release it every few hundred items if they are in a hurry
 ```
 
 ## dolphin-190 — Retire hand-tuned routines once the platform library is better
@@ -3376,6 +3487,29 @@ After:
 ```text
 s = less_than_immediate(x, 0)
 r = or_immediate(s, 0x80)
+```
+
+## dolphin-296 — Pick the codec for the direction that is latency-critical
+
+### Generic form
+Before:
+```text
+function pack_asset(data):
+    return best_ratio_codec(data)        // unpacked at each start, while the user waits
+```
+After:
+```text
+function pack_asset(data, codecs, reads, link):     // measured once for each kind of data
+    best = none
+    for c in codecs:
+        p = c.pack(data)
+        t = reads * (len(p) / link + c.unpack_time(p))       // packing is not counted: it happens
+        if best == none or t < best_time:                    // once, on another machine
+            best = {codec: c.name, data: p}
+            best_time = t
+    return best
+// timed, 1 MB of JSON lines: zstd 19 unpacks in 0.9 ms, brotli 11 in 1.7; brotli is 6% smaller, so
+// zstd 19 wins at 1 MB per ms and brotli on slow links
 ```
 
 ## dolphin-297 — Use a spinlock for tiny, almost never contended critical sections

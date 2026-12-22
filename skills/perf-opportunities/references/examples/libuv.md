@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (30 cards)
+# Before/after examples for libuv cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -116,6 +116,60 @@ function sort_names(names):
     return sort(names, by_bytes)             // compares the stored bytes
 // 6.1-9.7x for 2,000 lowercase ASCII names, against folding the case of each character per compare
 // the order differs for capitals and accented letters: only for lists that nobody reads
+```
+
+## libuv-010 — Report synchronous completions through a pending phase, not on the caller's stack
+
+### Generic form
+Before:
+```text
+function write_async(l, s, data, done):
+    if try_write(s, data):
+        done(s)                          // runs inside the call of the user, who may not expect it
+        return
+    queue_write(l, s, data, done)
+```
+After:
+```text
+function write_async(l, s, data, done):
+    if try_write(s, data):
+        append(l.pending, {f: done, s: s})
+        return
+    queue_write(l, s, data, done)
+function turn(l):
+    list = l.pending
+    l.pending = []                       // callbacks may add new ones: those run in the next turn
+    for p in list:
+        p.f(p.s)
+    if len(l.pending) > 0:
+        poll_events(l, 0)                // must not sleep with work waiting
+    else:
+        poll_events(l, next_timeout(l))
+// counted, 500 writes, each started by the end of the one before: the stack is 1 instead of 500
+// callbacks deep; no call into the system is added
+```
+
+## libuv-012 — Expose the loop's wait handle and timeout so another loop can drive it
+
+### Generic form
+Before:
+```text
+function run_both(host, l):
+    start_thread(run_loop, l)            // each event crosses threads, and shared data needs locks
+    run_loop(host)
+```
+After:
+```text
+function run_both(host, l):
+    watch(host, l.poll_handle)           // readable as soon as l has an event
+    repeat:
+        t = wait_time(l)                 // 0 if l has work that is ready, none if it has no timer
+        if t == none or (host.wait != none and host.wait < t):
+            t = host.wait
+        if not wait_and_handle(host, t): // false: the host ends
+            return
+        run_once(l, 0)                   // events, timers and pending work of l, without waiting
+// simulated: 40 events and 4 timers of two loops served by one thread with 46 waits, none late
 ```
 
 ## libuv-017 — Ask only for the data you will use
@@ -322,6 +376,142 @@ function on_wakeup(lp):
 // handling the batch needs a limit if handle can post again
 ```
 
+### curl eb9a604f8d 2019-07-26 · `lib/asyn-thread.c` · `Curl_resolver_getsock`
+Signal: an event loop waiting for a background thread to finish has no descriptor to watch, so it re-arms a timer with a back-off schedule and repeatedly wakes to check a done flag
+Source: https://github.com/curl/curl/commit/eb9a604f8d (curl)
+Before:
+```c
+int Curl_resolver_getsock(struct connectdata *conn,
+                          curl_socket_t *socks, int numsocks)
+{
+  timediff_t ms = Curl_timediff(Curl_now(), reslv->start);
+  time_t milli;
+  if(ms < 3)
+    milli = 0;
+  else if(ms <= 50)
+    milli = ms/3;
+  else if(ms <= 250)
+    milli = 50;
+  else
+    milli = 200;
+  Curl_expire(data, milli, EXPIRE_ASYNC_NAME);
+  return 0;   /* no socket to wait on */
+}
+```
+After:
+```c
+/* init */
+  if(socketpair(AF_LOCAL, SOCK_STREAM, 0, &tsd->sock_pair[0]) < 0)
+    goto err_exit;
+
+/* worker thread, when done */
+  if(tsd->sock_pair[1] != CURL_SOCKET_BAD) {
+    buf[0] = 1;
+    if(write(tsd->sock_pair[1], buf, sizeof(buf)) < 0)
+      tsd->sock_error = SOCKERRNO;
+  }
+  tsd->done = 1;
+
+int Curl_resolver_getsock(struct connectdata *conn,
+                          curl_socket_t *socks, int numsocks)
+{
+  if(td) {
+    /* event loop waits for the read end to become readable */
+    socks[0] = td->tsd.sock_pair[0];
+    return GETSOCK_READSOCK(0);
+  }
+  /* ... timer fallback as before ... */
+}
+```
+
+### curl 62a018762e 2014-12-26 · `tests/server/sockfilt.c` · `select_ws_wait_thread`
+Signal: a helper thread that polls a pipe or file for new data and, when none is available, sleeps for a fixed 100 ms before checking again, adding up to that much latency to every event.
+Source: https://github.com/curl/curl/commit/62a018762e (curl)
+Before:
+```c
+if(PeekNamedPipe(handle, NULL, 0, NULL, &length, NULL)) {
+  /* if there is no data available, sleep and continue waiting */
+  if(length == 0) {
+    SleepEx(100, FALSE);
+    continue;
+  }
+}
+else {
+  if(GetLastError() == ERROR_BROKEN_PIPE) {
+    SleepEx(100, FALSE);
+    continue;
+  }
+}
+```
+After:
+```c
+if(PeekNamedPipe(handle, NULL, 0, NULL, &length, NULL)) {
+  /* if there is no data available, yield and continue waiting */
+  if(length == 0) {
+    SleepEx(0, FALSE);
+    continue;
+  }
+}
+else {
+  if(GetLastError() == ERROR_BROKEN_PIPE) {
+    SleepEx(0, FALSE);
+    continue;
+  }
+}
+```
+
+### curl 83baac43a8 2025-06-10 · `src/tool_cb_rea.c` · `tool_readbusy_cb`
+Signal: a callback that, when its input source has delivered nothing, sleeps for a fixed interval computed from a rolling rate estimate instead of waiting on the input descriptor itself.
+Source: https://github.com/curl/curl/commit/83baac43a8 (curl)
+Before:
+```c
+if(config->readbusy) {
+  static timediff_t rate = 500;
+  static struct curltime prev;
+  static curl_off_t ulprev;
+
+  if(ulprev == ulnow) {
+    struct curltime now = curlx_now();
+    if(prev.tv_sec)
+      rate -= rate/4 - curlx_timediff(now, prev)/4;
+    prev = now;
+  }
+  else {
+    rate = 50;
+    ulprev = ulnow;
+  }
+  if(rate >= 50) {
+    config->readbusy = FALSE;
+    curl_easy_pause(per->curl, CURLPAUSE_CONT);
+  }
+  else
+    /* sleep half a period */
+    curlx_wait_ms(25);
+}
+```
+After:
+```c
+static curl_off_t ulprev;
+
+if(config->readbusy) {
+  if(ulprev == ulnow) {
+    fd_set bits;
+    struct timeval timeout;
+    /* wait this long at the most */
+    timeout.tv_sec = 0;
+    timeout.tv_usec = 1000;
+
+    FD_ZERO(&bits);
+    FD_SET(per->infd, &bits);
+    select(per->infd + 1, &bits, NULL, NULL, &timeout);
+  }
+
+  config->readbusy = FALSE;
+  curl_easy_pause(per->curl, CURLPAUSE_CONT);
+}
+ulprev = ulnow;
+```
+
 ## libuv-055 — A small fixed worker pool with intrusive work items, instead of a general-purpose or per-item OS facility
 
 ### Generic form
@@ -412,6 +602,41 @@ function job_done(pool, was_slow):           // holding pool.mutex; then ask for
         pool.slow_running -= 1
 // simulated, 4 workers, 8 jobs of 100 ms, then 20 of 1 ms: the fast ones end after 10 ms, not 205
 // idle workers may stand by while slow jobs wait; a wrong label removes the protection
+```
+
+## libuv-058 — Take the lock-free path first; use a shared/exclusive lock only for the rare conflicting operation
+
+### Generic form
+Before:
+```text
+function use_table(t, f):
+    lock(t.mutex)                        // users exclude each other, although only the change of the
+    f(t)                                 // table must be alone
+    unlock(t.mutex)
+```
+After:
+```text
+function use_table(t, me, f):            // t.busy: one flag for each thread, on lines of their own
+    repeat:
+        store(t.busy[me], true)          // sequentially consistent, as is the load below
+        if not load(t.changing):
+            break
+        store(t.busy[me], false)
+        wait_until_false(t.changing)
+    f(t)
+    store(t.busy[me], false)
+function change_table(t, g):             // rare, and slow: it looks at all threads
+    lock(t.mutex)
+    store(t.changing, true)
+    for i in 0..len(t.busy):
+        while load(t.busy[i]):
+            cpu_relax()
+    g(t)
+    store(t.changing, false)
+    unlock(t.mutex)
+// timed, 4-12 threads: 20-60x over one lock for a use of 10 ns, 4-13x for 1 us and more; nothing
+// with one thread; a shared lock gains only 1.1-1.6x at 10 ns
+// calls of use_table must not be nested
 ```
 
 ## libuv-064 — Create helper threads lazily, with explicit stacks reserved rather than committed
@@ -545,6 +770,41 @@ function turn(poller, timeout):
     run_timers()
 // counted for bursts of 0-9,000 events: 800x fewer wait calls
 // no gain when one event comes at a time; 1,024 entries take 12 KB
+```
+
+## libuv-088 — Copy file data inside the kernel, with an ordered downgrade chain
+
+### Generic form
+Before:
+```text
+function copy_file(from, to):
+    while true:
+        block = read(from, 8192)
+        if len(block) == 0:
+            return
+        write(to, block)
+```
+After:
+```text
+function copy_file(from, to):
+    if try_clone(from, to):              // shares the blocks, on some file systems only
+        return
+    done = 0
+    while true:                          // in the kernel; the call may copy less than it was asked
+        n = kernel_copy(from, to, done, 1 << 30)
+        if n == "unsupported":
+            break                        // other file system, or an old kernel
+        if n == 0:
+            return
+        done += n
+    while true:                          // goes on where the kernel stopped
+        block = read_at(from, done, 1 << 20)
+        if len(block) == 0:
+            return
+        write_at(to, done, block)
+        done += len(block)
+// timed, NVMe, cached file: against a loop with 8 KB 3-4.5x faster, against one with 1 MB as fast
+// up to 16 MB and 1.2-1.4x faster at 256 MB
 ```
 
 ## libuv-089 — Mask delivered events by current interest and fold error/hang-up into read/write
@@ -718,6 +978,37 @@ function wait_for(fd, timeout_ms):           // clock: monotonic, never the time
 // no gain without interruptions
 ```
 
+## libuv-103 — Stop early timed-wait returns from turning into spin loops
+
+### Generic form
+Before:
+```text
+function run_timers(l):
+    repeat:
+        left = l.next - l.time
+        if left <= 0:
+            break
+        wait_events(left)                // may come back before the clock has moved on
+        l.time = clock()
+    fire_due(l)
+```
+After:
+```text
+function run_timers(l):
+    repeat:
+        left = l.next - l.time
+        if left <= 0:
+            break
+        start = l.time
+        timed_out = wait_events(left)    // true: nothing happened during the whole time
+        l.time = clock()
+        if timed_out:
+            l.time = max(l.time, start + left)     // it has slept that long, whatever the clock says
+    fire_due(l)
+// simulated with a clock that moves every 15.6 ms: 300 instead of 1402 waits for 300 timers
+// only for waits that never end early without a reason; otherwise wait 1 ms, 2 ms, 4 ms, ...
+```
+
 ## libuv-104 — Collect expired timers before running any callback
 
 ### Generic form
@@ -773,4 +1064,24 @@ function on_incoming(l):                 // l.spare: a descriptor on nothing, op
     l.spare = open_nothing()             // none if that fails: try again later
 // simulated: the queue of 19 is empty after 2 turns; before it kept the loop spinning
 // the clients are turned away, not served; other threads can take the free place
+```
+
+## libuv-113 — Fail loopback connects immediately instead of waiting for SYN retries
+
+### Generic form
+Before:
+```text
+function connect_to(address):
+    s = new_socket()
+    return start_connect(s, address)     // Windows repeats a refused attempt for 2 s
+```
+After:
+```text
+function connect_to(address):
+    s = new_socket()
+    if is_loopback(address):             // nothing can be lost on the way, so do not try again
+        set_option(s, "SYN_RETRIES", 0)  // Windows: SIO_TCP_INITIAL_RTO; an error does no harm
+    return start_connect(s, address)
+// timed on Windows, a local port where nobody listens: refused after 0.1 ms instead of 2,020 ms
+// only for addresses of this machine: across a network a lost first packet must be sent again
 ```

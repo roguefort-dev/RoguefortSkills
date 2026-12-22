@@ -1,4 +1,4 @@
-# PostgreSQL — technique cards (128)
+# PostgreSQL — technique cards (127)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### postgresql-NNN " postgresql.md
 
@@ -209,14 +209,6 @@ Why it is faster: Intra-query parallelism multiplies throughput on large scans a
 Applies elsewhere: Data / databases: Shared concurrent hash maps for parallel joins in dataframe libraries; MPP fan-out. • Web / backend: Web Workers over a SharedArrayBuffer with chunked work assignment. • Native / systems: Rayon-style parallel iterators with range chunking that shrinks near the end.
 Watch out: Parallelism adds startup and coordination cost; small inputs and highly skewed work run slower in parallel.
 Seen in PostgreSQL: 924bcf4f16d 2015-04-30 Parallel infrastructure, then ee7ca559fcf the parallel heap scan API and f0661c4e8c4 parallel-aware sequential scans. • ab727167781 2017-12-05 Parallel Append spreads workers across subplans. • 1804284042e 2017-12-20 Parallel Hash Join builds one shared hash table, with no duplicated tables or batch files; 11c2d6fdf5a added parallel full and right joins with a serial unmatched-scan phase. • 56788d2156f 2020-07-26 Parallel sequential scans hand out blocks in chunks sized to the relation, ramping down near the end, with significant gains on SSDs. • e08d74ca134 2023-07-13 Plan nodes with initPlans can be parallel-safe; 216a784829c applies large replicated transactions in parallel workers.
-
-### postgresql-044 — Overlap remote latency by issuing independent requests concurrently
-Lens: query-planning · Source: PostgreSQL
-Principle: When children are remote, start all independent requests up front, do local work while they are in flight, and block only on the specific result needed next; commit or abort on many servers in parallel.
-Why it is faster: Sequential remote calls cost the sum of their latencies; concurrent calls cost the maximum. In an ordered merge, firing all requests first and then keeping only the needed stream's next request outstanding hides latency without unbounded buffering.
-Applies elsewhere: Web / backend: `Promise.all` for fan-out requests; k-way merge of paginated microservice results with lazy per-stream fetches. • Data / databases: Federated query engines and parallel two-phase-commit prepare. • Native / systems: io_uring or epoll-driven scatter-gather instead of blocking calls in sequence.
-Watch out: Concurrency multiplies load on the remote side and complicates error handling; cap in-flight requests.
-Seen in PostgreSQL: 27e1f14563c 2021-03-31 Append runs async-capable foreign scans concurrently. • 04e706d4238 2022-02-24 postgres_fdw `parallel_commit` commits remote transactions concurrently; 983ec23007b added `parallel_abort`. • 11591f273e6 2026-11-17 MergeAppend fires all async subplans on the first call and, in steady state, keeps at most one request outstanding for the heap top.
 
 ### postgresql-053 — Change schemas in metadata instead of rewriting data
 Lens: laziness · Source: PostgreSQL

@@ -1,4 +1,4 @@
-# memcached — technique cards (89)
+# memcached — technique cards (87)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### memcached-NNN " memcached.md
 
@@ -169,14 +169,6 @@ Why it is faster: A memset over a large table is O(n) work that also commits eve
 Applies elsewhere: Web / backend: `new ArrayBuffer(n)` is already zeroed, and `Buffer.allocUnsafe` suits buffers that are fully overwritten. • Data / databases: large bitmaps or hash directories from `calloc` or `mmap`. • Native / systems: skip zeroing of DMA receive buffers the device fully writes.
 Watch out: recycled memory (pools, restart files, freed pages) carries old data. Skipping its wipe leaks data or corrupts state.
 Seen in memcached: 217dcce072 2006-11-26 `assoc_expand` uses `calloc` for the new bucket array. 984053cd68 (2008-06-18) does the same in `assoc_init`: "Use calloc for allocating the hash table vs. malloc+memset". • b452670309 2019-10-26 `do_slabs_newslab` skips memset on FreeBSD super-page mmap memory. • cb0de81149 2020-03-26 Pages from the global pool are always wiped, because they are not always fresh from mmap. • d343e53b5a 2020-05-22 The response-object reset skips the inline `wbuf`, whose zeroing shows up "significantly under perf".
-
-### memcached-050 — Lock the working set in RAM
-Lens: allocation · Source: memcached
-Principle: For a memory cache, a page swapped to disk is slower than a miss. Use `mlockall` to keep all current and future pages resident.
-Why it is faster: One swapped-out page turns a sub-microsecond hit into a millisecond disk read and stalls the event-loop thread. Locking removes that tail. The cost is that the OS can no longer reclaim the memory under pressure.
-Applies elsewhere: Data / databases: in-memory databases that lock their heap. • Native / systems: latency-critical trading or audio processes. • Embedded: real-time Linux tasks that lock memory to avoid page-fault jitter.
-Watch out: this needs privileges or a raised `RLIMIT_MEMLOCK`, and it must run before privileges are dropped. Over-committing locked memory gets the process OOM-killed instead of swapped.
-Seen in memcached: 32f382b605 2003-05-27 `-k` calls `mlockall(MCL_CURRENT | MCL_FUTURE)`. a8e605d94f (2003-08-11) adds autoconf support. • 72a2eb4d70 2008-02-11 Moves the lock before privileges are dropped ("Seems like -k never worked").
 
 ### memcached-051 — Rebalance memory between size classes by moving whole pages
 Lens: allocation · Source: memcached
@@ -363,12 +355,12 @@ Watch out: the invariant (stripe count no larger than bucket count, using the sa
 Seen in memcached: 1c94e12c3d 2012-08-18 Item locks become the hash-bucket locks. • d2676b4aa5 2014-10-24 `assoc_maintenance_thread` calls `item_trylock(expand_bucket)` per old bucket, sleeps 100 ms when it is busy, and drops the global and cache locks from the migration loop. Expansion is skipped if `item_lock_hashpower >= hashpower`.
 
 ### memcached-093 — Prefer blocking mutexes to trylock spin loops
-Lens: concurrency · Source: memcached
+Lens: concurrency · Source: memcached · Also: zstd
 Principle: Busy-waiting on trylock can help when critical sections are a few hundred cycles long and threads have dedicated cores. Under oversubscription it backfires. Measure before you keep it, and default to a blocking (adaptive) mutex.
 Why it is faster: Spinning avoids futex sleep and wake, but it burns the waiter's timeslice and can keep the lock holder off the CPU. Modern mutexes already spin briefly before sleeping. Once the critical sections had been shortened, plain blocking locks won.
 Applies elsewhere: Web / backend: avoid user-space spinlocks in containers with CPU quotas. • Native / systems: parking-lot or adaptive mutexes rather than hand-written spin loops. • Embedded: spin only on true multicore parts with very short sections. On a single core, spinning is pure waste.
 Watch out: spinlock benchmarks on idle dedicated machines don't predict production behaviour on shared hosts.
-Seen in memcached: 45e0e9500f 2011-10-02 `mutex_lock()` becomes `while (pthread_mutex_trylock(m));`. It "appears to significantly help prevent performance dropoff from additional threads, but only when the locks are frequently contested and are short." • 0aa1a82a4c 2015-01-09 Reverts to `pthread_mutex_lock`: "spinlocks never seem to help in benchmarks… killing the spinlock only makes things better."
+Seen in memcached: 45e0e9500f 2011-10-02 `mutex_lock()` becomes `while (pthread_mutex_trylock(m));`. It "appears to significantly help prevent performance dropoff from additional threads, but only when the locks are frequently contested and are short." • 0aa1a82a4c 2015-01-09 Reverts to `pthread_mutex_lock`: "spinlocks never seem to help in benchmarks… killing the spinlock only makes things better." • Also seen in zstd (zstd-136): 2ec635a162 2017-01-01 Replaced a mutex re-lock wait loop with `pthread_cond_wait` and `pthread_cond_signal` on `jobCompleted_cond`. • 1a2547f654 2017-01-22 Streaming "becomes blocking when required to ensure forward progresses ... Energy-wasting busy-wait is avoided". • 7db552676e 2017-08-19 Pool queue reduced to 0; `pthread_cond_signal(&queuePushCond)` made unconditional (it previously ran only when `queueSize > 1`), which fixed throughput when jobs are fired fast. • 8074261d00 2017-09-28 When no new input buffer can be allocated, continue and flush with `blockToFlush = !forwardInputProgress`.
 
 ### memcached-095 — Assign connections to threads by NIC receive queue
 Lens: concurrency · Source: memcached
@@ -387,12 +379,12 @@ Watch out: scanning every queue is O(N) per dispatch. With many queues, sample t
 Seen in memcached: 566610d41b 2018-10-02 extstore `_get_io_thread()` takes the first zero-depth queue or the minimum: "during sustained overload some queues can get behind while other stays empty". The present-day code ignores the lock "since being wrong isn't fatal", and IO threads "chew small batches" to keep depths even. • fd4e933e9f 2023-03-23 The proxy keeps up to 8 sockets per backend, and `proxy_choose_beconn` picks the one with the smallest depth, skipping bad connections.
 
 ### memcached-098 — Move housekeeping to background threads and keep a bounded inline fallback
-Lens: scheduling · Source: memcached
+Lens: scheduling · Source: memcached · Also: Varnish
 Principle: Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it. Keep a small, bounded inline "direct reclaim" path so a request never blocks waiting for the background thread.
 Why it is faster: Maintenance done inside request handling adds latency to every request and contention on hot locks. A background thread can work in tunable batches when the system is idle. The inline fallback covers bursts that the background thread can't keep up with, and it must stay small: evict from one list and stop.
 Applies elsewhere: Native / systems: Linux kswapd plus direct reclaim, and concurrent GC with allocation assists. • Data / databases: checkpointer and background writer threads, where a foreground backend flushes a page only when no clean page exists. • Web / backend: resize or prune in-process caches from a timer or worker instead of inside request handlers.
 Watch out: background threads add synchronisation and pause-coordination complexity. If the inline fallback is too generous, it quietly becomes the main path again.
-Seen in memcached: 217dcce072 2006-11-26 Incremental hash expansion first migrates one bucket per request transition, inside the request path. • 7f09e20ba5 2009-01-27 Moves this to `assoc_maintenance_thread`, because per-command migration caused "extra contention on an already hot mutex". It moves `hash_bulk_move` buckets per lock hold. • 10698bae63 2011-12-18 A background slab rebalancer moves pages `slab_bulk_check` items at a time. • fb26989756 2015-01-03 Adds the LRU maintainer thread. a039084732 2015-01-04 "Only way to do eviction case fast enough is to inline it": allocation retries up to 5 times, pulling tails inline and counting `direct_reclaims`. e1d9af2bcf 2017-01-08 trims the inline path to "evict from COLD; only pull HOT if that produced no reclaims". • 954f4e044b 2018-07-11 Moves flash writes to a dedicated storage writer thread. 277f54dfeb 2022-02-21 puts writes and compaction IO on their own extstore thread, which improves tail latency for foreground reads, and runs the compaction checker only once per slab page of bytes written.
+Seen in memcached: 217dcce072 2006-11-26 Incremental hash expansion first migrates one bucket per request transition, inside the request path. • 7f09e20ba5 2009-01-27 Moves this to `assoc_maintenance_thread`, because per-command migration caused "extra contention on an already hot mutex". It moves `hash_bulk_move` buckets per lock hold. • 10698bae63 2011-12-18 A background slab rebalancer moves pages `slab_bulk_check` items at a time. • fb26989756 2015-01-03 Adds the LRU maintainer thread. a039084732 2015-01-04 "Only way to do eviction case fast enough is to inline it": allocation retries up to 5 times, pulling tails inline and counting `direct_reclaims`. e1d9af2bcf 2017-01-08 trims the inline path to "evict from COLD; only pull HOT if that produced no reclaims". • 954f4e044b 2018-07-11 Moves flash writes to a dedicated storage writer thread. 277f54dfeb 2022-02-21 puts writes and compaction IO on their own extstore thread, which improves tail latency for foreground reads, and runs the compaction checker only once per slab page of bytes written. • Also seen in Varnish (varnish-125): e9b524b71a 2011-12-15 The mempool guard thread keeps pools between min and max, frees items that are too old or surplus, and preallocates. 2362e936e0 2012-02-08 adds a poll callback so the guard can recompute the item size. • ef0666a099 2013-10-08 Nuking takes the storage immediately and leaves object teardown to the expiry thread. • cb61c369ee 2019-02-08 varnishtest's optional "cleaner": a niced child receives temp directory names over a pipe, because at `-j180 -n10000` "the rm -rf of the tmpdir becomes the limiting factor". • 818ca09910 2025-01-20 Connection-pool teardown replaces `while (n_kill) usleep(20000)` with a dead-pools tree reaped on each CLI tick.
 
 ### memcached-099 — Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck
 Lens: scheduling · Source: memcached
@@ -625,14 +617,6 @@ Why it is faster: Handing every request to a shared I/O thread costs a lock, a w
 Applies elsewhere: Native / systems: thread-per-core designs (Seastar, Glommio). • Data / databases: per-worker DB connection pools instead of one global locked pool.
 Watch out: upstream connection count multiplies by the number of workers. Large fleets may need the shared thread to cap connections.
 Seen in memcached: 6442017c54 2023-01-13 Worker-run backend IO as a pool option. • b80e2a5385 2024-01-08 Default: "We no longer use the iothread by default… better scaling and performance by default."
-
-### memcached-139 — Call a co-located service in-process instead of over loopback
-Lens: networking · Source: memcached
-Principle: When the router and the data engine share a process, execute requests directly against the engine instead of looping back through sockets.
-Why it is faster: Loopback still pays socket syscalls, serialization, a second parse and context switches. A direct call costs a function call.
-Applies elsewhere: Web / backend: in-memory gRPC transports; in-process sidecar modes. • Data / databases: embedded SQLite instead of a local DB server.
-Watch out: you lose process isolation, and engine code must not depend on per-connection state.
-Seen in memcached: fccf7b9efd 2023-01-09 / 0e87c6dd86 2023-01-11 Cache commands refactored to need only the worker thread, not a client connection. • f012c9cb35 2023-01-12 `mcp.internal(r)`. 33cf4ccd32 2024-12-26 exposed as a normal pool-like handle.
 
 ### memcached-140 — Fail fast on unhealthy or overloaded upstreams
 Lens: networking · Source: memcached

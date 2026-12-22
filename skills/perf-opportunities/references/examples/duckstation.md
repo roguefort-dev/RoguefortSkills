@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (144 cards)
+# Before/after examples for duckstation cards (148 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -1072,6 +1072,31 @@ function reader(r):                      // the thread that reads ahead, up to A
 // random reads: each one starts reads that nobody needs
 ```
 
+## duckstation-123 — Compress as a stream, not as a buffer-then-compress pass
+
+### Generic form
+Before:
+```text
+function save_state(path, parts):
+    all = []
+    for p in parts:
+        extend(all, serialize(p))        // everything once in memory
+    write_file(path, compress(all))      // and once more compressed
+```
+After:
+```text
+function save_state(path, parts):
+    f = create_file(path + ".tmp")
+    c = open_compressor(f)               // buffers of fixed size; writes when one is full
+    for p in parts:
+        write(c, serialize(p))
+    finish(c)                            // the last block; without it the file cannot be read
+    close(f)
+    rename(path + ".tmp", path)          // a failure halfway leaves the old file as it was
+// counted, a state of 3.2 MB in 16 parts: at most 0.5 instead of 3.9 MB of buffers, and one pass
+// instead of three
+```
+
 ## duckstation-125 — Leave large, rarely changing data out of frequent snapshots
 
 ### Generic form
@@ -1791,6 +1816,29 @@ film_grain_db : one process-wide table, initialised once
 hrd_params    : allocated for the count the header declares
 remap_units   : allocated only when remapping is on, sized to pixel count
 queue         : smallest depth that measurements show does not starve
+```
+
+## duckstation-181 — Pick a compression level for throughput, not maximum ratio
+
+### Generic form
+Before:
+```text
+function save(path, data):
+    write_file(path, compress(data, MAX_LEVEL))
+```
+After:
+```text
+function save(path, data, use):
+    if use == "thrown away soon":        // undo steps, snapshots inside a frame
+        write_file(path, data)
+    else if use == "often":              // written by a loop or while somebody waits
+        write_file(path, compress(data, FAST_LEVEL))
+    else:
+        write_file(path, compress(data, DEFAULT_LEVEL))
+function publish(path, data):            // written once, sent to many: the time is paid once
+    write_file(path, compress(data, MAX_LEVEL))
+// timed, 1 MB of JSON lines with zstd: level 1 2.1 ms and 4.4x smaller, level 3 2.4 ms and 4.2x,
+// level 19 186 ms and 6.0x
 ```
 
 ## duckstation-184 — Turn off unused language runtime features
@@ -2986,6 +3034,30 @@ function label(value):
 // only where the output must not follow the user's locale
 ```
 
+## duckstation-274 — Don't compress data that is already compressed
+
+### Generic form
+Before:
+```text
+function add_file(a, name, data):
+    write_entry(a, name, "compressed", compress(data))
+```
+After:
+```text
+function add_file(a, name, data):
+    if len(data) < 64 or is_packed_format(data):    // by the first bytes: PNG, JPEG, ZIP, zstd
+        write_entry(a, name, "stored", data)
+        return
+    first = compress(data[0..min(len(data), 65536)])
+    if len(first) > 0.95 * min(len(data), 65536):   // a sample shows it for all other formats
+        write_entry(a, name, "stored", data)
+        return
+    write_entry(a, name, "compressed", compress(data))
+// timed with deflate, 1 MB of noise and a packed file of 425 KB: 0.7 instead of 18 ms; the archive
+// is as large (1.69 and 1.69 MB)
+// data can start with a part that does not shrink: then the sample is wrong
+```
+
 ## duckstation-278 — Replace a register-select switch with a table of (pointer, mask) pairs
 
 ### Generic form
@@ -3178,6 +3250,22 @@ function area2(x0, y0, x1, y1, x2, y2):
     return x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1)
 // 1.5x, but 1.07x with wide-vector code generation
 // floating point rounds differently
+```
+
+## duckstation-300 — Use invariants to pick a cheaper equivalent operation
+
+### Generic form
+Before:
+```text
+function level(x):
+    return max(floor_to_zero(x / 8), 0)  // a signed division needs a correction below zero
+```
+After:
+```text
+function level(x):
+    return max(x >> 3, 0)                // differs from x / 8 only below zero, and there max()
+                                         // makes both 0
+// timed, 4,096 numbers in a loop: 1.15-1.2x
 ```
 
 ## duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable

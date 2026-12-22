@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (95 cards)
+# Before/after examples for kafka cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -826,6 +826,36 @@ on_payload(size):
   fill(buf); emit(buf)             # release returns it to the pool
 ```
 
+## kafka-058 — Size buffers to actual use: allocate lazily, grow in chunks, and shrink back after bursts
+
+### Generic form
+Before:
+```text
+function new_batch(p):
+    p.buffer = allocate(MAX_BATCH)       // 16 KB for each of 5,000 partitions
+```
+After:
+```text
+function append_record(p, data):         // p.buffer: none, p.used: 0 at first
+    if p.used + len(data) > MAX_BATCH:
+        return false                     // the batch is full: send it first
+    if p.buffer == none:
+        p.buffer = allocate(max(512, len(data)))
+    if p.used + len(data) > len(p.buffer):
+        p.buffer = grow(p.buffer, min(MAX_BATCH, max(2 * len(p.buffer), p.used + len(data))))
+    copy_into(p.buffer, p.used, data)
+    p.used += len(data)
+    return true
+function after_send(p):
+    p.peak = max(p.used, 0.9 * p.peak)   // falls slowly, so that it does not shrink and grow in
+    if p.buffer != none and len(p.buffer) > 4 * p.peak:     // turns
+        release(p.buffer)
+        p.buffer = none
+    p.used = 0
+// simulated, 1,000 partitions, 2% of them busy, one burst: at most 2.8 instead of 16.4 MB, 0.09
+// allocations per batch
+```
+
 ## kafka-059 — Copy on first write when deriving a new result from an old one, and keep the sharing path reachable
 
 ### Generic form
@@ -1468,6 +1498,31 @@ function on_change(s, key, value):       // s.version starts at 0, m.version of 
 // a receiver that sees a gap in the versions must ask for the full state: set m.version = -1
 ```
 
+## kafka-116 — Batch control-plane writes and requests across all affected entities
+
+### Generic form
+Before:
+```text
+function move_groups(store, groups):
+    for g in groups:
+        all = read_file(store)           // the whole file once per group
+        all[g.id] = g.state
+        write_file(store, all)
+```
+After:
+```text
+function move_groups(store, groups):
+    if len(groups) == 0:
+        return
+    all = read_file(store)
+    for g in groups:
+        all[g.id] = g.state
+    write_file(store, all)               // to a new file, then renamed: all of it or nothing
+// counted, 500 groups: the file is read and written 1 instead of 500 times
+// with requests instead of a file: limit the size of a batch, and keep the single form for old
+// servers
+```
+
 ## kafka-117 — Avoid stop-the-world rebalances: sticky placement, incremental cooperative protocols, static identities
 
 ### Generic form
@@ -1594,6 +1649,35 @@ function snapshot_now(l):
 // a snapshot costs as much as the state is large: with a big state choose a larger MAX_BYTES
 ```
 
+## kafka-121 — Make startup proportional to unsafe work: bounded, parallel and lazy recovery
+
+### Generic form
+Before:
+```text
+function open_store(segments):
+    for s in segments:                   // 20,000 files
+        check_records(s)
+        s.index = load_index(s)
+```
+After:
+```text
+function open_store(segments, mark):     // mark: {clean, safe}, written with each sync; clean only
+    if not mark.clean:                   // by an orderly stop, and removed at the start
+        for s in segments:
+            if s.end > mark.safe:
+                cut_after_last_good(s, mark.safe)      // usually one file
+    remove_mark()
+function index_of(s):                    // opened by the first reader
+    if s.index == none:
+        lock(s.mutex)
+        if s.index == none:              // another one may have been faster
+            s.index = load_index(s)
+        unlock(s.mutex)
+    return s.index
+// counted for 20,000 files with one written since the last sync: 1 instead of 20,000 files checked
+// after a crash and none after an orderly stop; 800 random schedules: an index is loaded once
+```
+
 ## kafka-123 — Shut down in time proportional to the slowest component, not the sum
 
 ### Generic form
@@ -1614,6 +1698,34 @@ function stop_all(workers):
         wait_for_exit(w)                 // they all wind down at the same time
 // simulated, 8 workers of 0-100 ms and a poll timeout of 100 ms: 8.9x sooner
 // stop those who produce work before those who consume it: one such round for each stage
+```
+
+## kafka-124 — Request, cache and refresh only the metadata you actually use
+
+### Generic form
+Before:
+```text
+function send_to(c, topic, message):
+    all = fetch_metadata("all topics")   // a round trip for each message
+    return send(all[topic], message)
+```
+After:
+```text
+function send_to(c, topic, message):
+    for i in 0..3:
+        m = c.map[topic]
+        if m == none:
+            m = {leader: fetch_metadata(topic), used: 0}
+            c.map[topic] = m
+        m.used = now()                   // a timer removes what is unused for 5 minutes
+        r = send(m.leader, message)
+        if r != "not leader":
+            return r
+        remove_key(c.map, topic)         // stale: the wrong server has told us so
+    return "failed"
+// simulated, 5,000 messages, a leader changes ten times: 12 instead of 5000 requests for metadata,
+// nothing lost
+// only where a wrong target answers with an error; a wrong answer that looks right stays unnoticed
 ```
 
 ## kafka-125 — Rate-limit expensive coordinator computations and run them off the state-machine thread
@@ -1973,6 +2085,44 @@ function clean(l):                       // l.cleaned: next position to look at,
     return true
 // simulated, 5,000 keys and room for 1,000: the log shrinks from 40,000 records to 5,000 in 36 passes
 // each pass copies the clean part again: with far too little room most of the work is copying
+```
+
+## kafka-143 — Answer from the fast tier first, and stop re-listing the slow tier once validated
+
+### Generic form
+Before:
+```text
+function total_size(p):
+    n = 0
+    for f in list_remote(p):             // 100 ms and a fee, at each check
+        n += f.size
+    return n
+```
+After:
+```text
+function total_size(p):
+    if p.total == none:
+        n = p.changes                    // counted up by each change
+        sum = 0
+        for f in list_remote(p):
+            sum += f.size
+        if n != p.changes:
+            return sum                   // it changed meanwhile: do not keep this one
+        p.total = sum
+    return p.total
+function on_added(p, size):
+    p.changes += 1
+    if p.total != none:
+        p.total += size
+function on_removed(p, size):
+    p.changes += 1
+    if p.total != none:
+        p.total -= size
+function on_new_leader(p):               // others may have changed it
+    p.changes += 1
+    p.total = none
+// simulated, 400 random histories: the kept total is always right; one listing after a change of
+// leader instead of one for each check
 ```
 
 ## kafka-145 — Delay moving data to the cold tier while it still lives in the hot tier

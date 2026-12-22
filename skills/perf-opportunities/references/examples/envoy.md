@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (84 cards)
+# Before/after examples for envoy cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1630,6 +1630,29 @@ function remove_all(list, unwanted):
             kept += 1
     truncate(list, kept)
 // 49-56x for 10,000 entries of which 20% go, 2.4-2.6x for 100
+```
+
+## envoy-125 — Validate by constructing once, then commit the same object
+
+### Generic form
+Before:
+```text
+function apply_config(server, text):
+    check(build(parse(text)))            // built only to see whether it works
+    server.config = build(parse(text))   // and a second time
+```
+After:
+```text
+function apply_config(server, text):
+    c = build(parse(text))               // must not start timers or register anything yet
+    if c.error != none:
+        return c.error                   // the old one goes on
+    old = server.config
+    server.config = c                    // exactly the object that was checked
+    activate(c)
+    release(old)                         // when its last user is done
+    return none
+// counted: 1 instead of 2 objects built, and a faulty text changes nothing
 ```
 
 ## envoy-130 — Ask the kernel only for events you can act on

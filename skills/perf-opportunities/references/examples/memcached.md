@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (63 cards)
+# Before/after examples for memcached cards (72 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -312,6 +312,38 @@ function store(slab, value):                 // CHUNK: the largest class, for ex
     return first                             // small values: one chunk, no extra hop
 // saves the classes above CHUNK and their half-empty pages; small values are stored as before
 // a reader of a large value needs a loop or a gathered write, one step per chunk
+```
+
+## memcached-039 — Pre-build per-request contexts so the request path allocates nothing
+
+### Generic form
+Before:
+```text
+function handle(w, input):
+    c = {request: new_request(), answer: new_answer(), buffer: allocate(4096),
+         timer: new_timer(), values: {}, coroutine: create_coroutine(serve)}
+    r = run(c, input)
+    destroy(c)
+    return r
+```
+After:
+```text
+function take_context(w):
+    if len(w.ready) > 0:                 // w.ready: filled at the start, one list for each worker
+        return pop(w.ready)
+    return new_context()                 // more at once than ever before
+function handle(w, input):
+    c = take_context(w)
+    r = run(c, input)                    // must not hand out parts of c
+    clear(c.values)                      // only what the next request could see
+    c.request.n = 0                      // the memory that has grown stays
+    c.answer.n = 0
+    if len(c.buffer) > 65536:            // but one giant request must not hold on to it for ever
+        c.buffer = allocate(4096)
+    append(w.ready, c)                   // after an error destroy c instead
+    return r
+// timed, a context of six parts: 87-118 ns when a ready one is taken, 204-288 when it is made for
+// each request
 ```
 
 ## memcached-041 — Carve small objects out of the large pooled buffers
@@ -1063,6 +1095,36 @@ function pick(workers, state):
 // round robin is as good when all jobs cost the same
 ```
 
+## memcached-098 — Move housekeeping to background threads and keep a bounded inline fallback
+
+### Generic form
+Before:
+```text
+function insert(c, key, value):
+    while c.free_bytes < SIZE:
+        clean_up(c)                      // the whole housekeeping, inside one request
+    return store_item(c, key, value)
+```
+After:
+```text
+function insert(c, key, value):
+    if c.free_bytes < LOW_MARK:
+        wake(c.cleaner)                  // before memory runs out
+    for i in 0..5:                       // the cleaner may be too slow: help, but only a little
+        if c.free_bytes >= SIZE:
+            return store_item(c, key, value)
+        drop_oldest(c)
+    return "out of memory"
+function cleaner(c):
+    repeat:
+        wait_for_wake(c)
+        while c.free_bytes < HIGH_MARK:
+            if not drop_oldest(c):
+                break                    // nothing left to drop
+// simulated, 30,000 inserts: a request drops at most 1 old items instead of 1000; even while the
+// cleaner stands still for 2,000 inserts
+```
+
 ## memcached-099 — Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck
 
 ### Generic form
@@ -1146,6 +1208,88 @@ function each_minute(list, now):             // list.histogram: 60 zeros, list.n
 // differs: dead items stay until the next scan, so readers must check the expiry themselves
 ```
 
+## memcached-104 — Run garbage collection between requests, not during them
+
+### Generic form
+Before:
+```text
+function handle(vm, request):
+    return run(vm, request)              // the collector runs whenever its threshold is passed
+```
+After:
+```text
+function handle(vm, request):
+    stop_collector(vm)
+    r = run(vm, request)
+    if memory(vm) > HARD_LIMIT:
+        collect_all(vm)                  // a single request must not take all the memory
+    return r
+function between_requests(vm):           // nobody waits now
+    over = memory(vm) - vm.goal
+    if over > 0:
+        collect_step(vm, 1 + over * MAX_STEPS / vm.goal)    // more, the further it is behind
+// simulated, 5,000 requests with 20-80 KB of garbage each: 0 instead of 245 MB are collected while
+// a request runs
+```
+
+## memcached-105 — Trigger maintenance from a periodic tick or a trylock signal, not a per-operation counter
+
+### Generic form
+Before:
+```text
+function insert(t, key, value):
+    put(t, key, value)
+    n = fetch_add(t.count, 1) + 1        // one counter for all threads
+    if n > 1.5 * t.buckets:
+        start_growing(t)
+```
+After:
+```text
+function insert(me, t, key, value):
+    put(t, key, value)
+    me.count += 1                        // each thread its own, needed for the statistics anyway
+function each_second(t, threads):
+    n = 0
+    for w in threads:
+        n += w.count
+    if n > 1.5 * t.buckets and not t.growing:
+        start_growing(t)                 // sets t.growing until it is done
+// counted: no shared counter in the path of the 400 inserts, and 8 looks at the total; the table
+// grew as often as needed
+// a burst between two looks makes chains longer for a second: choose the interval by the fastest
+// rate
+```
+
+## memcached-106 — Let foreground operations help a stuck background task
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    o = c.map[key]
+    if o != none:
+        o.refs += 1                      // the page is being emptied, but o is always in use
+    return o
+```
+After:
+```text
+function get(c, key):                    // under the lock of the entry, as in the version before
+    o = c.map[key]
+    if o != none and o.page == c.moving_page:
+        remove_key(c.map, key)           // counts as a miss; the last user frees the memory
+        o.unlinked = true
+        return none
+    if o != none:
+        o.refs += 1
+    return o
+function put_back(c, o):
+    o.refs -= 1
+    if o.unlinked and o.refs == 0:
+        release(o)
+// simulated, an entry that is always in use: its page is free 1 step after the first read, before
+// it was not after 5,000; costs one extra miss for each entry of the page
+```
+
 ## memcached-107 — Record finished sub-units so retry passes skip them
 
 ### Generic form
@@ -1176,6 +1320,68 @@ function empty_page(page):
             return
 // 8.3x with 1,000 entries when one stays busy for 20 rounds
 // a finished entry must not come back: nothing new may be placed on the page
+```
+
+## memcached-108 — Spread periodic scans over time and sleep until the earliest deadline
+
+### Generic form
+Before:
+```text
+function check_timeouts(all):
+    for c in all:                        // 100,000 connections at one go, each second
+        if now() - c.last > TIMEOUT:
+            close(c)
+```
+After:
+```text
+function check_timeouts(all):            // on a thread of its own
+    repeat:
+        earliest = now() + TIMEOUT       // nothing new can be due before that
+        for i in 0..len(all):
+            if stopping():
+                return
+            c = all[i]
+            if c.open:
+                due = c.last + TIMEOUT
+                if due <= now():
+                    ask_owner_to_close(c)              // who looks at c.last once more
+                else:
+                    earliest = min(earliest, due)
+            if i % 1000 == 999:
+                sleep(1)                 // ms: others get the processor and the cache
+        sleep(max(earliest - now(), 1000))
+// simulated, 5000 silent connections: each is closed at most 1.0 s late; a scan stops after every
+// 1,000 entries, and there are 34 scans in 400 s instead of 400
+```
+
+## memcached-109 — Give background retries a total time budget with a per-item cap
+
+### Generic form
+Before:
+```text
+function drain(items):
+    for x in items:
+        for i in 0..3:                   // gives up after three quick tries
+            if try_write(x):
+                break
+```
+After:
+```text
+function drain(items):
+    end = now() + TOTAL                  // for the whole phase
+    lost = 0
+    for x in items:
+        stop = min(now() + PER_ITEM, end)
+        repeat:
+            if try_write(x):
+                break
+            if now() >= stop:            // at least one try for each item
+                lost += 1                // count it: a budget hides that the disk is too slow
+                break
+            sleep(1)
+    return lost
+// simulated, 200 items, a disk that refuses for 12 of every 40 ms and 4 items that never succeed:
+// 196 instead of 172 are written, in 199 ms
 ```
 
 ## memcached-120 — Write flash append-only through page buffers, and invalidate with page versions
@@ -1434,6 +1640,30 @@ function next_request(buf, p):
 // keys may hold any byte, up to 255 of them. Harder to read in a trace, and clients must change
 ```
 
+## memcached-131 — Detect the protocol from the first byte, per connection
+
+### Generic form
+Before:
+```text
+function on_message(c, data):
+    if looks_like_binary(data):          // asked for each request
+        return handle_binary(c, data)
+    return handle_text(c, data)
+```
+After:
+```text
+function on_readable(c):                 // the handler of a new connection
+    b = peek(c, 1)                       // stays in the buffer
+    if len(b) == 0:
+        return                           // nothing yet; the end is reported as an event of its own
+    c.on_readable = read_text
+    if b == MAGIC:                       // a byte that no text request can start with
+        c.on_readable = read_binary
+    c.on_readable(c)                     // this input, and from now on directly
+// counted: one test for each connection instead of one for each request; no second port and no
+// round trip to agree on the protocol
+```
+
 ## memcached-135 — Shed connection overload explicitly instead of spinning or hanging
 
 ### Generic form
@@ -1526,6 +1756,43 @@ function on_reply(b, reply):             // the server answers in order: it is f
     r.on_reply(reply)
 // no connection set-up and no round trip of waiting per request
 // one slow reply holds up all behind it; a lost connection fails the whole queue
+```
+
+## memcached-140 — Fail fast on unhealthy or overloaded upstreams
+
+### Generic form
+Before:
+```text
+function send_request(b, r):
+    if not b.connected:
+        connect(b)                       // each request waits for the time limit of a dead server
+    append(b.queue, r)
+```
+After:
+```text
+function send_request(b, r):
+    if b.bad or len(b.queue) >= MAX_QUEUE:
+        return fail(r)                   // at once, so the client can go elsewhere
+    append(b.queue, r)
+function on_error(b):
+    for r in take_all(b.queue):
+        fail(r)
+    b.errors += 1
+    if b.errors >= 3:
+        b.bad = true
+        b.pause = min(max(b.pause * 2, 100), 30000)
+        run_after(b.pause * random(0.5, 1), probe, b)
+    else:
+        connect_in_background(b)
+function probe(b):                       // connects and asks for the version, without a request
+    if try_probe(b):
+        b.bad = false
+        b.errors = 0
+        b.pause = 0
+    else:
+        on_error(b)
+// simulated, a server away for 19 of 40 s, a time limit of 3 s: a request takes 0.2 instead of 1313
+// ms on average; 8 probes, back in use at most 30 s later
 ```
 
 ## memcached-141 — Return from a fan-out as soon as the answer is known

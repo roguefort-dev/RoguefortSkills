@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (130 cards)
+# Before/after examples for pcsx2 cards (131 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -2035,6 +2035,34 @@ function wait_event(ev, m):
     return true                              // m was released: check again what it protects
 // saves an unlock, a lock and the turn in the queue when the event is already there
 // no gain when it is not: then it is one more test
+```
+
+## pcsx2-211 — Pin the main pipeline threads to separate cores
+
+### Generic form
+Before:
+```text
+function start_pipeline(threads):
+    for t in threads:
+        start(t)                         // the system may move them, also onto one core
+```
+After:
+```text
+function start_pipeline(threads, cores): // cores: {id, cache, half} as the system describes them
+    if len(threads) < 2 or shares_machine():
+        return start_all(threads)        // pinned threads would wait for others on their core
+    groups = group_by_cache(cores)       // only the first half of each core
+    best = groups[0]
+    for g in groups:
+        if len(g) > len(best):
+            best = g
+    for i in 0..len(threads):
+        start(threads[i])
+        if i < len(best):
+            pin(threads[i], best[i].id)  // a core of its own, all of them on one shared cache
+// timed, Ryzen 9 with two L3 caches: a round trip between two threads 70 ns inside one cache, 225
+// across; an item through a ring 1.3-1.7 instead of 6.2 ns
+// two halves of one core exchange data fastest, but lose up to a third if both compute
 ```
 
 ## pcsx2-213 — Ring-buffer heap for producer/consumer data that dies in FIFO order

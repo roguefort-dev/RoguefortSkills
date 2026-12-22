@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (48 cards)
+# Before/after examples for h2o cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -452,6 +452,31 @@ while i < input.length:
 // tokens with quotes or escapes take a separate path that copies
 ```
 
+## h2o-041 — Keep payload bytes out of userspace (sendfile, splice, MSG_ZEROCOPY), but only above a measured size threshold
+
+### Generic form
+Before:
+```text
+function send_file(s, f, n):
+    kernel_send(s, f, 0, n)              // also for a file of 300 bytes
+```
+After:
+```text
+function send_file(s, f, n):
+    if n < LIMIT:                        // measure it: 16 MB on this machine
+        pos = 0
+        while pos < n:
+            b = read_at(f, pos, min(n - pos, 1 << 18))
+            if len(b) == 0:
+                return false             // the file got shorter: the length was promised already
+            write(s, b)                  // the data is in the cache of the processor now
+            pos += len(b)
+        return true
+    return kernel_send(s, f, 0, n) == n
+// timed, cached file to a local socket on Windows: the call in the kernel is as fast up to 64 KB,
+// 1.4-2.2x slower at 256 KB to 4 MB, 1.4-1.8x faster at 64 MB
+```
+
 ## h2o-042 — Have producers write straight into the consumer's buffer, at the moment it is needed
 
 ### Generic form
@@ -688,6 +713,34 @@ for (i=0;i<rows;i+=8)
    vst1q_f32(&_out[i], vmulq_f32(scale_1, vcvtq_f32_s32(acc0)));
    vst1q_f32(&_out[i+4], vmulq_f32(scale_1, vcvtq_f32_s32(acc1)));
 }
+```
+
+## h2o-055 — Let callers, the stack or static storage own objects the framework would otherwise allocate
+
+### Generic form
+Before:
+```text
+function read_async(file, n, done):
+    r = allocate(REQUEST_SIZE)           // for each call
+    r.file = file
+    r.n = n
+    r.done = done
+    submit(r)
+function on_complete(r):
+    r.done(r)
+    release(r)
+```
+After:
+```text
+function read_async(r, file, n, done):   // r: memory of the caller, for example a field of its
+    r.file = file                        // connection; it must live and stay in place until done
+    r.n = n
+    r.done = done
+    submit(r)
+function on_complete(r):
+    r.done(r)                            // may reuse or release r: do not touch it afterwards
+// timed: 1.0-1.4 ns with memory of the caller, 22-24 ns with the Windows allocator, 1.4-1.6 ns with
+// a list of free objects in each thread
 ```
 
 ## h2o-061 — Cache open file descriptors, metadata and failures for one event-loop iteration
@@ -1142,6 +1195,33 @@ expire(now):
         t = head;  unlink t;  fire(t)
 ```
 
+## h2o-104 — Act immediately when deferral buys nothing
+
+### Generic form
+Before:
+```text
+function on_answer_ready(c):
+    arm_timer(c.write_timer, 0)          // always put off to the next turn, in case more comes
+function on_write_timer(c):
+    write_out(c)
+```
+After:
+```text
+function on_answer_ready(c):
+    if c.in_callback or c.input_left > 0:
+        if not c.write_wanted:           // more answers may follow: write them together
+            c.write_wanted = true
+            arm_timer(c.write_timer, 0)
+        return
+    if not c.write_wanted:
+        write_out(c)                     // nothing else is under way
+function on_write_timer(c):
+    c.write_wanted = false
+    write_out(c)
+// counted, 100 single answers and 20 groups of 5: 20 instead of 120 extra turns of the loop, and as
+// many writes (120)
+```
+
 ## h2o-106 — O(1) priority scheduling with a few buckets and an occupancy bitmap or cursor
 
 ### Generic form
@@ -1186,6 +1266,31 @@ function on_window_update(active, s, n):
 // differs: the order follows the unblocking, not the stream number
 ```
 
+## h2o-115 — Pace transmissions at cwnd/RTT, but allow small bursts
+
+### Generic form
+Before:
+```text
+function send_window(c):
+    while c.in_flight < c.window and has_data(c):
+        send_packet(c)                   // 100 packets in one go; small buffers on the way overflow
+```
+After:
+```text
+function send_window(c):                 // c.credit and c.last: 0 at first; c.rtt in us
+    t = now()
+    rate = 1.25 * c.window / c.rtt       // packets per us; a little more than needed
+    c.credit = min(c.credit + (t - c.last) * rate, BURST)       // BURST: 10 packets
+    c.last = t
+    while c.credit >= 1 and c.in_flight < c.window and has_data(c):
+        send_packet(c)
+        c.credit -= 1
+    if c.in_flight < c.window and has_data(c):
+        arm_timer(c, ceil((BURST - c.credit) / rate))    // again for a whole burst
+// simulated, 1,000 packets, a window of 100 and a buffer for 30 on the way: 0 instead of 120 are
+// lost, with 10 timers
+```
+
 ## h2o-134 — Reuse warm connections, with a cheap liveness check before reuse
 
 ### Generic form
@@ -1206,6 +1311,65 @@ function get_connection(pool, key):      // key: host, port and all TLS settings
     return connect_new(key)
 // saves the round trips of a new connection; the check costs one system call
 // a request can still hit a connection that closes right now: be ready to repeat it
+```
+
+## h2o-135 — Always frame messages with an explicit length so connections survive
+
+### Generic form
+Before:
+```text
+function answer(c, r):
+    write(c, "HTTP/1.1 " + r.status + "\r\n\r\n")
+    write(c, r.body)
+    close(c)                             // the only sign that the body has ended
+```
+After:
+```text
+function answer(c, r):
+    head = "HTTP/1.1 " + r.status + "\r\n"
+    if r.length != none:                 // known, or passed on from the server behind
+        head = head + "content-length: " + r.length + "\r\n\r\n"       // also for 0
+        write_gather(c, [head, r.body])
+        return                           // the connection serves the next request
+    write(c, head + "transfer-encoding: chunked\r\n\r\n")
+    for part in r.parts:
+        if len(part) > 0:                // an empty chunk would mean the end
+            write_gather(c, [to_hex(len(part)), "\r\n", part, "\r\n"])
+    write(c, "0\r\n\r\n")
+// counted, 5 answers in a row: one connection instead of 5; a new local one alone took 260 instead
+// of 21 us per request (timed)
+// answers with status 1xx, 204 and 304 have no body and get neither of the two; never send both
+```
+
+## h2o-139 — Flush response headers before the body is ready
+
+### Generic form
+Before:
+```text
+function on_upstream(s, data):
+    append(s.body, data)
+    if s.upstream_done:
+        send(s.client, s.head)           // the client sees nothing until all is there
+        send(s.client, join(s.body))
+```
+After:
+```text
+function on_upstream_head(s, head):
+    s.head = head
+    arm_timer(s.flush, 0)                // next turn: a body from the same read can go along
+function on_upstream(s, data):
+    append(s.body, data)
+    arm_timer(s.flush, 0)                // no effect if it is armed already
+function on_flush(s):
+    list = s.body
+    s.body = []
+    if s.head != none:
+        list = [s.head] + list
+        s.head = none
+    send_gather(s.client, list)
+// simulated, a body in 3 parts after 0, 5 and 9 ms: the first bytes leave after 0 instead of 9 ms,
+// the head together with the first part
+// after the head is sent an error can only be shown by breaking off the body
 ```
 
 ## h2o-144 — Compress only when it pays, and prefer the densest encoding the client accepts

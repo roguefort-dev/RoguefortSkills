@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (143 cards)
+# Before/after examples for redis cards (148 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -2820,6 +2820,53 @@ for i in 0..stripes:
     absorb(acc, data + 64*i, key + 8*i)
 ```
 
+## redis-140 — Move blocking work off the latency-critical thread
+
+### Generic form
+Before:
+```text
+function on_command(l, c):
+    sync(l.log)                          // all other clients wait for the disk, too
+    reply(c, "ok")
+function drop_file(f):
+    close(f)                             // frees 10 GB: many ms
+```
+After:
+```text
+function on_command(l, c):
+    lock(l.sync.mutex)                   // l.sync, l.closing: a queue and a thread for each kind
+    append(l.sync.jobs, {run: sync, on: l.log, client: c.id})
+    unlock(l.sync.mutex)
+    signal(l.sync.wake)
+function helper(l, q):
+    lock(q.mutex)
+    repeat:
+        while len(q.jobs) == 0 and not q.stopped:
+            wait(q.wake, q.mutex)
+        if len(q.jobs) == 0:
+            break                        // stopped, and all done
+        j = pop_front(q.jobs)
+        unlock(q.mutex)
+        run_job(j)                       // the only part that blocks; sets j.result
+        lock(l.done_mutex)
+        append(l.done, j)
+        unlock(l.done_mutex)
+        wake_loop(l)                     // through a descriptor that the loop watches
+        lock(q.mutex)
+    unlock(q.mutex)
+function on_loop_woken(l):
+    lock(l.done_mutex)
+    list = l.done
+    l.done = []
+    unlock(l.done_mutex)
+    for j in list:
+        c = l.clients[j.client]          // by number: it may have gone in the meantime
+        if c != none:
+            reply(c, j.result)
+// simulated, 2,000 random schedules: every client that is still there gets its answer, in order,
+// and the loop never waits for the disk; a sync alone takes 2 ms on an NVMe disk (timed)
+```
+
 ## redis-141 — Free large structures on a background thread, chosen by an effort estimate
 
 ### Generic form
@@ -2953,6 +3000,30 @@ function join_workers(sums, total):          // on one thread, after all have fi
         total.value += s
 // 5.9-7.1x with 8 threads, 1.4x with one, when processing itself is nearly free
 // the total is out of date until the join
+```
+
+## redis-149 — Release the global lock while blocked in the poll call
+
+### Generic form
+Before:
+```text
+function turn(l):                        // helpers need l.mutex to touch the data
+    e = poll(l, next_timeout(l))         // holds it while it sleeps
+    for x in e:
+        handle(l, x)
+```
+After:
+```text
+function turn(l):
+    t = next_timeout(l)                  // before the lock is given away
+    unlock(l.mutex)
+    e = poll(l, t)
+    lock(l.mutex)
+    for x in e:
+        if l.open[x.id] == x.number:     // a helper may have closed it, and the id may be in use
+            handle(l, x)                 // again
+// simulated, 1,500 random schedules: a helper looks 3 instead of 89 times at the lock before it
+// gets in, and no event reaches a connection that was closed meanwhile
 ```
 
 ## redis-150 — Free memory on the thread that allocated it
@@ -3386,6 +3457,36 @@ function reply_matching(out, items, wanted):
 // the gain is the buffer that is not cut: for long lists the second pass costs more than that
 ```
 
+## redis-170 — Act on state changes in the same loop iteration, not on the next timer tick
+
+### Generic form
+Before:
+```text
+function on_event(s, e):
+    s.next_step = e.step                 // done by the timer, ten times per second
+function on_timer(s):
+    while s.next_step != none:
+        do_step(s)
+        return
+```
+After:
+```text
+function on_event(s, e):
+    s.next_step = e.step
+    s.todo = true                        // only a mark: several events, one pass
+function before_sleep(s):                // each time before the loop waits for events
+    n = 0
+    while s.todo and n < 10:             // a step may allow the next one at once
+        s.todo = false
+        do_step(s)                       // sets s.todo again if it can go on
+        n += 1
+    if s.todo:
+        do_not_wait(s)
+function on_timer(s):                    // stays, for what no event reports
+    do_step(s)
+// simulated, 6 steps, a timer every 100 ms: done after 0 instead of 597 ms
+```
+
 ## redis-171 — Send a content hash instead of a payload the receiver already has
 
 ### Generic form
@@ -3440,6 +3541,26 @@ function run_pipeline(db, buf):
 // lookups in a table of 512 MB 7.6-8.1x, of 16 MB 2.6-3.4x, if a request takes some 100 instructions
 // tiny requests: the processor overlaps them by itself: 1.0-1.3x, and 0.7x if the table is in the cache
 // parse only: a request that changes the user or the database applies to the ones after it
+```
+
+## redis-173 — Let one-way bulk streams coalesce packets (leave Nagle on)
+
+### Generic form
+Before:
+```text
+function accept_replica(s):
+    set_option(s, "TCP_NODELAY", true)   // meant for requests, but nobody answers on this stream
+    stream_changes(s)                    // many small writes in a row
+```
+After:
+```text
+function accept_replica(s, link):
+    set_option(s, "TCP_NODELAY", not link.save_bandwidth)
+    stream_changes(s)                    // without the option small writes wait for the last
+                                         // acknowledgement and leave together
+// simulated, 100 bytes every ms over a path with a round trip of 20 ms: 668 instead of 10000
+// packets, 27% fewer bytes, up to 19 ms later
+// data arrives up to one round trip later; on a local network this gained nothing
 ```
 
 ## redis-174 — Piggyback liveness on gossip instead of all-to-all heartbeats
@@ -3651,6 +3772,33 @@ function finish_rewrite(l):
     l.job = none
 // simulated: no second copy of the changes in memory, and nothing to append at the end
 // at start delete the files that the list does not name: left over from a crash
+```
+
+## redis-182 — Stream snapshots straight to the consumer, skipping the disk
+
+### Generic form
+Before:
+```text
+function send_snapshot(db, followers):
+    f = write_file("dump", db)           // a disk that is slower than the network
+    for s in followers:
+        send_all(s, read_file("dump"))
+```
+After:
+```text
+function send_snapshot(db, followers):   // wait a moment first, so that more followers can join
+    mark = random_bytes(40)              // the length is not known in advance
+    for s in followers:
+        send(s, mark)
+    for block in serialize(db):
+        for s in copy_of(followers):
+            if not send(s, block):       // it failed, or fell too far behind
+                remove(followers, s)
+    for s in followers:
+        send(s, mark)                    // the end; the reader compares the last 40 bytes
+// simulated for 10 GB, a disk with 200 MB/s and a network with 1 GB/s: the followers have it after
+// 10 instead of 60 s, if one read serves them all
+// the slowest follower sets the speed; a failed transfer starts again from the beginning
 ```
 
 ## redis-185 — Serialize numbers in binary, not as decimal text

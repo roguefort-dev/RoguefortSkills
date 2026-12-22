@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (113 cards)
+# Before/after examples for mgba cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -422,6 +422,27 @@ function is_flipped(map):
 // 1.0x (baseline) to 3.9x (native vectors) for 4,096 bulk records whose 12 small fields took 1 byte each, not 4
 ```
 
+## mgba-025 — Map files copy-on-write instead of reading and copying them
+
+### Generic form
+Before:
+```text
+function load_image(path):
+    file = read_file(path)
+    work = copy(file)                    // the program patches a few places, the original stays
+    return {original: file, work: work}
+```
+After:
+```text
+function load_image(path):
+    f = open(path)
+    return {original: map_file(f, read_only),
+            work: map_file(f, private_copy)}    // the system copies a page at the first write to it
+// timed, 1% of the pages of a cached file are used: 10-42x faster to get than a full copy; memory
+// grows only by the pages that are written
+// if most pages are read or written anyway, reading into memory is 1.2-2.7x faster
+```
+
 ## mgba-026 — Store intermediates at the consumer's precision
 
 ### Generic form
@@ -779,6 +800,33 @@ function consume(shown):                     // shown: the buffer returned last 
         append(unused, shown)
     return pop_front(queue)
 // 1.5x (native build 2.6x) for frames of 150 KB; differs: with nothing new, the old frame is returned
+```
+
+## mgba-060 — Push updates instead of polling on a timer
+
+### Generic form
+Before:
+```text
+function start(view, model):
+    every(50, redraw, view)              // ms; also when nothing has changed
+```
+After:
+```text
+function start(view, model):             // view.wanted: false at first
+    model.listeners = [view]
+    request_redraw(view)                 // the state at the start
+function on_change(model):
+    for v in model.listeners:
+        request_redraw(v)
+function request_redraw(v):
+    if not v.wanted:                     // many changes before the next picture: one redraw
+        v.wanted = true
+        post(draw, v)
+function draw(v):
+    v.wanted = false                     // before the drawing, so a change during it is not lost
+    redraw(v)
+// simulated, a minute with a change every 2 s: 28 instead of 1200 redraws, shown at once instead of
+// up to 48 ms later
 ```
 
 ## mgba-062 — Pre-render static drawables and cache them by input
@@ -1407,6 +1455,28 @@ function reset(machine):                     // ram was allocated once, when the
     fill(machine.ram, 0)                     // pointers to it stay valid
 // 1.5x for 32 KB, 2x for 288 KB, 4.6x for 8 MB when all pages are used afterwards
 // for a big region that stays mostly untouched, fresh zero pages are cheaper
+```
+
+## mgba-117 — Skip copy-on-write when you already own the buffer
+
+### Generic form
+Before:
+```text
+function patch(image, at, value):
+    image.data = copy(image.data)        // the original belongs to the file
+    image.data[at] = value
+```
+After:
+```text
+function patch(image, at, value):        // image.own: false at first
+    if not image.own:
+        image.data = copy(image.data)
+        image.own = true                 // must become false whenever the data is shared again
+    image.data[at] = value
+function share(image):
+    image.own = false
+    return {data: image.data, own: false}
+// counted, 100 changes: 1 instead of 100 copies of the whole data
 ```
 
 ## mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches

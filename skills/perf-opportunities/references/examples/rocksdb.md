@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (134 cards)
+# Before/after examples for rocksdb cards (139 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -639,6 +639,30 @@ function pick(l0, base):
 // only neighbours in age may be merged; bound the size, or the same bytes go round and round
 ```
 
+## rocksdb-027 — Reclaim space incrementally instead of with occasional full rewrites
+
+### Generic form
+Before:
+```text
+function reclaim(t):
+    if t.size > 1.25 * t.live:
+        rewrite_all(t)                   // needs the space twice, and hours of I/O at one go
+```
+After:
+```text
+function reclaim(t):                     // called often; one bounded step each time
+    if t.size <= 1.25 * t.live:
+        return false
+    best = none
+    for f in t.files:
+        if best == none or f.dead * best.size > best.dead * f.size:
+            best = f                     // the largest share of dead data
+    rewrite(t, best)                     // costs only its live part
+    return true
+// simulated, 20,000 updates, 80% live data: 11,317 instead of 61,790 blocks rewritten, at most 53
+// instead of 14,080 at one go
+```
+
 ## rocksdb-028 — Skip merges and searches whose result changes nothing
 
 ### Generic form
@@ -661,6 +685,31 @@ function compact(level, below):
 // simulated, nine of ten files are new keys at the end: 1,499 instead of 5,859 units written
 // needs_rewrite: another compression for the lower level, or deletions that can be dropped there; a
 // file that is moved again and again never gets cleaned
+```
+
+## rocksdb-029 — Scale background effort to measured pressure, and de-synchronize periodic work
+
+### Generic form
+Before:
+```text
+function merge_threads(t):
+    return 1                             // or always 8
+```
+After:
+```text
+function merge_threads(t):
+    if t.pending < 64 * MB:              // small tables always look full in relation
+        return 1
+    level = t.pending / max(t.size, 1)
+    n = 1 + floor(level * 16)            // a backlog of a quarter of the data gives 5
+    if n < t.threads and n > t.threads - 2:
+        n = t.threads                    // do not go up and down all the time
+    t.threads = min(n, t.max_threads)
+    return t.threads
+function first_run(instance, period):
+    return hash(instance.id) % period    // the same after a restart, different for each instance
+// simulated, a backlog that swings around a quarter of the data: 0 changes of the thread count
+// instead of 255 without the margin; 1,000 instances: at most 19 start in the same of 60 minutes
 ```
 
 ## rocksdb-030 — Reorganize data based on observed read cost, and retire the heuristic when it stops paying
@@ -791,6 +840,38 @@ function get_value(db, key):
     return read_file_at(db.blobs, e.at, e.size)
 // simulated, values of 4 KB and 20 merges: 6x fewer bytes written
 // a range scan reads once more for each value; the blob files need a clean-up of their own
+```
+
+## rocksdb-035 — Reserve the minimum while a background job waits, and re-pick when it runs
+
+### Generic form
+Before:
+```text
+function queue_merge(t, level):
+    job = {level: level, files: pick_files(t, level)}
+    for f in job.files:
+        f.reserved = true                // for as long as the job waits
+    append(t.jobs, job)
+function run_next(t):
+    job = pop_front(t.jobs)
+    merge(t, job.files)
+```
+After:
+```text
+function queue_merge(t, level):
+    append(t.jobs, {level: level})       // only that this level has a job
+function run_next(t):
+    job = pop_front(t.jobs)
+    if job == none:
+        return
+    files = pick_files(t, job.level)     // by the state of now; leaves out reserved ones
+    if len(files) == 0:
+        return                           // somebody else has done it
+    for f in files:
+        f.reserved = true
+    merge(t, files)                      // removes them from t
+// simulated, six jobs in the queue all the time: 0 instead of up to 42 files are locked while jobs
+// wait
 ```
 
 ## rocksdb-036 — Put a membership filter in front of every expensive lookup that usually misses
@@ -2784,6 +2865,35 @@ function finish(w):
 // no gain in total time; it needs a system call that starts write-back without waiting
 ```
 
+## rocksdb-147 — Throttle and deprioritize background I/O to protect foreground latency
+
+### Generic form
+Before:
+```text
+function copy_segment(from, to):
+    for b in blocks(from):
+        write(to, transform(b))          // as fast as it can: reads of users queue behind it
+```
+After:
+```text
+function copy_segment(from, to, l):
+    for b in blocks(from):
+        take_tokens(l, len(b))
+        write(to, transform(b))
+function take_tokens(l, n):              // l.rate: bytes per ms, l.last: time of the last refill
+    while true:                          // under a mutex that is free during the sleep
+        t = now()
+        l.tokens = min(l.tokens + (t - l.last) * l.rate, l.burst)
+        l.last = t
+        if l.tokens >= min(n, l.burst):  // a block larger than the burst must pass, too
+            l.tokens -= n                // may go below 0; then the next one waits longer
+            return
+        sleep((min(n, l.burst) - l.tokens) / l.rate)
+// simulated, a disk with 100 MB/s, the upkeep held at 40: a read of 400 KB waits at most 13 instead
+// of 92 ms
+// raise the rate when the backlog grows, or the upkeep falls behind for good
+```
+
 ## rocksdb-148 — Bypass the OS page cache when you cache yourself or read data only once
 
 ### Generic form
@@ -3333,6 +3443,56 @@ function next_work(db):
 // 420-590x when 3 of 10,000 objects have work (3 us -> 5 ns for all three)
 // differs: oldest first instead of lowest index first
 // remove an object from ready before you destroy it
+```
+
+## rocksdb-178 — Keep slow bulk work from blocking urgent work: separate pools, priorities and leases
+
+### Generic form
+Before:
+```text
+function submit(p, job):
+    append(p.jobs, job)                  // a flush waits behind eight merges of a minute each
+    signal(p.wake)
+```
+After:
+```text
+function submit(p, job):
+    lock(p.mutex)
+    if job.kind == "flush":
+        append(p.flushes, job)
+        signal(p.flush_wake)             // threads that never run merges
+    else:
+        append(p.merges, job)
+        signal(p.merge_wake)
+    unlock(p.mutex)
+function flush_worker(p):
+    lock(p.mutex)
+    repeat:
+        while len(p.flushes) == 0 and not p.closed:
+            wait(p.flush_wake, p.mutex)
+        if len(p.flushes) == 0:
+            break
+        job = pop_front(p.flushes)
+        unlock(p.mutex)
+        run_job(job)
+        lock(p.mutex)
+    unlock(p.mutex)
+function merge_worker(p):
+    lock(p.mutex)
+    repeat:
+        while len(p.merges) == 0 and not p.closed:
+            wait(p.merge_wake, p.mutex)
+        if len(p.merges) == 0:
+            break
+        job = pop_front(p.merges)
+        unlock(p.mutex)
+        if not job.cancelled:            // for example its table was deleted in the meantime
+            run_job(job)
+        lock(p.mutex)
+    unlock(p.mutex)
+// simulated, 800 random schedules: every job runs once and a flush never waits for a merge; behind
+// 8 merges of a minute on 2 threads it would wait up to 4 minutes
+// close(p) sets p.closed under the mutex and wakes all waiters of both signals
 ```
 
 ## rocksdb-180 — Pipeline CPU-heavy stages across threads with ordered output, but only when the work is big enough

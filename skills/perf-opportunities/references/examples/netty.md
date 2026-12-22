@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (67 cards)
+# Before/after examples for netty cards (69 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -184,6 +184,32 @@ complete(v):
         executor.add(function: callback(v))
 ```
 
+## netty-014 — Submit effect-free tasks without waking the loop
+
+### Generic form
+Before:
+```text
+function write_later(c, data):           // from another thread
+    append(c.loop.tasks, {f: buffer_data, c: c, data: data})
+    wake_up(c.loop)                      // a system call for each piece
+function flush_later(c):
+    append(c.loop.tasks, {f: flush_out, c: c})
+    wake_up(c.loop)
+```
+After:
+```text
+function write_later(c, data):
+    append(c.loop.tasks, {f: buffer_data, c: c, data: data})
+                                         // has no visible effect before the flush: no wake-up
+function flush_later(c):
+    append(c.loop.tasks, {f: flush_out, c: c})
+    if not swap(c.loop.woken, true):     // the loop resets it before it takes the tasks
+        wake_up(c.loop)
+// simulated, 1,500 random schedules, 4 flushes with 5 pieces each: 3.0 instead of 24 wake-ups, all
+// sent in order
+// each lazy task needs an eager one behind it, or it lies there until something else happens
+```
+
 ## netty-015 — Hashed timing wheels for huge numbers of mostly-cancelled timeouts
 
 ### Generic form
@@ -218,6 +244,28 @@ cancel(t):
     if last != t:
         heap[i] = last;  last.pos = i
         sift_up(i);  sift_down(last.pos)
+```
+
+## netty-018 — Order work inside an iteration so it frees resources first
+
+### Generic form
+Before:
+```text
+function turn(c):
+    read_input(c)                        // makes more answers, although old ones wait
+    run_tasks(c)
+    write_output(c)
+```
+After:
+```text
+function turn(c):
+    write_output(c)                      // gives memory back first
+    if c.out_bytes < HIGH_MARK:
+        read_input(c)
+    run_tasks(c, BUDGET)                 // at most so many, or input would wait behind them
+    write_output(c)                      // what fits at once does not wait for the next turn
+// simulated, the peer reads slowly for a third of the time: at most 94 instead of 18470 KB wait to
+// be written, for 2789 instead of 3000 reads
 ```
 
 ## netty-020 — Read the clock once per batch, not once per item

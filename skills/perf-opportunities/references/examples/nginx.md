@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (107 cards)
+# Before/after examples for nginx cards (111 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -1051,6 +1051,38 @@ function on_sent(conn, b, me):
         append(conn.free, b)
 // 1.3-1.6x per 4 KB buffer, copy included, and at most 4 buffers per connection
 // differs: send_chunk can refuse; the producer goes on in on_sent
+```
+
+## nginx-050 — Hold no buffers while a connection is idle: allocate on the first byte, free on idle
+
+### Generic form
+Before:
+```text
+function on_accept(c):
+    c.buffer = allocate(16384)           // kept while the client is silent for a minute
+```
+After:
+```text
+function on_readable(c):
+    if c.buffer == none:
+        c.buffer = take_from_pool(c.wanted)       // c.wanted: 1,024 at first
+    n = read(c, c.buffer)                // -1: nothing there, 0: closed
+    if n == 0:
+        close_connection(c)
+        return
+    if n > 0:
+        handle_input(c, n)
+        c.wanted = min(max(c.wanted, n), 16384)
+    if not has_partial_request(c):
+        give_to_pool(c.buffer)           // idle again: socket and timer are enough
+        c.buffer = none
+function close_connection(c):
+    if c.buffer != none:
+        give_to_pool(c.buffer)
+        c.buffer = none
+    close(c)
+// simulated, 2,000 connections, 10% wait for the rest of a request: at most 0.2 instead of 32.8 MB
+// of buffers
 ```
 
 ## nginx-051 — Preallocate fixed object tables with an intrusive free list, and reclaim idle entries under pressure
@@ -2704,6 +2736,38 @@ function respond(c, head, parts):
 // all pieces at hand: one gathering write is better; forgotten corks hold data back for 200 ms
 ```
 
+## nginx-128 — Multiplex many requests over one connection
+
+### Generic form
+Before:
+```text
+function fetch_all(host, paths):
+    for p in paths:
+        c = connect(host)                // a connection and its handshake for each request
+        send(c, p)
+```
+After:
+```text
+function fetch_all(c, paths, on_done):   // one connection; c.streams: id -> state; c.next: 1
+    for p in paths:
+        s = {id: c.next, data: "", done: on_done}
+        c.next += 2
+        c.streams[s.id] = s
+        send(c, {id: s.id, open: p})
+function on_frame(c, f):                 // frames of all streams arrive mixed
+    s = c.streams[f.id]
+    if s == none:
+        return                           // was cancelled
+    s.data = s.data + f.data
+    send(c, {id: f.id, credit: len(f.data)})     // gives back room for this stream; in practice
+    if f.last:                                   // collect a few of these
+        remove_key(c.streams, f.id)
+        s.done(s)
+// counted, 3 requests at the same time: 1 instead of 3 connections and handshakes; the answers may
+// come in any order
+// a lost packet holds up all streams of the connection
+```
+
 ## nginx-129 — Pack several protocol messages into one packet
 
 ### Generic form
@@ -2890,6 +2954,74 @@ function allow(client, now):
 // 2.0-2.2x for a rate of 100 per second; two numbers per client instead of up to 100
 // not the same rule: RATE on average with up to BURST at once, not a strict count per window
 // limit now - last before the product, or it can overflow after a long pause
+```
+
+## nginx-137 — Compress protocol metadata, but only when it wins
+
+### Generic form
+Before:
+```text
+function write_header(out, name, value):
+    write_text(out, name)                // "accept-encoding: gzip, br", in each request
+    write_text(out, value)
+```
+After:
+```text
+function write_header(out, t, name, value, secret):  // t: the same table at both ends
+    k = t.find(name, value)
+    if k != none and not secret:
+        write_number(out, INDEXED, k)    // one or two bytes
+        return
+    write_number(out, LITERAL, t.find_name(name) or 0)     // numbers start at 1; 0: name follows
+    if t.find_name(name) == none:
+        write_string(out, name)
+    write_string(out, value)
+    if not secret:                       // guesses of an attacker must not shrink the message
+        t.add(name, value)               // the reader adds the same entry
+function write_string(out, s):
+    h = huffman(s)
+    if len(h) < len(s):
+        write_packed(out, h)
+    else:
+        write_text(out, s)               // never longer than the text itself
+// counted with an average code length, 300 requests with 5 fields: 32 instead of 152 bytes per
+// request
+```
+
+## nginx-139 — Close connections without destroying data or inviting wasted uploads
+
+### Generic form
+Before:
+```text
+function finish(c, answer):
+    send(c, answer)
+    close(c)                             // unread input: the system answers with a reset, and the
+                                         // client may lose the answer
+```
+After:
+```text
+function finish(c, answer):
+    send(c, answer)
+    if c.input_done:                     // all of the request was read
+        close(c)
+        return
+    shut_down_sending(c)                 // the client sees the end of the answer
+    c.linger_until = now() + 5000
+    c.linger_bytes = 1 << 20
+    c.on_readable = drain
+    arm_timer(c, 5000)                   // closes c when it fires
+function drain(c):
+    repeat:
+        n = read_and_drop(c)             // none: nothing there now, 0: closed by the client
+        if n == none and now() < c.linger_until:
+            return
+        c.linger_bytes -= n or 0
+        if n == none or n == 0 or c.linger_bytes <= 0:
+            cancel_timer(c)
+            close(c)
+            return
+// simulated: every connection is closed once, after the client closes, after 1 MB, or after 5 s; no
+// reset while the client still reads
 ```
 
 ## nginx-141 — Publish files atomically by writing a temp file next to the target and renaming

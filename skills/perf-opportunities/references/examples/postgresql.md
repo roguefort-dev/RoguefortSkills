@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (108 cards)
+# Before/after examples for postgresql cards (112 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -324,6 +324,36 @@ for each partition:
         if row_number > 3:               // can only grow, so the rest fails too
             skip to the next partition;  break
         emit(row);  row_number += 1
+```
+
+## postgresql-031 — Charge true costs and optimize for what the consumer needs
+
+### Generic form
+Before:
+```text
+function choose(plans, limit):
+    best = plans[0]
+    for p in plans:
+        if p.total < best.total:         // the cost for all rows, also if only 10 are wanted
+            best = p
+    return best
+```
+After:
+```text
+function choose(plans, limit):           // p.start: cost before the first row
+    best = none
+    for p in plans:                      // p.rows: how many rows it would give
+        part = 1.0
+        if limit != none and limit < p.rows:
+            part = limit / p.rows
+        c = p.start + (p.total - p.start) * part
+        if best == none or c < best_cost:
+            best = p
+            best_cost = c
+    return best
+// timed, the first rows by day out of 400,000 through an index instead of sorting all: 10 rows
+// 28,000x faster, 1,000 rows 2,000x, 100,000 rows 4x
+// assumes that matches lie evenly: if they all come last in the index, the walk reads everything
 ```
 
 ## postgresql-033 — Offer alternative algorithms and decide by cost, or defer the decision to run time
@@ -2674,6 +2704,35 @@ function checkpoint(s):                  // the log before this point will be th
 // to 6 in a batch
 ```
 
+## postgresql-203 — Filter and parallelize change streams at the source
+
+### Generic form
+Before:
+```text
+function on_change(d, t, c):
+    append(t.changes, c)                 // spilled to disk when large, dropped at the end
+function on_commit(d, t):
+    for c in t.changes:
+        if wanted(d, c.table):
+            send(d.peer, c)
+```
+After:
+```text
+function on_change(d, t, c):
+    if t.dead or not wanted(d, c.table):
+        return
+    if len(t.changes) == 0 and aborted_already(t.id):       // a cheap look-up, before storing
+        t.dead = true
+        return
+    append(t.changes, c)
+function on_commit(d, t):
+    for c in t.changes:
+        send(d.peer, c)
+// simulated, 200 transactions, a quarter of the tables wanted, a fifth aborted: 918 instead of 4000
+// changes stored for the same output
+// wanted() must judge by the state of the tables at the time of the change
+```
+
 ## postgresql-205 — Keep a tiny per-page summary bitmap and skip pages it proves clean
 
 ### Generic form
@@ -2805,6 +2864,52 @@ function finish_vacuum(table):
     table.dead = {}
 // saves 41-48 us for 3 indexes of 50,000 entries, 1.0x as soon as one row is dead
 // skipping a few dead rows too needs a limit on age or number that forces the scan later
+```
+
+## postgresql-209 — Do deferrable work when its fixed cost is already paid, with caps
+
+### Generic form
+Before:
+```text
+function log_page_change(p, change):
+    write_log(full_image(p))             // the first change after a checkpoint logs all of it
+    apply(p, change)
+```
+After:
+```text
+function log_page_change(p, change):
+    apply(p, change)
+    if p.all_old_enough:                 // every row is visible to all: then finish the page now
+        freeze_rows(p)                   // else it would be read, logged and written once more
+    write_log(full_image(p))             // costs the same with the rows frozen
+// simulated, 200 pages, 1,000 changes, then all must be frozen: 36 instead of 200 extra page images
+// in the log
+// wasted for pages that change again soon: leave out the ones changed lately
+```
+
+## postgresql-210 — Write bulk-loaded data in its final state
+
+### Generic form
+Before:
+```text
+function load_rows(t, rows):
+    for r in rows:
+        put(t, r, {state: "in progress"})
+    commit()                             // later: set the state, freeze, mark the page: 3 rewrites
+```
+After:
+```text
+function load_rows(t, rows):
+    final = t.created_by_me and not t.has_readers    // nobody else can see t before the commit
+    for r in rows:
+        if final:
+            put(t, r, {state: "frozen"})
+        else:
+            put(t, r, {state: "in progress"})
+    if final:
+        mark_all_visible(t)              // after an abort the whole file is thrown away
+    commit()
+// counted: a page is written once instead of up to four times
 ```
 
 ## postgresql-213 — Leave headroom on bulk-built pages, and don't build side structures for tiny objects

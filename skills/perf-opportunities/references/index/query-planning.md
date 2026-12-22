@@ -1,4 +1,4 @@
-# Lens: query-planning (58 techniques)
+# Lens: query-planning (56 techniques)
 
 Cost-based choice of execution strategy, predicate handling, plan rewrites.
 
@@ -8,7 +8,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-026 | Keep per-block min/max summaries and skip blocks that cannot match | Record cheap statistics (min, max, null and all-null information) per file, row group, segment and page. (also: Pebble)
 - duckdb-027 | Rewrite predicates into forms that block-skipping can use | Turn predicates that statistics cannot check (IN-lists, ORs, inequalities, functions of columns) into conservative range or set filters on bare columns.
 - duckdb-028 | Order joins by cost with exact search, bounded by a budget | Enumerate join orders with dynamic programming over connected subgraphs (DPccp/DPhyp), each pair exactly once.
-- duckdb-029 | Feed the cost model every cheap signal about sizes | Estimate cardinalities from distinct-count sketches, min/max domain sizes, file sizes, cached metadata and block-level statistics.
 - duckdb-030 | Pick the build side by size, and by what it lets you filter | The materialized (build) side of a hash or nested-loop join should normally be the smaller input; flip outer-join types to allow it.
 - duckdb-031 | Pass runtime join filters sideways into the probe-side scan | After building a hash table you know its keys.
 - duckdb-032 | Publish a tightening Top-N boundary as a live scan filter | While an ORDER BY … LIMIT runs, the worst value in the heap only gets better. (also: Tantivy, Polars)
@@ -42,14 +41,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-041 | Ask components only for the capabilities you will use | Let a parent tell a child operator which expensive features (backward scan, mark and restore, random access, rescans) it needs, and let the child take a lean path otherwise; reuse built structures across… (also: Cap'n Proto)
 - postgresql-042 | Bypass the general engine with a dedicated path for fixed simple operations | When a fixed, simple operation (a foreign-key existence probe, assigning a simple expression, returning query rows) is routed through the fully general machinery, give it a dedicated path that performs only…
 - postgresql-043 | Parallelize by splitting work and sharing structures, not duplicating them | Divide scans among workers that coordinate through shared memory, build shared hash tables cooperatively, spread workers across independent subplans, and hand each worker runs of adjacent blocks.
-- postgresql-044 | Overlap remote latency by issuing independent requests concurrently | When children are remote, start all independent requests up front, do local work while they are in flight, and block only on the specific result needed next; commit or abort on many servers in parallel.
 - sqlite-019 | Use order that already exists instead of sorting | If rows already arrive in the required order (from an index, from an earlier GROUP BY, from a subquery, from a loop that yields one row), skip the sort. (also: PostgreSQL)
 - sqlite-020 | Answer from the narrowest structure that has the data | If every column a query needs is in an index, never touch the table (covering or index-only scan).
 - sqlite-021 | Push filters and limits toward the data source | Apply each predicate at the earliest point where its inputs are available: inside subqueries, before materialization, in outer loops instead of inner loops, before aggregation, and in the storage or… (also: PostgreSQL, DuckDB)
 - sqlite-022 | Rewrite predicates into forms an index can use | Turn constructs an index cannot serve into equivalent ones it can: OR chains into IN, a prefix LIKE into a range, BETWEEN and IS NULL into index ranges, DISTINCT into GROUP BY, `x=A OR x>A` into `x>=A`,…
 - sqlite-023 | Stream intermediate results instead of materializing them | Run producer and consumer as coroutines so rows flow one at a time, with no temporary table.
 - sqlite-025 | Build a transient index when it beats repeated scans | If an inner loop would scan a table once per outer row, build a temporary index once and probe it.
-- sqlite-026 | Drive choices with measured statistics and a calibrated cost model | Estimate selectivity from sampled data (histograms, per-column stats) instead of fixed guesses. (also: PostgreSQL)
+- sqlite-026 | Drive choices with measured statistics and a calibrated cost model | Estimate selectivity from sampled data (histograms, per-column stats) instead of fixed guesses. (also: PostgreSQL, DuckDB)
 - sqlite-027 | Do cost arithmetic in small log-scale integers | Represent costs and row counts as small integers proportional to their logarithm.
 - sqlite-028 | Bound the planner's own work: fast paths, beam search and budgets | Plan the common simple query with a special-case routine. (also: PostgreSQL)
 - sqlite-029 | Rewrite to a cheaper equivalent shape | Transform the request algebraically before planning: derive implied predicates and propagate constants, drop joins that cannot affect output, reduce outer joins to inner joins when NULLs are rejected anyway,… (also: PostgreSQL)

@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (76 cards)
+# Before/after examples for varnish cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1217,6 +1217,35 @@ function read_value(page_no, offset, length):
     return view(base + page_no * PAGE + offset, length)
 ```
 
+## varnish-087 — Keep each object in one store, and spread objects across stores without a central lock
+
+### Generic form
+Before:
+```text
+function store_for(all, size):
+    lock(all.mutex)                      // each allocation asks for the emptiest one
+    s = emptiest(all.stores)
+    unlock(all.mutex)
+    return s
+```
+After:
+```text
+function new_object(all, o, size):
+    k = fetch_add(all.next, 1)           // no lock; the order need not be exact
+    n = len(all.stores)
+    for i in 0..n:                       // the turn does not look at free space, so try them all
+        s = all.stores[(k + i) % n]
+        o.head = allocate_in(s, size)
+        if o.head != none:
+            o.store = s
+            return true
+    return false
+function add_part(o, size):
+    return allocate_in(o.store, size)    // next to the rest: one device to read from
+// counted, 4 stores, one of them full: the objects go to the others (100, 75, 0, 125), without a
+// lock
+```
+
 ## varnish-089 — Compile the policy language to native code instead of interpreting it
 
 ### Generic form
@@ -1632,6 +1661,77 @@ function release(obj):
 // thousands of threads on one object still fight for its counter
 ```
 
+## varnish-126 — Run periodic jobs from one deadline heap on the shared pool, not one thread each
+
+### Generic form
+Before:
+```text
+function start_probes(list):
+    for p in list:
+        start_thread(probe_loop, p)      // a thread for each of 1,000 servers, mostly asleep
+```
+After:
+```text
+function scheduler(s):                   // a single thread; s.heap: jobs by p.due
+    lock(s.mutex)
+    while not s.stopped:
+        p = first(s.heap)                // none if it is empty
+        if p == none:
+            wait(s.wake, s.mutex)
+        else if p.due > now():
+            wait_until(s.wake, s.mutex, p.due)
+        else:
+            pop_first(s.heap)
+            p.running = true
+            unlock(s.mutex)              // handing over may take time
+            submit(s.pool, run_job, s, p)
+            lock(s.mutex)
+    unlock(s.mutex)
+function run_job(s, p):                  // on a thread of the pool
+    do_work(p)
+    lock(s.mutex)
+    p.running = false
+    if not p.removed:
+        p.due = now() + p.period         // only now, so a job never overlaps itself
+        insert(s.heap, p)
+    unlock(s.mutex)
+    signal(s.wake)                       // it may be the earliest one
+function add_job(s, p, delay):           // delay: spread over the period
+    lock(s.mutex)
+    p.due = now() + delay
+    insert(s.heap, p)
+    unlock(s.mutex)
+    signal(s.wake)
+// simulated, 1,200 random schedules with 2 pool threads: every job runs on time and never twice at
+// once; 1,000 probes need one waiting thread and the pool instead of 1,000 threads
+// if the pool is full, jobs start late: keep a few threads for urgent ones
+```
+
+## varnish-127 — One central, jittered timer instead of many synchronized ones
+
+### Generic form
+Before:
+```text
+function start_timers(parts):
+    for p in parts:
+        start_timer(p, PERIOD)           // all at the same moment, for ever
+```
+After:
+```text
+function poke_loop(parts):
+    i = 0
+    repeat:
+        if stopping():
+            return
+        sleep(PERIOD / len(parts))       // so each part has its turn once per period
+        p = parts[i % len(parts)]
+        i += 1
+        if p.next_due <= now():          // kept by the part: its earliest deadline
+            wake(p)
+// simulated, 20 parts with a period of 60: 1 instead of 20 of them wake up in the same moment, and
+// only those with something due; at most one period late
+```
+
 ## varnish-131 — Keep a connection on its worker while more input is likely
 
 ### Generic form
@@ -1795,6 +1895,86 @@ function after_wake(e, w):               // each of them, whatever became of its
 // the last one is woken later; a wake-up that forgets release_some leaves the rest asleep
 ```
 
+## varnish-146 — Stream to clients while the origin fetch is still running
+
+### Generic form
+Before:
+```text
+function deliver(o, client):
+    wait_until_complete(o)
+    for b in o.blocks:
+        write(client, b)
+```
+After:
+```text
+function fetch(o, source):               // a task of its own; o.blocks: only grows
+    repeat:
+        b = read_block(source)           // "": the end, none: an error
+        lock(o.mutex)
+        if b == none or b == "":
+            o.state = "done"
+            if b == none:
+                o.state = "failed"
+            broadcast(o.more)
+            unlock(o.mutex)
+            return
+        append(o.blocks, b)
+        broadcast(o.more)
+        unlock(o.mutex)
+function deliver(o, client):             // any number of them
+    i = 0                                // goes on here, not from the first block again
+    repeat:
+        lock(o.mutex)
+        while i == len(o.blocks) and o.state == "open":
+            wait(o.more, o.mutex)
+        if i == len(o.blocks):
+            ok = o.state == "done"
+            unlock(o.mutex)
+            return ok                    // false: break off, the head is already sent
+        b = o.blocks[i]
+        unlock(o.mutex)
+        write(client, b)                 // blocks must not move or go while somebody reads
+        i += 1
+// simulated, 2,500 random schedules with 3 readers: all get every block in order, and an error
+// reaches each of them; the first byte leaves after the first block instead of the last
+```
+
+## varnish-149 — Key connection pools by endpoint, not by configuration object
+
+### Generic form
+Before:
+```text
+function pool_of(config):
+    if config.pool == none:              // the same server in two configurations: two pools
+        config.pool = new_pool(config.address)
+    return config.pool
+```
+After:
+```text
+function pool_of(pools, config):
+    if config.pool != none:
+        return config.pool
+    key = join([config.address, config.port, config.tls_name, config.timeouts])
+    p = pools[key]
+    if p == none:
+        p = {key: key, users: 0, idle: []}
+        pools[key] = p
+    p.users += 1
+    config.pool = p
+    return p
+function drop_config(pools, config):
+    p = config.pool
+    if p == none:
+        return
+    config.pool = none
+    p.users -= 1
+    if p.users == 0:
+        close_all(p.idle)
+        remove_key(pools, p.key)
+// counted, 4 definitions of 3 different servers: 3 pools instead of 4; a new configuration starts
+// with warm connections
+```
+
 ## varnish-150 — Queue briefly for scarce upstream slots and back off from failing ones
 
 ### Generic form
@@ -1832,6 +2012,35 @@ function on_done(b, connected, now):     // for every start_on, exactly once
             start_on(b, r)
 // simulated with bursts and an outage of 300 ms: 38% more requests served
 // time in the queue adds to the latency: keep MAX_WAIT short, and expire the queue by a timer too
+```
+
+## varnish-151 — Splice precompressed fragments instead of recompressing
+
+### Generic form
+Before:
+```text
+function send_page(out, parts):
+    page = ""
+    for p in parts:
+        page = page + gunzip(p.gz)
+    write(out, gzip(page))               // for each request
+```
+After:
+```text
+function store_part(text):               // once; sync: ends at a whole byte, not marked as last
+    return {raw: deflate_blocks(text, sync), crc: crc32(text), n: len(text)}
+function send_page(out, parts):
+    write(out, GZIP_HEADER)
+    crc = 0
+    n = 0
+    for p in parts:
+        write(out, p.raw)                // as it is
+        crc = combine_crc(crc, p.crc, p.n)          // from the sums and the length alone
+        n += p.n
+    write(out, EMPTY_LAST_BLOCK)         // bytes 3 and 0
+    write(out, little_endian(crc), little_endian(n % (1 << 32)))
+// timed, a page of 58 KB from 5 parts: 0.154 instead of 1.24 ms, 13.3 instead of 12.5 KB
+// a part cannot refer to text of the part before it, so small parts are packed less well
 ```
 
 ## varnish-152 — Wrap plain bytes in "stored" deflate blocks to stay format-compliant for free

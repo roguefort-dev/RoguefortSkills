@@ -1,4 +1,4 @@
-# Snes9x — technique cards (114)
+# Snes9x — technique cards (113)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -401,14 +401,6 @@ Why it is faster: —
 Applies elsewhere: audio callbacks (Web Audio worklets, CoreAudio), lock-free queues between an ISR and the main loop, log ring buffers in kernels.
 Watch out: —
 Seen in Snes9x: apu/resampler.h replaced `int size` with `volatile int end` beside `start`, plus `space_filled()` computed as `end - start` with wrap. The cubeb callback zero-fills when samples are short. Later, common/audio/atomic_ring_buffer.hpp introduced `std::atomic_int start, end`, with `end.store(..., std::memory_order_release)` after the two-part `memcpy`, for the cubeb and SDL3 drivers. c13e4d83 2023-06 “Try to fix resampler to be thread-safe.” · 991380a2 2026-03 “Qt: Use safer ring buffer for sound drivers.”
-
-### snes9x-075 — Batch output once per frame instead of on many small callbacks
-Lens: io · Source: Snes9x
-Principle: Pushing data downstream every time a small chunk is ready costs a callback for each chunk. Collect everything produced during a unit of work and hand it off in one call at the end, using a reusable buffer that grows to the high-water mark.
-Why it is faster: —
-Applies elsewhere: coalescing small socket writes (corking), flushing DOM updates once per animation frame, batched telemetry.
-Watch out: —
-Seen in Snes9x: The libretro core registered `S9xAudioCallback` via `S9xSetSamplesAvailableCallback`, which fired about eight times per frame with a 256-sample static buffer. Now no callback is registered. `retro_run` calls `S9xGetSampleCount()` once, resizes a `static std::vector<int16_t>` if needed, and calls `audio_batch_cb` once. A later commit moved this inside the frame callback. 0a206817 2022-03 “libretro: Send all samples at frame end.” · 6628042f 2022-04 “libretro: Get audio samples during frame callback.”
 
 ### snes9x-077 — Pace with an accumulating deadline, not "now + period"
 Lens: algorithms · Source: Snes9x

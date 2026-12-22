@@ -1,4 +1,4 @@
-# Lens: caching (266 techniques)
+# Lens: caching (265 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -254,7 +254,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-083 | Pre-serialize each cached variant's match key, and build the request's key once per lookup | When storing a variant, serialize the request headers it depends on into a compact length-prefixed byte string.
 - varnish-084 | Cache a direct pointer and validate it with a generation number | Instead of searching for a handle's target on every access, store a direct pointer plus the target's serial number at lookup time.
 - varnish-085 | Back the cache with a large mmap'd file and steer the kernel's paging | Put the object store in a big memory-mapped file and let the OS virtual-memory system decide what is resident, instead of running a user-space buffer cache with explicit reads and writes. (also: LMDB)
-- varnish-086 | Use append-only, bump-allocated segments for persistent storage | Split persistent storage into segments filled by bumping a write pointer.
 - varnish-087 | Keep each object in one store, and spread objects across stores without a central lock | Allocate all of an object's segments from the backend that holds its header.
 - varnish-088 | Draw large transient buffers from the evictable cache store | Large per-connection or per-task buffers (protocol receive windows, compression buffers) should come from the cache's accounted storage allocator, not raw malloc.
 - x264-026 | Precompute interpolated planes instead of filtering per request | When many overlapping requests need the same filtered samples, filter the whole plane once and store the variants.

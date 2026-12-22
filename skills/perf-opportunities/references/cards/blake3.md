@@ -195,12 +195,12 @@ Watch out: Both halves must write to separate outputs. A nested pool inside an a
 Seen in BLAKE3: fc219f4 2020-02-03 Added a join interface with a serial and a thread-pool implementation, and an update function generic over it. • b228f46 2021-02-28 Put simple named multithreaded methods on top of the same generic function. • 4a885fc 2025-02-08 Added a multithreaded update to the C library using oneTBB task groups.
 
 ### blake3-040 — Shape one system call so that its result answers several questions
-Lens: io · Source: BLAKE3
+Lens: io · Source: BLAKE3 · Also: PPSSPP
 Principle: Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough? A seek to a point a fixed distance before the end answers all three. It fails for unseekable and too short files, and otherwise the returned position gives the length.
 Why it is faster: One call and one test replace a metadata query with several comparisons. A failed seek leaves the cursor at the start, so the fallback needs no repair. The answer also comes from the object that will be used, including devices whose metadata reports no size.
 Applies elsewhere: Web / backend: Use a conditional request or an upsert that returns the row, not a check followed by an act. • Native / systems: Open with create-if-absent, rather than testing for existence first. • Audio / DSP / graphics: Query a buffer with a call that returns both the readable count and the pointer. • Embedded: Read a combined status and length register once instead of two registers.
-Watch out: Every later path must know where the cursor now is. Kinds of file that report odd positions, such as some virtual files, need a test.
-Seen in BLAKE3: 83b1746 2026-08-05 Replaced the metadata query with one seek to find the mapping length, apply the minimum size and pick the fallback.
+Watch out: Every later path must know where the cursor now is. Kinds of file that report odd positions, such as some virtual files, need a test. Pass on the open handle instead of opening the file again.
+Seen in BLAKE3: 83b1746 2026-08-05 Replaced the metadata query with one seek to find the mapping length, apply the minimum size and pick the fallback. • Also seen in PPSSPP (ppsspp-044): `File::GetSize()` calls `stat64` once and checks `IsDirectory(file_info)` on the result, where it used to call `Exists()` (its own stat) first. `constructBlockDevice` reads the 4-byte magic, `fseek`s back to 0, and passes the `FILE*` to `CISOFileBlockDevice`/`FileBlockDevice`, which no longer reopen by filename. a9e7a9ce3d 2013-07 “Improve performance of File::GetSize().” · 61b510b753 2013-06 “Open ISOs very slightly faster by not reopening”
 
 ### blake3-041 — Size the I/O buffer for the widest batch the consumer can use
 Lens: io · Source: BLAKE3

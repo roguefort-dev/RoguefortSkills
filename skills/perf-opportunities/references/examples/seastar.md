@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (54 cards)
+# Before/after examples for seastar cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -183,6 +183,72 @@ function drop_front(q, n):
 // items that need a destructor must still be visited one by one
 ```
 
+## seastar-015 — Poll while busy, then switch sources to wake-up mode and sleep when idle
+
+### Generic form
+Before:
+```text
+function run(loop):
+    while not loop.stopped:
+        for s in loop.sources:
+            poll_source(s)               // turns for ever, also when there is nothing to do
+```
+After:
+```text
+function run(loop):
+    idle_since = now()
+    while not loop.stopped:
+        found = false
+        for s in loop.sources:
+            if poll_source(s):
+                found = true
+        if found:
+            idle_since = now()
+        else if now() - idle_since >= SPIN:   // 0 on a machine that is shared or saves power
+            ready = true
+            for s in loop.sources:
+                if not arm_wakeup(s):    // false if something came in since the last look
+                    ready = false
+            if ready:
+                sleep_until_woken(loop)  // returns at once if the wake-up has come already
+            for s in loop.sources:
+                disarm_wakeup(s)
+            idle_since = now()
+// timed: noticed after 0.1 us instead of 1-20 us while items come every 3 us, nearly no processor
+// time when idle; at a gap of 30 us the spinning costs 78% of a core and gains little
+```
+
+## seastar-016 — Bound cooperative run time with a time quota, not a task count
+
+### Generic form
+Before:
+```text
+function run_slice(q):
+    for i in 0..100:                     // 100 tasks take 10 us or 100 ms
+        t = pop_front(q.tasks)
+        if t == none:
+            return
+        run(t)
+```
+After:
+```text
+function on_slice_timer(q):              // set to 0.5 ms from now at the start of a slice
+    store(q.stop, true)
+function run_slice(q):
+    store(q.stop, false)
+    arm_timer(q, SLICE)
+    repeat:
+        t = pop_front(q.tasks)
+        if t == none:
+            break
+        run(t)                           // a long task looks at q.stop itself, once per round
+        if load(q.stop):                 // one load, no call to the clock
+            break
+    disarm_timer(q)                      // an idle thread must not be woken by it
+// simulated, 20,000 tasks of 0.1 to 300 us: the longest slice 771 instead of 1214 us, 136 instead
+// of 200 slices
+```
+
 ## seastar-017 — Make the "time to yield" flag nearly free to set and to check
 
 ### Generic form
@@ -204,6 +270,33 @@ function run_tasks(queue, expired):          // a helper thread or a timer sets 
             return
 // 206-237x per check; matters for tasks shorter than about 1 us
 // the flag needs a cache line of its own that only the timer writes
+```
+
+## seastar-018 — Check for preemption once per loop iteration or await, not at every step
+
+### Generic form
+Before:
+```text
+function sum_all(blocks):
+    total = 0
+    for b in blocks:
+        for x in b:
+            maybe_yield()                // a test at every step
+            total += x
+    return total
+```
+After:
+```text
+function sum_all(blocks):                // blocks: about 10 to 100 us of work each
+    total = 0
+    for b in blocks:
+        for x in b:
+            total += x
+        if load(thread.need_yield):      // set by a timer; once in each round of the outer loop
+            yield_now()
+    return total
+// counted, 50 blocks of 1,000 numbers: 50 instead of 50,000 tests; the inner loop can be vectorised
+// again
 ```
 
 ## seastar-020 — Schedule task groups by proportional share with virtual runtime
@@ -236,6 +329,83 @@ function add_item(g, x, state):
     append(g.items, x)
 // simulated, shares of 1,000 and 200: 5,000 and 1,000 slices of 6,000
 // a group that slept starts at the floor, so it cannot claim the past
+```
+
+## seastar-021 — Give urgent and just-readied work a front-of-queue lane
+
+### Generic form
+Before:
+```text
+function wake(q, t):
+    append(q.tasks, t)                   // behind 1,000 others, its data leaves the cache
+```
+After:
+```text
+function wake(q, t, urgent):             // urgent: frees memory, or takes a value just made ready
+    if urgent:
+        append(q.front, t)
+        store(q.stop, true)              // long loops end their turn
+    else:
+        append(q.tasks, t)
+function next(q):
+    if len(q.front) > 0 and q.run < 16:  // not for ever: the others must go on, too
+        q.run += 1
+        return pop_front(q.front)
+    q.run = 0
+    if len(q.tasks) > 0:
+        return pop_front(q.tasks)
+    return pop_front(q.front)            // none if both are empty
+// simulated, 1,000 tasks waiting: an urgent one starts after at most 4 other tasks instead of about
+// 1,000, and the others go on even if urgent ones never stop
+```
+
+## seastar-022 — Carry the scheduling class across threads, shards and RPC automatically
+
+### Generic form
+Before:
+```text
+function call_other(w, f, x):
+    send(w.inbox, {f: f, x: x})          // runs there in the default class
+function run_message(w, m):
+    m.f(m.x)
+```
+After:
+```text
+function call_other(w, f, x):
+    send(w.inbox, {f: f, x: x, class: thread.class})   // the class of the caller goes along
+function run_message(w, m):
+    old = thread.class
+    thread.class = m.class               // new tasks and further calls take it over
+    m.f(m.x)
+    thread.class = old
+// counted, a call that makes another call on a third thread: both run in the class of the first
+// caller, before both ran in whatever class was set there
+// a refill of a cache that all classes share should get a class of its own
+```
+
+## seastar-026 — Push unavoidable preparatory work onto idle-priority threads
+
+### Generic form
+Before:
+```text
+function start_server(s):
+    s.memory = map_memory(SIZE)          // the first touch of each page falls into a request
+    serve(s)
+```
+After:
+```text
+function start_server(s):
+    s.memory = map_memory(SIZE)
+    s.stop = false
+    start_thread(touch_pages, s, IDLE_PRIORITY)
+    serve(s)                             // correct also where the helper has not been yet
+function touch_pages(s):
+    p = 0
+    while p < SIZE and not load(s.stop):
+        fetch_or(s.memory[p], 0)         // makes the page present and changes nothing, even if a
+        p += PAGE                        // request writes to it at this moment
+// simulated, 2,000 random schedules: no write of a request is lost; counted: a first touch costs a
+// page fault, and those of pages the helper has reached no longer fall into requests
 ```
 
 ## seastar-027 — Bound every queue and make producers pay for overflow
@@ -385,6 +555,40 @@ take():
     if empty(h.free): h.free = atomic_exchange(h.inbox, empty)
     if empty(h.free): return NONE        # get a new chunk
     return pop(h.free)
+```
+
+## seastar-044 — Reduce the common allocation to a free-list pop, and let the rare cases fail into the slow path
+
+### Generic form
+Before:
+```text
+function take(size):
+    lock(pool_mutex)
+    c = size_class(size)
+    if pool.free[c] == none:
+        refill(pool, c)
+    o = pool.free[c]
+    pool.free[c] = o.next
+    unlock(pool_mutex)
+    return o
+```
+After:
+```text
+function take(t, size):                  // t: state of this thread; an empty state has empty lists,
+    c = (size + 15) >> 4                 // so a new thread needs no test of its own
+    if c < CLASSES:
+        o = t.free[c]
+        if o != none:                    // the usual case: no lock, one test
+            t.free[c] = o.next
+            return o
+    return take_slow(t, size)            // large, empty list or first use; not inlined
+function give(t, o):
+    if o.owner != t:
+        return give_foreign(o)           // goes to an atomic list of its owner
+    o.next = t.free[o.class]
+    t.free[o.class] = o
+// counted, 5,000 random calls: 550 take the slow path; timed: 1.4-1.6 instead of 22-24 ns of the
+// Windows allocator, 3.1-3.4 instead of 44-45 with 8 threads, 510-680 for a pool behind one lock
 ```
 
 ## seastar-045 — Use segregated size classes that keep internal waste bounded
@@ -991,6 +1195,37 @@ extern template format_core<char>          // do not generate here
 template format_core<char>
 ```
 
+## seastar-105 — Partition state per core and communicate only by explicit messages
+
+### Generic form
+Before:
+```text
+function add(s, key, n):
+    lock(s.mutex)                        // all threads share one map
+    s.map[key] = (s.map[key] or 0) + n
+    unlock(s.mutex)
+```
+After:
+```text
+function add(me, workers, key, n):       // each worker owns the keys with its number
+    w = workers[hash(key) % len(workers)]
+    if w == me:
+        apply(me, key, n)                // no lock: nobody else touches this map
+    else:
+        send(w.inbox, {key: key, n: n})  // collected and sent in groups if no answer is needed
+function turn(me):                       // often, also while its own work is long
+    repeat:
+        m = receive(me.inbox)            // none if it is empty
+        if m == none:
+            return
+        apply(me, m.key, m.n)
+function apply(me, key, n):
+    me.map[key] = (me.map[key] or 0) + n
+// timed, 4-12 threads, an update: one lock 144-185 ns, 64 parts with a lock each 9-24, owners
+// 4.2-10 with a message each and 1.6-4.9 with 32 updates in a message
+// a key that everybody uses keeps one worker busy; updates of several owners are not atomic
+```
+
 ## seastar-106 — Batch cross-core messages so one index write publishes many items
 
 ### Generic form
@@ -1184,6 +1419,31 @@ function visit(f, blocks):
         handle(finish_read(r))
 // simulated against a depth of 8: 1.7x for a fast consumer, 1.0x for a slow one with 4 buffers, not 8
 // a fixed depth is simpler if the speed of the consumer is known
+```
+
+## seastar-125 — Shape requests to the device: real alignment, saturation length, maximum size
+
+### Generic form
+Before:
+```text
+function read_range(d, offset, n):
+    for p in 0..ceil(n / 4096):
+        submit_read(d, offset + p * 4096, 4096)     // a fixed guess
+```
+After:
+```text
+function read_range(d, offset, n):       // d.align: asked from the device; d.best: size at which
+                                         // the measured throughput stops growing; d.max: its limit
+    size = min(d.best, d.max) / d.align * d.align          // both are at least d.align
+    pos = offset / d.align * d.align     // whole numbers: rounded down
+    end = (offset + n + d.align - 1) / d.align * d.align
+    while pos < end:
+        k = min(size - pos % size, end - pos)       // later requests start at multiples of size
+        submit_read(d, pos, k)
+        pos += k
+// timed, NVMe, not cached, one request at a time: 0.2 GB/s with 4 KB, 5.6-6 GB/s with 4 MB; with 8
+// at a time 7 GB/s from 256 KB on
+// larger requests delay the small ones that wait behind them
 ```
 
 ## seastar-126 — Do not read what you will throw away

@@ -1,4 +1,4 @@
-# Flycast — technique cards (124)
+# Flycast — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -409,14 +409,6 @@ Why it is faster: —
 Applies elsewhere: protocol parsers that read only the fields a handler touches, lazy JSON or protobuf decoding, and bytecode VMs with NOP fast paths.
 Watch out: —
 Seen in Flycast: `AICADSP_Step` (`core/hw/aica/dsp_interp.cpp`) adds `if (IPtr[0]==0 && IPtr[1]==0 && IPtr[2]==0 && IPtr[3]==0) { ...; continue; }`. It moves `TWA`, `IWA`, `TABLE`, `MWT`, `MRD`, `NOFL`, `MASA`, `ADREB` and `NXADR` extraction into the branches that use them, and defines `verify()` away in `RELEASE` builds. 11738c9b1 2018-08 “DSP: interpreter optimization”
-
-### flycast-087 — Avoid I/O that produces nothing new
-Lens: io · Source: Flycast
-Principle: Two common wastes: writing a file back right after reading it, and running a full dry-run serialization only to learn the output size. Write only when something changed, and get sizes from metadata such as `fseek`/`ftell` or `stat`.
-Why it is faster: —
-Applies elsewhere: settings stores that persist only on change, and upload handlers that size buffers from `Content-Length`.
-Watch out: —
-Seen in Flycast: `cfgOpen` in `core/cfg/cfg.cpp` used to reopen the config with `"wt"` and call `cfgdb.save` right after parsing. That rewrite was removed. `dc_loadstate` used to call `dc_serialize(&data, &total_size)` just to size its buffer, and now takes the size from the state file with `fseek(f, 0, SEEK_END); ftell(f)`. 99d75220e 2015-08 “cfg/cfg: Don't save the config immediately after opening.” · 4b78e2475 2019-02 “allocate mem based on state file size instead of current state size”
 
 ### flycast-089 — Ship optimized builds that target the host ISA, with unused checks compiled out
 Lens: compiler-build · Source: Flycast
@@ -905,14 +897,6 @@ Why it is faster: —
 Applies elsewhere: video pipelines that drop late frames, input queues that coalesce mouse moves, mailbox-style channels.
 Watch out: —
 Seen in Flycast: `PvrMessageQueue::enqueue` already deduplicated Render, RenderFramebuffer and Stop messages. It now also caps the queue at `MAX_QUEUE_DEPTH = 4` by erasing the oldest `Present`. `rend_term_renderer` drains the queue before teardown. f6f5927e1 2026-05 “pvr: bound render-message queue and drain it on renderer term to fix libretro audio drift (#2322)”
-
-### flycast-201 — Send as soon as data arrives, and replace timer polling with posted work
-Lens: io · Source: Flycast
-Principle: Holding output until a frame delimiter appears, or draining a queue on a timer, adds latency equal to the wait. Write each byte to the socket's send buffer as it arrives, and post the read handler to the I/O loop instead of polling on a timer.
-Why it is faster: —
-Applies elsewhere: setting `TCP_NODELAY`, event-driven servers that replace polling loops, Nagle trade-offs in games.
-Watch out: —
-Seen in Flycast: DCNet's `PPPSocket::send(u8)` appends to `sendBuffer` and calls `doSend()` right away. It no longer waits for a `0x7e` PPP flag or a full buffer. The modem read path uses `io_context::post()` instead of a timer and the `TsQueue<u8> fromModem`. 305cae496 2025-03 “dcnet: don't try to detect ppp frames on output. send data immediately” · 0414a9050 2025-02 “dcnet: don't use timer for modem. better error reporting. race condition”
 
 ### flycast-203 — Move heavy implementations out of widely included headers
 Lens: compiler-build · Source: Flycast · Also: fmt

@@ -1,4 +1,4 @@
-# Pebble — technique cards (102)
+# Pebble — technique cards (97)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
 
@@ -178,14 +178,6 @@ Applies elsewhere: Web / backend: Buffered access recording in in-process caches
 Watch out: Buffered updates are applied late or occasionally lost. That is fine for approximate policies like LRU and wrong for exact accounting. Batches that are too large bring back long lock holds.
 Seen in Pebble: 6a090fb313 2019-07-05 The table cache's `findNode` takes a read lock on the fast path and records hits in a buffer from `hitsPool`, applying them in batches of 64. With 100 concurrent scanners, throughput went from 912,303 to 1,264,385 ops/s (+39%) and stayed stable. • 56bba2ac52 2023-07-28 `EvictFile` handles 5 blocks per mutex acquisition, then calls `runtime.Gosched()`. Frees are deferred until after the unlock.
 
-### pebble-030 — Hand large or conflicting bulk inputs over as whole immutable units instead of copying or flushing first
-Lens: amortization · Source: Pebble
-Principle: When a write is too large for the in-memory buffer, or an ingest overlaps buffered data, queue it as its own immutable unit in the flush pipeline. Do not copy it into the buffer or force a synchronous flush first.
-Why it is faster: Copying a batch larger than the memtable into a skiplist pays per-key insertion for data that will be flushed right away. Forcing a memtable flush before an overlapping ingest stalls all writers for the flush. Taking ownership of the batch bytes, or queueing the ingested file above the memtables, does one cheap hand-off and lets the background flush handle ordering. Deferring dependent work (such as an excise) to flush time, and waiting only on real conflicts, removes more stalls.
-Applies elsewhere: Data / databases: Bulk inserts that write segment files directly (columnar stores) instead of going through the row buffer. Deferred index maintenance during bulk load. • Web / backend: Message queues that pass large payloads by reference (object-store key) instead of copying them through the broker. • Native / systems: Zero-copy hand-off of large buffers between pipeline stages by transferring ownership.
-Watch out: Queued units must keep the correct sequence-number order relative to the memtables around them. Many small staged units can raise read amplification until they are flushed.
-Seen in Pebble: 3b294b036a 2018-08-19 Batches larger than the memtable become flushable units of their own. cc59bea533 2018-12-15 takes ownership of the batch bytes so the commit does not wait for the flush. 170162bacd 2018-12-16 reuses an empty mutable memtable instead of flushing it. • 9fc4a2088c 2023-02-01 `ingestedFlushable`: an ingest that overlaps the memtable rotates the memtable and WAL and queues the sstables to be flushed into the LSM later, removing a write stall. • 1d7852b392 2024-01-31 Excises flush only memtables that overlap protected snapshot ranges. 8a097e8ae8 2024-03-20 lets excising ingests take the flushable path with the excise done at flush time, and d73ab80fd7 2024-09-25 makes them always eligible.
-
 ### pebble-032 — Accumulate operands and combine once at the end
 Lens: amortization · Source: Pebble
 Principle: When folding many partial updates into one value, collect the operands and do the expensive combine or serialize step once in a finish call. Do not merge pairwise and re-serialize each intermediate result.
@@ -321,14 +313,6 @@ Why it is faster: Each conversion is a hidden allocation. Passing a stack slice 
 Applies elsewhere: Native / systems: C# struct boxing into interfaces, and Rust generics over `Box<dyn Trait>` on hot construction paths. • Web / backend: Java autoboxing in comparators and generic collections.
 Watch out: these regressions creep back silently. Guard hot paths with allocation-count benchmarks or escape assertions.
 Seen in Pebble: 1729bc93ee 2022-07-27 `sort.Sort(&keysBySuffix)`: allocations 7.63k to 0.07k (-99%), time -7.6%. `ce87a66e91` (2022-07-28) made `SortKeys` allocation-free. • 13f37fac3e 2024-10-21 Block type written into a `[1]byte` field of the checksummer, so the slice passed to `hash.Write` no longer escapes. Writer allocs roughly halved (18,985 to 9,533). • f875e84d49 2025-05-05 BlobReferences on pointer receivers: 48 B / 2 allocs to 0. • d233b3991a 2026-01-16 The `memtables` slice was converted to an interface on every iterator construction. The fix passes an embedded `&i.combinedBlobMapping` instead. • 8ca7bf36e1 2026-08-28 `binary.ReadUvarint(d.byteReader)` instead of passing the decoder value, which had been boxed.
-
-### pebble-056 — Pass and return small structs by value so they stay on the stack
-Lens: allocation · Source: Pebble
-Principle: Returning `*T` for a local, or passing it through function values, sends it to the heap. Return small structs by value, pass small keys by value, and call free functions on `&local`.
-Why it is faster: Stack values cost nothing to free and stay hot in cache. A value copy of a few words is cheaper than an allocation plus a pointer chase.
-Applies elsewhere: Web / backend: keep Java objects scalar-replaceable by not letting them escape. • Native / systems: return by value instead of `Box` in Rust.
-Watch out: large structs passed by value cost memcpy and can block inlining. Use pointers for multi-word hot structs, and check the size threshold.
-Seen in Pebble: 982aba6c2c 2018-06-28 `InternalKey` passed by value. • 489b133bc3 2025-09-19 `DataBlockDecoder.Init` returns `BlockDecoder` by value: 94.5 to 82.1 ns, 1 alloc to 0. • 6e9ddf2982 2025-09-22 Calls `colblk.DecodeColumn(&bd, ...)` with `//gcassert:noescape`: InitDataBlockMetadata -18.2%, 1 alloc to 0. • 2eabc3b727 2025-12-15 `UserKeyBounds` passed by value to `ContainsBounds/Overlaps`.
 
 ### pebble-058 — Append-style APIs and single-buffer formatting
 Lens: allocation · Source: Pebble · Also: Envoy, esbuild
@@ -586,14 +570,6 @@ Applies elsewhere: Native / systems: thread-pool work queues, audio and video fr
 Watch out: a fixed-size ring overflows. Pair it with admission control (a semaphore sized to the ring), and test the memory-ordering behaviour on weakly ordered CPUs such as ARM.
 Seen in Pebble: 962e8107be, e379a1f7bc 2018-06-30 Introduced the commit ring and lock-free queue; f77bad3492 sized it from `NumCPU()*8` rounded to a power of two. • 5d49ef61a4 2019-05-11 Rebuilt it on the go1.13 `sync.Pool` queue design ("fewer atomic operations per enqueue/dequeue"): CommitPipeline at parallel=64 went from 2.48 µs to 0.85 µs (-65.8%), and at parallel=128 from 2.42 µs to 0.72 µs (-70.3%).
 
-### pebble-130 — Never let latency-critical flushes queue behind throughput work
-Lens: storage-engine · Source: Pebble
-Principle: Let memory-to-disk flushes run concurrently with long merges, and flush every queued immutable buffer in one pass.
-Why it is faster: If a flush waits for a compaction, memory fills and writes stall. Flushing several queued memtables together produces fewer, larger files, which means less downstream merge work.
-Applies elsewhere: Native / systems: separate thread pools for latency-critical and bulk work; batch dirty-page writeback. • Data / databases: checkpoint and vacuum must not block WAL or buffer flushing.
-Watch out: concurrent flush and compaction compete for disk bandwidth. Prioritize the flush in the I/O scheduler too.
-Seen in Pebble: 261840bf1a 2018-07-15 Flush multiple memtables at once. • 1f75298a90 2018-07-16 Allow a compaction and a flush to run concurrently. • e35e9bcbe6 2018-07-14 Flush only memtables that are no longer being written.
-
 ### pebble-133 — Rank across queues by raw urgency; apply reclamation weighting only within a queue
 Lens: storage-engine · Source: Pebble
 Principle: Decide which level to compact by uncompensated size scores, and use compensated sizes only to pick files inside the chosen level.
@@ -674,14 +650,6 @@ Applies elsewhere: Data / databases: background reindexing to a new index format
 Watch out: background migration may never finish on cold data. Track progress, and force completion before dropping support for the old format.
 Seen in Pebble: 35632a012d 2026-03-19 Tables written before value separation are skipped in the blob-policy comparison instead of forcing new blob files, and annotations record why blobs were written. • 15937580cb 2026-04-29 `FormatRowblkMarkedForCompaction` marks all row-block sstables for rewrite as columnar. 92ad770029 2026-04-29 runs the scan under `DB.mu` so the scan and the edit see the same version (acceptable for a one-time migration).
 
-### pebble-152 — Store large or cold values apart from keys, and read them lazily
-Lens: io · Source: Pebble
-Principle: Keep the frequently scanned part (keys and small values) dense. Move large values, and old versions that are probably garbage, into separate blocks or files. Readers get a lazy handle that fetches the value only on demand.
-Why it is faster: Scans and seeks read whole blocks. If large values sit inline, every key-only pass drags them through I/O, decompression and cache. Out-of-line values make key blocks dense. Background rewrites then copy only keys and small handles, which cuts write amplification. If the handle records the value length, callers that only need the length never fetch the value, and values dropped by a tombstone are never read at all. The costs are one extra lookup when a value is needed and the need to garbage-collect the value files.
-Applies elsewhere: Web / backend: keep large JSON blobs, images or attachments out of the hot row and have the API return a lazy reference. List endpoints then stay small. • Native / systems: log-structured stores can put payloads in a value log and keep a compact index, as WiscKey does. • Data / databases: TOAST-style overflow, separate undo or old-version storage, and column stores that keep wide columns out of the scan path. • Embedded: flash key-value stores can keep a compact key index in one erase region and append values elsewhere, so index rewrites stay cheap.
-Watch out: small values should stay inline, because the indirection costs more than it saves. Limit how many value files one key file can reference, or point reads fan out. Schedule GC of value files by garbage ratio, or space amplification grows.
-Seen in Pebble: 418733aebe 2022-11-02 Added `LazyValue`, a value that may not be stored with its key. • 4a3adc3251 2022-11-10 `TableFormatPebblev3`: older MVCC versions' values move to value blocks after the data blocks. Handles hold (len, blockNum, offset), and a fixed-width value index gives O(1) lookup. 7d9a5b2e29 2022-11-29 added the read path, and b9289d765e 2022-11-18 lets callers read a 3-bit short attribute (such as "is tombstone") without fetching the value. • 0652811255 2024-12-16 The compaction iterator defers value fetches, so values elided by tombstones are never loaded. • a3c4df0a0e 2025-03-24 Compaction-time separation into blob files. ae9f98c2cd 2025-04-17 added `ValueSeparationPolicy{MinimumSize, MaxBlobReferenceDepth}`, which bounds how many blob files one sstable may reference and so bounds read amplification. f12623668a lets `DB.Get` read separated values. • 8875a687b1 2025-08-19 Values that are likely MVCC garbage (an older SET with the same prefix as the key before it) are also routed out of line. 01636b7589 extended this to SetWithDelete. • df7eaaf97d 2026-01-12 Value separation is on by default: MinimumSize 256, MinimumMVCCGarbageSize 1KiB, MaxBlobReferenceDepth 10, and garbage-ratio rewrite thresholds of 0.10 (low priority) and 0.20 (high priority).
-
 ### pebble-153 — Reference data by logical ID so files can be rewritten without touching referrers
 Lens: io · Source: Pebble
 Principle: A pointer into another file should hold a stable logical ID (block, ordinal), not a physical byte offset. When the target file is rewritten, add a remap so referrers stay valid.
@@ -705,14 +673,6 @@ Why it is faster: Cloud disks and shared storage have stalls lasting seconds. He
 Applies elsewhere: Web / backend: hedged writes to a second log endpoint or region when the primary's p99 goes past a threshold. • Data / databases: journal mirroring across volumes, with switchover driven by latency. • Native / systems: log shippers that switch target when the current one is slow.
 Watch out: recovery must read every directory in the right order. Flapping between devices adds complexity, so use latency thresholds with hysteresis.
 Seen in Pebble: 38e3430fe4 2024-02-11 `failoverWriter` switches across a sequence of `record.LogWriter`s on different directories when the primary's latency spikes. • f3e3d4aa49 2024-03-05 During failover, the too-many-memtables write stall is skipped.
-
-### pebble-157 — Adopt prebuilt files by linking and metadata, never by rewriting
-Lens: io · Source: Pebble
-Principle: To bulk-load data that is already in the store's file format, hard-link the file in and describe it in metadata, such as a table-wide sequence number or a virtual sub-range. Do not copy it or re-encode its keys. If it conflicts with in-memory state, queue it rather than forcing a synchronous flush.
-Why it is faster: A hard link is O(1) whatever the file size. A global sequence number applied at read time avoids rewriting every key. Splitting an existing file into virtual pieces in metadata lets the new file sit in a deep level without rewriting either one. Queuing an overlapping file above the memtables removes a synchronous flush from the ingest path. Reusing one backing record for repeated ingests of the same object avoids duplicate bookkeeping.
-Applies elsewhere: Data / databases: attach a prebuilt partition, swap in a search index segment built offline, or mark a time range as dropped in metadata. • Web / backend: atomic deploys by rename or symlink, and cache warm-up by dropping prebuilt files in place. • Native / systems: content-addressed stores that hard-link duplicate blobs, and reflink copies on CoW filesystems.
-Watch out: hard links need the same filesystem, and the source must not be modified afterwards. Virtual splitting and shared backings need reference counting and garbage accounting, or space leaks.
-Seen in Pebble: 12a696822f 2018-08-12 `DB.Ingest`. b8c789d9a6 added `Storage.Link` for hard links. 17448f7b02 places the file in the lowest level it does not overlap. 41905be58c 2018-08-13 added a global seqnum applied in `blockIter` on read. • ab9ef24103 2020-01-13 Falls back to L0 rather than opening a new level. fe53fa3173 2020-02-07 checks actual key overlap rather than bounds, so files land deeper. • 9fc4a2088c 2023-02-01 `ingestedFlushable`: files that overlap the memtable are queued as flushables instead of forcing a flush first. • 14b8ccdc51 2023-09-26 At ingest time, existing files are split into virtual sstables so the new file fits in the same deep level. • 8a097e8ae8 2024-03-20 Excising ingests also take the flushable path, with the excise deferred to flush. 3a7021c5ad 2024-03-20 reuses backing records within and across ingestions of the same external object.
 
 ### pebble-158 — Copy compressed blocks verbatim instead of decoding and re-encoding
 Lens: io · Source: Pebble · Also: Tantivy

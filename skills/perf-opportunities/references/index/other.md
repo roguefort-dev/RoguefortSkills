@@ -1,4 +1,4 @@
-# Lens: other (53 techniques)
+# Lens: other (50 techniques)
 
 Techniques that fit no other lens.
 
@@ -17,20 +17,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-122 | Pay for debugging hooks only when they're used | Debug support can quietly tax every user. (also: ares)
 - dolphin-189 | Hoist per-iteration setup and teardown out of the loop | If a loop body saves and restores some state, or takes a lock and checks status, on every iteration, and nothing between iterations needs the restored state, do it once around the loop.
 - dolphin-221 | Stay in integer arithmetic when the range allows it | Converting small integers to float to subtract, square and accumulate costs conversions and float latency. (also: FFmpeg)
-- dolphin-230 | Recognize operations that are no-ops and emit nothing | Some general operations reduce to nothing, or to something trivial, for particular operands: OR with zero into itself, a blend that keeps the destination, a filter tap whose weight is zero.
-- dolphin-234 | Fire change notifications once per transaction | If a save touches N sub-stores and each one notifies listeners, the listeners run N times for one logical change.
+- dolphin-230 | Recognize operations that are no-ops and emit nothing | Some general operations reduce to nothing, or to something trivial, for particular operands: OR with zero into itself, a blend that keeps the destination, a filter tap whose weight is zero. (also: PPSSPP)
 - dolphin-280 | Use the lightweight UI component for append-only text, and bound it | Rich-text widgets keep a full document model and re-layout costs grow as content grows.
 - duckstation-033 | Use fixed-point arithmetic instead of float round trips | Converting integers to float and back for a multiply costs conversions, rounding logic and branches.
 - duckstation-043 | Apply targeted updates instead of re-running global reconfiguration | Routing a frequent UI control through a generic "settings changed" path can rebuild or re-check many subsystems on every tick of the control.
 - duckstation-183 | Skip presenting frames that didn't change | If the producer hasn't generated a new frame, presenting the old one again costs GPU and compositor time for no visible change.
-- duckstation-223 | Track dirtiness so flushes and resets happen only after real changes | Writing a settings file, resetting a descriptor pool or interrupting execution on every "apply" wastes I/O or driver work when nothing changed.
 - duckstation-224 | Make disabled diagnostics nearly free | Logging and debug markers sit on hot paths.
 - duckstation-266 | Give the renderer data in its native format | 2D rasterizers have fast paths for particular pixel formats, such as opaque `RGB32` instead of `ARGB32`.
 - duckstation-300 | Use invariants to pick a cheaper equivalent operation | Signed division by a power of two needs a rounding fixup for negatives, but if negatives get clamped to zero afterwards, an arithmetic shift gives the same result.
 - flycast-227 | Short-circuit hot guest system calls at a magic address | When a guest OS calls a known service through a fixed entry point, the emulator can intercept it at dispatch and compute the answer natively, skipping thousands of emulated instructions.
 - melonds-007 | Update each component only as often as its precision requires | Split periodic work into tiers by how fine-grained its observable effect is.
-- melonds-008 | Hoist per-step bookkeeping out of the inner loop into batches | Side work that only has to be correct at slice boundaries shouldn't run on every iteration.
-- melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter.
+- melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter. (also: mGBA)
 - melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin.
 - melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
 - melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2)

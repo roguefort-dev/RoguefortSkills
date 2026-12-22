@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (98 cards)
+# Before/after examples for zstd cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -747,6 +747,31 @@ function read_at(d, pos):
 // nothing to gain at random positions (0.8x measured); with an index inside the block, cap the gap
 ```
 
+## zstd-035 — Map huge read-only inputs instead of reading them
+
+### Generic form
+Before:
+```text
+function load_dictionary(path):
+    data = allocate(file_size(path))     // 4 GB, although the job looks at a few places only
+    read_all(path, data)
+    return data
+```
+After:
+```text
+function load_dictionary(path, budget):
+    n = file_size(path)
+    if n <= budget:                      // small: reading costs less than mapping
+        data = allocate(n)
+        read_all(path, data)
+        return data
+    return map_file(path, read_only)     // pages are loaded when touched, and dropped when memory
+                                         // gets short: they can be read again from the file
+// timed, 1% of the pages of a cached file are used: mapping it is 10-42x faster than reading all of
+// it
+// a file that gets shorter while it is mapped makes later reads fail
+```
+
 ## zstd-036 — Seek over zero runs instead of writing them
 
 ### Generic form
@@ -829,6 +854,25 @@ function count(t, k):                     // reads one short run of neighbours
         if t[1][i] == k: c += 1
     return c
 // 4,096 keys, build included: 2.0-2.2x with 10,000 lookups, 0.34-0.43x with 1 to 100
+```
+
+## zstd-040 — Reuse precomputed state only while the job is small relative to it
+
+### Generic form
+Before:
+```text
+function compress_with(d, data):
+    return run(d.tables, data)           // tables made for small inputs, also for 100 MB
+```
+After:
+```text
+function compress_with(d, data):         // d.tables: made once from the dictionary
+    if len(data) <= SMALL or len(data) <= RATIO * len(d.text):
+        return run(d.tables, data)       // building tables would cost more than the job
+    t = build_tables(d.text, params_for(len(data) + len(d.text)))
+    return run(t, data)
+// timed, a job of 1 KB: 0.009 ms without a dictionary, 0.107 ms if the tables of a dictionary of
+// 110 KB are built for it; what larger tables gain for large inputs was not measured
 ```
 
 ## zstd-041 — Refresh statistic-derived constants once per batch
@@ -1377,6 +1421,26 @@ function unpack(dictionaries, id, data):
 // packing took 24 instead of 7 us, since node prepares the dictionary again for each call;
 // unpacking the same 6 us
 // batches of 10 messages do as well without a dictionary, batches of 100 are 6.8 times smaller
+```
+
+## zstd-071 — Cache only the derived data, not the whole object that produced it
+
+### Generic form
+Before:
+```text
+function prepare(dictionary):
+    c = new_context()                    // with buffers for a whole compression
+    read_dictionary(c, dictionary)
+    return c                             // one for each of 10,000 dictionaries
+```
+After:
+```text
+function prepare(dictionary):
+    c = shared_context()                 // only to build with; it is used again
+    read_dictionary(c, dictionary)
+    return {tables: copy(c.tables), text: dictionary, id: c.id}    // what a reader looks at
+// counted for an example with 128 KB of tables and 1 MB of working buffers: 10,000 dictionaries
+// take 1.3 instead of 11.5 GB
 ```
 
 ## zstd-072 — Track validity per cached component, not with one global flag

@@ -1,4 +1,4 @@
-# Lens: allocation (416 techniques)
+# Lens: allocation (405 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -52,8 +52,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-089 | Make in-memory structures relocatable so they can spill (pointer swizzling) | Before evicting rows that hold raw pointers into heaps, rewrite those pointers as offsets relative to their block ("swizzle"), and restore them after reload.
 - duckdb-090 | Spill by hash partition, and adapt partition count and order to memory | When state exceeds memory, radix-partition it by hash bits so that only one partition, or a few, must be resident at a time.
 - duckstation-042 | Make string literals free: no copy, no refcount | Wrapping a literal in a ref-counted string object usually costs an allocation, a copy, and atomic increments and decrements.
-- duckstation-087 | Keep heap allocation off hot or optional paths | Short-lived conversions such as path encoding can use the stack.
-- duckstation-089 | Cache expensive derived resources with a bound | Decoding an image or formatting a string every time it is drawn wastes CPU, while caching everything forever wastes memory.
 - duckstation-187 | Carry payloads inline in the queue instead of heap-allocated closures | Sending a `std::function` or another boxed closure to another thread usually costs a heap allocation plus an indirect call.
 - duckstation-202 | Bound a cache by count and bytes, and evict by age with one sort | An unbounded cache eventually exhausts memory.
 - duckstation-203 | Evict cache entries as soon as they are known to be dead | Age-based eviction keeps garbage around until it times out.
@@ -105,16 +103,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring, crossbeam, Cap'n Proto)
 - h2o-053 | Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full | When tail room runs out, use what remains if it fits. (also: LuaJIT, esbuild)
 - h2o-054 | Touch each byte once: fuse copy with transform and pass large structs by reference | When data must be copied and transformed (lowercased, validated), do both in one loop. (also: Opus, Highway, zlib-ng, Faiss)
-- h2o-055 | Let callers, the stack or static storage own objects the framework would otherwise allocate | APIs should accept a pointer to caller-provided storage (often static or embedded) instead of allocating an object per call. (also: libuv, NATS)
+- h2o-055 | Let callers, the stack or static storage own objects the framework would otherwise allocate | APIs should accept a pointer to caller-provided storage (often static or embedded) instead of allocating an object per call. (also: libuv, NATS, TigerBeetle)
 - h2o-056 | Use a double buffer only when filling and sending overlap; collapse to one buffer when production is paced by completion | A double buffer (one filling while the other is in flight) caps in-flight data and overlaps production with I/O.
-- h2o-057 | Spill oversized buffers to a file-backed mapping above a threshold | When a buffer grows past a configurable size, move its backing store to an unlinked temporary file mapped into memory, and preallocate the file's disk blocks.
 - haproxy-059 | Typed free-list pools, with pools of similar size merged | Serve fixed-size objects from per-type LIFO free lists whose link lives inside the freed object. (also: memcached, Dolphin, LMDB)
 - haproxy-060 | A per-thread hot-object cache in front of the shared pool, sized to L2 | Serve allocations first from a small per-thread cache of recently freed objects and fall back to the shared pool only on a miss. (also: jemalloc, Netty)
 - haproxy-061 | Recycle memory while it is still hot: LIFO reuse, evict the coldest, free early | Always hand out the most recently freed object or buffer and trim the oldest ones. (also: Netty)
 - haproxy-062 | Move objects between local and shared pools in clusters | When a per-thread cache spills to or refills from a shared free list, link N objects together and move the whole cluster with one atomic operation or lock acquisition.
-- haproxy-063 | Drop your own global pool layer when the system allocator already caches per thread | If the underlying allocator already has per-thread caches, keep only your thread-local layer and fall straight through to `malloc` instead of maintaining a process-wide free list.
+- haproxy-063 | Drop your own global pool layer when the system allocator already caches per thread | If the underlying allocator already has per-thread caches, keep only your thread-local layer and fall straight through to `malloc` instead of maintaining a process-wide free list. (also: Redis)
 - haproxy-064 | Allocate optional parts lazily, only for the objects and phases that use them | Do not allocate helpers, sub-states or buffers at construction time. (also: PCSX2)
-- haproxy-065 | Release buffers and state as soon as they go idle | Return transient buffers to the pool right after the I/O that used them, shrink objects that enter a terminal state into a small replacement, and delete objects that can no longer be reached. (also: H2O)
 - haproxy-066 | Do not zero or poison memory that is about to be overwritten | Use plain allocation plus explicit initialisation of the fields that are read before being written, instead of `calloc`/`zalloc`/`= {}` or a `memset` before each use. (also: Dolphin, Folly, fmt, mold, CRoaring, EnTT, Polars)
 - haproxy-067 | Reuse per-thread scratch space instead of allocating per call | Allocate a bounded workspace (temporary string, match data, formatting context) once per thread and reuse it on every call. (also: Aeron, Kafka, Seastar, PCSX2, LuaJIT)
 - haproxy-068 | Move data by swapping buffer ownership, not by copying | When the destination buffer is empty and the whole source is being moved, swap the two buffer descriptors (pointer, size, head) instead of copying the bytes. (also: H2O, TigerBeetle)
@@ -125,7 +121,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-073 | Tiered buffer sizes: small for small or waiting payloads, large only on demand | Offer several buffer size classes. Move small or queued payloads into small buffers, and use large buffers only when a request needs them.
 - haproxy-074 | Trim pools adaptively, and reclaim only when something was freed | Track a slowly decaying estimate of how many objects are really needed, free surplus objects directly to the OS, run expensive reclamation only after cleanup actually released memory, and let operators… (also: H2O)
 - haproxy-075 | Give allocations under memory pressure priority classes and a reserve | When buffers are scarce, classify requests by criticality, serve waiters from per-class queues, refuse less critical requests while more critical ones wait, and keep a small emergency reserve so the most…
-- haproxy-076 | Create hot-path resources at startup instead of lazily under a lock | For resources that the hot path always needs, create them at boot so the fast path needs neither an "initialised yet?" check nor a lock, and cannot fail at runtime. (also: Opus)
+- haproxy-076 | Create hot-path resources at startup instead of lazily under a lock | For resources that the hot path always needs, create them at boot so the fast path needs neither an "initialised yet?" check nor a lock, and cannot fail at runtime. (also: Opus, curl, Tokio)
 - haproxy-077 | Grow buffers in rounded steps, not by the exact few bytes needed | When growing a buffer, round the requested size up to the allocator's granularity (or grow geometrically) instead of reallocating for each small increment.
 - hashbrown-050 | Raise the smallest size until the elements fill the alignment padding | When small allocations must be padded to an alignment, work out what the smallest sizes really cost.
 - hashbrown-052 | Refill an existing copy instead of building a new one | Offer an assign operation beside clone. If the destination already has storage of the right size, clear its elements and reuse it. If not, replace the storage only. (also: Rayon)
@@ -153,7 +149,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-070 | Allocate small objects from pools grouped by lifetime and release each pool as a whole | Give every allocation a lifetime class, such as "until the image ends" or "until the instance is destroyed".
 - jpegturbo-071 | Collect all large buffer requests first and decide their sizes together | Let modules register the size and access pattern of the large arrays they need during initialisation.
 - jpegturbo-072 | Allocate a two-dimensional array in large chunks with a separate list of row pointers | Instead of one allocation per row, reserve as many consecutive rows as the allocator's limit allows and set row pointers into the chunk.
-- kafka-053 | Send stored bytes without copying them through the application, and keep that path when adding layers | When serving data you store verbatim, hand the kernel a file region (or a list of buffers) to send directly.
 - kafka-055 | Return views of collections instead of materializing unions, translations, sublists or defensive copies | When a caller only iterates, searches or checks membership, give it a lightweight view that computes on access.
 - kafka-057 | Pool equal-sized buffers under a global memory cap, with fair waiting or a non-blocking fallback | When most buffers have the same size, recycle them through a free list and account all memory, pooled or not, against one cap. (also: FFmpeg)
 - kafka-058 | Size buffers to actual use: allocate lazily, grow in chunks, and shrink back after bursts | Do not reserve the worst-case size for every entity up front.
@@ -184,7 +179,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-045 | Choose when to carve a fresh page: lazy bump pointer or one-time pre-split | A new page can be handed out lazily from a bump pointer, or split into free-list entries once when it arrives. (also: oneTBB)
 - memcached-047 | Allocate a large object piece by piece as data arrives, and fit the last piece | Allocate the next chunk only when the current one is full, and size the final chunk to the bytes that remain.
 - memcached-049 | Don't zero memory that is already zero, but do wipe memory that might not be | Fresh anonymous pages from the OS are already zero.
-- memcached-050 | Lock the working set in RAM | For a memory cache, a page swapped to disk is slower than a miss.
 - memcached-051 | Rebalance memory between size classes by moving whole pages | When the object-size mix shifts, take a whole page from a class that doesn't need it, clear its objects, and give it to a class under pressure.
 - memcached-052 | Rescue live objects during page moves, and keep a global pool of free pages | When moving a page, copy its live objects into free chunks of the same class instead of evicting them.
 - memcached-053 | Decide page moves from windowed eviction and age statistics, with hysteresis | Move memory from where it is idle to where pressure is highest.
@@ -216,7 +210,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-064 | Give each thread a private block of a shared arena | Take blocks of tens of kilobytes from the shared arena with one atomic add, and serve small allocations from the current thread's block without synchronisation. (also: Jolt Physics)
 - nats-055 | Hand out views instead of copies, cap their capacity, and copy only what escapes | Return sub-slices of an existing buffer (header values, stored records, internal state) instead of copies, and copy only the one item the caller keeps.
 - nats-057 | Remove copies whose only purpose is to be copied again | If the destination is already a fresh private buffer, a defensive copy before it is waste.
-- nats-060 | Shape APIs so the compiler can keep data on the stack | Pass slices by value and return them (append-style) instead of passing pointers to them; call concrete types rather than interfaces on hot paths; declare scratch only in the branch that uses it; and keep the…
+- nats-060 | Shape APIs so the compiler can keep data on the stack | Pass slices by value and return them (append-style) instead of passing pointers to them; call concrete types rather than interfaces on hot paths; declare scratch only in the branch that uses it; and keep the… (also: Pebble)
 - nats-061 | Pool per-message objects, reset them completely, and return them on every path | Recycle short-lived envelope and protocol structs through a pool.
 - nats-062 | Size-classed buffer pools with exact-class discipline | Pool large buffers in a few fixed size classes.
 - nats-063 | Recycle the buffer you just finished with | When a buffer's contents have been written out or its segment retired, reuse it for the next round (double buffering) instead of allocating a fresh one; on reload, reuse existing index slices and cache…
@@ -240,7 +234,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-047 | Keep a cursor past exhausted arena blocks | In a chained-block arena, do not search from the first block every time.
 - nginx-048 | Return small churned objects to a free list inside the arena | Small fixed-size bookkeeping objects (list links, descriptors) that are created and dropped at high rate inside a long-lived arena should be pushed onto an intrusive free list and popped on the next allocation. (also: RE2)
 - nginx-049 | Recycle I/O buffers through free and busy lists tagged by owner | Keep in-flight buffers on a busy list. Once the kernel or the peer has consumed them, reset them and move them to a free list for the next read or frame. An owner tag makes sure each stage recycles only its…
-- nginx-050 | Hold no buffers while a connection is idle: allocate on the first byte, free on idle | An idle keep-alive connection needs only its socket and a timer. (also: memcached, Varnish, Seastar)
+- nginx-050 | Hold no buffers while a connection is idle: allocate on the first byte, free on idle | An idle keep-alive connection needs only its socket and a timer. (also: memcached, Varnish, Seastar, HAProxy, H2O)
 - nginx-051 | Preallocate fixed object tables with an intrusive free list, and reclaim idle entries under pressure | Allocate all connection and event objects once at startup as contiguous arrays sized to the configured capacity. (also: CRoaring)
 - nginx-052 | Manage fixed shared regions with a size-class slab allocator that coalesces free pages | Where malloc cannot be used, such as memory shared between processes, divide the region into pages.
 - nginx-053 | Keep the I/O path heap-free with bounded on-stack scatter/gather arrays | Build `iovec` lists for `writev`, `readv` and `sendfile` in a fixed stack array sized for the common case (min(IOV_MAX, 64)).
@@ -280,7 +274,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-052 | Move large, long-lived structures out of the garbage collector's view | Allocate big caches and arenas with explicit lifetimes in manually managed memory (C malloc, mmap) and track lifetime with refcounts.
 - pebble-053 | Allocate many nodes from one pointer-free arena and link them by offsets | Carve every node, key and value out of one preallocated byte arena with an atomic bump pointer, and link nodes with 32-bit offsets instead of pointers. (also: RE2, mold, Polars)
 - pebble-055 | Avoid boxing values into interfaces | Converting a non-pointer struct or slice to an interface copies it to the heap.
-- pebble-056 | Pass and return small structs by value so they stay on the stack | Returning `*T` for a local, or passing it through function values, sends it to the heap.
 - pebble-058 | Append-style APIs and single-buffer formatting | Design encoders as `Append(dst, …) []byte` so callers reuse one growing buffer. (also: Envoy, esbuild)
 - pebble-060 | Transfer ownership or reuse stable copies instead of cloning | If data is already a stable copy, or its producer is done with it, take it over by reference.
 - pebble-061 | Reset pooled objects in place, and clear only the dirty prefix | When reusing a big object, zero it in place and then set the few kept fields. (also: xxHash, BLAKE3)
@@ -297,10 +290,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-097 | Tune size classes to the real request mix | Power-of-two size classes can waste up to half of each request. (also: memcached)
 - postgresql-098 | Account for real memory use and cap sizes by the budget | Charge memory budgets with what allocations really cost, including headers, rounding and container overhead, and cap any upfront sizing at the budget rather than trusting an estimate. (also: RocksDB)
 - ppsspp-109 | Parse and split without temporary allocations | Stream abstractions and temporary copies allocate and copy for every token. (also: Aeron, curl)
-- ppsspp-110 | Allocate large buffers on first use, free when idle | Static or eager allocation of big tables uses memory, and often startup time, even when the feature is off. (also: curl)
 - ppsspp-158 | Grow-only reuse of device resources; upload constants once | Creating and destroying driver objects such as textures and buffers is expensive.
 - ppsspp-165 | Fixed-size and stack buffers instead of heap containers on hot paths | A `std::vector`, `std::string` or `vector<bool>` created per call costs a heap allocation, plus bit-proxy or bounds overhead.
-- ppsspp-193 | Allocate large per-worker buffers only for workers that exist | Pre-sizing for the maximum possible thread count wastes memory and cache footprint.
 - ppsspp-196 | Append uninitialized slots and fill them in place | A `push_back(T{...})` zero-fills a temporary, constructs it, then copies it into the container.
 - ppsspp-236 | Use non-owning string views for parsing and lookups | Passing `const std::string&` forces callers with literals or substrings to allocate a temporary.
 - ppsspp-252 | Keep append-heavy buffers allocation-free and reuse their capacity | If a hot loop appends through a `push_back` the compiler won't inline, each append costs a call.
@@ -324,7 +315,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-093 | Fit objects exactly into the allocator's size classes | Allocators round requests up to size classes; choose inline limits and struct sizes so whole objects land exactly on a class boundary, and where you control the allocator, add classes that match your dominant… (also: Envoy, Pebble, Varnish, SQLite, Highway)
 - redis-094 | Claim the allocator's slack as capacity, and skip reallocs that would not change the size class | After allocating, ask for the real usable size (or use an API that returns it) and treat it as the buffer's capacity; before a shrink or grow, check whether the size class would actually change and skip the… (also: jemalloc, Folly, hashbrown)
 - redis-095 | Let the allocator track sizes instead of storing your own header, and avoid size queries on hot paths | Memory accounting usually prefixes each allocation with its size; if the allocator can report usable size, drop the prefix.
-- redis-098 | Delete custom object pools and caches once the allocator is good, and re-measure later | Application-level freelists and sharing pools pin memory, need locks once threads appear, and duplicate what a modern allocator already does; measure and remove them if they do not pay.
 - redis-099 | Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer | When appending potentially gigabytes, use a linked list of fixed-size blocks so append is O(1) with no copying. (also: Pebble)
 - redis-100 | Pass the size when freeing (sized deallocation) | If the caller already knows an allocation's size, use a sized free so the allocator skips looking up the size class. (also: jemalloc, Seastar, RE2, Abseil, Folly)
 - redis-101 | Defragment a long-lived heap by relocating objects from sparse allocator runs | The application knows every pointer it owns: ask the allocator, per pointer, whether its slab is less utilized than average, and if so reallocate it elsewhere (bypassing the thread cache), copy, and patch the…
@@ -356,7 +346,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-054 | Remove the heap allocation from each operation on hot paths | Audit per-request and per-packet paths for allocations that exist only for convenience: temporary vectors, wrapper `unique_ptr`s, keep-alive helper state, one-element containers, heap strings for constants. (also: Kafka, Envoy)
 - seastar-059 | Cap the size of any single allocation | In long-running processes, avoid allocations proportional to message, queue or cluster size.
 - seastar-060 | Decide explicitly whether freed memory is kept or returned | Caching a freed chunk or object speeds up churn but pins memory in idle structures.
-- seastar-063 | Pay page-fault and locking costs before latency-critical code runs | Lock memory so it cannot be swapped, but defer the cost of faulting it in to touch time or move it to background idle-priority threads.
 - simdjson-034 | Hand buffers over by move only when they are well filled; otherwise copy and keep the buffer | When returning a result built in a reusable buffer, move the buffer out if it is at least half full, and copy the result (keeping the buffer for reuse) if it is small; let callers pass in their own output… (also: Abseil)
 - simdutf-059 | Tell the compiler that a scratch buffer needs no initial value | Hardening options and newer language modes fill local variables that have no initialiser. (also: CRoaring)
 - snes9x-068 | Grow buffers to the actual size, not a worst-case guess | Pre-allocating a huge "safe" buffer for input of unknown length wastes memory and page-faults in pages that are mostly unused.
@@ -384,7 +373,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-057 | Pick limits where the gains flatten, and default to the realistic case | With static allocation, every maximum multiplies into RSS.
 - tigerbeetle-058 | Recycle fixed buffers through free lists: LIFO for warmth, one queue per lifecycle stage | Hand out fixed buffers from a free list and move each buffer between per-stage queues (free, pending, ready, in I/O).
 - tigerbeetle-062 | Give small and large buffers separate pools, until static sizing makes the split pointless | When most messages are small (header-only), a separate pool of small buffers stops them from consuming large slots.
-- tigerbeetle-063 | Make a large static footprint resident, cheap to translate, and out of core dumps | Once all memory is allocated at startup, lock it in RAM (`mlockall`), back large regions with huge pages (`MADV_HUGEPAGE`), and exclude big caches from core dumps (`MADV_DONTDUMP`), merging adjacent ranges…
+- tigerbeetle-063 | Make a large static footprint resident, cheap to translate, and out of core dumps | Once all memory is allocated at startup, lock it in RAM (`mlockall`), back large regions with huge pages (`MADV_HUGEPAGE`), and exclude big caches from core dumps (`MADV_DONTDUMP`), merging adjacent ranges… (also: memcached, Seastar)
 - tigerbeetle-064 | State the overlap at each call site: memcpy versus memmove | Replace a generic "copy" with explicit primitives (disjoint, copy-left, copy-right) so each site uses the cheapest correct routine and asserts its precondition.
 - tokio-039 | Read into uninitialized memory and track an "initialized" watermark | Don't zero a buffer that a read is about to overwrite. (also: Jolt Physics)
 - tokio-042 | Start small and don't inherit a grown capacity | Allocate for the typical case, not the maximum.

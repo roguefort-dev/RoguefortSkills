@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (212)
+# PCSX2 — technique cards (207)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -194,14 +194,6 @@ Applies elsewhere: audio callback buffers, Kafka/LMAX disruptor ring sizing, GPU
 Watch out: —
 Seen in PCSX2: The MTGS ring buffer between the EE thread and the GS thread grew from 2 MB to 8 MB (`m_RingBufferSizeFactor` 17 → 19), which fixed slowness in data-heavy games such as the Xenosaga series. a0e6c8c26 2009-03 “Increased the MTGS ringbuffer from 2 to 8mb. Fixes slowness in games with lots of data moving”
 
-### pcsx2-036 — Drop thread-safety the program doesn't need
-Lens: concurrency · Source: PCSX2 · Also: memcached
-Principle: Libraries and drivers often lock on every call when asked for multithreaded mode. If the program already guarantees single-threaded access to an object, request the single-threaded variant and skip the per-call locking.
-Why it is faster: —
-Applies elsewhere: SQLite `SQLITE_OPEN_NOMUTEX`, `StringBuilder` instead of `StringBuffer`, `Rc` instead of `Arc` in Rust, non-atomic refcounts in single-threaded runtimes.
-Watch out: —
-Seen in PCSX2: GSdx stopped passing `D3DCREATE_MULTITHREADED` to DX9 and now sets `D3D10/11_CREATE_DEVICE_SINGLETHREADED`, since only the GS thread uses the device. 0b6ed4bc1 2009-07 “GSdx: Disabled requesting of thread safe D3D devices. This is a speedup” • Also seen in memcached (memcached-082): 56b8339e06 2007-04-16 `do_*` functions hold the logic and `mt_*` wrappers add locks. In single-threaded builds the macros map straight to `do_*` and `STATS_LOCK()` compiles to nothing ("the most CPU-efficient mode"). a9dcd9aceb 2008-04-28 later drops the single-threaded build. • f4c550f664 2016-12-31 Splits `cache_alloc`/`cache_free` into lock wrappers around `do_cache_alloc`/`do_cache_free`. Per-worker suffix and IO caches call the unlocked versions ("pools are per-thread however"). • 1276ad27dd 2018-02-16 Main and worker libevent bases are created with `EVENT_BASE_FLAG_NOLOCK`. d22b66483b 2020-06-10 The proxy IO thread's base is also NOLOCK, because it owns its backends outright.
-
 ### pcsx2-038 — Leave thread placement to the OS after a pinned measurement
 Lens: platform · Source: PCSX2
 Principle: Pinning a thread to one core makes sense for a timing measurement, such as calibrating a cycle counter. Leaving it pinned afterwards stops the scheduler from spreading load. Restore the full affinity mask once the measurement is done.
@@ -354,14 +346,6 @@ Applies elsewhere: coroutine schedulers choosing how many steps to run before yi
 Watch out: —
 Seen in PCSX2: In `ExecuteBlockJIT`, a VU kicked from recompiled EE code now runs 128 cycles per call instead of 1024 ("a big speedup in Ratchet and Clank"). In the other direction, several DMA and GIF interrupts that used to fire after 8 or 16 cycles were moved to 128 (`CPU_INT(channel, 128)`) "so they don't interrupt so often (when they don't really need to)". 05ce8afd6 2010-02 “Comment by ramapcsx2: In ExecuteBlockJIT(), set the running time lower for a big speedup in Ratchet and Clank…” · c59022cc6 2010-06 “- Optimized the ParseTag function a little… - Also adjusted some internal interrupt timers…”
 
-### pcsx2-062 — Complete trivially short asynchronous work synchronously
-Lens: scheduling · Source: PCSX2
-Principle: Putting an event on a timed queue costs an insertion, a later dispatch and extra bookkeeping. When nothing can observe the delay, do the work or raise the completion at once, and the scheduler has less to do.
-Why it is faster: —
-Applies elsewhere: a promise library that resolves already-available values synchronously; a disk driver that completes cache-hit reads inline instead of posting a completion; HTTP handlers that answer cached responses without going through the job queue.
-Watch out: —
-Seen in PCSX2: Defining `SIO_INLINE_IRQS` makes pad and memory-card serial interrupts fire inline (`SIO_FORCEINLINE __forceinline`) rather than as timed IOP events, "to free the IOP event handler of some considerable load". The comment says games are highly unlikely to need timed IRQs there. 9d2699529 2010-02 “Enable the SIO_INLINE_IRQS define, to free some load from the IOP event handler.”
-
 ### pcsx2-064 — Size a translation cache to the working set, and let it grow
 Lens: jit-interpreters · Source: PCSX2 · Also: Dolphin, Flycast
 Principle: If a code or result cache is smaller than the hot working set, it thrashes: entries are evicted and rebuilt over and over, and rebuilding costs far more than looking up. Make the default large enough for real workloads. Then grow on demand up to a cap, rather than flushing everything when it fills.
@@ -441,14 +425,6 @@ Why it is faster: —
 Applies elsewhere: arena-allocated AST nodes in a parser; game asset tables loaded into slabs; `reserve()` on an `unordered_map` before importing a CSV; IDEs that index the project after the window opens.
 Watch out: —
 Seen in PCSX2: GameDB stored `gList.push_back(game)` with `gHash[id] = index`. `BaseGameDatabaseImpl` now `malloc`s blocks of `m_GamesPerBlock = 256` `Game_Data`, constructs records in place via `createNewGame(id)`, and keeps a `gHash(9400)` that maps directly to `Game_Data*`. That hash is a `google::dense_hash_map`-based `pxDictionary` introduced just before. The commit fixes "long loading times of the database", and also "added a thread at startup to load the gamedb in the background while PCSX2 is opening windows and printing to the console". 24ae022a7 2010-06 “Fully implement hash-based database lookup…” · 00ec82019 2010-06 “GameDB: Fix long loading times of the database, by using a very efficient block-based allocation system…”
-
-### pcsx2-077 — Large write buffers and the fastest compression level for snapshots
-Lens: io · Source: PCSX2
-Principle: Many small writes cost a syscall each and can fragment the file on disk. A large user-space buffer sends far fewer, larger writes. For data that is saved often and is rarely space-critical, the fastest compression level gives up a little size for a lot of CPU time.
-Why it is faster: —
-Applies elsewhere: `setvbuf` with a big buffer for log files; zstd level 1 for checkpoints; a database WAL writing aligned large chunks.
-Watch out: —
-Seen in PCSX2: The gzip savestate writer now calls `gzsetparams(m_gzfp, Z_BEST_SPEED, Z_FILTERED)` and `gzbuffer(m_gzfp, 0x100000)`, a 1 MB buffer. This fixed heavy NTFS fragmentation and was also "a small speedup". Loading uses the same 1 MB buffer. f2c11e23a 2010-03 “Tweaks to the savestate system that fix some heavy file fragmentation on NTFS in windows…”
 
 ### pcsx2-079 — Place fixed-size memory at static addresses the compiler can see
 Lens: memory-layout · Source: PCSX2 · Also: DuckStation
@@ -738,14 +714,6 @@ Applies elsewhere: `requestIdleCallback` for analytics in a browser, `ionice`/`n
 Watch out: —
 Seen in PCSX2: `SysExecEvent_ZipToDisk::InvokeEvent` in `SysState.cpp` now calls `Yield(4)` before creating and writing the file. The comment explains that file transactions are low priority compared with the VM thread. bd0990f9c 2011-01 “Minor tweak to savestates to help improve threaded responsiveness.”
 
-### pcsx2-129 — Keep logging off hot paths in release builds
-Lens: io · Source: PCSX2 · Also: Flycast
-Principle: Console output means formatting, locking and often a synchronous write. Called on every iteration of a stall or retry loop, it can cost more than the work itself. Demote those messages to developer-only logging, and test the enabled flag before doing any formatting.
-Why it is faster: —
-Applies elsewhere: guard debug logs with `if (log.isDebugEnabled())` in Java, use compile-time log levels on embedded targets, and never log inside a tight retry loop in production.
-Watch out: —
-Seen in PCSX2: `_dmaSPR0`'s “SPR0 stall” message moved from `Console.WriteLn` to `DevCon.Warning`, which fixed a “huge slowdown” in Star Trek Voyager – Elite Force. IPU stall messages in `IPUdma.cpp` were demoted the same way. In `DEV9ghzdrk`, `__Log` now returns immediately when `Log` is 0, and the flag defaults to off. 00132caca 2011-05 “Disabling some console spam … that was causing a huge slowdown in Star Trek Voyager - Elite Force.” · b9bb76474 2013-05 “Moved some stall related logs to DevCon(sole) as games that trigger them will slow down.” · 7a00d19b5 2013-03 “DEV9ghzdrk: Fixed the bad slowness.” • Also seen in Flycast (flycast-014): Several per-event `printf`s were removed: `"AUDIO: Backend is NULL!"` on every push when audio is off, the decoder's div-match-broken message, and reios logging, which now goes through `#define debugf(...)`. In the render path, a `#if 0` around a per-frame `printf` carries the comment that it "takes quite some time". f62d532b7 2015-07 “Audiostream: Don't log on every push if audio is disabled” · 3b1c38ad5 2015-03 “sh4/driver: don't log on div32 missmatch” · 13f67e2d1 2015-02 “reios: ... reduced log spam ...” · 411aade5e 2014-05 “Improve async/mt rendering & sync logic.”
-
 ### pcsx2-130 — Reserve address space up front, commit pages on first touch
 Lens: memory-layout · Source: PCSX2 · Also: Filament
 Principle: Reserve one large contiguous virtual range at a fixed address up front, but give it physical memory only for the blocks that are actually touched. A page-fault handler commits each block on demand. Code then gets stable addresses it can embed as constants, without paying memory for unused capacity.
@@ -811,12 +779,12 @@ Watch out: —
 Seen in PCSX2: `vs_cb` and `ps_cb` became members of `GSRendererOGL` rather than locals in `DrawPrims`, which cut UBO updates by about 10%. Later, the fog-colour write uses `fc.blend32<8>(ps_cb.FogColor_AREF)` so AREF in lane 3 is left alone, and `MskFix`/`MinMax` are written only in region-clamp modes. The same change was ported to the D3D renderer. 4d1241070 2015-08 “gsdx-ogl: latch constant buffer in rendering object” · 37f9bcf9c 2015-08 “gsdx-ogl: reduce state change” · 11bad7b07 2018-08 “GSdx-d3d: Reduce state change - port from GL.”
 
 ### pcsx2-142 — Cache decompressed chunks with a size-bounded LRU
-Lens: io · Source: PCSX2 · Also: Tantivy
+Lens: io · Source: PCSX2 · Also: Tantivy, DuckStation
 Principle: Random reads from a compressed archive keep paying the decompression cost again. Keep recently extracted chunks in memory, with the total size capped, and serve overlapping reads from them. Memory is traded for CPU and disk time.
 Why it is faster: —
 Applies elsewhere: block caches for zstd or gzip seekable archives. Tile caches for compressed map data. Decoded-image caches in browsers and mobile apps.
 Watch out: Let sequential scans bypass the cache, which they would only flush, and release its lock while a block is being decoded.
-Seen in PCSX2: `CompressedFileReader.cpp` gained a `ChunksCache`. It started as an array of 50 most-recent entries and became a `std::list` with a byte limit (`SetLimit`/`MatchLimit`, 200 MB by default). `CopyAvailable` serves the part of a read already covered by a cached extraction. 36fe83afc 2014-04 “Gzip ISO: add cache (50 chunks of 4M)” · 86a6fcddc 2014-04 “gzip-iso: Better cache, more cpu for quicker extract” • Also seen in Tantivy (tantivy-042): 9ab25d2575 2020-11-14 Replaced the cache of the document store reader by a least-recently-used cache of decompressed blocks.
+Seen in PCSX2: `CompressedFileReader.cpp` gained a `ChunksCache`. It started as an array of 50 most-recent entries and became a `std::list` with a byte limit (`SetLimit`/`MatchLimit`, 200 MB by default). `CopyAvailable` serves the part of a read already covered by a cached extraction. 36fe83afc 2014-04 “Gzip ISO: add cache (50 chunks of 4M)” · 86a6fcddc 2014-04 “gzip-iso: Better cache, more cpu for quicker extract” • Also seen in Tantivy (tantivy-042): 9ab25d2575 2020-11-14 Replaced the cache of the document store reader by a least-recently-used cache of decompressed blocks. • Also seen in DuckStation (duckstation-263): `SoundEffectManager` keeps an `LRUCache<std::string, CachedEffectPtr>` of 32 decoded sample arrays and plays a `PlayingCachedEffect` instead of reopening a `WAVReader`. Reads happen asynchronously. `WAVReader` gained in-memory chunk parsing over a `std::span<const u8>`. a49447722 2025-12 “SoundEffectManager: Add caching and async reading” · c7c29d414 2025-12 “WAVReader: Add in-memory parsing” • Also seen in DuckStation (duckstation-089): A generic `LRUCache<K,V>` (a `std::map` plus a `last_access` counter) was added. The fullscreen UI's cover map now stores only paths, and the textures live in `s_texture_cache` with `SetMaxCapacity(128)`. The save-state selector builds `m_load_legend` and the other legends in `RefreshHotkeyLegend()` when it opens or settings change, instead of on every frame. e540ab703 2021-02 “Common: Add LRUCache class” · 47e26b1ad 2021-02 “FullscreenUI: Put cover images through the texture cache” · 78f9136fb 2021-02 “Save State UI: Cache legend strings”
 
 ### pcsx2-143 — Save decoder state at each visited span to resume sequential reads
 Lens: io · Source: PCSX2
@@ -1171,12 +1139,12 @@ Watch out: —
 Seen in PCSX2: In `MTGS.cpp`, the XGKICK wait was `busy.PartialRelease(); semaXGkick.WaitWithoutYield(); busy.PartialAcquire();`. It is now guarded by `if (!vu1Thread.semaXGkick.TryWait())`. The commit says the GS thread was spending about 8% of its time waking the VU thread for nothing. 85f1acb7b 2021-03 “MTGS: Don't unlock mutex if you're just going to lock it again”
 
 ### pcsx2-211 — Pin the main pipeline threads to separate cores
-Lens: concurrency · Source: PCSX2 · Also: Dolphin
+Lens: concurrency · Source: PCSX2 · Also: Dolphin, Aeron, Seastar, H2O, HAProxy
 Principle: A few long-running threads that hand data to each other run better when each one stays on its own physical core. They keep warm caches, avoid migration, and don't land on SMT siblings of each other. Choose the cores from the processor topology.
 Why it is faster: —
 Applies elsewhere: audio callback threads, DPDK and low-latency trading cores, game engines that pin render and game threads.
-Watch out: Logical cores 2n and 2n+1 are often siblings on one physical core.
-Seen in PCSX2: `VMManager` gained `AffinityControlMode`, which orders the EE, VU and GS threads onto distinct processors using `cpuinfo` topology. Software-renderer worker threads in `GSRasterizer.cpp` are placed according to the same setting. 543fb282f 2021-10 “VMManager: Set affinities for threads” • Also seen in Dolphin (dolphin-096): With “Lock threads to cores” enabled, `EmuThread` pinned the video thread to affinity 2. On HyperThreaded CPUs that is the CPU thread's sibling. It now uses affinity 3 when `cpu_info.num_cores > 3` (“third, non-HT core”). 7c0e08b0e7 2010-12 “Forced the video thread to the third core when "Lock threads to cores" is enabled.”
+Watch out: Logical cores 2n and 2n+1 are often siblings on one physical core. Threads made later inherit the affinity of their maker: reset it for helpers. Skip the topology when threads are not pinned: then the placement does not hold. A protocol that is heavy on state can be kept to some of the threads. Use the fast cores first and keep threads that share data on one shared cache.
+Seen in PCSX2: `VMManager` gained `AffinityControlMode`, which orders the EE, VU and GS threads onto distinct processors using `cpuinfo` topology. Software-renderer worker threads in `GSRasterizer.cpp` are placed according to the same setting. 543fb282f 2021-10 “VMManager: Set affinities for threads” • Also seen in Dolphin (dolphin-096): With “Lock threads to cores” enabled, `EmuThread` pinned the video thread to affinity 2. On HyperThreaded CPUs that is the CPU thread's sibling. It now uses affinity 3 when `cpu_info.num_cores > 3` (“third, non-HT core”). 7c0e08b0e7 2010-12 “Forced the video thread to the third core when "Lock threads to cores" is enabled.” • Also seen in Aeron (aeron-105): cedda98fe3 2016-08-07 ThreadFactories for each media driver thread "to support programmatically pinning threads" (client `98b8759ad9`, 2016-07-26). • de85352a1b 2022-03-03 C driver per-agent CPU affinity via `sched_setaffinity` (`e7d1706b1f`, 2022-04-22, fixed pinning to CPU 0). • c2eaf7b11d 2024-04-26 Async executor uses `prestartAllCoreThreads()` so pool threads are created by the launcher, not by a pinned agent. • 267b92a0e2 2026-07-10 Agents started in reverse order so none shares affinity with the conductor (`7935ab199f`). `7ffe6a5c03` (2026-09-02) builds L3 and die tables from sysfs and warns on sets spanning them; `8acb17ae1b` uses die id; `d338cf4320` (2026-10-12) pinning and topology checks for Java driver, archive and cluster; `ead1be54d1` cgroup validation; `d6f0df0c25` async-agent affinity. • Also seen in Seastar (seastar-115): 8d5924a734 2014-10-12 Pins reactor threads to cores; 77f13169c0 splits NUMA resources (memory) per core. • 616e09e6b8 2026-06-14 The asymmetric io_uring backend pairs I/O-driving vCPUs with application cores by SMT sibling first, then same NUMA node, then remote. • 4ece3dd62e 2026-10-08 With `--thread-affinity 0`, skips hwloc, per-node I/O groups and per-node memory splits entirely. • Also seen in H2O (h2o-099): 463fa172aa 2019-03-25 `sched_setaffinity` from `cpu-list`. 71a3b71de9 2019-04-12 replaced it with a per-thread `thread_map` applied with `pthread_setaffinity_np`. • 4cc228f48c 2019-03-27 `num-quic-threads` limits the threads that process QUIC. • Also seen in HAProxy (haproxy-141): 149ab779cc 2019-01-26 Starts one thread per bound CPU by default. • 6c88e27cf4 2025-05-13 CPU clusters sorted by per-CPU capacity, evicting those below 80% of the previous; 158da59c34 groups by CCX. • b74336984d 2025-06-26 The default `cpu-policy` became `performance`; 8aef5bec1e and c524b181a2 later added per-CCX and per-thread affinity.
 
 ### pcsx2-213 — Ring-buffer heap for producer/consumer data that dies in FIFO order
 Lens: allocation · Source: PCSX2
@@ -1191,7 +1159,7 @@ Lens: allocation · Source: PCSX2
 Principle: Aligned allocation gets slower as the alignment grows, because the allocator over-allocates and searches for a fitting address. Use cache-line alignment only for objects on hot paths, and minimal alignment for placeholder objects that are never accessed in loops.
 Why it is faster: —
 Applies elsewhere: hash-table sentinel buckets, empty-collection singletons, pool headers.
-Watch out: —
+Watch out: Measured on Windows 11 with a Ryzen 9: asking the system allocator for 64- or 4,096-byte alignment costs at most 1.1x of a normal allocation (23 to 33 instead of 22 to 24 ns), so there is little to gain here.
 Seen in PCSX2: In `newVif_HashBucket.h`, empty buckets were allocated with `_aligned_malloc(sizeof(nVifBlock), 64)` and now use 16. The commit says 64-byte memalign was noticeably slower. 314c84029 2022-11 “VIF: Reduce alignment of empty hash buckets”
 
 ### pcsx2-215 — Use small fixed buffers on the stack and stream large inputs
@@ -1321,14 +1289,6 @@ Why it is faster: —
 Applies elsewhere: image blits that detect tightly packed rows, ORM dirty checks over POD structs, packet header comparison.
 Watch out: Measured: one copy of 2 MB or more with the Windows C library ran at 0.45-0.6x of 4 KB row copies. The same test collapses per-row fills into one memset.
 Seen in PCSX2: `StringUtil::StrideMemCpy`/`StrideMemCmp` gained the fast path `if (src_stride == dst_stride && src_stride == copy_size) memcpy(dst, src, src_stride * count)`. `GSVector2T::operator==` changed from `x == v.x && y == v.y` to `memcmp(this, &v, sizeof(*this)) == 0`. 325542283 2022-03 “Common/StringUtil: Optimize equal stride copy case” · f2e6c61bf 2022-09 “GS: Use memcmp for GSVector2 comparisons” • Also seen in Dolphin (dolphin-059): `CreateTexture2D`/`ReplaceTexture2D` (D3D9, A8R8G8B8) now check `if (pitch*4 == Lock.Pitch && !swap_r_b) memcpy(Lock.pBits, buffer, Lock.Pitch*height);` and fall back to the row loop otherwise. The commit says EFB-to-RAM copies, which upload big textures, get faster. 4f10ded2b6 2010-05 “Slightly optimize uploading D3DFMT_A8R8G8B8 data to textures” • Also seen in Mesen2 (mesen2-108): `Renderer::DrawScreen` and `DrawHud` on Windows used a per-row `memcpy` into the mapped D3D11 texture. They now check `if(rowPitch != dd.RowPitch)` to keep the row loop, and otherwise call `memcpy(surfacePointer, videoBuffer, rowPitch * height)`. af2afc4c 2023-10 “Reduced CPU usage for HUDs and when paused” • Also seen in Dolphin (dolphin-308): Clearing a skipped EFB copy now does `std::memset(dst, clear_byte, bytes_per_row * num_blocks_y)` when `bytes_per_row == stride`. The XFB clear dropped x86-only SSE intrinsics and memcpy's a `static constexpr` 32-byte pattern, so ARM gets vectorised code too. d74e757bad 2026-09 “TextureCacheBase: Optimize EFB and XFB uninitialization”
-
-### pcsx2-237 — Keep connections open and batch commands
-Lens: io · Source: PCSX2
-Principle: Accepting a new socket for every request pays connection setup each time and can exhaust OS socket tables. Keep the connection open and frame messages on it. Let a client send many commands in one message, so round-trip latency is paid once per batch.
-Why it is faster: —
-Applies elsewhere: HTTP keep-alive, Redis pipelining, batched RPC and GraphQL query batching.
-Watch out: —
-Seen in PCSX2: `SocketIPC` added `MsgMultiCommand`: `ParseCommand` reads a `u16` batch count and loops over sub-commands into one return buffer. `StartSocket()` now accepts once with send and receive timeouts and keeps reading length-prefixed messages, where it used to `accept` per message. 89ce774d7 2020-08 “IPC: implement batch command processing” · b7bb3daa9 2021-02 “IPC: keep reusing the same socket to avoid windows overfill & better perf”
 
 ### pcsx2-239 — Specialise generated kernels on per-batch constants
 Lens: jit-interpreters · Source: PCSX2

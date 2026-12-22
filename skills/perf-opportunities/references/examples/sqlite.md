@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (140 cards)
+# Before/after examples for sqlite cards (148 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -588,6 +588,34 @@ function join(outer, inner, emit):
 // decide by estimate: about outer * inner against inner * log2(inner); slow scans move the limit down
 ```
 
+## sqlite-026 — Drive choices with measured statistics and a calibrated cost model
+
+### Generic form
+Before:
+```text
+function find_rows(t, low, high):
+    return by_index(t, low, high)        // or by a fixed guess such as "a range gives 5%"
+```
+After:
+```text
+function build_stats(t):                 // now and then: 101 values at equal distances
+    sorted = sort_copy(sample(t))
+    t.marks = []
+    for i in 0..=100:
+        append(t.marks, sorted[floor(i * (len(sorted) - 1) / 100)])
+function find_rows(t, low, high):        // rows with low <= value < high
+    n = 0
+    for m in t.marks:                    // binary search if there are many
+        if low <= m and m < high:
+            n += 1
+    if n / 101 * COST_INDEX_ROW < COST_SCAN_ROW:      // both measured on this machine, with the
+        return by_index(t, low, high)                 // way from the index to the row included
+    return by_scan(t, low, high)
+// counted, 4000 random ranges: 0 times the wrong choice by more than 10%; timed, 400,000 rows:
+// index 40-800x faster for 0.1-2% of the rows, 6x for 50%, scan 1.1x faster for 95%
+// a limit that was guessed (5% instead of 80%) lost 6-10x between them
+```
+
 ## sqlite-027 — Do cost arithmetic in small log-scale integers
 
 ### Generic form
@@ -639,6 +667,65 @@ function beam(t, width):                 // width: 1 for 1 table, 5 for 2, 8 to 
 // counted, 8 tables, random sizes: cost compared with the best order (duckdb-028): 1 plan at each
 // step 1.4x, 8 plans 1.0x, for 28 and 118 joins tried instead of 214
 // only plans that add one table at a time: a join of two joins is never found
+```
+
+## sqlite-029 — Rewrite to a cheaper equivalent shape
+
+### Generic form
+Before:
+```text
+function above_average(orders):
+    out = []
+    for o in orders:                     // the inner query runs for each row
+        sum = 0
+        n = 0
+        for x in orders:
+            if x.customer == o.customer:
+                sum += x.amount
+                n += 1
+        if o.amount * n > sum:
+            append(out, o)
+    return out
+```
+After:
+```text
+function above_average(orders):          // the same question as a join with one row per customer
+    sum = {}
+    n = {}
+    for x in orders:
+        sum[x.customer] = (sum[x.customer] or 0) + x.amount
+        n[x.customer] = (n[x.customer] or 0) + 1
+    out = []
+    for o in orders:
+        if o.amount * n[o.customer] > sum[o.customer]:
+            append(out, o)
+    return out
+// timed, 40 outer rows, 400,000 rows inside: 20-30x faster than an inner query that scans; the gain
+// grows with the number of outer rows
+// with few outer rows and an index on the customer the inner query for each row was 16x faster
+```
+
+## sqlite-030 — Use declared constraints to delete runtime work
+
+### Generic form
+Before:
+```text
+function compile_distinct(q):
+    emit("open set")
+    emit("skip row if in set")           // for each row, also if q.column can have no value twice
+    emit("output row")
+```
+After:
+```text
+function compile_distinct(q):
+    if q.column.unique and q.column.not_null and q.tables == 1:     // from the schema; a join could
+        emit("output row")                                          // repeat rows
+        return
+    emit("open set")
+    emit("skip row if in set")
+    emit("output row")
+// timed, 400,000 different numbers: 28x faster without the set
+// compile again when the constraint is dropped
 ```
 
 ## sqlite-031 — Stop as soon as the answer is fixed
@@ -777,6 +864,34 @@ function delete_where(t, test, simple):  // simple: no trigger, and test does no
         c = n
 // counted, 1 row in 3 deleted: no second search instead of 3,349 for 10,000 rows
 // an UPDATE that moves rows forward in the index it walks along would meet them again: two passes
+```
+
+## sqlite-038 — Specialize plans on bound values, and re-plan only when the value class changes
+
+### Generic form
+Before:
+```text
+function execute(s, values):
+    if s.plan == none:
+        s.plan = make_plan(s.query, none)          // must suit any value
+    return run(s.plan, values)
+```
+After:
+```text
+function execute(s, values):
+    if s.plan != none and class_of(s, values) != s.class:
+        s.plan = none                    // the other kind of value wants another plan
+    if s.plan == none:
+        s.class = class_of(s, values)
+        s.plan = make_plan(s.query, values)
+    return run(s.plan, values)
+function class_of(s, values):            // cheap: only the values that the plan depends on
+    c = ""
+    for i in s.query.sensitive:          // for example the end of a range
+        c = c + (values[i] < s.query.middle[i]) + ","
+    return c
+// counted, 1,000 runs, 2% of them with a wide range: 40 instead of 1 plans made, 32x fewer rows
+// touched; timed: a range of 0.1-2% of the rows 40-800x faster by the index
 ```
 
 ## sqlite-039 — Build persistent access paths for the query shapes you expect
@@ -3539,6 +3654,64 @@ function recover(t):                     // records with another salt are left o
 // the salt has to differ from that of any old record still in the file
 ```
 
+## sqlite-162 — Keep scratch data in memory or fast storage; spill only past a threshold
+
+### Generic form
+Before:
+```text
+function sort_large(rows):
+    f = create_file(scratch_path())      // also for a few rows
+    write_runs(f, rows)
+    return merge_runs(f)
+```
+After:
+```text
+function sort_large(rows):               // rows: an iterator
+    s = {memory: [], bytes: 0, file: none}
+    for r in rows:
+        append(s.memory, r)
+        s.bytes += size(r)
+        if s.bytes > LIMIT:              // only now a file is needed; no sync, it need not survive
+            if s.file == none:
+                s.file = create_file(scratch_path())
+            sort(s.memory)
+            write_run(s.file, s.memory)
+            s.memory = []
+            s.bytes = 0
+    sort(s.memory)
+    if s.file == none:
+        return s.memory
+    return merge_runs(s.file, s.memory)  // the last rows need not be written
+// timed: in memory 0.2-0.3 us instead of 195-316 us for 16 KB, 6-9 instead of 325-549 us for 256
+// KB, 2x at 4 MB; beyond the limit up to 1.2x slower
+```
+
+## sqlite-164 — Make storage access sequential: allocate adjacent and ascending, bulk-load in order
+
+### Generic form
+Before:
+```text
+function build(rows):
+    t = new_tree()
+    for r in rows:                       // in the order in which they came
+        insert(t, r)                     // splits pages, half of each stays empty
+    return t
+```
+After:
+```text
+function build(rows):
+    sort(rows)
+    pages = []
+    i = 0
+    while i < len(rows):                 // each page full, and the next one behind it on disk
+        append(pages, rows[i..min(i + PER_PAGE, len(rows))])
+        i += PER_PAGE
+    return write_in_order(pages)         // then the levels above, from the first key of each page
+// counted, 4,000 rows, 8 on a page: 500 instead of 691 pages; timed, 2,048 pages of 16 KB from an
+// NVMe disk: neighbours in 45-48 ms, scattered ones in 135-158
+// leave some room in the pages if many inserts will follow
+```
+
 ## sqlite-165 — Write back from a log in target order, newest version only, resuming from a watermark
 
 ### Generic form
@@ -3560,6 +3733,32 @@ function write_back(log, file, limit):       // log.done: entries already applie
     log.done = max(log.done, limit)          // only after the sync
 // counted, 20 hot pages: 1,049 page writes instead of 2,143, and they ascend
 // a crash before log.done is saved repeats some writes: that must be harmless
+```
+
+## sqlite-166 — Read without intermediate copies: memory-mapping, direct reads, borrowed pointers
+
+### Generic form
+Before:
+```text
+function read_part(f, offset, n):
+    page = cache_read(f, offset / PAGE)  // the file is copied into the cache of the program first
+    return copy(page.data, offset % PAGE, n)
+```
+After:
+```text
+function open_db(path):
+    f = open(path)
+    f.map = map_file(f, read_only)       // none if the system refuses
+    f.mapped = file_size(f)              // the file may grow later
+    return f
+function read_part(f, offset, n):
+    if f.map != none and offset + n <= f.mapped:
+        return view(f.map, offset, n)    // no copy; the reader must not keep it past close(f)
+    return read_at(f, offset, n)
+// timed, an open cached file: random pages 11-14x faster through a mapping with one thread, 45-64x
+// with 4-16 threads, than with a call and a copy for each page
+// whole files are read 1.3-2.8x faster into one buffer that is used again; a disk error stops the
+// program instead of returning a code
 ```
 
 ## sqlite-167 — Track file state in memory instead of asking the kernel
@@ -3635,6 +3834,42 @@ function make_room(c):                   // c.pages: the one unused for longest 
     remove(c.pages, c.pages[0])
 // simulated, 30% writes: 32x fewer syncs inside the operation
 // clean pages in use may go before dirty ones that nobody needs: keep the limit small
+```
+
+## sqlite-171 — Batch writes under one transaction; flush hot aggregates once per commit
+
+### Generic form
+Before:
+```text
+function import_rows(db, rows):
+    for r in rows:
+        begin(db)
+        insert(db, r)
+        add_to_total(db, r.group, r.amount)         // the same few records, again and again
+        commit(db)                       // waits for the disk each time
+```
+After:
+```text
+function import_rows(db, rows):
+    totals = {}
+    begin(db)
+    n = 0
+    for r in rows:
+        insert(db, r)
+        totals[r.group] = (totals[r.group] or 0) + r.amount
+        n += 1
+        if n % 10000 == 0:               // a limit for the log, and for how long others wait
+            finish(db, totals)
+            totals = {}
+            begin(db)
+    finish(db, totals)
+function finish(db, totals):
+    for group, sum in totals:
+        add_to_total(db, group, sum)     // in the same transaction as the rows
+    commit(db)
+// counted, 25,000 rows: 3 instead of 25,000 commits, 12 instead of 25,000 updates of totals; timed,
+// 1,000 inserts: 4-5 ms in one commit instead of 2,000
+// after a crash up to 10,000 rows are missing, not one
 ```
 
 ## sqlite-173 — Skip synchronization entirely when the configuration rules out sharing

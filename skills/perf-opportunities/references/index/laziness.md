@@ -1,4 +1,4 @@
-# Lens: laziness (426 techniques)
+# Lens: laziness (424 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -20,7 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-063 | Model only the cost of a cache, not its contents | When a fast path only needs a cache's timing effect, track just the tags and valid bits.
 - ares-075 | Skip an expensive init phase, but charge its time | A long hardware or setup sequence can often be skipped when its only effect is reaching a known state.
 - ares-077 | Lazy invalidation with dirty bitmasks and generation counters | Don't evict cached entries the moment a write happens.
-- ares-114 | Accumulate cycle counts and flush only where they can be observed | Timing only has to be correct at points where something else can see it.
+- ares-114 | Accumulate cycle counts and flush only where they can be observed | Timing only has to be correct at points where something else can see it. (also: melonDS)
 - ares-136 | Turn per-access timing calls into a counter add | Inside compiled code, a full timing step on every bus access can trigger synchronization in the middle of a block.
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
 - blake3-006 | Postpone only the merge that might turn out to be the last one | When the final step of a reduction must be done differently (a flag, a different rounding, an end marker), a streaming producer cannot know whether the present merge is final.
@@ -203,7 +203,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-030 | Filter at the source so disabled logging and checks cost nothing | Check log levels before formatting or handing messages to another thread. (also: curl, Seastar, PPSSPP, DuckStation)
 - mgba-034 | Prove a busy-wait is side-effect-free, then sleep to the next event | A polling loop that touches no external state can only exit when an external event fires.
 - mgba-037 | Coalesce writes with a coarse dirty bitmap | Track modifications at chunk granularity with one bit per chunk, and dedupe at write time: if the bit is already set, return.
-- mgba-060 | Push updates instead of polling on a timer | Repaint exactly when new data arrives. A polling timer wastes work when nothing has changed and adds latency when something has.
+- mgba-060 | Push updates instead of polling on a timer | Repaint exactly when new data arrives. A polling timer wastes work when nothing has changed and adds latency when something has. (also: Flycast)
 - mgba-063 | Defer updates to invisible views | Queue changes destined for a hidden view and apply them when it is shown. (also: PPSSPP)
 - mgba-070 | Cache "this will never succeed" and stop retrying | Once a poll condition is found to be permanently false, record that fact so the hot path skips the check, instead of redoing expensive rescheduling each time. (also: libuv, NATS)
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
@@ -228,7 +228,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-188 | Guard optional observers once, at the top | When nobody is listening, skip all of the observer-related work behind a single check, rather than testing for the listener inside every step. (also: EnTT)
 - mgba-199 | Recompute the aggregate mode whenever a subscriber leaves | When any one subscriber can switch on an expensive instrumentation mode, the system must recompute the combined mode when a subscriber unsubscribes.
 - mgba-201 | Apply all deltas first, then materialize once | To reach a target version through a chain of deltas, apply every cheap delta to the raw representation and rebuild the expensive live state once at the end, instead of after each step.
-- mgba-202 | Block when the work has become a no-op | If a loop's work no longer produces any visible effect, move to a waiting state instead of spinning.
 - mgba-205 | Poll values fast, rediscover topology slowly, cache immutable properties | Split polling into a fast tier that reads current values and a slow tier that re-enumerates devices.
 - mgba-227 | Track dirty output units and snapshot their inputs | Keep a dirty bitset over output units, here scanlines, together with a snapshot of each unit's inputs.
 - mgba-228 | Keep a compacted active subset, rebuilt only on mutation | Iterating a sparse array of slots, most of them inactive, wastes time on every pass.
@@ -319,7 +318,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
-- ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
 - redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss)
@@ -346,7 +344,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
-- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2)
+- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.

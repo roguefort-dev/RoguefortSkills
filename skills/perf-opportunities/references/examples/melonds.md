@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (81 cards)
+# Before/after examples for melonds cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -1672,6 +1672,40 @@ if file exists and file.key == key and load(file.binary) succeeds
 else
     program = compile(source, device)
     write(cache_path, key, program.binary)        // failure to write is not an error
+```
+
+## melonds-140 — Decode-once texture cache invalidated by dirty-block bitmaps
+
+### Generic form
+Before:
+```text
+function picture(m, key):
+    return decode(m, key)                // at every use
+```
+After:
+```text
+function on_write(m, address):
+    m.dirty[address >> 9] = true         // one bit for 512 bytes
+    m.any = true
+function start_frame(c, m):              // before the first use, and after the writes
+    if not m.any:
+        return
+    for key, e in copy_of(c.map):
+        for b in (key.address >> 9)..=((key.address + key.size - 1) >> 9):
+            if m.dirty[b]:
+                remove_key(c.map, key)
+                break
+    clear(m.dirty)
+    m.any = false
+function picture(c, m, key):             // key: address, size, format and palette
+    e = c.map[key]
+    if e == none:
+        e = decode(m, key)
+        c.map[key] = e
+    return e
+// counted, a part of the memory is written in each frame: decoded at 2, 4 and 54% of the uses for
+// 0, 1 and 30%; timed: 12-65x faster if nothing is written, 7-13x at 1%
+// if a quarter or more of the memory changes per frame, decoding each time was 2.3-2.8x faster
 ```
 
 ## melonds-141 — Pool GPU resources in size-class free lists

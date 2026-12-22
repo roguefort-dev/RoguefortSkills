@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (213)
+# PPSSPP — technique cards (208)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -249,14 +249,6 @@ Why it is faster: —
 Applies elsewhere: string interning in compilers, constant-pool dedup in JVM class files, incremental icache maintenance in self-modifying embedded firmware.
 Watch out: —
 Seen in PPSSPP: `ARMXEmitter::FlushLitPool()` searches earlier entries for an equal `val`, reuses its `loc`, and backpatches the LDR offset to it. `FlushIcache()` now calls `FlushIcacheSection(lastCacheFlushEnd, code)` and tracks `lastCacheFlushEnd`; the trailing `SLEEP(0)` was removed. 9f0bb8cf52 2013-03 “armv6: Reuse constants in literal pool.” · e34288070c 2013-01 “Don't flush the icache from the start, also don't sleep. May help JIT slowdowns.”
-
-### ppsspp-044 — One system call instead of several for the same answer
-Lens: io · Source: PPSSPP
-Principle: Filesystem helpers often chain calls: `exists()` then `stat()`, or open, sniff and close, then reopen. Each one is a syscall plus a path lookup. Make one `stat` and derive everything from its result, and hand an already-open file handle to the code that will read it.
-Why it is faster: —
-Applies elsewhere: using `fstat` on an open fd, `os.scandir` instead of `listdir` plus per-file `stat`, reusing an HTTP keep-alive connection after a HEAD probe.
-Watch out: —
-Seen in PPSSPP: `File::GetSize()` calls `stat64` once and checks `IsDirectory(file_info)` on the result, where it used to call `Exists()` (its own stat) first. `constructBlockDevice` reads the 4-byte magic, `fseek`s back to 0, and passes the `FILE*` to `CISOFileBlockDevice`/`FileBlockDevice`, which no longer reopen by filename. a9e7a9ce3d 2013-07 “Improve performance of File::GetSize().” · 61b510b753 2013-06 “Open ISOs very slightly faster by not reopening”
 
 ### ppsspp-046 — Make sure the optimizer and fast paths are actually on
 Lens: compiler-build · Source: PPSSPP · Also: liquid-dsp, Opus, CMSIS-DSP
@@ -625,14 +617,6 @@ Why it is faster: —
 Applies elsewhere: HTTP header parsing in an embedded web server, CSV splitting, and command-line tokenizers.
 Watch out: —
 Seen in PPSSPP: `SplitString` used `std::istringstream` + `getline`. It is now a single `for` loop over `str` that pushes `substr`, and the commit says it takes about 10% of the time. That helps UI text wrapping. The HTTP header parser stopped doing `new char[]` + `StringUpper` on every key and uses `strncasecmp(key, "User-Agent", key_len)` on the original buffer. 740365235b 2016-09 “Make SplitString significantly faster.” · 85506e98fe 2016-05 “http: Parse headers with folding, not alloc.” · b55015992c 2015-09 “std::string comparison can be faster than strcmp” • Also seen in Aeron (aeron-054): ed4af4b98e 2018-03-19 Replaced the IPv4 and IPv6 `Pattern`s with char-scanning state machines. 20478a8d24 2018-04-15 parses ports with `parseIntAscii(cs, index, length)`. 664e40c032 2018-11-29 counts URI tags first to size the array exactly. • a7339fce8a 2018-12-07 The catalog's channel search runs a byte loop over the SBE buffer instead of `decoder.originalChannel().indexOf(fragment)`. The fragment is decoded to `byte[]` once (3e5a3d45db 2018-12-07), and the outer loop is bounded at `length - fragmentLength` (cf67a58800 2018-12-08). • 11a30c1295 2019-01-12 Dropped `Pattern`/`Matcher` for manual parsing "which is faster and reduces allocation". The C driver replaced regex with its own parsers (e429fd8008 2019-01-19), and later used destructive in-place tokenisation (0a6980fb48 2019-12-04). • 1ce0f30f49 2024-08-23 Bound a `MethodHandle` to the JDK's internal `CRC32.updateByteBuffer0(int, long address, ...)` to checksum mapped memory in place with the intrinsic. It later moved to Agrona's `Crc32`/`Crc32c` (9f613194d9 2024-12-18). • Also seen in curl (curl-062): 220776de6b 2012-06-15 RTSP CSeq parsing: `strdup` + uppercase + `sscanf` + `free` replaced by one `sscanf` on the original header. • 788c6b3864 2023-02-24 `CURLOPT_RESOLVE` parsed in place with `strchr` and `strtoul` instead of `sscanf` into `char hostname[256]` ("avoid sscanf and extra buffer copies"). • 60d8663afb 2024-10-08 `Curl_hsts()` drops `char buffer[MAX_HSTS_HOSTLEN+1]` and its memcpy, comparing with a length check; 45b7aa6b70 stores Alt-Svc name lengths; e8c024aa99 removes a local buffer and host-length limit from AWS SigV4. • 676de7f580 2025-02-17 `strtok_r()` replaced by `Curl_str_*` cursor helpers in 26 files, which "helps avoid extra mallocs"; fb6a4802d7 parses IMAP UIDVALIDITY as a number ("Saves a malloc"). • 9be5c68492 2026-09-04 Digest auth parses with spans instead of copying each value into a local buffer.
-
-### ppsspp-110 — Allocate large buffers on first use, free when idle
-Lens: allocation · Source: PPSSPP · Also: curl
-Principle: Static or eager allocation of big tables uses memory, and often startup time, even when the feature is off. Allocate on first use and release when the owning feature shuts down. Reserve address space and commit pages only for the ranges you use.
-Why it is faster: —
-Applies elsewhere: lazily creating a 64 MB lookup table only when a filter is enabled, `mmap` with `PROT_NONE` reservation followed by `mprotect` on demand, and freeing debug symbol tables when no session is active.
-Watch out: —
-Seen in PPSSPP: The xBRZ `DistYCbCrBuffer` (256³ floats) became a pointer created in `scale()` and deleted by `xbrz::shutdown()`. The global `symbolMap` became a heap `g_symbolMap` that is freed when no game runs. On UWP, `MemoryMap_Setup` now does `VirtualAllocFromApp(…, MEM_RESERVE)` and commits each view in `CreateView`, instead of committing all 256 MB. 10049e62a8 2015-02 “Allocate the xBRZ buffer only when actually used.” · b998131581 2015-10 “Move the symbol map to the heap, deallocate it when no game is running.” · 4bad28046b 2017-03 “UWP: Save memory by only committing the ranges we need, instead of doing a giant allocation.” • Also seen in curl (curl-059): 2cb893575d 2001-09-12 A `BUFSIZE*2` scratch array left the transfer loop's stack for the handle ("seriously decreases the amount of used stack space"); 5a83976c99 then malloc'd it only on first CRLF conversion. • bc1ae973da 2007-04-24 `char master_buffer[BUFSIZE]` became a pointer allocated only when pipelining: 16 KB saved per non-pipelining handle. • 4ad8e142da 2013-08-04 Protocol structs allocated at connection setup and freed at request end, "to keep less memory in the handle after it is completed". • be4c8fd1ef 2015-05-08 The HTTP/2 header receive buffer is created only when HTTP/2 is set up; 4b02b84897 delays HTTP/2 init to the actual protocol switch. • e6e9b006f7 2018-08-17 The upload buffer is allocated on demand and freed in `multi_done()`: 16 KB saved per handle that does not upload. • e59371a493 2019-09-23 Tool parallel mode creates easy handles on demand, so URL ranges like `[1-10000000]` no longer run out of memory. • c4e6968127 2020-05-28 The download buffer is allocated at pre-connect and freed in `multi_done()`. • 254f7bd78a 2021-12-10 The hash slot array is allocated on the first insert, which makes hash init infallible. • 38703fe261 2026-09-02 The multi's transfer, upload and socket buffers became lazy.
 
 ### ppsspp-111 — Load tree nodes on demand
 Lens: laziness · Source: PPSSPP
@@ -1130,14 +1114,6 @@ Applies elsewhere: `-Os` / Thumb-2 builds for microcontrollers; WebAssembly-to-n
 Watch out: —
 Seen in PPSSPP: `RiscVEmitter` gained the `Opcode16` quadrants and the `C_*` funct3 encodings (C.LW, C.ADDI, C.BEQZ, C.J, …). It can optionally compress ordinary emitted instructions automatically when they qualify. 08d82ec15b 2022-08 “riscv: Emit compressed instructions.”
 
-### ppsspp-193 — Allocate large per-worker buffers only for workers that exist
-Lens: allocation · Source: PPSSPP
-Principle: Pre-sizing for the maximum possible thread count wastes memory and cache footprint. Allocate per-worker queues lazily, up to the number of workers actually running.
-Why it is faster: —
-Applies elsewhere: per-core arenas in allocators sized to the online CPU count; lazily created per-connection buffers.
-Watch out: —
-Seen in PPSSPP: `BinQueue` got a `Setup()` method that allocates `items_` separately from construction. `BinManager` calls it only for `min(GetNumLooperThreads(), MAX_POSSIBLE_TASKS)` task queues, which cuts roughly 20 MB to 5 MB. 1764111a4b 2022-01 “softgpu: Reduce wasted memory.”
-
 ### ppsspp-196 — Append uninitialized slots and fill them in place
 Lens: allocation · Source: PPSSPP
 Principle: A `push_back(T{...})` zero-fills a temporary, constructs it, then copies it into the container. For large union-style command records, most of those bytes are never read. Hand out a pointer to the next raw slot and let the caller write only the fields that matter. When the buffer grows, copy it with `memcpy`.
@@ -1187,12 +1163,12 @@ Watch out: —
 Seen in PPSSPP: In the software rasterizer, `OptimizeFlatRasterizerState` turns SRCALPHA/INVSRCALPHA blend factors into ONE/ZERO when a flat rectangle's alpha is 0 or 0xFF. `CheckClutAlphaFull` scans the palette once (the result is cached in `CLUT_ALPHA_CHECKED`) so blending and a `NOTEQUAL 0` alpha test can be switched off. The hardware backends use `IsDepthTestEffectivelyDisabled()` to treat ALWAYS-without-write as disabled. a4c3718431 2022-09 “softgpu: Optimize rectangle sampling/blending.” · adc94b1950 2022-12 “softgpu: Use CLUT to optimize out blending more.” · eb19e24399 2022-12 “softgpu: Skip non-zero alpha test if impossible.” · 745d9ad320 2022-11 “GPU: Avoid enabling depth test pointlessly.”
 
 ### ppsspp-206 — Defer metadata queries until a caller needs the answer
-Lens: io · Source: PPSSPP · Also: esbuild
+Lens: io · Source: PPSSPP · Also: esbuild, mGBA
 Principle: Opening a file does not mean the caller will ask for its size or start sector. Make the metadata a lazily filled member: fetch it on first access and remember it. Opens that never seek-to-end or query info then skip a filesystem round trip.
 Why it is faster: —
 Applies elsewhere: ORM lazy-loaded fields, HTTP clients that issue HEAD only when a length is required, and lazy `stat()` in file managers.
 Watch out: If nearly every entry is queried in the end, one bulk call can be faster than a deferred query per entry.
-Seen in PPSSPP: In `sceIo.cpp`, `FileNode` gained `infoReady` and a `FileInfo()` accessor that calls `pspFileSystem.GetFileInfo` on first use. `__IoOpen` no longer calls it up front, except for TTY nodes. 4db30e7724 2022-10 “Io: Defer GetFileInfo() until it's needed.” • Also seen in esbuild (esbuild-014): d97a1d4c01 2020-08-16 Entries are examined on demand, not for the entire directory. Together with the coarser resolver lock, the release notes give 1.01s to 0.22s on a benchmark with a directory of over 11,000 files.
+Seen in PPSSPP: In `sceIo.cpp`, `FileNode` gained `infoReady` and a `FileInfo()` accessor that calls `pspFileSystem.GetFileInfo` on first use. `__IoOpen` no longer calls it up front, except for TTY nodes. 4db30e7724 2022-10 “Io: Defer GetFileInfo() until it's needed.” • Also seen in esbuild (esbuild-014): d97a1d4c01 2020-08-16 Entries are examined on demand, not for the entire directory. Together with the coarser resolver lock, the release notes give 1.01s to 0.22s on a benchmark with a directory of over 11,000 files. • Also seen in mGBA (mgba-064): The console file browser used to open every file in every subdirectory and run `filter()` to decide whether to list the folder. It now lists folders unconditionally. 8284e7ded 2015-10 “GUI: Don't scan subdirectories immediately”
 
 ### ppsspp-208 — Touch only the bytes the answer needs
 Lens: io · Source: PPSSPP
@@ -1353,14 +1329,6 @@ Why it is faster: —
 Applies elsewhere: using native `Intl` or Web APIs instead of polyfills when present, and hardware CRC or AES instructions instead of table code.
 Watch out: —
 Seen in PPSSPP: `VulkanContext` enables `VK_EXT_provoking_vertex` with `provokingVertexLast = true`. `PipelineManagerVulkan` chains `VkPipelineRasterizationProvokingVertexStateCreateInfoEXT`, and `DrawEngineVulkan` no longer forces software transform for flat-shaded draws when the feature is present. 138193a776 2024-07 “Add support for the EXT_provoking_vertex Vulkan extension, allowing us to skip software transform for this case.” • Also seen in Flycast (flycast-180): When `VK_EXT_provoking_vertex` is available, pipelines chain `PipelineRasterizationProvokingVertexStateCreateInfoEXT{ eLastVertex }` and the per-frame `setFirstProvokingVertex(pvrrc)` pass is skipped. A follow-up commit removed the extension from the modifier-volume, OIT final and clear pipelines, which don't need it. 4d73cc8e1 2024-10 “vk: Add `VK_EXT_provoking_vertex` optimization (#1681)” · fd475bdd8 2024-10 “vk: some pipelines don't need the provoking vertex extension”
-
-### ppsspp-232 — Push slow, independent work onto prioritized worker tasks
-Lens: concurrency · Source: PPSSPP
-Principle: Pipeline compilation, asset decoding, sample loading and disk scans don't need to run on the frame or UI thread. Submit them as tasks to a pool that has priority levels, so urgent work runs first and the main loop doesn't stall. Use pool tasks instead of a dedicated `std::thread` for each job.
-Why it is faster: —
-Applies elsewhere: Web Workers for parsing, Android WorkManager and coroutines on Dispatchers.IO, and parallel shader compilation in game engines.
-Watch out: —
-Seen in PPSSPP: `VKRGraphicsPipeline::Create` became `CreateAsync`, using `pipeline->SpawnEmpty(&g_threadManager, ...)`. `ThreadManager` queues became `std::deque<Task*> queue[TASK_PRIORITY_COUNT]`. The texture replacer's “Populate” phase (VFS lookups and level setup) moved onto the loader thread. UI sound samples load through a `SampleLoadTask`. The memstick free-space scan became a `Promise<uint64_t>` task in place of a hand-managed thread. 8821d619e4 2023-02 “Create pipelines in parallel” · 0971555e51 2023-01 “ThreadManager: Add simple priority queues.” · 9b7a1a2ddc 2023-03 “Move the "Populate" phase onto the thread” · c966067bd0 2024-10 “Load UI audio effects on a background thread” · 6d2826dcb0 2024-11 “Move the MemoryStick free space calculation to a task instead of a thread”
 
 ### ppsspp-233 — Keep producer–consumer queues partly full, and parallelize when safe
 Lens: concurrency · Source: PPSSPP
@@ -1625,14 +1593,6 @@ Why it is faster: —
 Applies elsewhere: runtime stubs in JavaScript and Wasm engines, intrinsic fallbacks in shader compilers, math helpers in database expression JITs.
 Watch out: —
 Seen in PPSSPP: The ARM64 VFPU dot-product routine was integer code (“about four times the work”). It is now `vfpu_dot_neon()`, scheduled after clang's output. It clobbers `q0-q3`, `x16`/`x17`, `x30` and the flags, which both ARM64 JITs keep free of guest state. x86-64 and ARM32 got SSE2 and NEON versions in sibling commits. 3e1198bf22 2026-10 “ARM64 JITs: Make the VFPU dot routine NEON, after clang's vfpu_dot_neon”
-
-### ppsspp-280 — Compile or skip operations that have no observable effect
-Lens: laziness · Source: PPSSPP
-Principle: An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it. Make the translator emit nothing for it. In the same way, remove side effects such as cache invalidation from paths that only read.
-Why it is faster: —
-Applies elsewhere: dead-store elimination, no-op syscall short-circuits in sandboxes, skipping cache busts on GET requests.
-Watch out: —
-Seen in PPSSPP: The IR frontend sent unknown `cache` ops to the interpreter one at a time. Now everything except `func == 8` (icache invalidate) compiles to nothing, and a Media Engine flush loop benchmark went from 15.9 s to 1.0 s. Separately, CwCheat read operations stopped calling `InvalidateICache`. c5d2adb303 2026-10 “IR: Compile data cache ops to nothing” · b6fde72f52 2025-01 “CwCheat: Avoid instruction cache invalidations on reads. Not needed.”
 
 ### ppsspp-282 — Threaded dispatch with computed goto
 Lens: branching-fast-paths · Source: PPSSPP · Also: LuaJIT

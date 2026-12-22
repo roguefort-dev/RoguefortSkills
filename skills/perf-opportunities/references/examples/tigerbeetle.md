@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (88 cards)
+# Before/after examples for tigerbeetle cards (97 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -896,6 +896,38 @@ copy_disjoint(src, dst, n)
 // the value is the stated and checked assumption; shifting inside one buffer still needs move()
 ```
 
+## tigerbeetle-065 — Cache only data that gets re-read, and allow zero-size caches
+
+### Generic form
+Before:
+```text
+function make_caches(kinds, bytes):
+    for k in kinds:
+        k.cache = new_cache(bytes / len(kinds))        // also for a log that nobody reads again
+```
+After:
+```text
+function make_caches(kinds, bytes):      // k.curve: hits per second for each number of units,
+    for k in kinds:                      // measured under real load; k.units: 0 at first
+        k.units = 0
+    for i in 0..UNITS:
+        best = none
+        for k in kinds:
+            g = k.curve[k.units + 1] - k.curve[k.units]
+            if g > 0 and (best == none or g > best_gain):
+                best = k
+                best_gain = g
+        if best == none:
+            break                        // more memory would not help anybody
+        best.units += 1
+    for k in kinds:
+        k.cache = none                   // look-ups must then go straight to the storage
+        if k.units > 0:
+            k.cache = new_cache(k.units * bytes / UNITS)
+// simulated, 4 kinds of data, one of them never read again: 1612 instead of 1306 hits per second
+// with the same memory (the best split there is)
+```
+
 ## tigerbeetle-066 — Store both fence keys and checksums for every child in the index block
 
 ### Generic form
@@ -1054,6 +1086,34 @@ function set_of(cache, h):                   // h: 32 well-mixed bits; the produ
     return high_32_bits(h * cache.sets)      // 0..sets without a division
 // budget for 2,000 entries: 25% fewer misses than with 1,024; 1.3x when a miss costs 200 hash rounds, 1.07x at 20
 // a modulo instead of the product: 0.96-1.0x for cheap misses. The upper bits of h must be good
+```
+
+## tigerbeetle-074 — Design keys so indexes are small and queries are range scans
+
+### Generic form
+Before:
+```text
+function find_payments(db, account, from, to):
+    out = []
+    for id in db.by_account[account]:    // each points to a row somewhere in the table
+        r = read_row(db, id)
+        if from <= r.time and r.time <= to:
+            append(out, r)
+    return out
+```
+After:
+```text
+function add_payment(db, r):             // r.time: rises with each row, and is the key of the table
+    append(db.rows, r)
+    insert_sorted(db.by_account, [r.account, r.time])       // no other content
+function find_payments(db, account, from, to):
+    out = []
+    for key in range(db.by_account, [account, from], [account, to]):     // both ends included
+        append(out, read_by_time(db, key[1]))
+    return out
+// counted, 25 queries for an account and a time: 1606 instead of 7500 rows read; an entry of the
+// index is 16 bytes
+// all inserts hit the end of the table: good for logs and LSM trees, a hot page in a B-tree
 ```
 
 ## tigerbeetle-075 — Precompute at write time what reads would recompute, for the readers who opt in
@@ -1840,6 +1900,46 @@ function append_entry(log, entry):
 // data sheet
 ```
 
+## tigerbeetle-118 — Make restart and fault recovery parallel, salvaging, and idempotent
+
+### Generic form
+Before:
+```text
+function read_log(d, n):
+    out = []
+    for i in 0..n:
+        b = read(d, i, 1)                // one after the other
+        if b == none:
+            return "damaged"
+        extend(out, b)
+    return out
+```
+After:
+```text
+function read_log(d, n):
+    out = array(n, none)
+    todo = []
+    for i in 0..n step 8:
+        append(todo, {at: i, count: min(8, n - i)})
+    while len(todo) > 0:
+        list = todo[0..min(DEPTH, len(todo))]
+        todo = todo[len(list)..len(todo)]
+        got = read_together(d, list)     // starts all, then waits; none for a failed one
+        for k in 0..len(list):
+            r = list[k]
+            if got[k] != none:
+                for j in 0..r.count:
+                    if checksum_ok(got[k][j]):
+                        out[r.at + j] = got[k][j]
+            else if r.count > 1:         // cut in halves until the bad sector stands alone
+                half = r.count >> 1
+                append(todo, {at: r.at, count: half})
+                append(todo, {at: r.at + half, count: r.count - half})
+    return out                           // none: must come from another copy
+// simulated, 300 entries with 4 bad sectors: 5 rounds of up to 16 reads at once instead of 300
+// single reads, and only the bad entries are lost
+```
+
 ## tigerbeetle-120 — Yield and drain in user space, never through a kernel timer
 
 ### Generic form
@@ -1864,6 +1964,31 @@ function run_once(io):
         submit_and_wait(io, NEXT_TIMER)
 // counted, chains of 5 steps: 5x fewer system calls
 // without MAX_PER_TURN a callback that queues itself again would starve the I/O
+```
+
+## tigerbeetle-121 — Pay for durability only where and when it is required
+
+### Generic form
+Before:
+```text
+function write_checkpoint(db):
+    for b in db.dirty:
+        write(db.data, b)
+        sync(db.data)                    // for each block
+    write(db.cache_file, db.cache)
+    sync(db.cache_file)                  // although it can be computed again
+```
+After:
+```text
+function write_checkpoint(db):
+    for b in db.dirty:                   // to free places: the old checkpoint must stay readable
+        write(db.data, b)
+    sync(db.data)                        // once, before the block that points to them
+    write(db.data, header_with_checksum(db.dirty))
+    sync(db.data)
+    write(db.cache_file, db.cache)       // no sync: it has a checksum and is rebuilt if that fails
+// counted, 3 blocks: 2 instead of 4 syncs; timed, NVMe: a sync takes 2 ms, so 3 of them 6.0 and 2
+// of them 3.95 ms
 ```
 
 ## tigerbeetle-123 — Embed completion state in the caller and queue it intrusively
@@ -1955,6 +2080,39 @@ function rows_with_code(index, table, code):
 // 30-36x to build when 5% of 5,000 rows have a value, and 5% of the index size
 ```
 
+## tigerbeetle-129 — Persist metadata as one shared append-only log, kept small
+
+### Generic form
+Before:
+```text
+function save_catalogue(c, change):
+    apply(c.tables, change)
+    write_all(c.file, c.tables)          // all of it for each change
+```
+After:
+```text
+function save_catalogue(c, change):      // change: {op: "insert" or "remove", table}
+    apply(c.tables, change)
+    append(c.block, change)
+    if len(c.block) == PER_BLOCK:
+        append(c.log, c.block)           // written once, never changed
+        c.block = []
+    if len(c.log) * PER_BLOCK > 2 * c.tables.size + 4 * PER_BLOCK:
+        compact(c)
+function compact(c):                     // or a few blocks at a time, to avoid the long pause
+    old = c.block                        // these changes are part of c.tables already
+    c.log = []
+    c.block = []
+    for t in values(c.tables):
+        append(c.block, {op: "insert", table: t})
+        if len(c.block) == PER_BLOCK:
+            append(c.log, c.block)
+            c.block = []
+// simulated, 3,000 changes in a catalogue of about 200 tables: 4,544 instead of 563,132 entries
+// written
+// the block that is not full yet must be written with each checkpoint
+```
+
 ## tigerbeetle-130 — Track free space with a two-level bitmap sized to the configured limit
 
 ### Generic form
@@ -2003,6 +2161,100 @@ function run_jobs(space, jobs):          // jobs in the same order on every mach
 // machines can work in parallel and still agree
 // blocks that are reserved and not used are missing for others until the end; the limit must be a
 // true upper limit
+```
+
+## tigerbeetle-134 — Coalesce under-filled tables, but only when it matters
+
+### Generic form
+Before:
+```text
+function choose_input(level, first):
+    return [first]                       // tables that are a tenth full stay as they are
+```
+After:
+```text
+function choose_input(level, i):         // level.tables lie side by side in the order of keys
+    list = [level.tables[i]]
+    if len(level.tables) + 1 < level.max_tables:
+        return list                      // there is room: rewriting more would be wasted now
+    rows = level.tables[i].rows
+    k = i + 1
+    while k < len(level.tables) and rows + level.tables[k].rows <= MAX_ROWS:
+        rows += level.tables[k].rows
+        append(list, level.tables[k])
+        k += 1
+    return list
+// simulated, small tables come and go: the level holds 53 instead of 818 tables, 30 instead of 21%
+// full, for 12 extra rows rewritten per step
+```
+
+## tigerbeetle-137 — Publish structural changes by snapshot number, not by buffering
+
+### Generic form
+Before:
+```text
+function finish_merge(m, old, new):
+    lock(m.mutex)                        // all changes are collected until the merge has ended
+    for t in old:
+        remove(m.tables, t)
+    extend(m.tables, new)
+    unlock(m.mutex)
+```
+After:
+```text
+function replace(m, op, old, new):       // at any time during the merge that is called op
+    if new != none:
+        new.from = op                    // seen by readers of op and later
+        new.until = LAST
+        append(m.tables, new)
+    if old != none:
+        old.until = op - 1
+function finish_merge(m, op):
+    m.visible = op                       // now, in one step
+function tables_for(m, snapshot):        // a reader takes snapshot = m.visible and keeps it
+    out = []
+    for t in m.tables:
+        if t.from <= snapshot and snapshot <= t.until:
+            append(out, t)
+    return out
+function drop_old(m, oldest):            // oldest: the lowest snapshot of a reader, or m.visible
+    keep = []
+    for t in m.tables:
+        if t.until >= oldest:
+            append(keep, t)
+    m.tables = keep
+// simulated, 400 runs with readers at every point of 7 merges: each reader sees all keys exactly
+// once; nothing has to be collected until the end of a merge
+```
+
+## tigerbeetle-138 — Make redundant copies byte-identical, and keep as few as you need
+
+### Generic form
+Before:
+```text
+function write_root(d, root):
+    for i in 0..4:
+        root.copy = i                    // inside the checksum: four different blocks
+        root.sum = checksum(root)
+        write(d, i, root)
+```
+After:
+```text
+function write_root(d, root):
+    root.sum = checksum(root)            // of everything but the number of the copy
+    for i in 0..COPIES:
+        write(d, i, root)                // the same bytes
+function read_root(d):
+    best = none
+    for i in 0..COPIES:
+        r = read(d, i)
+        if r != none and r.sum == checksum(r):
+            if best == none or r.version > best.version:
+                best = r
+    return best                          // then repair the copies that differ from it
+// counted, 4 copies: 1 instead of 4 checksums, one buffer instead of 4; a crash during any of the
+// writes leaves a valid root
+// write the copies one after the other with a sync between, so that one old or new copy survives
 ```
 
 ## tigerbeetle-139 — Alternate the order of paired writes to distant regions
@@ -2175,6 +2427,43 @@ function submit(client, message, n):
 // counted: each item written 1 instead of 2 times; timed: handing on a body of 64 KB instead of
 // copying it 31 to 111x faster than formatting and copying, no gain below 1 KB
 // for callers that already have a full batch; many small callers still need something that collects
+```
+
+## tigerbeetle-147 — Push back through TCP by leaving messages unread
+
+### Generic form
+Before:
+```text
+function on_input(c):
+    m = parse(c.buffer)
+    while m != none:
+        if not handle(m):
+            drop(m)                      // no free place to write it: the sender sends it again
+        consume(c.buffer, m.size)
+        m = parse(c.buffer)
+```
+After:
+```text
+function on_input(c):
+    c.paused = false
+    m = parse(c.buffer)
+    while m != none:
+        if not can_take(m.kind):
+            c.paused = true              // it stays in the buffer, and nothing more is read: the
+            c.waits_for = m.kind         // window of TCP fills and slows the sender
+            stop_reading(c)
+            return
+        handle(m)
+        consume(c.buffer, m.size)
+        m = parse(c.buffer)
+    start_reading(c)
+function on_free_place(all, kind):
+    for c in all:
+        if c.paused and c.waits_for == kind:
+            on_input(c)                  // checks once more: another one may have been faster
+// simulated, 200 messages, 50 of them wait for a place to be written: 0 instead of 138 are dropped
+// and sent again, and the order is kept
+// everything behind that message waits, too: use it only for short waits
 ```
 
 ## tigerbeetle-148 — Return only failures from batch requests

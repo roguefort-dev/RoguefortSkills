@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (92 cards)
+# Before/after examples for nats cards (97 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -1667,6 +1667,32 @@ function drop_last(log):                     // len(log.entries) > 0
 // every path that changes the log must adjust the counter; compare with a full count in debug builds
 ```
 
+## nats-129 — Keep doomed or redundant work out of the consensus log
+
+### Generic form
+Before:
+```text
+function delete_message(s, id):
+    propose({op: "delete", id: id})      // a round trip and a sync on every copy, only to find
+                                         // that there is nothing to delete
+```
+After:
+```text
+function delete_message(s, id):
+    if id > s.applied_last:              // this copy may be behind: only the log can tell
+        propose({op: "delete", id: id})
+        return "sent"
+    if not s.messages[id]:               // ids are never used twice, so this stays true
+        return "no such message"
+    propose({op: "delete", id: id})
+    return "sent"
+function apply(s, e):                    // checks again: two of them may be under way
+    if e.op == "delete" and s.messages[e.id]:
+        remove_key(s.messages, e.id)
+// simulated, 1,000 requests to delete 50 messages: 412 instead of 1000 entries in the log, same
+// result
+```
+
 ## nats-131 — Write snapshots asynchronously off the apply loop
 
 ### Generic form
@@ -1767,6 +1793,50 @@ function on_message(c, subject, data):
     h(data)
 // counted: 2 changes of interest per request -> 1 per connection
 // needs a timeout that removes the token, or lost replies fill c.waiting
+```
+
+## nats-134 — Initial peer sync: one bulk snapshot, chunked under the peer's budget, before any deltas
+
+### Generic form
+Before:
+```text
+function on_peer(s, peer):
+    for c in s.clients:                  // under the lock of the server
+        for x in c.interests:
+            send(peer, x)                // 100,000 small messages
+```
+After:
+```text
+function on_peer(s, peer):
+    lock(s.mutex)
+    peer.held = []                       // changes from now on are collected, in order
+    list = copy_of(s.interests)          // as they are at this point
+    unlock(s.mutex)
+    part = []
+    bytes = 0
+    for x in list:
+        if bytes + len(x) > MAX_PENDING / 2 and len(part) > 0:
+            send_and_wait(peer, join(part))       // must not count as a slow peer
+            part = []
+            bytes = 0
+        append(part, x)
+        bytes += len(x)
+    if len(part) > 0:
+        send_and_wait(peer, join(part))
+    lock(s.mutex)
+    for d in peer.held:
+        send(peer, d)
+    peer.held = none
+    unlock(s.mutex)
+function on_change(s, d):                // the caller holds s.mutex and has changed s.interests
+    for p in s.peers:
+        if p.held != none:
+            append(p.held, d)
+        else:
+            send(p, d)
+// simulated, 1,500 random schedules: the peer always ends with the same set, although changes
+// arrive during the transfer; 100,000 entries of 40 bytes need 8 messages of 512 KB instead of
+// 100,000
 ```
 
 ## nats-135 — Collapse remote fan-out to one send per peer link
@@ -1923,6 +1993,30 @@ function read_key(g, key, must_be_new):  // g.readers starts with the leader onl
     return ask(g.readers[g.next], key)
 // simulated, 3 replicas and 10% strict reads: the leader answers 40% of the reads instead of all
 // a follower may be up to MAX_LAG entries behind, and more if it stops applying: expire it by time
+```
+
+## nats-140 — Answer cheap negative cases at the point of entry from replicated metadata
+
+### Generic form
+Before:
+```text
+function on_request(s, r):
+    return forward_to_leader(r)          // also for names that nobody has ever created
+```
+After:
+```text
+function on_request(s, r):
+    if s.is_leader:
+        return handle(s, r)
+    if s.catalogue[r.name] == none and now() - s.last_contact < 1000:
+        if r.retried:                    // it may have been created a moment ago
+            return "not found"
+        r.retried = true
+        run_after(50, on_request, s, r)
+        return "later"
+    return forward_to_leader(r)
+// counted: requests for unknown names never reach the leader; one for a name that was created a
+// moment ago still does
 ```
 
 ## nats-143 — Snapshot on clean shutdown so the next start skips log replay
@@ -2422,6 +2516,33 @@ function on_wake(c):                     // the consumer
 // simulated, 3 consumers on 3 subjects: 3.2x fewer wake-ups
 ```
 
+## nats-179 — Bound per-consumer in-flight state with a modest default
+
+### Generic form
+Before:
+```text
+function subscribe(c):
+    c.limit = none                       // a client that stops confirming makes the map grow
+```
+After:
+```text
+function subscribe(c, options):          // c.open: id -> message, sent and not confirmed
+    c.limit = options.limit or 1000
+function deliver_next(c):
+    while len(c.open) < c.limit:
+        m = next_message(c)
+        if m == none:
+            return
+        c.open[m.id] = m
+        send(c, m)
+function on_confirm(c, id):
+    remove_key(c.open, id)               // no error if it is confirmed twice
+    deliver_next(c)
+// counted, 3,000 messages, a client that stops: at most 1,000 instead of 3,000 kept as open; all
+// arrive once it confirms
+// a long path needs more: messages per second times the round trip
+```
+
 ## nats-184 — Redelivery: wake at the real deadline, drop entries that can never succeed
 
 ### Generic form
@@ -2476,6 +2597,27 @@ function on_pong(l, rtt):                // l.rtt starts at the first value
         l.level = level
 // computed with a fast codec, 400 MB/s and 2.5x smaller: 2.3x sooner at 100 Mbit/s, 0.3x at 10 Gbit/s
 // the round trip only stands in for the speed: a slow line nearby is judged wrong
+```
+
+## nats-187 — Skip the network stack for in-process clients
+
+### Generic form
+Before:
+```text
+function open_client(server, options):
+    return connect(server.address)       // each message goes through the system twice
+```
+After:
+```text
+function open_client(server, options):
+    if server.in_this_process and not options.force_network:
+        a, b = make_pipe()               // two queues in memory, same interface as a socket
+        accept_client(server, b)
+        return a
+    return connect(server.address)
+// timed, a request with its answer: 0.4 us through queues between two threads instead of 22 us
+// through a local socket
+// a plain call into the server needs 0.01 us: use it when both may run on one thread
 ```
 
 ## nats-188 — Split monitoring data into static, sampled and live parts

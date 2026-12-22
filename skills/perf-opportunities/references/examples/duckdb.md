@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (123 cards)
+# Before/after examples for duckdb cards (127 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1020,6 +1020,38 @@ else:
     compare with each value              // faster for 16 values or fewer here
 ```
 
+## duckdb-043 — Eliminate operators whose effect is provably nil
+
+### Generic form
+Before:
+```text
+function run_plan(p):
+    return run(p)                        // also a join whose columns nobody reads
+```
+After:
+```text
+function simplify(p, wanted, ordered):   // wanted: columns that are read above this step; ordered:
+    if p.kind == "count":                // whether the step above sees the order of the rows
+        p.input = simplify(p.input, [], false)
+        return p
+    if p.kind == "sort":
+        if not ordered:
+            return simplify(p.input, wanted, false)
+        p.input = simplify(p.input, union(wanted, p.keys), false)
+        return p
+    if p.kind == "left join":            // keeps each row of p.left once if the key is unique
+        if p.right.unique_key == p.right_key and not overlaps(wanted, p.right.columns):
+            return simplify(p.left, wanted, ordered)
+        p.left = simplify(p.left, union(wanted, [p.left_key]), ordered)
+        return p
+    return p
+function run_plan(p):
+    return run(simplify(p, p.columns, true))
+// counted, 400 random plans: 319 instead of 600 joins and sorts; timed, 400,000 rows: without the
+// join 17-19x faster, without the sort 24-29x
+// unique must be guaranteed by a constraint; that the data looks unique today is not enough
+```
+
 ## duckdb-044 — Rewrite general operations into specialized primitives at plan time
 
 ### Generic form
@@ -1679,6 +1711,85 @@ function decode(runs, n):
     return out[0..n]
 // 5.9-6.3x for runs of about 2 and 7.9-9.2x for runs of about 64
 // a library fill per run: 8.4-8.7x at 64 but only 0.92-0.94x at 2
+```
+
+## duckdb-075 — Use heavyweight compression only where it pays: cold or large values, and adaptively for spill
+
+### Generic form
+Before:
+```text
+function write_column(f, values):
+    write(f, gzip(join(values)))         // one value costs the unpacking of all
+```
+After:
+```text
+function write_column(f, values):        // values: large, seldom read
+    f.index = []
+    block = []
+    size = 0
+    for i in 0..len(values):
+        append(block, values[i])
+        size += len(values[i])
+        if size >= BLOCK or i == len(values) - 1:
+            append(f.index, {first: i + 1 - len(block), at: f.pos, sizes: sizes_of(block)})
+            write(f, zstd(join(block)))  // advances f.pos
+            block = []
+            size = 0
+function read_value(f, i):
+    k = last_not_above(f.index, i)       // binary search by .first
+    e = f.index[k]
+    data = unzstd(read_block(f, k))
+    skip = 0
+    for j in 0..i - e.first:
+        skip += e.sizes[j]
+    return data[skip..skip + e.sizes[i - e.first]]
+// timed, 500 values of 1 to 4 KB: one value in 0.07 instead of 1.4 ms; 253 instead of 216 KB
+// small values that are read all the time stay unpacked, or get a light encoding
+```
+
+## duckdb-076 — Compress strings with a per-block symbol table that keeps each string separately decodable (FSST)
+
+### Generic form
+Before:
+```text
+function read_string(c, i):
+    b = c.blocks[c.block_of[i]]
+    data = decompress(b)                 // 64 KB for a string of 50 bytes
+    return data[c.start[i] .. c.start[i + 1]]
+```
+After:
+```text
+function pack(t, s):                     // t.codes: text of 1 to 8 bytes -> code 0 to 254, chosen
+    out = []                             // from a sample by length times frequency
+    i = 0
+    while i < len(s):
+        code = none
+        for n in 1..=min(8, len(s) - i) down:
+            code = t.codes[s[i..i + n]]
+            if code != none:
+                break
+        if code != none:
+            append(out, code)
+            i += n
+        else:
+            append(out, 255)             // the next byte stands for itself
+            append(out, byte_at(s, i))
+            i += 1
+    return out
+function read_string(c, i):              // needs nothing but its own bytes
+    out = ""
+    k = c.start[i]
+    while k < c.start[i + 1]:
+        if c.data[k] == 255:
+            out = out + to_char(c.data[k + 1])
+            k += 2
+        else:
+            out = out + c.table.texts[c.data[k]]     // copy 8 bytes, advance by the real length
+            k += 1
+    return out
+// timed, web addresses: one string in 10 ns instead of 50,000 with blocks of 64 KB and LZ, 4.8x
+// smaller instead of 2.8x, reading all 3.4x faster; packing 4.5x slower
+// equal strings have equal codes, so a search for one packs it once and compares packed bytes: 18x
 ```
 
 ## duckdb-077 — Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP)
@@ -2678,6 +2789,30 @@ function checkpoint(db):                 // u.dirty is set by each change; new u
     db.changed = false
 // counted, 1 change per checkpoint on average: 4.7x fewer units written
 // the file gets holes over time: reuse the freed places, and compact now and then
+```
+
+## duckdb-121 — Write bulk data as it is produced; commit by linking, log pointers not payload
+
+### Generic form
+Before:
+```text
+function save_large(db, data):
+    log_append(db, data)                 // the payload goes to the log
+    sync(db.log)
+    write_at(db.file, allocate_place(db, len(data)), data)     // and a second time to its place
+```
+After:
+```text
+function save_large(db, data):
+    if len(data) < LIMIT:                // 1 MB here: below it the log is as fast, one sync less
+        return save_in_log(db, data)
+    place = allocate_place(db, len(data))           // free space, so nothing valid is overwritten
+    write_at(db.file, place, data)
+    sync(db.file)                        // must be safe before the log mentions it
+    log_append(db, {place: place, size: len(data), sum: checksum(data)})
+    sync(db.log)                         // now it is committed; a crash before leaves free space
+// timed, NVMe: safe after 1.7-2x the time up to 1 MB, 1.0-1.3x from 16 MB on, but written once: all
+// work done 1.2x sooner at 1 MB and 1.8-2.3x from 16 MB on
 ```
 
 ## duckdb-122 — Group commit: one fsync for many committers, with I/O outside the lock

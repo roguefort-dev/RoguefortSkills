@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (82 cards)
+# Before/after examples for pebble cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1883,6 +1883,26 @@ function next_candidate():
 // many changes between two picks favour the scan again
 ```
 
+## pebble-146 — Use idle time for single-file cleanup rewrites
+
+### Generic form
+Before:
+```text
+function drop_old_markers(t):
+    return                               // they go when a neighbour is merged, which may never be
+```
+After:
+```text
+function when_idle(t):                   // no flush and no merge is waiting
+    for f in t.bottom:                   // nothing lies below, so a marker has nothing to hide
+        if f.markers > 0 and f.newest_marker < t.oldest_snapshot:
+            rewrite_without_markers(t, f)
+            return true                  // one file, then look for more urgent work again
+    return false
+// counted, 20 files, 10 with markers: 7 are cleaned in 7 separate steps, the 3 that a snapshot
+// still needs are left alone
+```
+
 ## pebble-147 — Bound the delay before deletes free space with a time-based flush
 
 ### Generic form
@@ -2102,6 +2122,44 @@ for p in sorted points:
         (start, end) = range[i], or (infinity, infinity) if none left
     if p >= start: p is covered
 // pays when several points in a row fall before the same range end
+```
+
+## pebble-170 — Merge in regions where range coverage is constant, and park fully covered inputs
+
+### Generic form
+Before:
+```text
+function merge(inputs, dels):            // inputs[0] is the newest; dels: {level, from, to} hides
+    out = []                             // from <= key < to in the inputs behind its level
+    for key, level, value in merged(inputs):
+        hidden = false
+        for d in dels:                   // tested for each entry
+            if d.level < level and d.from <= key and key < d.to:
+                hidden = true
+        if not hidden:
+            append(out, [key, level, value])
+    return out
+```
+After:
+```text
+function merge(inputs, dels):
+    cuts = all_bounds(dels)              // sorted, each once, with -infinity and +infinity
+    out = []
+    for r in 0..len(cuts) - 1:           // between two bounds the same deletions are valid
+        from = cuts[r]
+        to = cuts[r + 1]
+        seen = len(inputs)               // inputs from this number on are hidden here
+        for d in dels:
+            if d.from <= from and to <= d.to:
+                seen = min(seen, d.level + 1)
+        parts = []
+        for i in 0..seen:                // the hidden ones are not read at all
+            append(parts, seek_range(inputs[i], from, to))
+        for key, level, value in merged(parts):
+            append(out, [key, level, value])
+    return out
+// counted, 500 random merges with up to 4 range deletions: 5,559 instead of 6,392 entries read, and
+// no test per entry
 ```
 
 ## pebble-171 — Cache decoded entries to iterate backward over forward-only encodings

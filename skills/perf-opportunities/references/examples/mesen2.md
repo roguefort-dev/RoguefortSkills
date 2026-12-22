@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (82 cards)
+# Before/after examples for mesen2 cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -584,6 +584,34 @@ sort files by time, newest first
 for (_, f) in files[0 .. min(10, len(files))]: show(read_contents(f))
 // 85-90x for 10 of 500 entries of 4 KB in memory; opening real files makes it larger
 // not possible when the ranking needs the contents; break equal times the same way in both
+```
+
+## mesen2-043 — Sample inputs as late as possible, and sleep in short slices
+
+### Generic form
+Before:
+```text
+function run_frame(e):
+    input = read_input()                 // up to a whole frame old when it is used
+    sleep_until(e.next)
+    e.next += PERIOD
+    simulate(e, input)
+```
+After:
+```text
+function run_frame(e):
+    while now() < e.next:
+        if e.command != none:            // pause, stop, load: not after the whole wait
+            c = e.command
+            e.command = none
+            if not c(e):
+                return false
+        sleep(min(2, e.next - now()))    // ms
+    e.next = max(e.next + PERIOD, now() - PERIOD)      // no hurry to catch up after a pause
+    simulate(e, read_input())            // as late as possible
+    return true
+// simulated, frames of 16 ms with 3 ms of work: input is 0 instead of 16 ms old when used, a
+// command waits at most 1 instead of 15 ms
 ```
 
 ## mesen2-046 — Skip idle subsystems with a "needs work" flag
@@ -1737,6 +1765,34 @@ function matches(mine, event):
     return n
 // 8.7-17x when 90% of the rules are for another machine
 // still 1.8-3.6x when none are: the test itself is gone
+```
+
+## mesen2-148 — Keep synchronous console logging off by default
+
+### Generic form
+Before:
+```text
+function log(text):
+    print_line(text)                     // and flush: a system call for each line
+```
+After:
+```text
+function log(l, text):                   // l.lines: a ring of 1,000 texts, l.n: 0 at first
+    if not l.enabled:
+        return
+    l.lines[l.n % 1000] = text           // to be shown in a window, or written after a crash
+    l.n += 1
+    if l.to_console:                     // off by default
+        print_line(text)
+function last_lines(l):
+    first = max(0, l.n - 1000)
+    out = []
+    for i in first..l.n:
+        append(out, l.lines[i % 1000])
+    return out
+// timed, a line: 58-112 ns into the ring instead of 1,840-2,670 ns to the console, 0.3-0.5 ns when
+// switched off
+// even a disabled log pays for building its text: test l.enabled before formatting
 ```
 
 ## mesen2-152 — Render in batches, catching up only when state changes
