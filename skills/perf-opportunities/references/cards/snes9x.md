@@ -219,12 +219,12 @@ Watch out: —
 Seen in Snes9x: Brightness-capped color addition is needed only when the screen is not at full brightness. In `S9xSelectTileRenderers`, when `IPPU.MaxBrightness != 0xf`, the renderer index is remapped to new `Add_Brightness_` variants. Otherwise the plain SWAR add runs with no brightness check per pixel. 9721f78d 2019-03 “Select brightness function in tile renderer.”
 
 ### snes9x-038 — A rolled loop can beat a manual unroll
-Lens: compiler-build · Source: Snes9x
+Lens: compiler-build · Source: Snes9x · Also: SoundTouch
 Principle: Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. A plain `for` loop with a constant trip count lets the compiler decide how far to unroll, and it may vectorize or schedule the loop better than the copy-pasted version.
 Why it is faster: —
 Applies elsewhere: per-byte loops in parsers, 8-wide pixel loops in blitters, fixed-size matrix kernels. Measure before keeping any hand unroll.
-Watch out: —
-Seen in Snes9x: The `DRAW_TILE` bodies called `DRAW_PIXEL(0, Pix = bp[0]); … DRAW_PIXEL(7, Pix = bp[7]);` and the reverse order for flipped tiles. They were replaced with `for (int x = 0; x < 8; x++) DRAW_PIXEL(x, Pix = bp[x]);` (and `bp[7 - x]` for flipped tiles). The commit reports a 3–4% speed gain. 2d97d2dd 2019-03 “Use for loops for DRAW_TILE. 3-4% speed benefit.”
+Watch out: Int sums ran 1.2-4x faster rolled; strict-order float sums ran 2-4x slower rolled, so allow reordering first.
+Seen in Snes9x: The `DRAW_TILE` bodies called `DRAW_PIXEL(0, Pix = bp[0]); … DRAW_PIXEL(7, Pix = bp[7]);` and the reverse order for flipped tiles. They were replaced with `for (int x = 0; x < 8; x++) DRAW_PIXEL(x, Pix = bp[x]);` (and `bp[7 - x]` for flipped tiles). The commit reports a 3–4% speed gain. 2d97d2dd 2019-03 “Use for loops for DRAW_TILE. 3-4% speed benefit.” • Also seen in SoundTouch (soundtouch-010): 2b64de964c 2008-02-10 The imported scalar filters were unrolled by four by hand "for efficiency". • 3d7bf376fd 2020-06-21 Removed the manual unrolling from the filters and correlations: the commit notes that gcc vectorises better without it. • bf3cec0244 2020-10-11 Masked the loop lengths with -8 as a hint to the compiler. The group of changes in this commit gave 2x (SSE2) and 3x (AVX) on compiler-generated code. Hand-written SSE was still slightly faster than the generated AVX.
 
 ### snes9x-039 — Split heavy template instantiations across translation units
 Lens: compiler-build · Source: Snes9x

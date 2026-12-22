@@ -1,4 +1,4 @@
-# Lens: concurrency (446 techniques)
+# Lens: concurrency (447 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-115 | Prepare outside the lock, publish or detach with one pointer swap | Build a new object without holding any lock and install it with an atomic exchange. (also: nginx)
 - haproxy-116 | Give independent sub-structures their own locks | Do not reuse a big object's lock for an unrelated part of it. (also: Tokio, NATS)
 - haproxy-117 | Use read locks for lookups and upgrade only when a change is needed | When most accesses only read, use a reader-writer lock: look up under the shared lock and bump refcounts atomically. (also: Kafka, NATS)
-- haproxy-118 | Decide without the lock whether you need the lock at all | Before taking a lock, check with a plain or atomic read whether there is work to do: an empty list, an unchanged expiry, a disabled feature, an exhausted budget, or a flag saying nobody has observed the data. (also: Pebble, Varnish, PostgreSQL, PPSSPP)
+- haproxy-118 | Decide without the lock whether you need the lock at all | Before taking a lock, check with a plain or atomic read whether there is work to do: an empty list, an unchanged expiry, a disabled feature, an exhausted budget, or a flag saying nobody has observed the data. (also: Pebble, Varnish, PostgreSQL, PPSSPP, SoundTouch)
 - haproxy-120 | Combine many writers into one: queue them, let a leader do one operation | When many threads would each CAS or lock the same hot location, have them append to a cheap side list instead, and let one leader (the last arrival, or a drain task) perform a single combined operation for… (also: jemalloc, PostgreSQL)
 - haproxy-121 | Elect a single doer with one atomic bit; everyone else leaves | For a rare slow-path action (reporting drops, waking readers), keep a bit meaning "a thread is already doing this", in its own word or inside a counter. (also: NATS)
 - haproxy-122 | Trylock, and skip or defer when someone else holds the lock | For work that is idempotent, best-effort or can be done later (draining a queue, repositioning in a tree, expiry, logging), try the lock a bounded number of times. (also: jemalloc, memcached, PostgreSQL, Seastar, mimalloc)
@@ -387,6 +387,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-073 | Remove a coarse lock that serialises producer and presenter | A single mutex held around both "produce the whole frame" and "draw the frame" makes the UI thread wait for an entire emulated frame, and the reverse.
 - snes9x-074 | Single-producer/single-consumer ring buffer with separate indices | A ring buffer that keeps a shared `size` field needs both threads to write that field, which is a data race.
 - snes9x-164 | Data-parallel post-processing by horizontal bands | Split an image filter into horizontal bands and run them on a persistent thread pool. (also: ares)
+- soundtouch-018 | Recompute carried state when that makes iterations independent | A running value saves arithmetic but forces iterations into order.
 - sqlite-173 | Skip synchronization entirely when the configuration rules out sharing | Decide once, at open or configure time, whether an object can be reached by more than one thread or connection. (also: Aeron, PPSSPP)
 - sqlite-174 | Exploit immutability and exclusive access to drop cross-process coordination | If data cannot change, or only one process can touch it, skip inter-process locks, existence checks for recovery files, and shared-memory machinery; keep coordination structures in ordinary private memory.
 - sqlite-175 | Keep hot paths off process-wide locks | Route frequent operations to per-connection or per-object resources instead of a global shared one, and skip calls that take a global lock whenever their result is provably unnecessary.

@@ -189,6 +189,25 @@ celt_assert2(pulsesLeft>=0, "Allocated too many pulses in the quick pass");
 
 ## opus-005 — Shrink the input before a costly analysis by downmixing or decimating
 
+### Generic form
+Before:
+```text
+for lag in min_lag..max_lag:
+    for i in 0..n:
+        corr[lag] += x[i] * x[i + lag]
+```
+After:
+```text
+# approximate: lags are now in units of D samples
+for j in 0..floor(length(x) / D):
+    s = 0
+    for k in 0..D: s += x[j * D + k]     # average, then drop
+    y[j] = s / D
+for lag in floor(min_lag / D)..floor(max_lag / D):
+    for i in 0..floor(n / D):
+        corr[lag] += y[i] * y[i + lag]
+```
+
 ### Opus a556694e 2008-03-01 · `libcelt/pitch.c` · `find_spectral_pitch`
 Signal: a multichannel analysis that lays out each channel in a C-times-larger buffer and runs one large transform over it, when only one combined result is used.
 Source: https://github.com/xiph/opus/commit/a556694e (BSD-3-Clause)
@@ -1903,6 +1922,27 @@ for(k=j=0;j<_n;j++){
 
 ## opus-049 — Compare ratio scores by cross-multiplication instead of dividing
 
+### Generic form
+Before:
+```text
+best = -1
+for i in 0..n:
+    score = corr[i] * corr[i] / (1 + energy[i])
+    if score > best:
+        best = score
+        best_i = i
+```
+After:
+```text
+best_num = -1; best_den = 0           # any real score beats -1/0
+for i in 0..n:
+    num = corr[i] * corr[i]
+    den = 1 + energy[i]
+    if num * best_den > best_num * den:
+        best_num = num; best_den = den
+        best_i = i
+```
+
 ### Opus 89c5fd16 2008-03-26 · `libcelt/vq.c` · `intra_prediction`
 Signal: A search loop that divides two per-candidate quantities to get a score and keeps the maximum.
 Source: https://github.com/xiph/opus/commit/89c5fd16 (BSD-3-Clause)
@@ -2289,6 +2329,24 @@ static inline int silk_SMULWB(int a, int b)
 ```
 
 ## opus-060 — Accumulate products at full width and shift once after the loop
+
+### Generic form
+Before:
+```text
+sum = 0
+for i in 0..n:
+  sum += (x[i] * y[i]) >> S       # S >= 1, a shift per term
+```
+After:
+```text
+sum = 0                           # 64-bit accumulator
+for i in 0..n:
+  sum += x[i] * y[i]              # full product
+sum = (sum + (1 << (S - 1))) >> S # drop the added term to floor
+# closer to the exact value, so the last bits differ
+# where the per-term loop vectorises in 32 bits it was 1.3 to
+# 4x faster than this one; use it for precision or slow shifts
+```
 
 ### Opus 51644d58 2025-08-23 · `celt/celt_lpc.c` · `_celt_lpc`
 Signal: a loop that adds up products each individually shifted right by a constant (a Q-format multiply) into a narrow accumulator.
@@ -3016,6 +3074,19 @@ for (c=0;c<C;c++)
 
 ## opus-080 — Let the compiler vectorise simple kernels with targeted flags
 
+### Generic form
+Before:
+```text
+# default rules: the sum stays one long scalar chain
+compile(hot_dsp_files, optimise = 3)
+```
+After:
+```text
+# reordering allowed, only where it has been judged safe
+compile(hot_dsp_files, optimise = 3, relaxed_float_math = on)
+compile(other_files,   optimise = 3)
+```
+
 ### Opus 7cc30ec6 2023-11-27 · `dnn/nnet_arch.h`
 Signal: a header or source file of small element-wise numeric loops that are expected to be vectorized but are built with default flags that do not enable the auto-vectorizer.
 Source: https://github.com/xiph/opus/commit/7cc30ec6 (BSD-3-Clause)
@@ -3353,6 +3424,27 @@ for (i=0;i<pulsesLeft;i++)
 ```
 
 ## opus-089 — Register-block matrix-vector products and broadcast the input
+
+### Generic form
+Before:
+```text
+for c in 0..count:
+    s = 0
+    for i in 0..n:                    # n may be shorter than W
+        s += x[i] * code[c * n + i]
+    score[c] = s
+```
+After:
+```text
+# packed[g * n * W + i * W + l] = code[(g * W + l) * n + i]
+# count is a multiple of W
+for g in 0..count / W:
+    parallel for l in 0..W: acc[l] = 0
+    for i in 0..n:
+        parallel for l in 0..W:       # one vector multiply-add
+            acc[l] += x[i] * packed[(g * n + i) * W + l]
+    parallel for l in 0..W: score[g * W + l] = acc[l]
+```
 
 ### Opus ec671ed9 2018-11-28 · `dnn/nnet.c` · `gemm_accum16`
 Signal: a doubly nested loop out[i] += weights[j*stride + i]*x[j] with the row loop outermost, so each output element is read and written once per column.
@@ -3738,6 +3830,24 @@ typedef struct {
 ```
 
 ## opus-104 — Order processing stages so scratch-buffer lifetimes do not overlap
+
+### Generic form
+Before:
+```text
+function encode(x):
+    a = scratch(BIG)
+    b = scratch(BIG)
+    lag = find_lag(x)                 # needs its own large scratch
+    return refine(x, lag, a, b)
+```
+After:
+```text
+function encode(x):
+    lag = find_lag(x)                 # its scratch is free again
+    a = scratch(BIG)
+    b = scratch(BIG)
+    return refine(x, lag, a, b)
+```
 
 ### Opus ddb181b7 2008-03-03 · `libcelt/celt.c` · `celt_encode`
 Signal: a pipeline function that allocates output buffers for later stages up front and then calls an intermediate stage that needs large temporary buffers of its own.

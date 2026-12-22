@@ -1,4 +1,4 @@
-# Lens: amortization (128 techniques)
+# Lens: amortization (129 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -58,7 +58,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-021 | Precompute per-element correction factors that depend only on configuration | When every block multiplies element i by a factor that depends only on i and setup-time parameters (a phase rotation, a ratio of two calibration arrays, a normalization constant), compute that factor once…
 - liquiddsp-023 | Keep sliding-window reads contiguous with an oversized buffer and rare memmove | Implement a sliding window over an array longer than the window, append at an advancing offset, and move the tail back with one memmove only when the end is reached, so every read is a contiguous pointer with… (also: FFmpeg)
 - liquiddsp-024 | Prepare filter coefficients once in a kernel-specific object | Instead of calling a dot-product routine with raw coefficient pointers for every output, create a kernel object at filter construction that copies the coefficients into the layout the vector kernel wants…
-- liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is…
+- liquiddsp-025 | Build sub-plans, tables and scratch buffers at plan creation, not per execute | When a transform needs auxiliary data that depends only on its configuration (index permutations, the spectrum of a fixed kernel, sub-transform plans and their work buffers), create it once when the plan is… (also: speexdsp)
 - lz4-018 | Choose between clearing and reusing a table from the job size | Reusing a dirty table is free up front and costs something per lookup; clearing has a fixed cost and makes each lookup cheaper.
 - lz4-020 | Pack several small results into one buffer before handing it to the next stage | If each item passed between threads or to the system costs the same whatever its size, let small results share a buffer up to a limit, with a short list that describes the slices inside.
 - memcached-014 | Collect work from all ready sources in one loop pass, then submit once per destination | Don't flush after each client or request.
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice.
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
-- redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin)
+- redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch)
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots.
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash.
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them.
@@ -111,6 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-017 | Process record streams in fixed batches, cut at the last complete record | For streams of many records, parse fixed-size batches; find each batch's safe cut point by walking the token index backwards from the batch end, never by rescanning bytes.
 - simdjson-018 | Build the expensive index once and rewind it for every further pass | When the same input is queried more than once, keep the derived index and reset only the cursors; do not re-run the indexing pass.
 - simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy).
+- speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert.
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later.
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x)

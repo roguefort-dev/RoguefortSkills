@@ -1,4 +1,4 @@
-# Lens: lookup-tables (100 techniques)
+# Lens: lookup-tables (102 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.
 - melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares, Mesen2)
 - melonds-125 | Convert a small palette once, then index it per pixel | If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table.
-- melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2)
+- melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2, speexdsp)
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array. (also: PCSX2, SQLite, Pebble)
 - mesen2-049 | Coarse presence table in front of an expensive lookup | When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits.
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
@@ -104,3 +104,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-148 | Fixed-point trig from quantized angle tables | When angles come from a small integer domain, store sin/cos in fixed-point tables indexed by angle. (also: Flycast, liquid-dsp)
 - snes9x-160 | Pack derived values into one word and compare lanes | Precompute a costly per-colour transform (RGB to YUV) for every input value, packed into one integer.
 - snes9x-162 | Precompute linear-filter responses per input value | If a filter is linear, its output is a sum of each input sample's response.
+- speexdsp-018 | Pick a full table or an interpolated one by comparing their sizes | If a parameter takes only a few distinct values, store the exact coefficients for each one.
+- speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.

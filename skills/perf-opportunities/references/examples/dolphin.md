@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (28 cards)
+# Before/after examples for dolphin cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -205,6 +205,25 @@ for i in 0..n step 16:
 scalar loop for the tail
 ```
 
+## dolphin-099 — Dispatch on CPU features once, outside the loop
+
+### Generic form
+Before:
+```text
+function filter(block):
+    if cpu_has(WIDE): return filter_wide(block)
+    if cpu_has(NARROW): return filter_narrow(block)
+    return filter_plain(block)
+```
+After:
+```text
+function make_filter():              # once per object
+    if cpu_has(WIDE): return filter_wide
+    if cpu_has(NARROW): return filter_narrow
+    return filter_plain
+filter = make_filter()               # then: filter(block)
+```
+
 ## dolphin-163 — Copy globals into locals inside inner loops
 
 ### Generic form
@@ -322,6 +341,26 @@ function body(const quality, const scaling):
         if scaling: resample(t)
 entry fast(): body(LOW, false)           # branches removed
 entry best(): body(HIGH, true)
+```
+
+## dolphin-165 — Make always-constant parameters actual constants
+
+### Generic form
+Before:
+```text
+function smooth(st, x):
+    for i in 0..st.order:             # loaded, unknown, always 10
+        st.old[i] += (x[i] - st.old[i]) / st.div
+    return st.old
+```
+After:
+```text
+ORDER = 10
+DIV = 4
+function smooth(st, x):               # unrolls; / DIV may be a shift
+    for i in 0..ORDER:
+        st.old[i] += (x[i] - st.old[i]) / DIV
+    return st.old
 ```
 
 ## dolphin-173 — Bitsets with popcount and count-trailing-zeros iteration

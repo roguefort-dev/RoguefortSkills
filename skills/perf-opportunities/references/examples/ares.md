@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (9 cards)
+# Before/after examples for ares cards (10 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -83,6 +83,34 @@ on run at entry e:
         if h not in store: store[h] = translate(block at e)
         front[e] = store[h]
     run(front[e])
+```
+
+## ares-083 — Move the loop inside the callee
+
+### Generic form
+Before:
+```text
+function kernel(d, base, m):
+    for j in 0..m:
+        t = d[base + m + j] * tw[j]
+        if inverse: t = -t
+        d[base + m + j] = d[base + j] - t
+        d[base + j] = d[base + j] + t
+for g in 0..groups:
+    kernel(d, g * 2 * m, m)
+```
+After:
+```text
+function kernel(d, groups, m):
+    s = 1
+    if inverse: s = -1                # decided once
+    for g in 0..groups:
+        base = g * 2 * m
+        for j in 0..m:
+            t = d[base + m + j] * tw[j] * s
+            d[base + m + j] = d[base + j] - t
+            d[base + j] = d[base + j] + t
+kernel(d, groups, m)
 ```
 
 ## ares-108 — Raise the ISA baseline and check it before startup

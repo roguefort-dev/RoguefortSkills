@@ -3828,6 +3828,21 @@ int Curl_mbedtlsthreadlock_thread_setup(void)
 
 ## curl-109 — Export only the public API and give internals internal linkage
 
+### Generic form
+Before:
+```text
+cc -shared -fPIC a.c b.c -o lib.so
+# every global function is exported and may be replaced
+```
+After:
+```text
+# in the public header or source files:
+#   EXPORT int api_call(...);
+# where EXPORT marks default visibility
+cc -shared -fPIC -fvisibility=hidden a.c b.c -o lib.so
+nm -D lib.so                          # lists only the public calls
+```
+
 ### curl 5d4e5593d5 2011-06-03 · `lib/http.c` · `copy_header_value`
 Signal: helper functions used only within one source file but declared in a shared header with external linkage
 Source: https://github.com/curl/curl/commit/5d4e5593d5 (curl)

@@ -1,4 +1,4 @@
-# Lens: laziness (392 techniques)
+# Lens: laziness (395 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -232,7 +232,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-032 | Do not recompute what another layer already computes | If a library or hardware offload already produces a value (a checksum, framing), use its result instead of computing it again in your wrapper. (also: LZ4)
 - nginx-033 | Overwrite an existing entry instead of tombstoning it and appending a new one | When replacing a value in a list or table, reuse the existing slot rather than marking the old one dead and pushing a new element.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
-- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg)
+- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed.
@@ -295,7 +295,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
 - ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
-- ppsspp-269 | Generate output directly in its final format | If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. (also: PostgreSQL)
+- ppsspp-269 | Generate output directly in its final format | If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. (also: PostgreSQL, speexdsp)
 - ppsspp-272 | Check whether a log line is enabled inline, before formatting it | A disabled log call should cost one load and a compare at the call site. (also: DuckStation)
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
@@ -352,6 +352,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-143 | Chunked on-demand decoding into a power-of-two ring | For sequential reads of a compressed stream, decode a chunk only when the output ring runs empty, and size the ring as a power of two so wraparound is a mask.
 - snes9x-146 | Patch the dispatch table when configuration changes | If an operation's behaviour depends on a configuration register, install the specialized implementation into the dispatch table when the register is written.
 - snes9x-157 | Skip unchanged input with a shadow copy | Keep a copy of the previous input frame.
+- speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice.
+- speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
+- speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read.
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)

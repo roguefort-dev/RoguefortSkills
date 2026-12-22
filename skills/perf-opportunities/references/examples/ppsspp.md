@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (29 cards)
+# Before/after examples for ppsspp cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -851,6 +851,28 @@ for each block in frame:
     for plane in planes set in mask:
         save only the borders a neighbour's mode will read
         run filter(plane)
+```
+
+## ppsspp-269 — Generate output directly in its final format
+
+### Generic form
+Before:
+```text
+spec = transform(x, n)                # pairs [re, im], n / 2 + 1 bins
+out[0] = spec[0][0]                   # n even
+for k in 1..n / 2:
+    out[2 * k - 1] = spec[k][0]
+    out[2 * k] = spec[k][1]
+out[n - 1] = spec[n / 2][0]
+```
+After:
+```text
+# the last pass of the transform stores packed values itself
+function store(k, re, im):
+    if k == 0: out[0] = re
+    elif k == n / 2: out[n - 1] = re
+    else: out[2 * k - 1] = re; out[2 * k] = im
+transform_into(x, n, store)
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

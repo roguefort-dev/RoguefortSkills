@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (17 cards)
+# Before/after examples for snes9x cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -83,6 +83,22 @@ for i in 0..n:
     out[i] = table[src[i] - MIN_INPUT]
 ```
 
+## snes9x-038 — A rolled loop can beat a manual unroll
+
+### Generic form
+Before:
+```text
+for i in 0..n step 4:
+    sum += a[i] * b[i] + a[i + 1] * b[i + 1]
+         + a[i + 2] * b[i + 2] + a[i + 3] * b[i + 3]
+```
+After:
+```text
+m = n - n % 8          # n is already a multiple of 8
+for i in 0..m:         # no tail loop is needed
+    sum += a[i] * b[i]
+```
+
 ## snes9x-043 — Return early on writes that change nothing
 
 ### Generic form
@@ -163,6 +179,30 @@ After:
 for p in 0..S: W[p] = round(256 * kernel((p + 0.5) / S))
 for y in 0..h * S: for x in 0..w * S:
     out[y][x] = blend 4 source pixels with W[x mod S] and W[y mod S]      // integers, >> 8
+```
+
+## snes9x-115 — Exact rational clock conversion with a carried remainder
+
+### Generic form
+Before:
+```text
+on advance(dt):                  # dt in ticks of clock A
+  total += dt
+  pos = floor(total * NUM / DEN) # wide product, grows for ever
+  run_other(pos - last)
+  last = pos
+```
+After:
+```text
+# acc starts at 0; NUM / DEN = ticks of B per tick of A
+on advance(dt):
+  acc += dt * NUM                # must fit: DEN - 1 + max_dt * NUM
+  steps = floor(acc / DEN)
+  acc = acc - steps * DEN        # remainder, always below DEN
+  run_other(steps)
+# exact, never drifts; still one division per call
+# if dt never changes, stepping by floor(dt * NUM / DEN) and
+# its remainder with one compare was 2.4 to 4.4x faster
 ```
 
 ## snes9x-128 — Represent masks as span lists, then choose a kernel per span

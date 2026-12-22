@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (156 techniques)
+# Lens: branching-fast-paths (158 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -21,7 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-045 | Stop a scan at a sentinel instead of checking every slot | Scanning a fixed-size array and testing each slot for "used" visits every slot even when only one or two are filled.
 - dolphin-047 | Test the common case first and let rare cases fall through | Checking for NaN on every float compare before the ordinary <, >, == tests puts the rare case on the hot path.
 - dolphin-072 | Fold several range checks into one mask test | When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps.
-- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers.
+- dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch)
 - dolphin-118 | Guard an expensive slow path with cheap state tests | Leaving the fast path unconditionally "just in case" (for instance, to check for pending interrupts) costs the full exit every time.
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
@@ -32,7 +32,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-304 | Null object instead of null checks | If a pointer may be "nothing", install a do-nothing implementation instead of null.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
-- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one.
+- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp)
 - duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
 - duckstation-094 | Fold branches whose outcome is decided by a constant | A conditional branch on a value that is fixed (for example, a hardwired zero register) always goes the same way.
@@ -71,7 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-032 | Order the tests so that the predictable, selective one comes first | When a candidate must pass several independent tests, start with the one that settles nearly every case the same way, even if it looks more expensive, and leave the coin-flip test for the few survivors.
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
 - melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW, LZ4)
-- melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg)
+- melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg, speexdsp)
 - melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off.
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
 - melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer.
@@ -151,6 +151,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-138 | Skip passes whose output cannot be seen | Before running an expensive stage, check cheaply whether its result can affect the output, and skip it if not.
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
+- soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest.
+- speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation)
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)

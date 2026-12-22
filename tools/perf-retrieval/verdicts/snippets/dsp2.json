@@ -1,0 +1,34 @@
+{
+ "snes9x-115": {
+  "before": "on advance(dt):                  # dt in ticks of clock A\n  total += dt\n  pos = floor(total * NUM / DEN) # wide product, grows for ever\n  run_other(pos - last)\n  last = pos",
+  "after": "# acc starts at 0; NUM / DEN = ticks of B per tick of A\non advance(dt):\n  acc += dt * NUM                # must fit: DEN - 1 + max_dt * NUM\n  steps = floor(acc / DEN)\n  acc = acc - steps * DEN        # remainder, always below DEN\n  run_other(steps)\n# exact, never drifts; still one division per call\n# if dt never changes, stepping by floor(dt * NUM / DEN) and\n# its remainder with one compare was 2.4 to 4.4x faster"
+ },
+ "liquiddsp-040": {
+  "before": "pos = 0.0\nfor k in 0..count:\n  i = floor(pos)\n  row = floor((pos - i) * ROWS)\n  out[k] = filter(x, i, bank[row])\n  pos += NUM / DEN",
+  "after": "# ROWS = 2^R, R from 1 to 32; NUM >= 0, DEN > 0\nstep = floor(NUM * 2^32 / DEN)   # once; wide product\nacc = 0                          # 64-bit, 32 fraction bits\nfor k in 0..count:\n  i = acc >> 32\n  row = (acc AND (2^32 - 1)) >> (32 - R)\n  out[k] = filter(x, i, bank[row])\n  acc += step\n# approximate: lags by less than k / 2^32 input samples;\n# where the exact position is a whole number, i can be 1 too\n# low (seen in up to 1.3 % of outputs)"
+ },
+ "cmsisdsp-025": {
+  "before": "i = 0; sum = zero_vector()\nwhile i + W <= n:\n  sum += load(x, i) * load(c, i);  i += W\ns = sum_lanes(sum)\nwhile i < n: s += x[i] * c[i];  i += 1   # up to W - 1 steps",
+  "after": "i = 0; sum = zero_vector()\nwhile i + W <= n:\n  sum += load(x, i) * load(c, i);  i += W\nif i < n:\n  m = first_lanes(n - i)          # true in the first n - i lanes\n  sum += masked_load(x, i, m) * masked_load(c, i, m)\ns = sum_lanes(sum)\n# lanes that are off load as 0 and must not fault; if the CPU\n# has no masked load, x and c need W - 1 readable spare elements"
+ },
+ "liquiddsp-016": {
+  "before": "# bank holds ROWS + 1 rows; 0 <= frac < 1\np = frac * ROWS\nr = floor(p);  f = p - r\na = dot(x, bank[r])\nb = dot(x, bank[r + 1])\nout = a + f * (b - a)",
+  "after": "# dense holds D + 1 rows with D much larger than ROWS,\n# built once from the same prototype filter\nr = floor(frac * D + 0.5)         # nearest row, 0..D\nout = dot(x, dense[r])\n# approximate: the phase is off by at most 1 / (2 * D);\n# D = 512 gave a largest error of about 7e-4 of full scale"
+ },
+ "opus-060": {
+  "before": "sum = 0\nfor i in 0..n:\n  sum += (x[i] * y[i]) >> S       # S >= 1, a shift per term",
+  "after": "sum = 0                           # 64-bit accumulator\nfor i in 0..n:\n  sum += x[i] * y[i]              # full product\nsum = (sum + (1 << (S - 1))) >> S # drop the added term to floor\n# closer to the exact value, so the last bits differ\n# where the per-term loop vectorises in 32 bits it was 1.3 to\n# 4x faster than this one; use it for precision or slow shifts"
+ },
+ "volk-050": {
+  "before": "for i in 0..n:\n  y[i] = library_acos(x[i])",
+  "after": "# -1 <= x <= 1; every line works on all lanes\na = abs(x)\nbig = a > 0.5\nz = select(big, (1 - a) / 2, a * a)\ns = select(big, sqrt(z), a)\np = 0.0750 + z * (0.0455 + z * (0.0242 + z * 0.0422))\np = s + s * z * (0.16667 + z * p)   # asin(s)\np = select(big, PI / 2 - 2 * p, p)\np = select(x < 0, -p, p)\ny = PI / 2 - p\n# absolute error below 0.00001 with these rounded constants;\n# with 10-digit constants it was 3e-7 in 32-bit floats"
+ },
+ "liquiddsp-036": {
+  "before": "process(state, x):\n  for i in 0..n:\n    out[i] = x[i] / state.length",
+  "after": "set_length(state, length):        # length is not 0\n  state.length = length\n  state.inv = 1 / length          # update both together\nprocess(state, x):\n  for i in 0..n:\n    out[i] = x[i] * state.inv\n# floats only: the last bit can differ unless length is a\n# power of two; truncating to an integer can then be 1 too low"
+ },
+ "duckstation-216": {
+  "before": "reset():\n  for i in 0..capacity: buf[i] = 0\n  used = 0",
+  "after": "# buf is all zero at start; every write goes through here\nwrite(i, v):\n  buf[i] = v\n  used = max(used, i + 1)         # high-water mark\nreset():\n  for i in 0..used: buf[i] = 0\n  used = 0\n# no gain when most of the buffer is filled each time"
+ }
+}

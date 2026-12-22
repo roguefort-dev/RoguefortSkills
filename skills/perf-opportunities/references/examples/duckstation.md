@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (37 cards)
+# Before/after examples for duckstation cards (39 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -126,6 +126,31 @@ After:
 handler: { fn: plain function pointer, context: pointer }
 handler.fn(handler.context, x)               // one indirect call, no allocation
 // about 1.2x per call; still far slower than a call the compiler can inline
+```
+
+## duckstation-066 — Pad buffers with history so boundary checks disappear
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    y[i] = 0
+    for j in 0..taps:
+        k = i - (taps - 1) + j
+        if k < 0: v = hist[k + taps - 1]
+        else: v = x[k]
+        y[i] += c[j] * v
+hist = last(hist, x, taps - 1)
+```
+After:
+```text
+# buf holds taps - 1 old samples, then room for a block
+for i in 0..n: buf[taps - 1 + i] = x[i]
+for i in 0..n:
+    y[i] = 0
+    for j in 0..taps:
+        y[i] += c[j] * buf[i + j]
+for j in 0..taps - 1: buf[j] = buf[n + j]
 ```
 
 ## duckstation-068 — Hoist rarely true or invariant work out of the inner loop
@@ -661,6 +686,27 @@ for i in 0..n:
     b = (v + dst[i]) / 2
     dst[i] = (b and blend_mask) or (v and not blend_mask)
 // one copy for all settings; up to 2x slower than the exact copy when most flags are off
+```
+
+## duckstation-216 — Reset only the used prefix of a large buffer
+
+### Generic form
+Before:
+```text
+reset():
+  for i in 0..capacity: buf[i] = 0
+  used = 0
+```
+After:
+```text
+# buf is all zero at start; every write goes through here
+write(i, v):
+  buf[i] = v
+  used = max(used, i + 1)         # high-water mark
+reset():
+  for i in 0..used: buf[i] = 0
+  used = 0
+# no gain when most of the buffer is filled each time
 ```
 
 ## duckstation-220 — Wait at the point of use, not the point of issue

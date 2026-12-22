@@ -1711,6 +1711,28 @@ if (blkCnt > 0U) {
 
 ## cmsisdsp-025 — Replace the scalar remainder loop with one predicated vector operation
 
+### Generic form
+Before:
+```text
+i = 0; sum = zero_vector()
+while i + W <= n:
+  sum += load(x, i) * load(c, i);  i += W
+s = sum_lanes(sum)
+while i < n: s += x[i] * c[i];  i += 1   # up to W - 1 steps
+```
+After:
+```text
+i = 0; sum = zero_vector()
+while i + W <= n:
+  sum += load(x, i) * load(c, i);  i += W
+if i < n:
+  m = first_lanes(n - i)          # true in the first n - i lanes
+  sum += masked_load(x, i, m) * masked_load(c, i, m)
+s = sum_lanes(sum)
+# lanes that are off load as 0 and must not fault; if the CPU
+# has no masked load, x and c need W - 1 readable spare elements
+```
+
 ### CMSIS-DSP 56a54033 2019-10-01 · `Source/BasicMathFunctions/arm_add_f32.c` · `arm_add_f32`
 Signal: an elementwise loop over arrays that is unrolled by hand in scalar code and finished by a separate one-element-at-a-time remainder loop.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/56a54033 (Apache-2.0)

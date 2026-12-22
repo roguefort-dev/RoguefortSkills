@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (29 cards)
+# Before/after examples for zstd cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -279,6 +279,28 @@ arm_status arm_mat_mult_opt_q31(
     arm_mat_trans_q31(pSrcB, &BT);
     /* ... 2x2 blocked multiply ... */
 }
+```
+
+## zstd-061 — Borrow memory that is temporarily dead as scratch
+
+### Generic form
+Before:
+```text
+side = array(n)                       # only alive during this call
+low = decode_low(input, side)         # also fills side
+high = decode_high(input, side)
+for i in 0..n:
+    out[2 * i] = low[i] + high[i]
+    out[2 * i + 1] = low[i] - high[i]
+```
+After:
+```text
+side = view(out, n, n)                # second half of out
+low = decode_low(input, side)
+high = decode_high(input, side)       # last read of side
+for i in 0..n:                        # first write to out
+    out[2 * i] = low[i] + high[i]
+    out[2 * i + 1] = low[i] - high[i]
 ```
 
 ## zstd-065 — Prepare shared state once, then reference it or snapshot-copy it per job

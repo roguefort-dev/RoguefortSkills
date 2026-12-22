@@ -363,12 +363,12 @@ Watch out: —
 Seen in ares: The N64 code added `devirtualizeFast` and `TLB::loadFast`, which have no address exceptions or debugger hooks, for the recompiler's icache stepping. `CPU::instruction()` also tried `recompiler.fastFetchBlock(devirtualizeFast(pc))` before the full `devirtualize`/`block()` path. The fast block lookup was later reverted because it skipped alignment checks, and the commit notes it can come back "if something like this proves truly beneficial". 6e367916d 2023-06 “n64: add fast variant of devirtualize; fix remaining task from PR #1069” · fbaf7d811 2023-06 “n64: use devirtualizeFast for faster lookups of cached code blocks” · 1ffb4f6d5 2024-09 “n64: use devirtualize for code block lookup”
 
 ### ares-083 — Move the loop inside the callee
-Lens: other · Source: ares
+Lens: other · Source: ares · Also: speexdsp
 Principle: When a dispatcher calls a component repeatedly until the component is "caught up", put that loop inside the component. One call then does all the pending work, and the function-call and dispatch overhead is paid once per batch instead of once per step.
 Why it is faster: —
 Applies elsewhere: batch APIs (`writev`, bulk inserts), event handlers that drain an entire queue per wakeup, `requestAnimationFrame` callbacks that process all queued updates.
-Watch out: —
-Seen in ares: `CPU::synchronize()` used to run `while(vi.clock < 0) vi.main();` for each of VI, AI, RSP, RDP and PIF. Each `main()` now contains its own `while(Thread::clock < 0)` loop and is called once. The per-frame loop also moved from `System::run` into `CPU::main`, which removed another call layer. e142c3be5 2023-06 “n64: slight performance boost by moving exit logic to components rather than system”
+Watch out: Constants and mode tests can then be set up once for all groups.
+Seen in ares: `CPU::synchronize()` used to run `while(vi.clock < 0) vi.main();` for each of VI, AI, RSP, RDP and PIF. Each `main()` now contains its own `while(Thread::clock < 0)` loop and is called once. The per-frame loop also moved from `System::run` into `CPU::main`, which removed another call layer. e142c3be5 2023-06 “n64: slight performance boost by moving exit logic to components rather than system” • Also seen in speexdsp (speexdsp-023): b920131f07 2005-12-15 The radix-4 butterfly tests the direction once and has a separate loop for each, instead of testing it for every element. • 9e0938e8d4 2007-03-11 Each butterfly routine of the FFT received the number of groups and their stride, so a stage became one call instead of one per group.
 
 ### ares-085 — Test the steady-state case first and mark it likely
 Lens: branching-fast-paths · Source: ares

@@ -363,12 +363,12 @@ Watch out: —
 Seen in DuckStation: Setting the texture window used to store the raw mask and offset, and every sample in both the shader and the software renderer computed `(x & ~(mask*8)) | ((offset & mask)*8)`. `texture_window_and_x/or_x` are now computed once when `GP0(E2h)` is written, and the shader becomes `(coords.x & u_texture_window_and.x) | u_texture_window_or.x`. cacf7a7cc 2020-09 “GPU: Precompute texture window expression [SAVEVERSION+]”
 
 ### duckstation-066 — Pad buffers with history so boundary checks disappear
-Lens: branching-fast-paths · Source: DuckStation
+Lens: branching-fast-paths · Source: DuckStation · Also: speexdsp
 Principle: A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. Instead, reserve those slots at the front of the buffer and copy the tail of the previous block into them. Indexing becomes unconditional.
 Why it is faster: —
 Applies elsewhere: ghost cells in stencil computations, FIR filter delay lines, convolution with padded image borders, ring buffers that mirror a few bytes past the end.
-Watch out: —
-Seen in DuckStation: `SPU::Voice::SampleBlock(index)` had `if (index < 0) return previous_block_last_samples[index+3];`. Now `current_block_samples` is `3 + 28` entries long. Decoding a block first copies the last three samples to slots 0–2, and the Gaussian interpolation reads `current_block_samples[s - 3]` directly. 245edd94d 2020-10 “SPU: Eliminiate conditional in interpolation”
+Watch out: For blocks much shorter than the filter, moving the tail cost up to 1.6x against an oversized buffer.
+Seen in DuckStation: `SPU::Voice::SampleBlock(index)` had `if (index < 0) return previous_block_last_samples[index+3];`. Now `current_block_samples` is `3 + 28` entries long. Decoding a block first copies the last three samples to slots 0–2, and the Gaussian interpolation reads `current_block_samples[s - 3]` directly. 245edd94d 2020-10 “SPU: Eliminiate conditional in interpolation” • Also seen in speexdsp (speexdsp-041): ad681112c6 2002-04-12 An FIR filter was rewritten the same way: reversed coefficients and a contiguous copy of the history, for one straight dot product per output. • 54500cfb57 2008-05-07 Restructured the resampler so that history and input lie in one buffer. The kernels lost their separate loops for old and new samples, and the SSE versions became simple.
 
 ### duckstation-067 — Force-inline hot leaf helpers and keep cold paths out of line
 Lens: compiler-build · Source: DuckStation

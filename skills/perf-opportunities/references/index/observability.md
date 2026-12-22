@@ -1,4 +1,4 @@
-# Lens: observability (164 techniques)
+# Lens: observability (165 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -129,6 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-108 | Gate merges on performance in CI with noise-tolerant thresholds | Run benchmarks against the main branch on every change and fail only on repeated, statistically meaningful slowdowns.
 - simdjson-109 | Treat generated code as a measurable artifact: count instructions per unit of work and inspect the hot loop | Check instructions per block, static throughput analysis and the assembly of hot loops when changing code around them, because small source changes can shift code generation unpredictably.
 - simdjson-111 | Use fuzzing timeouts to find algorithmic complexity cliffs | Treat a fuzzer's timeout reports as performance bugs: they point at inputs where work grows faster than linearly.
+- speexdsp-062 | Count operations inside the arithmetic primitives | If all arithmetic goes through a small set of macros or inline functions, a debug build can swap in versions that also add to a counter.
 - sqlite-182 | Measure with deterministic instruction counts on a fixed, representative workload | Benchmark every change on a reproducible workload under an instruction- or cycle-counting simulator instead of wall-clock time, diff against the baseline automatically, and keep the workload representative of…
 - sqlite-183 | Attribute cost to the unit you can change | Profile at the granularity of your design: per opcode, per source file, per query loop.
 - sqlite-185 | Guard performance with regression tests and per-release baselines | Hold every release to the previous release's speed, add tests that catch specific performance regressions, and treat a lost optimization as a bug.

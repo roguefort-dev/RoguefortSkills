@@ -1203,12 +1203,12 @@ Watch out: —
 Seen in PCSX2: `GSLocalMemory::GetOffset` returned a heap-cached `GSOffset*` holding `pixel.row`/`pixel.col` arrays. `GSOffset` is now a small value type built by `GSOffset::fromKnownPSM(bp, bw, PSM_PSMT8)`. Loops use `paMulti()`/`bnMulti()` helpers that step per X, and `readWriteHelper` recomputes the row only at line ends. 8eb50c351 2021-02 “GS: Switch to new non-cached GSOffset” · 39c7f11b9 2021-03 “GS: Pixel loop optimizations” · 59fd815c3 2021-03 “GS: Faster GSOffset::PAHelper”
 
 ### pcsx2-200 — Skip the zero taps in polyphase filters
-Lens: algorithms · Source: PCSX2
+Lens: algorithms · Source: PCSX2 · Also: speexdsp
 Principle: Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros. Loop only over the non-zero taps, store only the real samples, and select the phase by parity. That halves the multiply-adds.
 Why it is faster: —
 Applies elsewhere: audio resamplers, 2× image upscalers, and decimation stages in software-defined radio.
 Watch out: Measured on a 39-tap half-band filter: 1.5x faster in a native build, but 1.8x slower than the full loop in a plain x86-64 build.
-Seen in PCSX2: In the SPU2 `Reverb.cpp` downsampler, the tap loop now steps `i += 2` and adds the centre tap (19) separately. `ReverbUpsample(bool phase)` stores samples at half rate in `RevbUpBuf[R][pos >> 1]`. It uses only the centre tap on one phase and only the even coefficients on the other. 458f22d21 2021-02 “SPU2: Optimize reverb downsampling.” · 64c526ede 2021-02 “SPU2: Optimize reverb upsampling”
+Seen in PCSX2: In the SPU2 `Reverb.cpp` downsampler, the tap loop now steps `i += 2` and adds the centre tap (19) separately. `ReverbUpsample(bool phase)` stores samples at half rate in `RevbUpBuf[R][pos >> 1]`. It uses only the centre tap on one phase and only the even coefficients on the other. 458f22d21 2021-02 “SPU2: Optimize reverb downsampling.” · 64c526ede 2021-02 “SPU2: Optimize reverb upsampling” • Also seen in speexdsp (speexdsp-057): bbce5d1ba0 2002-10-26 Rewrote the up-sampling filter to skip the inserted zeros and to produce four outputs per pass. • a629adae51 2006-11-28 Merged the synthesis of both bands into one routine with no full-rate intermediates; the message reports 2.5 kB saved in the encoder and in the decoder. • 3b09214446 2006-12-01 Stopped storing the zeros in the up-sampler input, about 800 bytes of stack.
 
 ### pcsx2-201 — Use a FIFO ring, not a scan for enabled slots
 Lens: algorithms · Source: PCSX2

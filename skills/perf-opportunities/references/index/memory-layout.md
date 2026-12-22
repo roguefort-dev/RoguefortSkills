@@ -1,4 +1,4 @@
-# Lens: memory-layout (436 techniques)
+# Lens: memory-layout (443 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -202,7 +202,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-028 | Store pattern offsets in one byte and look only at the first 255 positions | When an offset only guides a heuristic, limit the range it can cover so it fits in a byte.
 - mesen2-002 | Shrink tables and buffers so the working set stays in cache | A lookup table only helps while it stays cache-resident.
 - mesen2-013 | Store data at the width it is accessed | If every access reassembles a value from two bytes (`a[i] | a[i+1] << 8`), store the array as native 16-bit words. (also: ares)
-- mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus)
+- mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus, speexdsp)
 - mesen2-019 | Cache configuration lookups in member fields | Going through an accessor chain such as `console->GetConfig().Flag` on every pixel adds pointer chasing and may block optimization.
 - mesen2-027 | Pass references to live state instead of building snapshots | Copying a large aggregate on every call, whether a local copy of a struct or a full multi-component state snapshot, costs memory bandwidth for data the callee mostly ignores.
 - mesen2-032 | Produce output at native resolution and upscale only when needed | If a pipeline always produces data at the worst-case size, every frame pays for 4× the pixels of the common case.
@@ -397,6 +397,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-112 | Merge two narrow accesses when no boundary is crossed | A multi-byte read normally goes through the byte path twice.
 - snes9x-141 | Cache resolved pointers across repeated small transfers | If a stream of small accesses walks sequentially through memory, resolve the address to a host pointer once, advance the pointer, and invalidate it only when the walk crosses a region boundary or a slow case…
 - snes9x-158 | Pad the edges so the inner loop has no boundary checks | Write a temporary sentinel past the end of a row (duplicating the edge pixel), or allocate guard rows around a buffer.
+- speexdsp-043 | Reorder steps so each temporary is used up before the next is made | If one loop writes a large set of temporaries and a later loop reads them, look for an order in which each part is consumed right after it is produced.
+- speexdsp-044 | Store overlapping triangular bands as one index and two weights | In a filterbank of overlapping triangles every input element belongs to two neighbouring bands at most.
+- speexdsp-046 | Store trained tables in the narrowest type that keeps their precision | Tables from training or measurement rarely carry more than a few significant bits.
+- speexdsp-047 | Store independent values and compute the products when needed | If a table holds columns that are simple functions of others, such as squares and cross products kept to save multiplies, keep only the independent ones and rebuild the rest in the loop.
+- speexdsp-048 | Pass the summary the reader needs instead of the raw data | Before copying an array between components, look at what the receiver does with it.
+- speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
+- speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
 - sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation)
 - sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation)

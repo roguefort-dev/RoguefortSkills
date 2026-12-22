@@ -124,6 +124,30 @@ for (i=0;i<rows;i+=8)
 
 ## h2o-080 — Replace a slow libm call on a hot path with a bounded-error polynomial
 
+### Generic form
+Before:
+```text
+function root(x):                     # Newton steps with divides
+    r = max(x, 1)
+    for k in 0..40: r = (r + x / r) / 2
+    return r
+```
+After:
+```text
+# relative error up to 0.17 %, measured over [0.25, 1)
+function root(x):                     # x is an integer below 2^31
+    if x <= 0: return 0
+    k = 0; t = x
+    if t >= 65536: t = t >> 16; k += 8
+    if t >= 256: t = t >> 8; k += 4
+    if t >= 16: t = t >> 4; k += 2
+    if t >= 4: k += 1
+    k += 1
+    m = x / pow(4, k)                 # a shift; 0.25 <= m < 1
+    p = 0.22178 + m * (1.29227 + m * (-0.77070 + m * 0.25659))
+    return p * pow(2, k)              # a shift
+```
+
 ### Opus ef8115bd 2023-10-20 · `dnn/vec.h` · `tanh_approx`
 Signal: A tanh/sigmoid helper that takes the absolute value, rounds x to a table index, reads a precomputed table and applies a derivative correction.
 Source: https://github.com/xiph/opus/commit/ef8115bd (BSD-3-Clause)

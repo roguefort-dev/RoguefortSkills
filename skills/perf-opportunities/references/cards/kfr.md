@@ -27,12 +27,12 @@ Watch out: Accuracy suffers if squared indices are fed to sine directly. Keep th
 Seen in KFR: 1940114 2018-11-27 Added non-power-of-two DFT: factors 2 to 10 use dedicated butterflies, and a remaining factor of 101 or more switches to the chirp method with a precomputed spectrum. • 27b5c41 2025-08-16 Chose the padded size from 2n-1, which can halve it, and reduced the chirp index modulo the period before calling sine and cosine. • ee1c6b5 2026-06-16 Extended the generic-factor stage so that it can also run as a non-final stage, with precomputed stage factors. • Also seen in FFTW (fftw-040): 51f015c4 2002-06-16 Added the method that maps a prime size to a convolution of size p-1. • 6663b7b1 2003-05-16 Added the chirp-based solver. • 4f45958b 2004-01-06 Allowed zero-padding in the real-data version, which helps when p-1 has large prime factors.
 
 ### kfr-004 — Update a sliding sum incrementally and resynchronise it regularly
-Lens: algorithms · Source: KFR
+Lens: algorithms · Source: KFR · Also: SoundTouch
 Principle: A moving window sum changes by the entering value minus the leaving value. In floating point, recompute the full sum at regular points so rounding errors cannot build up.
 Why it is faster: The per-output cost falls from window length to two operations. Recomputing once per block bounds the drift, and that sum can use vector instructions.
 Applies elsewhere: Web / backend: Rolling averages and rate limiters over fixed windows. • Native / systems: Box blur, integral histograms, rolling hash. • Audio / DSP / graphics: Level meters and moving-average filters. • Embedded: With integers no resynchronisation is needed, as arithmetic is exact.
 Watch out: If the restart interval is short compared with the window, the restarts dominate the cost. Large outliers leave visible residue until the next restart.
-Seen in KFR: bd01dfa 2020-02-20 Added a moving-sum expression that performs a complete summation for the first element of each vector and adds and subtracts for the others.
+Seen in KFR: bd01dfa 2020-02-20 Added a moving-sum expression that performs a complete summation for the first element of each vector and adds and subtracts for the others. • Also seen in SoundTouch (soundtouch-002): 1f6391a9ca 2014-01-07 Added a second correlation routine that keeps the normaliser running and only swaps the edge samples, used for every position after the first. • a911a1e986 2020-10-03 Fixed the integer version: the change in energy starts by subtracting, so it goes negative and had to be a signed type.
 
 ### kfr-005 — Build overlapping windows from shared subtotals
 Lens: algorithms · Source: KFR
@@ -267,12 +267,12 @@ Watch out: Find the crossover per element size and CPU. The same project disable
 Seen in KFR: a525182 2023-11-10 Added autosort radix-4 and radix-8 passes and used them for selected fixed sizes. The 5.2.0 changelog, dated later that month, reports DFT up to 40% faster than KFR 5 on x86. • 6ffc5b6 2023-11-15 Enabled the variant for single precision up to 2^14 points, while double precision keeps the in-place one.
 
 ### kfr-053 — Pack real data into a half-size complex transform
-Lens: signal-processing · Source: KFR
+Lens: signal-processing · Source: KFR · Also: speexdsp
 Principle: A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. The separation uses the conjugate symmetry of real-input spectra.
 Why it is faster: A complex transform of real data computes a redundant mirrored half. Packing halves the transform size and memory; the separation is one linear pass that handles bins k and N/2-k together.
 Applies elsewhere: Web / backend: Waveform thumbnails, similarity search and seasonality detection on real series. • Native / systems: Large integer multiplication and real-valued correlation. • Audio / DSP / graphics: Audio spectra, image FFT along the first axis. • Embedded: Halves RAM for spectra on microcontrollers.
 Watch out: Needs an even length. Decide how the two purely real end bins are stored, because a compact format forces special handling in later products.
-Seen in KFR: d467e80 2016-09-07 Added real-to-complex and complex-to-real transforms on a half-size plan with a vectorised symmetric post-pass. • f7a37bc 2026-06-28 Brought the same scheme to the new FFT, with the factor table generated once per plan.
+Seen in KFR: d467e80 2016-09-07 Added real-to-complex and complex-to-real transforms on a half-size plan with a vectorised symmetric post-pass. • f7a37bc 2026-06-28 Brought the same scheme to the new FFT, with the factor table generated once per plan. • Also seen in speexdsp (speexdsp-059): 810c282da8 2005-12-02 Imported an FFT library (libspeex/kiss_fftr.c) whose real transform runs a complex transform of half the length and separates the two parts, reading the real input directly as complex pairs. • c4b25a9625 2005-12-03 Made that transform available to the echo canceller through its FFT wrapper.
 
 ### kfr-054 — Precompute the part of a sum that cannot change within the block
 Lens: signal-processing · Source: KFR

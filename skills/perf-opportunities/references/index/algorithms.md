@@ -1,4 +1,4 @@
-# Lens: algorithms (561 techniques)
+# Lens: algorithms (573 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -209,7 +209,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-001 | Split a transform around its permutation so both halves run on whole strides | A divide-and-conquer transform that ends in a scrambling permutation can be cut into two halves: decompose top-down before the permutation and bottom-up after it.
 - kfr-002 | Fuse an element-wise multiplication into the pass that consumes it | A stage that only multiplies each element by its own factor can be absorbed by the next stage that loads the same elements. (also: FFTW)
 - kfr-003 | Reduce an awkward size to a convenient one through convolution | When a fast algorithm exists only for nice sizes, rewrite the awkward case in terms of a nice one. (also: FFTW)
-- kfr-004 | Update a sliding sum incrementally and resynchronise it regularly | A moving window sum changes by the entering value minus the leaving value.
+- kfr-004 | Update a sliding sum incrementally and resynchronise it regularly | A moving window sum changes by the entering value minus the leaving value. (also: SoundTouch)
 - kfr-005 | Build overlapping windows from shared subtotals | If several window lengths are evaluated at a fixed hop, reduce each hop to one subtotal and keep the subtotals in small rings.
 - libuv-002 | Pick the priority structure that makes the hottest query O(1) | If one query ("what is the earliest deadline?") runs every iteration and inserts and removes are rarer, choose the structure that makes that query constant time.
 - libuv-003 | Replace linear lists with intrusive balanced trees for keyed lookups | A keyed lookup on a linked list is O(n).
@@ -242,7 +242,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-008 | Search through the rarest feature of the target, not its first one | A match must contain every feature of the target, so any one of them can drive the enumeration.
 - lz4-009 | Skip the expensive step at states that a cheaper neighbour already dominates | In a forward dynamic program, an expensive expansion is only worth it from states that can lead to a better solution.
 - melonds-004 | Fixed-slot event table with an occupancy bitmask | When the set of event kinds is small and known in advance, give each kind a fixed slot and track live slots in a bitmask.
-- melonds-015 | Compute the expensive interpolation weight once, reuse it for every attribute | Interpolating many attributes between the same two endpoints uses the same blend weight each time.
+- melonds-015 | Compute the expensive interpolation weight once, reuse it for every attribute | Interpolating many attributes between the same two endpoints uses the same blend weight each time. (also: SoundTouch)
 - melonds-022 | Give reduced-requirement variants their own stripped-down path | When one kind of input needs only part of the full pipeline's outputs, route it through a dedicated function that computes only those.
 - melonds-027 | Partition at production time and pass pointer arrays | If a consumer needs items grouped by category, count each category as items are produced.
 - melonds-028 | Pack a multi-field ordering into one integer key | Ordering by (group, primary, secondary) can be encoded as a single integer by shifting each field into its own bit range, most significant field highest.
@@ -337,7 +337,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
 - opus-004 | Place most units with a cheap projection before greedy refinement | In a greedy allocation that places K units one at a time with a full search per unit, place many units at once when K is large, for example by flooring a scaled projection as close to K as possible without…
-- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number…
+- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch)
 - opus-007 | Transform a scratch copy instead of undoing in-place transforms | If a buffer you do not own is transformed in place temporarily and then inverse-transformed to restore it, copy it into scratch and transform the copy.
 - opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag…
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
@@ -358,7 +358,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-191 | Look up once and use the iterator; reserve before filling | A `find` followed by `at` hashes and probes twice, so keep the iterator from `find`.
 - pcsx2-198 | Pack several divisions into one vector divide | Division has long latency and low throughput.
 - pcsx2-199 | Compute addresses incrementally, not through cached offset tables | A cache of per-configuration lookup tables costs a hash lookup, pointer chasing and cache pollution on every use.
-- pcsx2-200 | Skip the zero taps in polyphase filters | Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros.
+- pcsx2-200 | Skip the zero taps in polyphase filters | Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros. (also: speexdsp)
 - pcsx2-201 | Use a FIFO ring, not a scan for enabled slots | If entries complete in the order they were issued, keep them in a ring buffer with read and write positions and a count.
 - pcsx2-218 | Use a modern hash with a compile-time length | A hand-rolled hash that processes one 32-bit word per step is slow, and its distribution is unknown.
 - pcsx2-255 | Let the hardware's saturation value handle half the edge cases | Before writing fix-up code, check what the instruction already returns for out-of-range input.
@@ -497,6 +497,18 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-152 | Derive many periodic counters from one global counter | Instead of decrementing a separate counter per rate, run one shared counter and work out whether a given rate fires as `(counter + offset[rate]) % period[rate] == 0`.
 - snes9x-161 | Exploit symmetry: one kernel, permuted inputs | If outputs in different quadrants or orientations are mirror images of one rule, write the rule once and call it with the neighbourhood indices permuted (or rotate a packed state).
 - snes9x-163 | Fixed scale factor → constant weights, separable passes | With an integer scale factor, the interpolation weights repeat, so precompute them as fixed-point constants.
+- soundtouch-001 | Scan a search range coarsely, then refine around the two best hits | When the score changes smoothly with position, test only every Nth position first and then test every position near the winners.
+- speexdsp-001 | Run the expensive linear system once on an impulse, then superpose | If every candidate or update goes through the same linear, time-invariant process, run that process once on a single impulse.
+- speexdsp-002 | Derive the next shifted candidate from the previous one | When candidate inputs are the same signal at consecutive offsets, moving by one offset shifts the input and brings in one new sample.
+- speexdsp-003 | Split a squared distance into a dot product and stored energies | The squared distance |x - c|^2 equals |x|^2 - 2 x.c + |c|^2.
+- speexdsp-004 | Store one half of a symmetric set and read the sign from the score | If the candidate set holds both c and -c, store only c.
+- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone.
+- speexdsp-006 | Compute a smooth, costly function on coarse bands and interpolate | When the result varies slowly along an axis, evaluate it at a few representative points and interpolate to full resolution.
+- speexdsp-007 | Track a sliding minimum with two running values | To follow the minimum over roughly the last L steps, keep one minimum for the answer and one for the current block.
+- speexdsp-008 | Keep only the K most extreme samples of each sub-window | If a decision depends only on the worst few events, such as the latest arrivals, keep a short sorted list of those plus a total count.
+- speexdsp-009 | Compute only the early part of a decaying response | The response of a stable filter fades, so its late part adds little.
+- speexdsp-010 | Rank candidates on every second sample | When a sum is only used to compare candidates, estimate it from a regular subset of the terms.
+- speexdsp-011 | Let the inner loop grow with the known non-zero part | When small factors are multiplied together one by one, the partial product starts short and grows by a fixed amount per stage.
 - sqlite-001 | Hunt down hidden quadratic work | Look for per-item work whose cost grows with the total size: rescans from the start, nested searches, re-validating the whole batch on every append. (also: H2O, TigerBeetle, HAProxy, curl, Netty, Seastar, NATS)
 - sqlite-002 | Choose the container by size, density and key type | No single container is best at every size. (also: Aeron)
 - sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish)

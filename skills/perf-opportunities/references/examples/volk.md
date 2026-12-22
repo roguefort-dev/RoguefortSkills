@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (12 cards)
+# Before/after examples for volk cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -464,6 +464,30 @@ for each vector v of x:
     t = select((q AND 1) != 0, c, s)
     t = select((q AND 2) != 0, -t, t)
     store(y, t)
+```
+
+## volk-050 — Vectorize inverse trigonometry by folding arguments with reciprocals and odd polynomials
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+  y[i] = library_acos(x[i])
+```
+After:
+```text
+# -1 <= x <= 1; every line works on all lanes
+a = abs(x)
+big = a > 0.5
+z = select(big, (1 - a) / 2, a * a)
+s = select(big, sqrt(z), a)
+p = 0.0750 + z * (0.0455 + z * (0.0242 + z * 0.0422))
+p = s + s * z * (0.16667 + z * p)   # asin(s)
+p = select(big, PI / 2 - 2 * p, p)
+p = select(x < 0, -p, p)
+y = PI / 2 - p
+# absolute error below 0.00001 with these rounded constants;
+# with 10-digit constants it was 3e-7 in 32-bit floats
 ```
 
 ## volk-052 — Provide unaligned-load twins so misaligned buffers keep the widest vector path

@@ -662,6 +662,26 @@ int liquid_is_prime(unsigned int _n)
 
 ## liquiddsp-016 — Use a denser polyphase bank instead of interpolating between branches
 
+### Generic form
+Before:
+```text
+# bank holds ROWS + 1 rows; 0 <= frac < 1
+p = frac * ROWS
+r = floor(p);  f = p - r
+a = dot(x, bank[r])
+b = dot(x, bank[r + 1])
+out = a + f * (b - a)
+```
+After:
+```text
+# dense holds D + 1 rows with D much larger than ROWS,
+# built once from the same prototype filter
+r = floor(frac * D + 0.5)         # nearest row, 0..D
+out = dot(x, dense[r])
+# approximate: the phase is off by at most 1 / (2 * D);
+# D = 512 gave a largest error of about 7e-4 of full scale
+```
+
 ### liquid-dsp 33448b394 2018-06-05 · `src/filter/src/resamp.fixed.c` · `RESAMP(_execute)`
 Signal: a resampler loop that evaluates two neighbouring filter phases per output and linearly blends them.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/33448b394 (MIT)
@@ -1002,6 +1022,23 @@ void FIR_FILTER(_execute)(FIR_FILTER() _f, TO *_y)
 ```
 
 ## liquiddsp-025 — Build sub-plans, tables and scratch buffers at plan creation, not per execute
+
+### Generic form
+Before:
+```text
+function process(block):
+    tw = make_twiddles(length(block)) # every block
+    return portable_fft(block, tw)
+for block in blocks: append(out, process(block))
+```
+After:
+```text
+# FFT_INIT and FFT_RUN map to the portable code, or to a tuned
+# library when the build selects one
+plan = FFT_INIT(n)                    # with the owning state
+for block in blocks:
+    append(out, FFT_RUN(plan, block))
+```
 
 ### liquid-dsp 05bcd99ae 2012-03-01 · `src/fft/src/fft_rader.c` · `FFT(_execute_rader)`
 Signal: an execute/process function that on every call allocates and fills a table (permutation indices, a kernel's FFT) whose contents depend only on configuration fixed at creation time, then frees it.
@@ -1523,6 +1560,25 @@ signed int bsequence_correlate(bsequence _bs1, bsequence _bs2)
 
 ## liquiddsp-036 — Store the reciprocal of a fixed divisor and multiply instead
 
+### Generic form
+Before:
+```text
+process(state, x):
+  for i in 0..n:
+    out[i] = x[i] / state.length
+```
+After:
+```text
+set_length(state, length):        # length is not 0
+  state.length = length
+  state.inv = 1 / length          # update both together
+process(state, x):
+  for i in 0..n:
+    out[i] = x[i] * state.inv
+# floats only: the last bit can differ unless length is a
+# power of two; truncating to an integer can then be 1 too low
+```
+
 ### liquid-dsp c3abda82e 2009-03-25 · `src/filter/src/symsync.c` · `SYMSYNC(_execute)`
 Signal: a per-sample computation that divides by a struct field which never changes after construction.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/c3abda82e (MIT)
@@ -1663,6 +1719,31 @@ for (i=0; i<_N; i++) {
 ```
 
 ## liquiddsp-040 — Track fractional timing with a fixed-point integer phase accumulator
+
+### Generic form
+Before:
+```text
+pos = 0.0
+for k in 0..count:
+  i = floor(pos)
+  row = floor((pos - i) * ROWS)
+  out[k] = filter(x, i, bank[row])
+  pos += NUM / DEN
+```
+After:
+```text
+# ROWS = 2^R, R from 1 to 32; NUM >= 0, DEN > 0
+step = floor(NUM * 2^32 / DEN)   # once; wide product
+acc = 0                          # 64-bit, 32 fraction bits
+for k in 0..count:
+  i = acc >> 32
+  row = (acc AND (2^32 - 1)) >> (32 - R)
+  out[k] = filter(x, i, bank[row])
+  acc += step
+# approximate: lags by less than k / 2^32 input samples;
+# where the exact position is a whole number, i can be 1 too
+# low (seen in up to 1.3 % of outputs)
+```
 
 ### liquid-dsp 33448b394 2018-06-05 · `src/filter/src/resamp.fixed.c` · `RESAMP(_execute)`
 Signal: a per-output-sample timing update that accumulates a float phase, multiplies by a table size, and calls floor to get an integer index.
@@ -2258,6 +2339,23 @@ arm|armv7*|armv8*)
 ```
 
 ## liquiddsp-053 — Detect SIMD support at configure time with header and compile tests
+
+### Generic form
+Before:
+```text
+if option("enable-vector"): define(USE_VECTOR)
+# most packagers never set it
+```
+After:
+```text
+found = links_with_current_flags("""
+    vec t(float *a, float *b) {
+        return vec_add(vec_load(a), vec_load(b));
+    }""")
+choice = option("vector")             # unset, yes or no
+if choice == yes or (choice == unset and found):
+    define(USE_VECTOR)
+```
 
 ### liquid-dsp 6adda17e5 2025-01-12 · `CMakeLists.txt`
 Signal: a build configuration where optimized per-ISA code is only built when a user explicitly passes an off-by-default option, with no automatic capability detection.

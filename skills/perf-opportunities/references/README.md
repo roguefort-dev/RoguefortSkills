@@ -1,23 +1,23 @@
 # Technique library
 
-5553 distinct optimization techniques mined from the commit histories of 52 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2151 cross-project duplicates folded).
+5602 distinct optimization techniques mined from the commit histories of 54 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2187 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 561 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 392 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 128 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| algorithms | 573 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 395 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 129 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 222 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 100 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 156 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 464 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| lookup-tables | 102 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 158 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 475 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 207 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 230 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 436 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 380 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 446 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| simd | 233 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 443 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 381 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 447 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 149 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 330 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
@@ -26,10 +26,10 @@
 | gpu-rendering | 260 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 60 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 59 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
-| signal-processing | 24 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
+| signal-processing | 28 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
-| platform | 109 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 164 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| platform | 110 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
+| observability | 165 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 54 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -80,6 +80,8 @@
 | Seastar | seastar | 110 |
 | simdjson | simdjson | 77 |
 | Snes9x | snes9x | 122 |
+| SoundTouch | soundtouch | 10 |
+| speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 172 |
 | TigerBeetle | tigerbeetle | 127 |
 | Tokio | tokio | 85 |
