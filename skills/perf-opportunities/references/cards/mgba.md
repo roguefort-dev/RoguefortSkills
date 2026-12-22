@@ -1,4 +1,4 @@
-# mGBA — technique cards (171)
+# mGBA — technique cards (167)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -234,14 +234,6 @@ Applies elsewhere: a paused game loop that polls input every rAF can switch to e
 Watch out: —
 Seen in mGBA: On repeated jumps to the same target, `GBASetActiveRegion` snapshots the registers. If they are unchanged one iteration later, `_analyzeForIdleLoop` decodes the Thumb loop body and rejects it on any store, tainted register or non-constant I/O read. A clean loop becomes `gba->idleLoop`, and later visits call `GBAHalt()`, which fast-forwards to the next event. Refinements: a failure threshold, curated per-game overrides that skip detection, a two-pass `haltPending` check, and a `GBAIOIsReadConstant` whitelist. The code is essentially unchanged in HEAD. 54ef61f71 2015-01 “GBA: Implement idle loop detection” · 8df16b343 2015-01 “GBA: Add idle loop for Metal Slug Advance (USA)” · 3a7bdbf8d 2015-01 “GBA: Only run idle loop detection outside of BIOS region” · fc172147e 2015-01 “GBA: Stop trying to detect idle loops if it fails too many times” · e1fc839ed 2015-01 “GBA: Bump idle detection down to idle removal if a pre-vetted idle loop is known” · 64cbdf8aa 2015-03 “GBA: Ensure idle loops are not removed on the first iteration” · caef2fe9a 2015-09 “GBA: New idle loop detection metrics + Advance Wars 2 loops” • Also seen in mGBA (mgba-223): `GBASetActiveRegion` notices repeated jumps to the same address with identical registers (`memcmp(cachedRegisters, gprs)`). `_analyzeForIdleLoop` then checks the loop body for side effects. If it has none, the address becomes `idleLoop` and reaching it calls `GBAHalt()`. Detection is abandoned after `IDLE_LOOP_THRESHOLD` failures. current code: src/gba/memory.c
 
-### mgba-035 — Record a command stream, replay it on a worker thread
-Lens: concurrency · Source: mGBA
-Principle: Split a cheap state-change producer from an expensive consumer: the producer appends small ordered records, another core replays them, and the two synchronise only at batch or frame boundaries.
-Why it is faster: —
-Applies elsewhere: posting canvas command lists to an OffscreenCanvas worker; render-thread command buffers in game engines.
-Watch out: —
-Seen in mGBA: `GBAVideoThreadProxyRenderer` implements the renderer vtable. It serialises register, palette, OAM and VRAM writes plus `DRAW_SCANLINE` commands, and a second thread replays them into the software renderer. The first draft blocked on every scanline. Later versions wait only at `finishFrame`, then replaced a mutex-protected, malloc-and-copy Vector with a ring FIFO. The renderer now lives in `src/feature/thread-proxy.c`. 43ec351d4 2015-07 “GBA Video: Threaded proxy renderer first draft” · 0cfff9965 2015-07 “GBA Video: Less blocking” · e1ffc6858 2015-08 “GBA Video: Better threaded renderer using a new RingFIFO”
-
 ### mgba-037 — Coalesce writes with a coarse dirty bitmap
 Lens: laziness · Source: mGBA
 Principle: Track modifications at chunk granularity with one bit per chunk, and dedupe at write time: if the bit is already set, return. At the sync point, flush only the dirty chunks, with one bulk copy each.
@@ -383,8 +375,8 @@ Lens: allocation · Source: mGBA
 Principle: Preallocate a few buffers and recycle them between producer and consumer. For real-time data, steal the oldest queued buffer when none is free. That avoids per-frame allocation and stops latency from piling up.
 Why it is faster: —
 Applies elsewhere: V4L2 mmap capture buffers; object pools for network packets.
-Watch out: —
-Seen in mGBA: `PainterGL::enqueue` copies each frame into one of two preallocated buffers from `m_free`, stealing the oldest queued buffer when none is free, and `dequeue` returns it. A 0-ms polling `QTimer` was replaced by event-driven draws. The GL context became `SingleBuffer`, and the double `forceDraw()` calls were removed. e7798091d 2015-06 “Qt: Start revamping sync” · 870c8ebb8 2015-08 “Qt: Fix sync, hopefully” · 9a5ac0bf7 2015-08 “Qt: Fix pausing and disable double buffering, since it is no longer needed”
+Watch out: Where only the latest value matters, replace all queued ones by the newest.
+Seen in mGBA: `PainterGL::enqueue` copies each frame into one of two preallocated buffers from `m_free`, stealing the oldest queued buffer when none is free, and `dequeue` returns it. A 0-ms polling `QTimer` was replaced by event-driven draws. The GL context became `SingleBuffer`, and the double `forceDraw()` calls were removed. e7798091d 2015-06 “Qt: Start revamping sync” · 870c8ebb8 2015-08 “Qt: Fix sync, hopefully” · 9a5ac0bf7 2015-08 “Qt: Fix pausing and disable double buffering, since it is no longer needed” • Also seen in mGBA (mgba-163): `dequeueAll(keep)` collapses the frame queue down to the newest buffer and returns the others to `m_free`, a pool of 3 preallocated frames. 0a7f8fa55 2021-04 “Qt: Fix frames getting backlogged”
 
 ### mgba-060 — Push updates instead of polling on a timer
 Lens: laziness · Source: mGBA
@@ -706,14 +698,6 @@ Applies elsewhere: an in-situ JSON parser that mutates a string buffer it owns.
 Watch out: —
 Seen in mGBA: On `FIXED_ROM_BUFFER` ports, the 32 MB "pristine ROM" COW (allocate, memcpy, unmap) is skipped. The Wii takes its ROM buffer straight from MEM2. adcb2de81 2018-01 · 20c99d2f9 2018-08 “Wii: Use fixed buffer”
 
-### mgba-120 — Remove checks that a later stage repeats
-Lens: branching-fast-paths · Source: mGBA
-Principle: Go through inner loops looking for tests that something downstream already performs, and delete them.
-Why it is faster: —
-Applies elsewhere: drop a null check inside a loop when the caller already guarantees the value is non-null.
-Watch out: —
-Seen in mGBA: Removed `if (!(row[x] & FLAG_UNWRITTEN)) continue;` from the mosaic and affine sprite loops, because compositing makes that decision later anyway. 2d303cdda 2019-01 “GBA Video: Remove redundant checks”
-
 ### mgba-121 — Record changes in a shadow copy plus dirty bits, then flush in batches
 Lens: gpu-rendering · Source: mGBA · Also: Filament
 Principle: Collect work while the state stays the same and submit it as one batch when the state changes. Make writes cheap: store into a shadow copy and set a dirty bit, skipping writes that don't change the value. Apply the changes when you flush. Batching the calls removes most of the driver's per-call cost.
@@ -898,14 +882,6 @@ Applies elsewhere: flipping 1bpp glyph rows with a bit-reverse; mirroring sprite
 Watch out: Measured: 1.01-1.08x.
 Seen in mGBA: Horizontally flipped 4bpp tiles had a second, mirrored unrolled draw path. Now the row is loaded big-endian and `t = ((t & 0xF0F0F0F0) >> 4) | ((t & 0x0F0F0F0F) << 4)` reverses all 8 pixels, after which the forward path is used. 506b9c69b 2022-10 “GBA Video: Optimize mode 0 16-color tiles a bit more”
 
-### mgba-150 — Compute derived state when inputs change, and put the slowest-changing loop outermost
-Lens: lookup-tables · Source: mGBA
-Principle: Values derived from configuration should be computed when the configuration is written, not each time they're used. In nested loops, put the context that changes least often on the outside so its setup runs as few times as possible.
-Why it is faster: —
-Applies elsewhere: caching computed styles when an attribute changes instead of on every paint; ordering a renderer as loop(material){ loop(mesh) }.
-Watch out: —
-Seen in mGBA: Per-BG blend, priority and window `flags`/`objwinFlags`/`variant` were recomputed on every draw call. They are now cached in the BG struct and refreshed by `_updateFlags()` on BGCNT writes and once per window span. The loop nesting was also swapped to window outer, priority inner. 16df8fe95 2022-01 “Clean up flag calculation” · 0d826bfba 2021-08 “Swap priority and window rendering order”
-
 ### mgba-151 — Track which buckets are occupied and skip empty ones
 Lens: laziness · Source: mGBA · Also: meshoptimizer
 Principle: During a cheap preprocessing pass, record which buckets, layers or ranges actually contain anything. Later passes skip the empty ones completely.
@@ -963,20 +939,12 @@ Watch out: —
 Seen in mGBA: `GBAVideoGLRendererDrawSprite` returns early for fully off-screen sprites, after the cycle accounting, so no FBO bind, program switch or draw call is issued. 99e622eb4 2020-11 “Skip attempting to render offscreen sprites in OpenGL”
 
 ### mgba-162 — Present at the sink's rate and drop the rest
-Lens: concurrency · Source: mGBA
+Lens: concurrency · Source: mGBA · Also: melonDS
 Principle: Decouple how fast you produce from how fast output can be consumed. Anything beyond what the sink can show, such as frames above the display refresh rate, is wasted work and adds back-pressure.
 Why it is faster: —
 Applies elsewhere: render only the latest telemetry sample per `requestAnimationFrame`; throttle log-UI repaints.
 Watch out: —
-Seen in mGBA: At 5× fast-forward, the Qt GL painter drew and swapped every emulated frame, which backlogged it. It now presents only when `elapsed + slack ≥ 1/refresh`. Other frames are dequeued without being drawn. d5138bf88 2021-04 “Fix OpenGL renderer lagging behind when fast-forwarding” · 8e096916b 2020-11
-
-### mgba-163 — A small recycled pool where the newest value wins
-Lens: allocation · Source: mGBA
-Principle: For streams where only the latest value matters, keep a fixed pool of preallocated buffers. Replace queued items with the newest one and return stale buffers to the pool. Latency stays bounded and nothing is allocated per item.
-Why it is faster: —
-Applies elsewhere: triple-buffered video decode; the latest-state slot in a game-netcode snapshot buffer.
-Watch out: —
-Seen in mGBA: `dequeueAll(keep)` collapses the frame queue down to the newest buffer and returns the others to `m_free`, a pool of 3 preallocated frames. 0a7f8fa55 2021-04 “Qt: Fix frames getting backlogged”
+Seen in mGBA: At 5× fast-forward, the Qt GL painter drew and swapped every emulated frame, which backlogged it. It now presents only when `elapsed + slack ≥ 1/refresh`. Other frames are dequeued without being drawn. d5138bf88 2021-04 “Fix OpenGL renderer lagging behind when fast-forwarding” · 8e096916b 2020-11 • Also seen in melonDS (melonds-112): In `EmuThread::run`, `winUpdateFreq = fps / round(fpstarget)` is recomputed each measurement interval, and `emit windowUpdate()` fires only when `++winUpdateCount >= winUpdateFreq`. 03b5c480 2022-02 “lower window update rate if rendering too fast”
 
 ### mgba-164 — Make synchronous barriers opt-in
 Lens: concurrency · Source: mGBA

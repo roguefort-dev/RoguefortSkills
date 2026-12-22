@@ -1,4 +1,4 @@
-# Lens: other (54 techniques)
+# Lens: other (53 techniques)
 
 Techniques that fit no other lens.
 
@@ -31,7 +31,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-007 | Update each component only as often as its precision requires | Split periodic work into tiers by how fine-grained its observable effect is.
 - melonds-008 | Hoist per-step bookkeeping out of the inner loop into batches | Side work that only has to be correct at slice boundaries shouldn't run on every iteration.
 - melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter.
-- melonds-112 | Present no more often than the display can show | When simulation outpaces the screen, as in fast-forward or unthrottled mode, drawing every produced frame wastes CPU and GPU on frames the monitor never displays.
 - melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin.
 - melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
 - melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2)

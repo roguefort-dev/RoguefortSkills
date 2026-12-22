@@ -1,4 +1,4 @@
-# Opus — technique cards (71)
+# Opus — technique cards (70)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### opus-NNN " opus.md
 
@@ -497,14 +497,6 @@ Why it is faster: Duplicated rows waste memory and cache. Deduplicating and pack
 Applies elsewhere: Data / databases: dictionary-encode repeated column blocks • Embedded: shared rows in font or keymap tables • Native / systems: interned strings and shared constant pools
 Watch out: Readers must go through the index; any code that wrote into a row now writes into every row that shares it. Measured: 2 MB of rows 1.06-1.35x, 32 MB 0.95-1.21x, 32 KB 0.84-1.01x; the sure gain is size.
 Seen in Opus: 6a0d97eb 2008-03-10 `dump_modes` in `libcelt/dump_modes.c` now emits a `#define allocCache_band<j>... allocCache_band<j-1>...` when `mode->bits[j] == mode->bits[j-1]` instead of a new `const int` array; no measurement given. • 3ad8db49 2010-08-25 `compute_alloc_cache` in `libcelt/rate.c` used to build a `celt_int16**` per LM, each band holding `MAX_PSEUDO` int16 entries. `compute_pulse_cache` replaces it with a `PulseCache` made of a `celt_int16 *index` and an `unsigned char *bits`: it dedups rows by band size N across all LMs, truncates each row to the K that `fits_in32`, and stores `tmp[get_pulses(j)]-1` per byte with `ptr[0] = K`. `bits2pulses` and `pulses2bits` in `libcelt/rate.h` now index `m->cache.bits + m->cache.index[LM*nbBands+band]`. No measurement given.
-
-### opus-101 — Align small two-field structs so they load in one access
-Lens: memory-layout · Source: Opus
-Principle: Give a struct of two 16-bit fields 4-byte alignment so a 32-bit CPU can load or store it with one word access.
-Why it is faster: Unaligned or 2-byte-aligned structs force two halfword accesses. One commit reports encoding 1.4x as fast and decoding over 2x on armv6.
-Applies elsewhere: Embedded: complex int16 twiddle tables on 32-bit cores • Games / graphics: packed vertex attributes • Native / systems: small key-value pairs in tables
-Watch out: Alignment may add padding in arrays; check table size.
-Seen in Opus: 8cf872a1 2022-09-13 `celt/kiss_fft.h` adds `KISS_TWIDDLE_CPX_ALIGNED` (`__attribute__((aligned(sizeof(opus_int32))))`) to `kiss_twiddle_cpx` in fixed-point builds; commit reports on armv6j+nofp "CELT encoding becomes 1.4x as fast, and decoding over 2x", attributed mostly to alignment of `mdct_twiddles960`.
 
 ### opus-104 — Order processing stages so scratch-buffer lifetimes do not overlap
 Lens: allocation · Source: Opus · Also: speexdsp

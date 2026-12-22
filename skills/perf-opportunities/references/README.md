@@ -1,27 +1,27 @@
 # Technique library
 
-6764 distinct optimization techniques mined from the commit histories of 82 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3503 cross-project duplicates folded).
+6712 distinct optimization techniques mined from the commit histories of 82 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3555 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 841 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 839 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 432 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 173 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 267 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 147 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 243 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 661 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| lookup-tables | 146 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 237 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 660 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 268 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 308 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 561 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 426 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 518 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| simd | 307 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 549 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 413 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 505 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 191 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 331 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
-| networking | 205 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
-| storage-engine | 173 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
+| networking | 204 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
+| storage-engine | 172 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 206 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 250 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 58 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
@@ -30,7 +30,7 @@
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 130 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
 | observability | 178 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
-| other | 54 | Techniques that fit no other lens. |
+| other | 53 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
 
@@ -38,18 +38,18 @@
 |---|---|---|
 | Abseil | abseil | 80 |
 | Aeron | aeron | 97 |
-| ares | ares | 90 |
+| ares | ares | 86 |
 | BLAKE3 | blake3 | 28 |
 | Box2D | box2d | 39 |
 | Brotli | brotli | 30 |
 | CMSIS-DSP | cmsisdsp | 41 |
 | CRoaring | croaring | 53 |
 | crossbeam | crossbeam | 31 |
-| curl | curl | 92 |
+| curl | curl | 91 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 240 |
+| Dolphin | dolphin | 238 |
 | DuckDB | duckdb | 144 |
-| DuckStation | duckstation | 253 |
+| DuckStation | duckstation | 248 |
 | EnTT | entt | 32 |
 | Envoy | envoy | 116 |
 | esbuild | esbuild | 31 |
@@ -59,58 +59,58 @@
 | FFTW | fftw | 33 |
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
-| Flycast | flycast | 127 |
+| Flycast | flycast | 125 |
 | fmt | fmt | 57 |
 | Folly | folly | 70 |
 | H2O | h2o | 86 |
 | HAProxy | haproxy | 162 |
 | hashbrown | hashbrown | 30 |
 | Highway | highway | 88 |
-| jemalloc | jemalloc | 100 |
+| jemalloc | jemalloc | 99 |
 | Jolt Physics | jolt | 37 |
 | Kafka | kafka | 123 |
 | KFR | kfr | 40 |
 | libdeflate | libdeflate | 42 |
 | libjpeg-turbo | jpegturbo | 53 |
-| libuv | libuv | 64 |
+| libuv | libuv | 61 |
 | liquid-dsp | liquiddsp | 53 |
 | LMDB | lmdb | 31 |
 | LuaJIT | luajit | 70 |
 | LZ4 | lz4 | 38 |
-| melonDS | melonds | 117 |
-| memcached | memcached | 90 |
+| melonDS | melonds | 115 |
+| memcached | memcached | 89 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 118 |
+| Mesen2 | mesen2 | 117 |
 | meshoptimizer | meshopt | 76 |
-| mGBA | mgba | 171 |
+| mGBA | mgba | 167 |
 | mimalloc | mimalloc | 39 |
 | mold | mold | 45 |
 | NATS | nats | 121 |
-| Netty | netty | 109 |
-| nginx | nginx | 137 |
+| Netty | netty | 105 |
+| nginx | nginx | 134 |
 | oneTBB | onetbb | 42 |
-| Opus | opus | 71 |
-| PCSX2 | pcsx2 | 218 |
-| Pebble | pebble | 103 |
+| Opus | opus | 70 |
+| PCSX2 | pcsx2 | 213 |
+| Pebble | pebble | 102 |
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 128 |
-| PPSSPP | ppsspp | 218 |
+| PPSSPP | ppsspp | 213 |
 | Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
 | Redis | redis | 173 |
 | ripgrep | ripgrep | 52 |
 | RocksDB | rocksdb | 158 |
-| Seastar | seastar | 107 |
-| simdjson | simdjson | 77 |
+| Seastar | seastar | 106 |
+| simdjson | simdjson | 74 |
 | simdutf | simdutf | 42 |
-| Snes9x | snes9x | 115 |
+| Snes9x | snes9x | 114 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 170 |
 | Tantivy | tantivy | 40 |
-| TigerBeetle | tigerbeetle | 127 |
+| TigerBeetle | tigerbeetle | 126 |
 | Tokio | tokio | 85 |
-| Varnish | varnish | 114 |
+| Varnish | varnish | 113 |
 | VOLK | volk | 44 |
 | webgl-noise | wgn | 13 |
 | x264 | x264 | 56 |

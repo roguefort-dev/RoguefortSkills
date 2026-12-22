@@ -1,4 +1,4 @@
-# memcached — technique cards (90)
+# memcached — technique cards (89)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### memcached-NNN " memcached.md
 
@@ -161,14 +161,6 @@ Why it is faster: Allocating the whole object up front evicts a large amount at 
 Applies elsewhere: Web / backend: multipart uploads that allocate parts as the stream arrives. • Native / systems: growable arenas whose final block is sized to the tail, and size-class allocators that fall back to the next class up. • Data / databases: extent allocation that right-sizes the last extent of a file.
 Watch out: allocation can now fail mid-upload. The protocol path must clean up partial chains and drain the rest of the body.
 Seen in memcached: ae84d77181 2017-02-22 "refactor chunk chaining for memory efficiency": `do_item_alloc_chunk(ch, bytes_remain)` picks `slabs_clsid(min(remain+hdr, chunk_max))`, and `read_into_chunked_item()` allocates on demand. It also removed branches from the slab hot path. • 597645db6a 2022-08-25 If the tight class can't supply a chunk, retry with `slab_chunk_size_max`: "If items in a cache are all exclusively large, these slab classes could be empty."
-
-### memcached-048 — Reserve the arena up front and back it with huge pages
-Lens: allocation · Source: memcached
-Principle: Allocate the whole cache arena as one region aligned to, and advised for, huge pages, then bump-allocate slab pages from it.
-Why it is faster: Random access over gigabytes of 4 KB pages misses the TLB constantly, and every miss is a page-table walk. 2 MB or larger pages cut TLB misses and page-table memory sharply. Preallocation also gives each class a page from the start and makes memory use predictable. Fresh anonymous memory is already zeroed, so the per-page memset can be skipped.
-Applies elsewhere: Data / databases: PostgreSQL `huge_pages` for shared buffers, and huge-page hash indexes. • Native / systems: DPDK hugepage mempools, JVM `-XX:+UseLargePages`, and huge-page JIT code heaps. • Web / backend: large in-process caches (V8 or JVM heaps) on hosts with THP set to `madvise`.
-Watch out: huge pages may be unavailable or fragmented, so always have a fallback. Preallocation commits the full limit immediately, and THP compaction can itself cause latency stalls.
-Seen in memcached: a6b35b4444 2008-02-25 `-L`: `getpagesizes()` plus `memcntl(MC_HAT_ADVISE)` (Solaris), malloc of `mem_limit` at once, and `memory_allocate()` bump-allocating aligned pages from `mem_base`. • 73628d3e9a 2009-09-16 Linux support through libhugetlbfs: "Increasing the memory page size could reduce the number of TLB misses". • c979d21325 2012-07-29 Preallocates one page per class under `-L`. • 94ca8d4c4c 2017-12-13 `alloc_large_chunk_linux()` reads `Hugepagesize`, then `posix_memalign` plus `madvise(MADV_HUGEPAGE)`, falling back to normal allocation. • 73e46a6f4e 2018-11-04 / b452670309 2019-10-26 FreeBSD `mmap(MAP_ALIGNED_SUPER)`, with the slab-page memset skipped there. a7aafbbfe3 (2022-01-25) fixes large-page detection on RedHat.
 
 ### memcached-049 — Don't zero memory that is already zero, but do wipe memory that might not be
 Lens: allocation · Source: memcached

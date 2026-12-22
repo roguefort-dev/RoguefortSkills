@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (61 cards)
+# Before/after examples for netty cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -495,6 +495,32 @@ function byte_at(body, i):                   // i below the total length
     return body.parts[k][i - (body.ends[k] - len(body.parts[k]))]
 // one pass over 64 chunks, part by part: 4.7-45x at 8 KB each, 1.5-1.6x at 64 bytes
 // byte_at itself is slower than an array access; consumers that need contiguous memory gain nothing
+```
+
+## netty-053 — Hand consumers the memory you already have
+
+### Generic form
+Before:
+```text
+function checksum(b):                    // b: {memory, from, to}
+    copy = b.memory[b.from..b.to]        // a new array for each call
+    return crc_of(copy, 0, len(copy))
+function compress(b):
+    r = deflate(b.memory[b.from..b.to])
+    return r                             // and the caller copies it into its own buffer
+```
+After:
+```text
+function checksum(b):
+    return crc_of(b.memory, b.from, b.to - b.from)
+function compress(b, out):               // returns false if out has no room: nothing is used up then
+    limit = deflate_bound(b.to - b.from)
+    if out.size - out.to < limit:
+        return false
+    out.to += deflate_into(b.memory, b.from, b.to - b.from, out.memory, out.to)
+    return true
+// read from the code, a buffer that is compressed and checked: 0 instead of 3 copies around the
+// two calls
 ```
 
 ## netty-056 — Reuse callback, task and future objects; offer allocation-free call shapes
@@ -1052,6 +1078,26 @@ void compute_gru_a_input(float *output, const float *input, int N, const Embeddi
                            + layer3->embedding_weights[val3*layer3->dim + i];
    }
 }
+```
+
+## netty-106 — Bound long uninterruptible operations, and remove the workaround when the runtime fixes it
+
+### Generic form
+Before:
+```text
+function copy_bytes(to, from, n):
+    copy_memory(to, 0, from, 0, n)       // 1 GB in one go: no other thread can be stopped for a pause
+```
+After:
+```text
+function copy_bytes(to, from, n):        // a runtime that can only stop threads between two calls
+    at = 0
+    while at < n:
+        m = min(n - at, 1048576)
+        copy_memory(to, at, from, at, m)
+        at += m
+// calculated at 10 GB per second: another thread waits at most 0.1 ms instead of 100 ms for a
+// copy of 1 GB
 ```
 
 ## netty-107 — Inline tiny bulk operations below a size threshold

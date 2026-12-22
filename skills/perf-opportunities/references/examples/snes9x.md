@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (70 cards)
+# Before/after examples for snes9x cards (72 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -405,6 +405,31 @@ function parse(lines):
         out.append(parse_entry(l))
     return out
 // 1.2-1.3x for 50 lines, 8.8-11.6x for 5,000: removing lines from the middle of a list is quadratic
+```
+
+## snes9x-058 — Fast state restore: load in place and invalidate only caches
+
+### Generic form
+Before:
+```text
+function load_state(m, file):
+    s = parse_checked(file)              // into copies
+    reset(m)                             // clears all memory
+    copy_state(m, s)
+```
+After:
+```text
+function load_state(m, file, trusted):   // trusted: our own snapshot from a moment ago, same version
+    if not trusted:
+        s = parse_checked(file)
+        reset(m)
+        copy_state(m, s)
+        return
+    read_into(m.memory, file)            // straight to its place
+    read_into(m.registers, file)
+    m.tile_cache_valid = false           // all that was derived from the memory
+    m.palette_valid = false
+// counted: 3x fewer bytes moved
 ```
 
 ## snes9x-059 — Give hot, narrow access paths their own accessor
@@ -1127,6 +1152,33 @@ function render(source, palette, height):
     return out32 if rich else (out8, palette)
 // 52x when no line needs the rich format, and still 1.1x when line 0 or line 50 of 200 needs it
 // the consumer must accept both formats; a consumer that converts out8 itself gives the gain back
+```
+
+## snes9x-138 — Skip passes whose output cannot be seen
+
+### Generic form
+Before:
+```text
+function draw_frame(f):
+    for l in f.layers:                   // from back to front
+        draw_layer(f, l)
+    blend_effects(f)
+```
+After:
+```text
+function draw_frame(f):
+    if f.will_be_dropped:
+        return
+    first = 0
+    for i in 0..len(f.layers):
+        if f.layers[i].covers_all and f.layers[i].alpha == 1:
+            first = i                    // everything behind it is hidden
+    for i in first..len(f.layers):
+        if f.layers[i].alpha > 0:
+            draw_layer(f, f.layers[i])
+    if f.effect_strength > 0:
+        blend_effects(f)
+// counted, random frames, 30% of them dropped: 61% fewer passes, the same pictures
 ```
 
 ## snes9x-140 — Resumable unrolled loops via switch-into-loop

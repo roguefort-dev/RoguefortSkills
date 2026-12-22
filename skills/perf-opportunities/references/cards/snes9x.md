@@ -1,4 +1,4 @@
-# Snes9x — technique cards (115)
+# Snes9x — technique cards (114)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -393,14 +393,6 @@ Why it is faster: —
 Applies elsewhere: a Web Worker running a simulation that receives `postMessage` commands, a game logic thread with a command queue, an actor or event-loop design in servers.
 Watch out: —
 Seen in Snes9x: The Qt frontend drove emulation from a zero-interval `QTimer` (`idleLoop`). `EmuApplication` now creates an `EmuThread` running `mainLoop()`. Input and settings go through `emu_thread->runOnThread([&, b, active] { core->reportBinding(b, active); })`, and `suspendThread`/`unsuspendThread` provide a counted pause. Later, paint events on the OpenGL canvas are forwarded to the thread that owns the context with `BlockingQueuedConnection`. a438d3fa 2023-07 “Threading.” · e02add8f 2026-09 “qt/opengl: Run drawing for Qt paintEvent on OpenGL canvas on OpenGL thread.”
-
-### snes9x-073 — Remove a coarse lock that serialises producer and presenter
-Lens: concurrency · Source: Snes9x
-Principle: A single mutex held around both "produce the whole frame" and "draw the frame" makes the UI thread wait for an entire emulated frame, and the reverse. If the presenter no longer touches the producer's state, drop the lock so each side runs at its own pace.
-Why it is faster: —
-Applies elsewhere: removing a global lock between a render thread and a simulation thread once they exchange data through a queue or a double buffer.
-Watch out: —
-Seen in Snes9x: In macosx/mac-os.mm, `EmulationLoop` wrapped `S9xMainLoop()` in `pthread_mutex_lock(&renderLock)`, and `drawRect:` took the same lock to call `S9xPutImage`. With the Metal renderer, `drawRect:` no longer draws the image, and `renderLock` was deleted. b12ca3e9 2019-12 “Mac: Remove render lock and fix freeze/defrost screen”
 
 ### snes9x-074 — Single-producer/single-consumer ring buffer with separate indices
 Lens: concurrency · Source: Snes9x

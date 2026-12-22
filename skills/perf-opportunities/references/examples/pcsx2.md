@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (126 cards)
+# Before/after examples for pcsx2 cards (127 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -1097,6 +1097,41 @@ function consume(queue):
     draw(s.x, s.y, s.color)
 // 20x per message for 12 to 16 bytes instead of 2 KB, and the queue holds 100 times as many
 // little gain once drawing costs far more than the copy of 30 ns
+```
+
+## pcsx2-113 — Self-contained jobs, synchronised only on real hazards
+
+### Generic form
+Before:
+```text
+function draw(d):
+    wait_for_all_workers()               // they read the palette that is about to change
+    set_palette(shared, d)
+    push(work, d)
+```
+After:
+```text
+function submit(d, users):               // users[p]: {read, write}: jobs that touch page p
+    for p in d.reads:
+        while load(users[p].write) > 0:
+            wait_for_one_job()
+    for p in d.writes:
+        while load(users[p].write) > 0 or load(users[p].read) > 0:
+            wait_for_one_job()
+    j = {palette: copy(d.palette), points: copy(d.points), reads: d.reads, writes: d.writes}
+    for p in j.reads:
+        fetch_add(users[p].read, 1)
+    for p in j.writes:
+        fetch_add(users[p].write, 1)
+    push(work, j)                        // only this thread submits, so nothing got in between
+function finish(j, users):               // called by the worker when the job is done
+    for p in j.reads:
+        fetch_sub(users[p].read, 1)
+    for p in j.writes:
+        fetch_sub(users[p].write, 1)
+// simulated, 3,000 random schedules: no page is read and written at the same time; 0.7 turns of
+// waiting for each job instead of an empty queue before each
+// jobs that both write a page may run side by side only if they are split by screen area
 ```
 
 ## pcsx2-114 — Bin work to the workers whose region it touches

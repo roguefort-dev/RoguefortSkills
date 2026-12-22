@@ -1,4 +1,4 @@
-# Lens: networking (205 techniques)
+# Lens: networking (204 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -136,7 +136,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-156 | Coalesce protocol frames and batch control messages | Merge consecutive small payload writes into fewer, larger protocol frames at flush time, and accumulate control updates (window updates, acknowledgements) into one message per flush.
 - netty-157 | Fill TLS records: copy small plaintext writes together before encrypting | Gather consecutive small application writes into one contiguous buffer up to the maximum record size before handing them to the TLS engine, and skip engine calls that cannot produce anything.
 - netty-158 | Give the crypto engine as much work per call as it can take | Pass many records, or many input buffers, to each encrypt/decrypt call instead of one at a time, and flush only when the call actually produced output.
-- netty-159 | Run compressors and checksums over the buffer you already have, in bulk | Feed compression and checksum routines the existing memory (array with offset, or native buffer) through their bulk APIs, stage through bounded pooled buffers when a copy is unavoidable, and size output from…
 - netty-160 | Skip an optional encoding when it saves too little | When a protocol allows a value to be sent either raw or compressed, compress only above a size threshold where the bytes saved justify the CPU spent.
 - netty-161 | Validate at the trust boundary once, not on every hop | Let trusted pipelines turn off per-character validation, skip validation for values known to be valid (well-known constants, data copied from an already-validated container), and remember "already validated"…
 - netty-162 | Keep wire data as bytes and let producers write into the destination | Do not convert pass-through protocol fields to text and back; keep them as byte buffers, and let content producers fill a caller-supplied buffer instead of returning a new one to copy.

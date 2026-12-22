@@ -1,0 +1,289 @@
+[
+ {
+  "dup": "nginx-037",
+  "canonical": "haproxy-050",
+  "why": "small new fields go into holes that alignment leaves"
+ },
+ {
+  "dup": "pcsx2-173",
+  "canonical": "pcsx2-130",
+  "why": "reserve the range, commit it lazily",
+  "note": "Commit in large blocks, or leave it to the system's own demand paging instead of a fault handler."
+ },
+ {
+  "dup": "ares-053",
+  "canonical": "duckstation-338",
+  "why": "code buffer as static zeroed section next to the program"
+ },
+ {
+  "dup": "pcsx2-217",
+  "canonical": "dolphin-132",
+  "why": "JIT data within reach of 32-bit displacements",
+  "note": "A static array in the binary's data section also removes the allocation and its failure path."
+ },
+ {
+  "dup": "ppsspp-153",
+  "canonical": "duckstation-012",
+  "why": "assemble the record locally, store it once, never read back"
+ },
+ {
+  "dup": "duckstation-112",
+  "canonical": "duckstation-007",
+  "why": "uploads go through a ring buffer",
+  "note": "One large shared ring wraps less often than several small ones; each wrap can wait for the GPU."
+ },
+ {
+  "dup": "flycast-081",
+  "canonical": "dolphin-298",
+  "why": "single-producer ring instead of a shared counter; block when empty",
+  "note": "An underrun can be detected from the indices and filled with silence."
+ },
+ {
+  "dup": "melonds-127",
+  "canonical": "duckstation-234",
+  "why": "align the buffer for the widest access",
+  "note": "This also makes wide reads of a byte buffer defined behaviour."
+ },
+ {
+  "dup": "ares-147",
+  "canonical": "duckstation-234",
+  "why": "align the buffer for the widest access"
+ },
+ {
+  "dup": "dolphin-103",
+  "canonical": "duckstation-234",
+  "why": "align the buffer for the widest access",
+  "note": "Some drivers read directly only from page-aligned memory, so page alignment can save a copy."
+ },
+ {
+  "dup": "libuv-026",
+  "canonical": "haproxy-051",
+  "why": "size static storage to what is really used"
+ },
+ {
+  "dup": "netty-159",
+  "canonical": "netty-053",
+  "why": "pass the existing memory to the bulk routine",
+  "note": "Size the output from the input, and use a bounded pooled buffer where a copy cannot be avoided."
+ },
+ {
+  "dup": "ppsspp-085",
+  "canonical": "nginx-054",
+  "why": "transient bounded data does not go on the heap"
+ },
+ {
+  "dup": "duckstation-161",
+  "canonical": "duckstation-347",
+  "why": "inline small buffers instead of heap temporaries",
+  "note": "For an operation that is repeated, keep one persistent buffer or object and reset it."
+ },
+ {
+  "dup": "simdjson-036",
+  "canonical": "rocksdb-082",
+  "why": "views at boundaries, static data for fixed messages"
+ },
+ {
+  "dup": "libuv-029",
+  "canonical": "libuv-069",
+  "why": "zero-byte read as probe, buffer only when data is there",
+  "note": "The consumer can supply the buffer through a callback right before the read."
+ },
+ {
+  "dup": "curl-069",
+  "canonical": "varnish-068",
+  "why": "small bounded buffers on the stack, large ones elsewhere",
+  "note": "Take the bound from the protocol's real limit."
+ },
+ {
+  "dup": "pcsx2-210",
+  "canonical": "dolphin-102",
+  "why": "sleep instead of a yield loop when polling cannot be avoided"
+ },
+ {
+  "dup": "netty-037",
+  "canonical": "sqlite-056",
+  "why": "flags and small values as bit fields of one word",
+  "note": "Results with several values can be returned packed in one integer as well."
+ },
+ {
+  "dup": "jemalloc-030",
+  "canonical": "sqlite-056",
+  "why": "flags and small values as bit fields of one word",
+  "note": "Then shrink the record until it fills whole cache lines, with the hot fields in the first one."
+ },
+ {
+  "dup": "nginx-035",
+  "canonical": "sqlite-054",
+  "why": "hot fields first, setup-only fields last",
+  "note": "Fields that are used in one phase only can share storage with those of a later phase."
+ },
+ {
+  "dup": "ppsspp-027",
+  "canonical": "dolphin-064",
+  "why": "lock only around the shared data"
+ },
+ {
+  "dup": "snes9x-073",
+  "canonical": "dolphin-064",
+  "why": "drop a lock that protects nothing any more"
+ },
+ {
+  "dup": "pebble-124",
+  "canonical": "nats-108",
+  "why": "long-lived workers drain a queue",
+  "note": "If the caller waits for the result anyway, do the work on the caller's thread."
+ },
+ {
+  "dup": "mgba-035",
+  "canonical": "duckstation-080",
+  "why": "producer records commands, another thread executes them"
+ },
+ {
+  "dup": "mgba-150",
+  "canonical": "rocksdb-088",
+  "why": "compute derived values when the inputs change",
+  "note": "In nested loops, put what changes least often outermost."
+ },
+ {
+  "dup": "mesen2-018",
+  "canonical": "haproxy-085",
+  "why": "common case first, rare code out of line"
+ },
+ {
+  "dup": "ares-085",
+  "canonical": "haproxy-085",
+  "why": "common case first, with a hint",
+  "note": "In a state machine, test the steady state first."
+ },
+ {
+  "dup": "mgba-120",
+  "canonical": "duckstation-229",
+  "why": "remove checks another stage already makes"
+ },
+ {
+  "dup": "simdjson-003",
+  "canonical": "duckstation-229",
+  "why": "remove checks another stage already makes",
+  "note": "Also do not record what the consumer can recover cheaply by itself."
+ },
+ {
+  "dup": "ppsspp-050",
+  "canonical": "sqlite-105",
+  "why": "impossible conditions become debug-only assertions"
+ },
+ {
+  "dup": "ppsspp-068",
+  "canonical": "ppsspp-103",
+  "why": "vector instructions for bulk per-element conversion"
+ },
+ {
+  "dup": "memcached-048",
+  "canonical": "rocksdb-137",
+  "why": "huge pages for large randomly read memory",
+  "note": "Reserve the arena as one region that is aligned to the huge page size."
+ },
+ {
+  "dup": "seastar-062",
+  "canonical": "rocksdb-137",
+  "why": "huge pages for large randomly read memory",
+  "note": "Switch it off on shared or overprovisioned hosts."
+ },
+ {
+  "dup": "duckstation-323",
+  "canonical": "abseil-114",
+  "why": "limit a spin by time, not by a number of rounds",
+  "note": "Issue the processor's pause hint between the polls."
+ },
+ {
+  "dup": "netty-068",
+  "canonical": "tokio-049",
+  "why": "drop references as soon as they are dead"
+ },
+ {
+  "dup": "pcsx2-260",
+  "canonical": "zstd-065",
+  "why": "prepare shared read-only state once, workers refer to it"
+ },
+ {
+  "dup": "opus-101",
+  "canonical": "duckstation-315",
+  "why": "two fields read by one access",
+  "note": "Align the pair to its own size, so that one word access is allowed."
+ },
+ {
+  "dup": "ares-086",
+  "canonical": "pcsx2-204",
+  "why": "larger minimum slice where exact timing does not matter"
+ },
+ {
+  "dup": "dolphin-118",
+  "canonical": "haproxy-034",
+  "why": "cheap test before an expensive call that would do nothing"
+ },
+ {
+  "dup": "duckstation-290",
+  "canonical": "haproxy-034",
+  "why": "cheap test before an expensive call that would do nothing"
+ },
+ {
+  "dup": "simdjson-008",
+  "canonical": "sqlite-060",
+  "why": "derive state instead of storing it",
+  "note": "For an iterator, position and depth often replace flags and counters."
+ },
+ {
+  "dup": "varnish-050",
+  "canonical": "rocksdb-055",
+  "why": "drop derivable, repeated and debug-only fields"
+ },
+ {
+  "dup": "netty-116",
+  "canonical": "tokio-071",
+  "why": "each owner gets its own unsynchronized instance"
+ },
+ {
+  "dup": "duckstation-317",
+  "canonical": "duckstation-179",
+  "why": "size from the active configuration, not the worst case",
+  "note": "Put related tables into one allocation."
+ },
+ {
+  "dup": "pcsx2-116",
+  "canonical": "ares-105",
+  "why": "cap queued frames to bound the lag"
+ },
+ {
+  "dup": "flycast-037",
+  "canonical": "mesen2-041",
+  "why": "blocking work off the UI thread",
+  "note": "One job with nothing beside it gains nothing from a pool."
+ },
+ {
+  "dup": "nginx-113",
+  "canonical": "envoy-135",
+  "why": "kernel steers packets to the owning worker",
+  "note": "A key in the connection id lets a socket program find the owner even after an address change."
+ },
+ {
+  "dup": "tigerbeetle-133",
+  "canonical": "tigerbeetle-092",
+  "why": "even and odd level pairs in turn, no conflicts possible"
+ },
+ {
+  "dup": "melonds-112",
+  "canonical": "mgba-162",
+  "why": "show no more frames than the display can"
+ },
+ {
+  "dup": "mgba-163",
+  "canonical": "mgba-059",
+  "why": "fixed pool of buffers, old queued ones are recycled",
+  "note": "Where only the latest value matters, replace all queued ones by the newest."
+ },
+ {
+  "dup": "libuv-050",
+  "canonical": "haproxy-107",
+  "why": "read-mostly globals apart from written ones",
+  "note": "libuv tried this for feature flags and reverted it; measure it."
+ }
+]

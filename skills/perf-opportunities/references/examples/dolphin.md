@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (150 cards)
+# Before/after examples for dolphin cards (155 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1130,6 +1130,42 @@ function converted(tex):
     return tex.result
 // an unchanged source costs one comparison instead of a hash: 0.3 us for 1 KB, 19 us for 64 KB
 // a writer that forgets to raise the generation leaves a stale result: find all of them
+```
+
+## dolphin-102 — Block on an event instead of spinning, and choose yields by measurement
+
+### Generic form
+Before:
+```text
+function worker(w):
+    while not load(w.stop):
+        if swap(w.work, false):          // spins for hours, on a core that others need
+            do_work(w)
+```
+After:
+```text
+function submit(w):
+    store(w.work, true)
+    lock(w.mutex)                        // so that the signal cannot fall between test and wait
+    unlock(w.mutex)
+    signal(w.wake)                       // stop: set w.stop, then the same three lines
+function worker(w):
+    repeat:
+        for k in 0..SPINS:               // short: only for a wait that is nearly always tiny
+            if load(w.work) or load(w.stop):
+                break
+            cpu_relax()
+        lock(w.mutex)
+        while not w.work and not w.stop:
+            wait(w.wake, w.mutex)
+        unlock(w.mutex)
+        if load(w.stop):
+            return
+        store(w.work, false)             // before the work: a submit during it causes one more pass
+        do_work(w)
+// timed, the peer works for 50 us: waking up costs 10 to 15 us more than spinning, 0.5 us if the
+// answer comes at once; the waiting core is free meanwhile. Sleeping for 1 ns in the loop took
+// 0.7 ms
 ```
 
 ## dolphin-105 — Let the consumer read straight into its own buffer
@@ -2526,6 +2562,33 @@ function read(c, now): return (now - c.start) / c.period
 // changing the period or stopping the counter must fold the count so far into a base value
 ```
 
+## dolphin-232 — Restrict slow paths to the pages that need them
+
+### Generic form
+Before:
+```text
+function read(m, a):
+    if m.watches > 0:                    // one watched address slows down every access
+        return slow_read(m, a)
+    return m.page[a >> 12][a & 4095]
+```
+After:
+```text
+function watch(m, a):                    // m.data[p]: the page itself
+    m.count[a >> 12] += 1
+    m.page[a >> 12] = none               // only this page leaves the fast path
+function unwatch(m, a):
+    m.count[a >> 12] -= 1
+    if m.count[a >> 12] == 0:
+        m.page[a >> 12] = m.data[a >> 12]
+function read(m, a):
+    p = m.page[a >> 12]
+    if p == none:                        // the test that is needed for unmapped pages anyway
+        return slow_read(m, a)
+    return p[a & 4095]
+// counted, one watched address in 16 pages: 6% of the accesses on the slow path instead of 100%
+```
+
 ## dolphin-235 — Avoid incidental copies and heap allocations of static data
 
 ### Generic form
@@ -2636,6 +2699,33 @@ After:
 ```text
 for reference to (constant key, value) entry in map:   # no copy
     write(entry.key, entry.value)
+```
+
+## dolphin-245 — Simplify operations whose operands are the same
+
+### Generic form
+Before:
+```text
+function emit_xor(c, d, a, b):
+    load_register(c, T0, a)
+    load_register(c, T1, b)
+    emit(c, "xor", T0, T1)
+    store_register(c, d, T0)
+```
+After:
+```text
+function emit_xor(c, d, a, b):
+    if a == b:                           // the usual way to write "d = 0"
+        c.known[d] = 0                   // no code; what follows can use the constant
+        return
+    load_register(c, T0, a)              // writes known constants as such
+    load_register(c, T1, b)
+    emit(c, "xor", T0, T1)
+    c.known[d] = none
+    store_register(c, d, T0)
+// counted, random code in which about half of the operations have equal operands: 56% fewer
+// instructions, the same registers
+// the same for and, or (a copy), subtract (0), compare; not for floating point: x - x can be NaN
 ```
 
 ## dolphin-248 — Replace division by a constant with multiply and shift
@@ -2991,6 +3081,31 @@ function before_draw(s):
 // keep in the key what decides about loops or texture reads, not what is only a number
 ```
 
+## dolphin-274 — Overlap reading the next chunk with processing the current one
+
+### Generic form
+Before:
+```text
+function hash_all(file):
+    while read(file, block) > 0:
+        for h in hashes:
+            update(h, block)             // one after the other, and the disk idles
+```
+After:
+```text
+function hash_all(file, a, b):           // two buffers
+    n = read(file, a)
+    while n > 0:
+        for h in hashes:
+            start(h, a, n)               // each on a worker, all of them only read a
+        m = read(file, b)                // at the same time
+        wait_all(hashes)                 // before a is filled again
+        a, b = b, a
+        n = m
+// counted, reading takes 3, four checksums 1, 2, 3 and 4 units per block: 4 instead of 13 units
+// for each block
+```
+
 ## dolphin-275 — Build dispatch and size tables at compile time, and inline the lookups
 
 ### Generic form
@@ -3131,6 +3246,34 @@ After:
 table = reserveZeroedLazily(KEY_SPACE * ENTRY_SIZE)
 insert(key, value): table[key] = value    # commits one page
 lookup(key): return table[key]            # one load
+```
+
+## dolphin-285 — Reserve big, commit on touch, and reset by remapping
+
+### Generic form
+Before:
+```text
+function reset(m):
+    fill(m.memory, 0)                    // touches 128 MB, also what was never used
+```
+After:
+```text
+function touch(m, page):                 // at each first write to a page
+    if not m.used[page]:
+        m.used[page] = true
+        append(m.list, page)
+function reset(m):
+    if len(m.list) * 4 < m.pages:
+        for page in m.list:
+            fill(part_of(m.memory, page), 0)
+    else:
+        fill(m.memory, 0)
+    for page in m.list:
+        m.used[page] = false
+    m.list = []
+// timed, 128 MB of which 1% was used: 0.013 instead of 1.7 ms, 10% used: 0.2 to 0.3 ms. To give
+// the memory back to the system and take new takes 0.55 ms at 1%, but 3 ms at 10% and 33 ms if
+// all was used
 ```
 
 ## dolphin-286 — Replace hash sets of addresses with a flat bitmap and word-wide range ops

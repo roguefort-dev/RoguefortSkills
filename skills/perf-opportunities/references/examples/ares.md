@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (49 cards)
+# Before/after examples for ares cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -255,6 +255,29 @@ function run_block(pc, count):
 // a write to memory[pc..pc + count] must drop the block
 ```
 
+## ares-041 — Synchronise only with the party that already orders everyone else
+
+### Generic form
+Before:
+```text
+function sync(p, others):                // p: one processor of a simulated machine
+    for q in others:
+        if q.time < p.time:
+            switch_to(q)                 // each one waits for each other one
+```
+After:
+```text
+function sync(p, hub):                   // the hub touches all others and syncs with each of them
+    if p == hub:
+        for q in hub.others:
+            if q.time < hub.time:
+                switch_to(q)
+    else if hub.time < p.time:
+        switch_to(hub)                   // whatever the others do reaches p through the hub
+// counted, 5 processors that sync in random order: 3.2x fewer switches
+// only if the others never talk to each other directly
+```
+
 ## ares-046 — Drive subordinate components with catch-up loops instead of threads
 
 ### Generic form
@@ -498,6 +521,31 @@ function visit(key):
     return true
 // dense runs of keys: 32x less memory, 2.9x faster when tested in order, a tie in random order
 // loses with isolated keys: 0.56-1.2x and twice the memory of a plain set
+```
+
+## ares-073 — Table-driven translation with a likely fast path for the common mode
+
+### Generic form
+Before:
+```text
+function translate(m, address):
+    for w in m.windows:
+        if address >= w.first and address <= w.last:
+            return address - w.first + w.target
+    return FAULT
+```
+After:
+```text
+function set_mode(m):                    // again after each change of the mapping
+    for i in 0..256:                     // the top 8 of 32 bits, unsigned
+        m.table[i] = describe(m, i)      // {direct, target}; not direct: a window covers only a part
+function translate(m, address):
+    e = m.table[address >> 24]
+    if e.direct:                         // nearly always
+        return e.target + (address & 0xffffff)
+    return translate_slowly(m, address)  // the loop from before
+// counted, addresses in the usual windows: 1 table entry and 1 test instead of 2 compares for
+// each window that is looked at
 ```
 
 ## ares-077 — Lazy invalidation with dirty bitmasks and generation counters
@@ -1004,6 +1052,31 @@ wait(lights)
 cells = start(assign_lights_to_cells)
 render_shadows()
 render_colors(wait(cells))
+```
+
+## ares-139 — Prefetch the predicted next item on a background thread
+
+### Generic form
+Before:
+```text
+function next_picture(s):
+    return decode(s.file, s.at)          // the viewer waits each time
+```
+After:
+```text
+function next_picture(s):                // s.job: {at, done, picture} of the helper thread, or none
+    j = s.job
+    if j != none and j.at == s.at:
+        wait_for(j)                      // done long ago if the viewer took its time
+        p = j.picture
+    else:
+        if j != none:
+            cancel(j)                    // a wrong guess; its result belongs to nobody
+        p = decode(s.file, s.at)
+    s.job = start_decode(s.file, s.at + 1)
+    return p
+// simulated, 9 of 10 steps go to the next picture: 1.0 instead of 10.0 ms of waiting, 10 ms for
+// each decoding
 ```
 
 ## ares-140 — Precompute resampling weights once

@@ -1,4 +1,4 @@
-# TigerBeetle — technique cards (127)
+# TigerBeetle — technique cards (126)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tigerbeetle-NNN " tigerbeetle.md
 
@@ -512,7 +512,7 @@ Principle: Schedule parallel jobs in phases where, by construction, no item is s
 Why it is faster: Concurrent compactions that might share a table need locking or conflict detection, or they must run serially. Alternating disjoint partitions (red/black, odd/even) lets every job in a phase run in parallel without coordination. It also halves the number of job slots that must be preallocated.
 Applies elsewhere: Native / systems: red/black Gauss-Seidel sweeps, odd-even transposition sort, and graph-coloring-based parallel updates. • Data / databases: rebalancing shards in non-overlapping pairs, and partition-parallel maintenance with disjoint key ranges. • Web / backend: batch jobs sharded by tenant so workers never contend on a row.
 Watch out: phases add latency for items that just missed their phase. The partition rule must cover every way jobs can overlap.
-Seen in TigerBeetle: 6e6dd6a5b8 2022-06-17 `tree.zig`: `even_levels = compaction_tick <= half_measure`, level = `index*2 + !even_levels`. This "avoids having 1 table being involved in multiple compactions", and the Compaction count is halved.
+Seen in TigerBeetle: 6e6dd6a5b8 2022-06-17 `tree.zig`: `even_levels = compaction_tick <= half_measure`, level = `index*2 + !even_levels`. This "avoids having 1 table being involved in multiple compactions", and the Compaction count is halved. • Also seen in TigerBeetle (tigerbeetle-133): e4b055dc08 2022-03-11 Defines the pacing unit as a batch multiple. • 6e6dd6a5b8 2022-06-17 `even_levels = compaction_tick <= half_measure` and level = `index*2 + !even_levels`; this "avoids having 1 table being involved in multiple compactions", and the Compaction count is halved.
 
 ### tigerbeetle-093 — Keep enough I/O in flight, through a bounded slot pool with direct handoff
 Lens: concurrency · Source: TigerBeetle
@@ -785,14 +785,6 @@ Why it is faster: An overlapping level 0 raises read amplification because every
 Applies elsewhere: Data / databases: RocksDB `level_compaction_dynamic_level_bytes`; time-series rollups with fixed ratios between tiers. • Native / systems: any multi-level cache or index where each level should be checked at most once.
 Watch out: without an L0 buffer, compaction must keep up deterministically or ingest stalls; this design relies on paced compaction.
 Seen in TigerBeetle: ac910abe37 2022-06-21 "Grow levels purely exponentially": `table_count_max_for_level = growth_factor^(level+1)`, explicitly departing from LevelDB/RocksDB because flushing "increases read amplification in level 0".
-
-### tigerbeetle-133 — Alternate even and odd level compactions so none conflict
-Lens: storage-engine · Source: TigerBeetle
-Principle: Compact level pairs (0,1), (2,3), ... in one half of a cycle and (1,2), (3,4), ... in the other. No table ever takes part in two concurrent compactions, so all compactions in a half run in parallel without locks.
-Why it is faster: Overlapping compactions need coordination or locking on shared tables. The red/black split removes the conflict by construction and halves the number of compaction slots needed at once, while the work is spread over the beats of a fixed-length cycle.
-Applies elsewhere: Data / databases: schedule shard rebalances or merges in non-overlapping pairs. • Native / systems: red/black (odd-even) parallel sweeps in numerical solvers; odd-even merge networks.
-Watch out: each level waits half a cycle for its turn, which bounds how fast data can descend.
-Seen in TigerBeetle: e4b055dc08 2022-03-11 Defines the pacing unit as a batch multiple. • 6e6dd6a5b8 2022-06-17 `even_levels = compaction_tick <= half_measure` and level = `index*2 + !even_levels`; this "avoids having 1 table being involved in multiple compactions", and the Compaction count is halved.
 
 ### tigerbeetle-134 — Coalesce under-filled tables, but only when it matters
 Lens: storage-engine · Source: TigerBeetle

@@ -1,4 +1,4 @@
-# Lens: storage-engine (173 techniques)
+# Lens: storage-engine (172 techniques)
 
 Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery.
 
@@ -170,7 +170,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-130 | Track free space with a two-level bitmap sized to the configured limit | Represent block allocation as a bitset with a summary index (one bit per shard of blocks), find space with find-first-set, and allocate the bitmap for the configured storage limit rather than the theoretical… (also: mimalloc)
 - tigerbeetle-131 | Reserve allocation ranges up front, in a fixed order | Concurrent jobs that must allocate deterministically each reserve an upper-bound range at the start of a phase, serially and in a fixed order, then allocate freely within their own range.
 - tigerbeetle-132 | Grow LSM levels purely exponentially with disjoint tables everywhere | Instead of an overlapping level 0 fed by flushes, compact the frozen memory table straight into a disjoint first level and size each level as growth_factor to the power of (level+1).
-- tigerbeetle-133 | Alternate even and odd level compactions so none conflict | Compact level pairs (0,1), (2,3), ... in one half of a cycle and (1,2), (3,4), ... in the other. No table ever takes part in two concurrent compactions, so all compactions in a half run in parallel without…
 - tigerbeetle-134 | Coalesce under-filled tables, but only when it matters | When compacting, widen the input range to absorb adjacent under-filled tables until the output is nearly full; defer that widening until the level is actually close to capacity.
 - tigerbeetle-135 | Test compaction victim heuristics against long-term tree shape | The tie-break used to pick which table to compact shapes the tree over millions of operations.
 - tigerbeetle-137 | Publish structural changes by snapshot number, not by buffering | Tag each table with the snapshot range in which it is visible, let compaction edit metadata as it goes, and cap readers at the last fully completed snapshot.

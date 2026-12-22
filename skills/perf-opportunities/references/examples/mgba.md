@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (102 cards)
+# Before/after examples for mgba cards (107 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -600,6 +600,26 @@ function fill(x):                    // x below 16, unsigned 64-bit
 // 2.3-3.1x; x * 0x1111111111111111 gave 3.7-3.8x where a 64-bit multiply is fast
 ```
 
+## mgba-045 — Fewer specialised handlers can beat more: mind the I-cache
+
+### Generic form
+Before:
+```text
+function run(ops, s):
+    for op in ops:
+        SPECIAL[op.code * 256 + op.operand](s)   // one function for each operand: 500 KB of code
+```
+After:
+```text
+function run(ops, s):
+    for op in ops:
+        GENERAL[op.code](s, op.operand)          // reads the operand while it runs
+// timed, about 60 instructions each: 6.8 to 7.8 instead of 9.5 to 10 ns with 1,024 operands in
+// use, 6.9 to 7.6 instead of 8.3 to 9.2 with 256, 5.7 to 6 instead of 6.6 to 7 with 8. With 64
+// the special ones were up to 10% faster. Measure again if a known operand removes most of the
+// work
+```
+
 ## mgba-047 — Explicit shift/mask flags instead of compiler bitfields
 
 ### Generic form
@@ -720,6 +740,26 @@ function consume(shown):                     // shown: the buffer returned last 
         append(unused, shown)
     return pop_front(queue)
 // 1.5x (native build 2.6x) for frames of 150 KB; differs: with nothing new, the old frame is returned
+```
+
+## mgba-062 — Pre-render static drawables and cache them by input
+
+### Generic form
+Before:
+```text
+function draw_label(screen, l):
+    pic = render_text(l.text, l.font, l.color)
+    blit(screen, pic, l.x, l.y)
+```
+After:
+```text
+function draw_label(screen, l):
+    key = l.text + "|" + l.font + "|" + l.color          // all that the picture depends on
+    if l.key != key:
+        l.picture = render_text(l.text, l.font, l.color)
+        l.key = key
+    blit(screen, l.picture, l.x, l.y)    // a move alone needs no new picture
+// counted, a text that changes once a second at 60 frames: 10 instead of 600 renderings
 ```
 
 ## mgba-074 — Unroll to the natural group size; handle the ragged edges separately
@@ -1729,6 +1769,33 @@ while k < 64:
     k += 1; i += 1
 ```
 
+## mgba-154 — Let the consumer derive data it can compute itself
+
+### Generic form
+Before:
+```text
+function visible_rows(list, filter):
+    out = []
+    for e in list:
+        if matches(e, filter):
+            append(out, {name: e.name, size: describe_size(e.size), index: len(out)})
+    return out[0..min(len(out), 50)]     // built all, sent 50, with fields the reader can work out
+```
+After:
+```text
+function visible_rows(list, filter, limit):
+    out = []
+    if limit == 0:
+        return out
+    for e in list:
+        if matches(e, filter):
+            append(out, {name: e.name, size: e.size})    // index and text: the reader makes them
+            if len(out) == limit:
+                break
+    return out
+// counted, 5,000 entries, 50 shown: 148 instead of 5,000 entries tested
+```
+
 ## mgba-157 — Divide by multiplying with a reciprocal, then shift
 
 ### Generic form
@@ -1770,6 +1837,31 @@ function draw_sprites(sprites, target):
     return cycles
 // 1.7-2x with 10% visible and a setup of 16 square roots; more if a draw has a driver call
 // 1.0x when everything is visible
+```
+
+## mgba-162 — Present at the sink's rate and drop the rest
+
+### Generic form
+Before:
+```text
+function on_frame(p, f):
+    draw(p, f)                           // 600 frames per second for a display with 60
+```
+After:
+```text
+function on_frame(p, f, now):            // p.next: when the display can take another one; 0 at first
+    p.newest = f
+    if now < p.next:
+        return                           // the simulation goes on
+    draw(p, f)
+    p.newest = none
+    p.next = max(p.next + p.period, now - p.period)      // keeps the beat, but no debt after a pause
+function on_pause(p):
+    if p.newest != none:
+        draw(p, p.newest)                // what is visible when it stops must be the last state
+        p.newest = none
+// simulated, 600 frames per second for a display with 60: 603 instead of 6000 pictures drawn in
+// 10 s, and the last one is always shown
 ```
 
 ## mgba-165 — Coalesce retries onto one persistent timer
@@ -2243,6 +2335,28 @@ KEYS = ["address", "value", "width"]         // static, made once
 function make_event(address, value, width):
     return {keys: KEYS, values: [address, value, width]}     // the record lives on the stack
 // 30x for a record of 4 fields; the receiver must copy what it keeps after the call
+```
+
+## mgba-215 — Drop the backlog on a rate change and keep watermarks within capacity
+
+### Generic form
+Before:
+```text
+function on_speed_change(p, speed):
+    p.speed = speed                      // the queue holds a second of sound from the fast phase
+```
+After:
+```text
+function on_speed_change(p, speed):
+    p.speed = speed
+    lock(p.mutex)
+    p.used = 0                           // the backlog belongs to the past
+    p.read = p.write
+    p.high = min(p.wanted, p.capacity - BLOCK)   // the producer waits above this mark
+    unlock(p.mutex)
+    signal(p.has_room)                   // a producer may be waiting for room
+// simulated, 1,500 random schedules: a waiting producer always goes on; the sound follows a
+// change of speed at once instead of after the 1 s in the queue
 ```
 
 ## mgba-227 — Track dirty output units and snapshot their inputs

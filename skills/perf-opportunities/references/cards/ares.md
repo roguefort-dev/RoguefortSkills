@@ -1,4 +1,4 @@
-# ares — technique cards (90)
+# ares — technique cards (86)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -218,14 +218,6 @@ Applies elsewhere: linker relaxation, `-mcmodel=small`, trampolines and veneers 
 Watch out: —
 Seen in ares: A new pseudo-op, `call(imm64 target, reg64 scratch)`, computes `dist = distance(target) - 5` and emits `call(imm32{dist})` when the distance fits in 32 bits, otherwise `mov scratch, target; call scratch`. All four recompilers (SH-2, N64 CPU, RSP, PS1) and the `nall` call helpers switched to it. d17a5ea04 2021-09 “recompiler: use IP-relative direct branches when possible”
 
-### ares-053 — Reserve the JIT code buffer statically, next to the program text
-Lens: memory-layout · Source: ares
-Principle: Executable memory from `mmap` can land far from your binary, which forces long indirect calls into your helpers. A large zero-initialised static array lives in the binary's BSS segment, close to its code. It takes no space on disk, and the OS commits pages only when they are touched. Bump-allocate out of it and reset the whole arena when it fills up.
-Why it is faster: —
-Applies elsewhere: arena allocators for request-scoped data, pre-reserved pools in embedded firmware, placing hot data next to code for `rel32` addressing.
-Watch out: —
-Seen in ares: `ares/memory/fixed-allocator.cpp` defines `alignas(4096) u8 fixedBuffer[1_GiB]`, later 128 MiB, behind a singleton `bump_allocator`. Each core's `power()` acquires its code cache from it, and the cores flush the arena with `allocator.release()` once less than 1 MiB is available. On Apple silicon, the allocator falls back to `mmap` with `MAP_JIT`, and cache sizes were reduced "to improve likelihood of dynamic allocations being close to ares image". 2770c2000 2021-09 “recompiler: use fixed bss allocation for code caches” · b56dac15e 2021-12 “recompiler: fix page protection on Apple silicon”
-
 ### ares-054 — Share one exit sequence per generated function
 Lens: jit-interpreters · Source: ares
 Principle: If every early-exit point in generated code repeats the full epilogue (restore registers, fix the stack, return), code size grows with the number of exits and pressure on the instruction cache rises. Emit the epilogue once and make every exit a conditional jump to it. A label API that resolves jump offsets keeps this manageable.
@@ -370,22 +362,6 @@ Applies elsewhere: batch APIs (`writev`, bulk inserts), event handlers that drai
 Watch out: Constants and mode tests can then be set up once for all groups.
 Seen in ares: `CPU::synchronize()` used to run `while(vi.clock < 0) vi.main();` for each of VI, AI, RSP, RDP and PIF. Each `main()` now contains its own `while(Thread::clock < 0)` loop and is called once. The per-frame loop also moved from `System::run` into `CPU::main`, which removed another call layer. e142c3be5 2023-06 “n64: slight performance boost by moving exit logic to components rather than system” • Also seen in speexdsp (speexdsp-023): b920131f07 2005-12-15 The radix-4 butterfly tests the direction once and has a separate loop for each, instead of testing it for every element. • 9e0938e8d4 2007-03-11 Each butterfly routine of the FFT received the number of groups and their stride, so a stage became one call instead of one per group.
 
-### ares-085 — Test the steady-state case first and mark it likely
-Lens: branching-fast-paths · Source: ares
-Principle: A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint. The common path is then one predictable branch, and the compiler lays it out as straight-line code.
-Why it is faster: —
-Applies elsewhere: connection handlers that check "established" before handshake states, parsers that test the common token class first, the `if (cached) return` guard at the top of a function.
-Watch out: —
-Seen in ares: `PIF::mainHLE()` checked `state == Run` last, after the Init, challenge and other states. That test moved to the top as `if(likely(state == Run)) return;`. b697623c1 2023-02 “n64: in PIF HLT, move Rn state check to the top and mark it likely”
-
-### ares-086 — Give low-importance components coarse time slices
-Lens: concurrency · Source: ares
-Principle: In a cooperative scheduler, each context switch has a fixed cost. A component whose observable behaviour doesn't need fine timing can advance in much larger quanta, so it gets scheduled far less often.
-Why it is faster: —
-Applies elsewhere: polling health checks every few seconds instead of every frame, batching telemetry flushes, low-priority background workers with long sleep intervals.
-Watch out: —
-Seen in ares: `PIF::mainHLE()` went from `step(1024)` to `step(10240*8)`. The commit says it "shouldn't matter much anyway". 1918c912c 2023-02 “n64: increase the HLE steps as it shouldn't matter much anyway”
-
 ### ares-087 — Tiered synchronization budgets between cooperating threads
 Lens: concurrency · Source: ares
 Principle: Synchronizing every participant on every step is correct but slow. Give each pair of participants its own minimum interval: short for tightly coupled peers, longer for full-system sync. Then tune those intervals against real workloads. Too long breaks programs and too short gives up the speed, so expect to adjust them back and forth.
@@ -483,12 +459,12 @@ Watch out: —
 Seen in ares: The SDL audio driver spun on `SDL_GetQueuedAudioSize > _bufferSize`. It now converts the excess bytes into seconds using `bitsPerSample` and `frequency` and calls `usleep`. The OpenAL driver sleeps 1 ms per loop. Both call `timeBeginPeriod(1)` on Windows. On an M1 Max running the SNES core, the commit reports CPU use dropping from about 100% to 40–50%. a6d380fb5 2024-04 “ruby: Remove tight loops in SDL and OpenAL (#1458)”
 
 ### ares-105 — Bound producer queues to the latency target
-Lens: io · Source: ares
+Lens: io · Source: ares · Also: PCSX2
 Principle: A ring buffer with no fill limit lets a fast producer run far ahead. After the producer slows down, the backlog shows up as lag. Drop or overwrite once the queue reaches the latency budget so the depth stays bounded.
 Why it is faster: —
 Applies elsewhere: bounded channels in Go or Rust, video players that drop late frames, log shippers with fixed-size buffers.
 Watch out: —
-Seen in ares: The WASAPI driver could overfill its circular queue during fast-forward, which caused long pauses afterwards. It now discards the oldest sample (`queue.read++; queue.count--`) when the device event isn't ready, and asks for at least two device periods of latency. 92c1c2ec4 2023-11 “ruby: queue no more than "latency" samples in wasapi driver (#1292)”
+Seen in ares: The WASAPI driver could overfill its circular queue during fast-forward, which caused long pauses afterwards. It now discards the oldest sample (`queue.read++; queue.count--`) when the device event isn't ready, and asks for at least two device periods of latency. 92c1c2ec4 2023-11 “ruby: queue no more than "latency" samples in wasapi driver (#1292)” • Also seen in PCSX2 (pcsx2-116): `SysMtgsThread::PostVsyncEnd` used to skip the `VsyncQueueSize` limit when both vsync and the frame limiter were off. It now always enforces the limit, “at the cost of a few max FPS in benchmarks”, because with software rendering the game became unresponsive to input. a698e2ff5 2011-03 “Forced MTGS to obey the max queued frames limit even when the frame limiter is disabled.”
 
 ### ares-106 — Load in the background and block only on unloaded bytes
 Lens: io · Source: ares
@@ -657,14 +633,6 @@ Why it is faster: —
 Applies elsewhere: materialized sorted indexes; sorting configuration lists at load time.
 Watch out: A consumer that needs a subset filters the sorted list, which keeps the order.
 Seen in ares: `Emulator::construct()` ends with `std::sort(emulators..., emuComparer)`. The sorts in the emulator and firmware settings panels were removed. 88bd79842 2026-01 “Sort once when vector is created” • Also seen in mold (mold-033): bb5398172b 2026-09-02 Sorted the exported symbols once for both the symbol table and the export trie; each sort had cost about 150 ms, and layout went from 507 ms to 162 ms.
-
-### ares-147 — Align context-save buffers for the widest stores used
-Lens: memory-layout · Source: ares
-Principle: Context-switch code saves registers with aligned vector moves (`movaps`), and paired stores (`ldp/stp`), which can perform better on 16-byte-aligned memory. Declaring the save buffer `alignas(16)` guarantees that alignment.
-Why it is faster: —
-Applies elsewhere: `alignas(64)` for SIMD buffers and to avoid false sharing; aligned allocators for AVX data.
-Watch out: —
-Seen in ares: The libco `co_active_buffer[64]` is now `static thread_local alignas(16)` on amd64 and aarch64. The commit notes that amd64 requires this because of `co_swap`'s aligned moves, and that paired loads and stores on aarch64 may perform better with it. 30a3b125c 2025-12 “libco: align co_active_buffer on amd64, aarch64”
 
 ### ares-148 — Keep the device buffer small and the queue deep
 Lens: io · Source: ares

@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (77 cards)
+# Before/after examples for mesen2 cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -401,6 +401,29 @@ function hit(breakpoints, a):
     return -1
 // 55-62x for 20 entries that own a string, 6-7x for plain entries of 336 bytes
 // the list must not change while the reference is in use
+```
+
+## mesen2-032 — Produce output at native resolution and upscale only when needed
+
+### Generic form
+Before:
+```text
+function output(frame):                  // 256 or 512 pixels per line, 240 or 480 lines
+    out = array(512 * 480)
+    for y in 0..480:
+        for x in 0..512:
+            from = floor(y * frame.h / 480) * frame.w + floor(x * frame.w / 512)
+            out[y * 512 + x] = frame.pixel[from]
+    return {w: 512, h: 480, pixel: out}
+```
+After:
+```text
+function output(frame):                  // the next stages take w and h from it
+    return {w: frame.w, h: frame.h, pixel: frame.pixel, scale: 512 / frame.w}
+function to_screen(o, x, y, screen_w, screen_h):         // only the last stage scales
+    return o.pixel[floor(y * o.h / screen_h) * o.w + floor(x * o.w / screen_w)]
+// counted, 256 x 240 pixels: the stages in between handle 61,440 instead of 245,760 pixels
+// drop all buffers that depend on the size when it changes in the middle of a picture
 ```
 
 ## mesen2-033 — Bulk-copy blocks instead of per-element virtual calls
@@ -955,6 +978,30 @@ notify(list)                                 // once, "everything changed"
 // listeners that count single additions need the number of new items in the notice
 ```
 
+## mesen2-077 — Overlap startup I/O and skip unchanged extraction
+
+### Generic form
+Before:
+```text
+function start(app):
+    app.config = parse_config()          // 40 ms
+    for f in LIBRARIES:
+        unpack(f)                        // 90 ms, at each start
+    open_window(app)
+```
+After:
+```text
+function start(app):
+    w = run_in_background(parse_config)
+    for f in LIBRARIES:                  // f.size and f.time from the archive
+        d = file_info(f.path)            // none if it does not exist
+        if d == none or d.size != f.size or d.time != f.time:
+            unpack(f)                    // sets the time of the file last, when it is complete
+    app.config = result_of(w)            // waits, and passes an error on
+    open_window(app)
+// counted: only the missing and the changed file are unpacked, and none at the second start
+```
+
 ## mesen2-082 — Hand-written span tokenizer instead of backtracking regexes
 
 ### Generic form
@@ -1132,6 +1179,38 @@ get(i):
     if material[i] == NONE:
         material[i] = compile(source[i])      // once, out of line
     return material[i]
+```
+
+## mesen2-095 — Warm lazy resources on a background thread, with a lock and a cancel flag
+
+### Generic form
+Before:
+```text
+function get(item):
+    if not item.ready:                   // the first use is in the middle of a picture
+        load(item)
+    return item.data
+```
+After:
+```text
+function warm(list, cancel):             // a thread in the background
+    for item in list:
+        if load(cancel.flag):
+            return                       // the owner waits for at most one item
+        make_ready(item)
+function make_ready(item):
+    if load(item.ready):
+        return
+    lock(item.mutex)                     // one lock for each item
+    if not item.ready:                   // the other side may have been faster
+        item.data = load_data(item)
+        store(item.ready, true)          // after the data
+    unlock(item.mutex)
+function get(item):
+    make_ready(item)
+    return item.data
+// simulated, 2,000 random schedules: each item is loaded exactly once, and a cancel waits for one
+// item at most
 ```
 
 ## mesen2-097 — Bucket records by the key you filter on

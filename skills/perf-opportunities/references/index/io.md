@@ -20,7 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-132 | Grow memory-mapped index files geometrically | When a mapped file fills up, grow it by a constant factor (up to a cap) and remap, so remap cost is amortised to O(1) per insert.
 - ares-070 | Track state from events instead of polling a syscall | Querying the OS for state that changes rarely costs a syscall each time, and hot code may ask thousands of times per frame.
 - ares-104 | Sleep for the computed drain time instead of spinning | When a producer must wait for a consumer to drain a buffer, work out how long the excess will take to drain and sleep that long.
-- ares-105 | Bound producer queues to the latency target | A ring buffer with no fill limit lets a fast producer run far ahead.
+- ares-105 | Bound producer queues to the latency target | A ring buffer with no fill limit lets a fast producer run far ahead. (also: PCSX2)
 - ares-106 | Load in the background and block only on unloaded bytes | Start a large sequential load on a worker thread and return at once.
 - ares-148 | Keep the device buffer small and the queue deep | If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty.
 - blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough?
@@ -82,7 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-263 | Cache decoded assets in memory with an LRU, and parse from memory | Re-reading and re-parsing a small asset from disk every time it is used costs a syscall and a decode each time.
 - duckstation-274 | Don't compress data that is already compressed | Running a general-purpose compressor over archives, images or media burns CPU for little or no size reduction.
 - envoy-130 | Ask the kernel only for events you can act on | Keep kernel read interest in step with your ability to consume. (also: libuv, curl)
-- envoy-135 | Let the kernel spread and steer connections to workers | Give each worker its own `SO_REUSEPORT` socket so the kernel distributes accepts, and where possible steer each connection or packet in the kernel to the worker that should own it.
+- envoy-135 | Let the kernel spread and steer connections to workers | Give each worker its own `SO_REUSEPORT` socket so the kernel distributes accepts, and where possible steer each connection or packet in the kernel to the worker that should own it. (also: nginx)
 - envoy-136 | Don't make per-operation system queries whose answer nobody uses | Expensive environment queries (interface enumeration, thread ids, address lookups) should run only when a configured feature consumes the result, and stable answers should be computed once. (also: ripgrep)
 - envoy-137 | Peek once, share the bytes, and ask for only as many as needed | When several protocol sniffers inspect the start of a connection, do one non-consuming read into a shared buffer per readiness event, start with a small read size that grows only if needed, try reading…
 - envoy-138 | Use completion-based kernel interfaces to amortize submissions | With a submission/completion ring (io_uring), batch submissions made while processing completions into one submit, and use multishot operations with kernel-provided buffer rings so one request keeps…

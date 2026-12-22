@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (53 cards)
+# Before/after examples for flycast cards (58 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -618,6 +618,87 @@ for x0 in steps of BLOCK over 0..width:
 // neighbouring rows of the block stay cached
 ```
 
+## flycast-079 — Load assets on a background thread and remember misses
+
+### Generic form
+Before:
+```text
+function get_texture(c, key):
+    t = c.table[key]
+    if t == none:
+        t = load_file(key)               // the picture waits for the disk, also for missing files
+        c.table[key] = t
+    return t
+```
+After:
+```text
+function get_texture(c, key):            // c.table[key]: none, LOADING, MISSING or the texture
+    lock(c.mutex)
+    t = c.table[key]
+    ask = t == none
+    if ask:
+        c.table[key] = LOADING           // asked for once
+        append(c.queue, key)
+    unlock(c.mutex)
+    if ask:
+        signal(c.wake)
+    if t == none or t == LOADING or t == MISSING:
+        return none                      // draw with the original one for now
+    return t
+function loader(c):
+    repeat:
+        lock(c.mutex)
+        while len(c.queue) == 0 and not c.stop:
+            wait(c.wake, c.mutex)
+        if c.stop:
+            unlock(c.mutex)
+            return
+        key = pop_front(c.queue)
+        unlock(c.mutex)
+        t = load_file(key)               // without the lock; MISSING if there is no such file
+        lock(c.mutex)
+        c.table[key] = t
+        unlock(c.mutex)
+// simulated, 1,500 random schedules: each file is asked for once, also a missing one, and no
+// picture waits for the disk
+```
+
+## flycast-082 — Pass absolute deadlines to timed waits
+
+### Generic form
+Before:
+```text
+function wait_for_frame(e, timeout):
+    lock(e.mutex)
+    while not e.ready:
+        if timed_wait(e.cond, e.mutex, timeout) == TIMEOUT:      // 16 ms after 1970: returns at once
+            break
+    r = e.ready
+    e.ready = false
+    unlock(e.mutex)
+    return r
+```
+After:
+```text
+function wait_for_frame(e, timeout):     // nanoseconds; the clock that belongs to e.cond
+    until = clock_time()                 // {seconds, nanos}
+    until.nanos += timeout % 1000000000
+    until.seconds += floor(timeout / 1000000000)
+    if until.nanos >= 1000000000:
+        until.nanos -= 1000000000        // a value of a full second or more is an error
+        until.seconds += 1
+    lock(e.mutex)
+    while not e.ready:                   // waking for nothing does not start the time again
+        if timed_wait(e.cond, e.mutex, until) == TIMEOUT:
+            break
+    r = e.ready
+    e.ready = false
+    unlock(e.mutex)
+    return r
+// simulated: waits the 16 ms also with two wake-ups for nothing; before, it came back after 0 ms
+// and the loop around it was spinning
+```
+
 ## flycast-083 — Detect changes by content hash, not write counters
 
 ### Generic form
@@ -949,6 +1030,70 @@ function drain(queue, spare):                // spare: an empty list
 // swap costs the same for any number of packets
 ```
 
+## flycast-140 — Track dirty pages with memory protection; switch it off when unused
+
+### Generic form
+Before:
+```text
+function save_changes(m, copy):          // called for each snapshot; copy: the memory last time
+    out = []
+    for p in 0..m.pages:
+        if not same_page(m, p, copy):    // reads all of the memory each time
+            append(out, {page: p, data: copy_page(m, p)})
+            copy[p] = copy_page(m, p)
+    return out
+```
+After:
+```text
+function start(m):                       // only while snapshots are wanted
+    m.dirty = []
+    protect_all(m, READ_ONLY)
+function on_write_fault(m, p):           // once for each page and snapshot
+    append(m.dirty, p)
+    unprotect(m, p)
+function save_changes(m):
+    out = []
+    for p in m.dirty:
+        protect(m, p, READ_ONLY)         // first the protection, then the copy
+        append(out, {page: p, data: copy_page(m, p)})
+    m.dirty = []
+    return out
+// counted, 1 MB of 256 pages, 200 stores to about 20 pages between snapshots: 20 faults instead
+// of 256 page compares
+// a page that is written in every interval costs a fault each time: save it without asking
+```
+
+## flycast-141 — Don't guard memory you already know will be rewritten
+
+### Generic form
+Before:
+```text
+function add_cached(c, e):
+    for p in e.first_page..=e.last_page:
+        protect(p, READ_ONLY)            // also where the producer writes in every frame
+```
+After:
+```text
+function add_cached(c, e):               // c.faults[p]: faults on this page lately, halved now and then
+    e.check = NEVER
+    for p in e.first_page..=e.last_page:
+        if c.faults[p] >= LIMIT:
+            e.check = BY_HASH            // compare the content before use instead
+    if e.check == NEVER:
+        for p in e.first_page..=e.last_page:
+            c.users[p] += 1
+            if c.users[p] == 1:
+                protect(p, READ_ONLY)
+function drop_cached(c, e):
+    if e.check == NEVER:
+        for p in e.first_page..=e.last_page:
+            c.users[p] -= 1
+            if c.users[p] == 0:
+                unprotect(p)             // at once, not with the next cleanup
+// simulated, 2 of 8 entries rewritten in each of 200 frames: 8 faults instead of 1600; those
+// entries are compared by hash from then on (the fault counts are never lowered here)
+```
+
 ## flycast-145 — Primitive restart instead of degenerate triangles
 
 ### Generic form
@@ -1073,6 +1218,28 @@ function on_step_while_in(cpu, from, to):    // runs next to the thing that it s
     return pc
 // counted: 7 round trips -> 1
 // the server has to look for "stop" itself, or a loop without end blocks it
+```
+
+## flycast-169 — Preallocate a bounded worst-case buffer instead of growing it
+
+### Generic form
+Before:
+```text
+function on_samples(b, data):
+    if b.used + len(data) > b.capacity:
+        b.capacity = b.capacity * 2
+        b.data = resize(b.data, b.capacity)      // a stall of the reader makes it grow and grow
+    copy_into(b.data, b.used, data)
+    b.used += len(data)
+```
+After:
+```text
+function on_samples(b, data):            // capacity: the longest normal gap and some more, fixed
+    n = min(len(data), b.capacity - b.used)
+    copy_into(b.data, b.used, data[0..n])
+    b.used += n
+    b.dropped += len(data) - n           // on purpose: old sound is worth nothing
+// simulated, the reader stalls for 300 blocks: at most 10 blocks of lag instead of 301
 ```
 
 ## flycast-179 — Hash the payload and skip uploads that would change nothing

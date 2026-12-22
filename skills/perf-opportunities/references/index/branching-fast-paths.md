@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (243 techniques)
+# Lens: branching-fast-paths (237 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -13,7 +13,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. (also: simdutf)
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
-- ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read.
 - box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items.
@@ -35,7 +34,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-047 | Test the common case first and let rare cases fall through | Checking for NaN on every float compare before the ordinary <, >, == tests puts the rare case on the hot path.
 - dolphin-072 | Fold several range checks into one mask test | When the address regions you need to catch are marked by specific high bits, one `TEST addr, MASK` plus one branch replaces a chain of compares and jumps.
 - dolphin-099 | Dispatch on CPU features once, outside the loop | Checking a capability flag inside a per-pixel or per-vertex loop adds a load and a branch to every iteration, and the branch can stop the compiler from keeping constants in registers. (also: SoundTouch, Highway, zlib-ng, libjpeg-turbo, LuaJIT, Faiss)
-- dolphin-118 | Guard an expensive slow path with cheap state tests | Leaving the fast path unconditionally "just in case" (for instance, to check for pending interrupts) costs the full exit every time.
 - dolphin-145 | Pair calls with returns so the CPU's return predictor works | CPUs predict `RET` targets with a hardware return-stack buffer, but only when every `RET` matches a `CALL`.
 - dolphin-148 | Store the result itself, not the flags derived from it | If several flags are cheap to derive from a value (zero, positive, negative), store the value lazily in a form where each flag test is a single instruction, rather than computing and packing flags with…
 - dolphin-158 | Narrow the slow path to exactly the inputs that need it | If an expensive fallback is needed only for a small, easily identified input class, test for that class with a couple of integer ops and send everything else down the fast path.
@@ -50,7 +48,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
 - duckstation-148 | Tell the compiler which branches are cold or impossible | Marking error and edge paths `[[unlikely]]` makes the compiler lay them out of line, so the hot path falls straight through and stays dense in the instruction cache. (also: Seastar)
 - duckstation-195 | Skip the read in read-modify-write when nothing will be kept | If the new value fully overwrites the destination (no blending, no masking, no partial lanes), the load of the old value is wasted bandwidth.
-- duckstation-290 | Guard expensive calls with the cheapest condition that makes them pointless | Before calling an eligibility check or bookkeeping hook, test the trivial condition under which its result can't matter.
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
 - entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
@@ -138,7 +135,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
 - mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB)
-- mesen2-018 | Shape hot-loop control flow around the common case | Put the frequent case in the first branch, move rare code into a separate non-inlined function, and hoist calls that every branch makes.
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
 - mesen2-084 | Move an optional effect from every producer into one post-pass | If every output path carries an "if effect enabled" branch inside its pixel loop, take the effect out into a single pass that runs after the main output and returns immediately when the effect is off.
@@ -159,7 +155,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-048 | Cheapest decisive test first; clamp rare limits after the loop | Order short-circuit conditions so the cheap, usually decisive test runs first.
 - mgba-074 | Unroll to the natural group size; handle the ragged edges separately | When data comes in fixed-size groups, split the loop into an unaligned prefix, an aligned unrolled body and a suffix.
 - mgba-076 | Batch known no-op steps; fall back to fine stepping only near a deadline | A state machine that steps through idle sub-states wastes a dispatch on each one.
-- mgba-120 | Remove checks that a later stage repeats | Go through inner loops looking for tests that something downstream already performs, and delete them.
 - mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack. (also: Abseil)
 - mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL, mold)
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
@@ -178,7 +173,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
 - pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration.
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
-- ppsspp-050 | Turn impossible-case checks on hot accessors into debug asserts | If an accessor is called constantly and its arguments are valid by construction, move the validation into a debug-only assert and inline the function. (also: Opus)
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
 - ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2)
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)

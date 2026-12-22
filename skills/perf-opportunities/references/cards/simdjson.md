@@ -1,4 +1,4 @@
-# simdjson — technique cards (77)
+# simdjson — technique cards (74)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdjson-NNN " simdjson.md
 
@@ -17,14 +17,6 @@ Why it is faster: An index of delimiters alone forces the second pass to scan fo
 Applies elsewhere: Data / databases: Field-start detection in whitespace-delimited formats; run-start bitmaps for RLE encoders. • Web / backend: Word-start detection for search tokenizers and full-text indexing. • Native / systems: Lexers that record token starts in a vectorised pre-pass.
 Watch out: the "start" rule must agree exactly with the grammar's token boundaries; an extra or missing entry silently desynchronises the second pass, so the rule needs fuzzing against the scalar reference. Measured: 0.9-1.1x for text without spaces, 1.7-2.4x with up to 12 spaces around each value.
 Seen in simdjson: 46d55fa6ce 2018-04-13 First "pseudo-structural" characters added to the stage-1 output. • 211892439e 2018-04-14 Switched to "a simpler but more useful notion": `pseudo_structurals = ((pseudo_pred << 1) | carry) & ~whitespace & ~quote_mask`, replacing an add-with-two-overflow-checks scheme. • de8df0a05f 2019-10-01 Reworked as `start_primitive = primitive & ~follows(primitive, prev_primitive)` in the combined stage-1 rewrite (5% overall, 15% stage 1).
-
-### simdjson-003 — Do each piece of work in exactly one place, and drop what another stage already guarantees
-Lens: algorithms · Source: simdjson
-Principle: Do not record what the consumer can recover cheaply by itself, and do not re-check what an earlier stage or the structure already proves. Each redundant entry or check is paid on every input.
-Why it is faster: Every index entry costs a store in the producer and a load, dispatch and branch in the consumer. Every redundant check is a branch and often a live register across the hot loop. Dropping closing quotes from the index (the string parser finds them while copying) shrinks both passes and simplified the state machine. Removing depth checks that the outer-bracket check already implies takes branches out of every document. The win grows with input size, and the change costs nothing but proof that the guarantee holds.
-Applies elsewhere: Data / databases: Sparse indexes that skip positions recoverable by a short scan; ORMs that stop re-validating constraints the database enforces. • Web / backend: Request pipelines where the framing layer already bounds lengths, so handlers need not re-check. • Embedded: Protocol stacks where the CRC layer already rejects corrupt frames, so field-level sanity checks can go.
-Watch out: a removed check is only safe while the guarantee upstream holds; document the dependency, or a later refactor of the upstream stage silently opens a hole.
-Seen in simdjson: 76ad40272e 2018-05-05 `structurals &= ~(quote_bits & ~quote_mask)`: "we've used our close quotes all we need to. So let's switch them off". The same commit made all tape writes the same size and removed DFA states 6 and 10. • 553e6d7549 2020-08-03 "Don't check max depth on startup". • abd1399a7f 2020-08-07 "Don't check depth at the end (unnecessary check)": removed `if (depth != 0) return TAPE_ERROR`, since the structure already guarantees balance.
 
 ### simdjson-005 — Walk nested structure with an explicit stack and a flat state machine
 Lens: algorithms · Source: simdjson
@@ -49,14 +41,6 @@ Why it is faster: A uniform "call process(value) for every child" pays call over
 Applies elsewhere: Native / systems: AST visitors and DOM serializers; recursive file-system walkers that handle plain files inline and recurse only into directories. • Web / backend: JSON-to-object mappers and React-style tree diffing where leaf nodes dominate. • Data / databases: Nested-type encoders (Parquet repetition levels, protobuf) with an inline fast path for primitive fields.
 Watch out: the inlined leaf code is duplicated at each container type; keep it small or the loop body grows past the instruction cache.
 Seen in simdjson: 1f78f3ee55 2026-08-14 json2msgpack On-Demand benchmark: scalars written directly in the loop, recursion only for arrays and objects. twitter: GCC +4.8%, clang +17.8%, Apple clang +8.8%.
-
-### simdjson-008 — Derive iterator state from the position instead of storing flags
-Lens: algorithms · Source: simdjson
-Principle: Remove booleans and counters that can be computed from the cursor and depth you already have; a smaller iterator stays in registers and has fewer fields to keep consistent.
-Why it is faster: Every extra field in an iterator is a store on each step and a register the compiler must keep live, and in a nested walk the iterator is copied or passed often. Facts like "at first field" are a pointer comparison (`token.index == _start_index + 1`). Sharing one underlying iterator across all value types also avoids duplicate cursors. Telling the compiler the invariants (`SIMDJSON_ASSUME`) lets it drop redundant checks.
-Applies elsewhere: Native / systems: Collection iterators, coroutine and generator frames: compute `is_first`/`has_next` from indices. • Data / databases: Cursor objects in drivers and executors that keep only position plus bounds. • Web / backend: Pagination cursors that encode only an offset and derive the rest.
-Watch out: if the derived value is expensive to compute and read often, caching it can be right; measure both.
-Seen in simdjson: 2b3c4c68e4 2020-08-31 Removed `other.has_next = false` bookkeeping from the On-Demand iterators. • c89647af9e 2020-11-30 "Make all values use same underlying iterator". • d670906ff3 2020-12-13 "Don't keep a separate at_start boolean in object": replaced by `value_iterator::at_first_field()`, computed from the token index.
 
 ### simdjson-009 — Convert a value only when the caller asks for it, in the type they ask for
 Lens: laziness · Source: simdjson
@@ -202,14 +186,6 @@ Applies elsewhere: Web / backend: Pooled byte buffers (Netty, Go `bytes.Buffer`)
 Watch out: The threshold is workload dependent; measure memory retained as well as time. Moving out of a builder leaves it empty, so the next job pays allocation. Adopting a buffer as a shared block also needs a minimum length that pays for the wrapper.
 Seen in simdjson: 703ef54bd 2025-09-18 "allow string reuse": `to_json(const Z&, std::string &s, size_t initial_capacity)` assigns into the caller's string. • 92664eed8 2026-10-16 Adds `move_to()` so a builder's buffer can be handed over without copying. • 5955d2e79 2026-10-20 Half-full rule: copy when the result fills at most half the buffer, move otherwise. 1M stored `to_json(i)` results went from 1024 MB back to 15 MB, and a reused builder from 77-79 to 19 ns per 60-byte record. • f29fc035a 2026-11-14 Rvalue conversion to `std::string` moves the buffer out. • 284fe2ff5 2026-11-20 Thread-local scratch vectors are swapped out only when at least half full and for elements of 32 bytes or less, then re-reserved; swapping large structs cost 8-10%. • 5e9765757 2026-11-20 Shrink only if the result fills at most half of a freshly made allocation; keep a caller's pre-existing capacity. • Also seen in Abseil (abseil-108): 33caf1097e 2020-05-26 Introduces stealing for construction, assignment, append and prepend, with exactly these two conditions, and names the drawback: one long chunk stays alive as long as any part of it is referenced. • 72c7651111 2021-11-19 Allows larger blocks up to 256 KB for file and compression output without copies. • 48419595d3 2022-06-06 Releases a buffer type that is filled first and then attached without a copy.
 
-### simdjson-036 — Remove incidental allocations at API boundaries, in globals and on frequent miss paths
-Lens: allocation · Source: simdjson
-Principle: Take non-owning views as parameters, keep static tables and singletons as plain literals and trivially destructible objects, and never build heap strings on a path that runs in normal operation.
-Why it is faster: A `const std::string&` parameter makes every caller holding a literal or view allocate; global `std::string` tables allocate at start-up and run destructors at exit; formatting a message on a "key not found" path allocates on what is often a hot path. These costs hide outside the kernel but add up per call or per process.
-Applies elsewhere: Web / backend: Router 404 paths and cache misses: return a code, format messages lazily. • Native / systems: Library APIs: `string_view`/`&str` parameters; `constexpr` tables instead of runtime-built globals. • Embedded: Message catalogues as `const char*` arrays in flash, no static constructors. • Data / databases: Driver APIs that accept views of caller buffers instead of owned strings.
-Watch out: Non-owning views can dangle; document lifetimes. Removing diagnostics entirely hurts debuggability, so gate them rather than delete them.
-Seen in simdjson: 85e84fc1f 2020-01-10 `padded_string` construction takes `const std::string&` to avoid a by-value copy. • f6a3205d1 2020-07-30 "Avoid allocations in global objects": error messages become `const char*` instead of `std::string` ("no alloc, no destructor"). • 0c199cffc 2021-03-02 "Removing mallocs in main library": lazily `malloc`ed static debug buffers become static arrays. • 0b75de12e 2021-05-19 "Don't allocate std::string just for padded_string::load()": the parameter becomes `std::string_view`. • 031ee3296 2023-07-06 Building a `std::string` error message in `find_field` on misses is reverted for performance; misses return `NO_SUCH_FIELD` only. • c888075f8 2024-04-23 Implementation singletons use `std::string_view` names and a protected non-virtual destructor, with `static_assert(is_trivially_destructible)`: no exit-time destructors.
-
 ### simdjson-037 — Classify bytes with tiny in-register tables indexed by nibbles
 Lens: caching · Source: simdjson · Also: simdutf
 Principle: Answer "which class is this byte in?" for many bytes at once by using 4-bit slices of each byte as indexes into 16-entry tables held in vector registers, instead of comparing against each character.
@@ -327,7 +303,7 @@ Lens: cpu-microopt · Source: simdjson
 Principle: Software-prefetch a fixed distance ahead of a linear scan where hardware prefetching is weak, and avoid array strides that are multiples of 4 KiB when several arrays are accessed in lockstep.
 Why it is faster: Memory disambiguation compares only the low address bits, so a load from one array can falsely appear to depend on a store to another array exactly 4 KiB away, stalling it. Padding the stride removes those false stalls. Hoisting a loop bound into a local stops the compiler reloading it each iteration.
 Applies elsewhere: Native / systems: Per-thread arrays allocated at power-of-two strides; image row strides; ring buffers of exactly 4096 bytes. • Data / databases: Column buffers in vectorized engines processed side by side.
-Watch out: Software prefetch on cores with good hardware prefetchers adds instructions for no gain; tune the distance per platform.
+Watch out: Software prefetch on cores with good hardware prefetchers adds instructions for no gain; tune the distance per platform. Measured: on x86-64 with 3 arrays read and 1 written, prefetching 512 bytes or 2 KB ahead gave no reliable gain (0 to 8% slower in cache); with arrays at the same page offset, 4 or 16 in step, the loss was 0 to 9%.
 Seen in simdjson: 8733686fc0 2018-05-07 Adds `__builtin_prefetch(buf + idx + 128)` in stage 1. • 1df475a5ea 2018-05-07 "Tiny opt changes to avoid 4K aliasing and loop bound recalc": `MAX_TAPE_ENTRIES` goes from `1024*1024` to `127*1024` so per-depth tapes are not 4 KiB multiples apart, and the loop bound is hoisted.
 
 ### simdjson-066 — Treat the placement of stores and error exits as empirical

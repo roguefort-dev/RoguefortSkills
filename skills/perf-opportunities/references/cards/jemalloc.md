@@ -1,4 +1,4 @@
-# jemalloc — technique cards (100)
+# jemalloc — technique cards (99)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### jemalloc-NNN " jemalloc.md
 
@@ -71,7 +71,7 @@ Lens: algorithms · Source: jemalloc
 Principle: Among balanced trees, prefer a variant with a tighter height bound and lazy (bottom-up) rebalancing, and use NULL leaves rather than a sentinel node the size of a full element.
 Why it is faster: Height bounds the number of dependent loads per operation; fixups done on the way back up avoid speculative transformations on the way down. A sentinel "nil" node is as large as an element, which wastes memory and cache when elements are big.
 Applies elsewhere: Embedded: Intrusive ordered maps in RTOS timers with no allocation. • Native / systems: Kernel interval trees; free-extent trees in file systems. • Data / databases: In-memory ordered indexes in embedded databases.
-Watch out: if you only need min/insert/delete, a heap (above) beats any balanced tree.
+Watch out: if you only need min/insert/delete, a heap (above) beats any balanced tree. Measured: AVL without a sentinel against red-black with one: rising keys (timers) change 1.2 to 1.7x faster from 10,000 entries on, random keys 1.1 to 1.3x slower; depth differs by 1 to 6%, find is about the same.
 Seen in jemalloc: f3ff75289b 2010-02-28 Left-leaning 2-3 red-black trees instead of 2-3-4 cut maximum height from 3 lg n to 2 lg n; lazy balance fixup "improves insert/remove speed by ~30%". • 2b1fc90b7b 2016-02-17 Removed `rbt_nil`, which "is the whole size of the node and can be quite large" (~100 bytes for the map element).
 
 ### jemalloc-010 — Derive several independent hashes from one wide hash call
@@ -193,14 +193,6 @@ Why it is faster: Each pointer hop is a dependent load. The CPU cannot start the
 Applies elsewhere: Data / databases: covering indexes; store a row's partition id or a value's hash and length in the index slot. • Web / backend: put the tenant id or user role into the session or request object instead of loading the tenant record on every check. • Native / systems: store a type tag in a handle, or a hidden-class pointer inline in an object header (as JS engines do).
 Watch out: every copy is a cache-coherence obligation. Copy only immutable or rarely changing attributes, and update all copies under the same lock or ordering that protects the original. Cleanup code gains too, because large arrays are often cold when they are destroyed. If the copied value is an index, negative values can encode the class: one for none, the others for a second array.
 Seen in jemalloc: 203484e2ea 2012-05-02 Embedded the bin index in the chunk page-map entry, to cut `ptr→mapelm→run→bin→bin_info` down to `ptr→mapelm`. • 80737c3323 2012-05-02 `arena_salloc()` reads only the binind bits of the map entry in the common case. • 99d68445ef 2017-03-16 Size-class index and slab bit stored in the radix-tree leaves themselves. Then 4f341412e5 2017-03-17 and 51a2ec92a1 2017-03-17 stopped dereferencing the extent on the deallocation fast path: `arena_dalloc` reads szind and slab from the leaf and touches the extent only on slow branches. • 4c46e11365 2021-01-29 Cached `arena->ind` in the arena instead of reading it through `arena->base`, which "saves us a pointer hop down some perf-sensitive paths". • Also seen in Folly (folly-030): 937caae0c3 2026-05-15 Stored a `small_vector` heap capacity inline where there was room, instead of asking the allocator for the usable size. • 86c23bfa81 2026-11-24 F14 caches the capacity scale in an inline header word, so clear and destroy no longer load the first chunk, which was an L3 miss. • Also seen in Box2D (box2d-055): 85ac053840 2026-09-15 Contacts store encoded simulation indices for both bodies: awake index, minus (index + 2) for static, minus one for null. The commit reports 4-12% gain across most benchmarks from better cache use in the narrow phase.
-
-### jemalloc-030 — Pack small fields into one machine word and size structs to cache lines
-Lens: memory-layout · Source: jemalloc
-Principle: Fold flags, small enums, counters and indices into the bitfields of a single word, then shrink the struct until it fits a whole number of cache lines, with all hot fields in the first one.
-Why it is faster: One load answers several questions, and a denser struct means more of them fit in cache. A whole-line struct never straddles two lines. Packing into one word also makes atomic snapshots and owner comparisons a single operation. The cost is shift and mask work on each access, which is far cheaper than a miss.
-Applies elsewhere: Data / databases: tuple headers and buffer-pool frame descriptors (pin count, dirty, usage bits in one word). • Embedded: packed status words that also match a hardware register layout. Pack per-block flags for a flash translation layer. • Native / systems: network flow-table entries sized to one 64-byte line. ECS component records.
-Watch out: bitfields that different threads update must change atomically as a whole word, or be guarded by the same lock. Centralize the shift and mask constants in one accessor layer, as jemalloc did, so a layout change touches one place.
-Seen in jemalloc: 289053c95b 2009-06-22 The inherited FreeBSD design kept one word per page: run size or offset plus `CHUNK_MAP_{KEY,DIRTY,ZEROED,LARGE,ALLOCATED}` flags. 45c128d1a9 2009-12-29 repacked it with page offset and refcount. • 735ad8210c 2017-03-24 Packed `extent_t` fields into `e_bits`, taking the struct from 160 to 136 bytes. Then 07f4f93434 2017-03-27 moved `nfree` into the same word, giving 128 bytes, cache-line aligned, with everything except the slab bitmap in the first line. 72bdbc35e3 2018-01-02 refactored the bit packing. • 37b8913925 2018-11-12 Added a 6-bit bin-shard id to the same word, so each object records which lock shard it came from at no extra cost.
 
 ### jemalloc-033 — Eliminate per-object headers: find metadata from the address
 Lens: memory-layout · Source: jemalloc · Also: mimalloc, oneTBB
@@ -671,7 +663,7 @@ Lens: allocation · Source: jemalloc
 Principle: When searching free blocks, compare sizes only at size-class granularity; all blocks in the chosen class are equal and the age/address order picks among them.
 Why it is faster: Exact best fit by byte size has as many distinct minima as there are sizes, so the address preference rarely gets a say. Quantizing to classes gives near-first-fit packing at best-fit search cost. Search must use the request size, not the rounded size, or it skips the best class.
 Applies elsewhere: Data / databases: Bucket free-space maps by size class and pick the lowest page within a bucket. • Native / systems: GPU or DMA sub-allocators: bucket by class, then take the lowest offset.
-Watch out: Coarse classes waste internal space inside each block; the class spacing bounds the waste you accept.
+Watch out: Coarse classes waste internal space inside each block; the class spacing bounds the waste you accept. Measured: simulated with three mixes of sizes, choosing by size class and then by address uses as few pages as the plain tightest fit (within 0.5%); lowest address uses 2 to 3% more.
 Seen in jemalloc: 5707d6f952 2015-03-06 Sizes that round down to the same class are size-equivalent in the trees, "so that there are only as many 'firsts' as there are size classes". • 32896a902b 2016-11-03 Searched with the request size instead of the rounded usize so the optimal class heap is used, letting a 40 KiB alloc/free loop reuse the same memory.
 
 ### jemalloc-141 — Choose the fit policy per pool by how soon its memory will be reused
@@ -695,7 +687,7 @@ Lens: allocation · Source: jemalloc
 Principle: Stop merging free neighbours once a block reaches a few times the size being requested, and do full coalescing only when the memory is about to be released.
 Why it is faster: Merging everything into ever larger blocks seems good for fragmentation, but then every medium request must split a giant block (paying split costs, page faults on purged parts) or miss and map new memory. Keeping free blocks near request sizes makes them directly reusable.
 Applies elsewhere: Data / databases: Bound buddy-merge depth in buffer managers and free-space maps so runs stay near typical page-group sizes. • Native / systems: Keep a file system's free-extent tree near the typical write size instead of fully merged.
-Watch out: Bounded merging leaves more, smaller free blocks; it relies on release-time coalescing so memory returned to the OS is still contiguous.
+Watch out: Bounded merging leaves more, smaller free blocks; it relies on release-time coalescing so memory returned to the OS is still contiguous. Measured: simulated, 4% more merges and splits (2,955 instead of 2,849) and no failed request in either version: no gain in this model.
 Seen in jemalloc: 3c14707b01 2025-04-25 Merges are limited to `size << lg_max_fit`, with full coalescing during decay; ClickHouse Clickbench Q35 on 2x240 vCPUs got 2x QPS with page faults down to 29%, and 256 reallocs from 4 KB to 16 KB in one arena ran 5x faster.
 
 ### jemalloc-144 — Coalesce on the right schedule: late for cached memory, early for large blocks

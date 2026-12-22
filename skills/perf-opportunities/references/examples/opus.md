@@ -1,4 +1,4 @@
-# Before/after examples for opus cards (71 cards)
+# Before/after examples for opus cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## opus-NNN /{p=1;print;next} /^## /{p=0} p' opus.md
@@ -4481,37 +4481,6 @@ static inline int pulses2bits(const CELTMode *m, int band, int LM, int pulses)
    unsigned char *cache = m->cache.bits + m->cache.index[(LM+1)*m->cache.nbBands+band];
    return pulses == 0 ? 0 : cache[pulses]+1;
 }
-```
-
-## opus-101 — Align small two-field structs so they load in one access
-
-### Opus 8cf872a1 2022-09-13 · `celt/kiss_fft.h`
-Signal: a hot lookup table of structs made of two 16-bit fields, declared without explicit alignment, read on a 32-bit target.
-Source: https://github.com/xiph/opus/commit/8cf872a1 (BSD-3-Clause)
-Before:
-```c
-#  define kiss_twiddle_scalar opus_int16
-
-typedef struct {
-   kiss_twiddle_scalar r;
-   kiss_twiddle_scalar i;
-}kiss_twiddle_cpx;
-```
-After:
-```c
-#  define kiss_twiddle_scalar opus_int16
-#  define KISS_TWIDDLE_CPX_ALIGNMENT (sizeof(opus_int32))
-
-#if defined(__GNUC__) && defined(KISS_TWIDDLE_CPX_ALIGNMENT)
-#define KISS_TWIDDLE_CPX_ALIGNED __attribute__((aligned(KISS_TWIDDLE_CPX_ALIGNMENT)))
-#else
-#define KISS_TWIDDLE_CPX_ALIGNED
-#endif
-
-typedef struct {
-   kiss_twiddle_scalar r;
-   kiss_twiddle_scalar i;
-} KISS_TWIDDLE_CPX_ALIGNED kiss_twiddle_cpx;
 ```
 
 ## opus-104 — Order processing stages so scratch-buffer lifetimes do not overlap

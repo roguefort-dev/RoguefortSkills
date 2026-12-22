@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (52 cards)
+# Before/after examples for simdjson cards (53 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -772,6 +772,27 @@ while i + 64 <= n:
     i += 64
 // the rest starts one element back if an opener is pending
 return bad == 0 and check_rest(i - carry)
+```
+
+## simdjson-048 — Compute independent classifications in parallel and mask late
+
+### Generic form
+Before:
+```text
+function punctuation(block, state):      // block: 64 bytes
+    q = odd_quotes_so_far(equal_mask(block, QUOTE), state)       // a long chain
+    b = blank_out(block, q)              // the classification has to wait for it
+    return punctuation_mask(b)
+```
+After:
+```text
+function punctuation(block, state):
+    p = punctuation_mask(block)          // also counts what is inside of strings
+    q = odd_quotes_so_far(equal_mask(block, QUOTE), state)
+    return p & ~q                        // the two chains meet only here
+// timed with SSE2 and six kinds of punctuation: 9.0 instead of 15 ns for 64 bytes. A test that
+// skips blocks that lie completely in a string takes 2.6 to 3.9 ns with long strings and costs
+// nothing with short ones
 ```
 
 ## simdjson-050 — Make loads match the width of the stores that fed them

@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (75 cards)
+# Before/after examples for envoy cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -601,6 +601,29 @@ function same_name(a, b):
 // turning a name back into text needs the table, often under a lock
 ```
 
+## envoy-048 — Strip names and metadata from per-entity counters at high cardinality
+
+### Generic form
+Before:
+```text
+function add_host(s, host):
+    for n in COUNTERS:
+        s.counters[s.cluster + "." + host.address + "." + n] = {value: 0}    // for each host again
+```
+After:
+```text
+function add_host(s, host):
+    host.counts = array(len(COUNTERS))   // bare numbers: host.counts[REQUESTS] += 1
+function write_stats(s, out):                 // only when someone asks
+    for host in s.hosts:
+        for i in 0..len(COUNTERS):
+            if host.counts[i] != 0:
+                emit(out, s.cluster + "." + host.address + "." + COUNTERS[i], host.counts[i])
+// counted, 100 hosts with 6 counters: 48 instead of 242 bytes for each host, without the entries
+// of the table
+// here counters that are still 0 are left out on purpose
+```
+
 ## envoy-049 — Split a monolithic block by update pattern so cold groups can be absent
 
 ### Generic form
@@ -699,6 +722,80 @@ function move_all(target, source):           // buffers: lists of slices
     truncate(source.slices, 0)
 // 8 slices through 3 stages, without joining: 73-105x at 16 KB each, 1.4-1.7x at 64 bytes
 // find SMALL with a benchmark of your own; readers must accept several slices
+```
+
+## envoy-054 — Own the buffer implementation: a ring of value slices with inline first slots
+
+### Generic form
+Before:
+```text
+function drain(b, n):                    // b.slices: a list whose first entry is taken out
+    while n > 0 and len(b.slices) > 0:
+        s = b.slices[0]
+        if len(s) > n:
+            b.slices[0] = s[n..len(s)]
+            return
+        n -= len(s)
+        remove_at(b.slices, 0)           // moves all the others
+```
+After:
+```text
+function push_slice(b, s):               // b.ring: 8 slots inside the buffer object at first
+    if b.count == len(b.ring):
+        bigger = array(2 * len(b.ring), none)
+        for i in 0..b.count:
+            bigger[i] = b.ring[(b.first + i) % len(b.ring)]
+        b.ring = bigger
+        b.first = 0
+    b.ring[(b.first + b.count) % len(b.ring)] = s
+    b.count += 1
+function drain(b, n):
+    while n > 0 and b.count > 0:
+        s = b.ring[b.first]
+        if len(s) > n:
+            b.ring[b.first] = s[n..len(s)]       // moves a start mark, copies nothing
+            return
+        n -= len(s)
+        b.ring[b.first] = none
+        b.first = (b.first + 1) % len(b.ring)
+        b.count -= 1
+// counted, about 40 slices queued: 2 entries moved per operation before, none after; no
+// allocation up to 8 slices
+```
+
+## envoy-055 — Reserve read space in fixed-size slices, fill them fully, and give back what was not used
+
+### Generic form
+Before:
+```text
+function read_into(b, socket):
+    s = allocate(16384)
+    n = read(socket, [s])
+    append(b.slices, {data: s, used: n})         // 16 KB held for 100 bytes
+```
+After:
+```text
+function read_into(b, spare, socket):    // spare: slices of 16 KB, a short list for this thread
+    last = b.tail                        // the slice that is not full yet, or none
+    room = []
+    if last != none and last.used < SLICE:
+        append(room, part(last, last.used))
+    while len(room) < 3:
+        append(room, part(take_or_allocate(spare), 0))
+    n = read(socket, room)               // one call fills them in order
+    left = n
+    for r in room:
+        m = min(left, SLICE - r.from)
+        r.slice.used += max(m, 0)
+        left -= m
+        if r.slice.used == 0:
+            give_or_free(spare, r.slice) // not touched
+        else if r.slice != last:
+            append(b.slices, r.slice)
+            b.tail = r.slice
+    return n                             // an error counts as n = 0
+// counted, reads of 0 to 4 slices, most of them short: 100% of the held memory is data instead of
+// 65%
 ```
 
 ## envoy-060 — Mutate the destination in place instead of building a temporary and merging
@@ -1199,6 +1296,34 @@ build --strip-symbols --output tool                  // release
 build --enable profiling --output tool-profiling     // developers
 ```
 
+## envoy-106 — Guard against accidental busy loops in timers and CAS retries
+
+### Generic form
+Before:
+```text
+function set_expiry_timer(t, deadline, now):     // the timer counts in seconds
+    arm(t, floor((deadline - now) / 1000))       // 0.9 s left: 0, so it fires again and again
+function add_capped(place, n, limit):
+    old = load(place.value)
+    while not cas(place.value, old, min(old + n, limit)):
+        cpu_relax()                      // old is never read again: spins for ever
+```
+After:
+```text
+function set_expiry_timer(t, deadline, now):
+    if deadline <= now:
+        expire(t)
+        return
+    arm(t, ceil((deadline - now) / 1000))        // never 0, and never early
+function add_capped(place, n, limit):
+    repeat:
+        old = load(place.value)          // again after each failure
+        if cas(place.value, old, min(old + n, limit)):
+            return
+// simulated, a deadline in 2.9 s: the timer fires 1 time instead of more than 1,000 times; the
+// loop without the second read hung in 100% of 200 random schedules
+```
+
 ## envoy-109 — Build shared state once on a coordinator, publish immutable snapshots to per-thread slots
 
 ### Generic form
@@ -1313,6 +1438,27 @@ function unref(obj):
     if last: destroy(obj)
 // ref and unref, where ref still locks: 1.15-1.26x with 4 threads, 1.1-4x with 12, 1.0x with one
 // objects that die with their first unref gain nothing
+```
+
+## envoy-120 — Give each thread its own timer instead of broadcasting periodic updates
+
+### Generic form
+Before:
+```text
+function every_second(main):
+    t = format_date(now())
+    for w in main.workers:
+        post(w, t)                       // wakes them all at once, also the idle ones
+```
+After:
+```text
+function start_worker(w):
+    refresh(w)
+function refresh(w):                     // in the thread of w
+    w.date = format_date(now())
+    set_timer(w, 1000 - now() % 1000, refresh)   // at the next full second
+// counted, 8 workers: no message between threads instead of 8 each second
+// each worker formats for itself: not for values that are costly to make
 ```
 
 ## envoy-122 — Lock-free rate limiting: one atomic "virtual time" with refill on access

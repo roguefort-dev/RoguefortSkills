@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (66 cards)
+# Before/after examples for jemalloc cards (78 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -632,6 +632,33 @@ function free_object(p):                     // give_back looks up the page only
 // 0.5x when the metadata is a dense array of one byte per page that fits in the cache
 ```
 
+## jemalloc-035 — Keep invariant metadata in one shared read-only table
+
+### Generic form
+Before:
+```text
+function new_arena():
+    a = {bins: []}
+    for c in 0..CLASSES:                 // the same numbers in each arena, next to what changes
+        append(a.bins, {size: SIZE[c], per_slab: PER_SLAB[c], pages: PAGES[c], free: 0, slabs: 0})
+    return a
+```
+After:
+```text
+function setup():                        // once; read-only from then on, so all threads can share it
+    for c in 0..CLASSES:
+        INFO[c] = {size: SIZE[c], per_slab: PER_SLAB[c], pages: PAGES[c]}
+function new_arena():
+    a = {bins: []}
+    for c in 0..CLASSES:
+        append(a.bins, {free: 0, slabs: 0})
+    return a
+function slab_capacity(c):
+    return INFO[c].per_slab * INFO[c].size
+// counted, 39 classes, numbers of 8 bytes: 624 instead of 1560 bytes for each arena, plus 936
+// once
+```
+
 ## jemalloc-037 — Align shared structures to cache lines and colocate fields written together
 
 ### Generic form
@@ -669,6 +696,28 @@ first_block_offset(region):
   hash   = high_bits(region.index * GOLDEN_RATIO_64)
   return HEADER_SIZE + (hash % colors) * UNIT
 # blocks per region stay the same; addresses differ by design
+```
+
+## jemalloc-042 — Keep reporting-only and feature-only data out of hot structures
+
+### Generic form
+Before:
+```text
+function make_arena():
+    return {free: 0, bins: [], requests: 0, peak: 0, trace: array(16)}   // on each line of the hot path
+```
+After:
+```text
+function make_arena(id, side):           // side: arrays beside it, one entry for each arena
+    if STATS:                            // a constant of the build
+        side[id] = {requests: 0, peak: 0, trace: array(16)}
+    return {free: 0, bins: [], id: id}
+function on_allocate(a, side, n):
+    a.free -= n
+    if STATS:
+        side[a.id].requests += 1
+// calculated, 24 bytes in use on the hot path and 144 bytes of statistics: 1 instead of 3 cache
+// lines for each arena
 ```
 
 ## jemalloc-044 — Space size classes geometrically with a fixed number of steps per doubling
@@ -710,6 +759,35 @@ put(p):
     stack[top] = p;  top += 1
 ```
 
+## jemalloc-048 — Bound per-thread caches: a floor for amortization, a cap for footprint, a flush on idle
+
+### Generic form
+Before:
+```text
+function free_small(t, p, class):        // t: the cache of this thread
+    append(t.cache[class], p)            // never gives anything back
+```
+After:
+```text
+function free_small(t, p, class):        // LIMIT[class]: at least 20, at most 200, 0 for large classes
+    c = t.cache[class]
+    if LIMIT[class] == 0:
+        give_to_arena([p])
+        return
+    append(c, p)
+    if len(c) > LIMIT[class]:
+        n = floor(len(c) / 2)
+        give_to_arena(c[0..n])           // the oldest ones, with one lock
+        remove_first(c, n)
+function before_sleep(t):
+    for c in t.cache:
+        if len(c) > 0:
+            give_to_arena(c)
+            clear(c)
+// counted, load in waves: at most 220 instead of 1902 blocks held, for 22 instead of 4 locks in
+// 100 calls
+```
+
 ## jemalloc-049 — Adapt cache refill and retention targets to observed demand
 
 ### Generic form
@@ -748,6 +826,29 @@ function on_tick(cache, arena):              // every few thousand operations
     cache.low = len(cache.items)
 // simulated: 500 objects per round: batches grow to 16 and 65 locks do for 50,000 requests
 // then 2 per round: the cache shrinks from 500 objects to 2
+```
+
+## jemalloc-050 — When trimming a cache, evict the items farthest from the current working set
+
+### Generic form
+Before:
+```text
+function trim(c, keep):
+    while len(c) > keep:
+        give_back(pop(c))                // spread over many slabs, none of them gets empty
+```
+After:
+```text
+function trim(c, keep, slab):            // slab: the one that new objects come from now
+    n = 0
+    for p in c:
+        if n < keep and slab_of(p) == slab:
+            swap_entries(c, n, index_of(c, p))   // near the memory in use: stays
+            n += 1
+    while len(c) > max(keep, n):
+        give_back(pop(c))
+// counted, 40% of the entries from the slab in use: 3% instead of 36% of those given back were
+// from it
 ```
 
 ## jemalloc-054 — Serve special requests from the ordinary class path when a class already satisfies them
@@ -1151,6 +1252,38 @@ function read_stats(pool):
     return last
 // the monitor never waits; no gain in speed otherwise
 // show the mark: old numbers without it mislead
+```
+
+## jemalloc-103 — Move maintenance to background threads that sleep until work is due
+
+### Generic form
+Before:
+```text
+function maintenance(a):
+    while not a.stop:
+        sleep(100)                       // ten times a second, for ever
+        purge_old(a)
+```
+After:
+```text
+function maintenance(a):                 // a.dirty: pages that are not returned yet
+    lock(a.mutex)
+    while not a.stop:
+        if a.dirty == 0:
+            a.asleep = true
+            wait(a.wake, a.mutex)        // no timer at all
+            a.asleep = false
+        else:
+            t = max(MIN_SLEEP, time_until_due(a, ENOUGH))    // when enough pages will be old
+            wait_for_time(a.wake, a.mutex, t)
+            purge_old(a)
+    unlock(a.mutex)
+function pages_freed(a, n):              // a.mutex is held
+    a.dirty += n
+    if a.asleep:
+        signal(a.wake)                   // sets stop: also under the lock and with a signal
+// simulated, 1,500 random schedules: everything is purged, no wake-up lost; an idle program wakes
+// 0 instead of 10 times a second
 ```
 
 ## jemalloc-105 — Pay cache-miss latency before entering the critical section
@@ -1570,6 +1703,29 @@ function free_stack(c, m):
 // the next user sees the old content: clear it if it may be secret
 ```
 
+## jemalloc-139 — Reuse the oldest, lowest-address block that fits
+
+### Generic form
+Before:
+```text
+function choose(free, n):                // free: the free blocks {at, size}, the last one freed last
+    for i in 0..len(free) backwards:
+        if free[i].size >= n:
+            return free[i]               // whatever fits: long-lived data ends up everywhere
+    return none
+```
+After:
+```text
+function choose(free, n):                // a tree that is ordered by address does it without the loop
+    best = none
+    for b in free:
+        if b.size >= n and (best == none or b.at < best.at):
+            best = b                     // the lowest address: the upper end empties and can go back
+    return best
+// simulated, blocks of mixed lifetimes, three mixes of sizes: 8, 13, 14% fewer pages in use; the
+// tightest fit (best fit) needs another 2 to 3% less, but its heap ends as high
+```
+
 ## jemalloc-142 — Refuse to split a much larger free block for a small request
 
 ### Generic form
@@ -1600,6 +1756,50 @@ function allocate(heap, n):
 // too low a factor grows the heap although memory is free
 ```
 
+## jemalloc-144 — Coalesce on the right schedule: late for cached memory, early for large blocks
+
+### Generic form
+Before:
+```text
+function free_block(h, b):
+    b = merge_neighbours(h, b)           // touches the headers of both neighbours
+    insert_free(h, b)
+```
+After:
+```text
+function free_block(h, b):
+    if b.size >= LARGE:                  // rare, and worth much as a whole
+        insert_free(h, merge_neighbours(h, b))
+        return
+    append(h.cached[b.size], b)          // likely wanted again with the same size
+    h.cached_bytes += b.size
+    if h.cached_bytes > LIMIT:
+        flush_cached(h)
+function flush_cached(h):                // also when a request finds no block
+    for size, list in h.cached:
+        while len(list) > 0:
+            insert_free(h, merge_neighbours(h, pop(list)))
+    h.cached_bytes = 0
+// counted, 90% of the requests ask for a size that was freed shortly before: 8x fewer merges
+```
+
+## jemalloc-145 — Isolate rare huge allocations in their own pool
+
+### Generic form
+Before:
+```text
+function allocate(h, n):
+    return allocate_from(h.pool, n)      // holes of huge blocks fill up with small ones
+```
+After:
+```text
+function allocate(h, n):                 // the block remembers its pool, for the way back
+    if n >= HUGE:
+        return allocate_from(h.huge_pool, n)
+    return allocate_from(h.pool, n)
+// simulated, 2% of the blocks huge: 4% less address space
+```
+
 ## jemalloc-146 — Concentrate allocations in already-busy containers so the rest can empty
 
 ### Generic form
@@ -1625,6 +1825,106 @@ function release(heap, s, slot):
         drop_slab(heap, s)                   // a whole slab goes back to the system
 // simulated, a quarter of the slots in use: 25 slabs instead of 39, which is the minimum
 // the search for the oldest slab costs more than taking the last one
+```
+
+## jemalloc-147 — Map a rounded-up block and keep the remainder for neighbouring requests
+
+### Generic form
+Before:
+```text
+function allocate_pages(h, n):
+    return map_pages(n)                  // a call to the system for each odd size
+```
+After:
+```text
+function allocate_pages(h, n):           // h.rest: {at, size}, size 0 at first
+    if h.rest.size < n:
+        if n >= CHUNK:
+            return map_pages(n)          // the rest stays for others
+        if h.rest.size > 0:
+            append(h.free, {at: h.rest.at, size: h.rest.size})
+        h.rest = {at: map_pages(CHUNK), size: CHUNK}
+    at = h.rest.at
+    h.rest = {at: at + n, size: h.rest.size - n}
+    return at
+// counted, requests of 1 to 16 pages, CHUNK 64: 6.6x fewer calls, 7% of the memory in tails
+// h.free holds tails for smaller requests; memory goes back only when a whole chunk is empty
+```
+
+## jemalloc-148 — Search for an exact aligned fit before over-allocating for alignment
+
+### Generic form
+Before:
+```text
+function find_aligned(free, n, align):
+    for b in free:
+        if b.size >= n + align - 1:      // enough at any address
+            return round_up(b.at, align)
+    return none
+```
+After:
+```text
+function find_aligned(free, n, align):
+    for b in free:
+        at = round_up(b.at, align)
+        if at + n <= b.at + b.size:      // this block may lie well already
+            return at
+    return none
+// counted, few small free blocks, sizes aligned to themselves: 58% instead of 46% of the requests
+// served without new memory
+// what is left before at and after at + n goes back to the free blocks, as before
+```
+
+## jemalloc-149 — Trim an over-sized block before committing it
+
+### Generic form
+Before:
+```text
+function take(h, b, n):
+    commit(b.at, b.size)                 // pages that nobody asked for
+    if b.size > n:
+        insert_free(h, {at: b.at + n, size: b.size - n, committed: true})
+    return b.at
+```
+After:
+```text
+function take(h, b, n):
+    if b.size > n:
+        insert_free(h, {at: b.at + n, size: b.size - n, committed: b.committed})
+    if not b.committed:
+        commit(b.at, n)
+    return b.at
+// counted, 20 requests from a block of 1,000 pages: 212 instead of 1,000 pages committed
+```
+
+## jemalloc-150 — Keep memory that cannot be returned in its own pool and reuse it first
+
+### Generic form
+Before:
+```text
+function choose(free, n):
+    for b in free:
+        if b.size >= n:
+            return b                     // locked huge pages lie idle while normal ones are in use
+    return none
+```
+After:
+```text
+function choose(free, n):                // b.pinned: the system cannot take it back; set when mapped
+    other = none
+    for b in free:
+        if b.size >= n:
+            if b.pinned:
+                return b                 // it costs the same whether it is used or not
+            if other == none:
+                other = b
+    return other
+function release_idle(free):
+    for b in free:
+        if not b.pinned:
+            give_back(b)
+// simulated, a quarter of the blocks pinned, 60 to 90 of 200 in use: 83 instead of 121 blocks
+// resident
 ```
 
 ## jemalloc-152 — Pay instrumentation costs only for sampled events

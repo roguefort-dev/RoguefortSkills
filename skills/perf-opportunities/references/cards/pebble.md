@@ -1,4 +1,4 @@
-# Pebble — technique cards (103)
+# Pebble — technique cards (102)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
 
@@ -577,14 +577,6 @@ Why it is faster: Unbounded fan-out under a storage stall grows memory and sched
 Applies elsewhere: Web / backend: admission control in HTTP servers, bounded parallel S3 GETs, Kafka producer `buffer.memory` sized to a real budget. • Native / systems: io_uring queue depth and async logger ring sizes. • Data / databases: weighted semaphores for sort and hash-join memory.
 Watch out: removing a cap shifts the failure mode from stalls to memory growth. Make sure some other bound really exists before you remove one.
 Seen in Pebble: bf68334be4 2018-06-30 Limited pending commits to 64. 5d49ef61a4 2019-05-11 replaced the cond var with a channel semaphore because signalling a `sync.Cond` without the lock was racy. • 660b76a0c8 2020-06-02 Raised the WAL pending queue from 4 to 16 blocks: 64KB RecordWrite 5.76 µs to 5.17 µs (-10%). • f79908fb5a 2023-07-24 Removed the 16-block cap on queued WAL blocks (bounded instead by memtable size, up to about 2,048 blocks). 4afa98e773 2023-07-24 raised sync waiters from 2^9 to 2^12 to remove semaphore queueing. • 9b0824f2cd 2024-06-10 `LoadBlockSema` caps concurrent sstable block loads. • 72d3e69144 2026-01-13 Filter builders: pooled freely up to 100K hashes, a semaphore of GOMAXPROCS/4 up to 1M, and `ceil(n/1M)` weighted units up to 10M.
-
-### pebble-124 — Long-lived workers per shard instead of a task per operation; inline when the caller waits anyway
-Lens: concurrency · Source: Pebble
-Principle: Have a fixed worker (or small pool) per shard drain a queue of small jobs instead of spawning a goroutine or thread per job. When the caller would block on the result anyway, do the work on the caller's thread.
-Why it is faster: Spawning per operation costs scheduler work and allows unbounded concurrency under load. A dedicated worker bounds it. A handoff to another goroutine that the caller then waits on adds two context switches and gains nothing.
-Applies elsewhere: Web / backend: skip the `setImmediate` or executor hop when the caller awaits the result immediately. • Native / systems: per-core completion workers in C servers. • Data / databases: one background flusher per partition.
-Watch out: a single worker per shard can become a bottleneck if jobs are slow. Monitor queue length.
-Seen in Pebble: d1872929b2 2020-06-02 One table-closing goroutine per shard instead of one per close. • a9b7990db9 2020-06-02 On a table-cache miss, the table is loaded directly in `findNode` instead of on a spawned goroutine. • 17e0ab3c2e 2023-06-14 A pool of write workers replaced a goroutine per secondary-cache write.
 
 ### pebble-126 — Lock-free ring queue with packed head/tail in one atomic word
 Lens: concurrency · Source: Pebble

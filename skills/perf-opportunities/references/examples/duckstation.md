@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (124 cards)
+# Before/after examples for duckstation cards (139 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -217,6 +217,30 @@ function advance(t, n):
 // 1.1-1.27x for a call per step
 ```
 
+## duckstation-027 — Check rare conditions only where they can arise
+
+### Generic form
+Before:
+```text
+function run(s):
+    while s.time < s.end:
+        if s.pc % 4 != 0:                // before each instruction
+            raise_error(s)
+        step(s)
+```
+After:
+```text
+function jump_to(s, target):             // the only place where a bad address can come from
+    s.pc = target
+    if target % 4 != 0:
+        raise_error(s)                   // sets s.pc to the handler
+function run(s):                         // loading a saved state goes through jump_to as well
+    while s.time < s.end:
+        debug_check(s.pc % 4 == 0)
+        step(s)
+// counted, 1 jump in 5 instructions: 1 test instead of 5
+```
+
 ## duckstation-029 — Compile diagnostics out of hot functions
 
 ### Generic form
@@ -321,6 +345,46 @@ function load(path):
     if stamp != UNUSABLE:
         cache[path] = {stamp, data}
     return data
+```
+
+## duckstation-040 — Use one ring buffer between producer and consumer, and notify outside the lock
+
+### Generic form
+Before:
+```text
+function on_samples(q, s):
+    append(q.filling, s)
+    if len(q.filling) == BLOCK:          // the consumer gets nothing before the block is full
+        lock(q.mutex)
+        append(q.full, q.filling)
+        notify_listener(q)               // foreign code while the lock is held
+        unlock(q.mutex)
+        q.filling = []
+```
+After:
+```text
+function on_samples(q, s):               // one ring; q.used entries from q.read on
+    lock(q.mutex)
+    ok = q.used < SIZE
+    if ok:
+        q.ring[(q.read + q.used) % SIZE] = s
+        q.used += 1
+    unlock(q.mutex)
+    if ok:
+        notify_listener(q)               // may take the lock itself
+    return ok
+function take_samples(q, want):          // as much as there is, whole block or not
+    lock(q.mutex)
+    n = min(want, q.used)
+    out = []
+    for i in 0..n:
+        append(out, q.ring[(q.read + i) % SIZE])
+    q.read = (q.read + n) % SIZE
+    q.used -= n
+    unlock(q.mutex)
+    return out
+// counted, 48,000 samples per second, blocks of 1,024: a sample waits 0 instead of up to 21 ms
+// before the consumer can have it
 ```
 
 ## duckstation-042 — Make string literals free: no copy, no refcount
@@ -567,6 +631,46 @@ function present(src):
 // the texture row must have the same width as src here; otherwise convert row by row
 ```
 
+## duckstation-080 — Offload heavy consumers through a single-producer ring buffer
+
+### Generic form
+Before:
+```text
+function on_command(q, c):
+    lock(q.mutex)
+    append(q.list, c)
+    unlock(q.mutex)
+    signal(q.wake)                       // a call to the system for each small command
+```
+After:
+```text
+function on_command(q, c):               // one producer; q.ring: SIZE entries; read, write count up
+    while q.write - load(q.read) == SIZE:
+        wake_consumer(q)
+        cpu_relax()                      // full: the consumer is behind
+    q.ring[q.write % SIZE] = c
+    store(q.write, q.write + 1)          // only after the entry is complete
+    if q.write - load(q.read) >= BATCH:
+        wake_consumer(q)
+function flush(q):                       // at the end of a frame, or before waiting for a result
+    wake_consumer(q)
+function wake_consumer(q):
+    if load(q.sleeping) and swap(q.sleeping, false):
+        post(q.semaphore)
+function consumer(q):
+    while not load(q.stop):
+        while load(q.write) != q.read:
+            execute(q.ring[q.read % SIZE])
+            store(q.read, q.read + 1)
+        store(q.sleeping, true)
+        if load(q.write) != q.read and swap(q.sleeping, false):
+            continue                     // something came in between
+        take(q.semaphore)
+// simulated, 3,000 random schedules with a ring of 4 entries: all in order, none lost, no thread
+// left asleep; at most 1 wake-up for each BATCH of commands or flush
+// all of it with full ordering: "sleeping" must be visible before write is read again
+```
+
 ## duckstation-082 — Hold locks only for the hand-off, and skip them when there is nothing to take
 
 ### Generic form
@@ -605,6 +709,34 @@ function run_posted(q):
     clear(private)
 // 10x or more for an empty queue, 1.5x for 1 item, 6x for 16
 // differs: an item posted by f runs in the next frame, not in this one
+```
+
+## duckstation-083 — Use a condition variable rather than a pipe for in-process signaling
+
+### Generic form
+Before:
+```text
+function notify(q):
+    write_pipe(q.out, 1)                 // two calls to the system for each message
+function wait_for_message(q):
+    read_pipe(q.in_end, 1)
+```
+After:
+```text
+function notify(q):
+    lock(q.mutex)
+    q.count += 1
+    unlock(q.mutex)
+    signal(q.cond)
+function wait_for_message(q):
+    lock(q.mutex)
+    while q.count == 0:
+        wait(q.cond, q.mutex)
+    q.count -= 1                         // counts, like the bytes in the pipe
+    unlock(q.mutex)
+// timed, a round trip of two messages: 0.4 to 0.5 instead of 12 to 18 us; 11 to 15 instead of 11
+// to 16 us if the peer works for 50 us first
+// keep the pipe if the thread must wait for sockets at the same time
 ```
 
 ## duckstation-084 — Pace frames against absolute deadlines with precise sleeps
@@ -930,6 +1062,34 @@ function thumbnail(scene, w, h, step):
 // equal to point sampling; a filtered downscale of the full image looks smoother
 ```
 
+## duckstation-127 — Build asset tables only from what the code actually references
+
+### Generic form
+Before:
+```text
+function glyphs():
+    return [{first: 0xE000, last: 0xF8FF}]       // 6,400 icons, 60 of them used
+```
+After:
+```text
+function glyph_ranges(texts):            // at build time, over all sources and translations
+    used = []
+    for t in texts:
+        for c in t:
+            if c >= FIRST_ICON:
+                append(used, c)
+    sort_unique(used)
+    out = []
+    for c in used:
+        if len(out) > 0 and out[len(out) - 1].last == c - 1:
+            out[len(out) - 1].last = c
+        else:
+            append(out, {first: c, last: c})
+    return out
+// counted: 52 symbols in 43 ranges instead of 6,400
+// text that arrives at run time is not in it: add its symbols by hand
+```
+
 ## duckstation-130 — Dispatch through a two-level table of code pointers and link blocks directly
 
 ### Generic form
@@ -946,6 +1106,34 @@ sub  = level1[address >> HIGH_SHIFT]
 code = sub[(address >> ALIGN_BITS) & SUB_MASK]
 if code == COMPILE: code = translate(address)      // gives the range its own table
 // jumps with a fixed target can be patched to go straight to the target block
+```
+
+## duckstation-132 — Map the same memory twice to drop software write checks
+
+### Generic form
+Before:
+```text
+function write(m, a, v):                 // stores of the program and of trusted code
+    if m.is_code[a >> 12]:               // tested for every store
+        discard_code(m, a >> 12)
+    m.memory[a] = v
+```
+After:
+```text
+function setup(m, shared, size):         // the same memory at two addresses
+    m.guarded = map_view(shared, size)
+    m.open = map_view(shared, size)
+function code_was_compiled(m, page):
+    protect(m.guarded, page, READ_ONLY)
+function write(m, a, v):                 // stores of the program
+    store_to(m.guarded, a, v)            // no test: the processor traps
+function on_fault(m, a):                 // then the store is repeated
+    discard_code(m, a >> 12)
+    protect(m.guarded, a >> 12, READ_WRITE)
+function write_trusted(m, a, v):         // loaders and debuggers; tell discard_code if it matters
+    store_to(m.open, a, v)               // never traps
+// simulated, 10,000 stores and code compiled twice in a page that is written: 2 faults instead of
+// 10,000 tests
 ```
 
 ## duckstation-142 — Bake an indirection, not a value, when the value can change
@@ -1438,6 +1626,27 @@ function add_triangle(q, t, clip):       // clip: x0..x1, y0..y1, ends left out
 // counted, 71% of the triangles outside of the clip area: 3.4x fewer vertices
 ```
 
+## duckstation-176 — Don't busy-wait on results that aren't ready
+
+### Generic form
+Before:
+```text
+function get_result(q):
+    while not is_ready(q):               // a whole core, for milliseconds
+        cpu_relax()
+    return read_result(q)
+```
+After:
+```text
+function collect_results(p):             // once per frame; p.open: queries in the order of their start
+    while len(p.open) > 0 and is_ready(p.open[0]):
+        q = pop_front(p.open)
+        q.owner.last_result = read_result(q)     // one or two frames old, good enough for statistics
+// simulated, results come 3 frames later: no waiting instead of 3 frames, the shown value is 3
+// frames old
+// if the result is needed now, wait for it with an event, not in a loop
+```
+
 ## duckstation-179 — Size and share buffers by actual need, not worst case
 
 ### Generic form
@@ -1537,6 +1746,30 @@ function drain(q, state):
         else if m.tag == NAME: rename(state, m.name)
 // 10-11x for 1,000 messages of 16 bytes, two kinds, one thread
 // every slot is as large as the largest kind: put rare big payloads behind a pointer
+```
+
+## duckstation-190 — Write SIMD kernels against a width-agnostic vector alias
+
+### Generic form
+Before:
+```text
+function add_all(a, b, out, n):          // written for 4 lanes; a second copy for 8
+    for i in 0..n step 4:
+        store4(out, i, add4(load4(a, i), load4(b, i)))
+```
+After:
+```text
+function add_all(V, a, b, out, n):       // V: {lanes, load, add, store}, chosen by the compiler
+    i = 0
+    while i + V.lanes <= n:
+        V.store(out, i, V.add(V.load(a, i), V.load(b, i)))
+        i += V.lanes
+    while i < n:                         // the rest that fills no vector
+        out[i] = a[i] + b[i]
+        i += 1
+// timed, complex products from one source, the program compiled for AVX2: 8 lanes take 126
+// instead of 206 ns for 1,024 numbers, 1.2x faster in the second-level cache and 1.15x from
+// memory
 ```
 
 ## duckstation-192 — Emulate missing SIMD instructions so one code path serves older CPUs
@@ -1739,6 +1972,29 @@ function trim(cache, budget):
 // 0.7-0.8x when a single entry goes: trim below the budget, so that a pass evicts several
 ```
 
+## duckstation-203 — Evict cache entries as soon as they are known to be dead
+
+### Generic form
+Before:
+```text
+function overwrite(c, range):
+    for e in entries_in(c, range):
+        e.valid = false                  // stays until it has not been used for 100 frames
+```
+After:
+```text
+function overwrite(c, range):
+    for e in entries_in(c, range):       // a list of its own: remove changes c
+        e.valid = false                  // its source is gone, it can never match again
+        if e.users == 0:
+            remove(c, e)
+function release(c, e):
+    e.users -= 1
+    if e.users == 0 and not e.valid:
+        remove(c, e)
+// simulated, 4 of 20 regions rewritten per frame: 21 instead of 394 entries held
+```
+
 ## duckstation-210 — Compare batch-break keys against current state, not derived copies
 
 ### Generic form
@@ -1763,6 +2019,30 @@ function add(q, d):                      // q.key: what the open batch was start
 // counted, 1,000 items, a change every 50: 20 batches instead of 39
 ```
 
+## duckstation-212 — Reuse pooled GPU objects whenever the hazard doesn't apply
+
+### Generic form
+Before:
+```text
+function get_texture(p, w, h, will_upload):
+    for t in p.free:
+        if t.w == w and t.h == h and t.last_frame != p.frame:
+            remove(p.free, t)
+            return t
+    return create_texture(w, h)
+```
+After:
+```text
+function get_texture(p, w, h, will_upload):
+    for t in p.free:
+        if t.w == w and t.h == h and (not will_upload or t.last_frame != p.frame):
+            remove(p.free, t)            // drawing keeps its order; only an upload would overtake it
+            return t
+    return create_texture(w, h)
+// counted, 10 temporary targets per frame, 1 of them filled by an upload: 1 instead of 10
+// textures
+```
+
 ## duckstation-216 — Reset only the used prefix of a large buffer
 
 ### Generic form
@@ -1782,6 +2062,27 @@ reset():
   for i in 0..used: buf[i] = 0
   used = 0
 # no gain when most of the buffer is filled each time
+```
+
+## duckstation-218 — Map only the hot alias of a mirrored memory region
+
+### Generic form
+Before:
+```text
+function protect_page(m, page, mode):
+    for v in m.views:                    // 4 mirrors of the memory: 4 calls to the system
+        system_protect(v.base + page * PAGE, mode)
+```
+After:
+```text
+function protect_page(m, page, mode):
+    system_protect(m.main.base + page * PAGE, mode)
+function read(m, a):                     // the other mirrors are not mapped at all
+    if in_view(m.main, a):
+        return load_direct(m.main.base, a - m.main.first)
+    return slow_read(m, a)               // rare; finds the memory behind the mirror
+// counted, 4 mirrors: 1 call instead of 4 for each change of protection
+// count first which mirror the programs use, and make that one the main view
 ```
 
 ## duckstation-220 — Wait at the point of use, not the point of issue
@@ -2943,6 +3244,37 @@ function run(c, end):
 // loses (0.7x) with an event every 4 steps: the division costs more than the steps it saves
 ```
 
+## duckstation-315 — Place co-accessed fields adjacently and load them as a pair
+
+### Opus 8cf872a1 2022-09-13 · `celt/kiss_fft.h`
+Signal: a hot lookup table of structs made of two 16-bit fields, declared without explicit alignment, read on a 32-bit target.
+Source: https://github.com/xiph/opus/commit/8cf872a1 (BSD-3-Clause)
+Before:
+```c
+#  define kiss_twiddle_scalar opus_int16
+
+typedef struct {
+   kiss_twiddle_scalar r;
+   kiss_twiddle_scalar i;
+}kiss_twiddle_cpx;
+```
+After:
+```c
+#  define kiss_twiddle_scalar opus_int16
+#  define KISS_TWIDDLE_CPX_ALIGNMENT (sizeof(opus_int32))
+
+#if defined(__GNUC__) && defined(KISS_TWIDDLE_CPX_ALIGNMENT)
+#define KISS_TWIDDLE_CPX_ALIGNED __attribute__((aligned(KISS_TWIDDLE_CPX_ALIGNMENT)))
+#else
+#define KISS_TWIDDLE_CPX_ALIGNED
+#endif
+
+typedef struct {
+   kiss_twiddle_scalar r;
+   kiss_twiddle_scalar i;
+} KISS_TWIDDLE_CPX_ALIGNED kiss_twiddle_cpx;
+```
+
 ## duckstation-316 — Specialize generated validation code on the data's size
 
 ### Generic form
@@ -2967,6 +3299,84 @@ function same(a, b, n):                  // n >= 16; W = 16 bytes for each compa
     return true
 // below 16 bytes: compare whole words with constants in the code, and no second address is needed
 // counted, 16 to 256 bytes: 15x fewer compares, 1.7x fewer than blocks and single bytes for the rest
+```
+
+## duckstation-318 — Compile independent shaders and pipelines on a worker pool
+
+### Generic form
+Before:
+```text
+function compile_all(list):
+    for s in list:
+        if not compile(s):
+            return false
+    return true
+```
+After:
+```text
+function compile_all(list, pool):
+    job = {next: 0, failed: false, list: list}
+    n = min(pool.size, len(list) - 1)
+    for i in 0..n:
+        start(pool, worker, job)
+    worker(job)                          // the caller helps, and is enough if n is 0
+    wait_for_workers(pool, n)            // also after a failure: they still use job
+    return not job.failed
+function worker(job):
+    while not load(job.failed):
+        i = fetch_add(job.next, 1)       // each number is given out once
+        if i >= len(job.list):
+            return
+        if not compile(job.list[i]):
+            store(job.failed, true)
+// simulated, 200 shaders of 5 to 15 ms on 8 threads: 7.9x faster; after an error each worker
+// finishes only the one it is at
+```
+
+## duckstation-320 — Wrap native locks directly instead of using the standard library's heavier types
+
+### Generic form
+Before:
+```text
+function setup(o):
+    o.lock = make_library_lock()         // 40 to 80 bytes, counts how often its owner took it
+```
+After:
+```text
+function setup(o):
+    o.lock = 0                           // one word that lies in the object: SRWLOCK, futex
+function with_lock(o, f):
+    native_lock(o.lock)
+    f()                                  // must not take the same lock again: it would wait for itself
+    native_unlock(o.lock)
+// timed, SRWLOCK (8 bytes) instead of a critical section (40 bytes): 3.6 instead of 4.8 ns alone,
+// 1.4 to 4x faster with 24 to 96 threads, no difference with 4
+```
+
+## duckstation-321 — Replace a global lock in a hot handler with an ownership test and an atomic flag
+
+### Generic form
+Before:
+```text
+function on_fault(f):
+    lock(guard.mutex)                    // every fault of every thread, also those of others
+    handled = is_guarded(f.address) and handle(f)
+    unlock(guard.mutex)
+    return handled
+```
+After:
+```text
+function on_fault(f):
+    if current_thread() != load(guard.owner):
+        return false                     // not ours: the next handler
+    if guard.active:                     // a fault inside the handler: a real error
+        return false
+    guard.active = true                  // only the owner gets here
+    handled = is_guarded(f.address) and handle(f)
+    guard.active = false
+    return handled
+// simulated, 1,500 random schedules of 3 threads: no lock taken; only the owner handles a fault,
+// a fault inside the handler is passed on
 ```
 
 ## duckstation-322 — Don't take or retake locks you don't need

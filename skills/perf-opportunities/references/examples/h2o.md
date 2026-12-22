@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (42 cards)
+# Before/after examples for h2o cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -454,6 +454,34 @@ function release(buf):               // the capacity 2^k gives the class
     free_list[log2_ceil(len(buf))].append(buf)
 // 95-126x when only the header is touched, 6.4-10x when the whole buffer is written
 // up to twice the memory for each buffer, and the lists keep their peak: trim them when idle
+```
+
+## h2o-049 — Pool kernel-backed resources per thread, and prefill the pool at startup
+
+### Generic form
+Before:
+```text
+function open_pipe():
+    return create_pipe()                 // system calls, and a lock on the table of files
+function close_pipe(p):
+    destroy_pipe(p)
+```
+After:
+```text
+function start(t):
+    for i in 0..PREFILL:
+        append(t.pipes, create_pipe())
+function open_pipe(t):                   // t: this thread
+    if len(t.pipes) > 0:
+        return pop(t.pipes)
+    return create_pipe()
+function close_pipe(t, p):
+    if p.bytes_inside == 0 and len(t.pipes) < KEEP:
+        append(t.pipes, p)               // only an empty one: the next user would get the rest
+    else:
+        destroy_pipe(p)
+// counted, up to 12 pipes in use, 2% closed with data inside: 46x fewer calls to create or
+// destroy one
 ```
 
 ## h2o-050 — Represent unallocated buffers by a shared prototype and allocate on first use

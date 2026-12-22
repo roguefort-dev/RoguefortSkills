@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (82 cards)
+# Before/after examples for kafka cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -652,6 +652,27 @@ function same_place(a, b):
 // no gain if many objects share one inner object: then the reference saves memory
 ```
 
+## kafka-052 — Carry lifecycle state in the record header, not in external file metadata
+
+### Generic form
+Before:
+```text
+function can_drop_marker(segment, now):
+    return now - file_time(segment) > KEEP       // each rewrite of the file starts the time again
+```
+After:
+```text
+function clean(record, now, out):        // the cleaner copies the records that stay
+    if record.is_marker:
+        if record.drop_at == none:
+            record.drop_at = now + KEEP  // the first pass that sees it: written into its header
+        else if now >= record.drop_at:
+            return                       // not copied: gone
+    append(out, record)
+// simulated, a pass every 60 units, KEEP 100: the marker is gone after 120; with the time of the
+// file it is never dropped
+```
+
 ## kafka-055 — Return views of collections instead of materializing unions, translations, sublists or defensive copies
 
 ### Generic form
@@ -717,6 +738,30 @@ function apply(old, changes):
     return parts
 // 100 parts of 32 values: 17-20x with no change, 11-12x with 3, 0.94x with all of them
 // callers can now skip parts for which new[i] is old[i]
+```
+
+## kafka-062 — Unregister completed or obsolete work from every index that references it
+
+### Generic form
+Before:
+```text
+function complete(op):
+    op.done = true                       // the other lists keep it, and all that it refers to
+```
+After:
+```text
+function complete(op):
+    if swap(op.done, true):
+        return                           // the timer and an event can both come here
+    cancel_timer(op.timer)
+    for key in op.keys:
+        list = op.owner.watch[key]
+        remove(list, op)
+        if len(list) == 0:
+            remove_key(op.owner.watch, key)
+// counted, 2,000 operations on 1 or 2 keys each, 5 of them open: 10 instead of 3,771 entries held
+// at the end
+// if add_watch can still run, it must look at op.done again after it has added the entry
 ```
 
 ## kafka-063 — Never allocate from a declared size until you have checked it, and bound memory in bytes
@@ -1048,6 +1093,36 @@ function total(costs, kinds):                // one array element per value of t
 // 38x for 12 values against a general map with a strong hash
 ```
 
+## kafka-103 — Choose the concurrent structure by measured read/write ratio and contention, not by default
+
+### Generic form
+Before:
+```text
+function get(t, key):                    // t.now: a table that is never changed
+    return load(t.now)[key]
+function put(t, key, value):
+    lock(t.mutex)
+    m = copy_table(t.now)                // the whole table for each write
+    m[key] = value
+    store(t.now, m)
+    unlock(t.mutex)
+```
+After:
+```text
+function get(t, key):
+    lock(t.mutex)
+    v = t.table[key]
+    unlock(t.mutex)
+    return v
+function put(t, key, value):
+    lock(t.mutex)
+    t.table[key] = value
+    unlock(t.mutex)
+// timed, a table of 4,096 entries, every second step a write: 0.016 instead of 1.2 us, with 8
+// threads 0.19 instead of 2.4 us. The copy wins with 8 threads and 1 write in 10,000: 4 instead
+// of 97 ns; at 1 in 100 it wins with 256 entries, not with 4,096
+```
+
 ## kafka-108 — Skip cross-thread round trips when a version stamp says nothing changed
 
 ### Generic form
@@ -1071,6 +1146,34 @@ function assignment(client):                 // cached_version starts at -1, ver
     return client.cached
 // 520 ns -> 0.2 ns while nothing changes; the same round trip as before when something did
 // every change must raise the version; forgetting one place serves old state forever
+```
+
+## kafka-110 — Never block a single-threaded loop on a slow API; probe with zero timeout and retry next iteration
+
+### Generic form
+Before:
+```text
+function run_loop(l):
+    while not l.stop:
+        poll_sockets(l, 100)
+        m = l.log_reader.poll(1000)      // blocks for a second while sockets are ready
+        apply(l, m)
+```
+After:
+```text
+function run_loop(l):
+    while not l.stop:
+        t = 100
+        if l.want_log:
+            t = min(t, RETRY)            // ask again soon, without spinning
+        poll_sockets(l, t)
+        if l.want_log:
+            m = l.log_reader.poll(0)     // answers at once: records, or nothing yet
+            if len(m) > 0:
+                apply(l, m)
+                l.want_log = more_expected(l)
+// simulated, a request every 50 ms and a record every 400 ms: a request waits at most 0 instead
+// of 1000 ms
 ```
 
 ## kafka-111 — Close completion races cheaply: check, register, check; tryLock plus a pending flag

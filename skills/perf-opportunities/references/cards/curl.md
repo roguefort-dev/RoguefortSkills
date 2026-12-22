@@ -1,4 +1,4 @@
-# curl — technique cards (92)
+# curl — technique cards (91)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
 
@@ -257,14 +257,6 @@ Why it is faster: Removes per-object buffers (memory times N) and avoids stack a
 Applies elsewhere: Web / backend: A per-worker scratch arena in nginx modules or Node native addons. • Data / databases: Thread-local scratch in query executors; reuse page buffers as sort scratch. • Embedded: One shared DMA buffer per bus. • Native / systems: Per-event-loop scratch with borrow/return assertions in debug builds.
 Watch out: Implicit borrowing couples unrelated code and blocks resizing (curl removed it in 2017 before adding an explicit borrow API); assert single ownership.
 Seen in curl: 349789e645 2017-04-24 Code that quietly reused the receive buffer as scratch got private buffers (with 94460878cc, f2fadf490f, 7c312f84ea, c79f4908d4, 799c7048dc, 0cab3a394a), which made it possible to resize the receive buffer: implicit borrowing had blocked it. • d0688dcbdf 2021-01-19 SOCKS negotiation uses the download buffer, idle until the connection is up, instead of its own 600-byte buffer: `connectdata` 22% smaller on 64-bit. • 0e2ffa3632 2024-02-13 file:// transfers borrow the multi's transfer buffer with `Curl_multi_xfer_buf_borrow()` instead of an 8 KB stack buffer, which had caused "a significant performance decrease in Windows". • 9b863ac670 2024-10-30 recvmmsg buffers borrowed from the multi's socket buffer: 16 x 64 KB instead of 64 x 2 KB stack buffers, so GRO-coalesced datagrams fit.
-
-### curl-069 — Size fixed buffers to the provable maximum, and keep big ones off the stack
-Lens: allocation · Source: curl
-Principle: Bound each fixed buffer by the real protocol or domain limit, and move large buffers off the stack into owner or heap storage.
-Why it is faster: Oversized stack arrays waste stack and cache lines and overflow small thread stacks; oversized per-instance buffers waste memory times N. Undersized I/O buffers cost extra iterations, so size from the spec or a benchmark.
-Applies elsewhere: Embedded: Per-task stack budgets; frame buffers sized from the protocol spec. • Native / systems: Coroutine and green-thread stacks, where frame size times thread count matters. • Web / backend: Read sizes matched to typical message sizes. • Data / databases: Benchmark page and read sizes before shrinking them.
-Watch out: Too small is also slow: shrinking the file:// buffer to 8 KB on the stack cost throughput on Windows until 0e2ffa3632 restored a large borrowed buffer. Measure before cutting I/O buffers.
-Seen in curl: 3394c01826 2004-05-07 Protocol-name buffer cut from 64 to 16 bytes: "We don't support any long protocol names". • ce945bd2f0 2004-06-30 A 5 KB cookie line buffer moved from the stack to the heap; 7076505c24 moved the 64 KB `--manual` inflate buffer to malloc; 59f07ddf28 scoped locals per case to shrink a recursive frame. • 671c48eb1a 2020-02-04 FTP PORT stack buffers cut from 256+1024 to 46+66 bytes, the maximum IPv6 string and PORT/EPRT command lengths. • 40d67da7ca 2020-09-12 A large `WSANETWORKEVENTS` declared once at function scope instead of in each loop body, "to avoid stack movements". • a3a940702a 2024-01-26 SOCKS buffer cut from 8 KB to 600 bytes, the maximum needed; 834836dc14 sized the DoH request buffer to the largest allowed request; e556470c23 dropped a leftover allocation margin.
 
 ### curl-070 — Choose initial capacity from measured distributions
 Lens: allocation · Source: curl · Also: libuv

@@ -1,4 +1,4 @@
-# Lens: lookup-tables (147 techniques)
+# Lens: lookup-tables (146 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -96,7 +96,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-062 | Pre-render static drawables and cache them by input | Do text layout, shaping and multi-pass rendering once, and invalidate only when the inputs change.
 - mgba-084 | Invalidate many cache entries at once with version counters | Don't walk every dependent entry to clear a flag.
 - mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS)
-- mgba-150 | Compute derived state when inputs change, and put the slowest-changing loop outermost | Values derived from configuration should be computed when the configuration is written, not each time they're used.
 - mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc, dav1d, yyjson)
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.

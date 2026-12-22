@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (48 cards)
+# Before/after examples for memcached cards (57 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -187,6 +187,30 @@ function sweep(list, now):                // one coarse timer, for example each 
 // actions run up to one period late and not in order of time; bound the work of one sweep
 ```
 
+## memcached-023 — Store the compact canonical form, and render text at the edge once rendering is cheap
+
+### Generic form
+Before:
+```text
+function store(i):
+    i.suffix = " " + to_text(i.flags) + " " + to_text(i.size) + "\r\n"   // up to 20 bytes in each item
+function send_header(out, i):
+    put(out, i.suffix)
+```
+After:
+```text
+function store(i):                       // i.flags and i.size: 8 bytes, needed anyway
+    return
+function send_header(out, i):
+    put(out, " ")
+    put(out, to_text(i.flags))           // two digits at a time from a table
+    put(out, " ")
+    put(out, to_text(i.size))
+    put(out, "\r\n")
+// counted, random flags: 20 bytes less for each item, two numbers to format for each read
+// pays when an item is read less often than it is worth to hold those bytes for it
+```
+
 ## memcached-024 — Gate optional per-object fields behind a presence bit
 
 ### Generic form
@@ -289,6 +313,33 @@ function release(pool, r):
 // a bundle whose slots are all free can go back to the buffer pool; one straggler keeps it
 ```
 
+## memcached-042 — Give every transient-object pool a hard cap derived from a global budget
+
+### Generic form
+Before:
+```text
+function get_buffer(t):
+    if len(t.free) > 0:
+        return pop(t.free)
+    return allocate(SIZE)                // slow clients: as many as there are requests
+```
+After:
+```text
+function setup(threads, total):          // total: bytes for all threads together
+    for t in threads:
+        t.limit = max(1, floor(total / len(threads) / SIZE))
+        t.made = 0
+function get_buffer(t):
+    if len(t.free) > 0:
+        return pop(t.free)
+    if t.made == t.limit:
+        return none                      // the caller answers "busy" and counts it
+    t.made += 1
+    return allocate(SIZE)
+// counted, a budget of 1 MB for 4 threads: 16 buffers of 16 KB for each, a burst of 100 gets 84
+// refusals instead of memory without end
+```
+
 ## memcached-045 — Choose when to carve a fresh page: lazy bump pointer or one-time pre-split
 
 ### Generic form
@@ -312,6 +363,36 @@ take():
 # initially carved = CAP; an extra test per take, no page pre-touch
 ```
 
+## memcached-047 — Allocate a large object piece by piece as data arrives, and fit the last piece
+
+### Generic form
+Before:
+```text
+function store_large(size):
+    chunks = []
+    left = size
+    while left > 0:
+        append(chunks, allocate_chunk(MAX_CHUNK))    // all before the first byte arrives
+        left -= MAX_CHUNK
+    return chunks
+```
+After:
+```text
+function next_chunk(item):               // called when the last chunk is full; item.left: bytes to come
+    if item.left == 0:
+        return none
+    n = min(item.left, MAX_CHUNK)
+    c = allocate_chunk(class_for(n))     // the last one only as large as needed
+    if c == none:
+        c = allocate_chunk(MAX_CHUNK)
+    if c == none:
+        return none                      // out of memory: the caller drops the item
+    append(item.chunks, c)
+    item.left -= n
+    return c
+// counted, items up to 5,000 bytes, chunks of 1 KB: 7% of the memory unused instead of 18%
+```
+
 ## memcached-049 — Don't zero memory that is already zero, but do wipe memory that might not be
 
 ### Generic form
@@ -325,6 +406,125 @@ After:
 p = allocate_zeroed(n)                       // large blocks come from the system already zeroed
 // 1 MB: 7x when a sixteenth of it is used, 1.5-1.7x when one byte per page is touched; 64 MB: 16x and 1.3x
 // 4 KB: 0.85-0.88x, there the allocator must clear a recycled block itself
+```
+
+## memcached-051 — Rebalance memory between size classes by moving whole pages
+
+### Generic form
+Before:
+```text
+function allocate(s, class):
+    if len(s.free[class]) > 0:
+        return pop(s.free[class])
+    return evict_oldest(s, class)        // the pages of the other classes stay theirs for ever
+```
+After:
+```text
+function move_page(s, from, to):         // when `to` evicts young items and `from` has old ones
+    if s.pages[from] <= 1:
+        return false
+    page = oldest_page(s, from)
+    for c in page.chunks:                // the chunks leave the free list too
+        if c.used:
+            evict(s, c)
+        else:
+            remove_free(s.free[from], c)
+    s.pages[from] -= 1
+    s.pages[to] += 1
+    split_into(s.free[to], page, to)
+    return true
+// simulated with a separate cache model, two classes, the load moves from one to the other: 88%
+// instead of 29% hits
+```
+
+## memcached-052 — Rescue live objects during page moves, and keep a global pool of free pages
+
+### Generic form
+Before:
+```text
+function empty_page(s, page, class):
+    for c in page.chunks:
+        if c.used:
+            evict(s, c)                  // recently used ones as well
+```
+After:
+```text
+function empty_page(s, page, class):     // the free chunks of this page were taken from the list before
+    for c in page.chunks:
+        if c.used:
+            if len(s.free[class]) > 0:
+                d = pop(s.free[class])   // lies in another page of the class
+                copy_item(d, c)
+                relink(s, c, d)          // under the lock of the item: index and list point to d now
+                c.used = false
+            else:
+                evict(s, c)
+    append(s.empty_pages, page)          // any class can take it
+// counted, pages of 8 chunks, 70% in use: 8% instead of 100% of the items in the page lost
+```
+
+## memcached-053 — Decide page moves from windowed eviction and age statistics, with hysteresis
+
+### Generic form
+Before:
+```text
+function choose_move(classes):
+    return class_with_most(classes, "evictions")        // since the start: reacts late, or to one burst
+```
+After:
+```text
+function every_second(s):                // s.window: the last 10 looks at all classes
+    push_and_drop_oldest(s.window, snapshot_and_reset(s))
+    young = none
+    old = none
+    for c in s.classes:                  // age[c]: how old the evicted items were, over the window
+        if evictions(s.window, c) > 0 and (young == none or age(s.window, c) < age(s.window, young)):
+            young = c
+        if s.pages[c] > 2 and (old == none or age(s.window, c) > age(s.window, old)):
+            old = c                      // age without evictions: age of the oldest item
+    if young == none or old == none or age(s.window, young) >= age(s.window, old) * 0.8:
+        s.votes = 0
+        return none
+    if young != s.last_young:
+        s.votes = 0
+        s.last_young = young
+    s.votes += 1
+    if s.votes < 3:
+        return none                      // the same answer three times in a row
+    return {from: old, to: young}
+// simulated: no page moved in 500 seconds of equal load with noise, the first one 4 seconds after
+// one class falls behind
+```
+
+## memcached-055 — Resize the memory limit at runtime and give freed pages back to the OS
+
+### Generic form
+Before:
+```text
+function set_limit(s, bytes):
+    return "restart needed"
+```
+After:
+```text
+function set_limit(s, pages):
+    s.limit = max(pages, s.minimum)
+function every_moment(s):                // the mover of pages; one page at a time
+    if s.total > s.limit:
+        page = pop(s.empty_pages)
+        if page == none:
+            page = empty_oldest_page(s)  // moves or evicts its items; none: try again later
+        if page != none:
+            give_to_system(page)
+            s.total -= 1
+function new_page(s):
+    if len(s.empty_pages) > 0 and s.total <= s.limit:
+        return pop(s.empty_pages)
+    if s.total >= s.limit:
+        return none                      // the caller evicts
+    s.total += 1
+    return map_page()
+// counted, from 50 pages to 2 and back up while running: 48 pages returned to the system one at a
+// time
 ```
 
 ## memcached-056 — Use a segmented LRU with lazy, flag-based promotion
@@ -453,6 +653,27 @@ function bump_all(memory, picks):            // record of 16 bytes: counter (8),
     return s
 // 1.1-1.2x for random reads and additions, up to 3.4x for a full scan with wide vectors
 // a tie (0.99x) for a full scan without them; the records grow by 23%
+```
+
+## memcached-074 — Pay for alignment fix-ups only on platforms that need them
+
+### Generic form
+Before:
+```text
+function get_field(b, at):
+    r = copy(b[at..at + 32])             // aligned copy, on every machine
+    return aligned_u32(r, 0)
+```
+After:
+```text
+function get_field(b, at):               // both tests are answered by the compiler
+    if UNALIGNED_LOADS_WORK:             // x86-64, ARMv8
+        return load_u32(b, at)
+    if at % 4 == 0:
+        return aligned_u32(b, at)
+    return b[at] + b[at + 1] * 256 + b[at + 2] * 65536 + b[at + 3] * 16777216
+// timed on x86-64: 0.37 to 0.5 instead of 0.45 to 0.6 ns for the copy of 32 bytes, and 0.75 to
+// 1.0 ns byte by byte
 ```
 
 ## memcached-081 — Use atomics to avoid a lock, but drop them once a lock already covers the field
@@ -611,6 +832,28 @@ function move_bucket(t, b):                  // bucket b splits into b and b + t
     unlock(m)
 // no gain in speed: the other stripes stay usable while buckets move, instead of none
 // breaks silently if there are ever more locks than buckets, or if the index uses other bits
+```
+
+## memcached-093 — Prefer blocking mutexes to trylock spin loops
+
+### Generic form
+Before:
+```text
+function lock_item(l):
+    while not try_lock(l):               // all cores spin if the owner has lost its own
+        cpu_relax()
+```
+After:
+```text
+function lock_item(l):
+    for k in 0..SPINS:                   // 0 to 100: measure with more threads than cores
+        if try_lock(l):
+            return
+        cpu_relax()
+    lock(l)                              // sleeps until it is free
+// timed on 24 cores: 100 instead of 700 to 1,070 ns for each step with 96 threads, 95 instead of
+// 300 to 360 with 24; with 4 threads and very short steps spinning with growing pauses is up to
+// 2x faster
 ```
 
 ## memcached-097 — Dispatch to the shallowest queue, reading depths without a lock

@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (69 cards)
+# Before/after examples for pebble cards (74 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -130,6 +130,33 @@ function find(t, key):                       // t.slots: {used, key, value}; at 
     return none
 // 1.4x for 500,000 entries (half full); 0.8x for 500 entries, all in cache: measure your size
 // deleting must move later entries back or leave a marker
+```
+
+## pebble-010 — Design the ordered in-memory index for its workload: arena offsets, truncated towers, single-writer variant
+
+### Generic form
+Before:
+```text
+function new_node(l, key):
+    return {key: key, next: array(MAX_LEVEL)}    // 12 links, of which 1.3 are used on average
+```
+After:
+```text
+function level_for(r):                   // r: 32 random bits, one number for each node
+    h = 1
+    while h < MAX_LEVEL and r % 4 == 0:  // a quarter goes one level up
+        h += 1
+        r = floor(r / 4)
+    return h
+function new_node(l, key, r):            // l.words: one array of 32-bit words, only appended to
+    h = level_for(r)
+    at = len(l.words)
+    append(l.words, key)
+    for i in 0..h:
+        append(l.words, 0)               // 0: none; links are places in l.words
+    return at, h                         // nobody reads level i of a node that is not linked there
+// counted, 20,000 keys: 9.3 instead of 104 bytes for each entry with 12 links of 8 bytes, and no
+// memory request for each node
 ```
 
 ## pebble-011 — Track many thresholds with a min-heap "frontier" instead of checking each one per item
@@ -992,6 +1019,36 @@ for chunk in chunks:
 return [n, checksum(buf, n)]
 ```
 
+## pebble-074 — Use different scratch-memory strategies for small, medium and huge jobs
+
+### Generic form
+Before:
+```text
+function run_job(p, size):
+    s = take_from_pool(p)                // a job of 1 GB leaves its scratch memory in the pool
+    use_scratch(s, size)
+    give_to_pool(p, s)
+```
+After:
+```text
+function run_job(p, size):
+    if size <= SMALL:
+        s = take_from_pool(p)
+        use_scratch(s, size)
+        give_to_pool(p, s)
+        return
+    wait_for_room(p.budget, min(size, p.budget.total))   // big jobs share a budget in bytes
+    s = none
+    if size <= MEDIUM and len(p.medium) > 0:
+        s = pop(p.medium)
+    s = use_scratch(s, size)             // none: it allocates
+    if size <= MEDIUM and len(p.medium) < 2:
+        append(p.medium, s)
+    leave_room(p.budget, min(size, p.budget.total))
+// simulated, 1 job in 200 is very large, 8 workers: at most 480 instead of 16780 units held
+// afterwards
+```
+
 ## pebble-075 — Do not let small or stale references pin large memory
 
 ### Generic form
@@ -1238,6 +1295,102 @@ if len(packed) < len(block)
     stored = concat([1], packed)            // flag 1: compressed
 else
     stored = concat([0], block)             // flag 0: raw, read without decoding
+```
+
+## pebble-110 — Choose the codec per block from a sampled, byte-weighted estimate
+
+### Generic form
+Before:
+```text
+function pack_block(b):
+    return strong(b)                     // for data where the fast one is as good
+```
+After:
+```text
+function pack_block(s, b):               // s.gain: bytes that the strong one saves, per input byte
+    s.count += 1
+    if s.count % 16 == 1:                // a sample: both; the first block as well
+        f = fast(b)
+        g = strong(b)
+        now = (len(f) - len(g)) / len(b)
+        w = 0.25
+        if s.count == 1:
+            w = 1
+        s.gain = s.gain + w * (now - s.gain)
+        if s.gain > CUTOFF:
+            return g
+        return f
+    if s.gain > CUTOFF:
+        return strong(b)
+    return fast(b)
+// measured with zstd levels 1 and 19, 300 blocks of noise and then 300 of text: 240 instead of
+// 600 runs of the strong one, 0.9% more bytes than strong for all (fast for all: 3.1%)
+```
+
+## pebble-112 — Make debug checks free in release builds and bounded in debug builds
+
+### Generic form
+Before:
+```text
+function insert(t, key):
+    insert_key(t, key)
+    check_whole_tree(t)                  // test build: every test takes minutes
+```
+After:
+```text
+function insert(t, key):
+    if CHECKS and random_below(100) == 0:
+        insert_slowly(t, key)         // the path that is seldom used
+    else:
+        insert_key(t, key)
+    if CHECKS and random_below(1 + len(t)) < 16:
+        check_whole_tree(t)              // about 16 steps for each insert, whatever the size
+// counted, 20,000 inserts in a build with checks: 18 instead of 10,000.5 entries checked for each
+// insert
+// CHECKS is a constant of the build, so a release contains none of it. Print the random seed
+```
+
+## pebble-120 — Split a coarse lock by role and lock per entry for slow operations
+
+### Generic form
+Before:
+```text
+function get(c, key):
+    lock(c.mutex)
+    e = c.table[key]
+    if e == none:
+        e = {value: read_disk(key)}      // everybody waits for this read
+        c.table[key] = e
+    unlock(c.mutex)
+    return e.value
+```
+After:
+```text
+function get(c, key):
+    lock(c.mutex)                        // short: only for the table
+    e = c.table[key]
+    first = e == none
+    if first:
+        e = {mutex: new_mutex(), ready: new_condition(), state: LOADING, value: none}
+        c.table[key] = e
+    unlock(c.mutex)
+    if first:
+        v = read_disk(key)
+        lock(e.mutex)                    // one lock for each entry
+        e.value = v
+        e.state = DONE
+        unlock(e.mutex)
+        broadcast(e.ready)
+        return v
+    lock(e.mutex)
+    while e.state == LOADING:
+        wait(e.ready, e.mutex)
+    v = e.value
+    unlock(e.mutex)
+    return v
+// simulated, 1,500 random schedules, each block is read once; a hit during the misses of others
+// takes 18 instead of 130 steps
+// if the read fails, set another state, take the entry out of the table and wake the waiters
 ```
 
 ## pebble-126 — Lock-free ring queue with packed head/tail in one atomic word

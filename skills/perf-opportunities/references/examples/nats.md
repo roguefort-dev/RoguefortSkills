@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (77 cards)
+# Before/after examples for nats cards (83 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -414,6 +414,33 @@ function encode(out, base_seq, base_time, rows):     // the bases go into the he
 // in memory the time goes up: encoding 0.22-0.24x, decoding 0.08-0.09x; no random access either
 ```
 
+## nats-047 — Keep binary payloads and machine-only fields out of text envelopes
+
+### Generic form
+Before:
+```text
+function pack(name, sequence, body):
+    return to_json({name: name, sequence: sequence, body: to_base64(body)})
+```
+After:
+```text
+function pack(name, sequence, body):
+    m = to_bytes(to_json({name: name, sequence: sequence}))
+    out = array(4 + len(m) + len(body))
+    put_u32(out, 0, len(m))
+    copy_into(out, 4, m)
+    copy_into(out, 4 + len(m), body)     // as it is
+    return out
+function unpack(p):
+    if len(p) < 4 or get_u32(p, 0) > len(p) - 4:
+        return none
+    n = get_u32(p, 0)
+    r = from_json(p[4..4 + n])
+    r.body = p[4 + n..len(p)]            // a view into p
+    return r
+// counted, a body of 1,000 bytes: 1,032 instead of 1,373 bytes, and no text to scan for the body
+```
+
 ## nats-050 — Index by reference: keep handles, not payloads, in long-lived maps
 
 ### Generic form
@@ -435,6 +462,37 @@ function resend(waiting, store, id):         // rare
     return read_message(store, pos)          // none if the store has dropped it meanwhile
 // 8 bytes per message in flight instead of the payload; a resend costs one read of the store
 // no gain when most messages are sent again
+```
+
+## nats-051 — Size node classes to the observed distribution, with the header in one cache line
+
+### Generic form
+Before:
+```text
+function new_node():
+    return {count: 0, child: array(256, none)}   // 2 KB, for 3 children on average
+```
+After:
+```text
+function add_child(n, byte, c):          // returns the node that has to stand in the parent now
+    if n.count == n.capacity:
+        n = grow(n)                      // 4 -> 10 -> 16 -> 48 -> 256: many have 5 to 10
+    if n.capacity == 256:
+        n.child[byte] = c
+    else:
+        n.keys[n.count] = byte
+        n.child[n.count] = c
+    n.count += 1
+    return n
+function find_child(n, byte):
+    if n.capacity == 256:
+        return n.child[byte]
+    for i in 0..n.count:                 // up to 16 with one vector compare
+        if n.keys[i] == byte:
+            return n.child[i]
+    return none
+// counted, mostly 1 to 10 children: 103 instead of 2,064 bytes for each node, 119 without the
+// size of 10
 ```
 
 ## nats-052 — Lay out precomputed results the way the consumer iterates them
@@ -736,6 +794,36 @@ if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST(
 RESTORE_STACK;
 ```
 
+## nats-067 — Give memory back: shrink containers and drop references held by long-lived objects
+
+### Generic form
+Before:
+```text
+function remove(m, key):
+    remove_key(m.table, key)             // the table keeps the size of the worst day
+```
+After:
+```text
+function remove(m, key):                 // m.peak: most entries since the table was made
+    remove_key(m.table, key)
+    n = len(m.table)
+    if n == 0:
+        m.table = none                   // made again with the next entry
+        m.peak = 0
+    else if m.peak > 1024 and n * 8 < m.peak:
+        t = new_table(n * 2)
+        copy_entries(t, m.table)
+        m.table = t
+        m.peak = n
+function add(m, key, value):
+    if m.table == none:
+        m.table = new_table(8)
+    set_key(m.table, key, value)
+    m.peak = max(m.peak, len(m.table))
+// counted, after a peak of 16,384 places: nothing held once it is empty again, 2746 entries
+// copied in 60,000 steps
+```
+
 ## nats-071 — Private per-thread caches invalidated by a global generation counter
 
 ### Generic form
@@ -913,6 +1001,27 @@ function order_id(subject):                  // the third part must be there and
         i += 1
     return n
 // 22x. Without the promise about the input the loop needs checks for its end, for non-digits and for overflow
+```
+
+## nats-085 — Pick a fast codec and level, and compress only when it pays
+
+### Generic form
+Before:
+```text
+function pack(body):
+    return {packed: true, data: compress(body, BEST)}
+```
+After:
+```text
+function pack(body, peer):
+    if not peer.can_unpack or len(body) < 256:
+        return {packed: false, data: body}
+    c = compress(body, FAST)
+    if len(c) >= len(body):              // pictures, encrypted data
+        return {packed: false, data: body}
+    return {packed: true, data: c}
+// timed with zlib level 1 instead of 9, 30% of the bodies cannot be compressed: 2.0x faster for
+// 2% more bytes, and nothing ever grows
 ```
 
 ## nats-089 — Choose hash functions by key shape and purpose; use a fast keyed hash for integrity
@@ -1142,6 +1251,75 @@ function notify(ch, x):                      // only for signals that may be los
     return sent
 // no gain in speed: the sender can no longer be blocked by a stuck receiver
 // not for data: a dropped item is gone
+```
+
+## nats-114 — Choose a concurrent map or a locked map by mutation pattern, not by reflex
+
+### Generic form
+Before:
+```text
+function get(t, key):
+    lock_shared(t.lock)                  // readers do not exclude each other, but share its counter
+    v = t.table[key]
+    unlock_shared(t.lock)
+    return v
+```
+After:
+```text
+function part_of(t, key):
+    return t.parts[hash(key) % len(t.parts)]     // 64 parts, each on cache lines of its own
+function get(t, key):
+    p = part_of(t, key)
+    lock(p.mutex)
+    v = p.table[key]
+    unlock(p.mutex)
+    return v
+function remove_if(t, test):             // sweeps are simple: one part after the other
+    for p in t.parts:
+        lock(p.mutex)
+        for key in keys_of(p.table):
+            if test(key):
+                remove_key(p.table, key)
+        unlock(p.mutex)
+// timed with 8 threads: 9 to 15 instead of 55 to 85 ns for a table with a read-write lock, also
+// with 1 write in 10,000; 17 to 24 instead of 160 to 220 ns if every second step writes. One
+// thread alone: up to 25% slower
+```
+
+## nats-117 — Single-writer ownership of a socket, with an in-progress flag and yield instead of spin
+
+### Generic form
+Before:
+```text
+function send(c, data):
+    lock(c.mutex)
+    append(c.out, data)
+    write_socket(c, take_all(c.out))     // all senders wait while the socket is slow
+    unlock(c.mutex)
+```
+After:
+```text
+function send(c, data):
+    lock(c.mutex)
+    append(c.out, data)
+    unlock(c.mutex)
+    signal(c.wake)
+function writer(c):                      // the only one that ever writes to this socket
+    lock(c.mutex)
+    repeat:
+        while len(c.out) == 0 and not c.closed:
+            wait(c.wake, c.mutex)
+        if len(c.out) == 0:
+            break                        // closed, and everything is sent
+        list = take_all(c.out)
+        unlock(c.mutex)
+        write_socket(c, list)            // others add to c.out in the meantime
+        lock(c.mutex)
+    unlock(c.mutex)
+    close_socket(c)
+// simulated, 1,500 random schedules of 3 senders: all sent, in the order of each sender, and no
+// sender waits for a write to the socket
+// limit c.out: a slow peer must not take all the memory
 ```
 
 ## nats-120 — With several workers on one queue, pop one item at a time

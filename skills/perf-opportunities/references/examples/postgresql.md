@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (91 cards)
+# Before/after examples for postgresql cards (99 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -767,6 +767,25 @@ function get_value(b, at):
 // values are unaligned now: copy numbers out before use
 ```
 
+## postgresql-070 — Use a slimmer format where some fields are not needed
+
+### Generic form
+Before:
+```text
+function form_sort_tuple(row):
+    return {transaction: row.transaction, command: row.command, place: row.place,
+            flags: row.flags, values: row.values}
+```
+After:
+```text
+function form_sort_tuple(row):           // 24 bytes less; it never goes to a page of a table
+    return {flags: row.flags, values: row.values}
+function as_full_tuple(t):               // for code that wants the other form
+    return {transaction: none, command: none, place: none, flags: t.flags, values: t.values}
+// calculated, rows with 40 bytes of values: 64 KB hold 1,365 rows of 48 bytes instead of 910 of
+// 72
+```
+
 ## postgresql-071 — Strip in-memory alignment padding when writing out
 
 ### Generic form
@@ -1227,6 +1246,73 @@ function end_cycle(arena):
 // 72-81x when 3 of 4 cycles use no memory
 ```
 
+## postgresql-096 — Shrink the per-allocation header; tag metadata in spare bits
+
+### Generic form
+Before:
+```text
+function header_of(owner, block, size):  // 16 bytes in front of each piece
+    return {owner: owner, block: block, size: size}
+```
+After:
+```text
+function header_of(kind, class, at):     // 8 bytes; at: distance to the block, a multiple of 8
+    return (at / 8) * 512 + class * 16 + kind
+function free(p):
+    h = read_word(p - 8)
+    kind = h % 16                        // selects the functions of this allocator
+    class = floor(h / 16) % 32
+    block = p - 8 - floor(h / 512) * 8   // the owner is written there once
+    FREE[kind](block, class, p)
+// counted, pieces of 32 bytes: 40 instead of 48 bytes each
+```
+
+## postgresql-097 — Tune size classes to the real request mix
+
+### Generic form
+Before:
+```text
+function class_of(n):
+    c = 8
+    while c < n:
+        c = c * 2                        // 65 bytes take 128
+    return c
+```
+After:
+```text
+function class_of(n):                    // powers of two and the value halfway between, from 16 on
+    c = 8
+    while c < n:
+        if c >= 16 and c + c / 2 >= n:
+            return c + c / 2             // 24, 48, 96, ...
+        c = c * 2
+    return c
+// counted, sizes of 1 to 1,024 bytes used alike: 14% lost instead of 25%
+// more classes also mean more lists that hold unused blocks
+```
+
+## postgresql-098 — Account for real memory use and cap sizes by the budget
+
+### Generic form
+Before:
+```text
+function add_entry(t, e):
+    t.bytes += e.size                    // the real memory is twice that for small entries
+    if t.bytes > t.budget:
+        spill(t)
+```
+After:
+```text
+function add_entry(t, e):                // t.array_bytes: the table of places, counted too
+    t.bytes += allocated_size(e.size)    // rounded to its class, with the header
+    if t.bytes + t.array_bytes > t.budget:
+        spill(t)
+function first_capacity(t, estimate):    // an estimate can be wrong by a factor of 1,000
+    fits = floor(t.budget / PLACE_SIZE / 4)
+    return max(16, min(next_power_of_two(estimate), previous_power_of_two(max(fits, 1))))
+// counted, entries of 1 to 40 bytes: at most 1.00x the budget in use instead of 2.23x
+```
+
 ## postgresql-103 — Resolve once per query or call site, reuse for every row
 
 ### Generic form
@@ -1651,6 +1737,42 @@ invoke(self, a, b, c):
 type of target: (a, b, c, storage)      # small values by value
 ```
 
+## postgresql-140 — Make per-statement bookkeeping cheap: fast clocks, armed timers, lean OS calls
+
+### Generic form
+Before:
+```text
+function run_statement(s):
+    t = system_time()
+    set_timer(s.timeout)                 // two calls to the system for each statement
+    execute(s)
+    clear_timer()
+    s.time = system_time() - t
+```
+After:
+```text
+function run_statement(p, s):            // p.fires: when the armed timer will go off, or none
+    t = read_counter()                   // cycles; only if the counter runs at a fixed rate
+    p.deadline = t + s.timeout
+    if p.fires == none or p.fires > p.deadline:
+        p.fires = p.deadline
+        set_timer(p.fires - t)
+    execute(s)
+    p.deadline = none                    // the timer stays armed
+    s.time = read_counter() - t
+function on_timer(p):
+    p.fires = none
+    if p.deadline == none:
+        return
+    if read_counter() >= p.deadline:
+        cancel_statement(p)
+    else:
+        p.fires = p.deadline             // a later statement: wait for the rest
+        set_timer(p.fires - read_counter())
+// counted, 5,000 short statements with a time limit: 36 instead of 20,000 calls to the system;
+// the same statements are stopped, at the same time
+```
+
 ## postgresql-149 — Use memory barriers, not locks, when only ordering is needed
 
 ### Generic form
@@ -1786,6 +1908,45 @@ function add_row(table, page, row, me):
 // and if the stronger lock is kept until the change is complete
 ```
 
+## postgresql-160 — Traverse linked structures optimistically, with fewer pins and relocks
+
+### Generic form
+Before:
+```text
+function find(t, key):
+    n = t.root
+    lock_shared(n)
+    while not n.is_leaf:
+        c = child_for(n, key)
+        lock_shared(c)                   // two locks at a time, and a split has to lock the parent
+        unlock_shared(n)
+        n = c
+    v = lookup(n, key)
+    unlock_shared(n)
+    return v
+```
+After:
+```text
+function find(t, key):                   // n.high: no key above it is in n; n.right: the next node
+    n = t.root
+    repeat:
+        lock_shared(n)
+        while n.right != none and key > n.high:
+            r = n.right                  // it was split since we read the parent
+            unlock_shared(n)
+            n = r
+            lock_shared(n)
+        if n.is_leaf:
+            v = lookup(n, key)
+            unlock_shared(n)
+            return v
+        c = child_for(n, key)
+        unlock_shared(n)                 // one lock at a time; nodes are not freed while readers run
+        n = c
+// simulated, 3,000 random schedules of 1 writer that splits leaves and 2 readers: no key missed;
+// a reader holds 1 lock instead of 2
+```
+
 ## postgresql-163 — Do more work per lock acquisition, sized by observed contention
 
 ### Generic form
@@ -1846,6 +2007,32 @@ function write_row(tx, shared, row):
 // code that expects every transaction to have an id has to be checked
 ```
 
+## postgresql-165 — Maintain summaries at points that already hold the lock; publish per-worker flags instead of a global lock
+
+### Generic form
+Before:
+```text
+function newest_finished(s):
+    lock(s.mutex)
+    m = 0
+    for w in s.workers:                  // each reader goes through all of them
+        m = max(m, w.last_finished)
+    unlock(s.mutex)
+    return m
+```
+After:
+```text
+function finish(s, w, id):
+    lock(s.mutex)                        // needed here anyway
+    w.running = none
+    if id > s.newest:
+        store(s.newest, id)              // one compare in the place that knows it
+    unlock(s.mutex)
+function newest_finished(s):
+    return load(s.newest)                // no lock
+// counted, 100 workers: a reader does 1 load without a lock instead of 100 loads under it
+```
+
 ## postgresql-166 — A disabled or unused subsystem must not touch shared state
 
 ### Generic form
@@ -1873,6 +2060,37 @@ function add_user(tracker):
     wait_for_running_calls()                 // until then, a call may have seen users == 0
 // 1.7x with one thread, 15x with 8 while nobody uses the tracker
 // without the wait in add_user, the first user can miss calls that are under way
+```
+
+## postgresql-168 — Size worker pools from observed demand
+
+### Generic form
+Before:
+```text
+function start(p):
+    for i in 0..8:                       // too many at night, too few at noon
+        start_worker(p, i)
+```
+After:
+```text
+function submit(p, job, now):            // p.mutex is held
+    append(p.queue, job)
+    i = lowest_idle(p)                   // so that the high numbers fall asleep
+    if i != none:
+        wake(p, i)
+    else if p.count < p.limit and now - p.last_start >= 100:
+        if now - p.queue[0].since >= 10: // the oldest one waits already for 10 ms
+            p.last_start = now
+            start_worker(p, p.count)
+            p.count += 1
+function on_idle_timeout(p, i):          // worker i had nothing to do for a minute
+    if i == p.count - 1 and p.count > p.minimum:
+        p.count -= 1
+        return "stop"                    // only the last one goes: the numbers stay without holes
+    return "wait on"
+// simulated, a burst between quiet times: 5.0 workers on average, longest wait 229 ms; 2 fixed
+// workers: 7962 ms, 16 fixed: 0 ms
+// the same check of the oldest job must also run from a timer, for a burst that ends
 ```
 
 ## postgresql-169 — Avoid dependent loads: compute addresses and keep chased fields in locals

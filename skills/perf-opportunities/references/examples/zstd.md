@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (93 cards)
+# Before/after examples for zstd cards (96 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -1199,6 +1199,32 @@ arm_status arm_mat_mult_opt_q31(
 }
 ```
 
+## zstd-060 — Offer a caller-provided memory mode with exact size estimators
+
+### Generic form
+Before:
+```text
+function compress(data, level):
+    c = {table: allocate(TABLE[level]), out: allocate(len(data) * 2)}    // may fail half way
+    return run_compressor(c, data)
+```
+After:
+```text
+function context_size(level, max_input): // exact: the same formula that place() goes through
+    return round_up(HEADER, 64) + round_up(TABLE[level], 64) + round_up(max_input + 32, 64)
+function place(memory, size, level, max_input):
+    if memory % 64 != 0 or size < context_size(level, max_input):
+        return none                      // never allocates, never grows
+    at = memory + round_up(HEADER, 64)
+    c = {table: at, window: 0, end: 0}
+    at += round_up(TABLE[level], 64)
+    c.window = at
+    c.end = at + round_up(max_input + 32, 64)
+    return c
+// counted, level 2 with inputs up to 1,000 bytes: 66,240 bytes, known before the start, and no
+// allocation
+```
+
 ## zstd-061 — Borrow memory that is temporarily dead as scratch
 
 ### Generic form
@@ -1733,6 +1759,52 @@ for s0, s1, s2, s3 in symbols by 4:
     out += bits / 8; bits = bits mod 8
 ```
 
+## zstd-116 — Use table-driven ANS with per-symbol transforms precomputed at table build
+
+### Generic form
+Before:
+```text
+function encode(symbols, bits_of, out):
+    for s in symbols:                    // whole bits: a symbol of 90% still costs 1 bit
+        put_bits(out, bits_of[s].code, bits_of[s].length)
+```
+After:
+```text
+function build(norm, L):                 // norm: counts that sum to L = 2^k; spread: any fixed order
+    spread = spread_symbols(norm, L)
+    next = norm[0..len(norm)]
+    t = {decode: [], encode: [], L: L}
+    for s in 0..len(norm):
+        append(t.encode, [])
+    for x in 0..L:
+        s = spread[x]
+        n = next[s]
+        next[s] += 1
+        b = highest_bit(L) - highest_bit(n)
+        append(t.decode, {symbol: s, bits: b, base: (n << b) - L})
+        append(t.encode[s], x)           // the state for the number n = norm[s] + position
+    return t
+function encode(t, norm, symbols, out):  // from the last symbol to the first
+    x = t.L                              // states are kept as L..2L
+    for i in 0..len(symbols) backwards:
+        s = symbols[i]
+        b = highest_bit(x) - highest_bit(norm[s])
+        if (x >> b) < norm[s]:
+            b -= 1                       // so that norm[s] <= x >> b < 2 * norm[s]
+        put_bits(out, x & ((1 << b) - 1), b)
+        x = t.L + t.encode[s][(x >> b) - norm[s]]
+    return x                             // the decoder starts with it and reads the bits backwards
+function decode(t, x, count, in_bits):
+    out = []
+    for i in 0..count:                   // one table entry for each symbol
+        e = t.decode[x - t.L]
+        append(out, e.symbol)
+        x = t.L + e.base + get_bits(in_bits, e.bits)
+    return out
+// counted, 100,000 symbols, the most frequent one 90%: 0.646 instead of 1.179 bits for each
+// symbol with whole-bit codes; the limit is 0.643
+```
+
 ## zstd-117 — Code wide-range integers as an entropy-coded bucket plus raw extra bits
 
 ### Generic form
@@ -1824,6 +1896,36 @@ function read_record(codes, bits):
     if nc > 0: c += bits.read(nc)
     return [a, b, c]
 // 5% of the fields with extra bits: 1.9-2.1x; 50% at random: 1.24-1.5x
+```
+
+## zstd-121 — Size the coding table to the input, and search table depth for minimum total size
+
+### Generic form
+Before:
+```text
+function table_bits(counts):
+    return 11                            // 2,048 table entries, also for 40 symbols
+```
+After:
+```text
+function table_bits(counts, total):      // total: number of symbols
+    used = 0
+    for c in counts:
+        if c > 0:
+            used += 1
+    low = max(5, highest_bit(max(used, 2) - 1) + 1)
+    high = max(low, min(11, highest_bit(max(total, 2) - 1) - 1))
+    best = high
+    best_size = none
+    for bits in low..=high:              // each step costs one estimate, not a compression
+        size = header_size(counts, bits) + payload_size(counts, bits)
+        if best_size == none or size < best_size:
+            best = bits
+            best_size = size
+    return best
+// counted with exact code lengths and a simple model of the header, 40 to 3,000 symbols: 0.1%
+// fewer bits than with a limit of 11, and decoding tables of 395 instead of 2,048 entries on
+// average
 ```
 
 ## zstd-122 — Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets

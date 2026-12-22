@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (218)
+# PCSX2 — technique cards (213)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -690,14 +690,6 @@ Applies elsewhere: tile binning in GPU and software rasterisers, routing events 
 Watch out: Measured: 0.7-1.1x in total for 50,000 small jobs on 4 and 12 workers; workers gained 1.6-3.5x, but serial binning cost as much.
 Seen in PCSX2: `GSRasterizerList::Queue` computes `bbox = data->bbox.rintersect(data->scissor)` and calls `r->Queue(data)` only if `r->IsOneOfMyScanlines(bbox.top, bbox.bottom)`. The old per-thread reject check at the top of `DrawTriangle` was removed. b86e3ebd1 2011-12 “GSdx: Polished the recent changes a bit. … everything needed is packed and copied for the worker threads”
 
-### pcsx2-116 — Cap how far the producer can run ahead
-Lens: concurrency · Source: PCSX2
-Principle: An unbounded queue between a fast producer and a slow consumer improves throughput numbers but makes latency grow without limit, so input feels laggy. Keep a hard cap on queued frames even when other throttles are off, and make the cap configurable for people running benchmarks.
-Why it is faster: —
-Applies elsewhere: bounded channels in Go and Rust, swap-chain "max frames in flight" in Vulkan and D3D, TCP send buffers sized to limit bufferbloat.
-Watch out: —
-Seen in PCSX2: `SysMtgsThread::PostVsyncEnd` used to skip the `VsyncQueueSize` limit when both vsync and the frame limiter were off. It now always enforces the limit, “at the cost of a few max FPS in benchmarks”, because with software rendering the game became unresponsive to input. a698e2ff5 2011-03 “Forced MTGS to obey the max queued frames limit even when the frame limiter is disabled.”
-
 ### pcsx2-117 — Flush batched work only when someone needs the result
 Lens: concurrency · Source: PCSX2
 Principle: Batching amortises handoff cost, but a forced flush on every partial batch throws that away. Find the one event that actually requires the consumer to be up to date, such as a read-back, and flush only there.
@@ -767,8 +759,8 @@ Lens: memory-layout · Source: PCSX2 · Also: Filament
 Principle: Reserve one large contiguous virtual range at a fixed address up front, but give it physical memory only for the blocks that are actually touched. A page-fault handler commits each block on demand. Code then gets stable addresses it can embed as constants, without paying memory for unused capacity.
 Why it is faster: —
 Applies elsewhere: JVM and V8 heaps that reserve and commit lazily, sparse arrays backed by `mmap(PROT_NONE)` plus `mprotect`, growable arenas in game engines.
-Watch out: Keep a bitmap of committed blocks.
-Seen in PCSX2: The newHostVM branch added `VirtualMemoryReserve` (Reserve/Commit/Reset) and `BaseVmReserveListener`, whose `OnPageFaultEvent` calls `CommitBlocks` for the faulting block. EE, IOP and VU memory and the recompiler caches map at fixed host addresses. Moving the VIF recompilers to `RecompiledCodeReserve` “saves another 4-8mb of memory, depending on game”. be1a59046 2010-11 “newHostVM: … Applied host virtual memory mapping to the EE/IOP/VU main and on-chip memory banks.” · 63b254c8b 2010-11 “newHostVM: Applied the new RecompiledCodeReserve to the VIF recompilers (saves another 4-8mb of memory…)” • Also seen in Filament (filament-053): fd9ec7ff9 2026-10-30 Pool allocators keep a high-water mark and a free list, and no longer thread the whole list upfront; private dirty memory falls by 8,140 kB. • 9dcf533b1 2026-10-30 The command buffer alternates between two lazily faulted banks; resident size falls from 6,212 to 276 kB. • Also seen in PCSX2 (pcsx2-081): `SpatialArrayReserve` builds on the new `BaseVirtualMemoryReserve`. Its `DoCommitAndProtect` is called from `OnPageFaultEvent`, it tracks committed blocks in a bit array, and `TryResize` can grow or shrink the reservation. It was introduced for "recompiler lookup tables (large portions of these tables are never used by many games)". Applying it to the R5900 recompiler "reduces the recompiler's lookup tables from ~40mb to a mere 1-3mb." dc7f00d05 2010-11 “newHostVM: * Preliminary implementation for the SpatialArrayReserve class…” · d6de2e394 2010-11 “newHostVM: Made use of the new SpatialArrayReserve for the EE/R5900 recompiler…”
+Watch out: Keep a bitmap of committed blocks. Commit in large blocks, or leave it to the system's own demand paging instead of a fault handler.
+Seen in PCSX2: The newHostVM branch added `VirtualMemoryReserve` (Reserve/Commit/Reset) and `BaseVmReserveListener`, whose `OnPageFaultEvent` calls `CommitBlocks` for the faulting block. EE, IOP and VU memory and the recompiler caches map at fixed host addresses. Moving the VIF recompilers to `RecompiledCodeReserve` “saves another 4-8mb of memory, depending on game”. be1a59046 2010-11 “newHostVM: … Applied host virtual memory mapping to the EE/IOP/VU main and on-chip memory banks.” · 63b254c8b 2010-11 “newHostVM: Applied the new RecompiledCodeReserve to the VIF recompilers (saves another 4-8mb of memory…)” • Also seen in Filament (filament-053): fd9ec7ff9 2026-10-30 Pool allocators keep a high-water mark and a free list, and no longer thread the whole list upfront; private dirty memory falls by 8,140 kB. • 9dcf533b1 2026-10-30 The command buffer alternates between two lazily faulted banks; resident size falls from 6,212 to 276 kB. • Also seen in PCSX2 (pcsx2-081): `SpatialArrayReserve` builds on the new `BaseVirtualMemoryReserve`. Its `DoCommitAndProtect` is called from `OnPageFaultEvent`, it tracks committed blocks in a bit array, and `TryResize` can grow or shrink the reservation. It was introduced for "recompiler lookup tables (large portions of these tables are never used by many games)". Applying it to the R5900 recompiler "reduces the recompiler's lookup tables from ~40mb to a mere 1-3mb." dc7f00d05 2010-11 “newHostVM: * Preliminary implementation for the SpatialArrayReserve class…” · d6de2e394 2010-11 “newHostVM: Made use of the new SpatialArrayReserve for the EE/R5900 recompiler…” • Also seen in PCSX2 (pcsx2-173): `RecompiledCodeReserve` sizes grew: R5900 to 16 MB, R3000A to 8 MB, microVU to 16 MB, VIF to 8 MB. Code memory is now handled in big blocks, so lazy commit faults are rarer. `SpatialArrayReserve`, a SIGSEGV-driven block allocator for the EE block array, was removed in favour of kernel lazy allocation. a4a0b42f8 2015-11 “recompilers: handle the memory by big block (instead of 4KB)” · 7565bcc78 2015-11 “ee: drop SpatialArrayReserve allocator”
 
 ### pcsx2-131 — Replace a counting loop with arithmetic
 Lens: algorithms · Source: PCSX2
@@ -970,14 +962,6 @@ Applies elsewhere: `chunksize` in Python `multiprocessing.map`. OpenMP `schedule
 Watch out: —
 Seen in PCSX2: `GSRasterizer` replaced `#define THREAD_HEIGHT 4` with `m_thread_height` from `extrathreads_height` (log2 rows per band, 1–8, default 4). The commit notes that small values add overhead and large ones add wait latency. Extra software-rendering threads now default to 2. e642bbc42 2016-07 “gsdx sw: add extrathreads_height to control the quantity of pixels processed by a thread” · 0c4b25bce 2015-12 “gsdx: defaulting extra rendering threads to 2”
 
-### pcsx2-173 — Commit virtual memory in large blocks and let the OS do lazy paging
-Lens: allocation · Source: PCSX2
-Principle: Committing memory 4 KB at a time from a fault handler costs a trap per page, plus bookkeeping. Reserve big regions, commit them in large chunks, and where possible rely on the kernel's own demand paging instead of a hand-written fault-driven allocator.
-Why it is faster: —
-Applies elsewhere: arena allocators that commit memory in MBs. JIT code caches (V8, LuaJIT) sized up front. `mmap` with overcommit for sparse arrays.
-Watch out: —
-Seen in PCSX2: `RecompiledCodeReserve` sizes grew: R5900 to 16 MB, R3000A to 8 MB, microVU to 16 MB, VIF to 8 MB. Code memory is now handled in big blocks, so lazy commit faults are rarer. `SpatialArrayReserve`, a SIGSEGV-driven block allocator for the EE block array, was removed in favour of kernel lazy allocation. a4a0b42f8 2015-11 “recompilers: handle the memory by big block (instead of 4KB)” · 7565bcc78 2015-11 “ee: drop SpatialArrayReserve allocator”
-
 ### pcsx2-174 — End chains with a sentinel instead of storing their length
 Lens: algorithms · Source: PCSX2
 Principle: If lookups almost always hit, storing and checking a length on every probe is wasted work. Terminate each chain with a sentinel record (for example a null code pointer). The hot find loop then needs only its key compare and the sentinel test, and the rare insert walks the chain to count.
@@ -1160,7 +1144,7 @@ Principle: Entering and leaving a component (a JIT, a coroutine, a worker) has a
 Why it is faster: —
 Applies elsewhere: batching small tasks in a work-stealing scheduler, Nagle-style coalescing, game loops that step physics only after a minimum timestep.
 Watch out: —
-Seen in PCSX2: microVU now writes `nextBlockCycles` at each block exit. `BaseVUmicroCPU::ExecuteBlock` returns early if `delta < nextBlockCycles`, and the EE JIT subtracts it before calling into VU0. `CalculateMinRunCycles` runs VU0 for at least 16 cycles, except inside interlocked COP2 blocks (`s_nBlockInterlocked`). d8dfe0a1e 2021-08 “VU: optimise entering VU JITs” · 6dc5087cb 2022-02 “VU: Run sync ahead on small blocks” • Also seen in ares (ares-039): `SH2::instruction()` ran one recompiled block per call. It now loops `do { block = recompiler.block(PC-4); block->execute(); } while(CCR <= recompiler.min_cycles);`, and the 32X sets `min_cycles = 46`. Later, writes to the uncached area zero the budget so that shared-memory communication is seen promptly. The final form loops `while(CCR < cyclesUntilSync)`, which unifies the interpreter and the recompiler. 3da4e2090 2021-07 “sh2: allow cores to set min recompiler block size” · 109ebc468 2021-07 “32x: use min block size of 46 for sh2 rec” · a4d03c263 2022-09 “sh2: break min_cycles loop on uncached writes” · cbfd7ed27 2022-09 “m32x: unify interpreter/recompiler sync timing”
+Seen in PCSX2: microVU now writes `nextBlockCycles` at each block exit. `BaseVUmicroCPU::ExecuteBlock` returns early if `delta < nextBlockCycles`, and the EE JIT subtracts it before calling into VU0. `CalculateMinRunCycles` runs VU0 for at least 16 cycles, except inside interlocked COP2 blocks (`s_nBlockInterlocked`). d8dfe0a1e 2021-08 “VU: optimise entering VU JITs” · 6dc5087cb 2022-02 “VU: Run sync ahead on small blocks” • Also seen in ares (ares-039): `SH2::instruction()` ran one recompiled block per call. It now loops `do { block = recompiler.block(PC-4); block->execute(); } while(CCR <= recompiler.min_cycles);`, and the 32X sets `min_cycles = 46`. Later, writes to the uncached area zero the budget so that shared-memory communication is seen promptly. The final form loops `while(CCR < cyclesUntilSync)`, which unifies the interpreter and the recompiler. 3da4e2090 2021-07 “sh2: allow cores to set min recompiler block size” · 109ebc468 2021-07 “32x: use min block size of 46 for sh2 rec” · a4d03c263 2022-09 “sh2: break min_cycles loop on uncached writes” · cbfd7ed27 2022-09 “m32x: unify interpreter/recompiler sync timing” • Also seen in ares (ares-086): `PIF::mainHLE()` went from `step(1024)` to `step(10240*8)`. The commit says it "shouldn't matter much anyway". 1918c912c 2023-02 “n64: increase the HLE steps as it shouldn't matter much anyway”
 
 ### pcsx2-205 — Key compiled-code caches by the entry the code was compiled from
 Lens: jit-interpreters · Source: PCSX2
@@ -1194,14 +1178,6 @@ Applies elsewhere: condition-variable loops that check the predicate before wait
 Watch out: —
 Seen in PCSX2: In `MTGS.cpp`, the XGKICK wait was `busy.PartialRelease(); semaXGkick.WaitWithoutYield(); busy.PartialAcquire();`. It is now guarded by `if (!vu1Thread.semaXGkick.TryWait())`. The commit says the GS thread was spending about 8% of its time waking the VU thread for nothing. 85f1acb7b 2021-03 “MTGS: Don't unlock mutex if you're just going to lock it again”
 
-### pcsx2-210 — Poll with a short sleep, not yield
-Lens: concurrency · Source: PCSX2
-Principle: `yield()` returns at once when no other thread is runnable, so a yield-based polling loop burns a whole core and competes with the threads doing real work. Sleeping for 1 ms frees the core at the cost of slightly more latency.
-Why it is faster: —
-Applies elsewhere: background poll loops for sockets or hardware status, file watchers, test harnesses that wait on a condition.
-Watch out: —
-Seen in PCSX2: The DEV9 network `RxThread` in `net.cpp` replaced `std::this_thread::yield()` with `std::this_thread::sleep_for(1ms)` when no packet is available. 3a877a51b 2021-05 “DEV9: Sleep instead of yield in RxThread”
-
 ### pcsx2-211 — Pin the main pipeline threads to separate cores
 Lens: concurrency · Source: PCSX2 · Also: Dolphin
 Principle: A few long-running threads that hand data to each other run better when each one stays on its own physical core. They keep warm caches, avoid migration, and don't land on SMT siblings of each other. Choose the cores from the processor topology.
@@ -1233,14 +1209,6 @@ Why it is faster: —
 Applies elsewhere: `stat`/`readdir` wrappers, checksum passes over large files, embedded firmware without a heap.
 Watch out: —
 Seen in PCSX2: The memory-card RAW conversion in `MemoryCardFile.cpp` did `malloc(size)` for the whole card. It now loops over 512-byte pages in `u8 buffer[512]`. In `IopBios.cpp`, HostFS `dread`/`getstat` replaced `new char[sizeof(fio_dirent_t)]` with stack arrays. 3a054b9f9 2020-11 “Avoid malloc when converting to RAW” · 1606a50bb 2021-04 “HostFS: Improving buffers allocation”
-
-### pcsx2-217 — Put JIT constants in a static array next to the code
-Lens: memory-layout · Source: PCSX2
-Principle: Generated code can reach data within ±2 GB through 32-bit RIP-relative displacements. A heap buffer may be placed out of that range, which forces 64-bit address loads. A static array in the binary's data section stays close to the code, and also removes the allocation and failure path.
-Why it is faster: —
-Applies elsewhere: constant pools in JIT compilers, PC-relative literal pools on ARM, small lookup tables in embedded code kept in internal SRAM.
-Watch out: —
-Seen in PCSX2: In `iR5900-32.cpp`, `recConstBuf` was `_aligned_malloc`ed in `recAlloc`. It became `alignas(16) static u32 recConstBuf[RECCONSTBUF_SIZE]`. f3b17cf02 2021-06 “iR5900: Move recConstBuf memory near recompiler memory”
 
 ### pcsx2-220 — Read from the original instead of copying when nothing differs
 Lens: gpu-rendering · Source: PCSX2
@@ -1505,14 +1473,6 @@ Why it is faster: —
 Applies elsewhere: `_mm_blend_ps` against `_mm_setzero_ps()` in hand-written SIMD, and immediate-operand lane selects in NEON.
 Watch out: —
 Seen in PCSX2: The VIF unpacker removed its `SSEXYZWMask` table. Unpacks that need to clear W now emit `xBLEND.PS(destReg, zeroReg, 0x8)`, where `zeroReg` (xmm2) is zeroed once per block for V2_32/V3 formats. dd2d4edff 2023-05 “VIF-JIT: Get rid of mem read for mask”
-
-### pcsx2-260 — Share immutable per-job data across workers by reference
-Lens: concurrency · Source: PCSX2
-Principle: Have the producer build the job's read-only state, including generated function pointers, once. Workers then point at it instead of each memcpy-ing it and looking up their own copy of the JIT code. Each job gets cheaper, and so does each additional thread.
-Why it is faster: —
-Applies elsewhere: sharing compiled query plans across executor threads, and passing `Arc<Config>` to tasks instead of cloning it.
-Watch out: —
-Seen in PCSX2: `GSDrawScanline::BeginDraw` used to `memcpy(&m_global, ...)` per thread and resolve `m_ds`/`m_sp` per thread. Now `SetupDraw()` stores `sdata.ds/de/sp` in the shared `GSRasterizerData`, and every rasterizer thread reads `global` through `m_local.gd`. 3d84443bc 2023-01 “GS/SW: Share JIT code between all threads” · 90fc03783 2023-01 “GS/SW: Share global data between threads”
 
 ### pcsx2-261 — Address constants RIP-relative to free base registers
 Lens: jit-interpreters · Source: PCSX2

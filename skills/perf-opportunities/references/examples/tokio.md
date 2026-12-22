@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (53 cards)
+# Before/after examples for tokio cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -444,6 +444,28 @@ function maintain(q):
 // if a push may hold the lock at that moment, the next pass must run soon
 ```
 
+## tokio-037 — Keep big values off the stack: heap-allocate early and construct in place
+
+### Generic form
+Before:
+```text
+function add_task(list, state):          // state: 64 KB, copied into each frame on the way
+    prepare(list, state)
+function prepare(list, state):
+    append(list, make_box(state))
+```
+After:
+```text
+function add_task(list):
+    s = allocate(STATE_SIZE)             // built where it stays
+    init_state(s)
+    prepare(list, s)                     // from here on only the pointer moves
+function prepare(list, s):
+    append(list, s)
+// timed, passed through three calls: 65,536 bytes 9 to 10 instead of 16 us; no difference for 32
+// bytes to 16 KB, so it is not worth it below that
+```
+
 ## tokio-039 — Read into uninitialized memory and track an "initialized" watermark
 
 ### Generic form
@@ -594,6 +616,24 @@ drop_last_handle(q):
     destroy_all_items(q)             // nothing left if the reader ended first
 ```
 
+## tokio-050 — Clamp memory that grows with a configuration knob
+
+### Generic form
+Before:
+```text
+function new_histogram(max_error):
+    bits = ceil(log2(1 / max_error))     // an error of 0.000001: 20 bits, 45 million buckets
+    return array((65 - bits) * (1 << bits))
+```
+After:
+```text
+function new_histogram(max_error):
+    bits = ceil(log2(1 / max_error))
+    bits = max(0, min(bits, 10))         // 1 in 1,024 is the best that it offers; also right for 0
+    return array((65 - bits) * (1 << bits))
+// counted, an error of 0.000001: 56,320 instead of 47 million buckets
+```
+
 ## tokio-052 — Resolve bindings once at construction, not on every use
 
 ### Generic form
@@ -612,6 +652,31 @@ function start_timer(t, when):
     t.driver.arm(t, when)
 // 5x against a context lookup per use (3.7 ns -> 0.7 ns); against the test above only a branch is saved
 // not for objects that are often created and never used
+```
+
+## tokio-056 — Use a CPU spin hint, not a yield syscall, for nanosecond waits
+
+### Generic form
+Before:
+```text
+function wait_for_link(n):               // the other thread is between two of its instructions
+    while load(n.next) == none:
+        yield_to_system()
+    return load(n.next)
+```
+After:
+```text
+function wait_for_link(n):
+    k = 0
+    while load(n.next) == none:
+        k += 1
+        if k <= 1000:
+            cpu_relax()
+        else:
+            yield_to_system()            // the other thread may have lost its core
+    return load(n.next)
+// timed, two threads that take turns: 0.07 instead of 0.25 us for a round trip; with 48 busy
+// threads on 24 cores 0.07 us instead of 3 to 4 ms
 ```
 
 ## tokio-057 — Tell the optimizer invariants it cannot prove

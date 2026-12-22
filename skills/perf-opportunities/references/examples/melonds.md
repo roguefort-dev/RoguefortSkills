@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (78 cards)
+# Before/after examples for melonds cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -1646,6 +1646,29 @@ else
     write(cache_path, key, program.binary)        // failure to write is not an error
 ```
 
+## melonds-141 — Pool GPU resources in size-class free lists
+
+### Generic form
+Before:
+```text
+function get_texture(w, h):
+    return create_texture(w, h)
+function drop_texture(t):
+    destroy_texture(t)
+```
+After:
+```text
+function get_texture(p, w, h):           // w and h: powers of two from 8 to 1,024
+    list = p.free[highest_bit(w) - 3][highest_bit(h) - 3]
+    if len(list) > 0:
+        return pop(list)                 // old content: upload all of it
+    return create_texture(w, h)
+function drop_texture(p, t):
+    append(p.free[highest_bit(t.w) - 3][highest_bit(t.h) - 3], t)
+// counted, 50 to 80 textures in 64 sizes: 30x fewer created
+// it never shrinks: free old ones by age, or all of them when memory runs short
+```
+
 ## melonds-143 — Bitmask slot allocator over a static region, with a heap fallback
 
 ### Generic form
@@ -1778,6 +1801,29 @@ function mix(src):                           // the caller checks for room; cap 
     head += len(src)                         // with a reader on another thread: store with release order
 // 1.5-2.7x for blocks of 32 samples, 1.0-1.2x for 735
 // samples can be read as soon as they are mixed, not a block later
+```
+
+## melonds-150 — Share memory through the owner's mapping table instead of a mirrored flat copy
+
+### Generic form
+Before:
+```text
+function on_remap(m, bank, source):
+    m.bank[bank] = source
+    copy_into(m.other_flat, bank * BANK, source, BANK)   // for the second processor, at each switch
+```
+After:
+```text
+function on_remap(m, bank, source):
+    m.bank[bank] = source                // one table for both
+function read_other(m, a):               // the second processor
+    b = m.bank[floor(a / BANK)]
+    if b == none:
+        return OPEN_BUS
+    return b[a % BANK]
+// counted, 4 reads for each switch of a bank of 256 bytes: nothing copied instead of 66 bytes for
+// each read
+// if the second one reads far more often than the banks change, the flat copy wins (melonds-172)
 ```
 
 ## melonds-151 — Use a type tag and static_cast instead of dynamic_cast

@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (113 cards)
+# Before/after examples for duckdb cards (117 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1348,6 +1348,62 @@ length(t)  = is_tree(t) ? pointer_part(t).length : tag >> 1
 data(t)    = is_tree(t) ? ... : bytes 1..=15 of the handle
 ```
 
+## duckdb-065 — Align and pad record fields, but only when something needs alignment
+
+### Generic form
+Before:
+```text
+function layout(fields):
+    at = 0
+    for f in fields:
+        at = round_up(at, 8)
+        f.at = at                        // 8 bytes for each flag and short number
+        at += f.size
+    return round_up(at, 8)
+```
+After:
+```text
+function layout(fields):                 // returns the size of the record
+    at = 0
+    widest = 1
+    for f in fields:                     // f.align: 1 if it is read with loads that allow any address
+        at = round_up(at, f.align)
+        f.at = at
+        at += f.size
+        widest = max(widest, f.align)
+    return round_up(at, widest)          // so that the next record is right as well
+// counted, records of 1 to 8 short fields, 3 in 10 with a field that needs alignment: 1.8x
+// smaller
+```
+
+## duckdb-066 — Co-locate on disk what is read together
+
+### Generic form
+Before:
+```text
+function append_rows(w, batch):
+    for c in 0..w.columns:
+        for piece in split(encode(batch.column[c]), BLOCK):
+            write_block(w.file, piece)   // blocks of all columns take turns
+```
+After:
+```text
+function append_rows(w, batch):
+    for c in 0..w.columns:
+        extend(w.pending[c], batch.column[c])
+    w.rows += batch.rows
+    if w.rows >= GROUP:                  // e.g. 100,000 rows
+        flush_group(w)
+function flush_group(w):                 // also at the end
+    for c in 0..w.columns:
+        for piece in split(encode(w.pending[c]), BLOCK):
+            write_block(w.file, piece)   // one column in one run
+        clear(w.pending[c])
+    w.rows = 0
+// counted, 200,000 rows in batches of 1,000, reading 1 of 10 columns: 50 blocks in 2 runs instead
+// of 200 in 200
+```
+
 ## duckdb-067 — Keep data encoded through execution and work once per distinct value
 
 ### Generic form
@@ -1704,6 +1760,44 @@ function hash_ignore_case(s):
         h = mix(h, lower_byte(c))            // folded on the fly, no copy
     return h
 // 4x for 12 bytes, 2x for 40, 1.35x for 400, where hashing itself dominates
+```
+
+## duckdb-086 — Route big memory through one buffer manager with a limit, pinning and cheap approximate eviction
+
+### Generic form
+Before:
+```text
+function touch(m, page):                 // m.mutex: one lock for all threads
+    lock(m.mutex)
+    move_to_end(m.lru, page)
+    unlock(m.mutex)
+function evict_one(m):
+    lock(m.mutex)
+    page = remove_first_unpinned(m.lru)
+    unlock(m.mutex)
+    return page
+```
+After:
+```text
+function unpin(m, page):
+    if fetch_sub(page.pins, 1) == 1:
+        t = fetch_add(page.stamp, 1) + 1
+        push(m.queue, {page: page, stamp: t})    // old entries of this page stay and are skipped later
+function evict_one(m):                   // m.queue: a queue for many threads without a lock
+    repeat:
+        e = take(m.queue)
+        if e == none:
+            return none
+        if e.page.stamp != e.stamp:
+            continue                     // used again since then
+        if cas(e.page.pins, 0, EVICTING):
+            if e.page.stamp == e.stamp:
+                return e.page            // no reader can pin it while pins is EVICTING
+            store(e.page.pins, 0)
+            push(m.queue, {page: e.page, stamp: e.page.stamp})   // its entry may be lost by now
+// simulated, 4,000 random schedules of 4 threads: no page in use evicted, none lost; a use costs
+// 2 atomic steps and a push instead of a lock for all
+// throw old entries away now and then, or the queue grows with each use
 ```
 
 ## duckdb-087 — Pack many small objects into shared full-size blocks
@@ -2832,6 +2926,36 @@ function evict(cache):
                 return e.block               // no other thread can evict or keep it now
 // 8 threads, with one queue per thread: 30x per touch (1 us -> 32 ns); one thread: 0.8x
 // drop old entries now and then: blocks used again and again fill the queue
+```
+
+## duckdb-146 — Copy-on-write snapshots so maintenance does not block readers or writers
+
+### Generic form
+Before:
+```text
+function insert(t, key):
+    lock_exclusive(t.mutex)              // readers wait, also for the long ones
+    insert_in_place(t.root, key)
+    unlock_exclusive(t.mutex)
+```
+After:
+```text
+function with_key(n, key):               // copies the path, shares everything else
+    if n == none:
+        return {key: key, left: none, right: none}
+    if key < n.key:
+        return {key: n.key, left: with_key(n.left, key), right: n.right}
+    if key > n.key:
+        return {key: n.key, left: n.left, right: with_key(n.right, key)}
+    return n
+function insert(t, key):
+    lock(t.write_mutex)                  // writers only
+    r = with_key(t.root, key)
+    store(t.root, r)                     // readers that hold the old root keep a complete old tree
+    unlock(t.write_mutex)
+// simulated, 1,500 random schedules: readers never wait and never see half a change; counted,
+// 1,000 keys: 14 nodes copied for each insert
+// old nodes go when the last reader is done: reference counts or epochs
 ```
 
 ## duckdb-148 — Give each thread its own copy of internally locked or shared objects

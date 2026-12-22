@@ -1,4 +1,4 @@
-# Lens: algorithms (841 techniques)
+# Lens: algorithms (839 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -139,7 +139,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-124 | Replace a bundled reference implementation with an optimized library | Single-header libraries often ship a minimal but slow implementation of standard algorithms (deflate, float parsing).
 - duckstation-157 | Strength-reduce and short-circuit identity operations | Replace division by a power of two with a shift where the rounding difference doesn't matter.
 - duckstation-201 | Cache derived resources by a hash of their source content | If an expensive derived object (decoded texture, compiled artifact) depends only on some input bytes, key it by a fast hash of those bytes. (also: PCSX2)
-- duckstation-229 | Validate once at the boundary, not again in every consumer | When a check is already enforced before data enters a pipeline, repeating it downstream adds branches and arithmetic per item for no benefit.
+- duckstation-229 | Validate once at the boundary, not again in every consumer | When a check is already enforced before data enters a pipeline, repeating it downstream adds branches and arithmetic per item for no benefit. (also: mGBA, simdjson)
 - duckstation-230 | Encode hex by arithmetic into a presized buffer | Stream or format machinery (locale, width and fill state, virtual calls) costs orders of magnitude more than the actual work of converting a nibble.
 - duckstation-243 | Use a sorted flat array instead of a node-based hash map for read-mostly indexes | A node-based hash map allocates once per entry and scatters the entries across the heap. (also: Filament)
 - duckstation-273 | Format numbers with locale-free primitives, not streams | `std::ostringstream` with an imbued locale allocates, takes locale locks and dispatches through virtual facets.
@@ -711,11 +711,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-013 | Make bulk operations work per chunk, not per element | When elements need no per-element cleanup, implement bulk pop, truncate and clear as operations on whole storage blocks, so the cost is proportional to the number of chunks, not elements.
 - simdjson-001 | Split the work into a wide indexing pass and a narrow building pass | First run a cheap, uniform pass over every byte that records only the positions that matter.
 - simdjson-002 | Make the index mark where every item starts, not just the delimiters | If the consumer will need the start of every atom (number, literal, word), compute "starts" in the bulk pass as "not whitespace, not inside a string, and preceded by a delimiter or whitespace", so the…
-- simdjson-003 | Do each piece of work in exactly one place, and drop what another stage already guarantees | Do not record what the consumer can recover cheaply by itself, and do not re-check what an earlier stage or the structure already proves.
 - simdjson-005 | Walk nested structure with an explicit stack and a flat state machine | Replace recursive descent with a loop over states and a small explicit stack per nesting level; store the cheapest possible continuation token on the stack (a flag, not a code address).
 - simdjson-006 | Separate traversal from building with a compile-time visitor | Write the validated structural walk once, parameterised on a builder type, so each consumer gets an inlined, specialised walk without virtual calls.
 - simdjson-007 | Handle leaves inline in the loop; recurse only for containers | In a tree walk where most nodes are leaves, process leaves directly inside the container loop and make a call only when descending into a nested container.
-- simdjson-008 | Derive iterator state from the position instead of storing flags | Remove booleans and counters that can be computed from the cursor and depth you already have; a smaller iterator stays in registers and has fewer fields to keep consistent.
 - simdutf-001 | Rebuild carried state from the few elements before a new start point | A scan that carries state between blocks can still jump to any offset if that state depends only on a bounded number of previous elements.
 - simdutf-002 | Detect in bulk, then rescan a small region for the exact position | Let the fast loop answer only "is there an error in this chunk".
 - simdutf-003 | Build the tolerant version from the strict kernel and patch between runs | A variant that replaces bad elements does not need its own optimized loop.

@@ -1,4 +1,4 @@
-# Seastar — technique cards (107)
+# Seastar — technique cards (106)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### seastar-NNN " seastar.md
 
@@ -313,14 +313,6 @@ Why it is faster: Retained free memory avoids allocator round-trips when a struc
 Applies elsewhere: Web / backend: Trim idle connection pools and object pools down to a low-water mark, and release large per-request buffers back after spikes. • Embedded: Return blocks to the global pool once a task's burst is over, so other tasks are not starved. • Native / systems: Call `shrink_to_fit` after bulk loads, and tune `malloc_trim` or arena decay. • Data / databases: Bound per-connection caches and statement buffers and release them on idle.
 Watch out: Releasing too eagerly shows up as allocator churn in microbenchmarks. Seastar chose memory safety over the microbenchmark, and that trade-off should be made consciously.
 Seen in Seastar: d560e8ff43 2016-07-14 RPC releases the send buffer as soon as it has been handed off (the optional promise is disengaged on move), saving memory while the reply is pending. • efed4855e2 2024-01-08 `shared_future::run_and_dispose` resets `_peers` to drop its reserve once resolved. • f83292ae78 2026-03-12 Free-chunk retention in `chunked_fifo` becomes a template parameter. 8458e058 sets the default to 0, accepting up to about 90% slowdown in a worst-case push/pop microbenchmark to avoid OOMs from many idle fifos.
-
-### seastar-062 — Back the heap with huge pages when the machine is dedicated
-Lens: allocation · Source: Seastar
-Principle: Map large heaps with 2 MB pages (THP hints, hugetlbfs, or eager collapse), so the TLB covers the working set. Turn it off on shared or overprovisioned hosts.
-Why it is faster: With 4 KB pages, a multi-GB heap needs hundreds of thousands of TLB entries, so random access pays page walks. Huge pages cut that by 512x. Pinned hugetlbfs pages also have stable physical addresses that DMA can use. On shared hosts, THP wastes memory and costs kernel compaction CPU.
-Applies elsewhere: Web / backend: Enable large pages for JVM heaps (`-XX:+UseLargePages`) on dedicated nodes. Follow Redis's advice to disable THP where latency spikes from compaction matter. • Native / systems: Use DPDK and RDMA pinned hugepage pools, and GPU staging buffers. • Data / databases: Use PostgreSQL `huge_pages=on` and huge-page buffer pools.
-Watch out: THP compaction stalls and memory bloat hurt latency on shared hosts. Make the policy depend on deployment.
-Seen in Seastar: 37ef3bc899 2014-10-07 `madvise(MADV_HUGEPAGE)` on the heap: "Worth about 12% on httpd". • 4453fd1d6a 2014-12-10 hugetlbfs backing: start in anonymous memory, then copy and `mremap()` into hugetlb memory. 80bcf3f9 adds a virt-to-phys API via `/proc/self/pagemap`, valid with `--hugepages`, for zero-copy DMA. • c1a5fbe701 2023-08-22 `MADV_HUGEPAGE` by default, `MADV_NOHUGEPAGE` when `--overprovisioned`. • 5918cb02b6 2024-03-16 The prefaulter uses `madvise(MADV_POPULATE_WRITE)` per huge-page-sized range plus `MADV_COLLAPSE`, so huge pages exist from the start instead of waiting for the background THP scanner.
 
 ### seastar-063 — Pay page-fault and locking costs before latency-critical code runs
 Lens: allocation · Source: Seastar

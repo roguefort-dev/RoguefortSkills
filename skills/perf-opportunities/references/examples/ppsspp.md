@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (150 cards)
+# Before/after examples for ppsspp cards (158 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -800,42 +800,6 @@ init()                                       // once
 reset(q): copy n bytes from ready[q] to state
 ```
 
-## ppsspp-050 — Turn impossible-case checks on hot accessors into debug asserts
-
-### Opus 711eade6 2011-08-16 · `libcelt/cwrs.c` · `ucwrs2`
-Signal: A tiny inline arithmetic helper that begins with a conditional for a special argument value which most of its many call sites can never supply.
-Source: https://github.com/xiph/opus/commit/711eade6 (BSD-3-Clause)
-Before:
-```c
-static inline unsigned ucwrs2(unsigned _k){
-  return _k?_k+(_k-1):0;
-}
-static inline opus_uint32 ncwrs2(int _k){
-  return _k?4*(opus_uint32)_k:1;
-}
-/* callers */
-p=ucwrs2(_k+1U);          /* never zero */
-/* ... */
-p=ucwrs2(_k);             /* may be zero */
-i+=ucwrs2(k);             /* may be zero */
-```
-After:
-```c
-static inline unsigned ucwrs2(unsigned _k){
-  celt_assert(_k>0);
-  return _k+(_k-1);
-}
-static inline opus_uint32 ncwrs2(int _k){
-  celt_assert(_k>0);
-  return 4*(opus_uint32)_k;
-}
-/* callers */
-p=ucwrs2(_k+1U);          /* never zero */
-/* ... */
-p=_k?ucwrs2(_k):0;
-i+=k?ucwrs2(k):0;
-```
-
 ## ppsspp-051 — Split a dispatcher into specialized variants chosen once
 
 ### Generic form
@@ -1080,6 +1044,36 @@ function set_state(g, name, v):         // USED_BY_BATCH: what the vertices in t
             flush(g)
         g.state[name] = v                // others were applied when the vertices were added
 // counted, half of the changes only concern the transformation done on the CPU: 2.0x fewer batches
+```
+
+## ppsspp-073 — Pass work to pooled threads by reference, without per-task closures
+
+### Generic form
+Before:
+```text
+function parallel_for(p, n, piece, f):
+    for start in 0..n step piece:
+        e = min(start + piece, n)
+        send(p, make_closure(f, start, e))       // memory and a message for each piece
+    wait_for_all(p)
+```
+After:
+```text
+function parallel_for(p, n, piece, f):   // the job lies on the stack of the caller
+    job = {f: f, n: n, piece: piece, next: 0, busy: p.size}
+    for w in 0..p.size:
+        give_job(p, w, job)              // one reference for each thread
+    while load(job.busy) > 0:            // not before all have let go of it
+        cpu_relax()
+function run_job(job):                   // in each thread
+    repeat:
+        start = fetch_add(job.next, job.piece)
+        if start >= job.n:
+            break
+        job.f(start, min(start + job.piece, job.n))
+    fetch_sub(job.busy, 1)               // the last access to job
+// timed with 4 threads: 4,096 values in pieces of 64: 1.7 instead of 12.7 us; 262,144 values in
+// pieces of 1,024: 26 to 29 instead of 38 to 53 us; no clear difference in pieces of 16,384
 ```
 
 ## ppsspp-077 — Detect change with sampled hashes and staggered rechecks
@@ -2501,6 +2495,108 @@ function split(list, n, at):         // n.start < at < end of n
 // merging must redirect the slices that pointed to the removed range
 ```
 
+## ppsspp-179 — Compile asynchronously and key caches by futures
+
+### Generic form
+Before:
+```text
+function get_pipeline(c, key):
+    p = c.table[key]
+    if p == none:
+        p = compile(key)                 // the thread that only records commands waits
+        c.table[key] = p
+    return p
+```
+After:
+```text
+function get_pipeline(c, key):           // one thread asks; the result is a promise
+    p = c.table[key]
+    if p == none:
+        p = {done: false, value: none, mutex: new_mutex(), ready: new_condition()}
+        c.table[key] = p                 // the promise itself can be part of other keys
+        start_task(compile_task, p, key)
+    return p
+function compile_task(p, key):
+    v = compile(key)
+    lock(p.mutex)
+    p.value = v
+    p.done = true
+    unlock(p.mutex)
+    broadcast(p.ready)
+function value_of(p):                    // called where it is really used, on another thread
+    lock(p.mutex)
+    while not p.done:
+        wait(p.ready, p.mutex)
+    v = p.value
+    unlock(p.mutex)
+    return v
+// simulated, 2,000 random schedules: each pipeline is compiled once, and the recording thread
+// never waits
+```
+
+## ppsspp-180 — A lock-free single-slot handoff in front of the queue
+
+### Generic form
+Before:
+```text
+function submit(w, t):
+    lock(w.mutex)
+    append(w.queue, t)
+    unlock(w.mutex)
+    signal(w.wake)
+```
+After:
+```text
+function submit(w, t):
+    if not cas(w.slot, none, t):         // free nearly always
+        lock(w.mutex)
+        append(w.queue, t)
+        fetch_add(w.queued, 1)
+        unlock(w.mutex)
+    if load(w.sleeping):
+        lock(w.mutex)                    // so that the signal cannot come before the wait
+        unlock(w.mutex)
+        signal(w.wake)
+function next_task(w):
+    repeat:
+        t = swap(w.slot, none)
+        if t != none:
+            return t
+        lock(w.mutex)
+        if load(w.queued) > 0:
+            fetch_sub(w.queued, 1)
+            t = pop_front(w.queue)
+            unlock(w.mutex)
+            return t
+        store(w.sleeping, true)
+        if load(w.slot) == none:         // looked at again after "sleeping" is visible
+            wait(w.wake, w.mutex)
+        store(w.sleeping, false)
+        unlock(w.mutex)
+// simulated, 5,000 random schedules of 2 callers: every task runs once, no wake-up lost; a task
+// for a busy worker with a free slot takes no lock
+// tasks can overtake each other: only for tasks without an order
+```
+
+## ppsspp-181 — Separate pools for blocking I/O and CPU work
+
+### Generic form
+Before:
+```text
+function submit(p, t):
+    push(p.queue, t)                     // 8 reads from a slow disk, and no thread is left to compute
+```
+After:
+```text
+function submit(p, t):
+    if t.can_block:
+        push(p.io.queue, t)              // many threads that mostly sleep, e.g. 32
+    else:
+        push(p.compute.queue, t)         // as many as there are cores
+// simulated, 8 reads of 100 ms and then 80 short tasks on 8 cores: the short ones are done after
+// 10 instead of 110 ms
+```
+
 ## ppsspp-182 — Hand workers batches, not single items
 
 ### Generic form
@@ -3224,6 +3320,51 @@ function hidden(vertices, world, planes):
 // if the matrix stays the same, keep the converted planes
 ```
 
+## ppsspp-233 — Keep producer–consumer queues partly full, and parallelize when safe
+
+### Generic form
+Before:
+```text
+function drain(p):                       // moves jobs to the worker; q is a ring of SIZE entries
+    for j in p.pending:
+        push_blocking(p.q, j)            // waits as soon as the ring is full
+    p.pending = []
+```
+After:
+```text
+function drain(p, flush):
+    limit = SIZE / 2                     // room for the next drain, enough work for the worker
+    if flush:
+        limit = SIZE
+    n = 0
+    while n < len(p.pending) and (flush or used(p.q) < limit):
+        push_blocking(p.q, p.pending[n]) // waits only in a flush
+        n += 1
+    p.pending = p.pending[n..len(p.pending)]
+// simulated, jobs in bursts, before the last flush: the caller is blocked for 0 instead of 3500
+// units of time, same order
+```
+
+## ppsspp-235 — Schedule waits and long jobs for overlap and bounded latency
+
+### Generic form
+Before:
+```text
+function end_of_frame(f):
+    sleep_until(f.next)                  // the other processor has nothing to do meanwhile
+    submit(f.commands)
+```
+After:
+```text
+function end_of_frame(f):
+    submit(f.commands)                   // it works while this thread sleeps
+    sleep_until(f.next)
+    f.next += f.period
+// simulated, 9 ms of work here, 10 ms there, 16 ms for each frame: a picture is ready 10 instead
+// of 17 ms after its commands
+// input is read before the sleep in both; read it after the sleep to keep the delay short
+```
+
 ## ppsspp-236 — Use non-owning string views for parsing and lookups
 
 ### Generic form
@@ -3737,6 +3878,33 @@ struct Ring:
 // 256 bytes more per ring; no gain when one thread uses it alone
 ```
 
+## ppsspp-268 — Route to the vectorized general path when the scalar fast path won't apply
+
+### Generic form
+Before:
+```text
+function draw_span(s, n):
+    for i in 0..n:
+        if not fast_pixel(s, i):         // tests again for each pixel and mostly says no
+            slow_pixel(s, i)
+```
+After:
+```text
+function draw_span(s, n):
+    if s.blend == "copy" and not s.depth_test:   // all that fast_pixel depends on
+        copy_pixels(s, 0, n)
+        return
+    i = 0
+    while i + 4 <= n:
+        four_pixels(s, i)                // general, but four at a time
+        i += 4
+    while i < n:
+        slow_pixel(s, i)
+        i += 1
+// counted, 3 of 4 states need the general routine: 3.9x fewer calls of it, and no failed attempt
+// for each pixel
+```
+
 ## ppsspp-273 — Iterate parsed data in place instead of materializing copies
 
 ### Generic form
@@ -3862,6 +4030,31 @@ function draw_text(text, width):
 // needs a size limit for text that changes all the time
 ```
 
+## ppsspp-278 — Limit incremental work to what actually changed
+
+### Generic form
+Before:
+```text
+function add_code(m, first, last):
+    m.functions = []
+    for a in 0..m.size:
+        if starts_function(m, a):
+            append(m.functions, a)       // the whole memory for each new piece
+```
+After:
+```text
+function add_code(m, first, last):       // first..last changed; m.functions is sorted
+    lo = max(0, first - REACH)           // starts_function(a) looks at a..a + REACH
+    new_ones = []
+    for a in lo..last:
+        if starts_function(m, a):
+            append(new_ones, a)
+    i = first_not_below(m.functions, lo)
+    k = first_not_below(m.functions, last)
+    m.functions = join(m.functions[0..i], new_ones, m.functions[k..len(m.functions)])
+// counted, pieces of up to 100 places in 4,000: 75x fewer places looked at, the same list
+```
+
 ## ppsspp-282 — Threaded dispatch with computed goto
 
 ### Generic form
@@ -3958,6 +4151,50 @@ function decode_uv8_color565_pos16(src, n, out):
         pos16(src, i, out)
 // 1.5x for 3 attributes in 12 bytes; write one only for the few formats that dominate
 // test each against the general loop: both must give the same bits
+```
+
+## ppsspp-291 — Hand tasks to idle workers' private queues, with separate compute and I/O pools
+
+### Generic form
+Before:
+```text
+function submit(p, t):
+    lock(p.mutex)                        // one queue: all workers and all callers meet here
+    append(p.queue, t)
+    unlock(p.mutex)
+    signal(p.wake)
+```
+After:
+```text
+function submit(p, t):                   // w.load: tasks given to w and not finished
+    for k in 0..len(p.workers):
+        w = p.workers[(p.start + k) % len(p.workers)]
+        if cas(w.load, 0, 1):
+            lock(w.mutex)
+            append(w.queue, t)           // only the caller and w use this lock
+            unlock(w.mutex)
+            signal(w.wake)
+            return
+    lock(p.mutex)
+    append(p.queue, t)
+    fetch_add(p.queued, 1)
+    unlock(p.mutex)
+    wake_idle(p)                         // one may have become idle just now
+function after_task(p, w):               // returns the next task, or none: then w sleeps
+    repeat:
+        if load(p.queued) > 0:
+            lock(p.mutex)
+            t = pop_front(p.queue)       // none if another one was faster
+            if t != none:
+                fetch_sub(p.queued, 1)
+            unlock(p.mutex)
+            if t != none:
+                return t
+        store(w.load, 0)                 // from here on others may give it a task
+        if load(p.queued) == 0 or not cas(w.load, 0, 1):
+            return none
+// simulated, 4,000 random schedules of 2 callers and 2 workers: every task runs exactly once;
+// with an idle worker the shared queue is not touched
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

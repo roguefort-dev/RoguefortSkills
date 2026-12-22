@@ -1,4 +1,4 @@
-# melonDS — technique cards (117)
+# melonDS — technique cards (115)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### melonds-NNN " melonds.md
 
@@ -578,14 +578,6 @@ Applies elsewhere: std140/std430 layouts in GLSL, HLSL cbuffer packing, WebGPU u
 Watch out: —
 Seen in melonDS: `ShaderConfig` gained `u32 _pad1[2]`, and the upload became `static_assert((sizeof(ShaderConfig) & 15) == 0); glBufferData(GL_UNIFORM_BUFFER, sizeof(ShaderConfig), ...)` instead of rounding up the size at each call. 53d5def9 2021-01 “pad ShaderConfig to a multiple of 16”
 
-### melonds-112 — Present no more often than the display can show
-Lens: other · Source: melonDS
-Principle: When simulation outpaces the screen, as in fast-forward or unthrottled mode, drawing every produced frame wastes CPU and GPU on frames the monitor never displays. Measure the production rate and present only every k-th frame, so the extra throughput goes to simulation.
-Why it is faster: —
-Applies elsewhere: `requestAnimationFrame` instead of drawing per data update, throttling progress-bar redraws in CLIs, coalescing WebSocket ticks into one render per frame, and game servers decoupling tick rate from client snapshot rate.
-Watch out: —
-Seen in melonDS: In `EmuThread::run`, `winUpdateFreq = fps / round(fpstarget)` is recomputed each measurement interval, and `emit windowUpdate()` fires only when `++winUpdateCount >= winUpdateFreq`. 03b5c480 2022-02 “lower window update rate if rendering too fast”
-
 ### melonds-113 — Pace frames with a high-resolution clock and carried-over error
 Lens: other · Source: melonDS
 Principle: Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin. Use the high-resolution performance counter, carry the sleep error from frame to frame (clamped to one frame), and measure how long you actually slept. Even when "uncapped", impose a high ceiling so the loop doesn't spin a core on trivial frames.
@@ -673,14 +665,6 @@ Why it is faster: —
 Applies elsewhere: CRC, sine and gamma tables in firmware stored in flash, Rust `const fn` tables, Zig `comptime`, perfect-hash tables generated at build time.
 Watch out: It also removes the dependence on initialisation order.
 Seen in melonDS: `CRC32()` checked `if (!tableinited) _inittable();` on every call. `GetCRC32Table()` is now `constexpr` and returns a `std::array<u32,256>`. The SPU's cosine-interpolation table `InterpCos` used `std::cos`, which isn't constexpr. It now uses a templated `constexpr double cosine<10>(theta)` Taylor series, so the whole `std::array<s16,0x100>` is evaluated by the compiler. 2a3a0712 2023-08 “Reduce code stink (#1818)” · ae91d89f 2023-12 “Use a `constexpr`-friendly cosine implementation (#1903)” • Also seen in Opus (opus-021): b76ee706 2008-03-10 `dump_modes` in `libcelt/dump_modes.c` now writes the `allocCache` arrays into the static mode definitions, and `compute_alloc_cache` in `libcelt/rate.c` is compiled only `#ifndef STATIC_MODES`; no measurement given. • Also seen in PCSX2 (pcsx2-234): `GSBlock`, `GSClut`, `GSVector4i` and others went from mutable statics filled in `GS.cpp` (`GSBlock::InitVectors()` etc.) to `const` members built with `cxpr_set1_epi32`/`cxpr` constexpr constructors, such as `const GSVector4i GSBlock::m_r8mask(0, 4, 2, 6, ...)`. 862518e7d 2021-01 “gsdx: Use constexpr to initialize avx vectors without avx instructions” • Also seen in speexdsp (speexdsp-035): 84064b108f 2007-11-10 "Lag window now stored as const data instead of computed at init time". • ddffc5b466 2014-07-23 Marked the window tables of the resampler constant; they had been writable statics.
-
-### melonds-127 — Align byte buffers to the widest type you read from them
-Lens: memory-layout · Source: melonDS
-Principle: A `u8[]` only guarantees 1-byte alignment. Reading it as `u32` or `u64` can then split cache lines, trap on strict-alignment CPUs, or be undefined behaviour. Declare it `alignas(u64)` and every wide access is a single aligned load, safe to vectorise.
-Why it is faster: —
-Applies elsewhere: network packet buffers parsed as structs, DMA buffers on ARM, ring buffers read 8 bytes at a time, `ArrayBuffer` views in JS (which require alignment for `Float64Array`).
-Watch out: —
-Seen in melonDS: `GPU.h` now declares `alignas(u64) u8 VRAM_A[128*1024]` through `VRAM_I`, as well as `Palette`, `OAM` and `VRAMFlat_Texture`, because renderers read them as `u16`/`u32`/`u64`. In `NDS.h`, the two-word divider and sqrt registers (`DivNumerator[2]` and others) are `alignas(u64)` because they are accessed as one 64-bit value. cbd65a13 2023-12 “Add `alignas` specifiers to some arrays based on how they're accessed (#1933)”
 
 ### melonds-129 — Serialise into a memory buffer, then write once
 Lens: io · Source: melonDS · Also: libjpeg-turbo

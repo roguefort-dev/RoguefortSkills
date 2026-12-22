@@ -1,4 +1,4 @@
-# Lens: simd (308 techniques)
+# Lens: simd (307 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -225,7 +225,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-022 | Move register halves through load and store ports, not the shuffle port | Rearranging data between vectors can often be done by loading or storing half-registers at the right addresses.
 - ppsspp-015 | SWAR: process several small values in one machine word | When data elements are 8 or 16 bits wide, load two or four of them into a 32-bit register and apply shifts and masks that act on every lane at once.
 - ppsspp-057 | Keep short vectors in SIMD registers and move them whole | Programs that work on 2–4-wide vectors should hold each vector in one SIMD register and load or store it with one wide or multi-register transfer.
-- ppsspp-068 | Vectorize per-pixel bit shuffling and bulk hashing | Pixel-format conversion, swizzle copies and checksum loops apply the same shift/mask/add to every element.
 - ppsspp-103 | SIMD for bulk sample and pixel format conversion | Format conversion loops (integer↔float, bit-field unpacking, scaling) apply the same few operations to every element. (also: DuckStation, Opus, VOLK)
 - ppsspp-104 | Vector scan with OR-accumulators and per-row early exit | To answer "does any element satisfy X?" over a big buffer, OR the results of SIMD compares into an accumulator. (also: simdutf)
 - ppsspp-155 | Convert data into the SIMD layout once, outside the hot loop | If the inner loop needs SIMD-friendly values but the source is packed or in another format, convert everything once into aligned arrays of vector types.

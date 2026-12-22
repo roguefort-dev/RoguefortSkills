@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (136 cards)
+# Before/after examples for sqlite cards (139 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -1170,6 +1170,34 @@ function is_special(e):                      // one 16-bit word holds up to 16 f
 // one flag alone: 0.8-1.8x. Threads that write different flags lose updates: they share the word
 ```
 
+## sqlite-057 — Encode each stored value in the fewest bytes, and omit what can be inferred
+
+### Generic form
+Before:
+```text
+function put_value(out, v):
+    append(out, 8)
+    put_bytes(out, v, 8)
+```
+After:
+```text
+function put_value(types, out, v):       // integers of up to 48 bits with sign; big end first
+    if v == 0 or v == 1:
+        append(types, 8 + v)             // the value is in its type, no bytes at all
+        return
+    for n in 1..=6:
+        limit = 2 ** (8 * n - 1)
+        if n != 5 and -limit <= v and v < limit:
+            append(types, SIZE_CODE[n])  // 1, 2, 3, 4, 6 bytes -> 1, 2, 3, 4, 5
+            put_bytes(out, v, n)
+            return
+function get_value(type, in_bytes, at):
+    if type >= 8:
+        return type - 8
+    return get_signed(in_bytes, at, CODE_SIZE[type])
+// counted, mostly small numbers: 2.8 instead of 9 bytes for each value with its type
+```
+
 ## sqlite-058 — Use a flat, directly searchable representation instead of a pointer structure
 
 ### Generic form
@@ -1349,6 +1377,41 @@ function release(slab, p):
         slab.free = p
 // 12-13x while requests fit; 1.1-1.3x with 2,000 live objects on 512 slots
 // single-threaded: give each thread or connection its own slab
+```
+
+## sqlite-066 — Tune slab geometry to the request histogram and encode the size class in the address
+
+### Generic form
+Before:
+```text
+function free(c, p):
+    for r in c.pieces:                   // or a header in front of each piece
+        if r == p:
+            append(c.spare, p)
+            return
+    system_free(p)
+```
+After:
+```text
+function setup(c, base):                 // 1,200-byte pieces first, 128-byte pieces behind them
+    c.start = base
+    c.middle = base + LARGE_COUNT * 1200
+    c.end = c.middle + SMALL_COUNT * 128
+function allocate(c, n):
+    if n <= 128 and len(c.small) > 0:
+        return pop(c.small)
+    if n <= 1200 and len(c.large) > 0:
+        return pop(c.large)
+    return system_allocate(n)
+function free(c, p):                     // switched off: start, middle and end are 0
+    if p < c.end and p >= c.start:
+        if p >= c.middle:
+            append(c.small, p)
+        else:
+            append(c.large, p)
+        return
+    system_free(p)
+// counted, 30 pieces: 2 to 3 compares for each free instead of up to 30, no header
 ```
 
 ## sqlite-067 — Keep a buffer when its contents change, and check capacity before resizing
@@ -1643,6 +1706,30 @@ ALLOC(in, frame_size*st->channels, float);
 for (i=0;i<frame_size*st->channels;i++)
    in[i] = (1.0f/32768)*pcm[i];
 ret = opus_encode_native(st, in, frame_size, data, max_data_bytes, 16, pcm, analysis_frame_size, /* ... */);
+```
+
+## sqlite-075 — Bound stack usage: compute the maximum, move big locals out, iterate instead of recurse
+
+### Generic form
+Before:
+```text
+function count_nodes(e):
+    if e == none:
+        return 0
+    return 1 + count_nodes(e.left) + count_nodes(e.right)    // a OR b OR c ...: 10,000 deep
+```
+After:
+```text
+function count_nodes(e):
+    n = 0
+    while e != none:
+        n += 1
+        if e.right != none:
+            n += count_nodes(e.right)    // only the short side recurses
+        e = e.left                       // the parser builds long chains on the left
+    return n
+// counted, a chain of 200,000 terms: 2 levels of calls; the first version runs out of stack
+// a long chain on the right still goes deep: limit the depth in the parser, or keep a list of work
 ```
 
 ## sqlite-076 — Allocate scratch space once per owner, not once per operation
@@ -2216,6 +2303,40 @@ a0 = R - dist2(p, corner0)
 total = a0^4 * grad(corner0)
 a1 = R - dist2(p, corner1)
 total += a1^4 * grad(corner1)
+```
+
+### Opus 711eade6 2011-08-16 · `libcelt/cwrs.c` · `ucwrs2`
+Signal: A tiny inline arithmetic helper that begins with a conditional for a special argument value which most of its many call sites can never supply.
+Source: https://github.com/xiph/opus/commit/711eade6 (BSD-3-Clause)
+Before:
+```c
+static inline unsigned ucwrs2(unsigned _k){
+  return _k?_k+(_k-1):0;
+}
+static inline opus_uint32 ncwrs2(int _k){
+  return _k?4*(opus_uint32)_k:1;
+}
+/* callers */
+p=ucwrs2(_k+1U);          /* never zero */
+/* ... */
+p=ucwrs2(_k);             /* may be zero */
+i+=ucwrs2(k);             /* may be zero */
+```
+After:
+```c
+static inline unsigned ucwrs2(unsigned _k){
+  celt_assert(_k>0);
+  return _k+(_k-1);
+}
+static inline opus_uint32 ncwrs2(int _k){
+  celt_assert(_k>0);
+  return 4*(opus_uint32)_k;
+}
+/* callers */
+p=ucwrs2(_k+1U);          /* never zero */
+/* ... */
+p=_k?ucwrs2(_k):0;
+i+=k?ucwrs2(k):0;
 ```
 
 ## sqlite-106 — Hand bulk copying and scanning to optimized library primitives

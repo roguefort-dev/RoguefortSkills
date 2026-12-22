@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (78 cards)
+# Before/after examples for tigerbeetle cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -693,6 +693,55 @@ function store(bitmap):                      // 64-bit words
         i = b
 // 65,536 words: 3 words when all runs are long, 203 with 100 stray bits, 9,318 with 5,000
 // encoding takes 1.7-4.4x the time of a plain copy in memory: worth it when the write is the slow part
+```
+
+## tigerbeetle-047 — Solve block layouts at compile time from record sizes
+
+### Generic form
+Before:
+```text
+function entry_place(i):
+    return HEADER + i * (KEY + VALUE)    // values lie across cache lines
+```
+After:
+```text
+function solve(block, header, key, value):       // by the compiler, for each kind of record
+    n = floor((block - header) / (key + value))
+    while n > 0 and round_up(header + n * key, 64) + n * value > block:
+        n -= 1
+    l = {count: n, keys: header, values: round_up(header + n * key, 64)}
+    check(n > 0 and header % 64 == 0)
+    check(l.values + n * value <= block)
+    return l
+// counted, blocks of 64 KB, keys of 8 and values of 128 bytes: 481 entries, each value in exactly
+// 2 lines instead of 3 for most of them
+```
+
+## tigerbeetle-048 — Allocate everything at startup and forbid allocation afterwards
+
+### Generic form
+Before:
+```text
+function on_request(s, r):
+    c = allocate(CONTEXT)                // can fail, or take long, in the middle of the work
+    handle(s, c, r)
+    free_memory(c)
+```
+After:
+```text
+function start(s, limits, allocator):
+    for i in 0..limits.requests:
+        append(s.free, allocator.allocate(CONTEXT))
+    allocator.closed = true              // from here on allocate() stops the program
+function on_request(s, r):
+    if len(s.free) == 0:
+        return "busy"                    // the limit is known, and so is the memory
+    c = pop(s.free)
+    handle(s, c, r)
+    append(s.free, c)
+    return "done"
+// counted: no allocation after the start, and a request beyond the limit is refused instead of
+// failing half way
 ```
 
 ## tigerbeetle-050 — Reserve capacity up front and use assume-capacity, single-probe operations

@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (117 cards)
+# Before/after examples for haproxy cards (122 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -1402,6 +1402,58 @@ function before_read(b, want):
 // 1.0-1.05x with reads of 1,400 bytes and more, where the copy is small beside the work
 ```
 
+## haproxy-072 — A small bounded ring of buffers per multiplexed connection
+
+### Generic form
+Before:
+```text
+function can_write(c):
+    return c.out.used < c.out.size       // one buffer for 100 streams: all wait for the socket
+```
+After:
+```text
+function buffer_for_write(c):            // c.ring: RING slots; c.first, c.count; buffers from a pool
+    if c.count > 0:
+        b = c.ring[(c.first + c.count - 1) % RING]
+        if b.used < b.size:
+            return b
+    if c.count == RING or c.count >= max(1, c.active_streams):
+        return none                      // the stream waits; wake it when one is sent
+    b = take_from_pool()
+    if b == none:
+        return none
+    c.ring[(c.first + c.count) % RING] = b
+    c.count += 1
+    return b
+function first_was_sent(c):
+    give_to_pool(c.ring[c.first])
+    c.first = (c.first + 1) % RING
+    c.count -= 1
+// simulated, 8 streams, the socket takes up to 3 buffers every 8 steps: 3.0x as many bytes sent
+```
+
+## haproxy-073 — Tiered buffer sizes: small for small or waiting payloads, large only on demand
+
+### Generic form
+Before:
+```text
+function queue_request(q, b):
+    append(q, b)                         // 16 KB for a request of 600 bytes, while it waits
+```
+After:
+```text
+function queue_request(q, b):
+    if b.used <= SMALL:                  // SMALL: 1 KB
+        s = take_from_pool(SMALL)
+        if s != none:
+            copy_into(s.data, 0, b.data[0..b.used])
+            s.used = b.used
+            give_to_pool(b)
+            b = s
+    append(q, b)
+// counted, 1,000 waiting requests of which 95% fit in 1 KB: 1.9 instead of 16.4 MB
+```
+
 ## haproxy-074 — Trim pools adaptively, and reclaim only when something was freed
 
 ### Generic form
@@ -2465,6 +2517,56 @@ while exchange_acquire(flag, true):
         delay = min(delay * 2, 1024)
 ```
 
+## haproxy-126 — Lock-free intrusive lists via XCHG busy markers
+
+### Generic form
+Before:
+```text
+function remove(l, e):
+    lock(l.mutex)                        // one lock for the whole list
+    e.prev.next = e.next
+    e.next.prev = e.prev
+    unlock(l.mutex)
+```
+After:
+```text
+function append_entry(head, e):          // a ring with a head; BUSY: this link is being changed
+    p = take_link(head, "prev")
+    n = take_link(p, "next")             // p.next, which is head
+    e.next = head
+    e.prev = p
+    store(p.next, e)
+    store(head.prev, e)
+function try_remove(e):                  // false: a neighbour is being changed; try again later
+    n = swap(e.next, BUSY)
+    if n == BUSY:
+        return false
+    p = swap(e.prev, BUSY)
+    if p == BUSY:
+        store(e.next, n)                 // give back what was taken: no deadlock
+        return false
+    if not cas(p.next, e, BUSY):
+        store(e.prev, p)
+        store(e.next, n)
+        return false
+    if not cas(n.prev, e, BUSY):
+        store(p.next, e)
+        store(e.prev, p)
+        store(e.next, n)
+        return false
+    store(n.prev, p)
+    store(p.next, n)
+    return true                          // e.next and e.prev stay BUSY: it is in no list
+function take_link(x, side):
+    repeat:
+        v = swap(x[side], BUSY)
+        if v != BUSY:
+            return v
+        cpu_relax()
+// simulated, 6,000 random schedules of 3 threads: no entry lost, both directions agree, 2.9
+// failed tries for each removal under this extreme load
+```
+
 ## haproxy-127 — Protect CAS against ABA with a version counter in spare bits
 
 ### Generic form
@@ -2537,6 +2639,29 @@ function change(obj):
     atomic_and(obj.running, ALL_BITS - CLOSED)
 // 4 threads: 5x when work costs 200 ns, 1.6-2x for empty work; one thread: no gain
 // only if work is safe in several threads at once; the bits limit the number of threads
+```
+
+## haproxy-130 — Pick the cheapest lock primitive that fits, and keep waiting in user space
+
+### Generic form
+Before:
+```text
+function add(c, n):
+    system_lock(c.handle)                // an object of the system: it enters the kernel each time
+    c.sum += n
+    system_unlock(c.handle)
+```
+After:
+```text
+function add(c, n):                      // c.state: 0 free, 1 taken, 2 taken and somebody sleeps
+    if not cas(c.state, 0, 1):
+        while swap(c.state, 2) != 0:
+            sleep_if_equal(c, 2)         // futex: only a thread that has to wait enters the kernel
+    c.sum += n
+    if swap(c.state, 0) == 2:
+        wake_one(c)
+// timed against a mutex object of Windows: 3 instead of 480 ns without contention, 0.1 instead of
+// 3 to 4 us with 4 to 96 threads
 ```
 
 ## haproxy-131 — Give each thread its own scratch state for non-reentrant library calls
@@ -2650,6 +2775,48 @@ function set_variable(usage, limit, size):
     return true
 // 13-14x with 8 threads and no limit, 2x with one
 // a limit set at run time needs a recount first; free the same way: only when a limit is set
+```
+
+## haproxy-137 — Handle rare global synchronisation with a quiescent-state rendezvous, briefly
+
+### Generic form
+Before:
+```text
+function change_all(g, change):
+    lock(g.big_lock)                     // that every thread takes for every small step
+    change()
+    unlock(g.big_lock)
+```
+After:
+```text
+function sleep_and_wait(g, me):          // around the wait for events, and other calls that take long
+    store(g.harmless[me], true)
+    wait_for_events(me)
+    leave_harmless(g, me)
+function leave_harmless(g, me):
+    repeat:
+        store(g.harmless[me], false)
+        if load(g.isolated) == NOBODY:   // full ordering between this store and this load
+            return
+        store(g.harmless[me], true)
+        while load(g.isolated) != NOBODY:
+            cpu_relax()
+function check_point(g, me):             // once per turn of the main loop
+    if load(g.isolated) != NOBODY:
+        store(g.harmless[me], true)
+        leave_harmless(g, me)
+function change_all(g, me, change):      // me holds no reference to shared data here
+    store(g.harmless[me], true)
+    while not cas(g.isolated, NOBODY, me):
+        cpu_relax()
+    for t in 0..g.threads:
+        while not load(g.harmless[t]):
+            cpu_relax()
+    change()                             // keep it short
+    store(g.isolated, NOBODY)
+    leave_harmless(g, me)
+// simulated, 4,000 random schedules of 3 threads: always alone during a change, no deadlock; a
+// turn of the main loop costs one load instead of a lock for each step
 ```
 
 ## haproxy-140 — Expose memory-level parallelism: preload, prefetch both candidates, separate load and store passes

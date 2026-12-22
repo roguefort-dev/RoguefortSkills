@@ -1,4 +1,4 @@
-# Flycast — technique cards (127)
+# Flycast — technique cards (125)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -202,14 +202,6 @@ Applies elsewhere: in-place reversal or rotation of buffers, double-buffer swaps
 Watch out: —
 Seen in Flycast: The register-bank and FPU-bank swap functions in `sh4_core_regs.cpp` changed `u32 temp[8]`/`temp[16]` to a single `u32 temp` per iteration. cbda836a9 2015-07 “she/core: Less stupid register swap functions”
 
-### flycast-037 — Keep blocking work off the UI or event thread, and don't over-parallelize it
-Lens: concurrency · Source: Flycast
-Principle: Directory scans, network fetches, log generation and the main emulation loop all block whatever thread they run on. Move them to a background worker so the UI or browser event loop stays responsive. A single job that has nothing to run alongside gains nothing from a thread pool, so use the default serial executor for it.
-Why it is faster: —
-Applies elsewhere: Web Workers for parsing and compute, Android `WorkManager` or coroutines on `Dispatchers.IO`, and running a game loop off the browser main thread.
-Watch out: —
-Seen in Flycast: The Android `FileBrowser` moved its game scan into a `LocateGames extends AsyncTask` and builds the list in `onPostExecute`. Game details are now preloaded per list item by an `XMLParser` AsyncTask, so icons appear without a click. Later, the `executeOnExecutor(THREAD_POOL_EXECUTOR)` calls were replaced with plain `execute()`. On NaCl, `dc_init`/`dc_run` moved from `HandleMessage` to a `pthread_create`'d `emuthread`. db324d950 2014-01 “First step in converting to async to reduce loading times” · 8b76e8465 2014-04 “Preload game details to allow setting icons, faster loading” · 2d9767b3b 2014-12 “Avoid thread pool when executing non-parallel task” · d0674b3cd 2015-07 “nacl: Use nacl_io, emulation on background thread, print speed stats”
-
 ### flycast-038 — Decode images at the size you display them, and free them promptly
 Lens: memory-layout · Source: Flycast
 Principle: Read only the image header first to learn the dimensions, then decode with a subsample factor so the full-resolution bitmap is never allocated. Recycle temporary bitmaps as soon as the scaled copy exists. Peak memory, decode time and GC pressure all fall.
@@ -385,14 +377,6 @@ Why it is faster: —
 Applies elsewhere: image lazy-loading in apps, a negative DNS cache, and 404 caching in CDNs and module resolvers.
 Watch out: —
 Seen in Flycast: `CustomTexture::LoadCustomTextureAsync` (`core/rend/gles/CustomTexture.cpp`) enqueues a `TextureCacheData*` and signals `wakeup_thread`. `LoaderThread` computes the hash and decodes the PNG. `LoadCustomTexture` returns immediately for hashes in `unknown_hashes`. A follow-up keeps a texture from being deleted while `custom_load_in_progress` is set. dd280ee24 2018-12 “Custom textures loading and dumping” · 3f98c2ba3 2018-12 “Don't delete a texture when async load is pending”
-
-### flycast-081 — Replace spin-waits and shared counters with events and a ring buffer
-Lens: concurrency · Source: Flycast
-Principle: A `while (flag) ;` loop burns a whole core while it waits. A producer that may write only when the buffer is empty causes either stalls or dropped data. Block on an event instead. Then turn the buffer into a single-producer, single-consumer ring with an atomic write index, so producer and consumer run independently and an underrun can be detected and filled with silence.
-Why it is faster: —
-Applies elsewhere: audio callbacks in any OS, lock-free logging queues, and network driver RX/TX rings.
-Watch out: —
-Seen in Flycast: `coreaudio_push` in `core/oslib/audiobackend_coreaudio.cpp` did `while (samples_ptr != 0 && wait) ;`, now replaced with `bufferEmpty.Wait()`. A follow-up changed `samples_temp` into an 8 KB ring with `std::atomic<int> samples_wptr` and a reader-side `samples_rptr`. On underrun, the callback writes zeros instead of stale data. 39e0f378c 2018-04 “OSX: ... Use semaphore in core audio driver” · a953a0baa 2018-04 “Use ring buffer for samples and detect buffer underruns”
 
 ### flycast-082 — Pass absolute deadlines to timed waits
 Lens: concurrency · Source: Flycast

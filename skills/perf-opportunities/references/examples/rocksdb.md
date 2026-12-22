@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (122 cards)
+# Before/after examples for rocksdb cards (125 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -1211,6 +1211,27 @@ function read_index(b, n):                   // blocks must follow each other wi
 // looking up one entry decodes up to 16; a damaged entry spoils the rest of its group
 ```
 
+## rocksdb-062 — Erase metadata no reader can tell apart, then exploit the constant
+
+### Generic form
+Before:
+```text
+function write_last_level(out, e):
+    put(out, e.key + pack(e.sequence, e.type))   // 8 bytes that hardly compress
+    put(out, e.value)
+```
+After:
+```text
+function write_last_level(out, e, oldest_snapshot):
+    s = e.sequence
+    if s <= oldest_snapshot and e.type == VALUE:
+        s = 0                            // every reader sees it, there is nothing older below
+    put(out, e.key + pack(s, e.type))
+    put(out, e.value)
+// measured with deflate, short values: the blocks are 47% smaller
+// keep the largest original number in the file's header if somebody asks for it
+```
+
 ## rocksdb-063 — Compress only where the gain beats the CPU, and learn when it doesn't
 
 ### Generic form
@@ -1238,6 +1259,32 @@ function store_block(s, data):               // s.poor and s.skip start at 0
     append(s.out, {packed: false, data: data})
 // counted, 600 blocks, 2/3 of them random bytes: 192 calls of compress instead of 600, 46% less stored
 // a stream that turns compressible is noticed up to 32 blocks late
+```
+
+## rocksdb-065 — Prime small-block compression with a dictionary sampled from the data
+
+### Generic form
+Before:
+```text
+function pack_file(blocks):
+    out = []
+    for b in blocks:                     // 1 KB each, and each starts without any history
+        append(out, compress(b))
+    return out
+```
+After:
+```text
+function pack_file(blocks):
+    d = []
+    for i in 0..len(blocks) step max(1, floor(len(blocks) / 16)):
+        extend(d, blocks[i][0..1024])
+    d = d[max(0, len(d) - 32768)..len(d)]        // as much as the compressor can look back
+    out = {dictionary: d, blocks: []}            // the reader needs it: it is stored once in the file
+    for b in blocks:
+        append(out.blocks, compress_with(b, d))
+    return out
+// measured with zlib, 400 blocks of 1 KB of text from 300 words: 39% smaller, the dictionary
+// included. With only a few blocks in a file the dictionary costs more than it saves
 ```
 
 ## rocksdb-066 — Write down the sizes a reader would otherwise have to guess
@@ -1271,6 +1318,28 @@ function unpack(src, limit):
     return out
 // one pass and one buffer instead of one more of both for each wrong guess
 // costs 1 to 5 bytes per block; adding the size later changes the format
+```
+
+## rocksdb-067 — Partition large metadata behind a small top level
+
+### Generic form
+Before:
+```text
+function find(f, key):
+    index = read_cached(f.index)         // several MB, all or nothing
+    return read_cached(index[lower_bound(index, key)].block)
+```
+After:
+```text
+function find(f, key):                   // f.top: last key and place of each part; stays in memory
+    i = lower_bound(f.top, key)          // the first entry with last >= key
+    if i == len(f.top):
+        return none                      // behind the last key of the file
+    part = read_cached(f.top[i].place)   // 4 KB of the index
+    return read_cached(part[lower_bound(part, key)].block)
+// simulated, an index of 640 KB in a cache of 512 KB (with 1 MB the whole index stays in and
+// wins, 0.8x): 115.5x fewer bytes read
+// a cold lookup reads one block more: not for files with a small index
 ```
 
 ## rocksdb-068 — Add a tiny hash directory to sorted blocks for point lookups

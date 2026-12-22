@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (85 cards)
+# Before/after examples for nginx cards (94 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -21,6 +21,46 @@ lookup(s):
         if table[h].key == s: return table[h].value
         h = (h + 1) mod size
     return none
+```
+
+## nginx-002 — One intrusive balanced tree with a shared sentinel and a per-tree insert callback
+
+### Generic form
+Before:
+```text
+function insert(m, key, value):
+    n = allocate(NODE)                   // a node beside each object, and one tree for each key type
+    n.key = key
+    n.value = value
+    insert_node(m, n)
+```
+After:
+```text
+function insert_node(t, n):              // n is a part of the object; t.empty: one shared empty node
+    n.left = t.empty
+    n.right = t.empty
+    n.parent = none
+    if t.root == t.empty:
+        t.root = n
+    else:
+        t.place(t.root, n, t.empty)      // the only part that knows the order; it sets n.parent
+    rebalance(t, n)                      // reads n.left.color without a test for none
+function place_by_time(p, n, empty):     // times that wrap around: compare the difference
+    repeat:
+        if signed32(n.key - p.key) < 0:
+            if p.left == empty:
+                p.left = n
+                break
+            p = p.left
+        else:
+            if p.right == empty:
+                p.right = n
+                break
+            p = p.right
+    n.parent = p
+// counted: no memory for a node beside the object. Timed against an AVL tree without the empty
+// node: random keys 1.1 to 1.3x faster to change, rising keys (timers) 1.2 to 1.7x slower from
+// 10,000 entries on, find the same
 ```
 
 ## nginx-003 — Keep all deadlines ordered and sleep exactly until the earliest one
@@ -740,6 +780,36 @@ function join_all(buffer, parts):
 // 39-42x for 40 parts of 5 to 25 bytes; grows with the length of the result
 ```
 
+## nginx-041 — Align exactly as much as the data needs
+
+### Generic form
+Before:
+```text
+function take(a, n):                     // a.at and a.end: the free part of the block
+    n = round_up(n, 16)                  // names and paths too
+    if a.end - a.at < n:
+        return take_from_new_block(a, n)
+    p = a.at
+    a.at += n
+    return p
+```
+After:
+```text
+function take(a, n):                     // for records with pointers and numbers
+    p = round_up(a.at, WORD)
+    if p + n > a.end:                    // not a.end - p < n: p can be past the end
+        return take_from_new_block(a, n)
+    a.at = p + n
+    return p
+function take_bytes(a, n):               // for text: any address will do
+    if a.end - a.at < n:
+        return take_from_new_block(a, n)
+    p = a.at
+    a.at += n
+    return p
+// counted, 7 of 10 requests are texts up to 30 bytes: 21% less memory
+```
+
 ## nginx-042 — Store append-only collections as chunked arrays (an unrolled list)
 
 ### Generic form
@@ -924,6 +994,45 @@ release(i):
 // may return a different free element than the scan
 ```
 
+## nginx-053 — Keep the I/O path heap-free with bounded on-stack scatter/gather arrays
+
+### Generic form
+Before:
+```text
+function send_chain(socket, chain):
+    list = []                            // grows on the heap
+    for b in chain:
+        append(list, {base: b.at, size: b.size})
+    return write_vector(socket, list)
+```
+After:
+```text
+function send_chain(socket, chain):      // vec: 64 entries on the stack
+    total = 0
+    at = 0
+    while at < len(chain):
+        n = 0
+        want = 0
+        while at < len(chain) and n < 64:
+            b = chain[at]
+            if n > 0 and vec[n - 1].base + vec[n - 1].size == b.at:
+                vec[n - 1].size += b.size        // neighbours need one entry
+            else if b.size > 0:
+                vec[n] = {base: b.at, size: b.size}
+                n += 1
+            want += b.size
+            at += 1
+        if n == 0:
+            break
+        sent = write_vector(socket, vec, n)      // an error counts as 0 here
+        total += sent
+        if sent < want:
+            break                        // the socket is full: go on from chain and total later
+    return total
+// counted, chains of up to 200 pieces, half of them neighbours: no heap memory, at most 4 calls
+// of 64 entries
+```
+
 ## nginx-054 — Put bounded data on the stack, inline, or in static storage
 
 ### Generic form
@@ -941,6 +1050,46 @@ parse(sizes)
 data = builder.view_internal()           # points into builder's own buffer
 use(data)
 builder.release()
+```
+
+## nginx-055 — Match the arena to the data's lifetime; use throwaway scratch pools for transient work
+
+### Generic form
+Before:
+```text
+function build_config(c, text):          // c.pool lives as long as the connection
+    parts = parse(c.pool, text)          // lists that nobody needs afterwards
+    return join(c.pool, parts)
+```
+After:
+```text
+function build_config(c, text):
+    tmp = create_arena()
+    parts = parse(tmp, text)
+    r = join(c.pool, parts)              // the result must not point into tmp: join copies the text
+    destroy_arena(tmp)                   // also on the way out after an error
+    return r
+// counted, lists of 4 short words: 11x less memory held for the life of the connection
+```
+
+## nginx-056 — Cap how long a long-lived arena can live
+
+### Generic form
+Before:
+```text
+function after_request(c):
+    keep_open(c)                         // for days, and c.pool grows a little with each request
+```
+After:
+```text
+function after_request(c, now):
+    c.requests += 1
+    if c.requests >= MAX_REQUESTS or now - c.opened >= MAX_AGE:
+        close_when_sent(c)               // says so in the answer, so that the client opens a new one
+    else:
+        keep_open(c)
+// simulated, 100 bytes left in the pool by each request, closed after 1,000: at most 99.9 KB
+// instead of 500 KB after 5,000
 ```
 
 ## nginx-057 — Reuse freed bookkeeping slots with a bounded scan
@@ -1063,6 +1212,64 @@ for x in merge_distinct(a, b):
     append x to out                 // never grows
 ```
 
+## nginx-063 — Size buffers for the common case and to the consumer's units
+
+### Generic form
+Before:
+```text
+function read_header(c):
+    c.buffer = allocate(32768)           // the longest header that is allowed
+```
+After:
+```text
+function on_buffer_full(c):              // the first buffer has 1 KB; c.token: start of the open token
+    if c.large_used == MAX_LARGE:
+        return "header too large"
+    keep = c.end - c.token               // only the piece that is cut in two has to move
+    if keep >= LARGE:
+        return "header too large"
+    b = allocate(LARGE)                  // the old one stays: finished tokens point into it
+    c.large_used += 1
+    copy_into(b, 0, c.buffer[c.token..c.end])
+    c.buffer = b
+    c.token = 0
+    c.end = keep
+    return "read on"
+// counted, 97% of the headers below 1 KB: 1.5 instead of 32 KB for each request
+```
+
+## nginx-064 — Bound per-connection buffering and spill the overflow to disk
+
+### Generic form
+Before:
+```text
+function on_data(p, data):
+    append(p.queue, data)                // a slow client: all of it in memory
+```
+After:
+```text
+function on_data(p, data):               // at most KEEP pieces in memory
+    if p.file_end > p.file_sent or len(p.queue) == KEEP:
+        write_file(p.file, p.file_end, data)     // the order stays: queue, then file, then queue again
+        p.file_end += len(data)
+        if p.file_end - p.file_sent > MAX_FILE:
+            p.stop_reading = true        // start again when the client has caught up
+    else:
+        append(p.queue, data)
+function next_piece(p):
+    if len(p.queue) > 0:
+        return pop_front(p.queue)
+    n = min(PIECE, p.file_end - p.file_sent)
+    if n == 0:
+        return none
+    d = read_file(p.file, p.file_sent, n)
+    p.file_sent += n
+    if p.file_end - p.file_sent <= MAX_FILE / 2:
+        p.stop_reading = false
+    return d
+// simulated, 500 random runs with KEEP 4: at most 4 pieces in memory, all bytes in order
+```
+
 ## nginx-065 — Give a third-party library one preallocated block for its internal mallocs
 
 ### Generic form
@@ -1094,6 +1301,32 @@ function arena_alloc(arena, n):
 function arena_free(p):                      // must free the blocks that came from malloc
     free_if_outside(p)
 // 4.5x for 5 blocks of 233 KB together, 6x for small ones; the work itself is not included
+```
+
+## nginx-067 — Remove redundant allocations and cap allocation triggered by untrusted input
+
+### Generic form
+Before:
+```text
+function on_ping(c, data):
+    append(c.out, make_frame(PONG, data))        // a peer that never reads can ask for any number
+```
+After:
+```text
+function on_ping(c, data):               // c.control: answers that are not sent yet
+    if c.control >= MAX_CONTROL:
+        close_connection(c, "too many control frames")
+        return
+    c.control += 1
+    f = none
+    if len(c.free_control) > 0:
+        f = pop(c.free_control)
+    append(c.out, fill_frame(f, PONG, data))     // makes a new one if f is none
+function on_control_sent(c, f):
+    c.control -= 1
+    append(c.free_control, f)
+// counted: 1,000 pings that are read need 1 frame instead of 1,000; a peer that does not read is
+// stopped after 100
 ```
 
 ## nginx-068 — Read the clock once per tick and keep preformatted time strings
@@ -1596,6 +1829,33 @@ function next_id(gen):
     return keyed_hash(gen.key, gen.counter)  // key: drawn once from the secure source
 // 10.9x, or 39x with wide vectors, against one cipher block per id
 // a secure generator that spends each block on 8 ids is 7.8-8.2x: enough where ids must stay secret
+```
+
+## nginx-104 — Let a saturated worker stop competing for new work
+
+### Generic form
+Before:
+```text
+function turn(w):
+    accept_new(w)                        // also with 95% of its places taken, until it fails
+    handle_events(w)
+```
+After:
+```text
+function turn(w):                        // w.pause: turns without accepting
+    if w.pause > 0:
+        w.pause -= 1
+        stop_listening(w)                // the others get the new ones
+    else:
+        listen_again(w)
+        if accept_new(w) == "out of files":
+            stop_listening(w)
+            w.listen_at = now() + 500    // not again at once: it would spin
+        used = w.places - w.free
+        w.pause = max(0, used - floor(w.places * 7 / 8))
+    handle_events(w)
+// simulated, 2 processes, one of them nearly full at the start: 0 instead of 894 attempts without
+// a free place
 ```
 
 ## nginx-106 — Spin briefly with test-and-test-and-set and exponential pause, then sleep in the kernel

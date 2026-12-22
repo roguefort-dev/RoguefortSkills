@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (90 cards)
+# Before/after examples for curl cards (89 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -2619,6 +2619,29 @@ if(dir) {
 
 ## curl-068 — Borrow an idle or loop-owned scratch buffer instead of dedicating one
 
+### Generic form
+Before:
+```text
+function read_some(c):                   // c: one of many connections, served one at a time
+    buffer = c.buffer                    // 16 KB in each connection, idle nearly always
+    n = receive(c, buffer)
+    handle(c, buffer[0..n])
+```
+After:
+```text
+function borrow(loop):
+    if loop.buffer_in_use:
+        fail("borrowed twice")           // a nested call: give it a buffer of its own
+    loop.buffer_in_use = true
+    return loop.buffer
+function read_some(loop, c):
+    buffer = borrow(loop)
+    n = receive(c, buffer)
+    handle(c, buffer[0..n])              // must copy what it wants to keep
+    loop.buffer_in_use = false
+// calculated, 10,000 idle connections: 16 KB instead of 160 MB
+```
+
 ### curl d0688dcbdf 2021-01-19 · `lib/socks.c` · `Curl_SOCKS4`
 Signal: a long-lived per-connection struct embeds a private fixed-size scratch array used only during a setup phase, while a larger buffer owned by the same transfer sits allocated but unused during that phase.
 Source: https://github.com/curl/curl/commit/d0688dcbdf (curl)
@@ -2662,58 +2685,6 @@ CURLproxycode Curl_SOCKS4(...)
     failf(data, "Too long SOCKS proxy user name, can't use!");
     return CURLPX_LONG_USER;
   }
-```
-
-## curl-069 — Size fixed buffers to the provable maximum, and keep big ones off the stack
-
-### curl ce945bd2f0 2004-06-30 · `lib/cookie.c` · `Curl_cookie_init`
-Signal: a function declares a multi-kilobyte line buffer as a local stack array to read a file line by line.
-Source: https://github.com/curl/curl/commit/ce945bd2f0 (curl)
-Before:
-```c
-char line[MAX_COOKIE_LINE];          /* 5000 bytes on the stack */
-/* ... */
-if(fp) {
-  char *lineptr;
-  bool headerline;
-  while(fgets(line, MAX_COOKIE_LINE, fp)) {
-    if(checkprefix("Set-Cookie:", line)) {
-      lineptr = &line[11];
-      headerline = TRUE;
-    }
-    else {
-      lineptr = line;
-      headerline = FALSE;
-    }
-    while(*lineptr && isspace((int)*lineptr))
-      lineptr++;
-    Curl_cookie_add(data, c, headerline, lineptr, NULL, NULL);
-  }
-}
-```
-After:
-```c
-if(fp) {
-  char *lineptr;
-  bool headerline;
-  char *line = (char *)malloc(MAX_COOKIE_LINE);
-  if(line) {
-    while(fgets(line, MAX_COOKIE_LINE, fp)) {
-      if(checkprefix("Set-Cookie:", line)) {
-        lineptr = &line[11];
-        headerline = TRUE;
-      }
-      else {
-        lineptr = line;
-        headerline = FALSE;
-      }
-      while(*lineptr && isspace((int)*lineptr))
-        lineptr++;
-      Curl_cookie_add(data, c, headerline, lineptr, NULL, NULL);
-    }
-    free(line);
-  }
-}
 ```
 
 ## curl-070 — Choose initial capacity from measured distributions

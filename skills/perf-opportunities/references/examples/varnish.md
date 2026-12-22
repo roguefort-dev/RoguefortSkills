@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (62 cards)
+# Before/after examples for varnish cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -678,6 +678,45 @@ function receive(source):
 // 0.57x for 500 bytes: the first chunk is too large and gets trimmed
 ```
 
+## varnish-065 — Recycle objects through LIFO pools with a background guard and a per-thread spare
+
+### Generic form
+Before:
+```text
+function get(p):
+    return allocate(p.size)
+function put(p, o):
+    free_memory(o)
+```
+After:
+```text
+function get(t, p):                      // t.spare: one object for this thread
+    o = t.spare
+    if o != none:
+        t.spare = none
+        return o
+    lock(p.mutex)
+    o = pop(p.list)                      // the last one that was put back; none if empty
+    unlock(p.mutex)
+    if o == none:
+        o = allocate(p.size)
+    return o
+function put(t, p, o):
+    if t.spare == none:
+        t.spare = o
+        return
+    lock(p.mutex)
+    append(p.list, o)
+    unlock(p.mutex)
+function guard(p):                       // a thread of its own, some times a second
+    if try_lock(p.mutex):                // the others go first
+        if len(p.list) > p.keep:
+            give_back(pop_front(p.list))         // the one that was unused for longest
+        unlock(p.mutex)
+// simulated, 3,000 random schedules of 3 threads and the guard: no object used twice; 5.6
+// allocations for about 22 uses
+```
+
 ## varnish-068 — Small bounded scratch goes on the stack; large buffers do not
 
 ### Generic form
@@ -697,6 +736,56 @@ function log_line(fields):
     write_log(buf, n)
 // 4.5-8x for the buffer alone (26 ns -> 3-6 ns)
 // only for sizes fixed at build time and small: every thread reserves the deepest stack
+```
+
+### curl ce945bd2f0 2004-06-30 · `lib/cookie.c` · `Curl_cookie_init`
+Signal: a function declares a multi-kilobyte line buffer as a local stack array to read a file line by line.
+Source: https://github.com/curl/curl/commit/ce945bd2f0 (curl)
+Before:
+```c
+char line[MAX_COOKIE_LINE];          /* 5000 bytes on the stack */
+/* ... */
+if(fp) {
+  char *lineptr;
+  bool headerline;
+  while(fgets(line, MAX_COOKIE_LINE, fp)) {
+    if(checkprefix("Set-Cookie:", line)) {
+      lineptr = &line[11];
+      headerline = TRUE;
+    }
+    else {
+      lineptr = line;
+      headerline = FALSE;
+    }
+    while(*lineptr && isspace((int)*lineptr))
+      lineptr++;
+    Curl_cookie_add(data, c, headerline, lineptr, NULL, NULL);
+  }
+}
+```
+After:
+```c
+if(fp) {
+  char *lineptr;
+  bool headerline;
+  char *line = (char *)malloc(MAX_COOKIE_LINE);
+  if(line) {
+    while(fgets(line, MAX_COOKIE_LINE, fp)) {
+      if(checkprefix("Set-Cookie:", line)) {
+        lineptr = &line[11];
+        headerline = TRUE;
+      }
+      else {
+        lineptr = line;
+        headerline = FALSE;
+      }
+      while(*lineptr && isspace((int)*lineptr))
+        lineptr++;
+      Curl_cookie_add(data, c, headerline, lineptr, NULL, NULL);
+    }
+    free(line);
+  }
+}
 ```
 
 ## varnish-071 — Bucket free extents by size and coalesce neighbours
@@ -723,6 +812,31 @@ function take_extent(store, pages):          // pages >= 1
     return none
 // 127-138x when only the 1,990th extent of the list fits, 0.6-0.8x when one of the first does
 // on free, join neighbours first and file the joined extent under its new size
+```
+
+## varnish-072 — Round arena and storage allocations to natural alignment
+
+### Generic form
+Before:
+```text
+function take(a, n):
+    if a.end - a.at < n:
+        return none
+    p = a.at                             // after a text of 13 bytes the next record starts at 13
+    a.at += n
+    return p
+```
+After:
+```text
+function take(a, n):                     // a.at is always a multiple of 8, a.end too
+    n = (n + 7) & ~7                     // check n against the largest size before, for overflow
+    if a.end - a.at < n:
+        return none
+    p = a.at
+    a.at += n
+    return p
+// counted, records between texts of 1 to 40 bytes: no 8-byte field crosses a cache line instead
+// of 11%, 3.5 bytes lost for each text
 ```
 
 ## varnish-082 — Compute derived values once and keep them on the owning object
@@ -818,6 +932,79 @@ base = map_file(file, READ_ONLY, SHARED)
 // Before returned a private copy; after returns a view of the same bytes.
 function read_value(page_no, offset, length):
     return view(base + page_no * PAGE + offset, length)
+```
+
+## varnish-089 — Compile the policy language to native code instead of interpreting it
+
+### Generic form
+Before:
+```text
+function evaluate(e, r):                 // walks the tree of the rule for each request
+    if e.op == "and":
+        return evaluate(e.a, r) and evaluate(e.b, r)
+    if e.op == "or":
+        return evaluate(e.a, r) or evaluate(e.b, r)
+    if e.op == "is":
+        return r[e.field] == e.value
+    return r[e.field] < e.value
+```
+After:
+```text
+function source(e):                      // text of a function; names and values are quoted
+    if e.op == "and" or e.op == "or":
+        return "(" + source(e.a) + WORD[e.op] + source(e.b) + ")"
+    return "(r[" + quote(e.field) + "]" + WORD[e.op] + quote(e.value) + ")"
+function load_rule(e):                   // once; keep the old rule in use until this is ready
+    return compile("r", "return " + source(e))
+// timed in JavaScript, rules with up to 64 conditions: 7.0x faster for each request; compiling
+// one takes about 5 us, so not for rules that run once
+```
+
+## varnish-090 — Do at compile time everything that does not depend on the request
+
+### Generic form
+Before:
+```text
+function handle(rules, r):
+    for rule in rules:
+        if lower(rule.host) == lower(r.host) and contains(rule.kinds, r.kind):
+            return parse_size(rule.limit)        // the same answer for each request
+    return DEFAULT
+```
+After:
+```text
+function prepare(rules):                 // when the configuration is loaded
+    t = {}
+    for rule in rules:
+        for kind in rule.kinds:
+            k = lower(rule.host) + "/" + kind
+            if t[k] == none:             // the first rule wins, as before
+                t[k] = parse_size(rule.limit)
+    return t
+function handle(t, r):
+    v = t[lower(r.host) + "/" + r.kind]
+    if v == none:
+        return DEFAULT
+    return v
+// timed in JavaScript, 20 rules: 4x faster for each request
+```
+
+## varnish-093 — Compile regular expressions once, natively, and only for the answer you need
+
+### Generic form
+Before:
+```text
+function is_static(path):
+    return match(make_regex(PATTERN), path) != none      // compiles, and collects groups
+```
+After:
+```text
+function load_config(c):
+    c.static = make_regex(PATTERN_WITHOUT_GROUPS)        // an error in it shows up here
+function is_static(c, path):
+    return test(c.static, path)          // yes or no
+// timed in JavaScript, which already remembers compiled patterns: 3.7x faster; more where each
+// call really compiles
 ```
 
 ## varnish-094 — Don't run printf machinery when nothing needs formatting

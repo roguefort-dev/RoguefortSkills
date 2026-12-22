@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (48 cards)
+# Before/after examples for seastar cards (52 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -409,6 +409,64 @@ function class_size(n):                      // 16 < n; four classes per doublin
 // differs by design: other sizes. More classes also mean more partly used pools
 ```
 
+## seastar-046 — Size the slabs that feed each class from waste you can actually get
+
+### Generic form
+Before:
+```text
+function span_for(size):
+    return max(4, ceil(size / PAGE))     // objects of 9 KB waste 7 of 16 KB
+```
+After:
+```text
+function span_for(size):                 // in pages; the page allocator can give only powers of two
+    p = 1
+    while p <= MAX_SPAN:
+        n = floor((p * PAGE) / size)
+        waste = p * PAGE - n * size
+        if n >= 4 and waste * 8 <= p * PAGE:     // at most 1/8 lost
+            return p
+        p = p * 2
+    return max(1, next_power_of_two(ceil(size / PAGE)))  // also when memory is tight
+// counted, sizes from 8 bytes to 16 KB: 3.8% lost on average instead of 6.2%
+```
+
+## seastar-047 — Allocate large blocks from buddy spans, shrink in place, and fall back before failing
+
+### Generic form
+Before:
+```text
+function allocate(h, n):
+    b = first_fit(h.free, n)             // walks a list, and freeing has to search the neighbours
+    return b
+```
+After:
+```text
+function allocate(h, k):                 // 2^k pages; h.free[k]: set of addresses of free spans
+    j = k
+    while j <= h.max and len(h.free[j]) == 0:
+        j += 1
+    if j > h.max:
+        return none
+    at = take_any(h.free[j])
+    while j > k:
+        j -= 1
+        add(h.free[j], at + (1 << j))    // the upper half stays free
+    return at
+function release(h, at, k):
+    while k < h.max and has(h.free[k], at ^ (1 << k)):
+        remove(h.free[k], at ^ (1 << k)) // the buddy differs in one bit
+        at = at & ~(1 << k)
+        k += 1
+    add(h.free[k], at)
+function shrink(h, at, k, want):         // gives the tail back, moves nothing
+    while k > want:
+        k -= 1
+        add(h.free[k], at + (1 << k))
+// counted, 50,000 random steps: at most 8 steps for each call, and all halves merge again when
+// everything is free
+```
+
 ## seastar-049 — Tag the pool, not each object
 
 ### Generic form
@@ -535,6 +593,36 @@ function at(q, i):                           // one more load
 // slower otherwise: 0.85x for appending all, 0.5x for random reads
 ```
 
+## seastar-060 — Decide explicitly whether freed memory is kept or returned
+
+### Generic form
+Before:
+```text
+function on_empty(q, chunk):
+    free_memory(chunk)                   // a queue that goes 0, 1, 0, 1 allocates each time
+```
+After:
+```text
+function on_empty(q, chunk):
+    if q.closing or q.spare != none:
+        free_memory(chunk)
+    else:
+        q.spare = chunk                  // one, not all that were ever needed
+function new_chunk(q):
+    if q.spare != none:
+        c = q.spare
+        q.spare = none
+        return c
+    return allocate(CHUNK)
+function close(q):
+    q.closing = true
+    if q.spare != none:
+        free_memory(q.spare)
+        q.spare = none
+// counted, a queue that is filled and emptied 1,000 times: 1 allocation instead of 1,000, at most
+// one chunk kept
+```
+
 ## seastar-067 — Take one snapshot for many readers, and rebuild metadata only when dirty
 
 ### Generic form
@@ -616,6 +704,28 @@ setCallback(f):
     if sizeOf(f) <= 64: target = constructAt(task.area, f)
     else: target = allocateAndConstruct(f)
     task.invoke = callerFor(f, target)
+```
+
+## seastar-078 — Batch calls to the same code for instruction-cache locality
+
+### Generic form
+Before:
+```text
+function serve(requests, stages):
+    for r in requests:
+        for f in stages:                 // each request pulls all the code through the cache
+            f(r)
+```
+After:
+```text
+function serve(requests, stages):        // requests: those that wait now, at most 64
+    for f in stages:
+        for r in requests:
+            if not r.failed:             // a stage may end a request early
+                f(r)
+// timed, stages of 32 functions, 64 requests: 164 instead of 276 ns for each request and stage
+// with 32 stages, 164 instead of 190 to 215 with 8, the same with 2
+// only if the requests do not depend on each other; the first one waits for the whole group
 ```
 
 ## seastar-080 — Give hot callers a narrow, specialized entry point

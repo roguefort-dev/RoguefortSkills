@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (66 cards)
+# Before/after examples for aeron cards (69 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -611,6 +611,35 @@ function price_of(msg): return load64_little_endian(msg, PRICE_AT)   // message 
 // when nearly all fields are used, or used many times, decoding once is as good
 ```
 
+## aeron-042 — Order fields by size and pad variable-length data so every field is naturally aligned
+
+### Generic form
+Before:
+```text
+function layout(fields):                 // in the order they were thought of
+    at = 0
+    for f in fields:
+        f.at = at
+        at += f.size
+    return at
+```
+After:
+```text
+function layout(fields):                 // fixed fields; sizes 1, 2, 4, 8
+    sort_by_size_descending(fields)
+    at = 0
+    for f in fields:
+        f.at = at                        // always a multiple of f.size, without a hole
+        at += f.size
+    return round_up(at, 8)
+function put_text(out, at, text):        // length, text, then up to 3 bytes of padding
+    put_u32(out, at, len(text))
+    copy_into(out, at + 4, text)
+    return at + 4 + round_up(len(text), 4)       // the next length is aligned again
+// counted, random fields: none misaligned instead of 38%, for 22% more bytes at the end of the
+// record
+```
+
 ## aeron-047 — Reserve space in the destination and encode in place (claim, write, commit)
 
 ### Generic form
@@ -943,6 +972,41 @@ function managed_item(c, x):
     return c.count
 // 1.6x in manual mode; the managed mode keeps its cost
 // a call site that sees both variants goes through an indirect call, which can eat the gain
+```
+
+## aeron-082 — Account for garbage-collector write barriers on reference stores
+
+### Generic form
+Before:
+```text
+function on_message(s, m):
+    s.leader = m.leader                  // nearly always the same object as before
+```
+After:
+```text
+function on_message(s, m):
+    if s.leader != m.leader:             // compares two addresses
+        s.leader = m.leader              // the runtime notes each store of a reference in a table
+// counted, 1 message in 1,000 from another leader: 19 instead of 10,000 stores of a reference
+// only for references in runtimes with a generational collector, not for numbers
+```
+
+## aeron-083 — Pick the spin-loop instruction deliberately: PAUSE hint or a true no-op
+
+### Generic form
+Before:
+```text
+function wait_until(place, v):           // a wait that lasts less than a microsecond
+    while load(place.value) != v:
+        no_operation()
+```
+After:
+```text
+function wait_until(place, v):
+    while load(place.value) != v:
+        cpu_relax()                      // PAUSE on x86, YIELD on ARM
+// timed, two threads that take turns: with 48 busy threads on 24 cores 0.07 to 0.10 instead of
+// 0.3 us for a round trip; with enough cores no difference
 ```
 
 ## aeron-084 — Read time from the cheapest clock source that meets the precision need
