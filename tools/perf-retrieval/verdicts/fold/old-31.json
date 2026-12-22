@@ -1,0 +1,788 @@
+[
+ {
+  "dup": "ares-112",
+  "canonical": "mesen2-032",
+  "why": "both produce at native size and scale in the presenter",
+  "note": "This includes doubled lines: write each line once and let the presenter repeat it."
+ },
+ {
+  "dup": "duckstation-114",
+  "canonical": "duckstation-254",
+  "why": "both pick the fastest equivalent path per driver",
+  "note": "This applies to uploads and read-backs as well: buffers, mapped memory and blits each lose on some drivers, so profile each target family."
+ },
+ {
+  "dup": "dolphin-229",
+  "canonical": "duckstation-074",
+  "why": "both upload through memory that stays mapped",
+  "note": "Coherent memory also saves the flush for each write; where it is slow, a default resource updated by a copy command avoids mapping too."
+ },
+ {
+  "dup": "dolphin-175",
+  "canonical": "duckstation-074",
+  "why": "both stream through memory that stays mapped or pinned",
+  "note": "Decide for each kind of buffer, and switch it off only for drivers that are known to handle it badly."
+ },
+ {
+  "dup": "duckstation-343",
+  "canonical": "ppsspp-003",
+  "why": "both merge draws until state changes",
+  "note": "Write the vertices straight into a mapped buffer, and compare one packed key of all state to find the end of a batch."
+ },
+ {
+  "dup": "duckstation-344",
+  "canonical": "pcsx2-296",
+  "why": "both index cached textures by memory page",
+  "note": "A hash of the contents (pixels and palette) lets an invalidated texture be used again when nothing has really changed."
+ },
+ {
+  "dup": "dolphin-026",
+  "canonical": "duckstation-008",
+  "why": "both decode pixels in a GPU kernel",
+  "note": "Block formats suit it as well: run one invocation for each output block."
+ },
+ {
+  "dup": "duckstation-075",
+  "canonical": "pcsx2-221",
+  "why": "both copy on the device instead of through the processor",
+  "note": "State that is only restored, never looked at, can stay on the device; reuse the textures of old snapshots."
+ },
+ {
+  "dup": "flycast-073",
+  "canonical": "ffmpeg-244",
+  "why": "both keep frames on the device between stages",
+  "note": "A rendered target can be bound directly as a texture of the next pass."
+ },
+ {
+  "dup": "mgba-065",
+  "canonical": "dolphin-022",
+  "why": "both allocate once and update in place",
+  "note": "Describe stride and channel order of the source to the driver instead of converting it, and update only the visible part."
+ },
+ {
+  "dup": "flycast-182",
+  "canonical": "duckstation-072",
+  "why": "both drop attributes a variant does not use",
+  "note": "Put rarely used attributes at the end of the vertex, so that a variant can simply cut them off."
+ },
+ {
+  "dup": "melonds-137",
+  "canonical": "duckstation-072",
+  "why": "both compile one shader per combination of features",
+  "note": "A shader with many branches also needs registers for its worst case everywhere."
+ },
+ {
+  "dup": "ppsspp-201",
+  "canonical": "dolphin-024",
+  "why": "both leave out operations that cannot change the result",
+  "note": "A clamp is such a case when the conversion to the output format clamps anyway."
+ },
+ {
+  "dup": "melonds-138",
+  "canonical": "dolphin-073",
+  "why": "both build session settings into generated code",
+  "note": "For shaders, put sizes and strides in as constants before compiling, so that loops unroll and address arithmetic folds."
+ },
+ {
+  "dup": "pcsx2-091",
+  "canonical": "duckstation-182",
+  "why": "both register as real-time work with the scheduler",
+  "note": "On Windows this is the multimedia class scheduler service."
+ },
+ {
+  "dup": "snes9x-080",
+  "canonical": "duckstation-182",
+  "why": "both wait directly before the present call",
+  "note": "A wait far from the swap, in the main loop, picks up the jitter of all work in between."
+ },
+ {
+  "dup": "mgba-212",
+  "canonical": "melonds-110",
+  "why": "both replace a full drain of the GPU",
+  "note": "If only the order matters, a plain flush is enough. Send commands for an API with one owner thread through a queue to that thread."
+ },
+ {
+  "dup": "mgba-213",
+  "canonical": "snes9x-083",
+  "why": "both choose waiting for the display by goal",
+  "note": "Call the driver only when the wanted mode changes."
+ },
+ {
+  "dup": "duckstation-015",
+  "canonical": "snes9x-083",
+  "why": "both choose the presentation model for latency",
+  "note": "On Windows use the flip model, which saves a copy, and allow tearing when waiting for the display is off."
+ },
+ {
+  "dup": "mgba-167",
+  "canonical": "ffmpeg-224",
+  "why": "both wait for the event instead of polling a clock",
+  "note": "If a short spin before a deadline is needed, keep the margin small."
+ },
+ {
+  "dup": "mgba-127",
+  "canonical": "pcsx2-298",
+  "why": "both build state objects once and bind them",
+  "note": "Look up handles such as uniform locations once at the start as well."
+ },
+ {
+  "dup": "pcsx2-083",
+  "canonical": "zstd-055",
+  "why": "both size buffers to the real content",
+  "note": "For render targets, start with the usual size and grow only when content needs it: clears and copies then get cheaper too."
+ },
+ {
+  "dup": "snes9x-087",
+  "canonical": "zstd-055",
+  "why": "both size to the content instead of a padded maximum",
+  "note": "Textures no longer need sides that are powers of two."
+ },
+ {
+  "dup": "pcsx2-123",
+  "canonical": "ppsspp-198",
+  "why": "both leave out attachments nobody reads",
+  "note": "A pass that writes only depth or stencil needs no colour target."
+ },
+ {
+  "dup": "flycast-154",
+  "canonical": "ppsspp-198",
+  "why": "both leave out buffers that are never used",
+  "note": "If all drawing goes to other targets, ask for a window surface without depth and stencil."
+ },
+ {
+  "dup": "pcsx2-270",
+  "canonical": "ppsspp-198",
+  "why": "both leave out an attachment without effect",
+  "note": "A depth test that always passes, with writes off, needs no depth buffer."
+ },
+ {
+  "dup": "duckstation-255",
+  "canonical": "pcsx2-220",
+  "why": "both read an existing image instead of a copy",
+  "note": "The same holds for an intermediate result that an earlier step has already produced."
+ },
+ {
+  "dup": "duckstation-011",
+  "canonical": "pcsx2-220",
+  "why": "both read a part of the source instead of copying it",
+  "note": "Pass the source with a rectangle; a negative height handles a vertical flip."
+ },
+ {
+  "dup": "ppsspp-188",
+  "canonical": "ppsspp-114",
+  "why": "both limit work to the area that is touched",
+  "note": "For passes over the screen, set the scissor to the bounds of the vertices."
+ },
+ {
+  "dup": "melonds-132",
+  "canonical": "snes9x-025",
+  "why": "both leave scaling to the hardware",
+  "note": "Switch smooth scaling off, or do not offer it, on a path where the processor would have to do it."
+ },
+ {
+  "dup": "flycast-074",
+  "canonical": "mesen2-038",
+  "why": "both avoid formats that get converted at each use",
+  "note": "Some drivers emulate packed 16-bit render targets: draw to 8 bits per channel there."
+ },
+ {
+  "dup": "flycast-184",
+  "canonical": "ppsspp-061",
+  "why": "both keep caches that are still valid",
+  "note": "Compiled pipelines do not depend on the window size: keep them through a resize."
+ },
+ {
+  "dup": "duckstation-013",
+  "canonical": "rocksdb-126",
+  "why": "both use the narrowest call that does the job",
+  "note": "In graphics APIs, prefer a raw copy to a blit or a draw when nothing is scaled or converted."
+ },
+ {
+  "dup": "mgba-129",
+  "canonical": "dolphin-128",
+  "why": "both rotate through several shared buffers",
+  "note": "Draw directly into these buffers, and know whether the memory is cached: reading memory that is not cached is very slow."
+ },
+ {
+  "dup": "pcsx2-032",
+  "canonical": "duckstation-079",
+  "why": "both decode straight into mapped memory",
+  "note": "Map only the rectangle that changes."
+ },
+ {
+  "dup": "duckstation-016",
+  "canonical": "dolphin-044",
+  "why": "both keep debug checks out of normal runs",
+  "note": "Debug layers and validation of a graphics API belong here: off by default, switched on when needed."
+ },
+ {
+  "dup": "ares-163",
+  "canonical": "mgba-164",
+  "why": "both wait only where the result is needed",
+  "note": "Send whole commands in batches in between."
+ },
+ {
+  "dup": "aeron-111",
+  "canonical": "aeron-026",
+  "why": "both answer dependent questions with one request",
+  "note": "Do not poll a remote channel when no request is open, and read values that are known locally."
+ },
+ {
+  "dup": "aeron-115",
+  "canonical": "tigerbeetle-038",
+  "why": "both make the stored and the sent form identical",
+  "note": "Hand out whole complete records and send from the file or buffer by reference."
+ },
+ {
+  "dup": "aeron-126",
+  "canonical": "aeron-110",
+  "why": "both try a direct delete and retry later",
+  "note": "Truncate a file before deleting it: the space returns at once even if somebody still has it open."
+ },
+ {
+  "dup": "snes9x-096",
+  "canonical": "ares-148",
+  "why": "both use small, early refills of the sound device",
+  "note": "Ask a sound server for a small minimum request and early notices, and measure the free space."
+ },
+ {
+  "dup": "dolphin-225",
+  "canonical": "aeron-028",
+  "why": "both combine small messages into one packet",
+  "note": "Send diagnostics only every few ticks."
+ },
+ {
+  "dup": "duckdb-128",
+  "canonical": "duckdb-087",
+  "why": "both fill blocks with several small segments",
+  "note": "Put data into the same block that is read together, and do not store what can be derived."
+ },
+ {
+  "dup": "duckdb-129",
+  "canonical": "rocksdb-148",
+  "why": "both choose direct or buffered I/O on purpose",
+  "note": "Where the cache of the system is the right one, mapping the file is the third choice."
+ },
+ {
+  "dup": "duckdb-143",
+  "canonical": "sqlite-023",
+  "why": "both stream results instead of materializing them",
+  "note": "In an engine that pushes chunks, give each pipeline local and global state and run independent pipelines at the same time."
+ },
+ {
+  "dup": "memcached-095",
+  "canonical": "seastar-136",
+  "why": "both take the thread that the packets arrive on",
+  "note": "On Linux, SO_INCOMING_NAPI_ID names the receive queue of a connection."
+ },
+ {
+  "dup": "duckstation-086",
+  "canonical": "pcsx2-211",
+  "why": "both bind critical threads to cores",
+  "note": "On phones with fast and slow cores, use those that the system reserves for the program in front."
+ },
+ {
+  "dup": "mgba-096",
+  "canonical": "pcsx2-211",
+  "why": "both bind critical threads to cores",
+  "note": "On fixed hardware extra cores, caches and clock modes may have to be requested first."
+ },
+ {
+  "dup": "pcsx2-128",
+  "canonical": "seastar-026",
+  "why": "both keep background work out of the critical path",
+  "note": "If priorities cannot be set, a short sleep before such work already helps."
+ },
+ {
+  "dup": "h2o-094",
+  "canonical": "curl-020",
+  "why": "both drive many operations from one event loop",
+  "note": "Use this for clients of remote services as well, instead of a pool of threads that wait."
+ },
+ {
+  "dup": "memcached-143",
+  "canonical": "netty-157",
+  "why": "both put a whole response into one TLS record",
+  "note": "Let the library drop the buffers of idle connections, and resume sessions."
+ },
+ {
+  "dup": "h2o-124",
+  "canonical": "h2o-041",
+  "why": "both avoid copying large payloads into the kernel",
+  "note": "With MSG_ZEROCOPY, return a buffer to its pool only after the completion notice."
+ },
+ {
+  "dup": "h2o-130",
+  "canonical": "aeron-131",
+  "why": "both set socket buffers and avoid fragments",
+  "note": "Apply the sizes to every socket of every thread, and subtract what tunnels add from the packet size."
+ },
+ {
+  "dup": "curl-155",
+  "canonical": "aeron-131",
+  "why": "both set socket buffers for the traffic",
+  "note": "Never shrink a larger buffer; on Linux a fixed size switches automatic tuning off."
+ },
+ {
+  "dup": "haproxy-125",
+  "canonical": "aeron-083",
+  "why": "both choose the spin hint deliberately",
+  "note": "Hide it behind one function that is chosen and measured for each architecture."
+ },
+ {
+  "dup": "jemalloc-116",
+  "canonical": "aeron-083",
+  "why": "both choose the spin hint deliberately",
+  "note": "On ARM, candidates include isb and sb: choose at run time from the capability bits."
+ },
+ {
+  "dup": "rocksdb-129",
+  "canonical": "aeron-083",
+  "why": "both check what a spin hint really does",
+  "note": "Look at what portable intrinsics compile to on each target; the same holds for prefetches."
+ },
+ {
+  "dup": "jemalloc-107",
+  "canonical": "folly-132",
+  "why": "both choose the shard by the current processor",
+  "note": "Ask for the processor at each choice if that is cheap, instead of remembering an old answer."
+ },
+ {
+  "dup": "postgresql-191",
+  "canonical": "rocksdb-137",
+  "why": "both use huge pages with a fallback",
+  "note": "Avoid mapping flags that cause needless writes to the disk."
+ },
+ {
+  "dup": "jemalloc-131",
+  "canonical": "rocksdb-137",
+  "why": "both back memory with huge pages",
+  "note": "Ask right after mapping, or collapse pages at once, instead of waiting for the background scan."
+ },
+ {
+  "dup": "libuv-063",
+  "canonical": "tokio-102",
+  "why": "both turn signals into events of the loop",
+  "note": "Block signals that the loop does not need while it waits, so that they do not cut the sleep short."
+ },
+ {
+  "dup": "libuv-065",
+  "canonical": "haproxy-034",
+  "why": "both ask cheaply whether the call is needed",
+  "note": "A question that never blocks can save a trip to the thread pool."
+ },
+ {
+  "dup": "libuv-097",
+  "canonical": "netty-019",
+  "why": "both make busy polling a deliberate choice",
+  "note": "The same goes for a polling thread of the kernel: off by default, and refused on versions with known faults."
+ },
+ {
+  "dup": "libuv-098",
+  "canonical": "aeron-119",
+  "why": "both touch shared memory during setup",
+  "note": "Map rings of the kernel in one piece if possible, and leave out index tables that only repeat the position."
+ },
+ {
+  "dup": "libuv-099",
+  "canonical": "libuv-068",
+  "why": "both cancel a request directly",
+  "note": "Cancel through the call of the system for exactly this request."
+ },
+ {
+  "dup": "netty-151",
+  "canonical": "seastar-117",
+  "why": "both send submissions once per turn of the loop",
+  "note": "Submit at once when somebody waits for a place in the queue, and again after handling completions."
+ },
+ {
+  "dup": "memcached-118",
+  "canonical": "redis-189",
+  "why": "both keep a change only if it wins",
+  "note": "Compare a new system interface with the best version of the old one, and remove it if it does not win."
+ },
+ {
+  "dup": "memcached-122",
+  "canonical": "kafka-138",
+  "why": "both compact where the most space returns",
+  "note": "Run the choice once per page of writes, lower the limit when free pages run out, and drop entries that were never read when space is critical."
+ },
+ {
+  "dup": "mgba-028",
+  "canonical": "mgba-038",
+  "why": "both signal per batch instead of per item",
+  "note": "Release locks before calls that can block."
+ },
+ {
+  "dup": "netty-118",
+  "canonical": "netty-138",
+  "why": "both keep state themselves instead of asking",
+  "note": "Calls of a runtime library can also take hidden locks or stop a thread."
+ },
+ {
+  "dup": "nginx-023",
+  "canonical": "haproxy-078",
+  "why": "both decide at load time what cannot change",
+  "note": "If a value resolves to what is already set, skip the update as well."
+ },
+ {
+  "dup": "envoy-128",
+  "canonical": "nginx-142",
+  "why": "both hand state to the next process",
+  "note": "Prefer messages to a fixed layout of shared memory, and pass on only entries that were used."
+ },
+ {
+  "dup": "postgresql-204",
+  "canonical": "rocksdb-027",
+  "why": "both reclaim space in small steps during normal work",
+  "note": "Remove index entries in one pass, publish free space for new writes, and skip pages that hold nothing dead."
+ },
+ {
+  "dup": "ppsspp-267",
+  "canonical": "redis-195",
+  "why": "both choose sizes and limits by measuring",
+  "note": "The best size of a work item and the best spin time differ between platforms: measure on each."
+ },
+ {
+  "dup": "snes9x-061",
+  "canonical": "mesen2-107",
+  "why": "both skip redraws when nothing changed",
+  "note": "Requests of the window system to draw again can reuse the last frame if the swap chain still holds it."
+ },
+ {
+  "dup": "zstd-139",
+  "canonical": "duckdb-126",
+  "why": "both overlap I/O with compute",
+  "note": "On top of an engine that already runs in parallel, another layer may only add memory management: measure."
+ },
+ {
+  "dup": "netty-158",
+  "canonical": "h2o-024",
+  "why": "both give an expensive call more work",
+  "note": "Encryption calls belong here: pass many records or buffers at once."
+ },
+ {
+  "dup": "netty-125",
+  "canonical": "h2o-024",
+  "why": "both cross an expensive boundary rarely",
+  "note": "This holds for calls from a managed runtime to native code: also remember results and order conditions so that the native call comes last."
+ },
+ {
+  "dup": "seastar-137",
+  "canonical": "tigerbeetle-051",
+  "why": "both share received buffers by reference count",
+  "note": "Decode only right before use, and release early."
+ },
+ {
+  "dup": "seastar-144",
+  "canonical": "varnish-034",
+  "why": "both let the consumer pull batches",
+  "note": "A network driver can pull packets from the layers above in the same way."
+ },
+ {
+  "dup": "dolphin-095",
+  "canonical": "dolphin-105",
+  "why": "both fill the buffer of the consumer directly",
+  "note": "A sound callback is such a consumer: mix straight into its buffer, without a thread in between."
+ },
+ {
+  "dup": "seastar-145",
+  "canonical": "netty-056",
+  "why": "both avoid an allocation per event",
+  "note": "For packets, pass lists of descriptors as ranges or fixed arrays and complete them with plain callbacks."
+ },
+ {
+  "dup": "kafka-177",
+  "canonical": "cmsisdsp-047",
+  "why": "both keep setup out of timed regions",
+  "note": "Check as well that the load generator is not the slowest part."
+ },
+ {
+  "dup": "sqlite-150",
+  "canonical": "sqlite-187",
+  "why": "both weigh code size against speed",
+  "note": ""
+ },
+ {
+  "dup": "haproxy-179",
+  "canonical": "tigerbeetle-157",
+  "why": "both measure hot primitives alone",
+  "note": "Report cycles per byte, time per operation or misses per lookup: these can be compared across machines."
+ },
+ {
+  "dup": "rocksdb-189",
+  "canonical": "pebble-112",
+  "why": "both keep debug hooks free when inactive",
+  "note": "Slow debug builds also hide errors that depend on timing."
+ },
+ {
+  "dup": "netty-175",
+  "canonical": "seastar-088",
+  "why": "both use bulk calls under instrumentation",
+  "note": "The same holds for leak trackers and checked accessors."
+ },
+ {
+  "dup": "varnish-169",
+  "canonical": "varnish-030",
+  "why": "both remove what costs more than it brings",
+  "note": "Counters that need a shared lock are typical; start watchdogs only when the watched condition can occur."
+ },
+ {
+  "dup": "zstd-156",
+  "canonical": "varnish-030",
+  "why": "both delete paths that no longer pay",
+  "note": "Remove replaced experiments and code for other architectures from the build as well."
+ },
+ {
+  "dup": "haproxy-173",
+  "canonical": "rocksdb-182",
+  "why": "both count work per request",
+  "note": "Useful counts are system calls, wake-ups and failed calls for each request."
+ },
+ {
+  "dup": "opus-081",
+  "canonical": "fmt-099",
+  "why": "both drop large tables by a build setting",
+  "note": "For levels beyond the chosen maximum, return a clear error."
+ },
+ {
+  "dup": "pcsx2-029",
+  "canonical": "duckstation-197",
+  "why": "both replace specialization by a run-time test",
+  "note": "Large class templates also cost link time: use an argument or a virtual call where the path is not hot."
+ },
+ {
+  "dup": "duckstation-104",
+  "canonical": "zlibng-042",
+  "why": "both stop symbols from being replaced",
+  "note": "Leave out language features that nobody uses as well, such as exceptions and run-time type information."
+ },
+ {
+  "dup": "duckstation-332",
+  "canonical": "duckdb-107",
+  "why": "both set release build options deliberately",
+  "note": "On Windows, the segment heap is one more option for programs with many small allocations."
+ },
+ {
+  "dup": "flycast-007",
+  "canonical": "pcsx2-240",
+  "why": "both pass values in the registers that use them",
+  "note": "On 32-bit ARM choose the calling convention that passes floats in float registers."
+ },
+ {
+  "dup": "mesen2-143",
+  "canonical": "kafka-092",
+  "why": "both shorten the start of a managed program",
+  "note": "Compiling everything ahead also removes the need for an installed runtime."
+ },
+ {
+  "dup": "mgba-217",
+  "canonical": "seastar-103",
+  "why": "both avoid recursive expansion at compile time",
+  "note": "Write the common sizes of a macro or template out flat."
+ },
+ {
+  "dup": "mgba-226",
+  "canonical": "sqlite-093",
+  "why": "both block inlining where it hurts",
+  "note": "A helper used by hundreds of generated variants is a typical case."
+ },
+ {
+  "dup": "snes9x-150",
+  "canonical": "ares-109",
+  "why": "both compile a module as one unit",
+  "note": "For an interpreter this lets the compiler see all operations in one switch."
+ },
+ {
+  "dup": "varnish-101",
+  "canonical": "envoy-105",
+  "why": "both remove code that is never used",
+  "note": "Look at bundled libraries, generated container functions and hooks that do nothing."
+ },
+ {
+  "dup": "tigerbeetle-167",
+  "canonical": "curl-121",
+  "why": "both make tests fast like production code",
+  "note": "Simulators and fuzzers belong here: build once and run many seeds, and set up simulated storage only when it is used."
+ },
+ {
+  "dup": "ares-090",
+  "canonical": "dolphin-094",
+  "why": "both make precision a switch",
+  "note": "A coarse mode can merge many small steps of time into one."
+ },
+ {
+  "dup": "flycast-006",
+  "canonical": "dolphin-094",
+  "why": "both make risky shortcuts a switch",
+  "note": ""
+ },
+ {
+  "dup": "ares-130",
+  "canonical": "dolphin-157",
+  "why": "both specialize on facts that nearly always hold",
+  "note": "An aligned stack pointer inside main memory is such a fact."
+ },
+ {
+  "dup": "dolphin-051",
+  "canonical": "mesen2-112",
+  "why": "both suspend updates during bulk changes",
+  "note": "Freeze a list before thousands of rows are added and thaw it once."
+ },
+ {
+  "dup": "ppsspp-129",
+  "canonical": "pcsx2-059",
+  "why": "both emit nothing for operations without effect",
+  "note": "Known sequences without visible effect count as well, such as a trap after a test for division by zero."
+ },
+ {
+  "dup": "dolphin-319",
+  "canonical": "dolphin-200",
+  "why": "both merge neighbouring loads",
+  "note": "Start every load before the comparison that needs it."
+ },
+ {
+  "dup": "duckstation-097",
+  "canonical": "flycast-020",
+  "why": "both unroll loops with a known count",
+  "note": "In a code generator the count is often known when the code is written."
+ },
+ {
+  "dup": "duckstation-314",
+  "canonical": "dolphin-201",
+  "why": "both choose the shortest instruction form",
+  "note": "Examples on ARM: test a bit and branch, rotated immediates, reverse subtract."
+ },
+ {
+  "dup": "redis-092",
+  "canonical": "duckdb-081",
+  "why": "both choose and tune an allocator",
+  "note": ""
+ },
+ {
+  "dup": "envoy-076",
+  "canonical": "duckdb-081",
+  "why": "both choose and tune an allocator",
+  "note": "Send the allocations of bundled libraries through it too, use its own background release, and judge pressure by the bytes that are really allocated."
+ },
+ {
+  "dup": "redis-102",
+  "canonical": "memcached-098",
+  "why": "both move housekeeping to a background thread",
+  "note": "Let the allocator return memory in the background, and let readers of statistics never wait for its locks."
+ },
+ {
+  "dup": "rocksdb-085",
+  "canonical": "clickhouse-085",
+  "why": "both give a group of objects its own arena",
+  "note": "Large cache buffers are another candidate; spread them over several arenas, and keep them out of core dumps."
+ },
+ {
+  "dup": "envoy-126",
+  "canonical": "envoy-061",
+  "why": "both decode straight into the final form",
+  "note": "Messages with the same wire format can be relabelled instead of converted."
+ },
+ {
+  "dup": "flycast-105",
+  "canonical": "pcsx2-011",
+  "why": "both handle the common case inline",
+  "note": "If one address range is by far the hottest, test for it first."
+ },
+ {
+  "dup": "memcached-044",
+  "canonical": "pebble-058",
+  "why": "both offer calls that need no new string",
+  "note": "Accept the parts of a key separately, or return plain numbers."
+ },
+ {
+  "dup": "mgba-024",
+  "canonical": "postgresql-127",
+  "why": "both keep a portable fallback beside vector kernels",
+  "note": "On small processors, instructions that load several registers fill the same place."
+ },
+ {
+  "dup": "netty-124",
+  "canonical": "dolphin-184",
+  "why": "both replace a slow portable layer by a native one",
+  "note": "Event polling is a typical place."
+ },
+ {
+  "dup": "pcsx2-134",
+  "canonical": "haproxy-174",
+  "why": "both build a switchable profiler into the program",
+  "note": "Add a mode that replays a recorded workload several times."
+ },
+ {
+  "dup": "pcsx2-231",
+  "canonical": "dolphin-281",
+  "why": "both send one notice instead of one per element",
+  "note": "The same clean-up pays for a table that a called function reads again and for values copied through a second register."
+ },
+ {
+  "dup": "pcsx2-239",
+  "canonical": "pcsx2-103",
+  "why": "both choose a cheaper variant for a constant value",
+  "note": "A kernel for a constant input can drop its interpolation."
+ },
+ {
+  "dup": "pcsx2-242",
+  "canonical": "melonds-084",
+  "why": "both remove waiting loops of the simulated program",
+  "note": "Where a loop is known but cannot be detected, a patch for this one program can replace it."
+ },
+ {
+  "dup": "ppsspp-075",
+  "canonical": "dolphin-154",
+  "why": "both avoid penalties of a certain processor",
+  "note": "Unaligned loads and moves between register files are others."
+ },
+ {
+  "dup": "ppsspp-192",
+  "canonical": "luajit-058",
+  "why": "both choose the shorter encoding",
+  "note": "On RISC-V and Thumb, let the emitter pick the 16-bit form whenever registers and constants fit."
+ },
+ {
+  "dup": "ppsspp-279",
+  "canonical": "dolphin-262",
+  "why": "both write helpers with a calling convention of their own",
+  "note": "Write such a helper with vector instructions, using only registers that the generated code keeps free."
+ },
+ {
+  "dup": "seastar-014",
+  "canonical": "aeron-098",
+  "why": "both check all event sources in one loop",
+  "note": "Check each source by reading memory or with a call that does not wait."
+ },
+ {
+  "dup": "simdjson-085",
+  "canonical": "zstd-145",
+  "why": "both choose code forms per compiler",
+  "note": ""
+ },
+ {
+  "dup": "tigerbeetle-056",
+  "canonical": "opus-110",
+  "why": "both allocate from run-time sizes",
+  "note": "Keep the maximum from build time only where it shapes a stored or sent format."
+ },
+ {
+  "dup": "varnish-056",
+  "canonical": "nginx-055",
+  "why": "both match the arena to the lifetime",
+  "note": "Let child tasks share what the parent has reserved, and reserve once for each object."
+ },
+ {
+  "dup": "varnish-088",
+  "canonical": "rocksdb-099",
+  "why": "both charge buffers to the budget of the cache",
+  "note": "Pressure from large buffers of connections then evicts old entries instead of growing the process."
+ },
+ {
+  "dup": "zstd-089",
+  "canonical": "jemalloc-072",
+  "why": "both keep register pressure low",
+  "note": "Read a field where it is used, not at the top of the function."
+ }
+]

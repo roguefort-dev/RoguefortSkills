@@ -1,4 +1,4 @@
-# Lens: caching (277 techniques)
+# Lens: caching (276 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -72,7 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-039 | Keep expensive lookups in a cache that outlives the call | If a function builds a cache, uses it once and drops it, move that cache to process scope.
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
-- haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB)
+- haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB, nginx)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
 - haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse)
@@ -215,7 +215,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-096 | Admit to expensive tiers only on the second touch | On first sight, record only a cheap placeholder.
 - rocksdb-097 | Keep bulk and background reads out of the shared cache | Background compaction, bulk ingestion, verification and large scans should not insert what they read into the cache that foreground requests rely on. (also: Pebble, TigerBeetle, PostgreSQL)
 - rocksdb-098 | Warm the cache with data you just wrote | Freshly written data is often read soon and is already in memory, so insert it into the cache while writing instead of reading it back from storage later. (also: TigerBeetle)
-- rocksdb-099 | Put metadata and write buffers under the same memory budget as cached data | Charge index and filter blocks, write buffers and transient read buffers to one shared cache budget, shared across instances, so total memory is bounded and the least valuable bytes are evicted, whatever… (also: Pebble)
+- rocksdb-099 | Put metadata and write buffers under the same memory budget as cached data | Charge index and filter blocks, write buffers and transient read buffers to one shared cache budget, shared across instances, so total memory is bounded and the least valuable bytes are evicted, whatever… (also: Pebble, Varnish)
 - rocksdb-101 | Pin what is expensive to rebuild instead of letting it compete | Some cached objects cost orders of magnitude more to rebuild than a normal miss, or are needed by every access.
 - rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list. (also: libvips)
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
@@ -267,7 +267,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-084 | Cache a direct pointer and validate it with a generation number | Instead of searching for a handle's target on every access, store a direct pointer plus the target's serial number at lookup time.
 - varnish-085 | Back the cache with a large mmap'd file and steer the kernel's paging | Put the object store in a big memory-mapped file and let the OS virtual-memory system decide what is resident, instead of running a user-space buffer cache with explicit reads and writes. (also: LMDB)
 - varnish-087 | Keep each object in one store, and spread objects across stores without a central lock | Allocate all of an object's segments from the backend that holds its header.
-- varnish-088 | Draw large transient buffers from the evictable cache store | Large per-connection or per-task buffers (protocol receive windows, compression buffers) should come from the cache's accounted storage allocator, not raw malloc.
 - x264-026 | Precompute interpolated planes instead of filtering per request | When many overlapping requests need the same filtered samples, filter the whole plane once and store the variants.
 - x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b.
 - x264-028 | Keep a flag that the scratch result from the decision phase is still valid | The decision phase often computes exactly what the final phase needs.

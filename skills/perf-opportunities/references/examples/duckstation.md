@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (172 cards)
+# Before/after examples for duckstation cards (200 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -55,6 +55,33 @@ function add_quad(q, d):
 // none
 ```
 
+## duckstation-003 — Decode data on the fly in the shader instead of building derived copies
+
+### Generic form
+Before:
+```text
+function draw_all(gpu, items):           // item: page and palette of its image, 4 bits per pixel
+    for it in items:
+        t = gpu.decoded[it.page + ":" + it.palette]
+        if t == none:
+            t = gpu.decode_pass(it.page, it.palette)     // a texture for every pair, made again after a change
+            gpu.decoded[it.page + ":" + it.palette] = t
+        gpu.draw(t, [it])
+```
+After:
+```text
+function draw_all(gpu, items):           // one source for all; page and palette travel with the vertices
+    if length(items) > 0:
+        gpu.draw(gpu.memory, items)
+function pixel(memory, it, u, v):        // in the shader
+    word = memory.at(it.page * 64 + (u >> 2), v)
+    index = (word >> ((u & 3) * 4)) & 15
+    return memory.at(it.palette * 16 + index, PALETTE_ROW)
+PALETTE_ROW = 255
+// counted for 500 items with 60 pairs of page and palette: 1 draw and no pass instead of 500 draws and 60 passes
+// two reads for each pixel instead of one, and no filtering by the hardware
+```
+
 ## duckstation-006 — Track a dirty rectangle instead of invalidating everything
 
 ### Generic form
@@ -101,6 +128,56 @@ function upload(s, data):             // s.at: next free byte; s.done: all befor
     s.at += n
 // counted, 10,000 uploads of up to 4 KB, a ring of 1 MB, GPU 200 uploads behind: no allocation, 0 waits
 // a ring that is too small waits all the time: about 3 frames of data
+```
+
+## duckstation-008 — Upload raw data and convert it on the GPU
+
+### Generic form
+Before:
+```text
+function upload(gpu, texture, words, w, h):      // 5 bits for each colour
+    pixels = zeros(w * h)
+    for i in 0..w * h:
+        pixels[i] = expand(words[i])
+    gpu.write(texture, pixels)
+```
+After:
+```text
+function upload(gpu, texture, words, w, h):
+    gpu.write(gpu.raw, words)            // a buffer kept from frame to frame, at least w * h words
+    gpu.dispatch(shader, w, h, {raw: gpu.raw, out: texture, w: w})
+function shader(b, x, y):                // runs once for each pixel, many at the same time
+    b.out.set(x, y, expand(b.raw.at(y * b.w + x)))
+function expand(c):
+    r, g, b = c & 31, (c >> 5) & 31, (c >> 10) & 31
+    return [(r << 3) | (r >> 2), (g << 3) | (g >> 2), (b << 3) | (b >> 2), 255]
+// computed: half the bytes over the bus, and no loop over pixels on the processor
+// not for a few pixels: starting a dispatch and its barrier cost more than converting them
+```
+
+## duckstation-009 — Shrink data on the GPU before reading it back
+
+### Generic form
+Before:
+```text
+function read_words(gpu, texture, w, h): // the program wants 16 bits for each pixel; w is even
+    pixels = gpu.read_back(texture, w, h)        // 32 bits each
+    out = zeros(w * h)
+    for i in 0..w * h:
+        out[i] = pack(pixels[i])
+    return out
+```
+After:
+```text
+function read_words(gpu, texture, w, h):
+    half = gpu.create(floor(w / 2), h)   // kept for the next time in a real program
+    gpu.draw_to(half, packed, texture)
+    return gpu.read_back_words(half)     // already in the wanted form
+function packed(texture, x, y):          // in the shader: two pixels in 32 bits
+    return pack(texture.at(x * 2, y)) | (pack(texture.at(x * 2 + 1, y)) << 16)
+function pack(c):
+    return (c[0] >> 3) | ((c[1] >> 3) << 5) | ((c[2] >> 3) << 10)
+// computed: half the bytes over the bus and no loop on the processor; the wait for the GPU stays
 ```
 
 ## duckstation-010 — Process buffers where they lie instead of copying them first
@@ -489,6 +566,25 @@ function release(s):
 // 20x for creating a literal and sharing it twice; other strings pay one extra branch
 ```
 
+## duckstation-043 — Apply targeted updates instead of re-running global reconfiguration
+
+### Generic form
+Before:
+```text
+function on_volume_slider(app, value):
+    app.settings.volume = value
+    app.apply_all_settings()             // compares and checks every part, for each step of the slider
+```
+After:
+```text
+function on_volume_slider(app, value):
+    app.settings.volume = value
+    app.sound.set_volume(value)          // the only part that uses it
+function on_slider_released(app):
+    app.save_settings()                  // once
+// counted for a drag of 100 steps through 20 parts: 100 instead of 2,000 updates
+```
+
 ## duckstation-044 — Raise OS timer resolution for sleep-based pacing
 
 ### Generic form
@@ -820,6 +916,61 @@ function add_shape(q, s):                // everything becomes triangles
         extend(q.vertices, v)
 // counted, shapes of 3 kinds in random order: 1 draw call instead of 346
 // lines can differ by a pixel from what the hardware draws; more vertices: see flycast-145
+```
+
+## duckstation-072 — Specialize shaders and vertex formats to the features actually enabled
+
+### Generic form
+Before:
+```text
+LAYOUT = ["position", "colour", "uv", "limits"]          // 12 + 4 + 8 + 8 bytes for every vertex
+function pixel(v, texture, options):     // one shader for all
+    c = v.colour
+    if options.textured:
+        u = v.uv
+        if options.clamped:
+            u = min(max(u, v.limits[0]), v.limits[1])
+        c = c * texture.at(u)
+    return c
+```
+After:
+```text
+function layout(f):                      // f: what this pipeline needs, known when it is made
+    out = ["position", "colour"]
+    if f.textured:
+        append(out, "uv")
+    if f.textured and f.clamped:
+        append(out, "limits")
+    return out
+function shader(f):                      // text for the compiler: only the lines that count
+    if not f.textured:
+        return "return v.colour"
+    if not f.clamped:
+        return "return v.colour * texture.at(v.uv)"
+    return "return v.colour * texture.at(min(max(v.uv, v.limits[0]), v.limits[1]))"
+// computed: 16 or 24 instead of 32 bytes for a vertex, no tests and no unused reads
+// each variant is a compilation: make only those that occur, before they are needed
+```
+
+## duckstation-077 — Allocate immutable texture storage
+
+### Generic form
+Before:
+```text
+function make_texture(gpu, w, h, levels):
+    t = gpu.create()
+    for i in 0..levels:                  // any size could follow: the driver checks at each use whether all fit
+        gpu.define_level(t, i, max(w >> i, 1), max(h >> i, 1), "rgba8")
+    return t
+```
+After:
+```text
+function make_texture(gpu, w, h, levels):        // levels: at most 1 + floor(log2(max(w, h)))
+    t = gpu.create()
+    gpu.reserve(t, levels, "rgba8", w, h)        // size and format can never change: checked once
+    return t
+// counted: 1 call instead of one for each level, and no check at each use
+// another size needs a new texture
 ```
 
 ## duckstation-078 — Defer destroying GPU objects until the frame's fence passes
@@ -1259,6 +1410,106 @@ else:
     define FORCE_INLINE = (nothing)
 ```
 
+## duckstation-108 — Use clear commands for solid fills instead of drawing
+
+### Generic form
+Before:
+```text
+function fill(gpu, r, colour):
+    gpu.bind_pipeline(gpu.fill_pipeline)
+    gpu.push(colour)
+    gpu.set_scissor(r)
+    gpu.draw(0, 3)
+```
+After:
+```text
+function fill(gpu, r, colour):
+    if r.wraps or r.every_second_line or r.keeps_marked_pixels:
+        gpu.bind_pipeline(gpu.fill_pipeline)     // needs a decision for each pixel
+        gpu.push(colour)
+        gpu.set_scissor(r)
+        gpu.draw(0, 3)
+    else:
+        gpu.clear_rectangles(colour, [r])        // inside the pass; no shader runs
+// counted: 1 call instead of 4 and no change of pipeline for the draws around it
+```
+
+## duckstation-109 — Handle edge cases on the GPU instead of reading data back to the CPU
+
+### Generic form
+Before:
+```text
+function copy_rect(gpu, r):              // in a memory of W x H pixels whose edges wrap around
+    if r.to_x + r.w > W or r.to_y + r.h > H or r.from_x + r.w > W or r.from_y + r.h > H:
+        m = gpu.read_back()              // waits; everything crosses the bus twice
+        old = copy_of(m)
+        for y in 0..r.h:
+            for x in 0..r.w:
+                to = ((r.to_y + y) & (H - 1)) * W + ((r.to_x + x) & (W - 1))
+                m[to] = old[((r.from_y + y) & (H - 1)) * W + ((r.from_x + x) & (W - 1))]
+        gpu.write(m)
+    else:
+        gpu.draw(r, inside)
+```
+After:
+```text
+function copy_rect(gpu, r):              // W and H are powers of two
+    if r.to_x + r.w > W or r.to_y + r.h > H or r.from_x + r.w > W or r.from_y + r.h > H:
+        gpu.draw({to_x: 0, to_y: 0, w: W, h: H, rect: r}, wrapped)       // over the whole memory
+    else:
+        gpu.draw(r, inside)
+function wrapped(old, r, px, py):        // in the shader; old: a copy if source and target can overlap
+    dx = (px - r.to_x) & (W - 1)         // distance from the corner, around the edge
+    dy = (py - r.to_y) & (H - 1)
+    if dx >= r.w or dy >= r.h:
+        return none                      // leave this pixel as it is
+    return old.at((r.from_x + dx) & (W - 1), (r.from_y + dy) & (H - 1))
+// counted: no read-back for rectangles that wrap; the variant without the test stays for all others
+```
+
+## duckstation-111 — Give the shader compiler what it needs to know
+
+### Generic form
+Before:
+```text
+function make_pixel_shader(f):
+    return [
+        "buffer table",
+        "loop i < count",                // a number that the compiler does not know
+        "if uses_mask and alpha == 0: discard",
+        "return colour"]
+```
+After:
+```text
+function make_pixel_shader(f):           // f: what is known when the pipeline is made
+    out = []
+    append(out, "readonly restrict buffer table")        // no write can change it: values may stay in registers
+    append(out, "unroll loop i < " + f.count)
+    if f.uses_mask:
+        append(out, "if alpha == 0: discard")    // its mere presence can move the depth test behind the shader
+    append(out, "return colour")
+    return out
+// simulated, 4 layers of which the nearest comes first: 1 instead of 4 shaded pixels where nothing is discarded
+```
+
+## duckstation-115 — Shorten the presentation queue to cut latency
+
+### Generic form
+Before:
+```text
+function open_display(gpu):
+    n = gpu.fewest_images + 1            // one more, so that there is always a free one
+    return gpu.create_chain({images: n, frames_ahead: n - 1})
+```
+After:
+```text
+function open_display(gpu):              // for a program that is paced by its own clock
+    n = max(gpu.fewest_images, 2)
+    return gpu.create_chain({images: n, frames_ahead: 1})        // at most one finished frame waits
+// simulated at 60 Hz: a new input is seen after 33 instead of 50 ms
+// a frame that takes longer than one period now shows at once as a stutter: keep three images if that is common
+```
+
 ## duckstation-117 — Hit precise deadlines by sleeping first and spinning at the end
 
 ### Generic form
@@ -1279,6 +1530,28 @@ function wait_until(t):
         cpu_relax()
 // simulated, sleep wakes up 0 to 1 ms late: 0.000 ms late on average instead of 0.46, for 0.5 ms of
 // spinning each time; errors do not add up either way, that is duckstation-084
+```
+
+## duckstation-118 — Keep a parallel CPU replica of GPU-side state to avoid readbacks
+
+### Generic form
+Before:
+```text
+function run(gpu, command):
+    gpu.queue(command)
+function read_pixel(gpu, x, y):
+    return gpu.read_back(x, y)           // waits for the whole queue, then starts it anew
+```
+After:
+```text
+function run(gpu, twin, command):        // twin: a simple renderer on another processor core
+    gpu.queue(command)                   // the picture that is shown, in high quality
+    twin.queue(command)                  // the same at the original size
+function read_pixel(gpu, twin, x, y):
+    twin.wait_until_done()               // only for work that is still in its own queue
+    return twin.at(x, y)
+// counted: no read-back instead of one for each read; costs a core
+// both must follow the same rules, or the program sees other values than the user
 ```
 
 ## duckstation-119 — Read ahead into a ring buffer on a background thread
@@ -1322,6 +1595,57 @@ function reader(r):                      // the thread that reads ahead, up to A
     unlock(r.mutex)
 // simulated: 63% of the blocks were ready at once although one read in five jumped
 // random reads: each one starts reads that nobody needs
+```
+
+## duckstation-120 — Preload the whole working set into RAM when it fits
+
+### Generic form
+Before:
+```text
+function read_block(image, i):
+    return unpack(image.file.read(i))    // from the disk, at a time that suits nobody
+```
+After:
+```text
+function open_image(image, progress):
+    if image.size > free_memory() / 2:
+        return                           // as before
+    image.blocks = zeros(image.count)
+    for i in 0..image.count:
+        image.blocks[i] = unpack(image.file.read(i))
+        progress(i + 1, image.count)     // the user sees what is going on
+function read_block(image, i):
+    if image.blocks != none:
+        return image.blocks[i]
+    return unpack(image.file.read(i))
+// counted for 1,000 blocks read 3 times: 1,000 instead of 3,000 reads, all of them before the start
+// a waste if only a small part is ever used
+```
+
+## duckstation-121 — Turn off integrity checks and decoding you don't use
+
+### Generic form
+Before:
+```text
+function read_block(file, i):
+    b = unpack(file.read(i))
+    if checksum(b) != file.sums[i]:
+        fail("damaged block")
+    b.extra = unpack_extra(file, i)      // nobody uses it
+    return b
+```
+After:
+```text
+function read_block(file, i):            // for data that was checked when it arrived
+    return unpack(file.read(i))
+function check_file(file):               // on demand, or once after copying
+    for i in 0..file.count:
+        if checksum(unpack(file.read(i))) != file.sums[i]:
+            return i
+    return none
+// measured for blocks of 2,352 bytes with simple unpacking and CRC-32: 9.0x over a check byte by byte,
+// 2.8-7.0x over one with 8 bytes at a time; next to a real decompressor the check weighs less
+// damaged data now goes on into the program: not for data from outside
 ```
 
 ## duckstation-123 — Compress as a stream, not as a buffer-then-compress pass
@@ -1982,6 +2306,49 @@ function before_read(g, r):              // r: from the smallest to the largest 
 // syncs
 ```
 
+## duckstation-166 — Read the framebuffer in the shader instead of splitting draws
+
+### Generic form
+Before:
+```text
+function draw_batch(gpu, items):         // a blend mode that the fixed unit does not have
+    for it in items:
+        gpu.copy_target(gpu.copy)        // each item needs the result of the one before
+        gpu.bind_texture(gpu.copy)
+        gpu.draw([it], pixel)
+```
+After:
+```text
+function draw_batch(gpu, items):         // gpu.can_read_target: asked at the start; otherwise as before
+    gpu.draw(items, pixel)               // the hardware keeps the order of overlapping items
+function pixel(source, target):          // target: what the pixel holds now
+    return min(target + (source >> 2), 31)
+// counted for 200 items: 1 draw instead of 200 draws and 200 copies
+```
+
+## duckstation-167 — Copy within a resource instead of through a shadow copy
+
+### Generic form
+Before:
+```text
+function copy_rect(gpu, t, r):           // from and to lie in the same texture
+    gpu.copy(t, r.from_x, r.from_y, gpu.shadow, r.from_x, r.from_y, r.w, r.h)
+    gpu.barrier(gpu.shadow)
+    gpu.copy(gpu.shadow, r.from_x, r.from_y, t, r.to_x, r.to_y, r.w, r.h)
+```
+After:
+```text
+function copy_rect(gpu, t, r):
+    apart = abs(r.from_x - r.to_x) >= r.w or abs(r.from_y - r.to_y) >= r.h
+    if apart and gpu.can_copy_within:
+        gpu.copy(t, r.from_x, r.from_y, t, r.to_x, r.to_y, r.w, r.h)
+        return
+    gpu.copy(t, r.from_x, r.from_y, gpu.shadow, r.from_x, r.from_y, r.w, r.h)
+    gpu.barrier(gpu.shadow)
+    gpu.copy(gpu.shadow, r.from_x, r.from_y, t, r.to_x, r.to_y, r.w, r.h)
+// counted: 1 copy instead of 2 and no barrier between
+```
+
 ## duckstation-170 — Compile shaders lazily and persist compiled pipelines
 
 ### Generic form
@@ -2058,6 +2425,24 @@ else:
 // every recorded command that uses the buffer sets lastUseAge
 ```
 
+## duckstation-173 — Use integer texel fetches for exact lookups
+
+### Generic form
+Before:
+```text
+function texel(texture, x, y):           // wants exactly this pixel
+    u = f32(x / texture.width)
+    v = f32(y / texture.height)
+    return texture.at(floor(f32(u * texture.width)), floor(f32(v * texture.height)))     // what the sampler does
+```
+After:
+```text
+function texel(texture, x, y):
+    return texture.at(x, y)              // a fetch with whole numbers: no scaling, no filter, no rounding
+// computed for all widths up to 1024: the way over fractions reads the wrong pixel in 19,065 of 524,800 cases
+// adding 0.5 to x and y first repairs that but keeps the work; a fetch does not repeat or clamp at the edges
+```
+
 ## duckstation-174 — Cull primitives on the CPU before they reach the batch
 
 ### Generic form
@@ -2082,6 +2467,36 @@ function add_triangle(q, t, clip):       // clip: x0..x1, y0..y1, ends left out
     append(q.vertices, convert(t.c))
     q.pixels += (x1 - x0) * (y1 - y0)    // the same box serves for the cost estimate
 // counted, 71% of the triangles outside of the clip area: 3.4x fewer vertices
+```
+
+## duckstation-175 — Import host memory so the GPU reads into it directly
+
+### Generic form
+Before:
+```text
+function read_into(gpu, texture, dest):  // dest: address and size of memory of the program
+    gpu.copy_to_buffer(texture, gpu.download, 0)
+    gpu.wait()
+    copy_memory(dest.address, gpu.download.memory, dest.size)
+```
+After:
+```text
+function read_into(gpu, texture, dest):
+    from = floor(dest.address / PAGE) * PAGE     // whole pages only
+    to = ceil((dest.address + dest.size) / PAGE) * PAGE
+    b = none
+    if gpu.can_import:
+        b = gpu.import(from, to - from)  // keep it for the next call; it must end before the memory is freed
+    if b == none:                        // not possible for this memory
+        b = gpu.download
+        gpu.copy_to_buffer(texture, b, 0)
+        gpu.wait()
+        copy_memory(dest.address, b.memory, dest.size)
+        return
+    gpu.copy_to_buffer(texture, b, dest.address - from)
+    gpu.wait()
+PAGE = 4096
+// counted: no copy by the processor instead of one of the full size
 ```
 
 ## duckstation-176 — Don't busy-wait on results that aren't ready
@@ -2145,6 +2560,33 @@ function publish(path, data):            // written once, sent to many: the time
     write_file(path, compress(data, MAX_LEVEL))
 // timed, 1 MB of JSON lines with zstd: level 1 2.1 ms and 4.4x smaller, level 3 2.4 ms and 4.2x,
 // level 19 186 ms and 6.0x
+```
+
+## duckstation-182 — Tell the scheduler your deadline, and throttle before presenting
+
+### Generic form
+Before:
+```text
+PERIOD = 16.7                            // milliseconds
+function frame(d, clock):
+    draw(d)
+    clock.wait_until(clock.next)
+    d.submit()                           // the GPU only starts now
+    d.present()
+    clock.next += PERIOD
+```
+After:
+```text
+function frame(d, clock):                // clock.next: when the picture shall appear
+    draw(d)
+    d.submit()                           // the GPU works while this thread sleeps
+    clock.wait_until(clock.next)
+    d.present()
+    clock.next += PERIOD
+function on_start(system):               // where the system plans by deadlines
+    system.set_deadline(PERIOD, BUDGET)  // every so often, for at most so long
+PERIOD, BUDGET = 16.7, 7                 // milliseconds
+// simulated with 5 ms of work for the GPU: pictures appear at their time instead of 5 ms later
 ```
 
 ## duckstation-183 — Skip presenting frames that didn't change
@@ -2562,6 +3004,97 @@ function release(c, e):
     if e.users == 0 and not e.valid:
         remove(c, e)
 // simulated, 4 of 20 regions rewritten per frame: 21 instead of 394 entries held
+```
+
+## duckstation-204 — Keep uploaded results resident on the device, not just on the host
+
+### Generic form
+Before:
+```text
+function show(gpu, cache, name):         // cache: decoded pixels in main memory
+    pixels = get(cache.pixels, name)
+    if pixels == none:
+        pixels = decode(name)
+        set(cache.pixels, name, pixels)
+    t = gpu.create_with(pixels)          // sent again each time
+    gpu.draw(t)
+    gpu.destroy(t)
+```
+After:
+```text
+function show(gpu, cache, name):         // cache.textures: a map that keeps the order of insertion; cache.bytes: 0
+    t = get(cache.textures, name)
+    if t == none:
+        pixels = decode(name)
+        n = length(pixels)
+        while cache.bytes + n > cache.limit and length(cache.textures) > 0:
+            old = first_key(cache.textures)      // used longest ago
+            cache.bytes -= get(cache.textures, old).bytes
+            gpu.destroy(get(cache.textures, old))
+            remove(cache.textures, old)
+        t = gpu.create_with(pixels)
+        t.bytes = n
+        cache.bytes += n
+    else:
+        remove(cache.textures, name)
+    set(cache.textures, name, t)         // now the most recently used
+    gpu.draw(t)
+// simulated, 10,000 uses of 200 images, 9 of 10 uses for 20 of them, room for 40: 943 instead of 10,000 uploads
+```
+
+## duckstation-207 — Enable expensive optional features only in the programs that use them
+
+### Generic form
+Before:
+```text
+function make_source(gpu, program):
+    lines = []
+    if gpu.can_read_target:
+        append(lines, "enable reading of the target")
+    if gpu.can_blend_two_outputs:
+        append(lines, "declare second output")
+    append(lines, program.body)
+    return join(lines)
+```
+After:
+```text
+function make_source(gpu, program):
+    lines = []
+    if gpu.can_read_target and program.reads_target:
+        append(lines, "enable reading of the target")
+    if gpu.can_blend_two_outputs and program.has_two_outputs:
+        append(lines, "declare second output")
+    append(lines, program.body)
+    return join(lines)
+// counted for 200 programs of which 10 need one of the features: 190 instead of none stay on the fast path
+```
+
+## duckstation-208 — Choose the copy method that keeps the current render pass alive
+
+### Generic form
+Before:
+```text
+function copy_rect(gpu, from, to):       // two areas of the texture that is drawn to
+    gpu.end_pass()                       // on a tiled GPU all tiles go to memory and come back
+    gpu.copy(from, to)
+    gpu.begin_pass()
+```
+After:
+```text
+function copy_rect(gpu, from, to):       // gpu.dirty: areas written since the shader's view was brought up to date
+    clean = not overlaps(from, to)       // else the copy would change its own source
+    for d in gpu.dirty:
+        if overlaps(from, d):
+            clean = false
+    if clean:
+        gpu.draw_copy(from, to)          // a rectangle that reads the texture, inside the pass
+    else:
+        gpu.end_pass()
+        gpu.copy(from, to)
+        gpu.dirty = []                   // the end of a pass brings the view up to date
+        gpu.begin_pass()
+    append(gpu.dirty, to)
+// simulated for 1,000 copies in a picture of 32 x 32 areas: 105 instead of 1,000 interruptions of the pass
 ```
 
 ## duckstation-209 — Draw and clear only the pixels that need it
@@ -3360,6 +3893,32 @@ function poll(state, input):
 // set state.output = none whenever state.saved changes
 ```
 
+## duckstation-249 — Skip render passes that would have no effect
+
+### Generic form
+Before:
+```text
+function finish(gpu, image, effects, w, h):
+    for e in effects:
+        image = gpu.run(e, image, w, h)
+    return image
+```
+After:
+```text
+function finish(gpu, image, effects, w, h):
+    for e in effects:
+        if has_effect(e, image, w, h):
+            image = gpu.run(e, image, w, h)
+    return image
+function has_effect(e, image, w, h):     // ask what the pass would change, not whether some size differs somewhere
+    if e.kind == "scale":
+        return image.w != w or image.h != h
+    if e.kind == "blur":
+        return e.radius > 0 and not image.one_colour
+    return true
+// counted: 1 instead of 3 passes over the screen when the size fits and the background is empty
+```
+
 ## duckstation-252 — Keep a small dedicated buffer for per-draw constants
 
 ### Generic form
@@ -3409,6 +3968,60 @@ function next_frame(g):
 // simulated, GPU 10 ms, 2 ms to prepare, 3 ms other work: a frame takes 13 ms instead of 15
 ```
 
+## duckstation-254 — Choose the fastest equivalent API per driver
+
+### Generic form
+Before:
+```text
+function save_picture(gpu, t):
+    return gpu.read_texture(t)           // the way in the textbook
+```
+After:
+```text
+WAYS = {vendor_a: "through a buffer", vendor_b: "copy to an image"}      // measured on each; others: standard
+function on_start(gpu):
+    gpu.way = WAYS[gpu.vendor] ?? "standard"     // once
+    if gpu.way == "through a buffer" and not gpu.has_buffers:
+        gpu.way = "standard"
+function save_picture(gpu, t):
+    if gpu.way == "through a buffer":
+        return gpu.read_through_buffer(t)
+    if gpu.way == "copy to an image":
+        return gpu.read_through_image(t)
+    return gpu.read_texture(t)
+// not timed here: drivers have differed several times over in such calls
+// write the version of the driver next to each entry and measure again: the list grows old
+```
+
+## duckstation-257 — Keep expensive system handles alive, and update them in place
+
+### Generic form
+Before:
+```text
+function set_volume(app, value):
+    app.stream.close()
+    app.context.close()
+    app.context = open_context()         // slow, and some drivers lose memory each time
+    app.stream = app.context.open_stream({volume: value})
+```
+After:
+```text
+CONTEXT = {handle: none, users: 0}
+function acquire_context():              // under a lock if several threads may call it
+    if CONTEXT.users == 0:
+        CONTEXT.handle = open_context()
+    CONTEXT.users += 1
+    return CONTEXT.handle
+function release_context():
+    CONTEXT.users -= 1
+    if CONTEXT.users == 0:
+        CONTEXT.handle.close()
+        CONTEXT.handle = none
+function set_volume(app, value):
+    app.stream.set_volume(value)         // the stream goes on
+// counted for 100 changes and 3 streams: 1 instead of 103 contexts opened
+```
+
 ## duckstation-260 — Defer startup work until first use, and make it thread-safe with call_once
 
 ### Generic form
@@ -3425,6 +4038,29 @@ component.open():
   ...
 # small tables: emit as constant data at build time
 # rare resources: create on first request and keep
+```
+
+## duckstation-261 — Prefetch what the user is about to need
+
+### Generic form
+Before:
+```text
+function draw_grid(grid, first, rows):
+    for i in first..first + rows:
+        if i < grid.count:
+            grid.draw(i, grid.pictures.get_or_request(i))        // empty until the picture has arrived
+```
+After:
+```text
+function draw_grid(grid, first, rows):
+    for i in first..first + rows:
+        if i < grid.count:
+            grid.draw(i, grid.pictures.get_or_request(i))
+    for i in first + rows..min(first + rows + AHEAD, grid.count):
+        grid.pictures.request_later(i)   // after everything that is visible; does nothing if known
+AHEAD = 20                               // rows; two screens for 10 visible rows
+// simulated, 1 row in 50 ms, 200 ms for a picture: no empty picture after the first screen instead of 4 in each frame
+// downloads that nobody will look at cost traffic: only one or two screens
 ```
 
 ## duckstation-262 — Persistent download cache with request coalescing
@@ -3611,6 +4247,28 @@ function add_file(a, name, data):
 // timed with deflate, 1 MB of noise and a packed file of 425 KB: 0.7 instead of 18 ms; the archive
 // is as large (1.69 and 1.69 MB)
 // data can start with a part that does not shrink: then the sample is wrong
+```
+
+## duckstation-276 — Keep snapshots in the cheaper memory tier
+
+### Generic form
+Before:
+```text
+function take_snapshot(m):
+    t = m.gpu.create(m.width * m.scale, m.height * m.scale)      // scarce memory
+    m.gpu.copy(m.picture, t)
+    m.ring.push({state: copy_of(m.state), picture: t})
+```
+After:
+```text
+function take_snapshot(m):               // m.twin: the picture at its original size, kept in main memory anyway
+    m.ring.push({state: copy_of(m.state), picture: copy_of(m.twin)})
+function restore(m, s):
+    m.state = copy_of(s.state)
+    m.twin = copy_of(s.picture)
+    m.gpu.enlarge_into(m.picture, m.twin)        // less sharp until everything has been drawn again
+// computed for 60 snapshots of 1024 x 512 pixels at scale 4: 63 MB of main memory (2 bytes a pixel)
+// instead of 2.0 GB on the GPU (4 bytes)
 ```
 
 ## duckstation-278 — Replace a register-select switch with a table of (pointer, mask) pairs
@@ -4399,6 +5057,59 @@ function draw_all(gpu, draws):           // starts unknown: other code may have 
         gpu.draw(d.mesh)
 // counted for draws in runs of about 10 with equal state: 16 times fewer state calls
 // forget the known state when another library has drawn in between
+```
+
+## duckstation-329 — Write GPU readback results with a compute shader directly into the destination buffer
+
+### Generic form
+Before:
+```text
+function read_encoded(gpu, source, w, h):
+    t = gpu.create(w, h)                 // an image between the two
+    gpu.draw_to(t, encode, source)
+    gpu.copy_to_buffer(t, gpu.download)  // changes the order of the pixels back to rows
+    gpu.wait()
+    return gpu.download.memory[0..w * h]
+```
+After:
+```text
+function read_encoded(gpu, source, w, h):
+    gpu.dispatch(encode_rows, w, h, {source: source, out: gpu.download.memory, w: w})
+    gpu.wait()                           // the buffer is visible to the processor
+    return gpu.download.memory[0..w * h]
+function encode_rows(b, x, y):
+    b.out[y * b.w + x] = encode(b.source, x, y)
+// counted: 1 pass over the pixels instead of 2, and no image between
+```
+
+## duckstation-330 — Change presentation mode per present instead of recreating the swap chain
+
+### Generic form
+Before:
+```text
+function set_vsync(d, on):
+    if on != d.on:
+        d.wait_until_idle()
+        d.destroy_chain()
+        d.create_chain(on)               // a visible hitch
+        d.on = on
+function present(d, image):
+    d.present(image)
+```
+After:
+```text
+function on_start(d):                    // room for both modes, once
+    d.create_chain_for(["wait for the display", "at once"])
+    d.on = true
+function set_vsync(d, on):
+    d.on = on                            // counts from the next picture
+function present(d, image):
+    if d.on:
+        d.present_with(image, "wait for the display")
+    else:
+        d.present_with(image, "at once")
+// counted for 100 changes, as when a key for fast forward is held: 1 instead of 101 chains created
+// needs an extension; without it create the chain again as before
 ```
 
 ## duckstation-331 — Coalesce many small scattered writes into a few block writes at load time

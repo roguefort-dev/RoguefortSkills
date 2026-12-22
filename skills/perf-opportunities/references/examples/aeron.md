@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (81 cards)
+# Before/after examples for aeron cards (87 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -388,6 +388,33 @@ function poll(source, counters):
 // success: no difference; failure: 3 us -> 2 ns
 // the other way round for an expensive test, such as "does the file exist": just open it
 // and look for the reason only when that fails
+```
+
+## aeron-026 — Skip intermediate hops: round trips, re-parses and cross-thread messages
+
+### Generic form
+Before:
+```text
+function read_config(net, name):
+    id = net.ask({kind: "find", name: name})     // one round trip
+    if id == none:
+        return none
+    return net.ask({kind: "read", id: id})       // another one
+```
+After:
+```text
+function read_config(net, name):
+    return net.ask({kind: "find and read", name: name})
+function answer(server, q):              // the side that knows both does both
+    if q.kind == "find":
+        return get(server.ids, q.name)
+    if q.kind == "read":
+        return get(server.data, q.id)
+    id = get(server.ids, q.name)
+    if id == none:
+        return none
+    return get(server.data, id)
+// counted: 1 instead of 2 round trips; the same goes for a message to another thread that only sends an answer back
 ```
 
 ## aeron-027 — Reorder steps so expensive follow-up work never sits in front of the next hot operation
@@ -1412,6 +1439,38 @@ function accept(commands, stage):            // only this thread adds to stage.q
 // producers need a timeout of their own, or they wait for ever
 ```
 
+## aeron-103 — Make the threading model configurable: dedicated threads, shared threads or the caller's thread
+
+### Generic form
+Before:
+```text
+function start(config):
+    start_thread(x => run_forever(receiver()))   // always three threads
+    start_thread(x => run_forever(sender()))
+    start_thread(x => run_forever(controller()))
+```
+After:
+```text
+function start(config):                  // each part: one function that does a little work and returns how much
+    parts = [receiver(), sender(), controller()]
+    if config.threads == "own":          // shortest delay, three cores
+        for p in parts:
+            start_thread(run_forever, p)
+        return none
+    all = {step: x => step_all(parts)}
+    if config.threads == "shared":       // one core
+        start_thread(run_forever, all)
+        return none
+    return all                           // no thread: the program calls all.step() in its own loop
+function step_all(parts):
+    n = 0
+    for p in parts:
+        n += p.step()                    // none of them may wait
+    return n
+// counted: 3, 1 or 0 threads with the same parts
+// a slow part delays the others; messages between parts go through a queue in all modes, to keep one order
+```
+
 ## aeron-109 — Keep storage metadata work off the critical path: roll after writing, grow geometrically, never dirty pages on reads
 
 ### Generic form
@@ -1468,6 +1527,35 @@ function each_cycle(a):                  // one file per turn of the loop
     return true
 // counted: 3 calls per file -> 1, and at most 2 in one turn instead of 3 for each file
 // the space comes back later: show the length of the list, and take more per turn when disk is short
+```
+
+## aeron-113 — Make failover and elections fast: skip pointless waits, overlap teardown, react to transport events
+
+### Generic form
+Before:
+```text
+function on_timer(node, now):
+    if now >= node.election_ends:        // always the full time
+        count_votes(node)
+function on_leader_lost(node, now):
+    for c in node.connections:
+        c.close_and_wait()
+    node.election_ends = now + 1000
+```
+After:
+```text
+function on_vote(node, now):
+    needed = floor(node.size / 2) + 1
+    if length(node.votes) >= needed and all_reachable_have_voted(node):  // more time changes nothing
+        become_leader(node)
+function on_leader_lost(node, leader, now):      // called as soon as the connection reports it
+    remove(node.reachable, leader)       // it will not vote
+    for c in node.connections:
+        if c.peer == leader:
+            c.start_close()              // the others stay; wait for the end later, beside the election
+    node.election_ends = now + 1000      // still the latest moment
+// simulated for 3 nodes and 2 ms for a message: a leader after 4 instead of 1,000 ms
+// the majority is always needed; keep random delays before a candidate stands
 ```
 
 ## aeron-114 — Use a memory-mapped shared log as the IPC channel
@@ -1733,6 +1821,74 @@ function open_socket(size, window, mtu):
 // stops at the start
 ```
 
+### curl 5ed274d0b7 2009-10-01 · `lib/connect.c` · `Curl_sndbufset`
+Signal: a socket setup that unconditionally sets the send buffer size to a fixed value, shrinking it when the operating system or administrator had already configured a larger one
+Source: https://github.com/curl/curl/commit/5ed274d0b7 (curl)
+Before:
+```c
+void Curl_sndbufset(curl_socket_t sockfd)
+{
+  int val = CURL_MAX_WRITE_SIZE + 32;
+  setsockopt(sockfd, SOL_SOCKET, SO_SNDBUF, (const char *)&val, sizeof(val));
+}
+```
+After:
+```c
+void Curl_sndbufset(curl_socket_t sockfd)
+{
+  int val = CURL_MAX_WRITE_SIZE + 32;
+  int curval = 0;
+  int curlen = sizeof(curval);
+
+  if (getsockopt(sockfd, SOL_SOCKET, SO_SNDBUF, (char *)&curval, &curlen) == 0)
+    if (curval > val)
+      return;
+
+  setsockopt(sockfd, SOL_SOCKET, SO_SNDBUF, (const char *)&val, sizeof(val));
+}
+```
+
+### curl 1ba1dba76a 2018-07-19 · `lib/transfer.c` · `readwrite_upload`
+Signal: an upload loop that writes to a socket with whatever static send buffer size it was created with, never adjusting it to the backlog the OS reports as ideal for the current path
+Source: https://github.com/curl/curl/commit/1ba1dba76a (curl)
+Before:
+```c
+result = Curl_write(conn, conn->writesockfd,
+                    k->upload_fromhere, /* buffer pointer */
+                    k->upload_present,  /* buffer size */
+                    &bytes_written);    /* actually sent */
+if(result)
+  return result;
+/* ... */
+```
+After:
+```c
+#if defined(WIN32) && defined(SIO_IDEAL_SEND_BACKLOG_QUERY)
+static void win_update_buffer_size(curl_socket_t sockfd)
+{
+  int result;
+  ULONG ideal;
+  DWORD ideallen;
+  result = WSAIoctl(sockfd, SIO_IDEAL_SEND_BACKLOG_QUERY, 0, 0,
+                    &ideal, sizeof(ideal), &ideallen, 0, 0);
+  if(result == 0) {
+    setsockopt(sockfd, SOL_SOCKET, SO_SNDBUF,
+               (const char *)&ideal, sizeof(ideal));
+  }
+}
+#else
+#define win_update_buffer_size(x)
+#endif
+
+result = Curl_write(conn, conn->writesockfd,
+                    k->upload_fromhere, k->upload_present, &bytes_written);
+if(result)
+  return result;
+
+win_update_buffer_size(conn->writesockfd);
+/* ... */
+```
+
 ## aeron-132 — Grow memory-mapped index files geometrically
 
 ### Generic form
@@ -1886,6 +2042,46 @@ function on_resend_request(s, at, n, now):   // s.active: a few {at, end, until}
 // LINGER below the round trip sends twice; far above it a lost answer waits too long
 ```
 
+## aeron-140 — Size datagrams to the real path MTU
+
+### Generic form
+Before:
+```text
+FRAME = 4096                             // the size of a page
+function packets(size):
+    return ceil(size / (FRAME - 32))     // 32 bytes of header in each
+```
+After:
+```text
+ROUTES = {internet: 1408, jumbo: 8960, same_host: 65504}         // what passes without being cut, tunnels included
+function packets(size, route):
+    return ceil(size / (ROUTES[route] - 32))
+// computed at 1 % loss: a frame of 4,096 bytes is cut into 3 packets and lost if one of them is: 3.0 instead of 1.0 %
+// smaller frames cost more headers and calls: larger ones wherever the whole way allows them
+```
+
+## aeron-141 — Make connection setup event-driven, not timer-driven
+
+### Generic form
+Before:
+```text
+function on_timer(c, now):               // every 100 ms
+    if c.address != none and not c.connected:
+        c.send("hello")
+```
+After:
+```text
+function on_address(c, address, now):    // the moment from which it is possible
+    c.address = address
+    c.send("hello")
+    c.last_hello = now
+function on_timer(c, now):               // still needed: the message can be lost
+    if c.address != none and not c.connected and now - c.last_hello >= 100:
+        c.send("hello")
+        c.last_hello = now
+// simulated for addresses that arrive at any time: the first message leaves after 0 instead of 50 ms on average
+```
+
 ## aeron-142 — React to socket pushback instead of retrying into it
 
 ### Generic form
@@ -1936,6 +2132,29 @@ function on_frame(r, h):
         r.position += take_payload(r, h.length)
 // counted with a header of 24 bytes and packets of 1,408: a sign of life takes 24 bytes, whatever
 // the amount left out
+```
+
+## aeron-144 — Start congestion windows like TCP and signal window changes immediately
+
+### Generic form
+Before:
+```text
+function on_start(c):
+    c.window = 1                         // packets on the way
+function on_ack(c, n):                   // for every packet that has arrived
+    c.window += n
+```
+After:
+```text
+function on_start(c):
+    c.window = 10                        // what TCP does
+function on_ack(c, n):
+    before = c.window
+    c.window += n
+    if c.window != before:
+        c.send_window()                  // now, not at the next timer
+// computed for 100 packets without loss: 4 instead of 7 round trips
+// a larger start pushes other connections aside when the line is narrow
 ```
 
 ## aeron-147 — Diagnostics must never back-pressure or disrupt the data path

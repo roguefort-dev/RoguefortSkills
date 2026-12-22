@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (178 cards)
+# Before/after examples for ppsspp cards (188 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -432,6 +432,23 @@ function end_frame(cache, frame):
             remove(cache, k)
 // 10-11x over 13 frames
 // differs: a stale entry can live INTERVAL - 1 frames longer; scan at once when memory is short
+```
+
+## ppsspp-031 — Tell tiled GPUs the old contents are garbage
+
+### Generic form
+Before:
+```text
+function begin(gpu, target):
+    gpu.bind_target(target)              // a tiled GPU copies the old contents into its tiles before the first draw
+```
+After:
+```text
+function begin(gpu, target):             // when every pixel will be written or the old picture does not matter
+    gpu.bind_target(target)
+    gpu.clear(["colour", "depth", "stencil"])    // before any draw, without a scissor; or load operation: do not care
+// computed for 1280 x 720 with 4 bytes of colour and 4 of depth: 7.4 MB less to read for each pass
+// all of them: depth and stencil usually share their memory, so one that is kept loads both
 ```
 
 ## ppsspp-033 — Coalesce many small uploads into one call
@@ -1013,6 +1030,29 @@ function upload(target, source, w, h, stride):
 // 2.1-2.3x for 64x64 and 480x272 pixels of 4 bytes: one pass instead of two
 ```
 
+## ppsspp-070 — Push per-element fixups into the shader
+
+### Generic form
+Before:
+```text
+function upload(gpu, t, pixels):
+    out = zeros(length(pixels))
+    for i in 0..length(pixels) step 4:
+        out[i..i + 4] = [pixels[i + 2], pixels[i + 1], pixels[i], pixels[i + 3]]     // blue comes first in the source
+    gpu.write(t, out)
+function pixel(t, i):
+    return t.read(i)
+```
+After:
+```text
+function upload(gpu, t, pixels):
+    gpu.write(t, pixels)                 // as they are
+function pixel(t, i):                    // in the shader
+    c = t.read(i)
+    return [c[2], c[1], c[0], c[3]]      // costs nothing: any order can be read
+// computed: no copy of the picture and no loop over its pixels; a format or view with that order is as good
+```
+
 ## ppsspp-071 — Recognize an idiom and handle it in bulk
 
 ### Generic form
@@ -1327,6 +1367,31 @@ function block_arrived(d, k, data):      // the cache must hold more than AHEAD 
     remove(d.asked, k)
 // simulated, 10 ms per block and 12 ms of work on it: waits 25 s -> 0.5 s for blocks in order
 // random order: 3.5x MORE waiting; read ahead only after two blocks in a row
+```
+
+## ppsspp-092 — Run latency-sensitive output on its own thread
+
+### Generic form
+Before:
+```text
+function main_loop(app):
+    while app.running:
+        draw_frame(app)                  // 5 to 60 ms
+        fill_sound(app)                  // too late after a long frame
+```
+After:
+```text
+function main_loop(app):
+    t = start_thread(sound_loop, app)
+    while app.running:
+        draw_frame(app)
+    t.join()
+function sound_loop(app):                // raised priority; no allocations, no lock that others hold for long
+    while app.running:
+        app.sound.wait_for_period()      // returns when the program ends, too
+        n = mix_ready_samples(app)       // only what is there
+        app.sound.write(n)
+// simulated for a sound buffer of 40 ms and one frame of 60 ms in ten: no gap instead of one for each long frame
 ```
 
 ## ppsspp-094 — Dirty bits gate expensive state derivation
@@ -1821,6 +1886,24 @@ function process_image(pool, w, h, body):
 // columns of neighbouring slices share cache lines: cut x at multiples of 64 bytes
 ```
 
+## ppsspp-123 — Early-out in a shader when the effect would not be visible
+
+### Generic form
+Before:
+```text
+function pixel(b, source, x, y):         // b.scale: pixels of the source for one of the target
+    return smooth_filter(source, x * b.scale, y * b.scale)       // 16 reads
+```
+After:
+```text
+function pixel(b, source, x, y):
+    if b.scale == 1:                     // the same for all pixels of the draw: such a branch is cheap
+        return source.at(x, y)           // the filter would return exactly this
+    return smooth_filter(source, x * b.scale, y * b.scale)
+// counted: 1 instead of 16 reads for each pixel when nothing is scaled
+// a condition that differs from pixel to pixel gains less: neighbours run together
+```
+
 ## ppsspp-126 — Fuse adjacent operations that share work
 
 ### Generic form
@@ -2221,6 +2304,35 @@ function run(commands, s):
 // 50% hot at random: 0.72-0.89x, each switch of loop is mispredicted. Measure the run lengths
 ```
 
+## ppsspp-149 — Cache recipes, not outputs, and warm the cache in the background
+
+### Generic form
+Before:
+```text
+function on_exit(cache, file):
+    file.write(cache.driver_blobs())     // large, and useless after a new driver
+function on_start(cache, file):
+    cache.load_blobs(file.read())        // the start waits
+```
+After:
+```text
+function on_exit(cache, file):
+    keys = []
+    for k in cache.keys:                 // what is needed to build each entry; a set, so none is there twice
+        append(keys, k)
+    file.write({version: VERSION, keys: keys})
+function on_start(cache, file):
+    f = file.read()
+    if f == none or f.version != VERSION:        // the meaning of the keys has changed
+        return
+    start_thread(x => build_all(cache, f.keys))
+function build_all(cache, keys):
+    for k in keys:
+        cache.get_or_build(k)            // the same function as in use: no entry is built twice
+VERSION = 3
+// computed for 3,000 entries: 72 KB for keys of 24 bytes instead of 60 MB for results of 20 KB
+```
+
 ## ppsspp-150 — Process only the delta, not the whole accumulated set
 
 ### Generic form
@@ -2237,6 +2349,25 @@ function step(s, found):
     extend(s.all, found)
 // 2.8x after 10 steps, 62-64x after 300: the old cost is quadratic
 // only when old items never need another look because of the new ones
+```
+
+## ppsspp-152 — Make rejected pixels invisible instead of discarding them
+
+### Generic form
+Before:
+```text
+function make_shader(state):
+    return ["if alpha < limit: discard", "return colour"]        // the depth test must wait for the shader
+```
+After:
+```text
+function make_shader(state):
+    invisible = state.blend == "alpha, 1 - alpha" and not state.writes_depth and not state.writes_stencil
+    if invisible:                        // an alpha of 0 leaves the target as it is
+        return ["if alpha < limit: alpha = 0", "return colour"]
+    return ["if alpha < limit: discard", "return colour"]
+// simulated with 3 of 4 pixels hidden: 1 instead of 4 shaded; the picture is the same
+// only if the alpha of the target is blended in the same way or not written
 ```
 
 ## ppsspp-155 — Convert data into the SIMD layout once, outside the hot loop
@@ -3597,6 +3728,30 @@ function hidden(vertices, world, planes):
 // if the matrix stays the same, keep the converted planes
 ```
 
+## ppsspp-231 — Use a hardware feature to drop a software fallback path
+
+### Generic form
+Before:
+```text
+function draw_flat(gpu, indices):        // the colour comes from the last corner, the hardware takes the first
+    out = []
+    for i in 0..length(indices) step 3:
+        append(out, indices[i + 2], indices[i], indices[i + 1])  // turned, not mirrored: the front stays the front
+    gpu.draw(out, "first corner")
+```
+After:
+```text
+function draw_flat(gpu, indices):
+    if gpu.can_use_last_corner:          // an extension, asked for at the start
+        gpu.draw(indices, "last corner")
+        return
+    out = []
+    for i in 0..length(indices) step 3:
+        append(out, indices[i + 2], indices[i], indices[i + 1])
+    gpu.draw(out, "first corner")
+// counted: no index rewritten; strips can stay strips, which turned triangles cannot
+```
+
 ## ppsspp-233 — Keep producer–consumer queues partly full, and parallelize when safe
 
 ### Generic form
@@ -4207,6 +4362,75 @@ function draw_span(s, n):
 // for each pixel
 ```
 
+## ppsspp-270 — Record commands on one thread, encode them on another, and merge passes first
+
+### Generic form
+Before:
+```text
+function draw(gpu, target, item):        // calls the slow interface at once
+    if gpu.target != target:
+        gpu.end_pass()
+        gpu.begin_pass(target)
+        gpu.target = target
+    gpu.encode(item)
+```
+After:
+```text
+function draw(list, target, item):       // the program only writes down what it wants
+    if length(list) == 0 or list[length(list) - 1].target != target:
+        append(list, {target: target, items: [], reads: item.reads})
+    p = list[length(list) - 1]
+    append(p.items, item)
+    p.reads = union(p.reads, item.reads)
+function merge(list):                    // in another thread, before the commands are encoded
+    out = []
+    for p in list:
+        i = length(out) - 1              // look back for a pass to the same target
+        while i >= 0 and out[i].target != p.target and independent(out[i], p):
+            i -= 1
+        if i >= 0 and out[i].target == p.target:
+            for x in p.items:
+                append(out[i].items, x)
+            out[i].reads = union(out[i].reads, p.reads)
+        else:
+            append(out, p)
+    return out
+function independent(a, b):
+    return not has(a.reads, b.target) and not has(b.reads, a.target)
+// counted for 100 items that change between two independent targets: 2 instead of 100 passes
+// one more frame of delay is possible if the other thread falls behind
+```
+
+## ppsspp-271 — Compile behind a future and persist the keys for a warm start
+
+### Generic form
+Before:
+```text
+function get_pipeline(cache, key):
+    p = get(cache, key)
+    if p == none:
+        p = compile(key)                 // the thread that records commands waits
+        set(cache, key, p)
+    return p
+```
+After:
+```text
+function get_pipeline(cache, pool, key): // returns a promise at once
+    p = get(cache, key)
+    if p == none:
+        p = pool.start(x => compile(key))
+        set(cache, key, p)
+    return p
+function use(gpu, p):                    // in the thread that needs the result
+    gpu.bind(p.wait())
+function on_exit(cache, file):
+    file.write(keys_of(cache))
+function on_start(cache, pool, file):    // behind the loading screen
+    for key in file.read():
+        get_pipeline(cache, pool, key)
+// simulated for 40 pipelines of 20 ms and 8 threads: 100 instead of 800 ms; nothing in the middle of the next session
+```
+
 ## ppsspp-273 — Iterate parsed data in place instead of materializing copies
 
 ### Generic form
@@ -4432,6 +4656,34 @@ function find_block(slot, pc):       // one entry per 4-byte instruction of a 2^
 // 1.9-4x
 // pc must be aligned and inside the region, or the mask silently aliases another address
 // memory grows with the address range: reserve it lazily when the range is large
+```
+
+## ppsspp-286 — A final pass that rewrites code into interpreter-friendly variants
+
+### Generic form
+Before:
+```text
+function finish(ops):
+    return ops                           // "add d, a, constant" also where d and a are the same
+```
+After:
+```text
+function finish(ops):                    // the last pass before the interpreter
+    cycles = 0
+    out = [none]                         // the first place of every block is for the cycles
+    for op in ops:
+        if op.name == "count":
+            cycles += op.n
+        else if op.name == "add constant" and op.to == op.a:
+            append(out, {name: "increase", to: op.to, n: op.n})  // two fields to read instead of three
+        else if op.name == "move" and op.to == op.a:
+            continue                     // does nothing
+        else:
+            append(out, op)
+    out[0] = {name: "count", n: cycles}
+    return out
+// counted for a loop with 3 counts, 2 increments and a move to itself: 4 instead of 7 operations
+// only if nothing in the middle of a block needs the exact number of cycles
 ```
 
 ## ppsspp-287 — Generate the decoder as nested switches from the opcode tables

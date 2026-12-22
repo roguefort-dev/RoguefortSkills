@@ -1,4 +1,4 @@
-# Flycast — technique cards (113)
+# Flycast — technique cards (105)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -25,22 +25,6 @@ Why it is faster: —
 Applies elsewhere: dead-store elimination in compilers, coalescing redundant DOM writes in UI frameworks, and collapsing repeated `SET`s to the same key in a write-ahead log before flushing.
 Watch out: If the next consumer can take the value from a register or flag, hand it over there.
 Seen in Flycast: `AnalyseBlock` in `dyna/shil.cpp` runs `srt_waw` (a "write after write without read" pass that removes dead writes to the T flag) and `constlink`. The `dejcond` pass broke Shenmue, so it was commented out at a small speed cost. A store-queue pass, `sq_pref`, runs only when `settings.dynarec.unstable_opt` is set. 8653e5e0f 2013-12 “dejcond breaks shenmue, disabled. Hrfm. This (might) reduce speed a tiny bit.” · fda7844f7 2013-12 “Remove a duplicated boolean expression from function srt_waw()...” · 90db7054a 2014-02 “idleskip should default to true” • Also seen in Dolphin (dolphin-149): `PPCAnalyst` now computes `wantsCA` per op (instruction tables gained `FL_SET_CA`/`FL_READ_CA`), and `JitSetCAIf` calls are guarded by it. The commit calls this “very common in the case of srawix”. The follow-up added `wantsCAInFlags`. When the next op consumes carry, `FinalizeCarry` leaves it in the x86 carry flag (`js.carryFlagSet`) and doesn't write XER. An earlier commit replaced branchy carry setting with `JitSetCAIf(cc)` (`SETcc`), because carries are “common and unpredictable”. 805be80f12 2014-08 “JIT64: Optimize carry handling” · bea2504a51 2014-08 “JIT64: optimize carry calculations” · 45d84605a9 2014-09 “JIT64: optimize carry calculations further”
-
-### flycast-006 — Put speculative fast paths behind an explicit opt-in
-Lens: jit-interpreters · Source: Flycast
-Principle: Some shortcuts are safe for nearly every workload but break a few. Skipping integrity checks is one. Gate them behind a single "unstable optimizations" flag. Turn the flag on by default only when the speed it buys, such as avoiding audio dropouts, matters more than the rare breakage, and keep an allow-list of the known exceptions.
-Why it is faster: —
-Applies elsewhere: database `synchronous=OFF` and `fsync` toggles, the `-ffast-math` family of flags, and an HTTP cache that skips revalidation for assets marked immutable.
-Watch out: —
-Seen in Flycast: With unstable opts on, `DoCheck(pc)` in `dyna/driver.cpp` verifies blocks against self-modifying code only for an allow-list of addresses (Shenmue, Shenmue 2). With the flag off it checks every block. The Android UI's "Unstable Optimisations" toggle (`Dynarec.unstable-opt`) defaulted to true "to prevent crackling". e512b9544 2014-01 “Force block (header) checks by default.” · 05571cf7e 2014-01 “Frameskip, unstable opts” · 5a741af03 2014-02 “Enable unstable optimization by default to prevent crackling”
-
-### flycast-007 — Use the ABI that passes floats in FP registers
-Lens: compiler-build · Source: Flycast
-Principle: On soft-float ABIs every float argument and return value moves between FPU and integer registers at each call. A hard-float convention keeps floats in FP registers across calls, which removes two transfers per argument on every call.
-Why it is faster: —
-Applies elsewhere: choosing `armhf` over `armel` for embedded Linux, `__vectorcall` on Windows for SIMD-heavy math libraries, and passing small structs by value in registers.
-Watch out: —
-Seen in Flycast: Under `ARM_HARDFP`, `ngen_CC_Param`/`ngen_CC_Call` in the ARM JIT now place `CPT_f32` arguments and return values in `f0`... with `VMOV` instead of in `r0`... `-mfloat-abi=softfp` was dropped from `core.mk`, and `Android.mk` notes that hardfp needs NDK r9b+. 35b38e3a7 2014-01 “hardfp calling support”
 
 ### flycast-010 — Decouple producer and renderer with a single-slot queue that drops when busy
 Lens: concurrency · Source: Flycast
@@ -91,12 +75,12 @@ Watch out: Measured: 0.86-0.90x in an interpreter loop on Zen 4, for random and 
 Seen in Flycast: Each `opcode_cc_*` struct in `rec_cpp.cpp` became `template<int id> struct opex`. `createType` gives each distinct handler `fun` its own id through a `map<void*,int>` and picks `ctors[id]` from an `XREP_64`-generated table, so up to 64 handlers get private dispatcher copies. The commit message calls this wasteful and says the real goal is inlining. e4138f9a6 2015-07 “rec-cpp: Wastefully generate more dispatchers for better BTB cache locality”
 
 ### flycast-020 — Fully unroll loops whose trip count is a compile-time constant
-Lens: compiler-build · Source: Flycast
+Lens: compiler-build · Source: Flycast · Also: DuckStation
 Principle: When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls. The compiler removes every guard above the count, which leaves straight-line code with no loop counter, no back-edge and a separate call site per position for the predictor. Keep a plain loop in debug builds.
 Why it is faster: —
 Applies elsewhere: fixed-size matrix and vector kernels, unrolled hash rounds in crypto code, and Duff's device-style copies.
 Watch out: —
-Seen in Flycast: `fnblock<cnt>::execute()` swapped `for (i<cnt) ops[i]->execute();` for `DREP_512(0)`, which expands to `if (x < cnt) ops[x]->execute();` for x=0..511. A later commit restores the loop under `_DEBUG` and adds a compile-time `MIPS_COUNTER` option. 1710f76ab 2015-07 “unroll the execution loop” · 51a6ed214 2015-07 “rec/all: optional mips counter on recs”
+Seen in Flycast: `fnblock<cnt>::execute()` swapped `for (i<cnt) ops[i]->execute();` for `DREP_512(0)`, which expands to `if (x < cnt) ops[x]->execute();` for x=0..511. A later commit restores the loop under `_DEBUG` and adds a compile-time `MIPS_COUNTER` option. 1710f76ab 2015-07 “unroll the execution loop” · 51a6ed214 2015-07 “rec/all: optional mips counter on recs” • Also seen in DuckStation (duckstation-097): On ARM, the per-block instruction-cache simulation used to call a C++ helper. `EmitICacheCheckAndUpdate()` now loops over `m_block->icache_line_count` at compile time and emits one `ldr`/`cmp`/`b.eq`/`str`/`add` group per line, each with a constant tag offset. Lines with zero fill cost are skipped, and blocks in uncached KSEG1 just add a constant number of ticks. 5ff978362 2021-07 “CPU/Recompiler/ARM: Optimize icache check”
 
 ### flycast-021 — Cap unit size so fixed reservations and tables stay valid
 Lens: jit-interpreters · Source: Flycast
@@ -330,22 +314,6 @@ Applies elsewhere: color-grading LUTs, tone-mapping curves, gradient ramps in UI
 Watch out: —
 Seen in Flycast: `tryfit()` in `gles.cpp` did a least-squares fit of the 128-entry fog table to `B*log2(x)+A` with up to 10000 repeated samples per point, and the shader evaluated `sp_LOG_FOG_COEFS`. `UpdateFogTexture()` now uploads the table to `GL_TEXTURE1` with `GL_LINEAR` filtering, and the fragment shader indexes it by exponent and mantissa of `w`. 828990b92 2018-06 “Texture based fog table” • Also seen in FidelityFX (ffx-014): c8fc17d 2022-06-20 ffx_fsr2.cpp fills a 128-entry signed 16-bit table with Lanczos weights, selected by a build option, and a second table holds an upsampling bias limit.
 
-### flycast-073 — Keep rendered results on the GPU instead of reading them back
-Lens: gpu-rendering · Source: Flycast
-Principle: Reading pixels back from the GPU stalls the pipeline and then costs CPU conversion and a re-upload. If the consumer is another GPU pass, bind the render target directly as a texture and skip the round trip.
-Why it is faster: —
-Applies elsewhere: post-processing chains, video players that hand decoded frames to the compositor as textures, and canvas libraries that avoid `getImageData`.
-Watch out: —
-Seen in Flycast: For RGB565 and ARGB4444 render-to-texture, `handleRGB565` and `handleARGB4444` did `glReadPixels` plus a per-pixel repack and upload. They were replaced by `fbt.tex = fbt.renderTex`, which samples the FBO texture directly. An earlier change began placing RTT textures in the texture cache “to avoid copy to/from vram”. 77d997401 2019-01 “RTT: Performance improved for DC RGB565 and ARGB4444 textures - glReadPixels() removed” · 43c125c20 2018-05 “Better texture cache: avoid duplicate. Attempt to put the RTT texture in the cache to avoid copy to/from vram.”
-
-### flycast-074 — Avoid pixel formats the driver emulates slowly
-Lens: gpu-rendering · Source: Flycast
-Principle: Some drivers silently convert packed 16-bit formats on every access. On those GPUs, rendering to a native 8-bit-per-channel format and packing on the CPU, or not at all, can be far faster than the format that looks cheaper.
-Why it is faster: —
-Applies elsewhere: picking BGRA over RGBA for uploads on some platforms, choosing a camera API's native YUV layout, and avoiding unaligned DMA formats on embedded GPUs.
-Watch out: —
-Seen in Flycast: The RTT path in `RenderFrame` checks `glGetString(GL_RENDERER)`. On Adreno 506 it uses `GL_UNSIGNED_BYTE` instead of `GL_UNSIGNED_SHORT_5_5_5_1`, because the comment notes rendering is “extremely slow (probably by some internal format conversions)”. `handleARGB1555` then reads back RGBA8 and uploads it without `texconv`. 127072ec8 2018-12 “RTT: Fixed slow rendering of RGBA5551 framebuffer format on Adreno 506”
-
 ### flycast-077 — Split data-parallel image work statically across cores
 Lens: concurrency · Source: Flycast
 Principle: Per-pixel filters on large images parallelize trivially by rows. Giving each thread one contiguous slice through a fork-join construct costs less than queuing many small tasks through a general thread pool with futures. Leave one core free for the main thread.
@@ -433,14 +401,6 @@ Why it is faster: —
 Applies elsewhere: collapsing redirect chains in a URL shortener or router; path compression in union-find; linkers relaxing chained branches.
 Watch out: —
 Seen in Flycast: `SingleBranchTargetPass()` in `ssa.h` calls `skipSingleBranchTarget(block->BranchBlock)`. It looks at the target's opcode, and if it is `bra disp12` with a `nop` delay slot, it follows it (and detects infinite loops), adjusting cycle counts. 2d8bc6d6e 2021-02 “dynarec: skip single branch targets”
-
-### flycast-105 — Put the hot special case first in a generated helper
-Lens: jit-interpreters · Source: Flycast
-Principle: When one address range needs very different handling and is very hot, test for it at the top of the generated stub and handle it inline. Everything else tail-calls the general handler. The hot case avoids the full dispatch, and the rest pays only a compare and a branch.
-Why it is faster: —
-Applies elsewhere: a `memcpy` fast path for small sizes; HTTP servers answering health checks before routing; allocators with a size-class fast path.
-Watch out: —
-Seen in Flycast: A `MemType::StoreQueue` write stub checks `(addr >> 26) == 0x38`. On a match it masks `addr & 0x3F` and stores directly into `p_sh4rcb->sq_buffer`, otherwise it `jmp`s to `WriteMem32`/`64`. The rewrite path picks this stub when the faulting address is in that range. It was done for x64/x86, ARM64 and ARM32. 65290a70f 2021-03 “x64/x86: store queue dynarec optimization” · e2f309b5c 2021-03 “arm64: store queue write dynarec optimization”
 
 ### flycast-107 — Flat page table for translation, with partial flushes
 Lens: lookup-tables · Source: Flycast
@@ -634,14 +594,6 @@ Applies elsewhere: `powerPreference: "high-performance"` in WebGL and WebGPU, th
 Watch out: —
 Seen in Flycast: `DX11Context::init` passed `nullptr` (the default adapter) to `D3D11CreateDevice`. It now queries `IDXGIFactory6::EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, ...)` and passes that adapter with `D3D_DRIVER_TYPE_UNKNOWN`. 1377e61d0 2023-09 “DX11: Use high performance GPU on Windows 10 (1803 or later)”
 
-### flycast-154 — Don't allocate surface buffers you never use
-Lens: gpu-rendering · Source: Flycast
-Principle: If all real rendering goes to offscreen framebuffers, the window's swap-chain surface needs no depth or stencil planes. Requesting them anyway costs memory, and on some drivers the bandwidth to clear and resolve them.
-Why it is faster: —
-Applies elsewhere: `{depth: false, stencil: false, antialias: false}` when creating a WebGL context for 2D or offscreen work.
-Watch out: —
-Seen in Flycast: The EGL, WGL and GLX context setups (`core/wsi/egl.cpp`, `wgl.cpp`, `xgl.cpp`) requested 24-bit depth and 8-bit stencil for the window surface. The commit removes them (“No need for depth/stencil surface”). 1ab4eb00c 2022-12 “tex cache: minor key mask fix. egl: no need for depth/stencil surface”
-
 ### flycast-157 — Use fused multiply-add when the CPU has it
 Lens: simd · Source: Flycast · Also: FFmpeg, PFFFT
 Principle: One FMA instruction replaces a multiply and an add: half the instructions, one fewer register move, and one rounding step instead of two. Check the CPU at runtime (or JIT time) and keep the separate multiply and add as a fallback. Also keep the fallback when results must be bit-identical across machines.
@@ -746,14 +698,6 @@ Applies elsewhere: packed normals as `SNORM`, 16-bit UV coordinates as `UNORM16`
 Watch out: —
 Seen in Flycast: Vertex colours changed from `eR8G8B8A8Uint` to `eR8G8B8A8Unorm` in every Vulkan pipeline. In the shaders, `vtx_base = vec4(in_base) / 255.0;` became `vtx_base = in_base;`. 8f74f7883 2024-10 “vk: Use `VK_FORMAT_R8G8B8A8_UNORM` for vertex colors”
 
-### flycast-182 — Don't fetch attributes the shader variant never reads
-Lens: gpu-rendering · Source: Flycast
-Principle: Every declared vertex attribute costs input-assembler bandwidth even if the shader ignores it. Build the attribute list per pipeline variant and cut off the tail the variant doesn't use.
-Why it is faster: —
-Applies elsewhere: splitting position-only streams for depth pre-passes, columnar storage that reads only the columns a query needs.
-Watch out: —
-Seen in Flycast: `GetMainVertexInputStateCreateInfo(full, naomi2)` now passes `std::size(vertexInputAttributeDescriptions) - 1` attributes for non-Naomi 2 pipelines, which drops the trailing normal attribute. The full set is kept for Naomi 2. 595842f60 2024-10 “vk: Remove naomi2 vertex attributes when not needed”
-
 ### flycast-183 — Follow vendor best-practice hints for sampler state
 Lens: gpu-rendering · Source: Flycast
 Principle: Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them. Make the unused W mode match V, and limit mip levels through the image view instead of the sampler.
@@ -761,14 +705,6 @@ Why it is faster: —
 Applies elsewhere: keeping bind groups uniform for WebGPU on tilers, keeping descriptor layouts identical so state can be shared.
 Watch out: —
 Seen in Flycast: Vulkan samplers now set `const vk::SamplerAddressMode wRepeat = vRepeat;` instead of a fixed `eClampToEdge`, and pass `vk::LodClampNone` as max LOD. Both changes answer ARM's `BestPractices-Arm-vkCreateSampler-*` validation messages. b94acb70a 2024-10 “vk: Use matching u/v/w sampler address-mode when possible” · b20db6a8b 2024-10 “vk: Disable LOD clamping in samplers (#1674)”
-
-### flycast-184 — Don't throw away compiled pipelines on a resize
-Lens: gpu-rendering · Source: Flycast
-Principle: Compiled GPU pipelines are expensive to create and don't depend on framebuffer size. Create the pipeline manager once and keep it when attachments are recreated, so a window resize doesn't cause a burst of shader compiles.
-Why it is faster: —
-Applies elsewhere: keeping prepared SQL statements across connection resets, keeping JIT caches across configuration reloads.
-Watch out: —
-Seen in Flycast: In the Vulkan OIT drawer, `screenPipelineManager->Init(...)` moved inside the `if (!screenPipelineManager)` block. Resizing the framebuffer no longer resets the pipelines. 757732d0f 2024-08 “vk oit: load correct attachment. Only reset pipelines when needed”
 
 ### flycast-185 — Stream in small chunks and decrypt only right before use
 Lens: io · Source: Flycast

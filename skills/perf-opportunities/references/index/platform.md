@@ -1,4 +1,4 @@
-# Lens: platform (126 techniques)
+# Lens: platform (112 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -12,24 +12,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version.
 - capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
 - clickhouse-121 | Avoid a memory mapping per small stack | With thousands of fibers, do not map each stack with its own guard page.
-- dolphin-095 | Let the real-time callback pull data directly | An extra thread that fills a buffer the audio callback then copies adds a hop, a copy and latency.
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk. (also: PPSSPP)
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB. (also: PCSX2, melonDS)
-- dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations.
+- dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations. (also: Netty)
 - dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus, Filament)
-- dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated… (also: PCSX2)
+- dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated… (also: PCSX2, DuckStation)
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add.
 - dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash, dav1d, x264, libjpeg-turbo)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
-- duckstation-015 | Use the modern presentation model and allow tearing when unsynced | Legacy blit-model presentation adds a copy and extra compositor latency.
-- duckstation-016 | Keep debug layers and validation out of release runs | API debug callbacks, validation layers and debug devices check every call and can cut throughput several-fold.
 - duckstation-044 | Raise OS timer resolution for sleep-based pacing | On Windows the default timer granularity is about 15.6 ms, so `Sleep(1)` can oversleep by a whole frame.
 - duckstation-084 | Pace frames against absolute deadlines with precise sleeps | "Sleep for the remaining time" accumulates drift, and default OS sleeps round up to whole milliseconds.
-- duckstation-086 | Pin the critical thread to dedicated cores | On big.LITTLE and mobile SoCs, the scheduler may migrate a latency-critical thread onto a slow core or share its core with background work.
-- duckstation-114 | Choose transfer paths per driver based on measurements | The "fast" upload or readback path in an API spec is not fast on every driver.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
 - duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips)
-- duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
+- duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices. (also: PCSX2, Snes9x)
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed. (also: Snes9x)
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them. (also: Flycast)
@@ -46,7 +41,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
-- fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have.
+- fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have. (also: Opus)
 - folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds.
 - hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.
 - hashbrown-058 | Convert byte order at the last step where it matters | Operations that treat all bytes alike give the same result in any byte order.
@@ -55,7 +50,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input.
 - highway-114 | Use the widest vector unit only if the work is large enough to pay for switching it on | Some CPUs power up wide units on demand and run at reduced throughput for a while.
 - jemalloc-115 | Use the lightest native lock primitive on each OS | Platform lock types differ widely in size and cost. (also: Tokio)
-- jemalloc-116 | Pick the right spin-wait instruction per architecture, detected at runtime | Spin loops need a CPU hint that delays roughly like x86 `pause` without wasting the pipeline.
 - jemalloc-117 | Match atomics to what the platform does natively | Provide atomics through the best backend each toolchain offers (inline assembly, C11 atomics, compiler builtins), know the ISA's implicit semantics, and keep hot atomics word-sized on platforms where wider…
 - jpegturbo-088 | Compare emulated SIMD with plain code and disable the kernels that lose | Compatibility layers map intrinsics of one architecture to another.
 - libuv-068 | Completion-port I/O: handle inline successes inline and suppress packets nobody will dequeue | In a completion-based I/O model, an operation that finishes synchronously should be handled right away rather than also queued as a completion.
@@ -72,20 +66,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)
 - mesen2-102 | Use the OS's native text-conversion API instead of a generic locale facet | Standard library conversion facets such as `std::wstring_convert`/`codecvt` are general, deprecated, and often slow. (also: libuv)
 - mesen2-121 | Don't route rendering through an indirect or remoted graphics path | Indirect GL rendering, which serializes every GL call through the X server, avoids some driver bugs but costs far more CPU per frame.
-- mgba-024 | Hand-tuned bulk-transfer and SIMD kernels for weak targets | For the few kernels limited by memory bandwidth, use the ISA's load-multiple or SIMD instructions behind a feature check and keep a portable fallback.
 - mgba-071 | Raise performance states only during heavy work | Request higher CPU clocks or turbo modes only while the expensive workload runs, and drop back when idle to save power.
 - mgba-090 | Write overflow checks in a form the compiler maps to the carry flag | Compilers recognise idioms like `UINT_MAX - a < b` or `a + b < a` as the carry-out of an add and emit a single flag instruction.
-- mgba-096 | Claim opt-in hardware resources and pin latency-critical threads | On fixed hardware, extra cores, caches and clock modes are often off unless you request them.
 - mgba-098 | Choose cheaper algorithm variants per platform at compile time | On the weakest target, trade fidelity you can't perceive for CPU time by swapping in a cheaper variant at build time. (also: Filament)
 - mgba-142 | Use bit intrinsics instead of bit loops | popcount, clz/ctz and bswap are single instructions on most CPUs, and have branch-free SWAR fallbacks elsewhere. (also: melonDS, DuckStation, Opus)
-- mgba-213 | Block on vsync only when you want pacing, and cache driver state | A swap interval of 1 limits frame rate to the display's refresh rate. (also: Flycast)
 - mgba-224 | Hide byte order behind macros that compile to the host's native swapping load | Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction. (also: Snes9x)
 - mimalloc-064 | Ask for an aligned address first, repair only if refused | When the system may return any address but you need a strongly aligned one, propose addresses from your own counter in an unused range.
 - mimalloc-065 | Prefer memory of the local NUMA node, and make the single-node case free | Tag big areas with their node, search local ones first and others as fallback.
 - mold-101 | Finish the work in a child process and let the parent exit at once | A process that has mapped gigabytes needs a long time to die, because the kernel must tear down its mappings.
 - mold-102 | Give input pages back in parallel before the process ends | Unmapping at process exit runs on one thread.
-- netty-124 | Bypass the portable abstraction with a thin native layer over the OS primitive | When a portable runtime API (the JDK selector, a generic event library) adds bookkeeping, synchronization or semantics you do not need, call the OS primitive (edge-triggered epoll, io_uring) directly through…
-- netty-125 | Cross the native boundary rarely: batch inside one call, cache results, skip calls whose answer is known | Every managed-to-native call costs far more than a normal call. (also: Kafka)
 - netty-126 | Pass plain numbers across the boundary: addresses, byte arrays, error codes, packed results | Native functions should take memory addresses and lengths (not managed buffer objects), return raw bytes (not formatted strings or managed objects built in C), report errors as numeric codes (format the…
 - netty-127 | Share native memory with the kernel and fill native structs directly from managed code | Let the kernel write results (epoll events) into native memory that managed code reads directly, and build kernel input structs (`struct iovec[]`, `mmsghdr[]`) in preallocated native memory with raw stores.
 - netty-128 | Preallocate native scratch memory per I/O thread, size it to the real limit, allocate it as one block | Native helper memory used on every syscall (iovecs, msghdrs, control-message buffers) should be preallocated once per event loop and passed by address, not malloc'd and freed per call.
@@ -101,12 +90,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-120 | Audit dispatch so capable CPUs actually reach the fast kernel | Check that hot call sites go through the dispatching name rather than the _c reference, that runtime detection tests every extension the tier's code uses (AVX2 and FMA, not just AVX), that "presume level N"…
 - pcsx2-038 | Leave thread placement to the OS after a pinned measurement | Pinning a thread to one core makes sense for a timing measurement, such as calibrating a cycle counter.
 - pcsx2-039 | Use compiler-native thread-local variables instead of TLS API calls | OS TLS APIs such as `TlsGetValue` and `pthread_getspecific` make a function call and an index lookup on every access.
-- pcsx2-091 | Tell the OS scheduler that you are a real-time multimedia app | Desktop compositors and schedulers treat ordinary processes as background work.
 - pcsx2-162 | Ask the driver for less validation and more threading | Graphics drivers spend CPU time on error checks and on serial command processing.
 - pcsx2-206 | A minimal setjmp/longjmp that saves only callee-saved registers | The C library's `setjmp`/`longjmp` may save signal masks, shadow stacks or SEH state, and on some platforms it unwinds frames.
-- pcsx2-240 | Pass and return wide values in registers | Returning a 64-bit or 128-bit value through a hidden pointer, or passing it by reference, forces a store to memory and a reload.
+- pcsx2-240 | Pass and return wide values in registers | Returning a 64-bit or 128-bit value through a hidden pointer, or passing it by reference, forces a store to memory and a reload. (also: Flycast)
 - pffft-033 | Pick thresholds from a per-CPU table at setup | Cutoffs for prefetching, blocking or wide registers differ by core. (also: Folly, Eigen)
-- ppsspp-075 | Sidestep target-specific pipeline penalties | Some cores punish particular patterns: unaligned loads that trap or are slow, or moving data between register files such as ARM VFP and NEON.
 - ppsspp-082 | Bind SIMD variants at compile time where you can, at runtime where you must | When the instruction set is known at build time (SSE2 on x86-64), call the optimized routine directly through a macro so it can be inlined, with no indirect call. (also: simdjson, VOLK, memchr)
 - ppsspp-140 | Pick the hash function per target from benchmarks | Hash throughput depends on the word size and the microarchitecture.
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats.
@@ -121,7 +108,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-082 | Make micro-choices per-ISA knobs instead of one global decision | Early-out branches, batch sizes and bit-iteration strategies that win on one core and lose on another should be per-target compile-time switches, adapted to whichever primitive is cheap on that ISA. (also: KFR)
 - simdjson-083 | Design the scalar fallback for the scalar machine, not as emulated SIMD | On targets without suitable SIMD, write a byte loop that exploits what scalar cores do well (predictable branches on rare classes, tight run-skipping loops over a classification table, SWAR on 64-bit words)…
 - simdjson-084 | Use native wide arithmetic where available, and emulate it so fast paths survive elsewhere | Feature-test for native 64x64-to-128 multiply, popcount and carry idioms; use them where present, and provide a compact emulation on 32-bit or limited targets so the same fast algorithm still runs instead of…
-- simdjson-085 | Work around per-compiler codegen weaknesses explicitly | Compilers differ in instruction selection, inlining and default tuning; use flags, explicit intrinsics and compiler-specific code paths where measurement shows a toolchain mis-compiles a hot loop, and measure…
 - snes9x-030 | Ask the compositor to step aside in fullscreen | A desktop compositor adds a copy and often a frame of latency to every presented image.
 - snes9x-053 | Let the compositor pace windowed output | In a composited window, driver vsync together with the compositor's own frame clock can add latency or judder because two clocks are involved.
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.

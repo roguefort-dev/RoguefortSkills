@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (145 cards)
+# Before/after examples for rocksdb cards (149 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -1093,6 +1093,35 @@ function maybe_in(slots, h):
 // more than about 10,000 keys: split them, or almost every seed ends in a contradiction
 ```
 
+## rocksdb-044 — Treat filter readability across versions as a performance requirement
+
+### Generic form
+Before:
+```text
+function may_contain(file, key):
+    f = file.filter
+    if f.name != "bloom 7":              // a newer or older program has written another name
+        return true                      // correct, and slow: every question reads the data
+    return f.test(key)
+```
+After:
+```text
+READERS = {bloom6: read_bloom6, bloom7: read_bloom7}     // all formats that are still around
+function may_contain(file, key, stats):
+    r = READERS[file.filter.name]
+    if r == none:
+        stats.unusable_filters += 1      // raise an alarm: nothing else shows it
+        return true
+    return r(file.filter, key)
+function test_old_files():               // for each version from which one can upgrade
+    for version in OLD_VERSIONS:
+        stats = {unusable_filters: 0}
+        may_contain(open_sample(version), "missing key", stats)
+        if stats.unusable_filters > 0:
+            fail("filters of version " + version + " are not used")
+// reported by RocksDB: 5,249 instead of 29,085 questions a second while the filters were ignored
+```
+
 ## rocksdb-045 — Construct rarely used state on first use, not up front
 
 ### Generic form
@@ -1153,6 +1182,30 @@ function value_of(entry):                    // called only for the entry at the
     return entry.block[entry.pos].value
 // 50x for the first 10 keys of 16 files with separate ranges, 4,096 entries per block
 // nothing when every block is read in the end; the entry must keep its file open
+```
+
+## rocksdb-047 — Skip work whose result has no consumer
+
+### Generic form
+Before:
+```text
+function commit(db, group):
+    all = merge_batches(group)           // for the log
+    if db.has_log:
+        db.log.write(all)
+    for b in group:
+        insert(db.table, b)
+```
+After:
+```text
+function commit(db, group):
+    if db.has_log:
+        db.log.write(merge_batches(group))       // built only if somebody reads it
+    for b in group:
+        insert(db.table, b)
+function on_close(db):
+    db.pool.remove_jobs_of(db)           // nobody wants their result; wait only for those that run
+// counted for 1,000 groups without a log: 0 instead of 1,000 merged batches
 ```
 
 ## rocksdb-050 — Don't create empty or no-op artifacts
@@ -3498,6 +3551,33 @@ function write_group(db, group):
 // the work of the one before
 ```
 
+## rocksdb-171 — Offer weaker ordering guarantees when the caller can accept them
+
+### Generic form
+Before:
+```text
+function write(db, batch):
+    n = db.next_number(batch)
+    db.log.write(batch)
+    insert(db.table, batch, n)
+    db.wait_until_visible(n - 1)         // everyone waits for the slowest one before
+    db.set_visible(n)
+```
+After:
+```text
+function write(db, batch, options):
+    n = db.next_number(batch)
+    db.log.write(batch)
+    if options.any_order:                // the caller has said that it can live with it
+        insert(db.table, batch, n)       // visible at once
+        return
+    insert(db.table, batch, n)
+    db.wait_until_visible(n - 1)
+    db.set_visible(n)
+// simulated for 100 writers, one of which takes 50 ms: the 99 others wait for 0 instead of 50 ms
+// a reader can see a later write before an earlier one; a snapshot must wait for all that have begun
+```
+
 ## rocksdb-172 — Accumulate shared updates privately and publish them in bulk
 
 ### Generic form
@@ -3690,6 +3770,41 @@ while head < total:
   else:                                   # full, or no input left
     write(wait(slot[head mod SLOTS]))     # oldest first
     head = head + 1
+```
+
+## rocksdb-182 — Count the mechanism, not just the outcome
+
+### Generic form
+Before:
+```text
+function find(table, key):
+    low, high = 0, length(table)
+    while low < high:
+        mid = (low + high) >> 1
+        if compare(table[mid], key) < 0:
+            low = mid + 1
+        else:
+            high = mid
+    return low
+```
+After:
+```text
+COUNT = {comparisons: 0, finds: 0}       // one for each thread, no lock; added up when somebody asks
+function find(table, key):
+    low, high = 0, length(table)
+    n = 0                                // in a register
+    while low < high:
+        mid = (low + high) >> 1
+        n += 1
+        if compare(table[mid], key) < 0:
+            low = mid + 1
+        else:
+            high = mid
+    COUNT.comparisons += n
+    COUNT.finds += 1
+    return low
+// now a change can be judged by what it removes: counted, 10.0 comparisons for each search in 1,000 entries
+// fewer steps are not always less time: measure that as well
 ```
 
 ## rocksdb-187 — Keep counters per thread or per core and sum them on read

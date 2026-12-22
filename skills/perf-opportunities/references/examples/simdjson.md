@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (59 cards)
+# Before/after examples for simdjson cards (60 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -1484,4 +1484,24 @@ bench search_cached(n):
   search(m, buffer[0 .. n])            // warm up
   loop:
     search(m, buffer[0 .. n])
+```
+
+## simdjson-111 — Use fuzzing timeouts to find algorithmic complexity cliffs
+
+### Generic form
+Before:
+```text
+function test(f):                        // passes, however slow f becomes for certain inputs
+    for size in [10, 100, 1000]:
+        f(make_input(size))
+```
+After:
+```text
+function test(f, shapes):                // shapes: also deep nesting, many equal keys, inputs a fuzzer has found
+    for make in shapes:
+        a = steps(f, make(1000))         // count something, or take the best of several times
+        b = steps(f, make(8000))
+        if b > 8 * a * 2:                // 8 times the input: at most about 8 times the work
+            fail("more than linear: " + b / a + " times")
+// counted: a search that starts anew at each item needs 64 times the steps for 8 times the input
 ```

@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (93 cards)
+# Before/after examples for melonds cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -807,6 +807,89 @@ for k in outputs
     used += size[k]
 wait_for_device()
 for (dst, off, len) in pending: copy(dst, staging + off, len)
+```
+
+## melonds-052 — Keep big data on the GPU; send it a small per-pixel recipe
+
+### Generic form
+Before:
+```text
+function compose(gpu, layers, w, h, s):  // the 3D layer has s x s pixels for each pixel of the others
+    big = gpu.read_back(w * s, h * s)    // waits
+    out = zeros(w * s * h * s)
+    for y in 0..h * s:
+        for x in 0..w * s:
+            i = floor(y / s) * w + floor(x / s)
+            out[y * w * s + x] = blend(layers.recipe[i], layers.below[i], big[y * w * s + x])
+    gpu.show(out)                        // sent again
+```
+After:
+```text
+function compose(gpu, layers, w, h, s):  // recipe: which layers count here, how to mix them, with which weights
+    gpu.write(gpu.small, {recipe: layers.recipe, below: layers.below})   // w x h, whatever s is
+    gpu.show_drawn(pixel, w * s, h * s, {small: gpu.small, w: w, s: s})
+function pixel(b, big, x, y):            // in the shader; big: the 3D layer, where it was drawn
+    i = floor(y / b.s) * b.w + floor(x / b.s)
+    return blend(b.small.recipe[i], b.small.below[i], big.at(x, y))
+// computed for 256 x 192 at s = 4, 4 bytes each: 0.4 instead of 6.3 MB over the bus for each frame
+```
+
+## melonds-053 — Submit GPU work early and don't let presentation block the producer
+
+### Generic form
+Before:
+```text
+function frame(gpu, clock):
+    gpu.draw_all()                       // the driver may keep the commands until the next call that needs a result
+    simulate_sound_and_logic()
+    gpu.swap()                           // waits for the display: the simulation runs at the speed of the screen
+```
+After:
+```text
+function on_start(gpu):
+    gpu.set_swap_interval(0)             // present without waiting
+function frame(gpu, clock):
+    gpu.draw_all()
+    gpu.flush()                          // hand the commands over now; does not wait
+    simulate_sound_and_logic()
+    gpu.swap()
+    clock.wait_for_next_frame()          // paced by the machine that is simulated
+// simulated for a 60 Hz game on a 50 Hz screen: 600 instead of 500 frames in 10 seconds
+// the picture can tear
+```
+
+## melonds-054 — Do nothing when nothing is happening
+
+### Generic form
+Before:
+```text
+function main_loop(app):
+    app.sound.start()
+    while app.open:
+        if app.playing:
+            app.run_frame()
+        app.draw()                       // the same picture again and again while nothing runs
+```
+After:
+```text
+function set_playing(app, on):           // app.playing: false at the start, the sound device closed or paused
+    if on != app.playing:
+        app.playing = on
+        if on:
+            app.sound.start()
+        else:
+            app.sound.pause()            // no more callbacks
+function main_loop(app):
+    while app.open:
+        if app.playing:
+            before = app.clock()
+            app.run_frame()
+            app.draw()
+            if app.clock() - before < 1:
+                app.sleep(1)             // without a limit of the frame rate: never spin at full load
+        else:
+            app.wait_for_event()         // keys, or that the window must be drawn again
+// simulated for a pause of 10 seconds with a redraw every 16 ms: 0 instead of 625 redraws
 ```
 
 ## melonds-055 — Store power-of-two scale factors as shift counts
@@ -1619,6 +1702,32 @@ function show(p):                        // on the other thread
 // a second fence, or a third target
 ```
 
+## melonds-111 — Lay out GPU-shared structs to the API's alignment rules
+
+### Generic form
+Before:
+```text
+function upload(gpu, lights):            // position: 3 numbers, colour: 3 numbers
+    out = zeros(length(lights) * 8)
+    for i in 0..length(lights):          // the shader wants every group of 3 at a multiple of 4 numbers
+        out[i * 8..i * 8 + 3] = lights[i].position
+        out[i * 8 + 4..i * 8 + 7] = lights[i].colour
+    gpu.write(gpu.lights, out)
+```
+After:
+```text
+LIGHT = {position: 0, unused1: 3, colour: 4, unused2: 7, size: 8}       // in numbers of 4 bytes
+if LIGHT.colour % 4 != 0 or LIGHT.size % 4 != 0:         // checked when the program is built
+    fail("the layout does not match the shader")
+function set_light(lights, i, position, colour):         // lights: one flat array, laid out as the shader reads it
+    lights[i * LIGHT.size..i * LIGHT.size + 3] = position
+    at = i * LIGHT.size + LIGHT.colour
+    lights[at..at + 3] = colour
+function upload(gpu, lights):
+    gpu.write(gpu.lights, lights)        // as it is
+// counted for 1,000 lights: 6,000 numbers less to copy for each upload; the unused places can hold single numbers
+```
+
 ## melonds-113 — Pace frames with a high-resolution clock and carried-over error
 
 ### Generic form
@@ -1972,6 +2081,29 @@ function shade(items):
                 shade_one(sorted[k])
 // counted, 5,000 items of 12 variants: 12 changes of the program instead of 4,582
 // with atomics on a GPU the order inside a variant is not fixed: only for items that do not overlap
+```
+
+## melonds-136 — Let the GPU size its own dispatches (indirect dispatch)
+
+### Generic form
+Before:
+```text
+function run_second_step(gpu):
+    gpu.dispatch(find_work, 100, 1, 1)   // writes a list and its length
+    n = gpu.read_back(gpu.count)         // waits until the GPU has done everything
+    if n > 0:
+        gpu.dispatch(do_work, ceil(n / 64), 1, 1)
+```
+After:
+```text
+function run_second_step(gpu):
+    gpu.dispatch(find_work, 100, 1, 1)
+    gpu.dispatch(set_size, 1, 1, 1)
+    gpu.barrier(gpu.sizes, "read as sizes of a dispatch")
+    gpu.dispatch_from(do_work, gpu.sizes)        // the GPU reads the three numbers itself
+function set_size(b):                    // in a shader of one step
+    b.sizes[0..3] = [ceil(b.count / 64), 1, 1]   // 0 groups if there is nothing to do
+// counted: no wait instead of one; the processor never learns the number
 ```
 
 ## melonds-139 — Cache compiled program binaries keyed by source hash, and compile incrementally

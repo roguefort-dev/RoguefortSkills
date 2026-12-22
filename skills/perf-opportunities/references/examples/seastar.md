@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (78 cards)
+# Before/after examples for seastar cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -1819,6 +1819,157 @@ function may_start(p, place, now):       // poll it; first come, first served
 // a place that is taken has to be used: a caller who gives up holds up nobody but wastes its cost
 ```
 
+## seastar-128 — Ask the kernel not to block, and retry elsewhere when it would
+
+### Generic form
+Before:
+```text
+function read(loop, file, at, n):
+    return system_read(file, at, n)      // stops the whole loop if the data is not in memory
+```
+After:
+```text
+function read(loop, file, at, n, done):
+    r = system_read_no_wait(file, at, n)
+    if r != "would wait":
+        done(r)                          // data, or the end of the file
+        return
+    loop.helper.run(system_read, [file, at, n], done)    // a thread that may wait
+// simulated for 1,000 reads of which 5 % need the disk, 0.1 ms each: the loop stops for 0 instead of 5 ms
+// if nearly everything needs the disk, the first attempt is wasted: go to the helper directly
+```
+
+## seastar-131 — Know where the filesystem serialises, and serialise those operations yourself
+
+### Generic form
+Before:
+```text
+function submit(file, op):
+    file.system.start(op)                // a write past the end waits in the system for all others: this thread stops
+```
+After:
+```text
+function submit(file, op):               // file.running, file.alone: 0 and false; file.queue: empty
+    append(file.queue, op)
+    start_what_can_start(file)
+function start_what_can_start(file):
+    while length(file.queue) > 0 and not file.alone:
+        op = file.queue[0]               // strictly in order: nobody starves
+        alone = op.kind == "sync" or (op.kind == "write" and op.at + op.size > file.size)
+        if alone and file.running > 0:
+            return
+        file.queue.shift()
+        file.running += 1
+        file.alone = alone
+        file.system.start(op)
+function on_done(file, op):
+    file.running -= 1
+    file.alone = false
+    if op.kind == "write":
+        file.size = max(file.size, op.at + op.size)
+    start_what_can_start(file)
+// simulated for 200 mixed operations: the system never has to hold one back
+// only for file systems that lock in this way
+```
+
+## seastar-133 — Throttle on a smoothed dispatch/completion ratio, not an instantaneous one
+
+### Generic form
+Before:
+```text
+function cost(io):
+    if io.started - io.finished > 100:   // a short burst is enough
+        return 10
+    return 1
+```
+After:
+```text
+function every_tick(io):                 // io.ratio: 1 at the start
+    if io.finished_now > 0:
+        io.ratio = 0.95 * io.ratio + 0.05 * (io.started_now / io.finished_now)
+    else if io.started_now > 0:
+        io.ratio = 0.95 * io.ratio + 0.05 * 2
+    io.started_now, io.finished_now = 0, 0
+function cost(io):
+    if io.ratio > 1.1:
+        return 1 + (io.ratio - 1.1) * 10 // rises slowly with the overload
+    return 1
+// simulated: a burst in one tick leaves the cost at 1; a disk that finishes half of what is started raises it to 10
+```
+
+## seastar-136 — Steer each connection to the core that owns its state
+
+### Generic form
+Before:
+```text
+function connect(core, server):
+    return open_tcp(core.address, any_port(), server)    // answers arrive at whatever core the card picks
+```
+After:
+```text
+function connect(core, server):          // the card picks by a hash of addresses and ports: compute it before
+    port = core.next_port
+    while card_hash(server, core.address, port) % CORES != core.id:
+        port += 1                        // about as many tries as there are cores
+        if port > 65535:
+            port = 1024
+    core.next_port = port + 1
+    if core.next_port > 65535:
+        core.next_port = 1024
+    return open_tcp(core.address, port, server)
+CORES = 8
+// simulated with 8 cores: no packet changes the core instead of about 7 of 8
+// needs the key and the table of the card; spread can be uneven when there are few connections
+```
+
+## seastar-138 — Push per-byte and per-packet work to the NIC
+
+### Generic form
+Before:
+```text
+function send(card, data):
+    for i in 0..length(data) step 1448:
+        p = data[i..min(i + 1448, length(data))]
+        card.send(header(i, p), p, checksum(p))  // reads every byte
+```
+After:
+```text
+function send(card, data):               // card.can_cut: asked at the start
+    size = 1448
+    if card.can_cut:
+        size = 64 * 1024 - 100           // one header; the card cuts, numbers and adds the checksums
+    for i in 0..length(data) step size:
+        p = data[i..min(i + size, length(data))]
+        if card.can_cut:
+            card.send_and_cut(header(i, p), p, 1448)
+        else:
+            card.send(header(i, p), p, checksum(p))
+// counted for 1 MB: 16 instead of 691 packets on the way through the program, and no byte read
+// recordings of the traffic then show packets that never existed on the line
+```
+
+## seastar-142 — Frame RPC messages for the host, not for tradition
+
+### Generic form
+Before:
+```text
+function send_call(c, id, args):
+    body = pack(args)
+    c.write(big_endian(id))              // three small packets, or a wait for Nagle's algorithm
+    c.write(big_endian(length(body)))
+    c.write(body)
+```
+After:
+```text
+function send_call(c, id, args):         // on connect: no delay for small packets
+    m = make_buffer(8 + packed_size(args))
+    put_u32(m, 0, length(m) - 8)         // length first: the reader takes the rest in one call
+    put_u32(m, 4, id)                    // low byte first, fixed in the protocol: what nearly all machines use
+    pack_into(m, 8, args)
+    c.write(m)
+// counted: 1 instead of 3 writes, 1 instead of 2 blocks of memory
+```
+
 ## seastar-146 — Cut notifications and cache contention on producer/consumer rings
 
 ### Generic form
@@ -1857,6 +2008,70 @@ function run(q):                         // the consumer
 // the stores and loads of tail and wake_at must be sequentially consistent, or one gets lost
 ```
 
+## seastar-147 — Size packet buffer pools by role, and refill in batches
+
+### Generic form
+Before:
+```text
+function make_pools(card):
+    pool = make_pool(4096)
+    return {receive: pool, send: pool}   // a slow receiver takes the buffers away from the sender
+function on_free(card, buffer):
+    card.give(buffer)                    // a write to the card for each
+```
+After:
+```text
+function make_pools(card):               // how many are held at once: ring + bursts + what the program keeps
+    return {receive: make_pool(card.receive_ring * 2 + 1024), send: make_pool(card.send_ring + 256)}
+function on_free(card, buffer):
+    append(card.free, buffer)
+    if length(card.free) >= 64:
+        card.give_many(card.free)        // one write to the card
+        card.free = []
+// counted for 6,400 packets: 100 instead of 6,400 writes to the card
+// sizes are guesses: count how often a pool runs dry
+```
+
+## seastar-149 — Delay ephemeral port choice until connect
+
+### Generic form
+Before:
+```text
+function connect_from(address, server):
+    s = open_tcp()
+    s.bind(address, 0)                   // picks a port that is free for all servers at once
+    s.connect(server)
+    return s
+```
+After:
+```text
+function connect_from(address, server):
+    s = open_tcp()
+    if address != ANY:                   // without a wish there is no need to bind
+        s.set("bind address, no port", true)     // Linux; go on if it is unknown
+        s.bind(address, 0)
+    s.connect(server)                    // now the port only has to be free for this server
+    return s
+ANY = "0.0.0.0"
+// simulated with 28,000 ports and 3 servers: 84,000 instead of 28,000 connections at the same time
+```
+
+## seastar-150 — Use standard precomputed crypto parameters
+
+### Generic form
+Before:
+```text
+function on_start(tls):
+    tls.dh = generate_dh_group(2048)     // searches for a large prime with certain properties
+```
+After:
+```text
+function on_start(tls):
+    tls.dh = "ffdhe2048"                 // a group from a standard (RFC 7919), part of the library
+// measured with OpenSSL: under 0.1 ms instead of 2 to 52 seconds
+// better still, elliptic curves; never use a group that nobody has checked
+```
+
 ## seastar-151 — Build each protocol element once, and skip bodies that cannot exist
 
 ### Generic form
@@ -1881,6 +2096,31 @@ function has_body(request, r):
     return request.method != "HEAD" and r.status >= 200 and r.status != 204 and r.status != 304
 // counted: 1 instead of 3 writes, the line is built once
 // different on purpose: no body where the protocol allows none; the reader needs the same rule
+```
+
+## seastar-153 — Detect event-loop stalls cheaply, and capture where they happen
+
+### Generic form
+Before:
+```text
+function loop(tasks):
+    while not tasks.is_empty():
+        tasks.next().run()               // one that runs for 300 ms delays all others, and nobody knows which
+```
+After:
+```text
+function loop(tasks, watch):
+    while not tasks.is_empty():
+        watch.count += 1                 // all that it costs
+        tasks.next().run()
+function on_signal(watch):               // timer of this thread, every 25 ms of its processor time
+    if watch.count != watch.seen:
+        watch.seen = watch.count         // something has finished since: fine
+        return
+    if watch.reported != watch.count:    // still the same task: once for each
+        watch.reported = watch.count
+        write_stack_addresses()          // no allocation, no lock: this interrupts anything; names later
+// simulated for 1,000 tasks of which one runs for 300 ms: exactly that one is reported
 ```
 
 ## seastar-154 — Sample allocations instead of tracking each one

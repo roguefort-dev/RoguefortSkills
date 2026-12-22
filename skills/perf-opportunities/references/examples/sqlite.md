@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (153 cards)
+# Before/after examples for sqlite cards (155 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -3401,6 +3401,29 @@ function coalesce_row(row):
 // SECOND must have no side effects and no errors that a reader of the query relies on
 ```
 
+## sqlite-140 — Use static knowledge to omit runtime checks and conversions
+
+### Generic form
+Before:
+```text
+function emit_compare(out, column, value):
+    append(out, "if " + column.name + " is empty: skip row")
+    append(out, "convert " + column.name + " to " + value.type)
+    append(out, "if " + column.name + " != " + value.text + ": skip row")
+```
+After:
+```text
+function emit_compare(out, column, value):       // out.known: columns that are not empty from here on
+    if not column.never_empty and not has(out.known, column.name):
+        append(out.lines, "if " + column.name + " is empty: skip row")
+        add(out.known, column.name)
+    if column.type != value.type:        // the type that is guaranteed, not only the declared one
+        append(out.lines, "convert " + column.name + " to " + value.type)
+    append(out.lines, "if " + column.name + " != " + value.text + ": skip row")
+// counted for a number that is never empty: 1 instead of 3 steps for each row
+// in doubt keep the test: a wrong "never empty" gives wrong answers
+```
+
 ## sqlite-142 — Let instructions take arrays of registers instead of serialized records
 
 ### Generic form
@@ -3807,6 +3830,38 @@ function sort_large(rows):               // rows: an iterator
     return merge_runs(s.file, s.memory)  // the last rows need not be written
 // timed: in memory 0.2-0.3 us instead of 195-316 us for 16 KB, 6-9 instead of 325-549 us for 256
 // KB, 2x at 4 MB; beyond the limit up to 1.2x slower
+```
+
+## sqlite-163 — Ask the storage what it guarantees and drop safeguards it makes redundant
+
+### Generic form
+Before:
+```text
+function commit(db, pages):
+    db.journal.write_old(pages)
+    db.journal.sync()
+    db.file.write(pages)
+    db.file.sync()
+    db.journal.delete()
+```
+After:
+```text
+function open(db):
+    db.can = db.file.system.capabilities()       // once; let the user overrule it
+function commit(db, pages):
+    if length(pages) == 1 and db.can.atomic_page_writes:         // all of the page or nothing, even without power
+        if db.file.write(pages):
+            db.file.sync()
+            return
+        // an error: go on in the safe way
+    db.journal.write_old(pages)
+    if not db.can.keeps_order:           // else the journal arrives before the data anyway
+        db.journal.sync()
+    db.file.write(pages)
+    db.file.sync()
+    db.journal.delete()
+// counted for a change of one page: 1 instead of 2 syncs, 1 instead of 2 pages written
+// a disk that promises too much destroys data
 ```
 
 ## sqlite-164 — Make storage access sequential: allocate adjacent and ascending, bulk-load in order

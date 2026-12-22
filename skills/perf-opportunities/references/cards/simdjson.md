@@ -1,4 +1,4 @@
-# simdjson — technique cards (69)
+# simdjson — technique cards (68)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdjson-NNN " simdjson.md
 
@@ -425,14 +425,6 @@ Why it is faster: A native `__uint128_t` multiply or `__builtin_popcountll` may 
 Applies elsewhere: Embedded: Fixed-point and float parsing on 32-bit MCUs and WASM32. • Native / systems: Hash functions needing 128-bit products (wyhash, mum); big-integer arithmetic; bitmap cardinality.
 Watch out: Feature tests must match the compiler as well as the target (MSVC has no `__uint128_t`); test the emulated path explicitly.
 Seen in simdjson: 5f04208dbd 2020-04-21 ARM64 `add_overflow` replaces `_addcarry_u64` with `*result = value1 + value2; return *result < value1;`, which compiles to `adds` + `cset`. • 9f0710e3ad 2023-07-16 Moves `full_multiplication` into per-implementation headers so each ISA picks its best widening multiply; 7d1d635883 2023-07-17 adds `_umul128`/`__emulu` emulation for 32-bit builds. • 1421ae9cec 2026-07-13 Native `__uint128_t` multiply in `to_chars` instead of 4x32-bit emulation when available; b485fb2af4 2026-07-10 arm64 `count_ones` via `__builtin_popcountll` (one CSSC `cnt` where supported).
-
-### simdjson-085 — Work around per-compiler codegen weaknesses explicitly
-Lens: platform · Source: simdjson
-Principle: Compilers differ in instruction selection, inlining and default tuning; use flags, explicit intrinsics and compiler-specific code paths where measurement shows a toolchain mis-compiles a hot loop, and measure each substitution on every compiler.
-Why it is faster: GCC's generic tuning splits unaligned 256-bit loads and stores into two halves, which slows modern CPUs. Conservative compilers may not turn `x & (x-1)` into BLSR or a builtin into TZCNT. But an intrinsic that helps one compiler can regress another, so every workaround must be benchmarked per toolchain.
-Applies elsewhere: Native / systems: AVX2 code built with GCC generic tuning; popcount/ctz-heavy code (bitmaps, HyperLogLog) built with MSVC. • Embedded: Vendor compilers without builtins: use explicit intrinsics, verified in the disassembly.
-Watch out: Workarounds outlive the bugs they address; tie each to a compiler version check or a benchmark so it can be removed later.
-Seen in simdjson: a3d3e347a2 2021-03-01 Adds `-mno-avx256-split-unaligned-load -mno-avx256-split-unaligned-store` for GCC on x86. • 431aed6e88 2018-09-30 Builds with `-O3` "as the results are better with GCC". • 17f5d0517d 2018-11-09 Switches to the more common `__tzcnt_u64`; a53d95099c 2019-07-29 adds an intrinsic-based flatten (`_mm_tzcnt_64`, `_blsr_u64`, `_popcnt64`) for Visual Studio; 6788b12d65 2019-08-01 reverts the clever trailing-zero use after "major performance regression under haswell+ for stage 1", keeping `_blsr_u64`. • 49c7654a70 2022-06-02 and f91a1ae07e 2022-05-26 enable AVX-512 by default, including on Visual Studio 2019+.
 
 ### simdjson-087 — Parse decimals as an exact integer mantissa plus a power, with a tiny correctly-rounded fast path
 Lens: compression · Source: simdjson · Also: meshoptimizer, yyjson

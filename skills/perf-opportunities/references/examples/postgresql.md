@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (121 cards)
+# Before/after examples for postgresql cards (123 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -2774,6 +2774,40 @@ function move_file(from, to):
 // others see the file appear at once and whole, but only on the same device
 ```
 
+## postgresql-192 — Size chunks to match how clients write
+
+### Generic form
+Before:
+```text
+CHUNK = 5000
+function write(store, at, data):         // clients write 8,192 bytes at a time, at multiples of that
+    while length(data) > 0:
+        n = min(CHUNK - at % CHUNK, length(data))
+        c = zeros(CHUNK)
+        if n < CHUNK:
+            c = store.read(floor(at / CHUNK))    // a part of a chunk: read, change, write
+        c[at % CHUNK..at % CHUNK + n] = data[0..n]
+        store.write(floor(at / CHUNK), c)
+        at += n
+        data = data[n..]
+```
+After:
+```text
+CHUNK = 2048                             // a power of two that divides what clients send
+function write(store, at, data):
+    while length(data) > 0:
+        n = min(CHUNK - at % CHUNK, length(data))
+        c = zeros(CHUNK)
+        if n < CHUNK:
+            c = store.read(floor(at / CHUNK))
+        c[at % CHUNK..at % CHUNK + n] = data[0..n]
+        store.write(floor(at / CHUNK), c)
+        at += n
+        data = data[n..]
+// counted for 100 such writes: 0 instead of 199 chunks read before they are written
+// look at the sizes that clients really send; leave room in the page for the headers
+```
+
 ## postgresql-194 — Skip logging for data that a final sync or a crash makes moot
 
 ### Generic form
@@ -2918,6 +2952,35 @@ function checkpoint(s):                  // the log before this point will be th
 // for 4,000 log records that share their syncs
 // timed: a file of its own 4,300 to 4,600 us, a record in the log with a sync 2,000 alone and 0.1
 // to 6 in a batch
+```
+
+## postgresql-202 — Make replay fast: decode ahead, prefetch, skip reads and take the weakest correct lock
+
+### Generic form
+Before:
+```text
+function replay(log, cache):
+    for r in log:
+        page = cache.read(r.page)        // waits for the disk at each page that is not there
+        apply(page, r)
+```
+After:
+```text
+function replay(log, cache):
+    ahead = 0
+    for i in 0..length(log):
+        while ahead < min(i + 64, length(log)):
+            if not log[ahead].whole_page:
+                cache.start_read(log[ahead].page)        // does nothing if it is there or on its way
+            ahead += 1
+        r = log[i]
+        if r.whole_page:
+            page = cache.empty_page(r.page)      // everything is overwritten: do not read it
+        else:
+            page = cache.read(r.page)
+        apply(page, r)
+// simulated for 10,000 records on 2,000 pages, 1 ms for a read: waits for 1 instead of 1,981 ms
+// not across records that create or shorten files
 ```
 
 ## postgresql-203 — Filter and parallelize change streams at the source

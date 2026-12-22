@@ -1,4 +1,4 @@
-# mGBA — technique cards (155)
+# mGBA — technique cards (144)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mgba-NNN " mgba.md
 
@@ -154,14 +154,6 @@ Applies elsewhere: initializing a sentinel array, `Int32Array.fill()`, `std::fil
 Watch out: Measured: unrolling a 32-bit fill by 4 gave no steady gain (0.79-1.38x); the compiler already vectorised the plain loop.
 Seen in mGBA: The per-scanline `spriteLayer[x] = FLAG_UNWRITTEN` loop now does 4 stores per iteration. f08e466fc 2014-01 “Partially unroll video clearing loop”
 
-### mgba-024 — Hand-tuned bulk-transfer and SIMD kernels for weak targets
-Lens: platform · Source: mGBA
-Principle: For the few kernels limited by memory bandwidth, use the ISA's load-multiple or SIMD instructions behind a feature check and keep a portable fallback.
-Why it is faster: —
-Applies elsewhere: NEON YUV-to-RGB conversion on Android, SSE2 `memcpy` variants, DSP intrinsics on Cortex-M.
-Watch out: —
-Seen in mGBA: `_to16Bit` in arm-algo.S converts 32-bit pixels to 16-bit using `ldmia {r0-r7}` (8 words per load) plus 8 `strh`; it is used on `__arm__` builds. `_neon2x`/`_neon4x` do integer scaling for the SDL port. 53dd260b3 2013-11 “Fast 32-to-16-bit memory conversion routine on ARM”; 232abab7f 2014-04 “Add long-missing arm-algo.S”; 6ca25e44a 2014-04 “Add some NEON resizing code”
-
 ### mgba-025 — Map files copy-on-write instead of reading and copying them
 Lens: io · Source: mGBA
 Principle: A private copy-on-write mapping loads pages on demand and copies only the pages that get modified, so a large file is never duplicated in full. Use the simplest OS allocation primitive that fits.
@@ -185,14 +177,6 @@ Why it is faster: —
 Applies elsewhere: skipping finished or invisible animation tweens, pausing work in hidden browser tabs.
 Watch out: —
 Seen in mGBA: Audio channel event processing is gated on `playingChN && !envelope.dead`, and `envelope.nextStep = INT_MAX` marks a channel with no envelope, so it is never decremented. 70365782d 2013-10 “Reorganize audio code so as to only update channels when audible”
-
-### mgba-028 — Block on condition variables, batch signals, and never hold locks across blocking calls
-Lens: concurrency · Source: mGBA
-Principle: Run simulation and presentation on separate threads. Hand frames off with condition variables instead of polling or sleeping, signal only when a batch threshold is reached, release locks before calls that can block, and reuse threads instead of recreating them.
-Why it is faster: —
-Applies elsewhere: a log shipper woken every N records or T milliseconds, render threads, worker pools.
-Watch out: —
-Seen in mGBA: Frame hand-off evolved from unconditional texture uploads, to `usleep` polling, to two condition variables in `GBASync`. The mutex is now released before `SwapBuffers`, and the Qt GL painter runs on its own thread. The audio producer signals only at `>= 3×GBA_AUDIO_SAMPLES`, no wait happens when a frame is already pending, draw and audio threads use time-critical priority, and the audio thread is paused and resumed instead of recreated. cb48145ea 2013-04 “Move main emulation into thread”; b3d9a1918 2013-04 “Kludge to prevent busy-waiting while no frames are generating”; 00dd5bdaa 2013-04 “Dual condition-variable non-hacky waiting-on-frame”; c20efb42f 2013-05 “Clean up thread locking in the software renderer”; 4ef6a7073 2013-10 “Refactor frame synchronization”; 2b558a5a6 2014-01 “Rearchitect audio copying to make it cleaner and more atomic”; 575896461 2014-01 “Unlock mutex before swapping buffers”; 6407ad3ad 2014-01 “Video drawing in separate thread”; 6d12ef81a 2014-02 “Reuse an audio thread instead of shutting it down and making a new one”; 39b5396c0 2014-10 “Set thread priorities for time-critical threads”; 0a946a0b4 2014-10 “Don't wait on for a frame if we already have any pending”
 
 ### mgba-029 — Decouple simulation from presentation and drop frames
 Lens: laziness · Source: mGBA · Also: Flycast, Snes9x
@@ -232,7 +216,7 @@ Principle: Each condition-variable signal costs a syscall and possibly a context
 Why it is faster: —
 Applies elsewhere: a logger that wakes its flusher at 64 KB of buffered output rather than on every line.
 Watch out: Give a counting semaphore the total in one call, and do not hold the first item back long.
-Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState” • Also seen in mGBA (mgba-131): VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy” • Also seen in Filament (filament-069): 58187f5c2 2019-06-10 Flushed the command stream after each render pass. • 52573ecd9 2020-05-13 Reversed that: on low-end devices the driver thread went from about 40 ms to about 10 ms when it was no longer woken after every pass. • 240d8cd79 2020-04-08 Kept one flush where it matters, after the colour pass, reducing latency by about 2.5 ms on Pixel 4. • 9a24c4001 2021-05-26 Flushes every 128 object creations and before draw commands, so the buffer stays bounded in scenes with many objects. • Also seen in Folly (folly-024): fc61376d6d 2024-01-30 The multiplexed I/O pool posts once per main-loop round instead of once per event.
+Seen in mGBA: The per-write `ConditionWake` calls were removed. The proxy now wakes the render thread only when `!(y & 15)`, once every 16 scanlines (HEAD: `(y & 15) == 15`). The supervisor uses `MutexTryLock` before signalling audio. f836a6786 2015-10 “GBA Video: Batch wakeups better” · 0a6e2b49a 2015-11 “GBA: Replace MutexLock with MutexTryLock in _waitUntilNotState” • Also seen in mGBA (mgba-131): VideoProxy emitted `dataAvailable` on every packet. It now emits once every 16 scanlines. 6b41d91e6 2019-05 “Qt: Fix excess wakeups in VideoProxy” • Also seen in Filament (filament-069): 58187f5c2 2019-06-10 Flushed the command stream after each render pass. • 52573ecd9 2020-05-13 Reversed that: on low-end devices the driver thread went from about 40 ms to about 10 ms when it was no longer woken after every pass. • 240d8cd79 2020-04-08 Kept one flush where it matters, after the colour pass, reducing latency by about 2.5 ms on Pixel 4. • 9a24c4001 2021-05-26 Flushes every 128 object creations and before draw commands, so the buffer stays bounded in scenes with many objects. • Also seen in Folly (folly-024): fc61376d6d 2024-01-30 The multiplexed I/O pool posts once per main-loop round instead of once per event. • Also seen in mGBA (mgba-028): Frame hand-off evolved from unconditional texture uploads, to `usleep` polling, to two condition variables in `GBASync`. The mutex is now released before `SwapBuffers`, and the Qt GL painter runs on its own thread. The audio producer signals only at `>= 3×GBA_AUDIO_SAMPLES`, no wait happens when a frame is already pending, draw and audio threads use time-critical priority, and the audio thread is paused and resumed instead of recreated. cb48145ea 2013-04 “Move main emulation into thread”; b3d9a1918 2013-04 “Kludge to prevent busy-waiting while no frames are generating”; 00dd5bdaa 2013-04 “Dual condition-variable non-hacky waiting-on-frame”; c20efb42f 2013-05 “Clean up thread locking in the software renderer”; 4ef6a7073 2013-10 “Refactor frame synchronization”; 2b558a5a6 2014-01 “Rearchitect audio copying to make it cleaner and more atomic”; 575896461 2014-01 “Unlock mutex before swapping buffers”; 6407ad3ad 2014-01 “Video drawing in separate thread”; 6d12ef81a 2014-02 “Reuse an audio thread instead of shutting it down and making a new one”; 39b5396c0 2014-10 “Set thread priorities for time-critical threads”; 0a946a0b4 2014-10 “Don't wait on for a frame if we already have any pending”
 
 ### mgba-039 — Handlers should catch up on everything that is due
 Lens: branching-fast-paths · Source: mGBA
@@ -378,14 +362,6 @@ Applies elsewhere: pausing chart updates while `document.visibilityState` is hid
 Watch out: —
 Seen in mGBA: `LogView::postLog` appends to the text widget only if `isVisible()`; otherwise it queues lines in `m_pendingLines`, which `showEvent` drains. ad9ea7125 2015-12 “Qt: Optimize log viewer to not mess with text rendering if hidden” • Also seen in PPSSPP (ppsspp-177): `CDisasm::NotifyMapLoaded` used to fill the Win32 function listbox with every symbol at game start. It now sets `deferredSymbolFill_` when the window is hidden, and `CDisasm::Show(true)` fills it on first display. 84b36d6e61 2020-09 “Speed up game start under Windows by not filling the symbol listbox until the disasm window is opened.”
 
-### mgba-065 — Allocate textures once, update in place, describe native layout
-Lens: gpu-rendering · Source: mGBA · Also: Flycast
-Principle: Re-specifying a texture every frame can force the driver to reallocate. Allocate storage once and update only the visible region. Describe the source's stride and channel order instead of converting it on the CPU.
-Why it is faster: —
-Applies elsewhere: WebGL `texSubImage2D` into a preallocated texture, with `UNPACK_ROW_LENGTH` for strided video frames.
-Watch out: —
-Seen in mGBA: SDL GL allocates the texture once with `glTexImage2D(…, NULL)` and uploads 240×160 per frame with `glTexSubImage2D`. The GL2 path uses an NPOT 240×160 texture with `GL_UNPACK_ROW_LENGTH = 256`. Qt uses `Format_RGBX8888` instead of an `rgbSwapped()` copy. 71e5aacd5 2015-01 “SDL: Faster texture uploads for GL using glTexSubImage2D” · b48ecd41d 2015-10 “OpenGL: Use NPOT textures for GL2” · 192904789 2015-08 “Qt: Use Format_RGBX8888 to avoid having to swap channels” • Also seen in Flycast (flycast-174): GL texture uploads split into `UploadToGPUGl2` (`glTexImage2D`) and `UploadToGPUGl4` (`glTexStorage2D` on the first update, `glTexSubImage2D` afterwards). The choice is made once in `setUploadToGPUFlavor()` and stored in a static member-function pointer: `static void (TextureCacheData::*uploadToGpu)(int, int, const u8 *, bool, bool);`. Single-channel textures moved from `GL_ALPHA` to `GL_RED`/`GL_R8`, because immutable storage only accepts red. 8715e5a5e 2024-01 “gl: use glTexStorage/glTexSubImage to update textures when available” · 3469b7fca 2024-02 “gl: use red for single channel textures instead of alpha on GLES3” · 130675aae 2025-03 “gles3: use GL_R8 internal format for fog texture”
-
 ### mgba-070 — Cache "this will never succeed" and stop retrying
 Lens: laziness · Source: mGBA · Also: libuv, NATS
 Principle: Once a poll condition is found to be permanently false, record that fact so the hot path skips the check, instead of redoing expensive rescheduling each time.
@@ -529,14 +505,6 @@ Why it is faster: —
 Applies elsewhere: Linux futex-based `pthread_mutex`; Win32 `SRWLOCK` instead of `CreateMutex` handles.
 Watch out: Three states suffice: free, held, and held with possible sleepers; a thread that has slept takes the lock again with the third state.
 Seen in mGBA: The 3DS threading layer switched `Mutex` from kernel handles (`svcCreateMutex`, `svcWaitSynchronization`) to libctru `LightLock`. 8a68de198 2016-08 “3DS: Convert mutexes to light locks” • Also seen in Filament (filament-061): 42a3d5ea3 2018-11-28 Switched allocator locks to the library's own mutex: about 2x faster on Android and far fewer instructions, which relieves the instruction cache. • 9e39004b1 2018-11-16 Added timed waits to the matching condition variable, because the standard version performs clock conversions in extended precision and adds several KiB of code. • 0cbf6f8d7 2020-03-06 On 32-bit ARM the spin lock was replaced by this mutex after spurious illegal-instruction faults on the wait-for-event instruction; mutexes are efficient enough there. • Also seen in mGBA (mgba-192): On Vita, `Mutex` changed from an `SceUID` using `sceKernelLockMutex` to `SceKernelLwMutexWork` using `sceKernelLockLwMutex`. 2eca3c147 2024-04 “Vita: Switch to using lw mutexes” • Also seen in oneTBB (onetbb-043): 51c0b2f7 2020-09-25 Source import. src/tbb/semaphore.h: binary_semaphore on Linux follows "Mutex, Take 3" from Drepper's paper "Futexes Are Tricky", as its comment says. • 4523a761 2021-03-01 concurrent_monitor_mutex uses a related form with a separate waiter count: unlock makes the wake call only if the count is not zero. • Also seen in Cap'n Proto (capnp-051): 028b8ea7ba 2013-07-22 Mutex and one-time initialisation built directly on futexes: "measurably faster -- and much smaller -- than the pthread-based". The real word also counts readers in its low bits.
-
-### mgba-096 — Claim opt-in hardware resources and pin latency-critical threads
-Lens: platform · Source: mGBA
-Principle: On fixed hardware, extra cores, caches and clock modes are often off unless you request them. Request them, and set thread affinity so latency-critical threads don't share a core with the OS or the main loop.
-Why it is faster: —
-Applies elsewhere: pinning a real-time audio thread to an isolated core (`sched_setaffinity`); turning on MCU instruction caches and flash prefetch at boot.
-Watch out: —
-Seen in mGBA: On New 3DS, threads are created on core 2 (`svcCreateThread(..., 0x18, 2)`), with a fallback to the default core. The CIA's `cia.rsf.in` gains `EnableL2Cache: true`. 3e9a1a399 2016-08 “3dS: Attempt to use Core 2 for threads”; 1fce32719 2016-01 “3DS: Enable L2 cache on n3DS”
 
 ### mgba-097 — Benchmark optimization flags per target; they can make things slower
 Lens: compiler-build · Source: mGBA · Also: Snes9x
@@ -690,14 +658,6 @@ Applies elsewhere: per-material constants looked up by material ID instead of wr
 Watch out: —
 Seen in mGBA: Flags are written to `RGBA8I`. The palette became a uniform array instead of a re-uploaded texture. The per-BG full-resolution flag targets were deleted, since the flags are constant per line. Flag attachments are no longer cleared. b2450bac5 · ba2d702fb 2019-05 · e9cab735c · 0eb1f4ec0 2020-01
 
-### mgba-127 — Bake fixed pipeline state into objects once
-Lens: gpu-rendering · Source: mGBA
-Principle: Don't respecify state on every call. Build state objects once, look up handles at setup, and bind with a single call.
-Why it is faster: —
-Applies elsewhere: prepared SQL statements; precompiled regexes; Vulkan pipeline objects.
-Watch out: —
-Seen in mGBA: Each shader got a VAO over a shared VBO, and its uniform locations are cached at compile time. Previously client-side vertex arrays were respecified on every draw. ee6cd3640 2019-05 “OpenGL: Use VAOs” · 90c656961 2018-09
-
 ### mgba-128 — Size buffers to the actual data and copy only the live region
 Lens: allocation · Source: mGBA · Also: ripgrep
 Principle: Copying a buffer's full capacity instead of its used length wastes bandwidth in proportion to the gap. Double-buffering plus a copy back is usually worse than one buffer and one copy.
@@ -705,14 +665,6 @@ Why it is faster: —
 Applies elsewhere: send only the used length of a pooled 64 KB network buffer.
 Watch out: —
 Seen in mGBA: Qt copied an 8 MB (1024×2048×4) buffer twice per frame. It now copies only 256×height×4 bytes, about 160 KB, which is roughly 100× less memory traffic. c5fc0f049 2019-06 “Qt: Remove excess memcpying” • Also seen in ripgrep (ripgrep-021): d9ca529356 2018-04-29 The line buffer grows by a multiple of its length and rolls the unconsumed tail (`line_buffer.rs`). • 813c676eca 2019-08-02 Fixed a roll that copied to the end of the allocation. After one file with a 7.5-million-byte line, every later small file paid for moving the whole grown buffer.
-
-### mgba-129 — Render directly into a ring of buffers the device can read
-Lens: concurrency · Source: mGBA
-Principle: When producer and consumer run on different processors, they should share N rotating buffers instead of one buffer plus a copy or a blocking fence. Know whether the destination memory is cached, because writing or memcpying into uncached memory is slow.
-Why it is faster: —
-Applies elsewhere: V4L2/MediaFoundation DMA buffer rings; persistently mapped buffers or PBOs for streaming textures.
-Watch out: —
-Seen in mGBA: On Vita, the core renders straight into one of 4 GPU textures, rotated each frame, and blending reads the previous one with no copy. On Switch, frames stream through a mapped PBO. A per-frame "wait for GPU" stall was also removed. 029d0e169 2019-03 · 97e2cf08a 2020-01 “Vita: Avoid uncached memcpy” · 35d2e0eee 2018-09 “Switch: Use PBOs”
 
 ### mgba-130 — Group draws by state and flush caches once per frame
 Lens: gpu-rendering · Source: mGBA
@@ -883,12 +835,12 @@ Watch out: —
 Seen in mGBA: At 5× fast-forward, the Qt GL painter drew and swapped every emulated frame, which backlogged it. It now presents only when `elapsed + slack ≥ 1/refresh`. Other frames are dequeued without being drawn. d5138bf88 2021-04 “Fix OpenGL renderer lagging behind when fast-forwarding” · 8e096916b 2020-11 • Also seen in melonDS (melonds-112): In `EmuThread::run`, `winUpdateFreq = fps / round(fpstarget)` is recomputed each measurement interval, and `emit windowUpdate()` fires only when `++winUpdateCount >= winUpdateFreq`. 03b5c480 2022-02 “lower window update rate if rendering too fast”
 
 ### mgba-164 — Make synchronous barriers opt-in
-Lens: concurrency · Source: mGBA
+Lens: concurrency · Source: mGBA · Also: ares
 Principle: In a producer/consumer pipeline, waiting for the consumer at every flush makes the two run in lockstep. Use a barrier only where ordering actually requires it, and let the stages overlap everywhere else.
 Why it is faster: —
 Applies elsewhere: async log flushing by default with a sync flush on shutdown; `fsync` only at commit points.
 Watch out: —
-Seen in mGBA: `mVideoLoggerRendererFlush` always waited for the render thread. A `waitOnFlush` flag now makes the wait conditional, and Qt turns it off. Reading pixels became a single wait instead of flush, post, flush. fc3e47a4b 2020-11 · d3019c306 2020-12
+Seen in mGBA: `mVideoLoggerRendererFlush` always waited for the render thread. A `waitOnFlush` flag now makes the wait conditional, and Qt turns it off. Reading pixels became a single wait instead of flush, post, flush. fc3e47a4b 2020-11 · d3019c306 2020-12 • Also seen in ares (ares-163): `Vulkan::render()` copies words into `buffer[0x10000]`, keeps partial commands for the next call, and calls `processor->enqueue_command`. Only `Op::SyncFull` calls `wait_for_timeline(signal_timeline())`. `scanoutAsync` calls `scanout_async_buffer` and waits on `scanout.fence` only before the next one. current code: ares/n64/vulkan/vulkan.cpp
 
 ### mgba-165 — Coalesce retries onto one persistent timer
 Lens: allocation · Source: mGBA · Also: NATS
@@ -897,14 +849,6 @@ Why it is faster: —
 Applies elsewhere: debounce resize or input handlers with a single reusable timeout handle.
 Watch out: —
 Seen in mGBA: Each missed frame did `QTimer::singleShot(1, …)`. Now a single member `m_drawTimer` is started only `if (!isActive())`. d202cddd1 2021-07 “Qt: Reuse timer when rescheduling missing frames” • Also seen in NATS (nats-068): 99fed910f0 2021-06-29 Consumer state flush loop uses a reusable `time.Timer` (Stop, drain, Reset) to enforce 100 ms between writes. • a5d7e6bb61 2023-11-06 Converts `time.After` in client, consumer, cluster and MQTT code (the ack-floor loop gets a `Ticker`), since it "could cause gc pressure". • b543ed8de5 2026-05-18 Snapshot chunk loop and catchup retry use one rearmed timer each.
-
-### mgba-167 — Pace on the real hardware signal, with minimal spin slack
-Lens: io · Source: mGBA
-Principle: Block on the actual event (vsync interrupt, fence, completion) rather than polling a clock against an estimate. If you must spin before a deadline, keep the margin small.
-Why it is faster: —
-Applies elsewhere: `requestAnimationFrame` rather than `setInterval(16)`; waiting on GPU fences rather than sleeping.
-Watch out: —
-Seen in mGBA: The 3DS port polled `svcGetSystemTick()`. It now blocks on `gspWaitForAnyEvent()` until the frame counter advances, and audio uses the exact LCD rate. Qt's early-wake slack went from 2 ms to 1 ms to 0.3 ms. a87fe56ec 2020-08 · 3a26c94ee 2021-06 · 506424286 2022-01
 
 ### mgba-168 — Grow hash tables geometrically; move keys during rehash
 Lens: algorithms · Source: mGBA
@@ -1138,22 +1082,6 @@ Applies elsewhere: mailbox or triple-buffered presentation instead of strict FIF
 Watch out: —
 Seen in mGBA: `GBAVideoProxyRenderer.flushScanline`: when it is 0 or higher, the command ring is flushed to the render thread at that scanline of the next frame instead of in `FinishFrame`. The 3DS frontend exposes this as a "Loose (faster, can tear)" sync option, on by default. a9041b122 2025-02 “GBA Video: Allow proxy flush timing configuration”; daf01b03d 2025-02 “3DS: Expose late thread flush as "loose sync"”
 
-### mgba-212 — Submit rather than drain the GPU; queue commands to the API's owner thread
-Lens: gpu-rendering · Source: mGBA
-Principle: `glFinish` blocks the CPU until the GPU has finished all queued work. `glFlush` only submits the work, which is enough when all you need is ordering. For a single-threaded API used from several threads, send command records through a ring to the owning thread instead of migrating contexts.
-Why it is faster: —
-Applies elsewhere: WebGPU queue submission, render-command buffers in game engines, and Vulkan fences instead of `vkDeviceWaitIdle`.
-Watch out: —
-Seen in mGBA: `PainterGL::updateFramebufferHandle` changed `glFinish()` to `glFlush()`. A dedicated OpenGL proxy thread was tried and then removed. It was replaced by `mVideoProxyBackend`, which marshals VideoBackend calls as `mVideoBackendCommand` records through a `RingFIFO`. 455e34edc 2022-12 “Qt: glFlush is (thankfully) sufficient here”; 6aa558c4a 2022-11 “Qt: Move OpenGL proxy onto its own thread”; 727ba5b2f 2023-04 “Qt: Rip out OpenGL proxy thread”; dc6639b30 2023-04 “Video: Add backend call proxying for cross-thread interaction”
-
-### mgba-213 — Block on vsync only when you want pacing, and cache driver state
-Lens: platform · Source: mGBA · Also: Flycast
-Principle: A swap interval of 1 limits frame rate to the display's refresh rate. Turn it off only when uncapped throughput is wanted, and call the driver only when the desired value changes.
-Why it is faster: —
-Applies elsewhere: a video editor disables vsync while exporting, and a game turns it off for benchmark mode.
-Watch out: —
-Seen in mGBA: `PainterGL::draw` computes `wantSwap = audioWait || videoFrameWait` and calls the platform swap-interval function (WGL, GLX, EGL or CGL) only when `m_swapInterval` differs from it. Vsync is therefore off only while fast-forwarding. 7337edb82 2023-04 “Qt: Manually toggle swap interval as needed”; ae75abb8f 2023-04 “Qt: Only disable swapInterval when fast-forwarding” • Also seen in Flycast (flycast-132): A `swapOnVSync` flag follows `settings.input.fastForwardMode`. EGL, SDL and GLX switch the swap interval, and Vulkan recreates the swap chain with `eImmediate` instead of FIFO or mailbox. 3474901e5 2021-04 “wsi: swap immediately when fast forwarding” • Also seen in Flycast (flycast-152): `EmuGLView.draw()` on macOS called `CGLSetParameter(..., kCGLCPSwapInterval, &sync)` on every frame. It now remembers `swapOnVSync` and calls `CGLSetParameter` only when the desired state (`!emu_fast_forward() && emu_vsync_enabled()`) differs. 7a33ae35e 2021-08 “[macOS] Fix DelayFrameSwapping and optimise Vsync logic (#307)”
-
 ### mgba-215 — Drop the backlog on a rate change and keep watermarks within capacity
 Lens: concurrency · Source: mGBA
 Principle: When a queue between rate-coupled stages fills during a fast phase, draining it at the slower rate afterwards stalls the producer. Flush the queue on the mode change. Set backpressure thresholds at or below the queue's capacity, with a little slack so it doesn't underrun.
@@ -1170,14 +1098,6 @@ Applies elsewhere: add the email index in the same migration as email login, and
 Watch out: —
 Seen in mGBA: The No-Intro SQLite database now runs `CREATE INDEX … md5` and `… sha1`, alongside the existing crc32 index, because ROMs are now also hashed with MD5 and SHA-1. 17cf2e623 2024-08 “No-Intro: Index database on MD5 and SHA1 too”
 
-### mgba-217 — Flatten recursive metaprogramming for common arities
-Lens: compiler-build · Source: mGBA
-Principle: Deeply recursive macro or template expansion costs compile time and can hit compiler limits. Hand-expanding the common sizes into flat forms cuts the amount of expansion work. This improves compile time, not runtime.
-Why it is faster: —
-Applies elsewhere: specialize recursive TypeScript conditional types for small tuples, and use C++ fold expressions instead of recursive templates.
-Watch out: —
-Seen in mGBA: `_mCALL_N`, `_mEVEN_N` and `_mODD_N` in `macros.h` were rewritten from self-recursive forms to flat ones, for example `_mCALL_4(FN,A,B,C,D) FN(A), FN(B), FN(C), FN(D)`, to help MSVC. 45762c8f9 2023-04 “Util: Partially evaluate preprocessor utility macros to help MSVC chew”
-
 ### mgba-224 — Hide byte order behind macros that compile to the host's native swapping load
 Lens: platform · Source: mGBA · Also: Snes9x
 Principle: Accesses in a foreign byte order should compile to a single instruction on every host: a plain load when the orders match, otherwise a bswap intrinsic or a byte-reversed load instruction.
@@ -1185,14 +1105,6 @@ Why it is faster: —
 Applies elsewhere: `le32toh` compiling to `movbe`, and FlatBuffers field access.
 Watch out: Drop bounds checks that the surrounding code already guarantees.
 Seen in mGBA: `LOAD_32`/`STORE_32` are a direct dereference on little-endian hosts and `__builtin_bswap32` on big-endian GCC. PowerPC uses inline `lwbrx`/`stwbrx` and MSVC uses `_byteswap_ulong`. current code: include/mgba-util/common.h • Also seen in Snes9x (snes9x-031): `blargg_config.h` now defines `BLARGG_NONPORTABLE 1`, so `GET_LE16`/`SET_LE16` in `blargg_endian.h` become direct `uint16_t` accesses on little-endian hosts. The same commit removed the `out >= m.out_end` overflow-to-`extra` branch from `SPC_DSP`'s sample-write macro and the null-buffer fallback in `set_output`. 287fab5f 2018-04 “Small optimizations to DSP.”
-
-### mgba-226 — Force shared helpers out of line when they would be inlined into many specializations
-Lens: compiler-build · Source: mGBA
-Principle: When a helper would otherwise be inlined into hundreds of generated variants, marking it noinline keeps the code footprint small and the instruction cache warm. The call costs less than the cache misses it avoids.
-Why it is faster: —
-Applies elsewhere: `__attribute__((cold, noinline))` on error formatting in hot parsers.
-Watch out: —
-Seen in mGBA: NZCV flag computation is kept out of line: `ATTRIBUTE_NOINLINE static void _additionS/_subtractionS/_neutralS`. current code: src/arm/isa-arm.c
 
 ### mgba-227 — Track dirty output units and snapshot their inputs
 Lens: laziness · Source: mGBA

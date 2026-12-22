@@ -1,18 +1,16 @@
-# Lens: other (45 techniques)
+# Lens: other (40 techniques)
 
 Techniques that fit no other lens.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - ares-083 | Move the loop inside the callee | When a dispatcher calls a component repeatedly until the component is "caught up", put that loop inside the component. (also: speexdsp)
-- ares-090 | Offer an opt-in coarse mode that batches fine-grained steps | When precision costs a lot and only some users need it, make it a switch.
 - ares-097 | Store a counter in the unit its hottest consumer uses | If a counter is converted on every read in a hot loop, for example multiplied by a clock ratio, store it already scaled.
 - cmsisdsp-048 | Encode long generated call sequences as a table-driven dispatch loop | When generated code would emit a long straight-line sequence of calls in a fixed order, such as a static schedule, emit an array of indices into a table of polymorphic objects and run it with a small loop.
 - dolphin-037 | Hoist expensive lookups out of hot paths | Singleton accessors, plugin registries, symbol-table lookups and OS time calls look cheap at the call site but can involve locks, maps or syscalls. (also: fmt)
 - dolphin-048 | Replace a general math call with its special case | Library functions like `pow` handle arbitrary exponents with logs and exponentials. (also: libvips)
-- dolphin-051 | Suspend redraws and narrow scans during bulk UI work | Inserting thousands of items into a visible widget can trigger a layout and repaint after each insert.
 - dolphin-079 | Make sure one-time initialization really runs only once | A "build the table if it is empty" guard that tests a table entry can fail silently when that entry is legitimately zero after the build, so the table is rebuilt on every call.
-- dolphin-094 | Put costly accuracy behind per-workload switches | When a faithful but slow code path matters to only a few inputs, make it opt-in per item, with the fast approximation as the default. (also: DuckStation, Jolt Physics, PCSX2, ares)
+- dolphin-094 | Put costly accuracy behind per-workload switches | When a faithful but slow code path matters to only a few inputs, make it opt-in per item, with the fast approximation as the default. (also: DuckStation, Jolt Physics, PCSX2, ares, Flycast)
 - dolphin-107 | Skip output-only work when a generator runs just to compute a key | When one routine both computes a cache key and emits the artifact, the key-only pass runs on every lookup, so any string formatting, canary checks or driver queries it performs are pure waste.
 - dolphin-122 | Pay for debugging hooks only when they're used | Debug support can quietly tax every user. (also: ares)
 - dolphin-189 | Hoist per-iteration setup and teardown out of the loop | If a loop body saves and restores some state, or takes a lock and checks status, on every iteration, and nothing between iterations needs the restored state, do it once around the loop.
@@ -38,9 +36,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-046 | Hot interfaces should return native width; transform at the call site | Rather than multiplying virtual entry points by signedness and width, expose a few functions that return full-width values and do cheap sign extension or masking in the caller.
 - mgba-180 | Fold adjustments that cancel out; skip single-use temporaries | In hot functions, remove pairs of `+1`/`-1` that cancel each other, and don't precompute a value that is used only once.
 - pcsx2-089 | Precompute derived values at decode time | If a hot loop keeps re-deriving a value from a header field (with a test, a mask or a count), compute it once when the header is decoded and store it beside the header. (also: Embree)
-- pcsx2-134 | Built-in, switchable profiling and repeatable replay benchmarks | Optimisation needs numbers that are cheap to get and repeatable. (also: Flycast)
-- pcsx2-231 | Delete duplicate reads, moves and notifications | Code collects repeats: a table re-read that a callee already performs, a value copied through a temporary register, a cross-thread update sent once per element when once per packet would do.
-- pcsx2-242 | Patch the workload's own busy-wait loops | Sometimes the cost lives in the program being run: spin loops that wait on timing, which are cheap on the original hardware and expensive to simulate.
 - pcsx2-243 | Measure at thread granularity, not per operation | Timing every operation with `rdtsc` start/stop pairs adds overhead to the hot path.
 - ppsspp-026 | Gate diagnostics behind a cheap check | Timers, name lookups and log formatting in hot paths cost real time even when their output is discarded. (also: Tantivy)
 - ppsspp-064 | Stay in the fast loop for common control-flow events | If an inner loop exits to an outer scheduler to “recalculate” on an event you assumed was rare, measure whether it really is.

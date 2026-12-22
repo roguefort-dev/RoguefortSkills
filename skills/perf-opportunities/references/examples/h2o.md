@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (62 cards)
+# Before/after examples for h2o cards (73 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -1130,6 +1130,38 @@ write:
     lock(m);  shared_config = new;  add_release(version, 1);  unlock(m)
 ```
 
+## h2o-089 — Offload CPU-heavy operations asynchronously over a pipelined channel
+
+### Generic form
+Before:
+```text
+function sign(helper, data):
+    helper.socket.write(data)
+    return helper.socket.read()          // all other connections of this thread wait
+```
+After:
+```text
+function sign(helper, data, done):       // helper.waiting and helper.later: empty at the start
+    if length(helper.waiting) >= 64:     // more would not fit into the socket in one piece
+        append(helper.later, [data, done])
+        return
+    append(helper.waiting, done)
+    helper.socket.write(data)
+function on_answer(helper, answer):      // answers come in the order of the questions
+    done = helper.waiting.shift()
+    if length(helper.later) > 0:
+        next = helper.later.shift()
+        append(helper.waiting, next[1])
+        helper.socket.write(next[0])
+    done(answer)
+function on_helper_gone(helper):
+    all = helper.waiting.concat(map(helper.later, x => x[1]))
+    helper.waiting, helper.later = [], []
+    for done in all:
+        done(none)                       // the handshake fails; do not let it hang
+// simulated for 1,000 signatures of 1 ms: the thread waits 0 instead of 1,000 ms
+```
+
 ## h2o-092 — Encode the owner (thread, node) in server-issued IDs for stateless forwarding
 
 ### Generic form
@@ -1356,6 +1388,26 @@ function fill_packet(streams, room):
 // before 6 of 10 places went to less important ones
 ```
 
+## h2o-109 — Let the party that knows what is critical set the priority
+
+### Generic form
+Before:
+```text
+function weight(r):
+    return r.weight                      // what the client says; some say 16 for everything
+```
+After:
+```text
+function weight(r):
+    if r.marked_critical:                // said by the application: it knows best
+        return 257
+    if r.client_sends_no_priorities and (r.type == "text/css" or r.type == "text/javascript"):
+        return 257                       // 256 is the most a client can ask for
+    return r.weight
+// simulated, a style sheet of 20 KB beside 10 pictures of 200 KB, 1 KB in turn: complete after 20 instead of 220 KB
+// a guess can be wrong, as for scripts that block nothing: let it be switched off
+```
+
 ## h2o-110 — Round-robin long-lived bulk flows instead of running them to completion
 
 ### Generic form
@@ -1374,6 +1426,39 @@ function next_stream(level):             // called when level is not empty
     return s
 // simulated: a response behind a tunnel gets every second turn; before it never got one
 // responses that are useful only when complete keep the plain order: sharing would delay all of them
+```
+
+## h2o-111 — Keep bounded priority state for recently closed or not-yet-open streams
+
+### Generic form
+Before:
+```text
+function set_parent(c, id, parent):
+    p = get(c.streams, parent)
+    if p == none:                        // closed a moment ago, or not open yet
+        p = c.root                       // the wanted order is lost
+    move(get(c.streams, id), p)
+function close(c, id):
+    remove(c.streams, id)
+```
+After:
+```text
+function set_parent(c, id, parent):
+    p = get(c.streams, parent)
+    if p == none:
+        for old in c.closed:             // at most 10
+            if old != none and old.id == parent:
+                p = old
+    if p == none:
+        p = c.root
+    s = get(c.streams, id)
+    if s.parent != p:                    // most messages change nothing
+        move(s, p)
+function close(c, id):                   // c.closed: 10 times none; c.next: 0
+    c.closed[c.next] = get(c.streams, id)
+    c.next = (c.next + 1) % 10           // a fixed number, or clients can fill the memory
+    remove(c.streams, id)
+// simulated for 1,000 streams that name one of the last 5: none instead of 795 loses its place
 ```
 
 ## h2o-112 — Admit only as much work as can be processed; let the kernel queue the rest
@@ -1405,6 +1490,32 @@ function on_done(conn):
         conn.reading = true              // on every path that finishes a request
         conn.start_reading()
 // counted for a client that sends 1,000 requests at once: at most one read's worth waits, before all of them
+```
+
+## h2o-113 — Do not treat probes and reordering as congestion
+
+### Generic form
+Before:
+```text
+function on_timeout(c):                  // no answer for a while; often only the answer was lost
+    for p in c.sent:
+        p.lost = true
+        c.in_flight -= p.size
+    c.window = c.smallest_window
+    c.send_again(c.sent)
+```
+After:
+```text
+function on_timeout(c):
+    c.send_again([c.sent[0]])            // a probe: neither the window nor the count changes
+    c.timeout *= 2                       // set back by the next answer
+function on_answer(c, p):
+    if p.lost:                           // it was only late: do not judge so quickly
+        c.patience = min(c.patience * 2, c.round_trip)
+    else:
+        c.in_flight -= p.size
+// simulated for a lost answer, 40 packets in flight: 1 instead of 40 packets sent again, the window stays at 40
+// the reaction to a real loss comes later: put the patience back for a new path
 ```
 
 ## h2o-114 — Start transfers from a remembered or configured window instead of re-discovering bandwidth
@@ -1450,6 +1561,57 @@ function send_window(c):                 // c.credit and c.last: 0 at first; c.r
         arm_timer(c, ceil((BURST - c.credit) / rate))    // again for a whole burst
 // simulated, 1,000 packets, a window of 100 and a buffer for 30 on the way: 0 instead of 120 are
 // lost, with 10 timers
+```
+
+## h2o-123 — Hand symmetric TLS record encryption to the kernel (kTLS)
+
+### Generic form
+Before:
+```text
+function send_file(c, file):
+    while file.has_more():
+        part = file.read(16384)          // disk -> program
+        c.socket.write(encrypt(c.keys, part))    // program -> socket
+```
+After:
+```text
+function on_handshake_done(c):
+    c.kernel = c.cipher in KERNEL_CIPHERS and c.socket.install_keys(c.keys)
+function send_file(c, file):
+    if c.kernel:
+        c.socket.send_file(file)         // the system or the network card encrypts
+        return
+    while file.has_more():
+        part = file.read(16384)
+        c.socket.write(encrypt(c.keys, part))
+KERNEL_CIPHERS = {aes128gcm: true, aes256gcm: true}
+// counted for a file of 1 MB: 1 instead of 128 calls, and the data never enters the program
+// a change of keys must be passed on; nothing gained if the program has to see the data anyway
+```
+
+## h2o-132 — Release kernel resources at the last byte, but close only after the final flush
+
+### Generic form
+Before:
+```text
+function on_sent(stream):                // everything has been confirmed
+    stream.file.close()
+    stream.connection.close()
+```
+After:
+```text
+function on_file_read(stream, end):
+    if end == stream.last_byte_needed:   // over all ranges
+        stream.file.close()              // the socket may need minutes for the rest
+        stream.file = none
+function on_request_done(c):             // the last frame is in the queue, not on the wire
+    c.closing = true
+    c.close_at = c.now + 10              // seconds, for one who takes nothing
+    close_if_flushed(c)
+function close_if_flushed(c):            // also after each write and by the timer
+    if c.closing and (length(c.queue) == 0 or c.now >= c.close_at):
+        c.close()
+// computed for 10 new downloads a second that take 100 seconds, files read in 1: 10 instead of 1,000 open files
 ```
 
 ## h2o-134 — Reuse warm connections, with a cheap liveness check before reuse
@@ -1533,6 +1695,85 @@ function on_flush(s):
 // after the head is sent an error can only be shown by breaking off the body
 ```
 
+## h2o-140 — Use server think-time: 103 Early Hints sent immediately
+
+### Generic form
+Before:
+```text
+function handle(c, request):
+    page = compute(request)              // takes 200 ms; the line is idle
+    c.send(200, page)
+```
+After:
+```text
+function handle(c, request):
+    if request.version >= 1.1 and has(HINTS, request.path):
+        c.send(103, get(HINTS, request.path))    // "Link: </site.css>; rel=preload; as=style"
+        c.flush()                        // else it waits for the page
+    page = compute(request)
+    c.send(200, page)
+HINTS = new_map()                        // learned from the links of earlier answers
+// simulated, 200 ms for the page and 50 ms for each round trip: the style sheet is there after 100 instead of 300 ms,
+// before the page
+// hints for things that the page does not use waste traffic; give clients that stumble over them a way out
+```
+
+## h2o-141 — Push only what the client lacks, as early as possible
+
+### Generic form
+Before:
+```text
+function send_page(c, page):
+    c.send(page.body)
+    for r in page.needs:                 // after the page, and also if the client has it
+        c.push(r)
+```
+After:
+```text
+function send_page(c, page):             // c.pushed: a set, empty for a new connection
+    for r in page.needs:
+        if r.blocks_drawing and not has(c.pushed, r.path) and not c.digest.may_contain(r.tag):
+            add(c.pushed, r.path)
+            c.push(r)                    // before the page
+    c.send(page.body)
+// counted for 10 pages with the same 5 files: 5 instead of 50 files sent; none on a second visit
+// browsers no longer take pushed files: use early hints there; a digest can be wrong: the client then asks as usual
+```
+
+## h2o-142 — Serve 0-RTT early data, and replay unsafe requests on the server instead of bouncing them
+
+### Generic form
+Before:
+```text
+function on_request(c, r):
+    if not c.handshake_done:
+        return c.answer(r, 425)          // too early: the client asks again, one more round trip
+    c.answer(r, c.backend.ask(r))
+```
+After:
+```text
+function on_request(c, r):               // c.waiting: empty at the start
+    if c.handshake_done:
+        return c.answer(r, c.backend.ask(r))
+    if not (r.method == "GET" or r.method == "HEAD"):    // an attacker can send early data a second time
+        append(c.waiting, r)
+        return
+    r.early = true                       // tells the server behind, which may refuse
+    a = c.backend.ask(r)
+    if a == 425:
+        append(c.waiting, r)
+    else:
+        c.answer(r, a)
+function on_handshake_done(c):
+    c.handshake_done = true
+    list = c.waiting
+    c.waiting = []
+    for r in list:
+        r.early = false
+        c.answer(r, c.backend.ask(r))
+// counted: no answer 425 for the client; safe requests are answered one round trip earlier
+```
+
 ## h2o-144 — Compress only when it pays, and prefer the densest encoding the client accepts
 
 ### Generic form
@@ -1580,6 +1821,35 @@ function start_response(r):              // r.length: from the header, or -1
     r.z = make_compressor(bits)
 // computed for bodies of 1 KB to 1 MB: 20x less memory for the window
 // the header may lie: a longer body only compresses less well, it must not overflow anything
+```
+
+## h2o-147 — Don't put useless bytes on the wire
+
+### Generic form
+Before:
+```text
+function fill_packet(room, data):        // the length of a frame is a number of 1 or 2 bytes
+    n = length(data)
+    head = 2
+    if n > 63:
+        head = 3
+    if head + n > room:
+        n = room - 3
+    return {with_length: true, n: n, unused: room - n - head}
+```
+After:
+```text
+function fill_packet(room, data):        // the last frame may leave its length out: it reaches to the end
+    if length(data) >= room - 1:
+        return {with_length: false, n: room - 1, unused: 0}
+    head = 2
+    if length(data) > 63:
+        head = 3
+    if head + length(data) > room:       // with its length it does not fit: fill up with zeros in front
+        return {with_length: false, n: length(data), padding: room - 1 - length(data), unused: 0}
+    return {with_length: true, n: length(data), unused: room - length(data) - head}
+// counted for a stream of 1 MB in packets of 1,200 bytes: 1.7 KB less; no empty frame only to say "end" either:
+// set the flag on the last frame with data
 ```
 
 ## h2o-150 — Bound attacker-controlled protocol overhead before it costs work
@@ -1694,4 +1964,27 @@ function after_round(l, d):             // l.times: N zeros; l.at, l.total, l.fi
 function may_do_extra_work(l):           // e.g. a second copy of a request to cut the longest waits
     return l.average < BUSY
 // counted, N = 32: 1 addition and 1 subtraction instead of 32 additions; whole numbers, so no drift
+```
+
+## h2o-157 — Measure RTT from exchanges that already happen
+
+### Generic form
+Before:
+```text
+function measure(c, now):
+    c.send("ping", now)                  // extra packets, extra timers
+function on_pong(c, sent_at, now):
+    c.round_trip = now - sent_at
+```
+After:
+```text
+function on_start(c, now):
+    c.send("settings")                   // is sent anyway and must be confirmed
+    c.settings_at = now
+function on_settings_ack(c, now):
+    if c.settings_at != none:            // later settings do not count
+        c.round_trip = now - c.settings_at
+        c.settings_at = none
+// counted: no extra message; one value that includes the time the other side took: for rough decisions only
+// for TCP the system knows a smoothed value (TCP_INFO)
 ```

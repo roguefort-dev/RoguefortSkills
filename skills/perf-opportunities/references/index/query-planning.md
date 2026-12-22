@@ -45,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-020 | Answer from the narrowest structure that has the data | If every column a query needs is in an index, never touch the table (covering or index-only scan).
 - sqlite-021 | Push filters and limits toward the data source | Apply each predicate at the earliest point where its inputs are available: inside subqueries, before materialization, in outer loops instead of inner loops, before aggregation, and in the storage or… (also: PostgreSQL, DuckDB)
 - sqlite-022 | Rewrite predicates into forms an index can use | Turn constructs an index cannot serve into equivalent ones it can: OR chains into IN, a prefix LIKE into a range, BETWEEN and IS NULL into index ranges, DISTINCT into GROUP BY, `x=A OR x>A` into `x>=A`,…
-- sqlite-023 | Stream intermediate results instead of materializing them | Run producer and consumer as coroutines so rows flow one at a time, with no temporary table.
+- sqlite-023 | Stream intermediate results instead of materializing them | Run producer and consumer as coroutines so rows flow one at a time, with no temporary table. (also: DuckDB)
 - sqlite-025 | Build a transient index when it beats repeated scans | If an inner loop would scan a table once per outer row, build a temporary index once and probe it.
 - sqlite-026 | Drive choices with measured statistics and a calibrated cost model | Estimate selectivity from sampled data (histograms, per-column stats) instead of fixed guesses. (also: PostgreSQL, DuckDB)
 - sqlite-027 | Do cost arithmetic in small log-scale integers | Represent costs and row counts as small integers proportional to their logarithm.

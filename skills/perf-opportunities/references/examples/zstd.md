@@ -778,6 +778,26 @@ has_zero = count[0] > 0                      // the histogram already knows
 
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from
 
+### Generic form
+Before:
+```text
+function compress(data, level):
+    candidates = find_candidates(data)
+    add_recent_offsets(data, candidates) // a second search through the same data
+    return encode(data, candidates, level)
+```
+After:
+```text
+function compress(data, level, search_recent):   // "auto", true or false
+    candidates = find_candidates(data)
+    if search_recent == "auto":
+        search_recent = level >= 10      // below that the gain in size is not worth the time
+    if search_recent:
+        add_recent_offsets(data, candidates)
+    return encode(data, candidates, level)
+// reported by zstd: a quarter less time in this layer at low levels
+```
+
 ### Opus c4a95d16 2012-07-27 · `celt/celt.c` · `celt_encode_with_ec`
 Signal: an extra full-size transform or analysis pass computed for every qualifying frame regardless of a speed/quality knob that the codec already exposes.
 Source: https://github.com/xiph/opus/commit/c4a95d16 (BSD-3-Clause)

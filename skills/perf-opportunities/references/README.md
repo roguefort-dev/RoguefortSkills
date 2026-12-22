@@ -1,44 +1,44 @@
 # Technique library
 
-6691 distinct optimization techniques mined from the commit histories of 89 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4233 cross-project duplicates folded).
+6560 distinct optimization techniques mined from the commit histories of 89 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4364 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
 | algorithms | 904 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 433 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| laziness | 431 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 178 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 277 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 276 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 148 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 246 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 672 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 228 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| cpu-microopt | 667 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 218 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 324 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 561 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 412 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 487 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 188 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 300 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
-| networking | 201 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
-| storage-engine | 166 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
-| jit-interpreters | 177 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
-| gpu-rendering | 248 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
+| allocation | 405 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 474 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 185 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| io | 283 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| networking | 195 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
+| storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
+| jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
+| gpu-rendering | 219 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 107 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 34 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
-| platform | 126 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 164 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
-| other | 45 | Techniques that fit no other lens. |
+| platform | 112 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
+| observability | 157 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| other | 40 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
 
 | Project | Id prefix | Techniques |
 |---|---|---|
 | Abseil | abseil | 80 |
-| Aeron | aeron | 93 |
-| ares | ares | 76 |
+| Aeron | aeron | 90 |
+| ares | ares | 72 |
 | BLAKE3 | blake3 | 28 |
 | Box2D | box2d | 39 |
 | Brotli | brotli | 30 |
@@ -47,15 +47,15 @@
 | CMSIS-DSP | cmsisdsp | 41 |
 | CRoaring | croaring | 53 |
 | crossbeam | crossbeam | 31 |
-| curl | curl | 81 |
+| curl | curl | 80 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 216 |
-| DuckDB | duckdb | 138 |
-| DuckStation | duckstation | 229 |
+| Dolphin | dolphin | 209 |
+| DuckDB | duckdb | 135 |
+| DuckStation | duckstation | 215 |
 | Eigen | eigen | 49 |
 | Embree | embree | 40 |
 | EnTT | entt | 32 |
-| Envoy | envoy | 111 |
+| Envoy | envoy | 108 |
 | esbuild | esbuild | 31 |
 | Faiss | faiss | 72 |
 | FastNoiseLite | fnl | 9 |
@@ -63,65 +63,65 @@
 | FFTW | fftw | 33 |
 | FidelityFX | ffx | 41 |
 | Filament | filament | 97 |
-| Flycast | flycast | 113 |
+| Flycast | flycast | 105 |
 | fmt | fmt | 57 |
 | Folly | folly | 70 |
-| H2O | h2o | 81 |
-| HAProxy | haproxy | 152 |
+| H2O | h2o | 78 |
+| HAProxy | haproxy | 149 |
 | hashbrown | hashbrown | 30 |
 | Highway | highway | 88 |
-| jemalloc | jemalloc | 98 |
+| jemalloc | jemalloc | 95 |
 | Jolt Physics | jolt | 37 |
-| Kafka | kafka | 118 |
+| Kafka | kafka | 117 |
 | KFR | kfr | 40 |
 | libdeflate | libdeflate | 42 |
 | libjpeg-turbo | jpegturbo | 53 |
-| libuv | libuv | 54 |
+| libuv | libuv | 49 |
 | libvips | libvips | 36 |
 | liquid-dsp | liquiddsp | 52 |
 | LMDB | lmdb | 31 |
 | LuaJIT | luajit | 70 |
 | LZ4 | lz4 | 38 |
-| melonDS | melonds | 105 |
-| memcached | memcached | 87 |
+| melonDS | melonds | 102 |
+| memcached | memcached | 82 |
 | memchr | memchr | 24 |
-| Mesen2 | mesen2 | 106 |
+| Mesen2 | mesen2 | 105 |
 | meshoptimizer | meshopt | 76 |
-| mGBA | mgba | 155 |
+| mGBA | mgba | 144 |
 | mimalloc | mimalloc | 39 |
 | mold | mold | 45 |
 | NATS | nats | 114 |
-| Netty | netty | 97 |
-| nginx | nginx | 125 |
+| Netty | netty | 91 |
+| nginx | nginx | 124 |
 | oneTBB | onetbb | 42 |
-| Opus | opus | 69 |
-| PCSX2 | pcsx2 | 192 |
+| Opus | opus | 68 |
+| PCSX2 | pcsx2 | 181 |
 | Pebble | pebble | 96 |
 | PFFFT | pffft | 19 |
 | Polars | polars | 38 |
-| PostgreSQL | postgresql | 126 |
-| PPSSPP | ppsspp | 199 |
+| PostgreSQL | postgresql | 124 |
+| PPSSPP | ppsspp | 192 |
 | Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
-| Redis | redis | 166 |
+| Redis | redis | 164 |
 | ripgrep | ripgrep | 52 |
-| RocksDB | rocksdb | 155 |
-| Seastar | seastar | 100 |
-| simdjson | simdjson | 69 |
+| RocksDB | rocksdb | 152 |
+| Seastar | seastar | 96 |
+| simdjson | simdjson | 68 |
 | simdutf | simdutf | 42 |
-| Snes9x | snes9x | 108 |
+| Snes9x | snes9x | 103 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
-| SQLite | sqlite | 164 |
+| SQLite | sqlite | 163 |
 | Tantivy | tantivy | 40 |
-| TigerBeetle | tigerbeetle | 122 |
+| TigerBeetle | tigerbeetle | 120 |
 | Tokio | tokio | 79 |
 | uWebSockets | uws | 10 |
-| Varnish | varnish | 106 |
+| Varnish | varnish | 102 |
 | VOLK | volk | 44 |
 | webgl-noise | wgn | 13 |
 | x264 | x264 | 56 |
 | xxHash | xxhash | 25 |
 | yyjson | yyjson | 32 |
 | zlib-ng | zlibng | 29 |
-| zstd | zstd | 118 |
+| zstd | zstd | 115 |

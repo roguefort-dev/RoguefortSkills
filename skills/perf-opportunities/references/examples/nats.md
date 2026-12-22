@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (105 cards)
+# Before/after examples for nats cards (110 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -1845,6 +1845,35 @@ function apply(s, e):                    // checks again: two of them may be und
 // result
 ```
 
+## nats-130 — Do derived work only on the replica that consumes it
+
+### Generic form
+Before:
+```text
+function on_assignment(node, group):
+    group.account = fetch_account(group.name)    // a question to another server
+    group.filter = compile_filter(group.config)
+```
+After:
+```text
+function on_assignment(node, group):
+    group.account = none
+    group.filter = none
+function on_becoming_leader(node, group):        // or prepare it in the background after the election
+    prepare(group)
+function on_config_change(node, group):
+    group.account = none
+    group.filter = none
+    if group.leader == node.id:
+        prepare(group)
+function prepare(group):
+    if group.account == none:
+        group.account = fetch_account(group.name)
+        group.filter = compile_filter(group.config)
+// counted for 1,000 groups on 9 machines, 3 copies each: 1,000 instead of 9,000 questions
+// a new leader starts a little later
+```
+
 ## nats-131 — Write snapshots asynchronously off the apply loop
 
 ### Generic form
@@ -2216,6 +2245,24 @@ function on_link_up(f):                  // the event says that a try is worth i
 // a link that comes and goes all the time: do not reset f.wait more than once a minute
 ```
 
+## nats-145 — Start the election immediately when a new group is created
+
+### Generic form
+Before:
+```text
+function start_group(node, group):
+    group.start_election_after(random_between(4000, 9000))       // milliseconds
+```
+After:
+```text
+function start_group(node, group, is_new):
+    if is_new and node.id == smallest(group.members):    // exactly one of them, or they stand in each other's way
+        group.start_election_after(100)
+    else:
+        group.start_election_after(random_between(4000, 9000))
+// simulated for groups of 3: a leader after 100 instead of 5,250 ms on average
+```
+
 ## nats-146 — Converge state to break catch-up livelocks
 
 ### Generic form
@@ -2352,6 +2399,27 @@ function after_delete(seg):              // seg.futile_at starts at -1; not for 
         seg.futile_at = seg.deletes      // seg.deletes: goes up with each delete
 // simulated, 99 deletes in a segment of 100: 50x fewer bytes copied
 // up to half of each segment is dead space
+```
+
+## nats-158 — Size segments from the cost of whole-segment operations
+
+### Generic form
+Before:
+```text
+SEGMENT = 512 * 1024 * 1024
+function segment_size(limit):            // limit: how much the log keeps, 0 = everything
+    return SEGMENT
+```
+After:
+```text
+SMALLEST, LARGEST = 32 * 1024, 8 * 1024 * 1024
+function segment_size(limit):            // whole segments are deleted, loaded, encrypted and rewritten
+    if limit == 0:
+        return LARGEST
+    s = ceil(limit / 4 / 4096) * 4096    // a quarter: at most a quarter more than wanted is kept
+    return min(max(s, SMALLEST), LARGEST)
+// computed for a log that keeps 1 MB: at most 1.25 instead of 512 MB on the disk
+// small segments mean many files: measure again when caches or compression change
 ```
 
 ## nats-159 — Represent deletions and sequence gaps as metadata, not records
@@ -2747,6 +2815,25 @@ function on_confirm(c, id):
 // a long path needs more: messages per second times the round trip
 ```
 
+## nats-183 — A lightweight direct path for hot simple reads
+
+### Generic form
+Before:
+```text
+function get_message(cluster, key):
+    r = ask(cluster.leader, {op: "get", key: key})       // through the queue for all commands
+    return parse(r).data                 // data inside JSON, coded as text
+```
+After:
+```text
+function get_message(cluster, key, any): // any: a number to spread the load
+    ready = filter(cluster.members, m => m.behind <= 100)        // the leader is always among them
+    r = ready[any % length(ready)].read_direct(key)      // own address, no queue
+    return r.data                        // plain bytes; number and time are in the header
+// computed for 3 members: a third of the reads for each instead of all for the leader, 25 % fewer bytes than base64
+// an answer can be a little old: for those who must see their last write, ask the leader
+```
+
 ## nats-184 — Redelivery: wake at the real deadline, drop entries that can never succeed
 
 ### Generic form
@@ -2873,6 +2960,29 @@ function last_closed(s):                 // oldest first
     unlock(s.closed.mutex)
     return out
 // counted: N entries, however many there were; total also tells how many are missing
+```
+
+## nats-190 — Make periodic telemetry cheap: gate on interest, ramp, cap rate, isolate
+
+### Generic form
+Before:
+```text
+function on_timer(server, now):          // every second
+    server.send("status", make_report(server))   // also if nobody listens
+```
+After:
+```text
+function on_start(server, now):
+    server.pause = 1                     // seconds; often at first, when others want to know who is there
+    server.next = now + server.pause
+function on_timer(server, now):
+    if now < server.next:
+        return
+    server.pause = min(server.pause * 4, 30)
+    server.next = now + server.pause
+    if server.has_listeners("status"):   // here or behind another server
+        server.send("status", make_report(server))
+// counted for one hour: 122 instead of 3,600 reports, none if nobody listens
 ```
 
 ## nats-191 — Rate-limit and deduplicate hot-path logging; guard trace formatting

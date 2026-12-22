@@ -1127,3 +1127,37 @@ fn count_digits(n):
         return table_version(n)
     return loop_version(n)           // no tables, same result
 ```
+
+### Opus 9bac46c8 2026-10-17 · `src/mapping_matrix.h` · `mapping_matrix_get_ambisonic`
+Signal: a source file that unconditionally defines very large constant arrays for every supported level of an optional feature, regardless of whether a given build uses them.
+Source: https://github.com/xiph/opus/commit/9bac46c8 (BSD-3-Clause)
+Before:
+```c
+/* Highest ambisonic order with a built-in projection matrix. */
+#define MAPPING_MATRIX_MAX_AMBISONIC_ORDER 12
+
+const opus_int16 mapping_matrix_soa_mixing_data[121] = { /* ... */ };
+/* ... every order up to 12 always compiled ... */
+const opus_int16 mapping_matrix_twelfthoa_mixing_data[29241] = { /* ... */ };
+
+  if (order < 1 || order > MAPPING_MATRIX_MAX_AMBISONIC_ORDER)
+    return OPUS_BAD_ARG;
+```
+After:
+```c
+#ifndef OPUS_AMBISONICS_MAX_ORDER
+# define OPUS_AMBISONICS_MAX_ORDER 5
+#endif
+#define MAPPING_MATRIX_MAX_AMBISONIC_ORDER OPUS_AMBISONICS_MAX_ORDER
+
+#if MAPPING_MATRIX_MAX_AMBISONIC_ORDER >= 2
+const opus_int16 mapping_matrix_soa_mixing_data[121] = { /* ... */ };
+#endif
+/* ... */
+#if MAPPING_MATRIX_MAX_AMBISONIC_ORDER >= 12
+const opus_int16 mapping_matrix_twelfthoa_mixing_data[29241] = { /* ... */ };
+#endif
+
+  if (order < 1 || order > MAPPING_MATRIX_MAX_AMBISONIC_ORDER)
+    return OPUS_UNIMPLEMENTED;
+```

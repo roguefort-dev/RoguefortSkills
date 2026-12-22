@@ -1468,6 +1468,38 @@ res = arm_atan_limited_q15(ratio);
 
 ## cmsisdsp-018 — Structure constant tables so the linker keeps only the sizes used
 
+### Generic form
+Before:
+```text
+function make_transform(size):
+    if size == 64:
+        return {size: 64, table: TABLE_64}
+    if size == 1024:
+        return {size: 1024, table: TABLE_1024}
+    if size == 4096:
+        return {size: 4096, table: TABLE_4096}   // named here: all tables end up in every program
+    return none
+```
+After:
+```text
+function make_transform_64():
+    return {size: 64, table: TABLE_64}
+function make_transform_1024():
+    return {size: 1024, table: TABLE_1024}
+function make_transform_4096():
+    return {size: 4096, table: TABLE_4096}
+function make_transform(size):           // only for programs that learn the size while they run
+    if size == 64:
+        return make_transform_64()
+    if size == 1024:
+        return make_transform_1024()
+    if size == 4096:
+        return make_transform_4096()
+    return none
+// computed for a program that uses 64 points, tables of 8 bytes for each point: 0.5 instead of 41 KB
+// the linker must be told to drop what nobody names (a section for each function and table)
+```
+
 ### CMSIS-DSP 1d9e38ad 2023-03-15 · `Source/TransformFunctions/arm_cfft_init_f32.c` · `arm_cfft_init_f32`
 Signal: a single init or factory function that switches on a size or mode argument and assigns pointers to a different large constant table in each case, so all tables are referenced from one function.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/1d9e38ad (Apache-2.0)
@@ -3655,6 +3687,28 @@ cycleMeasurementStop();
 ```
 
 ## cmsisdsp-048 — Encode long generated call sequences as a table-driven dispatch loop
+
+### Generic form
+Before:
+```text
+function run(nodes):                     // written by a generator: one line for each step of the plan
+    nodes[0].run()
+    nodes[1].run()
+    nodes[1].run()
+    nodes[2].run()
+    nodes[1].run()
+    nodes[2].run()
+```
+After:
+```text
+PLAN = [0, 1, 1, 2, 1, 2]                // a byte for each step
+function run(nodes):
+    for i in PLAN:
+        nodes[i].run()
+// computed: 1 byte instead of one call instruction with its arguments for each step
+// measured, 64 steps: 0.96-1.00x with 32 numbers per step, 0.67-1.03x with one; steps that do almost nothing take
+// 3.4-4.1 instead of 0.8-1.2 ns. With few kinds of nodes a choice in the loop avoids the pointers: 0.7-1.1 ns
+```
 
 ### CMSIS-DSP 72483e7c 2021-10-19 · `SDFTools/sdf/templates/codeArray.cpp` · `scheduler`
 Signal: generated or hand-written code containing a long repetitive sequence of calls to a small set of objects in a fixed order, each followed by the same error check.

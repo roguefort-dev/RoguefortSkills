@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (128 cards)
+# Before/after examples for mgba cards (135 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -705,6 +705,25 @@ function run(ops, s):
 // work
 ```
 
+## mgba-046 — Hot interfaces should return native width; transform at the call site
+
+### Generic form
+Before:
+```text
+function load(memory, address, kind):    // five functions behind pointers, one for each kind
+    return memory.loaders[kind](address)
+```
+After:
+```text
+function load_byte(memory, address):     // three pointers: 8, 16 and 32 bits; the result is a full register
+    return memory.load8(address)
+function load_signed_byte(memory, address):
+    return (memory.load8(address) << 24) >> 24   // where it is used: one instruction
+function load_signed_half(memory, address):
+    return (memory.load16(address) << 16) >> 16
+// counted: 3 instead of 5 functions for each memory area to write and to predict
+```
+
 ## mgba-047 — Explicit shift/mask flags instead of compiler bitfields
 
 ### Generic form
@@ -768,6 +787,51 @@ while i < n:
     i += 1
 // 4.6-5.5x over a loop that stays scalar; without a splitting load it needs two shuffles per register
 // a compiler that vectorises the plain loop matches it with 128-bit vectors and is 2.4x faster with wide ones
+```
+
+## mgba-053 — Offload layout transforms, copies and fills to hardware engines; fence lazily
+
+### Generic form
+Before:
+```text
+function frame(engine, big, screen):
+    reorder(big, screen)                 // the processor copies every pixel
+    prepare_next()
+    show(screen)
+```
+After:
+```text
+function frame(engine, big, screen):     // engine: DMA, blitter or GPU
+    flush_cache(big)                     // the engine reads memory, not the cache of the processor
+    engine.start_reorder(big, screen)
+    prepare_next()                       // at the same time; must not touch big or screen
+    engine.wait()                        // as late as possible, only before the result is used
+    show(screen)
+// simulated with 3 ms for either way to copy and 4 ms of other work: 4 instead of 7 ms for each frame
+```
+
+## mgba-055 — Stream into a looping output buffer instead of one-shot submissions
+
+### Generic form
+Before:
+```text
+function play(sound, chunk):             // for every chunk
+    b = sound.prepare(chunk)
+    sound.start_once(b)                  // a call to the system; silence until it arrives
+```
+After:
+```text
+function start(sound, chunk_size):
+    sound.ring = sound.map_memory(32 * chunk_size)       // silence at first
+    sound.at = 4                         // chunks ahead of the player
+    sound.start_loop(sound.ring)         // once; the hardware starts again at the end by itself
+function play(sound, chunk):
+    from = sound.at * length(chunk)
+    sound.ring[from..from + length(chunk)] = chunk
+    sound.flush_cache(from, length(chunk))       // only if the hardware reads memory directly
+    sound.at = (sound.at + 1) % 32
+// counted for 1,000 chunks: 1 instead of 2,000 calls to the system
+// compare the place of the player from time to time: two clocks drift apart
 ```
 
 ## mgba-056 — Adaptive vsync: wait for the display only when ahead
@@ -927,6 +991,26 @@ function on_new_device(p):               // whatever could change the answer has
 // counted: 52 instead of 551 attempts, and the device that comes later is still found
 // only for answers that cannot change by themselves; when a tick is still scheduled, on_new_device
 // must not start a second chain
+```
+
+## mgba-071 — Raise performance states only during heavy work
+
+### Generic form
+Before:
+```text
+function on_start(system):
+    system.set_speed("high")             // also in menus and while paused
+```
+After:
+```text
+function set_state(app, system, state):  // "menu", "playing" or "paused"
+    speed = "low"
+    if state == "playing":
+        speed = "high"
+    if speed != app.speed:               // a change can take a while
+        system.set_speed(speed)
+        app.speed = speed
+// simulated for 10 minutes of play and 50 of menus: high speed for 10 instead of 60 minutes
 ```
 
 ## mgba-074 — Unroll to the natural group size; handle the ragged edges separately
@@ -1974,6 +2058,27 @@ function on_hook(event):
 // every other place that changes a deadline must recompute next_deadline itself
 ```
 
+## mgba-148 — Put yield points at output deadlines
+
+### Generic form
+Before:
+```text
+function run(m):
+    while m.blocked:                     // waiting for an event; can last many frames
+        advance_to_next_event(m)
+    execute(m)
+```
+After:
+```text
+function run(m):
+    while m.blocked and not m.leave:     // m.leave: set by the handler for the end of a frame
+        advance_to_next_event(m)
+    m.leave = false
+    if not m.blocked:
+        execute(m)                       // else the caller shows the frame, reads the input and calls again
+// simulated for a halt of 100 frames: control comes back after 1 frame instead of after 100
+```
+
 ## mgba-149 — Use SWAR permutes to merge mirrored code paths
 
 ### Generic form
@@ -2075,6 +2180,25 @@ function visible_rows(list, filter, limit):
 // counted, 5,000 entries, 50 shown: 148 instead of 5,000 entries tested
 ```
 
+## mgba-156 — Upload packed integers as integer textures
+
+### Generic form
+Before:
+```text
+function fields(texture, i):             // four bytes of a record, sent as colours from 0.0 to 1.0
+    t = texture.as_float(i)
+    low = floor(t[0] * 255 + 0.5) + floor(t[1] * 255 + 0.5) * 256        // back to whole numbers
+    return {tile: low % 1024, flip: floor(low / 1024) % 4, palette: floor(low / 4096)}
+```
+After:
+```text
+function fields(texture, i):             // a texture of whole numbers, 16 bits each
+    low = texture.as_integer(i)
+    return {tile: low & 1023, flip: (low >> 10) & 3, palette: low >> 12}
+// computed for all 65,536 values: the same fields with 3 instead of 12 operations
+// floats of 16 bits, common on phones, cannot even hold the result; whole numbers cannot be filtered
+```
+
 ## mgba-157 — Divide by multiplying with a reciprocal, then shift
 
 ### Generic form
@@ -2089,6 +2213,35 @@ m = floor(2^32 / d) + 1           // once, when d changes
 for each query x:                 // exact while x*d < 2^32
     q = (x * m) >> 32
     r = x - q * d
+```
+
+## mgba-159 — Don't pass large arrays by value in shaders; short-circuit on priority
+
+### Generic form
+Before:
+```text
+function pixel(x, y, windows, colours):  // windows: 160 entries, one for each line; copied when passed by value
+    inside_a = in_window(windows, 0, x, y)
+    inside_b = in_window(windows, 1, x, y)
+    if inside_a:                         // window a is above window b
+        return colours[0]
+    if inside_b:
+        return colours[1]
+    return colours[2]
+function in_window(windows, k, x, y):
+    return x >= windows[y][k].left and x < windows[y][k].right
+```
+After:
+```text
+function pixel(x, y, windows, colours):
+    if in_range(windows[y][0], x):       // the highest one first: often the answer
+        return colours[0]
+    if in_range(windows[y][1], x):
+        return colours[1]
+    return colours[2]
+function in_range(w, x):                 // only the two numbers that count
+    return x >= w.left and x < w.right
+// counted: at most 4 instead of 640 numbers passed for each pixel; good compilers remove the copies by themselves
 ```
 
 ## mgba-160 — Cull on the CPU before paying per-draw overhead

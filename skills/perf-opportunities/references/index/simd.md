@@ -78,7 +78,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-307 | Process several packed fields with one masked operation (SWAR) | When fields that need the same transform can be lined up in one register, a single AND with a combined mask, plus a shift-or, handles all of them at once.
 - dolphin-310 | Zero memory with the widest store the CPU has | Clearing a fixed-size aligned block, such as a cache line, takes fewer instructions with 256-bit stores than with two 128-bit ones.
 - dolphin-335 | Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash | Initialise a function pointer to a resolver that detects CPU features, overwrites the pointer with the best implementation and forwards the call.
-- duckstation-079 | Convert pixel formats with SIMD directly into mapped memory | Per-pixel channel swizzles are ideal for 128-bit SIMD, which handles 8 pixels per instruction.
+- duckstation-079 | Convert pixel formats with SIMD directly into mapped memory | Per-pixel channel swizzles are ideal for 128-bit SIMD, which handles 8 pixels per instruction. (also: PCSX2)
 - duckstation-151 | Transpose a matrix so inner products read contiguously, then use multiply-add pairs | A matrix multiply whose inner loop walks a column strides through memory and can't load a vector.
 - duckstation-152 | Vectorize per-pixel color conversion with fixed-point lanes | Color-space conversion applies the same integer formula to every pixel, which makes it ideal for SIMD.
 - duckstation-153 | Repack pixel formats with byte shuffles | Converting 32-bit RGBX to packed 24-bit RGB or to 16-bit forms byte by byte is slow and branchy.

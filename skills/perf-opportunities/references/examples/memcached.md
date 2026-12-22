@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (74 cards)
+# Before/after examples for memcached cards (80 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -1435,6 +1435,78 @@ function drain(items):
 // 196 instead of 172 are written, in 199 ms
 ```
 
+## memcached-117 — Suspend a request on slow I/O, batch the submissions, resume on completion
+
+### Generic form
+Before:
+```text
+function handle(c, keys):
+    for k in keys:
+        v = memory_get(k)
+        if v == none:
+            v = flash_read(k)            // 100 microseconds; all connections of this thread wait
+        c.send(v)
+```
+After:
+```text
+function handle(c, keys):
+    r = {c: c, slots: zeros(length(keys)), missing: 0}
+    batch = []
+    for i in 0..length(keys):
+        r.slots[i] = memory_get(keys[i])
+        if r.slots[i] == none:           // keeps its place in the answer
+            r.missing += 1
+            append(batch, {request: r, i: i, key: keys[i]})
+    if r.missing == 0:
+        finish(r)
+        return
+    c.pause()                            // no new request from it; the thread serves others
+    submit(batch)                        // all with one call
+function on_flash_read(job, value):      // back in the thread of the connection
+    r = job.request
+    r.slots[job.i] = value
+    r.missing -= 1
+    if r.missing == 0:
+        finish(r)
+        r.c.resume()
+function finish(r):
+    for v in r.slots:
+        r.c.send(v)
+// simulated for requests of 10 keys, 5 of them on flash: 1 instead of 5 waits, none of them in the thread
+```
+
+## memcached-119 — Tier cold values to flash, keeping a tiny in-RAM pointer header
+
+### Generic form
+Before:
+```text
+function make_room(cache):
+    item = cache.oldest()
+    cache.remove(item.key)
+```
+After:
+```text
+function make_room(cache):               // cache.items: by key
+    item = cache.oldest()
+    if length(item.value) < 512 or not cache.flash.has_room():
+        cache.remove(item.key)           // the header would cost as much as it saves
+        return
+    p = cache.flash.append(item.value)   // collected in memory, written in blocks of several MB
+    item.value = none
+    item.at = {page: p.page, version: p.version, offset: p.offset, size: p.size}
+function read(cache, key):
+    item = get(cache.items, key)
+    if item == none:
+        return none
+    if item.at == none:
+        return item.value
+    v = cache.flash.read(item.at)        // exactly one access; none if the page has got a new version
+    if v == none:
+        cache.remove(key)
+    return v
+// computed for keys of 40 and values of 4,000 bytes: 100 instead of 4,060 bytes of memory for each cold entry
+```
+
 ## memcached-120 — Write flash append-only through page buffers, and invalidate with page versions
 
 ### Generic form
@@ -1518,6 +1590,31 @@ function demoter(m):                     // worker, runs when woken; HIGH is abo
         demote_oldest(m)
 // simulated: 5,000 slow writes inside allocations -> 0
 // the reserve is memory that holds no data: LOW only has to cover the time that the worker needs
+```
+
+## memcached-124 — Drive devices independently instead of striping them
+
+### Generic form
+Before:
+```text
+function write_block(disks, block):
+    part = length(block) / length(disks)
+    for i in 0..length(disks):
+        disks[i].write(block[i * part..(i + 1) * part])  // as slow as the slowest of them
+```
+After:
+```text
+function write_block(disks, block):
+    best = none
+    for d in disks:                      // each has its own pages and its own queue
+        if d.has_free_page and (best == none or d.queue < best.queue):
+            best = d
+    if best == none:
+        return none                      // drop it: this is a cache
+    best.write(block)
+    return best                          // remember where it is
+// simulated for 4 disks that each pause for 1 of 100 ms: 1.0 instead of 3.9 % of the writes meet a pause
+// one broken disk loses its part of the entries
 ```
 
 ## memcached-125 — Let pipelined requests suppress uninteresting replies
@@ -1715,6 +1812,37 @@ function on_readable(c):                 // the handler of a new connection
 // round trip to agree on the protocol
 ```
 
+## memcached-133 — Offer a connectionless transport for small fan-out reads
+
+### Generic form
+Before:
+```text
+function read_many(client, servers, keys):       // a connection from every client to every server
+    for s in servers:
+        client.connections[s].send(keys[s])
+    return client.collect(servers)
+```
+After:
+```text
+function answer(server, id, value, to):  // UDP: nothing is kept for a client
+    parts = max(1, ceil(length(value) / PART))
+    for i in 0..parts:                   // each fits into one packet
+        server.send(to, {id: id, i: i, parts: parts, data: value[i * PART..min((i + 1) * PART, length(value))]})
+function on_packet(client, p):           // client.open: requests by number
+    r = get(client.open, p.id)
+    if r == none or r.data[p.i] != none: // too late, or twice
+        return none
+    r.data[p.i] = p.data
+    r.missing = (r.missing ?? p.parts) - 1
+    if r.missing > 0:
+        return none
+    remove(client.open, p.id)
+    return concat(r.data)                // after a time without an answer: treat it as not found
+PART = 1392                              // 1,400 with the header
+// computed for 1,000 clients: a server keeps 0 instead of 1,000 connections
+// only for small answers in a closed network: all parts must arrive, and forged senders turn servers into weapons
+```
+
 ## memcached-135 — Shed connection overload explicitly instead of spinning or hanging
 
 ### Generic form
@@ -1807,6 +1935,33 @@ function on_reply(b, reply):             // the server answers in order: it is f
     r.on_reply(reply)
 // no connection set-up and no round trip of waiting per request
 // one slow reply holds up all behind it; a lost connection fails the whole queue
+```
+
+## memcached-138 — Give each worker its own upstream sockets instead of a central I/O thread
+
+### Generic form
+Before:
+```text
+function ask_upstream(worker, request):
+    IO.queue.push(request)               // one thread for all sockets: wakes it, and is woken by it
+function on_answer(request, answer):
+    request.worker.queue.push(answer)
+IO = {queue: none}
+```
+After:
+```text
+function ask_upstream(worker, request):
+    s = worker.sockets[request.server]
+    if s == none:
+        s = connect(request.server)
+        worker.sockets[request.server] = s
+        worker.poller.add(s)
+    append(s.waiting, request)
+    s.send(request.data)
+function on_answer(worker, s, answer):   // answers come in the order of the requests
+    worker.finish(s.waiting.shift(), answer)
+// counted: no change of thread instead of 2 for each request
+// connections = workers x servers: keep the shared thread where servers allow few
 ```
 
 ## memcached-140 — Fail fast on unhealthy or overloaded upstreams
@@ -2026,4 +2181,28 @@ function dump(c, out):                   // c.items: slots; they are reused, not
 // simulated, 10,000 items, BATCH 100, 1 ms for a write: the longest time with the lock 0.1 ms
 // instead of 8,580
 // not a picture of one moment: an item can change between two batches
+```
+
+## memcached-151 — Shrink limits in debug builds so rare performance paths get exercised
+
+### Generic form
+Before:
+```text
+BATCH = 1024                             // parts in one call
+function flush(q):
+    while length(q) > 0:
+        send(q[0..min(BATCH, length(q))])
+        q = q[min(BATCH, length(q))..]
+```
+After:
+```text
+BATCH = 1024
+if DEBUG:
+    BATCH = 3                            // the second turn of the loop now runs in every test
+function flush(q):
+    while length(q) > 0:
+        send(q[0..min(BATCH, length(q))])
+        q = q[min(BATCH, length(q))..]
+// counted for tests with lists of up to 100 parts: 97 of 101 sizes instead of none need more than one call
+// such values must not get into the finished program or into measurements
 ```

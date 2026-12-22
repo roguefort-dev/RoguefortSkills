@@ -1,4 +1,4 @@
-# Lens: laziness (433 techniques)
+# Lens: laziness (431 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -256,7 +256,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-027 | Do not produce completion results nobody will read | If a caller does not care about the outcome of an operation (fire-and-forget writes), do not allocate a future or promise or register a listener for it.
 - netty-030 | Track which items have pending work instead of scanning all of them | Keep a set or list of the entities that actually have something to do (streams with pending writes, dirty pages) and visit only those, instead of iterating every entity on each event. (also: PPSSPP, PostgreSQL)
 - netty-033 | Keep startup paths cheap: no expensive probes, regexes or reflection, and overlap slow initialisation | At startup, decide platform capabilities from cheap metadata before running expensive probes. (also: jemalloc)
-- nginx-023 | Let configuration and invariants delete runtime work | If configuration proves a runtime decision cannot change the outcome, or an upstream stage already guarantees a condition, skip the decision or check entirely; and if a dynamic value resolves to something…
 - nginx-024 | Exit early when there is nothing to do; hoist invariant tests out of loops | Test for empty input before walking structures, stop comparing once a match is found, never issue a send, frame or file for zero bytes, and move loop-invariant conditions outside the loop.
 - nginx-025 | Serve a view of data you already hold instead of copying, re-reading or regenerating it | Answer partial requests by narrowing a buffer's window, inspect bytes without consuming them, keep strings that the owner already holds instead of duplicating them, and make decisions with data already in the… (also: PostgreSQL)
 - nginx-027 | Delay a big allocation until enough input has arrived, then size it to the input | For expensive per-request state (compressor windows, codec contexts), wait until you know how much data there is, shrink parameters until they just cover it, and then allocate and process in one go while the… (also: zstd)
@@ -311,7 +310,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-022 | Keep a pending-work counter to skip empty scans | If a check runs constantly but rarely finds anything (every scheduler tick scanning all threads for callbacks), keep a global count of pending items, updated on enqueue and dequeue. (also: mimalloc)
 - ppsspp-029 | Throttle periodic housekeeping | Scanning a cache for stale entries every frame costs more than the memory it frees.
 - ppsspp-034 | Accumulate invalidations and apply them on switch, not by broadcast | Propagating every change to all consumers right away costs O(consumers) per change.
-- ppsspp-061 | Don't throw away caches when they are still valid | Derived caches (compiled code, uploaded textures, shaders) are expensive to rebuild. (also: melonDS)
+- ppsspp-061 | Don't throw away caches when they are still valid | Derived caches (compiled code, uploaded textures, shaders) are expensive to rebuild. (also: melonDS, Flycast)
 - ppsspp-067 | Intersect dirty bits with an “applicable” mask computed once | When an update routine tests many dirty flags and then checks whether each target exists, precompute a bitmask of the targets that exist when the object is created.
 - ppsspp-081 | Hoist per-call setup out of per-element functions | If a function called per pixel or per element recomputes values that are fixed for the whole operation (base pointers, strides, format info), compute them once in the caller and pass them in.
 - ppsspp-094 | Dirty bits gate expensive state derivation | Give each group of inputs a dirty bit. Rebuild derived objects (keys, pipelines, uniforms) only when a relevant bit is set, and clear the bits afterwards. Most frames change little, so hash lookups and…
@@ -366,7 +365,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely.
 - snes9x-021 | Remember applied state so per-frame code can skip redundant updates | Per-frame code that compares wanted state with "current" state only saves work if "current" is actually updated after each change.
-- snes9x-061 | Don't redraw the whole frame on expose events | Window systems send expose/draw signals for many reasons, and with a GPU swap chain the last frame is usually still valid.
 - snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them. (also: esbuild)
 - snes9x-079 | Don't throttle when the user asked for maximum speed | A pacing step that sleeps to reach a target rate should be bypassed entirely in modes that are meant to run as fast as possible.
 - snes9x-104 | Store flag inputs, derive the flags on demand | Instead of computing every status bit after every operation, store the raw result value(s) that determine them and compute a bit only when it is read.
@@ -409,7 +407,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-025 | Lazy invalidation: append a rule with a generation, test on access | Make invalidation O(1) when issued: append the rule to a list with an increasing generation number.
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
-- varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc, mold)
+- varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc, mold, zstd)
 - volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.

@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (157 cards)
+# Before/after examples for pcsx2 cards (172 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -456,6 +456,30 @@ function simulate(put, work, places):
     return pipeline(put, work, places)
 // timed with bursts of 200 items: 1024 places 1.88 to 1.91x faster than one thread, 32 places 1.05 to 1.07x,
 // 3 places 0.97 to 1.02x; a steady flow needs only 3 (1.8 to 1.9x)
+```
+
+## pcsx2-038 — Leave thread placement to the OS after a pinned measurement
+
+### Generic form
+Before:
+```text
+function measure_clock():
+    set_affinity(1)                      // one core, so that both readings come from the same counter
+    a = read_cycles()
+    sleep(100)
+    return (read_cycles() - a) / 100
+```
+After:
+```text
+function measure_clock():
+    old = get_affinity()
+    set_affinity(1)
+    a = read_cycles()
+    sleep(100)
+    b = read_cycles()
+    set_affinity(old)                    // or this thread, and all that it starts, stay on one core
+    return (b - a) / 100
+// counted for 4 threads started afterwards on 8 cores: they share 8 instead of 1
 ```
 
 ## pcsx2-039 — Use compiler-native thread-local variables instead of TLS API calls
@@ -937,6 +961,30 @@ function deposit_all(words, mask):
     return BEST(words, mask)
 // timed: 1.6 to 2.1x faster with 2 bits in the mask, 8 to 9x with 32
 // choose for whole arrays: a call for each word made it 2x slower with 2 bits
+```
+
+## pcsx2-072 — Skip preserving state that is almost never read again
+
+### Generic form
+Before:
+```text
+function end_block(out, jump, pending):  // pending: flags that have been computed but not stored
+    for f in pending:
+        append(out, "store " + f)        // someone could read them
+    append(out, "jump " + jump.target)
+```
+After:
+```text
+function end_block(out, jump, pending, options):
+    if jump.known:
+        for f in pending:
+            if has(jump.reads, f):       // the block behind it is known: exactly what it reads
+                append(out, "store " + f)
+    else if not options.assume_unread:   // a switch, off by default: wrong for a few programs
+        for f in pending:
+            append(out, "store " + f)
+    append(out, "jump " + jump.target)
+// counted for 4 flags and a target that is not known: 1 instead of 5 instructions, with the switch
 ```
 
 ## pcsx2-073 — Stop compiling at an invalid instruction to avoid recompile loops
@@ -1527,6 +1575,29 @@ function set_source_busy(ch, busy, now): // everything that changes it goes thro
 // a reset must clear waiting, and a saved state has to contain it
 ```
 
+## pcsx2-120 — Bind context-global resources once
+
+### Generic form
+Before:
+```text
+function draw(gpu, item):
+    gpu.bind_samplers(gpu.samplers)      // belong to the context, not to the item
+    gpu.bind_uniform_buffer(0, gpu.frame_constants)
+    gpu.bind_vertices(item.vertices)
+    gpu.draw(item.count)
+```
+After:
+```text
+function on_new_context(gpu):            // also after the device was lost
+    gpu.bind_samplers(gpu.samplers)
+    gpu.bind_uniform_buffer(0, gpu.frame_constants)
+function draw(gpu, item):
+    gpu.bind_vertices(item.vertices)
+    gpu.draw(item.count)
+// counted for 1,000 draws: 2,002 instead of 4,000 calls
+// code of others in the same context (a menu, a video player) must put these bindings back
+```
+
 ## pcsx2-124 — Index shared vertices instead of duplicating them
 
 ### Generic form
@@ -1795,6 +1866,27 @@ function read_at(z, at, n):              // z.saved: output position -> state, w
 // each saved state holds a window, e.g. 32 KB
 ```
 
+## pcsx2-144 — Warm the OS cache with a throwaway async read
+
+### Generic form
+Before:
+```text
+function read_next(file, i):
+    return file.read(i * CHUNK, CHUNK)   // waits for the disk
+CHUNK = 1024 * 1024
+```
+After:
+```text
+function read_next(file, i):
+    data = file.read(i * CHUNK, CHUNK)   // by now in the cache of the system
+    if (i + 1) * CHUNK < file.size:
+        file.advise_soon((i + 1) * CHUNK, CHUNK)         // or start a read whose result is thrown away
+    return data
+CHUNK = 1024 * 1024
+// simulated for 10 ms to read and 15 ms to work on a chunk: waits for 10 instead of 1,000 ms in 100 chunks
+// systems already read ahead when a file is read in order: this helps when only the program knows the next place
+```
+
 ## pcsx2-145 — Reset and reuse codec state instead of rebuilding it
 
 ### Generic form
@@ -1898,6 +1990,32 @@ for out in outputs:
 old_hashes = new_hashes                // empty before the first run
 ```
 
+## pcsx2-150 — Don't run a cheap pre-pass under an expensive exact pass
+
+### Generic form
+Before:
+```text
+function draw(gpu, batch):
+    if batch.tests_target_alpha:
+        gpu.mark_pixels_in_stencil(batch)        // rough: does not see changes made by the batch itself
+    if batch.tests_target_alpha and gpu.has_ordered_writes:
+        gpu.draw_exact(batch)            // decides for each pixel in the shader
+    else:
+        gpu.draw(batch)
+```
+After:
+```text
+function draw(gpu, batch):
+    if not batch.tests_target_alpha:
+        gpu.draw(batch)
+    else if gpu.has_ordered_writes:
+        gpu.draw_exact(batch)            // needs no help
+    else:
+        gpu.mark_pixels_in_stencil(batch)
+        gpu.draw(batch)
+// counted: 1 instead of 2 passes over the area of the batch; keep a first pass only if it removes much of the work
+```
+
 ## pcsx2-151 — Check a precondition that unlocks a single-pass path
 
 ### Generic form
@@ -1966,6 +2084,58 @@ for y in 0..rows:
 // rows are now `width` apart in dst
 // pitch 4,096: 26-30x for a width of 64, 4.4-7.4x for 1,024, 1.0x for 3,840
 // 0.18x for rows of 60 in a pitch of 64: many tiny copies lose against a big one
+```
+
+## pcsx2-160 — Move work from a stage that needs a barrier into one that doesn't
+
+### Generic form
+Before:
+```text
+function draw_all(gpu, items):           // the real machine adds colours and lets them wrap around at 256
+    for it in items:
+        gpu.barrier()                    // the shader reads what the item before has written
+        gpu.draw(it, add_and_wrap)
+function add_and_wrap(source, factor, target):
+    return (target + floor(source * factor / 128)) & 255
+```
+After:
+```text
+function draw_all(gpu, items):
+    gpu.begin(gpu.wide)                  // a target with room for the largest sum, filled from the real one
+    for it in items:
+        gpu.draw_added(it, multiply)     // the fixed unit only adds whole numbers: exact, and no barrier
+    gpu.end_with(wrap, items)            // one pass over the area of all items
+function multiply(source, factor):
+    return floor(source * factor / 128)
+function wrap(sum):
+    return sum & 255
+// counted for 100 overlapping items: 1 pass at the end instead of 100 barriers
+// only while nothing in between needs the wrapped value; 16-bit floats are exact only up to 2,048
+```
+
+## pcsx2-163 — Declare only the bindings each program uses
+
+### Generic form
+Before:
+```text
+function make_source(program):
+    lines = []
+    for b in BINDINGS:                   // one header for all programs
+        append(lines, b.declaration)
+    append(lines, program.body)
+    return join(lines)
+```
+After:
+```text
+function make_source(program):           // program.reads: names of the buffers and images that it uses
+    lines = []
+    for b in BINDINGS:
+        if b.name in program.reads:
+            append(lines, b.declaration)
+    append(lines, program.body)
+    return join(lines)
+// counted, 12 bindings of which a program reads 3: a change of one binding makes the driver check 3 instead of 12
+// only some drivers check everything that is declared; the places of the bindings must stay the same in all programs
 ```
 
 ## pcsx2-164 — Emit one strip instead of separate primitives
@@ -2626,6 +2796,83 @@ function convert(source, sink):
 // real files: use chunks large enough that system calls do not dominate
 ```
 
+## pcsx2-220 — Read from the original instead of copying when nothing differs
+
+### Generic form
+Before:
+```text
+function show_part(gpu, source, r):
+    t = gpu.create(r.w, r.h, source.format)
+    gpu.copy(source, r, t)
+    gpu.show(t, {x: 0, y: 0, w: r.w, h: r.h})
+```
+After:
+```text
+function show_part(gpu, source, r):
+    if source.format in gpu.shown_formats and source != gpu.target:      // cannot be read while it is drawn to
+        source.shared = true             // whoever wants to change it now waits or makes a copy first
+        gpu.show(source, r)              // the reader takes a part of the original
+        return
+    t = gpu.create(r.w, r.h, source.format)
+    gpu.copy(source, r, t)
+    gpu.show(t, {x: 0, y: 0, w: r.w, h: r.h})
+// computed for 1920 x 1080 pixels of 4 bytes: no copy of 8.3 MB and no second texture
+// a picture that is upside down needs no copy either: give the rectangle a negative height
+```
+
+## pcsx2-221 — Do transfers where the data already is
+
+### Generic form
+Before:
+```text
+function copy_rect(gpu, from, to, w, h): // both are textures
+    pixels = gpu.read_back(from, w, h)   // waits until the GPU has finished everything before
+    gpu.write(to, pixels, w, h)
+```
+After:
+```text
+function copy_rect(gpu, from, to, w, h):
+    if from.format == to.format:
+        gpu.copy(from, to, w, h)         // one command in the queue
+    else:
+        gpu.draw_copy(from, to, w, h)    // a rectangle whose shader converts
+// computed for 1920 x 1080 pixels of 4 bytes: nothing over the bus instead of 16.6 MB, and no wait
+// the same for snapshots that are only restored: keep them in a second texture and use that texture again
+```
+
+## pcsx2-222 — Simplify blend math using known value ranges
+
+### Generic form
+Before:
+```text
+function factor(sign, base, low, high):  // the blend is (a - b) * c + d; for one input: sign * c + base
+    if sign == 0:
+        return ["0", "1"][base]
+    if sign == 1 and base == 0:
+        return "c"
+    if sign == -1 and base == 1:
+        return "1-c"
+    return "in the shader"               // the fixed unit cannot do it: slow path
+```
+After:
+```text
+function factor(sign, base, low, high):  // low..=high: values of c in this batch
+    if high == 0:                        // c does not matter
+        sign = 0
+    else if low == 1:                    // c is always 1
+        base += sign
+        sign = 0
+    if sign == 0 and base >= 0 and base <= 1:
+        return ["0", "1"][base]
+    if sign == 1 and base == 0:
+        return "c"
+    if sign == -1 and base == 1:
+        return "1-c"
+    return "in the shader"
+// counted over all 27 choices of a, b and d: 10 need the shader, none of them if c is 0
+// c always 1 saves the factor but not the shader: those 10 need twice a colour or a negative one
+```
+
 ## pcsx2-223 — Issue barriers only when a shader reads what it writes
 
 ### Generic form
@@ -2648,6 +2895,59 @@ function draw(g, d):
 // primitives of one draw that overlap each other still need a barrier in between, or framebuffer fetch
 ```
 
+## pcsx2-224 — Use hardware modes when the emulated one is equivalent
+
+### Generic form
+Before:
+```text
+function wrap_mode(m, size):             // m: a mode of the old machine that new hardware does not have
+    return {hardware: "none", shader: m.kind}
+function place(m, u):                    // in the shader, for each pixel
+    if m.kind == "part clamp":
+        return min(max(u, m.low), m.high)
+    return (u & m.mask) | m.fix          // part repeat
+```
+After:
+```text
+function wrap_mode(m, size):             // size: a power of two
+    if m.kind == "part clamp" and m.low == 0 and m.high == size - 1:
+        return {hardware: "clamp", shader: "none"}
+    if m.kind == "part repeat" and m.mask == size - 1 and m.fix == 0:
+        return {hardware: "repeat", shader: "none"}
+    return {hardware: "none", shader: m.kind}
+// counted: 1 read filtered by the hardware instead of 4 reads and 2 to 4 operations for each pixel, where it applies
+```
+
+## pcsx2-225 — Pack scalar uniforms into vec4 padding
+
+### Generic form
+Before:
+```text
+function layout(fields):                 // field: name and size, 1 to 4 numbers
+    at = 0
+    for f in fields:
+        f.at = at                        // a slot of 4 numbers for each
+        at += 4
+    return at
+```
+After:
+```text
+function layout(fields):                 // a field must not cross the border of a slot
+    used = []                            // numbers used in each slot
+    for size in [4, 3, 2, 1]:            // large ones first, small ones fill the gaps
+        for f in fields:
+            if f.size == size:
+                slot = 0
+                while slot < length(used) and used[slot] + size > 4:
+                    slot += 1
+                if slot == length(used):
+                    append(used, 0)
+                f.at = slot * 4 + used[slot]
+                used[slot] += size
+    return length(used) * 4
+// computed for two fields of 3 numbers, one of 2 and four of 1: 48 instead of 112 bytes to compare and send
+```
+
 ## pcsx2-226 — Persist compiled shader binaries keyed by source hash
 
 ### Generic form
@@ -2663,6 +2963,34 @@ program = load(blob) if blob is valid else none
 if program is none:
   program = compile(source)
   store.put(key, binary(program))
+```
+
+## pcsx2-227 — Pick memory types by access direction
+
+### Generic form
+Before:
+```text
+function make_buffer(gpu, size, use):
+    return gpu.allocate(size, "visible to the processor")
+```
+After:
+```text
+function make_buffer(gpu, size, use):    // size: at most BLOCK
+    kind = "on the GPU"                  // textures, render targets, data that stays
+    if use == "upload":
+        kind = "visible, coherent, not cached"   // write in order, never read it
+    else if use == "read back":
+        kind = "visible, cached"         // reading memory that is not cached is very slow
+    b = gpu.blocks[kind]
+    size = (size + 255) & ~255           // what the hardware wants as alignment
+    if b == none or b.used + size > BLOCK:
+        b = {memory: gpu.allocate(BLOCK, kind), used: 0}
+        gpu.blocks[kind] = b             // older blocks live as long as their buffers
+    at = b.used
+    b.used += size
+    return {memory: b.memory, at: at}
+BLOCK = 65536 * 1024
+// counted for 3,000 buffers of up to 64 KB: 3 instead of 3,000 allocations; drivers may allow only 4,096
 ```
 
 ## pcsx2-228 — Treat a full overwrite as invalidation, not a draw
@@ -3336,6 +3664,31 @@ function flush_all(q):
 // sorting everything (melonds-109) gives 6, but only where the order does not matter at all
 ```
 
+## pcsx2-271 — Push descriptors inline instead of allocating sets per frame
+
+### Generic form
+Before:
+```text
+function draw_all(gpu, frame, items):    // frame.pool: reset when the GPU is done with that frame
+    for it in items:
+        set = gpu.allocate_set(frame.pool)       // fails when the pool is used up
+        gpu.write_set(set, it.textures)
+        gpu.bind_set(set)
+        gpu.draw(it)
+```
+After:
+```text
+function draw_all(gpu, frame, items):
+    bound = none                         // unknown at the start of a list of commands
+    for it in items:
+        if it.textures != bound:         // the same list object: nothing to change
+            gpu.push_bindings(it.textures)       // written straight into the list of commands
+            bound = it.textures
+        gpu.draw(it)
+// counted for 1,000 draws with 100 changes of textures: 1,100 instead of 4,000 calls, and no pools
+// needs an extension of the API; keep the sets as the fallback
+```
+
 ## pcsx2-272 — Pipeline GPU readback and encoding across frames and threads
 
 ### Generic form
@@ -3421,6 +3774,36 @@ function draw_with_feedback(g, d):       // reads: every pixel that filtering ca
     submit_draw(d)                       // no overlap: nothing that it reads can change
 // counted, random boxes, 18% of them overlap: 104x fewer pixels copied
 // needs an interface that allows this when the areas do not meet; some always want a barrier
+```
+
+## pcsx2-276 — Stage constant data into device-local memory
+
+### Generic form
+Before:
+```text
+function draw_batch(gpu, draws):
+    p = gpu.upload                       // memory of the processor that the GPU can read
+    for d in draws:
+        d.at = p.used
+        p.memory[p.used..p.used + length(d.constants)] = d.constants
+        p.used += length(d.constants)
+        gpu.draw(d, p.memory, d.at)      // every read of a constant crosses the bus
+```
+After:
+```text
+function draw_batch(gpu, draws):         // gpu.local: memory of the GPU, as large as the upload memory
+    p = gpu.upload
+    from = p.used
+    for d in draws:                      // write all constants first
+        d.at = p.used
+        p.memory[p.used..p.used + length(d.constants)] = d.constants
+        p.used += length(d.constants)
+    if p.used > from:
+        gpu.copy(p.memory, from, gpu.local, from, p.used - from)         // one copy, then a barrier
+    for d in draws:
+        gpu.draw(d, gpu.local, d.at)
+// computed for 200 draws whose 256 bytes are fetched 30 times each: 51 KB instead of 1.5 MB over the bus
+// constants that are read once gain nothing
 ```
 
 ## pcsx2-277 — Build tables at compile time and size buffers statically

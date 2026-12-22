@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (104 cards)
+# Before/after examples for tigerbeetle cards (111 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -885,6 +885,28 @@ function fill_block(buf, payload):
 // bytes after `end` stay stale: assert that nothing writes or hashes past it
 ```
 
+## tigerbeetle-055 — Derive every pool size from protocol limits, then tighten the bound
+
+### Generic form
+Before:
+```text
+BUFFERS = 1000                           // has always been enough
+```
+After:
+```text
+CLIENTS, REPLICAS, PIPELINE, DISK = 32, 3, 8, 16
+BUFFERS = CLIENTS + REPLICAS + PIPELINE + DISK + 1       // one for each place that can hold a buffer
+function take(pool):
+    if pool.used >= BUFFERS:
+        fail("somebody holds more than planned")         // the sum is wrong: find out who
+    pool.used += 1
+    return pool.free.pop()
+function on_vote(op, from):              // do not keep the message only to count it
+    op.votes = op.votes | (1 << from)
+    return count_ones(op.votes) >= floor(REPLICAS / 2) + 1
+// computed: 60 instead of 1,000 buffers of 1 MB, and never one too few
+```
+
 ## tigerbeetle-058 — Recycle fixed buffers through free lists: LIFO for warmth, one queue per lifecycle stage
 
 ### Generic form
@@ -1407,6 +1429,45 @@ if used > 0:
 full[side] = END                       // then join the writer
 ```
 
+## tigerbeetle-090 — Schedule by resource availability, and let the pipeline emerge
+
+### Generic form
+Before:
+```text
+function run(jobs, disk):
+    for j in jobs:                       // read, merge and write take turns
+        a = wait(disk.read(j))
+        b = merge(a)
+        wait(disk.write(b))
+```
+After:
+```text
+function dispatch(s):                    // called at the start and whenever something is finished
+    while length(s.to_write) > 0 and s.free_writes > 0:  // the last stage first: it gives buffers back
+        s.free_writes -= 1
+        s.start_write(s.to_write.shift())
+    while length(s.to_merge) > 0 and s.free_cpus > 0:
+        s.free_cpus -= 1
+        s.start_merge(s.to_merge.shift())
+    while length(s.to_read) > 0 and s.free_reads > 0 and s.free_buffers > 0:
+        s.free_reads -= 1
+        s.free_buffers -= 1              // held until the block is written
+        s.start_read(s.to_read.shift())
+function on_done(s, kind, block):
+    if kind == "read":
+        s.free_reads += 1
+        append(s.to_merge, block)
+    else if kind == "merge":
+        s.free_cpus += 1
+        append(s.to_write, block)
+    else:
+        s.free_writes += 1
+        s.free_buffers += 1
+    dispatch(s)
+// simulated for 100 blocks, 3 ms to read, 2 to merge, 3 to write, one of each at a time: 305 instead of 800 ms
+// each stage must be able to finish with the buffers it holds, or everything stops
+```
+
 ## tigerbeetle-091 — Pace background work into fixed per-slot quotas, recomputed every slot
 
 ### Generic form
@@ -1817,6 +1878,35 @@ function next_repairs(l, n):             // l.missing: sorted; l.done: the last 
 // the total time stays the same
 ```
 
+## tigerbeetle-109 — Repair in parallel and in wide requests: fewer round trips, earlier starts
+
+### Generic form
+Before:
+```text
+function repair(node, peers):
+    ids = ask(peers[0], {op: "ids", from: node.at})      // one trip
+    for id in ids:
+        node.store(ask(peers[0], {op: "block", id: id})) // one more for each
+```
+After:
+```text
+function repair(node, peers):
+    have = new_map()
+    q = ask_many(peers, {op: "ids and blocks", from: node.at, up_to: node.at + 1000})    // all at the same time
+    for a in q:
+        for b in a.blocks:
+            if hash(b.data) == b.id:     // came before anybody could say what is wanted
+                set(have, b.id, b)
+    for a in q:
+        if a.ids_confirmed:
+            for id in a.ids:
+                if has(have, id):        // ask again for the others
+                    node.store(get(have, id))
+            return
+// counted for 50 blocks: 1 instead of 51 round trips
+// ask for no more than the other side can hold ready
+```
+
 ## tigerbeetle-110 — Budget, jitter and randomize repair traffic per peer
 
 ### Generic form
@@ -1987,6 +2077,37 @@ function append_entry(log, entry):
 // laying out the file gained nothing as long as each write was followed by a sync
 // some disks confirm a write that is only in their own memory: test with a power cut or trust the
 // data sheet
+```
+
+## tigerbeetle-117 — Catch up lagging replicas proactively and in parallel, and keep them on the cheap path
+
+### Generic form
+Before:
+```text
+function read_block(node, id):           // after a jump to a newer state most blocks are missing
+    b = node.disk.read(id)
+    if b == none:
+        b = ask_peer(id)                 // one after the other, whenever somebody stumbles over it
+        node.disk.write(id, b)
+    return b
+```
+After:
+```text
+function after_jump(node, wanted):       // wanted: all blocks of the new state
+    node.missing = filter(wanted, id => not node.disk.has(id))
+    node.busy = 0
+    fetch_more(node)
+function fetch_more(node):
+    while node.busy < 8 and length(node.missing) > 0:
+        node.busy += 1
+        node.request(node.missing.shift())
+function on_block(node, id, b):
+    node.busy -= 1
+    node.disk.write(id, b)
+    fetch_more(node)
+function delay_of_leader(lag):           // before a slow copy falls out of the log and needs all this
+    return max(0, min(lag - 100, 100))   // milliseconds for each batch; lag in batches
+// simulated for 800 blocks at 10 ms: complete after 1 instead of 8 seconds
 ```
 
 ## tigerbeetle-118 — Make restart and fault recovery parallel, salvaging, and idempotent
@@ -2664,6 +2785,101 @@ function make_room(s):                   // only when all slots are taken
 // a few hundred connections at most
 ```
 
+## tigerbeetle-155 — Benchmark with realistic arrivals, keys and configuration
+
+### Generic form
+Before:
+```text
+function run(server, n):
+    times_taken = []
+    for i in 0..n:                       // the next question waits for the answer: in a pause nobody asks
+        t = server.now()
+        server.ask(key(i))
+        append(times_taken, server.now() - t)
+    return times_taken
+```
+After:
+```text
+function run(server, n, per_ms, random): // random(): 0 <= x < 1
+    times_taken = []
+    due = server.now()
+    for i in 0..n:
+        due += -log(1 - random()) / per_ms       // clients come when they like
+        server.wait_until(due)           // does nothing if the server is behind
+        server.ask(skewed_key(random()))
+        append(times_taken, server.now() - due)  // from the moment at which the client wanted it
+    return times_taken
+// simulated: 0.1 ms for an answer, every 1,000th takes 100 ms, 2 questions in a ms:
+// 99 of 100 answers within 97 ms; the closed loop reports 0.1 ms
+// in a real test many clients at once; keep one simple test as well, to compare over the years
+```
+
+## tigerbeetle-157 — Microbenchmark each data-structure choice with optimizer barriers and robust estimates
+
+### liquid-dsp b9de9d403 2008-10-29 · `src/fft/bench/fft_benchmark.h` · `fft_bench`
+Signal: a performance-critical transform with no benchmark that times repeated calls across input sizes.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/b9de9d403 (MIT)
+Before:
+```c
+/* no benchmark for the FFT */
+BENCHMARKS = \
+	src/modem/bench/modem_benchmark.h \
+	src/nco/bench/nco_benchmark.h
+```
+After:
+```c
+void fft_bench(struct rusage *_start, struct rusage *_finish,
+               unsigned long int *_num_iterations,
+               unsigned int _n, int _direction)
+{
+    float complex x[_n], y[_n];
+    memset(x, 0, _n*sizeof(float complex));
+    fftplan p = fft_create_plan(_n, x, y, _direction);
+
+    unsigned long int i;
+    getrusage(RUSAGE_SELF, _start);
+    for (i=0; i<(*_num_iterations); i++)
+        fft_execute(p);
+    getrusage(RUSAGE_SELF, _finish);
+
+    fft_destroy_plan(p);
+}
+
+void benchmark_fft_4   FFT_BENCH_API(4,  FFT_FORWARD)
+void benchmark_fft_16  FFT_BENCH_API(16, FFT_FORWARD)
+void benchmark_fft_10  FFT_BENCH_API(10, FFT_FORWARD)
+```
+
+### liquid-dsp 4391bec73 2026-10-04 · `src/buffer/bench/window_push_benchmark.c` · `window_write_bench`
+Signal: a buffer bulk-write routine that is performance-sensitive but has only per-element benchmarks or none at all.
+Source: https://github.com/jgaeddert/liquid-dsp/commit/4391bec73 (MIT)
+Before:
+```c
+/* no benchmark for windowcf_write() */
+```
+After:
+```c
+float window_write_bench(unsigned long num_iterations, unsigned int _n)
+{
+    windowcf w = windowcf_create(_n);
+    float complex * buf = (float complex*)malloc(960*sizeof(float complex));
+    memset(buf, 0x00, 960*sizeof(float complex));
+
+    unsigned long int i, n = 1 + (num_iterations / (521 + 761 + 331 + 960));
+    liquid_timer timer = liquid_timer_create(LIQUID_TIMER_RUSAGE);
+    for (i=0; i<n; i++) {
+        windowcf_write(w, buf, 521);
+        windowcf_write(w, buf, 761);
+        windowcf_write(w, buf, 331);
+        windowcf_write(w, buf, 960);
+    }
+    float extime = liquid_toc(timer);
+    free(buf);
+    windowcf_destroy(w);
+    return extime;
+}
+```
+
 ## tigerbeetle-160 — Build span tracing in, at zero cost when off
 
 ### Generic form
@@ -2735,6 +2951,34 @@ function timed(name, work, limit):
         write_log(text("$ took $", name, d))
 // counted, 10,000 sections of which 12 are slow: 12 lines instead of 10,000
 // also count the calls, or nobody knows whether 12 is many; a stack trace here needs a rate limit
+```
+
+## tigerbeetle-163 — Keep metrics and logging overhead bounded
+
+### Generic form
+Before:
+```text
+function count(m, name, n):
+    m.socket.send(name + ":" + n + "|c") // a packet and a text for each event
+```
+After:
+```text
+NAMES = ["reads", "writes", "misses"]
+function count(m, which, n):             // which: a number known when the program is built
+    m.values[which] += n                 // m.values: 0 for each name
+function on_timer(m):                    // every 10 seconds
+    if m.sending:
+        m.skipped += 1                   // do not wait and do not queue; the sums are still right
+        return
+    text = ""
+    for i in 0..length(NAMES):
+        if m.values[i] > 0:
+            text = text + NAMES[i] + ":" + m.values[i] + "|c "
+            m.values[i] = 0
+    if text != "":
+        m.sending = true                 // false again when the packet is out
+        m.socket.send(text)
+// counted for 1,000,000 events in 10 seconds: 1 instead of 1,000,000 packets
 ```
 
 ## tigerbeetle-164 — Use a fixed-memory histogram for latency percentiles

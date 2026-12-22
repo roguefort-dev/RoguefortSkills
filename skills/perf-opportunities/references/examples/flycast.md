@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (80 cards)
+# Before/after examples for flycast cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -254,6 +254,34 @@ function make_runner(n):                 // once for each list
     return run_list
 // timed: 1.4 to 1.6x faster with 10 lists of 1 to 16 calls, 1.06 to 1.13x with 1,000 lists;
 // with lists of 1 to 4 calls 0.9 to 1.3x and 0.70 to 0.76x: the choice of the runner is hard to predict
+```
+
+## flycast-021 — Cap unit size so fixed reservations and tables stay valid
+
+### Generic form
+Before:
+```text
+function translate(code, at):
+    ops = []
+    repeat:
+        append(ops, code[at])            // can grow without limit: test and move while code is written
+        if ends_block(code[at]):
+            return ops
+        at += 1
+```
+After:
+```text
+SOFT, HARD = 500, 512                    // one instruction adds at most 12 operations
+function translate(code, at, ops):       // ops: a fixed array of HARD places; returns how many are used
+    n = 0
+    repeat:
+        n = add_ops(ops, n, code[at])    // needs no test for room
+        if ends_block(code[at]) or n >= SOFT:
+            if n > HARD:
+                fail("block too long")
+            return n                     // the next block goes on from there
+        at += 1
+// counted for a run of 3,000 instructions without a jump: 6 blocks, no list ever grows
 ```
 
 ## flycast-022 — Bump-allocate the code cache and flush it all when full
@@ -1237,6 +1265,40 @@ function submit(gpu, list):
 // counted: no state change and no draw for lists without vertices
 ```
 
+## flycast-120 — Build indices in a separate pass and merge compatible strips
+
+### Generic form
+Before:
+```text
+function draw_strips(gpu, strips):       // strip: state, first vertex, number of vertices
+    for s in strips:
+        gpu.set_state(s.state)
+        gpu.draw_strip(s.first, s.count)
+```
+After:
+```text
+function make_draws(strips):             // a pass of its own, when all strips are known
+    draws, indices = [], []
+    last = none
+    for s in strips:
+        if s.count < 3:
+            continue
+        if last != none and last.state == s.state:
+            append(indices, indices[length(indices) - 1])
+            append(indices, s.first)     // two repeated vertices: only triangles without area between the strips
+            if last.count % 2 == 1:
+                append(indices, s.first) // every second triangle is turned over: start at an even place
+        else:
+            last = {state: s.state, first: length(indices), count: 0}
+            append(draws, last)
+        for i in 0..s.count:
+            append(indices, s.first + i)
+        last.count = length(indices) - last.first
+    return draws, indices                // then one indexed draw for each entry
+// counted for 1,000 strips in runs of about 10 with one state: 97 instead of 1,000 draws
+// where the hardware can restart a strip at a special index, that needs one entry instead of two or three
+```
+
 ## flycast-121 — Use the expensive algorithm only when the input needs it
 
 ### Generic form
@@ -1268,6 +1330,58 @@ function draw(pixels, passes):
                 blend(x)
 // timed: 1.2 to 1.85x faster when no pass needs the sorting, 0.95 to 1.3x when all of them do
 // the flag must come from the program that draws; a wrong flag shows wrong colours
+```
+
+## flycast-123 — Push constants for small per-draw parameters
+
+### Generic form
+Before:
+```text
+function draw_all(gpu, items):
+    for it in items:
+        at = gpu.ring.allocate(64)       // room in a buffer, at a multiple of 256 bytes
+        gpu.ring.write(at, it.values)
+        gpu.bind_constants(gpu.ring, at)
+        gpu.draw(it.first, it.count)
+```
+After:
+```text
+function draw_all(gpu, items):           // values: at most 128 bytes, the size that every device offers
+    for it in items:
+        gpu.push(it.values)              // copied into the list of commands itself
+        gpu.draw(it.first, it.count)
+// counted for 1,000 draws: 2,000 instead of 4,000 calls, no buffer to fill, flush or keep until the GPU is done
+// larger or shared constants stay in a buffer
+```
+
+## flycast-125 — Linear tiling for small textures that change often
+
+### Generic form
+Before:
+```text
+function update(gpu, t, pixels):         // an image in the order that is best for the texture unit
+    s = gpu.staging(length(pixels))
+    gpu.write(s, pixels)
+    gpu.transition(t, "copy target")
+    gpu.copy(s, t)
+    gpu.transition(t, "shader reads")
+```
+After:
+```text
+function update(gpu, t, pixels):         // t.linear: the answer of wants_linear when it was made; the GPU no longer reads t
+    if t.linear:
+        for y in 0..t.height:            // rows can be longer in memory than in the image
+            t.memory[y * t.pitch..y * t.pitch + t.width] = pixels[y * t.width..(y + 1) * t.width]
+        return
+    s = gpu.staging(length(pixels))
+    gpu.write(s, pixels)
+    gpu.transition(t, "copy target")
+    gpu.copy(s, t)
+    gpu.transition(t, "shader reads")
+function wants_linear(gpu, w, h, format, changes_often):
+    return changes_often and w * h <= 65536 and gpu.can_sample_linear(format)
+// counted: 1 copy and no transition instead of 2 copies and 2 transitions for each update
+// reading such an image is slower: only for small ones that change nearly every frame
 ```
 
 ## flycast-126 — Record uploads into one command buffer per frame
@@ -1588,6 +1702,30 @@ function draw(scene, back_ends):
 // a consumer that needs another order, or none, now pays for this one
 ```
 
+## flycast-148 — Move per-vertex transforms from CPU to GPU
+
+### Generic form
+Before:
+```text
+function draw(gpu, mesh, matrix):
+    out = []
+    for v in mesh.vertices:
+        append(out, transform(matrix, v))
+    gpu.write_vertices(out)              // all of them, in every frame
+    gpu.draw(length(out), as_is)
+```
+After:
+```text
+function draw(gpu, mesh, matrix):        // mesh.buffer: the vertices, sent once when the mesh was loaded
+    gpu.bind_vertices(mesh.buffer)
+    gpu.push(matrix)                     // 64 bytes
+    gpu.draw(length(mesh.vertices), vertex)
+function vertex(v, matrix):              // in the shader
+    return transform(matrix, v)
+// computed for 10,000 vertices of 12 bytes: 64 bytes instead of 120 KB for each object and frame
+// code on the processor that needs the positions, such as a sort by depth, loses them
+```
+
 ## flycast-149 — Hoist per-state decoding out of per-item loops
 
 ### Generic form
@@ -1622,6 +1760,34 @@ acc = add lanes(acc, t)
 After:
 ```text
 acc = fused multiply-add lanes(a, b, acc)
+```
+
+## flycast-160 — Reserve patch space at link sites
+
+### Generic form
+Before:
+```text
+function emit_exit(code, target):        // short jump: 1 word; the far one needs 3
+    append(code, "jump " + target)
+function link(code, at, target, far):
+    if far:
+        return "translate again"         // no room for the long form
+    code[at] = "jump " + target
+    return "ok"
+```
+After:
+```text
+function emit_exit(code, target):
+    append(code, "jump " + target)
+    append(code, "nothing")              // behind the jump: never runs, costs only space
+    append(code, "nothing")
+function link(code, at, target, far):    // no other thread may run this place now; then clear the instruction cache
+    if far:
+        code[at..at + 3] = ["load high " + target, "load low " + target, "jump to register"]
+    else:
+        code[at..at + 3] = ["jump " + target, "nothing", "nothing"]
+    return "ok"
+// counted for 1,000 exits of which 100 become long: none instead of 100 blocks translated again, for 8 KB more code
 ```
 
 ## flycast-165 — Specialize on access width with templates, not a runtime size argument
@@ -1686,6 +1852,60 @@ function on_samples(b, data):            // capacity: the longest normal gap and
 // simulated, the reader stalls for 300 blocks: at most 10 blocks of lag instead of 301
 ```
 
+## flycast-175 — Do the indirection lookup in the shader, filter by hand
+
+### Generic form
+Before:
+```text
+function set_palette(gpu, image, palette):
+    pixels = []
+    for i in image.indices:
+        append(pixels, palette[i])
+    gpu.write(image.texture, pixels)     // the whole image again
+function pixel(image, u, v):             // in units of pixels, at least 0.5 from the edge
+    return image.texture.filtered(u, v)
+```
+After:
+```text
+function set_palette(gpu, image, palette):       // the indices were sent once
+    gpu.write(image.palette, palette)    // 256 colours
+function pixel(image, u, v):             // filter colours, never indices: the mean of two indices is a third colour
+    x, y = floor(u - 0.5), floor(v - 0.5)
+    fx, fy = u - 0.5 - x, v - 0.5 - y
+    a = image.palette.at(image.texture.at(x, y))
+    b = image.palette.at(image.texture.at(x + 1, y))
+    c = image.palette.at(image.texture.at(x, y + 1))
+    d = image.palette.at(image.texture.at(x + 1, y + 1))
+    return mix(mix(a, b, fx), mix(c, d, fx), fy)
+// computed for 256 x 256 pixels: a new palette sends 1 KB instead of 262 KB
+// 8 reads for each pixel instead of 1: for images whose palette changes often
+```
+
+## flycast-176 — Present each frame once, and draw overlays only when they are visible
+
+### Generic form
+Before:
+```text
+function present(gpu, image, overlays):
+    gpu.blit(image, gpu.screen)
+    for o in overlays:
+        gpu.blend_over_screen(o)         // a pass over all pixels, also for an empty one
+    gpu.blit(image, gpu.screen)          // left over from an older way to present
+    for o in overlays:
+        gpu.blend_over_screen(o)
+    gpu.swap()
+```
+After:
+```text
+function present(gpu, image, overlays):
+    gpu.blit(image, gpu.screen)          // exactly once: look at a frame in a graphics debugger
+    for o in overlays:
+        if o.visible and o.alpha > 0:
+            gpu.blend_over_screen(o)
+    gpu.swap()
+// counted with 3 overlays, none of them visible: 1 instead of 8 passes over the screen
+```
+
 ## flycast-179 — Hash the payload and skip uploads that would change nothing
 
 ### Generic form
@@ -1705,6 +1925,78 @@ function upload(t, data):                // t.sum and t.size start as none
     t.size = len(data)
 // counted, a table written 60 times a second that changes 3 times a second: 20x fewer uploads
 // data that always changes: only the cost of the hash; a flag set by the writer is cheaper still
+```
+
+## flycast-181 — Let the vertex fetch unit normalise integers
+
+### Generic form
+Before:
+```text
+COLOUR = {type: "4 bytes", as: "whole numbers"}
+function vertex(v):                      // in the shader
+    c = to_float(v.colour)
+    return [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, c[3] / 255.0]
+```
+After:
+```text
+COLOUR = {type: "4 bytes", as: "0.0 to 1.0"}     // the unit that fetches vertices divides by 255
+function vertex(v):
+    return v.colour
+// computed: the same values with 8 operations less for each vertex
+```
+
+## flycast-183 — Follow vendor best-practice hints for sampler state
+
+### Generic form
+Before:
+```text
+function make_sampler(gpu, wrap_u, wrap_v, levels):
+    return gpu.create_sampler({wrap_u: wrap_u, wrap_v: wrap_v, wrap_w: "clamp", highest_level: levels - 1})
+```
+After:
+```text
+function make_sampler(gpu, wrap_u, wrap_v, levels):      // for flat textures
+    key = wrap_u + "/" + wrap_v
+    s = gpu.samplers[key]
+    if s == none:                        // the third direction is never used: let it match, or some GPUs are slower
+        s = gpu.create_sampler({wrap_u: wrap_u, wrap_v: wrap_v, wrap_w: wrap_v, highest_level: "no limit"})
+        gpu.samplers[key] = s            // the view of the texture already limits the levels
+    return s
+// counted for 1,000 textures: 4 instead of 1,000 samplers with the same result
+```
+
+## flycast-185 — Stream in small chunks and decrypt only right before use
+
+### Generic form
+Before:
+```text
+function start_transfer(card, at):
+    card.buffer = decrypt(card.rom.read(at, 32768))      // all at once, even if 500 bytes are wanted
+    card.at = 0
+function next_bytes(card, n):
+    card.at += n
+    return card.buffer[card.at - n..card.at]
+```
+After:
+```text
+function start_transfer(card, at):
+    card.from = at
+    card.buffer = []
+    card.at = 0
+function next_bytes(card, n):            // n: at most PART
+    out = []
+    while length(out) < n:
+        if card.at == length(card.buffer):       // just before it is needed
+            card.buffer = decrypt(card.rom.read(card.from, PART))
+            card.from += length(card.buffer)
+            card.at = 0
+        k = min(n - length(out), length(card.buffer) - card.at)
+        append_all(out, card.buffer[card.at..card.at + k])
+        card.at += k
+    return out
+PART = 1024
+// counted for a transfer of 500 bytes: 1,024 instead of 32,768 bytes decrypted
+// the cipher must be able to start at any multiple of PART
 ```
 
 ## flycast-186 — Fault in content by segment, tracked with a bitmap
@@ -1772,6 +2064,23 @@ function on_mapping(cpu, m):
 // counted: 0 instead of 5,000 searches for a program that needs only the simple form, 2,000 for one
 // that adds another mapping after 3,000
 // one wrong trigger costs the whole gain, so write down what caused the switch
+```
+
+## flycast-191 — Test feature macros by value, not by existence
+
+### Generic form
+Before:
+```text
+COMPILER = "on"
+if is_defined("ON_SIMULATOR"):           // the header defines it everywhere, as 0 or as 1
+    COMPILER = "off"
+```
+After:
+```text
+COMPILER = "on"
+if is_defined("ON_SIMULATOR") and value_of("ON_SIMULATOR") != 0:
+    COMPILER = "off"
+// counted for the cases 0, 1 and not defined: right in 3 instead of 2; on real devices the fast path was off
 ```
 
 ## flycast-193 — Allocation-free ring buffer for diagnostics
@@ -1990,4 +2299,29 @@ function add_block(cpu, pc, b):          // a smaller memory repeats, so enter t
     for a in pc..LARGEST step cpu.ram_size:
         cpu.entry[a] = b
 // timed: 1.4 to 2x faster than a hash map, 128 KB for 16,384 entries of 8 bytes
+```
+
+## flycast-227 — Short-circuit hot guest system calls at a magic address
+
+### Generic form
+Before:
+```text
+function call(m, address):
+    run_until_return(m, address)         // thousands of instructions of the guest system to read a clock
+```
+After:
+```text
+FAST = {0xfffffde7: read_clock}          // only entries whose effect is known completely
+function call(m, address):
+    f = FAST[address]
+    if f == none or not m.system_is_known:
+        run_until_return(m, address)
+        return
+    f(m)
+    m.cycles -= 100                      // time still has to pass, or loops that wait for it never end
+    m.pc = m.return_address
+function read_clock(m):
+    m.r[0] = floor(m.now * 1000 / CLOCK)
+CLOCK = 200000000
+// simulated for a routine of 2,000 instructions: 0 instead of 2,000 of them run
 ```

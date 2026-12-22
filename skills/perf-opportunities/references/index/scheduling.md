@@ -1,4 +1,4 @@
-# Lens: scheduling (188 techniques)
+# Lens: scheduling (185 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -13,7 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-106 | Move size-reducing functions down and other functions up | Evaluate a function that turns a wide value into a small one, such as `length`, before sorting or filtering.
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
-- curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
+- curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait. (also: H2O)
 - curl-022 | Keep running the state machine until it would actually block | After a transition that needed no I/O, run the next state immediately in the same call.
 - curl-024 | Arm timers only when they change, can matter, and are not for yourself | Notify the application's timer only when the earliest deadline actually changes, keep a "check again in X" only if it is earlier than what is already pending, never arm a wakeup for the task that is currently…
 - curl-025 | Match timer precision to what the loop can act on | Round waits up, never report 0 ms for a deadline that is still in the future, return 0 at once when the deadline has passed, keep only the slack the OS clock really needs, and clamp the caller's wait to the…
@@ -34,9 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
 - envoy-125 | Validate by constructing once, then commit the same object | Do not build a throwaway object just to validate config and then build it again to apply it.
-- envoy-126 | Cut copies and format conversions in the config decode path | Decode configuration straight into the final typed representation: relabel wire-compatible messages instead of converting field by field, build typed config programmatically instead of generating text and…
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
-- envoy-128 | Hand over state across restarts, transferring only what is durable and used | For zero-downtime restarts, have the new process take listening sockets and needed state from the old one.
 - esbuild-062 | Test for trivial work before starting a task | If a cheap check on the caller's side can show that a work item will do nothing, skip it there.
 - esbuild-063 | Poll a random slice each tick and always re-check recent changes | To watch many items by polling, shuffle them and check a fixed fraction each tick, so that a full cycle takes a bounded time.
 - faiss-088 | Pass the remaining work budget into the loop that spends it | If a request may scan at most N items, do not check the limit only between batches.
@@ -47,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
-- ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer.
+- ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones.
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
 - ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen)
@@ -105,7 +103,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.
 - lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
-- memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it. (also: Varnish)
+- memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it. (also: Varnish, Redis)
 - memcached-099 | Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck | Make a background thread's sleep depend on what its last pass achieved. (also: ClickHouse)
 - memcached-102 | Scan incrementally with a cursor that survives concurrent changes | Walk a shared structure in small steps with the lock released between steps.
 - memcached-103 | Schedule scans by their predicted yield | While scanning, record a histogram of when items will become reclaimable.
@@ -125,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio)
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input. (also: H2O, Seastar, libuv)
-- netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy)
+- netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy, libuv)
 - netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl)
 - netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly)
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).
@@ -151,7 +149,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold)
 - ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
-- seastar-014 | Turn every event source into a poller checked by one loop | On a dedicated core, check each event source (I/O completions, timers, signals, cross-thread queues, helper-thread results) by reading memory or making a zero-timeout call once per loop iteration, instead of…
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block. (also: Tokio, libuv)
 - seastar-016 | Bound cooperative run time with a time quota, not a task count | A cooperative scheduler should yield to I/O polling when a fixed time slice has elapsed, measured by a timer that sets a flag, rather than after N tasks or continuations.
 - seastar-017 | Make the "time to yield" flag nearly free to set and to check | Have the time-slice signal land as a plain memory write that hot code polls with a relaxed load, ideally written by the kernel or hardware directly, so neither setting nor checking it needs signals, wakeups…
@@ -160,7 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-020 | Schedule task groups by proportional share with virtual runtime | Give each class of work (foreground, compaction, streaming) its own queue with a share.
 - seastar-021 | Give urgent and just-readied work a front-of-queue lane | Let urgent work (memory reclaim, the continuation of a value that just became ready) jump to the head of the run queue, and give yields a forced poll so that yielding is actually fair. (also: Kafka)
 - seastar-022 | Carry the scheduling class across threads, shards and RPC automatically | Work spawned on behalf of a request (on another core, in a helper thread, on a remote server) should inherit that request's priority class without the application having to plumb it through.
-- seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it.
+- seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it. (also: PCSX2)
 - seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics)
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
 - tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages.

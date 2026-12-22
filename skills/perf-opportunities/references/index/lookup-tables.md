@@ -113,7 +113,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-110 | Direct-indexed arrays for small key spaces | When a key has only a few bits, such as a shader-variant selector, a plain array indexed by the key beats a hash map. (also: RE2)
 - pcsx2-267 | Memoize the result of a brute-force geometric search | If an offset is found by scanning a 2-D grid until an address matches, and the same pairs of surfaces come up again and again, cache the answer keyed on both surfaces' parameters.
 - pcsx2-289 | Store hash chains as contiguous arrays ended by a sentinel | A linked hash chain costs a cache miss per hop.
-- pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory.
+- pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory. (also: DuckStation)
 - pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn. (also: libvips)
 - ppsspp-062 | Precompute shift/mask pairs for table-driven decoding | A decoder that walks nested tables should store each level's field extraction ready to use: a shift and a ready-made mask, not a bit count to turn into a mask each step.
 - ppsspp-083 | Prefer branch-free arithmetic to a large lookup table | A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes.

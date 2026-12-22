@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (40 cards)
+# Before/after examples for libuv cards (45 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -372,6 +372,34 @@ function remove_loop(g, l):              // under the same lock as add_loop
         g.loops = none
         g.capacity = 0                   // add_loop starts again from nothing
 // calculated, a peak of 1,000 loops: 0 instead of 8 KB held after the last one
+```
+
+## libuv-037 — Route every internal allocation through a replaceable allocator hook
+
+### Generic form
+Before:
+```text
+function make_node(x):
+    n = malloc(16)                       // a library that decides for the whole program
+    n.x = x
+    return n
+```
+After:
+```text
+HOOK = {allocate: malloc, release: free} // free: the one that belongs to malloc
+STARTED = false
+function set_allocator(allocate, release):
+    if STARTED:
+        return "too late"                // memory of one must not go back to the other
+    HOOK.allocate, HOOK.release = allocate, release
+    return "ok"
+function make_node(x):                   // everywhere in the library, never malloc itself
+    STARTED = true
+    n = HOOK.allocate(16)
+    if n != none:
+        n.x = x
+    return n
+// counted: all requests can go to an arena, or be counted; one jump through a pointer for each
 ```
 
 ## libuv-038 — Pass the user's entry point and argument straight through instead of boxing them
@@ -810,6 +838,29 @@ function on_events(w, events):
 // one queue for all: when it overflows, every path has to be looked at again
 ```
 
+## libuv-073 — Tune OS change-notification coalescing and buffer sizes to the workload
+
+### Generic form
+Before:
+```text
+function watch(dir):
+    return open_watch(dir, {delay: 150, buffer: 4096})   // milliseconds, bytes
+function on_overflow(w):
+    scan_everything(w.dir)
+```
+After:
+```text
+function watch(dir, whole_tree, over_network):
+    size = 4096
+    if whole_tree:
+        size = 64 * 1024                 // a build or an unpacked archive changes thousands of files at once
+    return open_watch(dir, {delay: 50, buffer: size})    // network shares take no more than 64 KB
+function on_overflow(w):                 // can still happen
+    scan_everything(w.dir)
+// simulated for a burst of 500 changes of 100 bytes each: no scan of the whole tree instead of one
+// memory for each watch: keep the small size for thousands of single folders
+```
+
 ## libuv-074 — Narrow OS event subscriptions to your own source and throttle the handler
 
 ### Generic form
@@ -857,6 +908,25 @@ function append_log(file, bytes, promise):
     // otherwise nothing: written data survives a crash of the program
 // timed for 4 KB on Windows: 11 to 14x faster without the disk's cache, 14 to 34x if the file's facts go along
 // never take the weaker form where the caller was promised the stronger one
+```
+
+## libuv-080 — Report I/O sizes that match the physical device
+
+### Generic form
+Before:
+```text
+function file_info(file):
+    return {size: file.size, best_block: 2048}
+```
+After:
+```text
+function file_info(file):
+    b = file.disk.physical_sector        // asked once for each disk
+    if b == none:
+        b = 4096
+    return {size: file.size, best_block: max(b, 4096)}
+// counted for a file of 1 MB on a disk with sectors of 4,096 bytes, written in such blocks:
+// 256 plain writes instead of 512 that each read a sector first
 ```
 
 ## libuv-084 — Harvest many events per wait, and keep polling while the buffer comes back full
@@ -1151,6 +1221,28 @@ function run_timers(lp, now):
 // timers that a callback starts wait for the next turn, even if they are due
 ```
 
+## libuv-108 — Accept one connection per readiness notification
+
+### Generic form
+Before:
+```text
+function on_readable(server):            // the poller reports a socket as long as something waits
+    repeat:
+        c = accept(server.socket)
+        if c == none:                    // a call only to hear that there is none
+            return
+        server.handle(c)
+```
+After:
+```text
+function on_readable(server):
+    c = accept(server.socket)
+    if c != none:                        // another process may have been faster
+        server.handle(c)
+// counted for 1,000 connections that come one by one: 1,000 instead of 2,000 calls
+// not with a poller that reports only changes; for bursts take a fixed number at most
+```
+
 ## libuv-110 — Keep a spare descriptor to shed load at the fd limit
 
 ### Generic form
@@ -1180,6 +1272,29 @@ function on_incoming(l):                 // l.spare: a descriptor on nothing, op
     l.spare = open_nothing()             // none if that fails: try again later
 // simulated: the queue of 19 is empty after 2 turns; before it kept the loop spinning
 // the clients are turned away, not served; other threads can take the free place
+```
+
+## libuv-111 — Keep several accepts outstanding on completion-based APIs
+
+### Generic form
+Before:
+```text
+function listen(server):
+    server.start_accept(make_socket())
+function on_accepted(server, s):
+    server.handle(s)
+    server.start_accept(make_socket())   // until then nobody waits for the next one
+```
+After:
+```text
+function listen(server):                 // an interface where the system fulfils waiting requests
+    for i in 0..32:
+        server.start_accept(make_socket())       // sockets are ready before anybody comes
+function on_accepted(server, s):
+    server.handle(s)
+    server.start_accept(make_socket())
+// simulated for a burst of 32 connections: 1 instead of 32 turns of the loop until all are accepted
+// one request only if several processes share the socket: else the first one takes everything
 ```
 
 ## libuv-113 — Fail loopback connects immediately instead of waiting for SYN retries

@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (116 cards)
+# Before/after examples for nginx cards (123 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -2842,6 +2842,35 @@ function send_all_packets(fd, packets):
 // the kernel sends the burst at once: pacing has to limit n
 ```
 
+## nginx-124 — Stream data through instead of store-and-forward, and skip the file when there is nothing to store
+
+### Generic form
+Before:
+```text
+function forward(client, backend):
+    f = open_temporary_file()            // also for requests without a body
+    while client.has_more():
+        f.write(client.read())
+    backend.send(f.read_all())
+```
+After:
+```text
+function forward(client, backend, buffered):
+    if not client.has_more():
+        backend.send([])
+        return
+    if not buffered:
+        while client.has_more():
+            backend.send(client.read())  // reads on when the backend has taken it
+        return
+    f = open_temporary_file()
+    while client.has_more():
+        f.write(client.read())
+    backend.send(f.read_all())
+// simulated for an upload of 10 seconds: the backend gets the first byte after 0.1 instead of 10 seconds, no file
+// keep the buffer for slow clients of a server with few connections, and to ask another server after an error
+```
+
 ## nginx-125 — Reuse connections instead of paying a handshake per request
 
 ### Generic form
@@ -2868,6 +2897,35 @@ function get_connection(pool, key, now):
             return c
     return connect_new(key, now)         // a request on an old one may have to be sent again
 // simulated, 3 hosts and 4 places: 3.9x fewer connections
+```
+
+## nginx-126 — Skip or shorten handshakes: Fast Open, 0-RTT, resumable sessions
+
+### Generic form
+Before:
+```text
+function open(net, host):
+    net.trip("SYN")
+    net.trip("client hello, server hello")
+    return net.trip("request")
+```
+After:
+```text
+function open(net, host, request, tickets):      // tickets: from earlier connections, by host
+    t = get(tickets, host)
+    first = none
+    if t != none and request.can_be_repeated:
+        first = request.data             // early data: may arrive twice
+    if t != none and t.fast_open:
+        answer = net.trip("SYN + cookie + hello", first)
+    else:
+        net.trip("SYN")
+        answer = net.trip("hello", first)
+    set(tickets, host, net.new_ticket()) // use each ticket once
+    if answer == none:                   // no early data, or it was refused
+        answer = net.trip("request", request.data)
+    return answer
+// counted: 2 instead of 3 round trips for a known server, 1 with fast open; servers must share and change ticket keys
 ```
 
 ## nginx-127 — Control segment boundaries: cork while composing, push at the message end
@@ -3040,6 +3098,60 @@ function on_consumed(s, n):              // s.consumed starts at 0
 // the window is memory that one client can claim: bound it per connection, not only per stream
 ```
 
+## nginx-132 — Keep the congestion window honest, and probe for bigger packets
+
+### Generic form
+Before:
+```text
+function send_all(c):
+    while length(c.queue) > 0:
+        p = c.queue.shift()
+        c.socket.send(p)                 // may refuse: then p is gone until a timeout
+        c.in_flight += p.size
+```
+After:
+```text
+function send_all(c):
+    while length(c.queue) > 0:
+        p = c.queue[0]
+        if c.in_flight + p.size > c.window:
+            return                       // go on when answers have arrived
+        if not c.socket.send(p):
+            c.wait_until_writable()      // p stays in the queue and does not count
+            return
+        c.queue.shift()
+        c.in_flight += p.size
+// simulated for a socket that takes 10 of 50 packets: none lost instead of 40 that each wait for a timeout
+```
+
+## nginx-133 — Wake the server only for connections that have something to say
+
+### Generic form
+Before:
+```text
+function listen(address):
+    s = open_listener(address)
+    s.listen(128)
+    return s
+function on_connection(c):
+    c.wait_for_data()                    // back to the loop: most have sent nothing yet
+```
+After:
+```text
+function listen(address):                // for protocols in which the client speaks first
+    s = open_listener(address)
+    s.set("defer accept", 1)             // seconds: wake the program when data has arrived
+    s.listen(1024)                       // the system may allow less
+    return s
+function on_connection(c):
+    data = c.read()                      // is here already
+    if data == none:
+        c.close()                        // connected and silent
+        return
+    c.handle(data)
+// counted for 1,000 connections: 1,000 instead of 2,000 wake-ups of the server
+```
+
 ## nginx-134 — Shed idle connections gradually under pressure, and back off on exhaustion
 
 ### Generic form
@@ -3180,6 +3292,32 @@ function drain(c):
 // reset while the client still reads
 ```
 
+## nginx-140 — Credit a peer's health at the earliest reliable signal
+
+### Generic form
+Before:
+```text
+function on_connected(peer):
+    peer.active += 1
+function on_closed(peer, ok):
+    peer.active -= 1
+    if ok:
+        peer.failures = 0                // after hours, for a long connection
+```
+After:
+```text
+function on_connected(peer, protocol):
+    peer.active += 1                     // for limits and for "fewest connections"
+    if protocol.long_lived:
+        peer.failures = 0                // it answers again: that is what we wanted to know
+function on_closed(peer, ok):
+    peer.active -= 1
+    if ok:
+        peer.failures = 0
+// simulated for connections of 1 hour: a server that is back gets all its load at once instead of after 1 hour
+// a connection does not prove that the application works: count its errors as well
+```
+
 ## nginx-141 — Publish files atomically by writing a temp file next to the target and renaming
 
 ### Generic form
@@ -3206,6 +3344,39 @@ function read_published(path):
     return read_whole_file(path)         // the old file or the new one, never half of each
 // readers take no lock at all and never wait for a writer
 // open once and read to the end: two opens can give two versions; delete old .tmp files at start
+```
+
+## nginx-142 — Carry warm state across reloads and binary upgrades instead of rebuilding cold
+
+### Generic form
+Before:
+```text
+function reload(old, config):
+    next = {caches: new_map(), keys: make_keys(), addresses: new_map()}
+    for name in config.caches:
+        set(next.caches, name, make_cache(name)) // empty: the next minutes are slow
+    return next
+```
+After:
+```text
+function reload(old, config):
+    next = {caches: new_map(), keys: none, addresses: old.addresses}
+    for name in config.caches:
+        c = get(old.caches, name)
+        if c != none and c.size == config.sizes[name] and c.layout == LAYOUT:
+            set(next.caches, name, c)    // still fits
+        else:
+            set(next.caches, name, make_cache(name))
+    next.keys = old.keys                 // clients can resume their sessions
+    if old.keys == none:
+        next.keys = make_keys()
+    return next
+function on_old_generation_gone(old, next):
+    for name, c in old.caches:
+        if get(next.caches, name) != c:
+            c.free()                     // or memory grows with each reload
+LAYOUT = 3
+// counted for 3 caches of which one changes: 1 instead of 3 start empty
 ```
 
 ## nginx-143 — Batch durable writes, bound their staleness with a timer, and compress them
@@ -3263,6 +3434,29 @@ function make_temp(shared, dir):         // shared.n: one counter in shared memo
         step = 1 + random(10000)         // files from an earlier run: jump out of the crowd
 // simulated, 8 processes: 8 tries per file -> 1; 18 -> 1 with 5,000 old files in the way
 // names that can be guessed: only in a private folder, and always "create, fail if it exists"
+```
+
+## nginx-148 — Expose the right per-request and per-resource metrics as cheap, loggable values
+
+### Generic form
+Before:
+```text
+function finish(request):
+    request.log.write(request.path + " 200")     // why was it slow? nobody can say
+```
+After:
+```text
+VALUES = {
+    path: r => r.path,
+    cache: r => r.cache_result,          // "hit", "miss", "old": one word is set where it is decided
+    wait: r => r.first_byte - r.asked,
+    round_trip: r => r.socket.info().round_trip}         // a call to the system: only if somebody wants it
+function finish(request, format):        // format: chosen by the operator
+    out = []
+    for name in format:
+        append(out, name + "=" + VALUES[name](request))
+    request.log.write(join(out, " "))
+// counted: a value that is not in the format costs nothing, its call to the system included
 ```
 
 ## nginx-149 — Keep diagnostics from becoming the bottleneck

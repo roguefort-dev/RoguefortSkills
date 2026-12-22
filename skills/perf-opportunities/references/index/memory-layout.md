@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-010 | Process buffers where they lie instead of copying them first | Copying data into a staging buffer "to be safe" costs bandwidth and cache space for every byte. (also: Brotli)
 - duckstation-012 | Never read back from write-combined memory | Mapped GPU upload buffers are usually write-combining and uncached. (also: Dolphin, Jolt Physics, PPSSPP)
 - duckstation-032 | Copy bulk transfers with a single memcpy | Moving a block word by word through a general access function pays dispatch, bounds and side-effect checks on every word.
-- duckstation-074 | Keep upload/download buffers persistently mapped | Mapping and unmapping a GPU buffer for every transfer costs driver round-trips and can implicitly synchronize.
+- duckstation-074 | Keep upload/download buffers persistently mapped | Mapping and unmapping a GPU buffer for every transfer costs driver round-trips and can implicitly synchronize. (also: Dolphin)
 - duckstation-102 | Remove dead fields from per-element structs | In large arrays of small structs, every unused byte costs cache and memory bandwidth on each access.
 - duckstation-127 | Build asset tables only from what the code actually references | Rasterizing an entire icon font or CJK range into a texture atlas costs startup time and GPU memory, and usually less than 5% of it is used.
 - duckstation-132 | Map the same memory twice to drop software write checks | Map one shared-memory object at two virtual addresses.
@@ -286,7 +286,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus, speexdsp, x264)
 - mesen2-019 | Cache configuration lookups in member fields | Going through an accessor chain such as `console->GetConfig().Flag` on every pixel adds pointer chasing and may block optimization.
 - mesen2-027 | Pass references to live state instead of building snapshots | Copying a large aggregate on every call, whether a local copy of a struct or a full multi-component state snapshot, costs memory bandwidth for data the callee mostly ignores.
-- mesen2-032 | Produce output at native resolution and upscale only when needed | If a pipeline always produces data at the worst-case size, every frame pays for 4× the pixels of the common case.
+- mesen2-032 | Produce output at native resolution and upscale only when needed | If a pipeline always produces data at the worst-case size, every frame pays for 4× the pixels of the common case. (also: ares)
 - mesen2-033 | Bulk-copy blocks instead of per-element virtual calls | Dumping memory one byte at a time through a virtual accessor makes one indirect call per byte.
 - mesen2-034 | Snapshot source data once, then compute from the copy | Fetch shared source buffers once per refresh and pass raw pointers to the computation, rather than calling getters inside per-pixel helpers.
 - mesen2-058 | Trim per-element bookkeeping to what consumers read | For a side array with one record per byte of a large address space, every field costs memory and cache traffic on every access.
@@ -526,7 +526,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-078 | Replace a repeated long key part by a small id | When keys consist of a long repeated part, such as a path, and a short variable part, assign an integer to each distinct path and build the key from that integer.
 - tantivy-082 | Open only the inputs of the group being merged | When many named parts are merged from several sources and their names are sorted, walk all name lists together.
 - tigerbeetle-037 | Make hot records fixed-size and sized to whole cache lines | Give the records you touch most a fixed size that is a small whole number of cache lines (64 or 128 bytes).
-- tigerbeetle-038 | Make the wire and disk format identical to the in-memory layout | If the bytes on the network or disk are laid out exactly like the in-memory struct (fixed size, little-endian, explicit padding), then deserialization is a pointer cast and serialization is a memcpy, or… (also: CRoaring)
+- tigerbeetle-038 | Make the wire and disk format identical to the in-memory layout | If the bytes on the network or disk are laid out exactly like the in-memory struct (fixed size, little-endian, explicit padding), then deserialization is a pointer cast and serialization is a memcpy, or… (also: CRoaring, Aeron)
 - tigerbeetle-041 | Store each fact once: derive counts, project keys, reference by index | Do not store data that can be derived cheaply from data you already keep.
 - tigerbeetle-042 | Right-size identifiers and fields, and spend the saved bytes deliberately | Size each field to its real range, not to a default width. (also: PPSSPP, Aeron)
 - tigerbeetle-043 | Separate hot and cold data, and measure whether the split pays | Keep frequently touched control state dense and push bulky, rarely touched data behind a pointer or into a separate store.

@@ -1,4 +1,4 @@
-# ares — technique cards (76)
+# ares — technique cards (72)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -346,14 +346,6 @@ Applies elsewhere: cooperative schedulers whose yield check is triggered by a "n
 Watch out: —
 Seen in ares: The SH-2 recompiler loop runs `do { block->execute(); } while(CCR < cyclesUntilRecompilerExit);`. Deferring an interrupt in a delay slot (`exceptionHandler`, `INTC::run`, the 32X `raise` macro) and writes to the uncached area now set the budget to 0, and it is restored to `recompilerStepCycles` after the loop. Without this, an interrupt could be deferred indefinitely if every exit happened inside a delay slot. 7c74821b7 2023-04 “sh2: boost sync on pending interrupt” · 0661e9858 2023-10 “md: 32x performance tuning”
 
-### ares-090 — Offer an opt-in coarse mode that batches fine-grained steps
-Lens: other · Source: ares
-Principle: When precision costs a lot and only some users need it, make it a switch. In the coarse mode, merge many tiny time advances into one, and keep the same output computation.
-Why it is faster: —
-Applies elsewhere: "low power" modes that drop the animation frame rate, approximate query modes in analytics databases, reduced-precision physics substeps on weak devices.
-Watch out: —
-Seen in ares: The GBA PPU gained `setAccurate()`. In the per-pixel loop, `if(accurate) step(4);` runs once per pixel, and otherwise a single `step(960)` runs after the line. The commit reports a 10–15% speedup with the option off. e1e1bedb2 2024-10 “gba: selectively synchronize CPU and APU, and add option to disable pixel accuracy (#1679)”
-
 ### ares-091 — Move per-step invariant maintenance to the writers
 Lens: jit-interpreters · Source: ares
 Principle: Re-establishing an invariant after every step, such as "this slot is always zero", costs something on every step. Enforce it only where it can break: skip operations whose only effect is to break it, and repair it immediately after the few complex operations that might. Keep an assertion in debug builds.
@@ -443,20 +435,12 @@ Watch out: —
 Seen in ares: Official amd64 builds use `-march=x86-64-v2` (SSE4.2), and local builds keep `-march=native`. On Windows, `preCppInitializer` is placed in `.CRT$XCT` so it runs before C++ global constructors. It calls `__cpuid(…,1)` and calls `FatalAppExitA` if SSE4.2 is missing. A later `nall::instruction_set` adds general CPUID feature queries. 9b521dd87 2023-02 “desktop-ui: optimize for x86-64-v2 in non-local builds” · e4fee670a 2023-02 “desktop-ui: check for SSE4.2 support in non-local builds” · 10b747c30 2025-01 “nall: add instruction_set to query cpu features (#1751)” • Also seen in TigerBeetle (tigerbeetle-084): 8540d0ef8d 2023-04-26 "Bump baseline CPU features to x86_64_v3+aes on x86, and baseline+aes+neon on ARM" across install scripts, the Dockerfile and release targets, replacing `-Dcpu=baseline`. AEGIS needed this. • 1cd79f3935 2024-04-29 Added a `SigIllHandler` for POSIX and Windows that explains Illegal Instruction failures on older CPUs. • c97dd85deb 2024-07-21 A comptime assertion makes the hardware-AES requirement part of the build. • Also seen in mimalloc (mimalloc-036): 469ade882d 2024-12-07 Adds the option for architecture-specific optimisation. • 7c2b09fc3e 2024-12-08 Limits it to arm64 with ARMv8.1. • 5c6ab532d9 2025-03-05 Default off, except for arm64, "where we assume v8.1-a for fast atomics". • 2dc67efbdd 2026-08-14 Raises arm64 to ARMv8.3, which has the cheaper load-acquire, and the RISC-V flags likewise. According to the readme the default later became 8.3 on Apple and 8.1 elsewhere.
 
 ### ares-109 — Unity builds for whole-module optimization
-Lens: compiler-build · Source: ares · Also: mimalloc, LuaJIT
+Lens: compiler-build · Source: ares · Also: mimalloc, LuaJIT, Snes9x
 Principle: Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. It also parses shared headers once. Cold builds get faster and the binary gets slightly faster, at the cost of slower incremental rebuilds, so make it an option.
 Why it is faster: —
 Applies elsewhere: SQLite's amalgamation, CMake `UNITY_BUILD` in game engines, bundling JS modules so the minifier can inline across them.
 Watch out: —
-Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)” • Also seen in mimalloc (mimalloc-037): 26a874eb3f 2019-06-19 First import: src/static.c already exists as a single file that includes the other sources. • f650cab4f3 2026-10-09 "for better codegen, we prefer the static.c single source for release builds"; also marks two arena iteration functions as force-inline so that their callbacks can be inlined. • Also seen in LuaJIT (luajit-090): 55b1695971 2009-12-08 The makefile has an amalgamation target that builds the core from the single file ljamalg.c.
-
-### ares-112 — Don't emit duplicated output that the presenter can scale
-Lens: gpu-rendering · Source: ares
-Principle: Writing every line twice into a framebuffer doubles the memory traffic and the work for every later pass. Output at native resolution and let the presentation stage scale it.
-Why it is faster: —
-Applies elsewhere: rendering UI at logical resolution and letting the compositor upscale, sending lower-resolution video with a scale hint, storing thumbnails instead of upscaled copies.
-Watch out: —
-Seen in ares: The Mega Drive VDP's `pixels()` and `frame()` used to write rows at `y * 2 * 1415` and set the screen to `visibleHeight() * 2` even for progressive content. They now use `yScale = latch.interlace ? 2 : 1`, with `setScale(0.25, 1.0 / yScale)`. 2d714d1a9 2025-01 “md: don't line-double non-interlaced content”
+Seen in ares: The `ARES_UNITY_CORES` option adds a `<core>.cpp` per core (for example `a26.cpp` including `cpu.cpp`, `tia.cpp` and the rest), and `#pragma once` deduplicates the headers. The commit reports CI builds going from 9m16s to 6m47s, and speed gains of Knuckles Chaotix 101→108 VPS and Snowboard Kids 66→69 VPS. 2ed2ed34b 2025-01 “build: Add option to build cores as single compilation units (#1746)” • Also seen in mimalloc (mimalloc-037): 26a874eb3f 2019-06-19 First import: src/static.c already exists as a single file that includes the other sources. • f650cab4f3 2026-10-09 "for better codegen, we prefer the static.c single source for release builds"; also marks two arena iteration functions as force-inline so that their callbacks can be inlined. • Also seen in LuaJIT (luajit-090): 55b1695971 2009-12-08 The makefile has an amalgamation target that builds the core from the single file ljamalg.c. • Also seen in Snes9x (snes9x-150): `SMP::op_step()` is `switch (opcode_number) { #include "core/oppseudo_misc.cpp" #include "core/oppseudo_mov.cpp" ... }`. `smp.cpp` `#include`s `algorithms.cpp`, `core.cpp`, `memory.cpp` and `timing.cpp`, and `sdsp.cpp` includes `SPC_DSP.cpp`. The SMP runs with `while (clock < 0) op_step();`. current code: apu/bapu/smp/smp.cpp, apu/bapu/smp/core.cpp, apu/bapu/dsp/sdsp.cpp
 
 ### ares-114 — Accumulate cycle counts and flush only where they can be observed
 Lens: laziness · Source: ares · Also: melonDS
@@ -473,14 +457,6 @@ Why it is faster: —
 Applies elsewhere: tagged pointers that use the low bits as flags; a hash-table slot whose key 0 means empty.
 Watch out: —
 Seen in ares: Both the emulated icache and dcache lines replaced `bool valid; u32 tag;` with `u32 tagKey` (bit 0 = valid). `hit()` becomes `valid() && (tagKey & ~1u) == t`, and the JIT compares `tagKey` with `(paddr & ~0xfff) | 1` in one instruction. f241c4095 2026-04 “n64: optimize dcache to use a single word with both tag and valid bit”
-
-### ares-130 — Speculate on conventions for stack and global pointers
-Lens: jit-interpreters · Source: ares
-Principle: Code compiled for a given platform almost always keeps its stack and global pointers aligned and inside RAM. Record those facts in the specialization key, and memory ops based on these registers can skip their range and alignment checks. Writes that would break an assumption end the block or update the key.
-Why it is faster: —
-Applies elsewhere: JITs that specialize on likely-invariant facts with deopt guards; compilers that assume stack alignment from the ABI.
-Watch out: —
-Seen in ares: The state key gained `gpCachedRdram`, `gpCachedRdramOff16`, `gp/spAligned4/8`. Loads with `Rsn==28/29` skip the address mismatch test (`rangeKnown`) and the alignment test (`alignmentKnown`). `addiu sp,sp,imm` updates the key via `updateStackPointerStateKey`. Decoder flags mark other writes to gp/sp as `JitStateKeyMayChange`. 5b8abb571 2026-04 “n64: in JIT, add optimizations for accesses via $sp/$gp”
 
 ### ares-131 — Store emulated flags in the host's bit layout
 Lens: platform · Source: ares
@@ -563,12 +539,12 @@ Watch out: A consumer that needs a subset filters the sorted list, which keeps t
 Seen in ares: `Emulator::construct()` ends with `std::sort(emulators..., emuComparer)`. The sorts in the emulator and firmware settings panels were removed. 88bd79842 2026-01 “Sort once when vector is created” • Also seen in mold (mold-033): bb5398172b 2026-09-02 Sorted the exported symbols once for both the symbol table and the export trie; each sort had cost about 150 ms, and layout went from 507 ms to 162 ms.
 
 ### ares-148 — Keep the device buffer small and the queue deep
-Lens: io · Source: ares
+Lens: io · Source: ares · Also: Snes9x
 Principle: If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty. Fix the device buffer at a small period and apply the requested latency to the input queue instead, with a larger refill threshold. Underruns go away and the latency setting is unchanged.
 Why it is faster: —
 Applies elsewhere: jitter buffers in VoIP; double-buffered DMA with a deep software ring.
 Watch out: —
-Seen in ares: The SDL3 driver first quadrupled `bytesToWait`. It then switched to `desired_samples = _frequency / 100` (a 10 ms device buffer) with `_bufferSize = desired_samples * _bytesPerFrame * (_latency / 10)`. 8c41639a7 2026-06 “Increase bytes to wait in SDL audio to help performance” · 6dc3f3306 2026-06 “ruby: improve SDL3 audio performance”
+Seen in ares: The SDL3 driver first quadrupled `bytesToWait`. It then switched to `desired_samples = _frequency / 100` (a 10 ms device buffer) with `_bufferSize = desired_samples * _bytesPerFrame * (_latency / 10)`. 8c41639a7 2026-06 “Increase bytes to wait in SDL audio to help performance” · 6dc3f3306 2026-06 “ruby: improve SDL3 audio performance” • Also seen in Snes9x (snes9x-096): The PulseAudio driver changed `buffer_attr.minreq` from -1 to `pa_usec_to_bytes(3000, &ss)`, used `PA_STREAM_EARLY_REQUESTS` instead of `PA_STREAM_ADJUST_LATENCY`, and dropped a `usleep` in the write path. The ALSA and PortAudio drivers now query `snd_pcm_avail`/`Pa_GetStreamWriteAvailable` after writing to feed dynamic rate control. e55b1331 2023-04 “Gtk: Tweak sound drivers for better performance.”
 
 ### ares-152 — Fixed-capacity binary heap with wraparound-safe compares
 Lens: algorithms · Source: ares
@@ -601,11 +577,3 @@ Why it is faster: —
 Applies elsewhere: tile-based rendering; skipping draws on headless or offscreen game ticks.
 Watch out: —
 Seen in ares: `PPU::main` in the performance PPU runs `bg1..bg4.render(); obj.render(); dac.render();` once per visible line, guarded by `!runAhead()`. `Screen::frame()` and `refresh()` also return early during run-ahead. The PPU's .cpp files are `#include`d into one translation unit, so the compiler can inline across them. current code: ares/sfc/ppu-performance/ppu.cpp
-
-### ares-163 — Batch GPU commands and wait only at explicit sync points
-Lens: gpu-rendering · Source: ares
-Principle: Collect emulated display-list words into a local buffer and enqueue whole commands to the GPU backend asynchronously. The CPU blocks on the GPU timeline only at the guest's own full-sync command. Scanout readback is also asynchronous, guarded by a fence.
-Why it is faster: —
-Applies elsewhere: command-buffer recording in Vulkan/Metal apps; batched draw submission in game engines.
-Watch out: —
-Seen in ares: `Vulkan::render()` copies words into `buffer[0x10000]`, keeps partial commands for the next call, and calls `processor->enqueue_command`. Only `Op::SyncFull` calls `wait_for_timeline(signal_timeline())`. `scanoutAsync` calls `scanout_async_buffer` and waits on `scanout.fence` only before the next one. current code: ares/n64/vulkan/vulkan.cpp

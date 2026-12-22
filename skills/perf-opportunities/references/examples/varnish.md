@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (90 cards)
+# Before/after examples for varnish cards (94 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1872,6 +1872,64 @@ function poke_loop(parts):
 // only those with something due; at most one period late
 ```
 
+## varnish-128 — Quiesce idle generations: stop their background work and hide, rather than destroy, their state
+
+### Generic form
+Before:
+```text
+function activate(all, next):
+    for c in all:
+        c.active = c == next             // the old ones go on asking their servers every second
+```
+After:
+```text
+function activate(all, next, now):
+    for c in all:
+        if c == next:
+            c.active = true
+            c.idle_since = none
+            if c.cold:
+                c.cold = false
+                c.start_checks()         // its picture of the servers is old until the first answers
+                c.show_counters()
+        else if c.active:
+            c.active = false
+            c.idle_since = now
+function on_timer(all, now):
+    for c in all:
+        if not c.active and not c.cold and now - c.idle_since > 600:
+            c.cold = true                // ready to come back, but quiet
+            c.stop_checks()
+            c.hide_counters()
+// counted for 20 old configurations with 10 servers each: 10 instead of 210 checks a second
+```
+
+## varnish-130 — Keep the readiness loop thin: it only watches fds, workers do the I/O
+
+### Generic form
+Before:
+```text
+function event_loop(loop):
+    for c in loop.wait():
+        parse_and_answer(c)              // one slow client or a long parse stops the others
+```
+After:
+```text
+function event_loop(loop, pool):
+    for c in loop.wait():
+        loop.remove(c)                   // no second event while somebody works on it
+        pool.run(serve, loop, c)
+function serve(loop, c):
+    repeat:
+        parse_and_answer(c)
+        if not c.has_more_within(1):     // milliseconds: the next request often follows at once
+            break
+    if c.open:
+        loop.add(c)
+// simulated for one request of 100 ms beside 10 of 1 ms and 4 workers: those 10 wait 4 instead of 110 ms at most
+// for very short requests the change of thread costs more than the request
+```
+
 ## varnish-131 — Keep a connection on its worker while more input is likely
 
 ### Generic form
@@ -1920,6 +1978,26 @@ function on_accept(l, fd):               // l.checked starts at -1
         set_option(fd, o.name, o.value)
 // counted, 1 of 3 options is not inherited: 1.9x fewer system calls
 // test it for each listener: systems differ in what they pass on
+```
+
+## varnish-137 — Make closing a socket never block a worker
+
+### Generic form
+Before:
+```text
+function drop(c):
+    c.socket.close()                     // may wait for data that nobody will take, with the thread
+```
+After:
+```text
+function drop(c, reason):
+    if reason == "timeout" or reason == "error":
+        c.socket.set_linger(true, 0)     // throws away what has not been sent, sends a reset
+    c.socket.set_blocking(false)         // else the wait belongs to this thread
+    c.socket.close()
+function stop_from_outside(c):           // another part still waits for this socket
+    c.socket.shut_down("write")          // it will see the end and close by itself
+// simulated for 100 clients that are gone, 2 seconds for each: 0 instead of 200 seconds of waiting
 ```
 
 ## varnish-138 — Pace and shed at the front door under overload
@@ -2348,6 +2426,33 @@ copy the payload to p + HEADER
 store_release(header at p, tag)          // record becomes visible here
 // readers load the header with acquire and stop at an empty one
 // slightly slower for records of a few words
+```
+
+## varnish-160 — Cut log volume at the source
+
+### Generic form
+Before:
+```text
+function log_request(log, r):
+    log.write("begin " + r.id)
+    log.write("time " + to_text(r.time, 9))
+    for h in r.headers:
+        log.write("header " + h)
+    log.write("end " + r.id)
+```
+After:
+```text
+HIDDEN = {"header": true}                // can be changed while it runs
+function log_request(log, r):            // called only for real requests, not for connections without one
+    write(log, "time", to_text(r.time, 6))       // nobody reads billionths of a second
+    for h in r.headers:
+        write(log, "header", h)
+    write(log, "end", r.id)              // says all that "begin" says
+function write(log, kind, text):
+    if not HIDDEN[kind] and text != "":
+        log.write(kind + " " + text)
+// counted for requests with 20 headers: 2 instead of 23 records
+// what is hidden is missing on the day of the accident: make it easy to show
 ```
 
 ## varnish-161 — Format straight into the log buffer's free space, and size the buffer to a transaction

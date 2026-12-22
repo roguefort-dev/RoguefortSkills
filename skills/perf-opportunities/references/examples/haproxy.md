@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (141 cards)
+# Before/after examples for haproxy cards (145 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -3284,6 +3284,36 @@ function change_all(g, me, change):      // me holds no reference to shared data
 // turn of the main loop costs one load instead of a lock for each step
 ```
 
+## haproxy-138 — Partition threads into groups that match the cache topology, and shard per group
+
+### Generic form
+Before:
+```text
+function push(server, job):
+    server.queue.push(job)               // one lock for 64 threads on 8 groups of cores
+function pop(server, t):
+    return server.queue.pop()
+```
+After:
+```text
+function push(server, t, job):           // groups: threads that share a cache
+    server.groups[t.group].queue.push(job)
+function pop(server, t):
+    t.turn += 1
+    n = length(server.groups)
+    if t.turn % 64 == 0:                 // now and then another group first, or one could wait forever
+        j = server.groups[floor(t.turn / 64) % n].queue.pop()
+        if j != none:
+            return j
+    for i in 0..n:                       // the own group, then the others
+        j = server.groups[(t.group + i) % n].queue.pop()
+        if j != none:
+            return j
+    return none
+// simulated with equal load: 5 instead of 88 of 100 jobs change the group
+// ask the system which cores share a cache; wrong groups cost as much and bring nothing
+```
+
 ## haproxy-140 — Expose memory-level parallelism: preload, prefetch both candidates, separate load and store passes
 
 ### Generic form
@@ -3558,6 +3588,34 @@ function consume(c):
 // with 1.0x as many reads
 ```
 
+## haproxy-152 — One event-notification instance per thread
+
+### Generic form
+Before:
+```text
+function start(threads, sockets):
+    p = make_poller()
+    for s in sockets:
+        p.add(s)
+    for t in threads:
+        t.poller = p                     // an event wakes them all; all but one look in vain
+```
+After:
+```text
+function start(threads, sockets):
+    for t in threads:
+        t.poller = make_poller()
+    for i in 0..length(sockets):
+        t = threads[i % length(threads)]
+        sockets[i].owner = t
+        t.poller.add(sockets[i])
+function move(s, to):                    // called by the owner, between two events of s
+    s.owner.poller.remove(s)
+    s.owner = to
+    to.poller.add(s)                     // reports at once if data is waiting
+// simulated for 4 threads and 1,000 events: 1,000 instead of 4,000 wake-ups
+```
+
 ## haproxy-154 — Pre-grow kernel-side tables at startup
 
 ### Generic form
@@ -3799,6 +3857,55 @@ function write_long_text(out, s):        // not inlined
 // texts of 1-100 bytes: 1.3-2.0x; of 200 and more: 1.1x
 ```
 
+## haproxy-167 — Give each flow its own socket, owned by the thread that handles it
+
+### Generic form
+Before:
+```text
+function on_datagram(shared, data, from):        // one socket: any thread gets any packet
+    c = shared.find(data.id)             // under a lock
+    c.thread.queue.push(data)            // to the thread that owns the connection
+```
+After:
+```text
+function on_new_connection(me, data, from):
+    c = make_connection(data.id, from)
+    c.socket = open_udp(me.address)      // the same local address, reuse allowed
+    if c.socket == none:                 // out of descriptors: share as before
+        c.socket = me.shared
+    else:
+        c.socket.connect(from)           // the system sorts by sender from now on
+        me.poller.add(c.socket, c)       // wakes only this thread
+    return c
+// simulated with 8 threads: 7 of 8 packets changed the thread before, none now
+// one descriptor for each connection; packets of a client whose address changes still reach the shared socket
+```
+
+## haproxy-168 — Close connections in one step when half-close or lingering buys nothing
+
+### Generic form
+Before:
+```text
+function finish(c):                      // the answer is complete and says "close"
+    c.shut_down_write()                  // sends the end
+    c.wait_for_end_of_other_side()       // one more wake-up
+    c.close()
+```
+After:
+```text
+function finish(c):
+    if c.unread == 0 and c.request_complete:
+        c.close()                        // sends the last bytes and the end by itself
+        return
+    c.shut_down_write()                  // closing with unread data would send a reset and kill the answer
+    c.wait_for_end_of_other_side()
+    c.close()
+function finish_check(c):                // a health check: nobody waits for anything
+    c.set_linger(true, 0)
+    c.close()                            // reset: no state is left behind for a minute
+// counted: 1 instead of 2 calls and no further wake-up
+```
+
 ## haproxy-169 — Shape load with protocol signals: spread mass closes, advertise less concurrency under pressure
 
 ### Generic form
@@ -3880,6 +3987,29 @@ function is_known(n):
 // limit the number of ranges: a hostile peer can send every second number
 ```
 
+## haproxy-172 — Make handshakes cheaper: the client's fastest cipher, one-shot crypto calls
+
+### Generic form
+Before:
+```text
+function choose(client, server):         // ciphers: names, best first; known: the same as a set
+    for c in server.ciphers:             // AES first
+        if has(client.known, c):
+            return c
+    return none
+```
+After:
+```text
+function choose(client, server):
+    if length(client.ciphers) > 0 and client.ciphers[0] == "chacha" and has(server.known, "chacha"):
+        return "chacha"                  // clients without hardware for AES put it first
+    for c in server.ciphers:
+        if has(client.known, c):
+            return c
+    return none
+// counted: only clients that ask for it get the cipher that is fast without hardware, all others AES as before
+```
+
 ## haproxy-174 — Build low-overhead profiling into the product, switchable at runtime
 
 ### Generic form
@@ -3927,70 +4057,4 @@ After:
 if enabled:                              // test at the call site (macro)
     trace(format("x={} s={}", x, s))
 // arguments with side effects now run only when tracing is on
-```
-
-## haproxy-179 — Microbenchmark primitives in isolation, in units that transfer
-
-### liquid-dsp b9de9d403 2008-10-29 · `src/fft/bench/fft_benchmark.h` · `fft_bench`
-Signal: a performance-critical transform with no benchmark that times repeated calls across input sizes.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/b9de9d403 (MIT)
-Before:
-```c
-/* no benchmark for the FFT */
-BENCHMARKS = \
-	src/modem/bench/modem_benchmark.h \
-	src/nco/bench/nco_benchmark.h
-```
-After:
-```c
-void fft_bench(struct rusage *_start, struct rusage *_finish,
-               unsigned long int *_num_iterations,
-               unsigned int _n, int _direction)
-{
-    float complex x[_n], y[_n];
-    memset(x, 0, _n*sizeof(float complex));
-    fftplan p = fft_create_plan(_n, x, y, _direction);
-
-    unsigned long int i;
-    getrusage(RUSAGE_SELF, _start);
-    for (i=0; i<(*_num_iterations); i++)
-        fft_execute(p);
-    getrusage(RUSAGE_SELF, _finish);
-
-    fft_destroy_plan(p);
-}
-
-void benchmark_fft_4   FFT_BENCH_API(4,  FFT_FORWARD)
-void benchmark_fft_16  FFT_BENCH_API(16, FFT_FORWARD)
-void benchmark_fft_10  FFT_BENCH_API(10, FFT_FORWARD)
-```
-
-### liquid-dsp 4391bec73 2026-10-04 · `src/buffer/bench/window_push_benchmark.c` · `window_write_bench`
-Signal: a buffer bulk-write routine that is performance-sensitive but has only per-element benchmarks or none at all.
-Source: https://github.com/jgaeddert/liquid-dsp/commit/4391bec73 (MIT)
-Before:
-```c
-/* no benchmark for windowcf_write() */
-```
-After:
-```c
-float window_write_bench(unsigned long num_iterations, unsigned int _n)
-{
-    windowcf w = windowcf_create(_n);
-    float complex * buf = (float complex*)malloc(960*sizeof(float complex));
-    memset(buf, 0x00, 960*sizeof(float complex));
-
-    unsigned long int i, n = 1 + (num_iterations / (521 + 761 + 331 + 960));
-    liquid_timer timer = liquid_timer_create(LIQUID_TIMER_RUSAGE);
-    for (i=0; i<n; i++) {
-        windowcf_write(w, buf, 521);
-        windowcf_write(w, buf, 761);
-        windowcf_write(w, buf, 331);
-        windowcf_write(w, buf, 960);
-    }
-    float extime = liquid_toc(timer);
-    free(buf);
-    windowcf_destroy(w);
-    return extime;
-}
 ```

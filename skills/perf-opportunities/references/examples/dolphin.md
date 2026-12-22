@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (188 cards)
+# Before/after examples for dolphin cards (200 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -243,6 +243,31 @@ function flush(r, file):
 // a tie when every flush follows a change
 ```
 
+## dolphin-022 — Reuse resources instead of destroying and recreating them
+
+### Generic form
+Before:
+```text
+function set_image(gpu, slot, image):
+    if slot.texture != none:
+        gpu.destroy(slot.texture)
+    slot.texture = gpu.create(image.width, image.height, image.format)
+    gpu.write(slot.texture, image.pixels)
+```
+After:
+```text
+function set_image(gpu, slot, image):    // slot.texture: none at the start
+    t = slot.texture
+    if t == none or t.width != image.width or t.height != image.height or t.format != image.format:
+        if t != none:
+            gpu.destroy(t)
+        t = gpu.create(image.width, image.height, image.format)
+        slot.texture = t
+    gpu.write(t, image.pixels)           // same shape: only the contents change
+// counted for 600 pictures with one change of size: 2 instead of 600 creations
+// a write may wait for the GPU if it still reads the old contents: then take turns between a few textures
+```
+
 ## dolphin-023 — Cache failures too
 
 ### Generic form
@@ -323,6 +348,73 @@ error:
   Curl_async_shutdown(data);
   store_negative_resolve(data, hostname, port);
   return CURLE_COULDNT_RESOLVE_HOST;
+```
+
+## dolphin-024 — Specialize generated code and leave out identity operations
+
+### Generic form
+Before:
+```text
+function emit_stage(s):                  // colours a and b mixed by c, plus d; all are names or numbers in a text
+    x = "mix(" + s.a + ", " + s.b + ", " + s.c + ")"
+    x = "((" + x + " + " + s.d + ") * " + s.scale + ")"
+    return "clamp(" + x + ")"            // to 0..1
+```
+After:
+```text
+function emit_stage(s):                  // inputs lie between 0 and 1
+    sum = false
+    if s.c == "0.0" or s.a == s.b:
+        x = s.a
+    else if s.c == "1.0":
+        x = s.b
+    else if s.a == "0.0":
+        x = "(" + s.b + " * " + s.c + ")"
+    else:
+        x = "mix(" + s.a + ", " + s.b + ", " + s.c + ")"
+    if x == "0.0":
+        x = s.d
+    else if s.d != "0.0":
+        x = "(" + x + " + " + s.d + ")"
+        sum = true
+    if s.scale != "1.0":
+        x = "(" + x + " * " + s.scale + ")"
+    if sum or s.scale != "1.0":          // only these can leave the range
+        x = "clamp(" + x + ")"
+    return x
+// counted over all stages with 0, 1 or a variable in each place and scale 1 or 2: 2 instead of 4 operations
+```
+
+## dolphin-025 — Upload in the narrowest format and let the GPU build mipmaps
+
+### Generic form
+Before:
+```text
+function load_grey(gpu, grey, w, h):     // one byte per pixel
+    size = max(w, h)
+    pixels = zeros(w * h * 4)
+    for i in 0..w * h:
+        pixels[i * 4..i * 4 + 4] = [grey[i], grey[i], grey[i], 255]
+    t = gpu.create(w, h, "four channels")
+    level = 0
+    repeat:
+        gpu.write_level(t, level, pixels)
+        if size == 1:
+            return t
+        pixels = halve(pixels)           // on the processor
+        size = floor(size / 2)
+        level += 1
+```
+After:
+```text
+function load_grey(gpu, grey, w, h):
+    t = gpu.create(w, h, "one channel")
+    t.read_as = ["first", "first", "first", "one"]     // what the shader sees in its four channels
+    gpu.write_level(t, 0, grey)
+    gpu.make_levels(t)                   // the GPU computes the smaller ones
+    return t
+// computed for 1024 x 1024: 1.0 instead of 5.6 MB over the bus
+// build the levels yourself if they need a better filter than the average of four pixels
 ```
 
 ## dolphin-027 — Decode pixels 16 bytes at a time, with runtime CPU dispatch
@@ -1147,6 +1239,34 @@ function call_list(addr, size):
 // lists that depend on registers set outside must include those registers in the key
 ```
 
+## dolphin-084 — Match the upload mechanism to how often data is reused
+
+### Generic form
+Before:
+```text
+function draw(gpu, mesh):
+    b = gpu.create_buffer(mesh.vertices)
+    gpu.draw(b, 0, length(mesh.vertices))
+    gpu.destroy(b)
+```
+After:
+```text
+function draw(gpu, ring, mesh):          // ring: one buffer, larger than every mesh; ring.used starts at 0
+    n = length(mesh.vertices)
+    if mesh.changes_rarely:
+        if mesh.buffer == none:          // set to none again when the mesh changes
+            mesh.buffer = gpu.create_buffer(mesh.vertices)
+        gpu.draw(mesh.buffer, 0, n)
+        return
+    if ring.used + n > ring.size:
+        gpu.discard(ring.buffer)         // new memory under the same name; the GPU keeps reading the old one
+        ring.used = 0
+    gpu.write_without_waiting(ring.buffer, ring.used, mesh.vertices)     // never over data still in use
+    gpu.draw(ring.buffer, ring.used, n)
+    ring.used += n
+// counted, 100 frames of 20 fixed and 20 changing meshes: 20 buffers created and 7 discards instead of 4,000 buffers
+```
+
 ## dolphin-089 — Template-unroll small variable-count loops behind a function table
 
 ### Generic form
@@ -1325,6 +1445,23 @@ function worker(w):
 // timed, the peer works for 50 us: waking up costs 10 to 15 us more than spinning, 0.5 us if the
 // answer comes at once; the waiting core is free meanwhile. Sleeping for 1 ns in the loop took
 // 0.7 ms
+```
+
+## dolphin-104 — Use the processor's native number type in hot shader math
+
+### Generic form
+Before:
+```text
+function index_of(t):                    // t: a colour channel from 0.0 to 1.0, as the texture unit returns it
+    c = to_int(t * 255.0 + 0.5)
+    return c >> 3                        // 0 to 31, then turned into a float again for the next read
+```
+After:
+```text
+function index_of(t):
+    return floor(t * 31.875 + 0.03)      // 255 / 8; stays a float
+// computed for all 256 values in 32-bit floats: the same index without two conversions
+// for GPUs with few integer units; with 16-bit floats check all values again
 ```
 
 ## dolphin-105 — Let the consumer read straight into its own buffer
@@ -1608,6 +1745,37 @@ function on_compiled(cache, b):          // cache.waiting[a]: blocks that have a
 // where a jump can be patched in place nothing needs to be compiled again (duckstation-336)
 ```
 
+## dolphin-122 — Pay for debugging hooks only when they're used
+
+### Generic form
+Before:
+```text
+function translate(code, at, debug):
+    limit = 100
+    if debug.enabled:
+        limit = 1                        // so that each address can stop: everything runs at a tenth of the speed
+    return emit(code, at, limit, [])
+```
+After:
+```text
+function translate(code, at, debug):
+    limit = 100
+    if debug.stepping:
+        limit = 1
+    return emit(code, at, limit, debug.breakpoints)   // a test only in front of these addresses
+function set_breakpoint(cache, debug, address):
+    add(debug.breakpoints, address)
+    cache.forget_blocks_with(address)    // the same when it is taken away
+function emit(code, at, limit, stops):
+    out = []
+    for i in at..min(at + limit, length(code)):
+        if has(stops, i):
+            append(out, "stop if wanted")
+        append(out, code[i])
+    return out
+// counted for 1,000 instructions with one breakpoint: 10 instead of 1,000 blocks, 1 test
+```
+
 ## dolphin-123 — Shadow the state you set and drop no-op updates
 
 ### Generic form
@@ -1835,6 +2003,51 @@ function mix(samples, voice):
     return samples
 // timed with three stages: 1.3 to 1.6x faster, 1.9 to 2.1x with wide lanes
 // differs on purpose: by 1 in the last place, and loud parts between two stages are no longer cut off
+```
+
+## dolphin-137 — Give the driver everything it would otherwise compute or infer
+
+### Generic form
+Before:
+```text
+function flush(gpu, batch):
+    gpu.draw_indexed(batch.indices)      // the driver may read all indices to find the lowest and the highest
+```
+After:
+```text
+function add(batch, vertices, indices):  // batch.count: vertices so far, 0 at the start
+    for i in indices:
+        append(batch.indices, batch.count + i)
+    append_all(batch.vertices, vertices)
+    batch.count += length(vertices)
+function flush(gpu, batch):
+    if batch.count > 0:
+        gpu.draw_range(0, batch.count - 1, batch.indices)        // the limits are known anyway
+// counted for a batch of 30,000 indices: none instead of all read by the driver
+// only drivers that copy or check vertices look for the limits; wrong limits give wrong pictures
+```
+
+## dolphin-139 — Collapse a two-pass effect into one pass, and don't write what isn't tested
+
+### Generic form
+Before:
+```text
+function draw(gpu, batch, alpha):        // colours are blended by their alpha, but the target keeps a fixed alpha
+    gpu.write_channels("rgb")
+    gpu.draw(batch, colour_shader)
+    gpu.write_channels("a")
+    gpu.draw(batch, alpha_shader)        // all vertices and pixels again
+```
+After:
+```text
+function draw(gpu, batch, alpha):
+    gpu.write_channels("rgba")
+    gpu.blend("second alpha", "one minus second alpha", "one", "zero")       // colour, then alpha
+    gpu.draw(batch, both)
+function both(c, alpha):                 // in the shader: two outputs for one target
+    return {first: [c[0], c[1], c[2], alpha], second: c[3]}
+// counted: half the vertices and pixels; needs blending with two sources
+// if triangles of a batch overlap and the blending reads the alpha of the target, the order of the passes matters
 ```
 
 ## dolphin-140 — Move containers through queues instead of copying them
@@ -2433,6 +2646,23 @@ function before_draw(g):                 // g.dirty starts as true
 // counted, 1,000 draws, 6 of 32 constants set for each, 1 in 10 is a new value: 398 calls instead
 // of 6,000
 // a very large block: split it by how often its parts change
+```
+
+## dolphin-176 — Choose cheaper shader primitives and integer arithmetic
+
+### Generic form
+Before:
+```text
+function mix_bytes(a, b, c):             // in the shader; three whole numbers from 0 to 255
+    return floor((a / 255.0 + (b / 255.0 - a / 255.0) * (c / 255.0)) * 255.0 + 0.5)
+```
+After:
+```text
+function mix_bytes(a, b, c):
+    w = c + (c >> 7)                     // 0 to 256, so that 255 means all of b
+    return (a * 256 + (b - a) * w) >> 8
+// computed for all inputs: one multiplication and no division; at most 1 off, exact for c = 0 and c = 255
+// in the same spirit exp2(x) for pow(2.0, x): not every driver replaces it by itself
 ```
 
 ## dolphin-178 — Track "already clear" to skip redundant resets, and use memset when you do clear
@@ -3166,6 +3396,30 @@ function variant_key(b, extra):
 // recompute base_hash whenever the base changes. One variant per base gains nothing
 ```
 
+## dolphin-224 — Tune object pools so steady-state work doesn't churn
+
+### Generic form
+Before:
+```text
+function take(pool, shape, frame):
+    for t in pool.free:
+        if t.shape == shape and t.freed_in < frame:      // the GPU may still use what was freed in this frame
+            pool.free.splice(pool.free.indexOf(t), 1)
+            return t
+    return create(shape)
+```
+After:
+```text
+function take(pool, shape, frame):
+    for t in pool.free:
+        if t.shape == shape and (t.drawn_by_gpu or t.freed_in < frame):  // only the processor's writes need the wait
+            pool.free.splice(pool.free.indexOf(t), 1)
+            return t
+    return create(shape)
+// counted for 100 frames that each take and free 5 targets twice: 5 instead of 10 created
+// if textures die after some frames without use, the second five came back again and again
+```
+
 ## dolphin-227 — Derive counters from timestamps instead of ticking them
 
 ### Generic form
@@ -3183,6 +3437,31 @@ function start(c, now): c.start = now        // no work per tick
 function read(c, now): return (now - c.start) / c.period
 // 4-8x when counters are read rarely or never, 1.3-1.6x when one of 8 is read on every tick
 // changing the period or stopping the counter must fold the count so far into a base value
+```
+
+## dolphin-228 — Let the GPU consume formats it supports natively
+
+### Generic form
+Before:
+```text
+function load_image(gpu, file):
+    pixels = decompress(file.blocks, file.format, file.width, file.height)
+    t = gpu.create(file.width, file.height, "rgba8")
+    gpu.write(t, pixels)
+    return t
+```
+After:
+```text
+function load_image(gpu, file):          // gpu.formats: a set, asked from the driver once
+    if file.format in gpu.formats:
+        t = gpu.create(file.width, file.height, file.format)
+        gpu.write(t, file.blocks)        // the texture unit decodes what it reads
+        return t
+    pixels = decompress(file.blocks, file.format, file.width, file.height)
+    t = gpu.create(file.width, file.height, "rgba8")
+    gpu.write(t, pixels)
+    return t
+// computed for blocks of 4 x 4 pixels in 8 bytes: an eighth of the bytes to send and to keep, no decoding
 ```
 
 ## dolphin-232 — Restrict slow paths to the pages that need them
@@ -3903,6 +4182,28 @@ for key in keys:
     if escapes == 0:
         if equal_bytes(key, token): return key
     else if equal_while_decoding(key, token): return key
+```
+
+## dolphin-280 — Use the lightweight UI component for append-only text, and bound it
+
+### Generic form
+Before:
+```text
+function on_timer(log, view):
+    for line in log.take_all():
+        view.document = view.document + format(line)
+        view.layout_again()              // everything, for each line
+```
+After:
+```text
+function on_timer(log, view):            // a view for plain lines, all of the same height
+    lines = log.take(200)                // the rest at the next tick: the window stays usable
+    for line in lines:
+        view.lines.push(line)            // a ring: the oldest line falls out
+    if length(lines) > 0:
+        view.draw_visible()
+LIMIT = 5000                             // size of the ring
+// counted for 10,000 lines, 100 in each tick: 0.004 instead of 50 million lines laid out
 ```
 
 ## dolphin-281 — Coalesce duplicate cross-thread notifications and shared work

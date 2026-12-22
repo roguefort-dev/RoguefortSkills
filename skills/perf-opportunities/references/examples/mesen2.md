@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (89 cards)
+# Before/after examples for mesen2 cards (99 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -547,6 +547,34 @@ function on_timer(v):                    // e.g. 30 times per second, on the UI 
 // the last change is shown up to one interval late, but never lost
 ```
 
+## mesen2-038 — Use the renderer's native pixel format
+
+### Generic form
+Before:
+```text
+function draw_image(target, image, at):  // image: colours not yet multiplied by their alpha
+    for i in 0..length(image.pixels):
+        p = premultiply(image.pixels[i]) // in every frame
+        target[at + i] = over(p, target[at + i])
+```
+After:
+```text
+function load_image(pixels):             // once
+    out = []
+    solid = true
+    for p in pixels:
+        append(out, premultiply(p))      // the format in which the renderer mixes
+        solid = solid and p.a == 255
+    return {pixels: out, solid: solid}
+function draw_image(target, image, at):
+    if image.solid:
+        target[at..at + length(image.pixels)] = image.pixels     // a plain copy
+        return
+    for i in 0..length(image.pixels):
+        target[at + i] = over(image.pixels[i], target[at + i])
+// counted for an icon drawn 1,000 times: converted once instead of 1,000 times, not mixed at all if it is solid
+```
+
 ## mesen2-039 — Draw only the visible range, with a fast path for simple content
 
 ### Generic form
@@ -586,6 +614,32 @@ function has_match(state, lines, typed):     // state.failed: null at first and 
     state.failed = typed
     return false
 // 37-47x for typing 10 letters over 5,000 lines, when nothing matches from the third letter on
+```
+
+## mesen2-041 — Move blocking I/O and slow device scans off the UI thread
+
+### Generic form
+Before:
+```text
+function open_page(ui, files):
+    for f in files:
+        ui.add_picture(decode(read_file(f)))     // the window hangs while the disk is slow
+```
+After:
+```text
+function open_page(ui, files):
+    ui.page += 1
+    page = ui.page
+    for f in files:
+        slot = ui.add_placeholder()
+        ui.pool.run(load, ui, page, slot, f)
+function load(ui, page, slot, f):        // in a thread of the pool
+    picture = decode(read_file(f))
+    ui.post(show, ui, page, slot, picture)       // only its own thread may touch the window
+function show(ui, page, slot, picture):
+    if page == ui.page:                  // the user may have gone on
+        slot.set(picture)
+// simulated for 20 pictures of 30 ms: the window hangs for 0 instead of 600 ms
 ```
 
 ## mesen2-042 — Sort and truncate by cheap metadata before reading contents
@@ -1020,6 +1074,27 @@ function find_pack(data, packs):
 // saves the complete hash (31 us for 256 KB with a fast hash) when there is no candidate
 ```
 
+## mesen2-071 — Keep long-lived device resources across sessions
+
+### Generic form
+Before:
+```text
+function on_open_document(app, doc):
+    app.renderer.close()
+    app.renderer = create_renderer(doc.width, doc.height)
+```
+After:
+```text
+function on_open_document(app, doc):
+    r = app.renderer
+    if r == none or r.lost:              // the only reasons to begin anew
+        app.renderer = create_renderer(doc.width, doc.height)
+    else if r.width != doc.width or r.height != doc.height:
+        r.resize(doc.width, doc.height)
+    app.renderer.clear()                 // nothing of the last document may stay visible
+// counted for 50 documents, half of them of another size: 1 instead of 50 renderers created, 24 changes of size
+```
+
 ## mesen2-072 — Skip the write when serialized output hasn't changed
 
 ### Generic form
@@ -1076,6 +1151,74 @@ function start(app):
     app.config = result_of(w)            // waits, and passes an error on
     open_window(app)
 // counted: only the missing and the changed file are unpacked, and none at the second start
+```
+
+## mesen2-079 — Delay a state toggle that usually reverts right away
+
+### Generic form
+Before:
+```text
+function on_state(ui, running):          // each step in a debugger: running, then stopped a moment later
+    ui.set_fields_enabled(not running)   // draws all fields again
+```
+After:
+```text
+function on_state(ui, running):
+    ui.running = running
+    if not running:
+        if not ui.enabled:
+            ui.enabled = true
+            ui.set_fields_enabled(true)
+    else if not ui.waiting:
+        ui.waiting = true
+        ui.after(50, x => disable_if_still_running(ui))
+function disable_if_still_running(ui):
+    ui.waiting = false
+    if ui.running and ui.enabled:        // the state may have come back
+        ui.enabled = false
+        ui.set_fields_enabled(false)
+// simulated for 100 steps of 5 ms, 30 ms apart: 0 instead of 200 redraws
+// input that must not be accepted while it runs still needs a check of ui.running
+```
+
+## mesen2-080 — Keep heavy views mounted and resize them instead of remounting
+
+### Generic form
+Before:
+```text
+function select_tab(view, name):
+    view.remove_child()
+    view.child = build(name)             // creates all rows and lays them out
+    view.add_child(view.child)
+```
+After:
+```text
+function select_tab(view, name):         // view.built: views by name, empty at the start
+    for other in view.built.values():
+        other.height = 0                 // stays in the tree
+    if not has(view.built, name):
+        set(view.built, name, build(name))       // only when it is wanted for the first time
+        view.add_child(get(view.built, name))
+    get(view.built, name).height = "all"
+// counted for 100 changes between 2 tabs: 2 instead of 100 views built
+// hidden views keep their memory; stop their timers and updates
+```
+
+## mesen2-081 — Give virtualized lists their real height on the first measure
+
+### Generic form
+Before:
+```text
+function measure_list(outer, list):
+    list.measure(outer.width, INFINITE)  // a scrolling frame gives its content all the room it wants
+    list.measure(outer.width, outer.height)
+INFINITE = 1000000
+```
+After:
+```text
+function measure_list(outer, list):
+    list.measure(outer.width, outer.height)      // the list scrolls by itself: it gets the room that there is
+// counted for 5,000 entries of which 25 fit: 26 instead of 5,000 rows created
 ```
 
 ## mesen2-082 — Hand-written span tokenizer instead of backtracking regexes
@@ -1668,6 +1811,25 @@ function load_state(state, src):             // now and then
 // not when loading is as frequent as saving and the table is expensive
 ```
 
+## mesen2-106 — Turn off background features in secondary instances that can't use them
+
+### Generic form
+Before:
+```text
+function open_preview(config):
+    return create_machine(config)        // with history for rewinding, statistics, recording
+```
+After:
+```text
+function open_preview(config):
+    c = copy_settings(config)            // never change the settings of the main instance
+    c.history_size = 0
+    c.collect_statistics = false
+    c.auto_save = false
+    return create_machine(c)
+// computed for 100 MB of history: a preview without it; list every feature that is on by default
+```
+
 ## mesen2-107 — Track dirtiness and skip uploads and presents when nothing changed
 
 ### Generic form
@@ -1787,6 +1949,27 @@ function on_loaded(view, event):         // event.reason: NEW or RESTART
     view.version = event.version
 // counted, nine of ten events are restarts: 96 instead of 600 files read
 // the version catches content that was changed on the disk between two starts
+```
+
+## mesen2-115 — Bind once at the container instead of walking ancestors per item
+
+### Generic form
+Before:
+```text
+function render_item(view, item):
+    for name in ["title", "value", "note"]:
+        t = view.new_text(item[name])
+        t.bind("font", at => find_parent(at, "panel").data.font) // each text walks up the tree
+        view.add(t)
+```
+After:
+```text
+function render_panel(panel):            // once
+    panel.bind("class", data => data.font)       // rule in the style sheet: panel.mono text {font: mono}
+function render_item(view, item):
+    for name in ["title", "value", "note"]:
+        view.add(view.new_text(item[name]))
+// counted for 200 items: 1 instead of 600 bindings and no walk up the tree
 ```
 
 ## mesen2-118 — Filter rules when they are installed, not when they are checked
@@ -2047,6 +2230,21 @@ function refresh(v, first):
 // only the constructor may pass true
 ```
 
+## mesen2-144 — Give latency-critical polling timers a higher dispatcher priority
+
+### Generic form
+Before:
+```text
+function start_input(ui):
+    ui.every(16, read_mouse)             // default priority: after all drawing and layout
+```
+After:
+```text
+function start_input(ui):
+    ui.every_with_priority(16, read_mouse, "input")      // before drawing; the handler must be short
+// simulated with one update of the layout, 5 ms long, always waiting: read after 5 ms at most instead of never
+```
+
 ## mesen2-147 — Prune rules that can never match, once at load time
 
 ### Generic form
@@ -2124,6 +2322,30 @@ function write_register(g, line, v, x_now):
 function end_of_line(g, line): render_to(g, line, line.width)
 // 256 pixels per line: 1.4-1.5x with 0 to 2 register writes per line, 1.2-1.3x with 64
 // loses (0.84x) when a register changes at every pixel
+```
+
+## mesen2-153 — Skip rendering frames that would never be displayed
+
+### Generic form
+Before:
+```text
+function frame(m, clock):
+    simulate(m)
+    m.picture = compose(m)
+    show(m.picture)
+```
+After:
+```text
+function frame(m, clock):                // m.shown_at: a time long ago at the start
+    simulate(m)                          // always complete: later frames depend on it
+    if m.speculative:                    // will be computed again
+        return
+    if m.fast_forward and not m.recording and clock.now() - m.shown_at < 15:
+        return                           // nobody would see it
+    m.shown_at = clock.now()
+    m.picture = compose(m)
+    show(m.picture)
+// simulated, 1 ms to simulate and 1 ms to compose: 933 instead of 500 frames in one second, 67 of them shown
 ```
 
 ## mesen2-155 — Map address pages with a pointer table

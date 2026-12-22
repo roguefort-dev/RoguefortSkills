@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (82 cards)
+# Before/after examples for snes9x cards (91 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -298,6 +298,33 @@ function filter_line(src):
 // only when nobody shows the full width
 ```
 
+## snes9x-025 — Offload scaling and colour conversion to a hardware or library path
+
+### Generic form
+Before:
+```text
+function show(display, image, w, h, s):  // colours of 16 bits; the window is s times as large
+    out = zeros(w * s * h * s)
+    for y in 0..h * s:
+        for x in 0..w * s:
+            out[y * w * s + x] = to_yuv(image[floor(y / s) * w + floor(x / s)])
+    display.show(out, w * s, h * s)
+```
+After:
+```text
+function show(display, image, w, h, s):
+    out = zeros(w * h)
+    for i in 0..w * h:
+        out[i] = TABLE[image[i]]
+    display.show_scaled(out, w, h, w * s, h * s)         // an overlay, the GPU or a graphics library
+TABLE = zeros(65536)                     // every colour, once at the start; three parts in one word
+for c in 0..65536:
+    TABLE[c] = to_yuv(c)
+// computed at s = 3: a ninth of the pixels to convert and to send
+// measured for the table: 5.9-13x over arithmetic for single colours. Against arithmetic in vectors 2.2-4.0x with
+// 128 bits, but 0.57-0.88x with 256 bits: there compute; one table for each part is slower, 0.82-2.0x and 0.20-0.53x
+```
+
 ## snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer
 
 ### Generic form
@@ -324,6 +351,27 @@ function undo(last):                         // last becomes the snapshot before
     return true
 // 16,384 words, 50 changed: 400 bytes per step instead of 65,536
 // the time goes up: 0.2-0.4x of a plain copy, 0.4-0.5x when every word changes
+```
+
+## snes9x-029 — Force a GPU sync after present, touching as little data as possible
+
+### Generic form
+Before:
+```text
+function frame(gpu, input):
+    s = input.read()
+    gpu.draw(s)
+    gpu.present()                        // returns at once; the driver may let several frames wait
+```
+After:
+```text
+function frame(gpu, input):
+    s = input.read()
+    gpu.draw(s)
+    gpu.present()
+    gpu.wait_until_idle()                // no frame waits while the next input is read
+// simulated at 60 Hz with a driver that lets 2 frames wait: an input is seen after 17 instead of 50 ms
+// processor and GPU no longer work at the same time; if locking is the only way to wait, lock one pixel, read-only
 ```
 
 ## snes9x-032 — Fold a clamp into a small lookup table
@@ -457,6 +505,26 @@ render(scene, target = pyramid.level0)
 buildLevels(pyramid)
 ```
 
+## snes9x-049 — Stream uploads through write-only, invalidated pixel buffers
+
+### Generic form
+Before:
+```text
+function show(gpu, frame):               // drawn in main memory
+    render(frame)
+    gpu.write_from_memory(gpu.texture, frame)    // the driver copies it at once: the memory may change afterwards
+```
+After:
+```text
+function show(gpu, w, h):
+    p = gpu.map(gpu.upload, "write only, old contents not needed")       // new memory if the GPU still reads the old
+    render_into(p, w, h)                 // write every byte, never read: this memory is slow to read
+    gpu.unmap(gpu.upload)
+    gpu.write_from_buffer(gpu.texture, gpu.upload)       // the GPU fetches it later
+// simulated with a GPU that is one frame behind: no wait and no copy by the processor; one copy for each frame before
+// without the note about old contents, 99 of 100 frames wait for the GPU
+```
+
 ## snes9x-051 — Wrap an existing buffer instead of copying into a library object
 
 ### Generic form
@@ -476,6 +544,33 @@ function show(window, frame):            // the toolkit knows this format and th
     draw(window, image)                  // must be finished before the frame changes or goes away
 // timed: 5 to 19x faster than converting, 2x faster than copying into a kept image
 // if the window may draw later by itself, copy into a kept image instead
+```
+
+## snes9x-052 — Poll a GPU fence instead of blocking on glFinish
+
+### Generic form
+Before:
+```text
+function on_idle(gpu):                   // called by the loop that also handles the user interface
+    draw(gpu)
+    gpu.swap()
+    gpu.finish()                         // the interface stands still until the GPU is idle
+    return 0
+```
+After:
+```text
+function on_idle(gpu):                   // gpu.fence: none at the start; returns milliseconds until the next call
+    if gpu.fence != none:
+        if not gpu.is_reached(gpu.fence, 0):     // asks without waiting
+            return 1                     // back to the loop; a short sleep, no spinning
+        gpu.delete(gpu.fence)
+        gpu.fence = none
+    draw(gpu)
+    gpu.swap()
+    gpu.fence = gpu.make_fence()
+    gpu.flush()                          // or the fence may never be reached
+    return 0
+// simulated with 10 ms of GPU work: the interface never stands still instead of 10 ms for each frame
 ```
 
 ## snes9x-054 — Fuse a follow-up pass into the producing loop
@@ -728,6 +823,31 @@ for i in 0..slots.count:
     upload(slots[i])            // on the thread that owns the device
 ```
 
+## snes9x-072 — Run the hot loop on a dedicated thread and send commands to it
+
+### Generic form
+Before:
+```text
+function start(app):
+    app.ui.on_idle(run_frame)            // a menu, a resize or a slow handler stops the machine
+function on_button(app, button):
+    app.core.press(button)
+```
+After:
+```text
+function start(app):
+    app.worker = start_thread(core_loop, app)
+function on_button(app, button):         // in the thread of the user interface
+    app.queue.push(core => core.press(button))   // a queue that many threads may fill
+function core_loop(app):
+    while app.running:
+        for job in app.queue.take_all(): // between frames: only this thread touches the core
+            job(app.core)
+        run_frame(app.core)
+// simulated with a menu that is open for 1 second: 60 instead of 0 frames in that time; the core needs no lock
+// work that needs an answer must wait for the end of a frame
+```
+
 ## snes9x-074 — Single-producer/single-consumer ring buffer with separate indices
 
 ### Generic form
@@ -781,6 +901,28 @@ function pace(clock):                        // clock.due starts at the first ti
 // a source that has a clock of its own, such as a sound card, needs its own pace
 ```
 
+## snes9x-079 — Don't throttle when the user asked for maximum speed
+
+### Generic form
+Before:
+```text
+function pace(clock, mode):
+    if mode.frame_rate != "automatic":
+        return
+    clock.wait_until(clock.next)
+    clock.next += clock.period
+```
+After:
+```text
+function pace(clock, mode):
+    if mode.frame_rate != "automatic" or mode.fast_forward or mode.single_step:
+        clock.next = clock.now()         // or the first paced frame afterwards tries to catch up
+        return
+    clock.wait_until(clock.next)
+    clock.next += clock.period
+// simulated for frames that take 2 of 16 ms: fast forward runs 8 times as fast instead of not at all faster
+```
+
 ## snes9x-081 — Bound frames in flight separately from swapchain size
 
 ### Generic form
@@ -812,6 +954,30 @@ IN_FLIGHT = 2
 // what belongs to an image, such as its view, is still chosen by the image's own number
 ```
 
+## snes9x-084 — Wait for actual presentation to keep CPU and display in lockstep
+
+### Generic form
+Before:
+```text
+function frame(d, input):
+    d.wait_until_drawn(d.number)         // the picture may still wait for its turn on the display
+    d.number += 1
+    d.draw(input.read())
+    d.present(d.number)
+```
+After:
+```text
+function frame(d, input):                // d.number: 0 before the first picture
+    if d.can_wait_for_present and d.number > 0:
+        d.wait_until_shown(d.number, 100)        // milliseconds at most: a hidden window shows nothing
+    else:
+        d.wait_until_drawn(d.number)
+    d.number += 1
+    d.draw(input.read())                 // as late as possible
+    d.present(d.number)
+// simulated at 60 Hz with one waiting picture: an input is seen after 17 instead of 33 ms
+```
+
 ## snes9x-085 — Make pipeline barriers as narrow as possible
 
 ### Generic form
@@ -824,6 +990,27 @@ After:
 ```text
 submit(commands,
        wait = imageReady at FRAGMENT_STAGE)
+```
+
+## snes9x-088 — Declare the real row alignment of uploaded pixel data
+
+### Generic form
+Before:
+```text
+function upload(gpu, t, words, w, h):    // 16-bit pixels, rows without gaps
+    if w % 2 == 1:                       // the driver assumes that each row starts at a multiple of 4 bytes
+        words = pad_rows(words, w, h)    // a copy with one more pixel in each row
+    gpu.write(t, words, w, h)
+```
+After:
+```text
+function upload(gpu, t, words, w, h):
+    bytes = w * 2                        // from one row to the next
+    gpu.set_row_alignment(min(bytes & -bytes, 8))        // the largest power of two that divides it, 1 to 8
+    gpu.write(t, words, w, h)
+    gpu.set_row_alignment(4)             // what other code expects
+// counted for 255 x 240 pixels: no copy instead of 122 KB
+// if nobody pads and nobody says so, the picture is skewed and the driver reads past the end
 ```
 
 ## snes9x-089 — Copy into a persistent output image instead of wrapping foreign memory
@@ -950,6 +1137,24 @@ function main_loop(m):
         if not m.paused:
             run_frame(m)
 // simulated, 10 seconds paused: 99 rounds instead of 999,999
+```
+
+## snes9x-097 — Poll input at a higher rate than you consume it
+
+### Generic form
+Before:
+```text
+POLL = 4                                 // milliseconds
+function on_timer(pads, state):          // called every POLL milliseconds
+    state.buttons = pads.read()
+```
+After:
+```text
+POLL = 1                                 // a pad is read in microseconds
+function on_timer(pads, state):
+    state.buttons = pads.read()
+// computed: a press waits at most 1 instead of 4 ms for the timer, 0.5 instead of 2 on average
+// reading exactly when a frame needs the state is better still, if the loop allows it
 ```
 
 ## snes9x-099 — Swap the whole dispatch table when a mode bit changes

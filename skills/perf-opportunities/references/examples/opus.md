@@ -1,4 +1,4 @@
-# Before/after examples for opus cards (69 cards)
+# Before/after examples for opus cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## opus-NNN /{p=1;print;next} /^## /{p=0} p' opus.md
@@ -3724,42 +3724,6 @@ After:
 #pragma GCC pop_options
 #endif
 #endif
-```
-
-## opus-081 — Gate large constant tables behind a build-time maximum
-
-### Opus 9bac46c8 2026-10-17 · `src/mapping_matrix.h` · `mapping_matrix_get_ambisonic`
-Signal: a source file that unconditionally defines very large constant arrays for every supported level of an optional feature, regardless of whether a given build uses them.
-Source: https://github.com/xiph/opus/commit/9bac46c8 (BSD-3-Clause)
-Before:
-```c
-/* Highest ambisonic order with a built-in projection matrix. */
-#define MAPPING_MATRIX_MAX_AMBISONIC_ORDER 12
-
-const opus_int16 mapping_matrix_soa_mixing_data[121] = { /* ... */ };
-/* ... every order up to 12 always compiled ... */
-const opus_int16 mapping_matrix_twelfthoa_mixing_data[29241] = { /* ... */ };
-
-  if (order < 1 || order > MAPPING_MATRIX_MAX_AMBISONIC_ORDER)
-    return OPUS_BAD_ARG;
-```
-After:
-```c
-#ifndef OPUS_AMBISONICS_MAX_ORDER
-# define OPUS_AMBISONICS_MAX_ORDER 5
-#endif
-#define MAPPING_MATRIX_MAX_AMBISONIC_ORDER OPUS_AMBISONICS_MAX_ORDER
-
-#if MAPPING_MATRIX_MAX_AMBISONIC_ORDER >= 2
-const opus_int16 mapping_matrix_soa_mixing_data[121] = { /* ... */ };
-#endif
-/* ... */
-#if MAPPING_MATRIX_MAX_AMBISONIC_ORDER >= 12
-const opus_int16 mapping_matrix_twelfthoa_mixing_data[29241] = { /* ... */ };
-#endif
-
-  if (order < 1 || order > MAPPING_MATRIX_MAX_AMBISONIC_ORDER)
-    return OPUS_UNIMPLEMENTED;
 ```
 
 ## opus-084 — Vectorise dot products with widening multiply-accumulate and one final reduction

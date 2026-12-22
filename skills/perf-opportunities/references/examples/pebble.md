@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (89 cards)
+# Before/after examples for pebble cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1720,6 +1720,29 @@ function get(c, key):
 // if the read fails, set another state, take the entry out of the table and wake the waiters
 ```
 
+## pebble-121 — Size in-flight limits deliberately: bound what can explode, unbound what only stalls
+
+### Generic form
+Before:
+```text
+function load_all(files, pool):
+    for f in files:
+        pool.start(load, f)              // 10,000 files: 10,000 blocks in memory
+```
+After:
+```text
+function load_all(files, pool, room):    // room.free: bytes, or the size of the budget at the start
+    for f in files:
+        n = min(f.size, room.size)       // one that is larger than everything runs alone
+        room.take(n)                     // waits until there is enough
+        pool.start(load_and_give_back, f, room, n)
+function load_and_give_back(f, room, n):
+    load(f)                              // give back after an error, too
+    room.give(n)
+// simulated for 1,000 files of 1 to 64 MB and a budget of 256 MB: at most 256 MB instead of 35 GB at the same time
+// a small limit in front of a queue that only bridges short delays does harm: let memory be the limit there
+```
+
 ## pebble-126 — Lock-free ring queue with packed head/tail in one atomic word
 
 ### Generic form
@@ -2021,6 +2044,36 @@ function flush(m):                       // also when the buffer is full
 // makes small files: MAX_DELAY should be long enough to collect several deletions
 ```
 
+## pebble-148 — Migrate legacy data through normal background rewrites, without cascades
+
+### Generic form
+Before:
+```text
+function compact(inputs, now):
+    for f in inputs:
+        if f.format < NEWEST:
+            rewrite_values(inputs)       // one old file: the values of all are written again
+            break
+    return merge_keys(inputs)
+NEWEST = 7
+```
+After:
+```text
+function compact(inputs, now):
+    out = merge_keys(inputs)             // keys always get the newest format; values stay where they are
+    for f in inputs:
+        if f.garbage > 0.3 * f.size:     // the usual rule, for the file itself
+            rewrite_values([f])
+    return out
+function on_idle(db):                    // cold files that nothing else touches
+    f = find_old(db.files, NEWEST)
+    if f != none:
+        db.schedule_rewrite(f)           // one at a time; count what is left
+NEWEST = 7
+// counted for 10 inputs of 100 MB, one of them old: 0 instead of 1,000 MB of values written again
+// make sure that nothing is left before the program forgets the old format
+```
+
 ## pebble-153 — Reference data by logical ID so files can be rewritten without touching referrers
 
 ### Generic form
@@ -2050,6 +2103,58 @@ function compact_values(files, old, live):   // live: indexes that are still in 
     put(files, old, {places: places, data: data})    // same name for all who point to it
 // the files that point here are no longer rewritten; each read costs one more lookup in memory
 // not worth it if values are read often and compacted rarely
+```
+
+## pebble-155 — Let the log writer's queue absorb device hiccups, bounded only by a natural limit
+
+### Generic form
+Before:
+```text
+function write(log, record):
+    while length(log.queue) >= 4:        // blocks waiting for the disk
+        log.wait()                       // all writers stand still for a short delay
+    append(log.queue, record)
+    log.wake_writer()
+```
+After:
+```text
+function write(log, record):             // log.waiting: bytes in the queue
+    while log.waiting + length(record) > log.limit and length(log.queue) > 0:
+        log.wait()                       // limit: the size of the table in memory that is full by then anyway
+    append(log.queue, record)            // memory for a block is taken only when it is needed
+    log.waiting += length(record)
+    log.wake_writer()
+function on_written(log):
+    log.waiting -= length(log.queue.shift())
+    log.wake_writers_that_wait()
+// simulated for a pause of 50 ms and a write every ms: the writers stand still for 0 instead of 46 ms
+// a disk that is always too slow shows only when the queue is full: watch its length
+```
+
+## pebble-156 — Fail writes over to a secondary device when the primary stalls
+
+### Generic form
+Before:
+```text
+function write_log(log, record):
+    log.disk.write_and_sync(record)      // 2 seconds when this disk has a bad moment
+```
+After:
+```text
+function write_log(log, record):
+    log.current.start_write(record)
+function on_timer(log, now):             // every 10 ms
+    o = log.current.oldest_open_write()
+    if o != none and now - o > 100 and log.current == log.primary:
+        log.open_writes = log.primary.all_open_writes()
+        log.current = log.second         // a new file with the next number
+        for r in log.open_writes:        // nobody knows whether they have arrived: write them again
+            log.second.start_write(r)
+        log.back_at = now + 10000
+    if log.current == log.second and now > log.back_at and log.primary.answers_quickly():
+        log.current = log.primary        // not at once, or it swings to and fro
+// simulated for a pause of 2 seconds: a write waits at most 0.11 instead of 2 seconds
+// recovery reads both places in the order of the file numbers and skips what it finds twice
 ```
 
 ## pebble-158 — Copy compressed blocks verbatim instead of decoding and re-encoding

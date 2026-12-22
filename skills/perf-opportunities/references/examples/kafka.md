@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (109 cards)
+# Before/after examples for kafka cards (116 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -452,6 +452,35 @@ function checkpoint(store, offsets):
 // needs a single writer: another process changing the store makes "last" wrong
 ```
 
+## kafka-029 — Remove redundant pipeline stages: duplicate shuffles and double serialization
+
+### Generic form
+Before:
+```text
+function plan(steps):                    // step: what it does and the key by which it needs the records grouped
+    out = []
+    for s in steps:
+        if s.key != none:
+            append(out, "send all records to the owners of their " + s.key)
+        append(out, s.name)
+    return out
+```
+After:
+```text
+function plan(steps):
+    out = []
+    grouped = none                       // how the records lie at the moment
+    for s in steps:
+        if s.key != none and s.key != grouped:
+            append(out, "send all records to the owners of their " + s.key)
+            grouped = s.key
+        append(out, s.name)
+        if s.changes_key:
+            grouped = none
+    return out
+// counted for a sum, a join and a count by the same key: 1 instead of 3 passes over the network
+```
+
 ## kafka-031 — Concentrate items so batches fill, and keep batches whole
 
 ### Generic form
@@ -600,6 +629,39 @@ for t in tasks:
 // more permits than workers would only cause empty wake-ups
 // workers drain the queue until it is empty before sleeping
 semaphore.release(min(tasks.count, worker_count))
+```
+
+## kafka-041 — Bulk-load state through one reader, in write batches, with load-tuned storage settings
+
+### Generic form
+Before:
+```text
+function restore(stores, log):
+    for s in stores:
+        for r in log.read_all():         // the whole log for each store
+            if r.store == s.name:
+                s.put(r.key, r.value)
+```
+After:
+```text
+function restore(stores, log):           // stores: by name
+    batches = new_map()
+    for s in stores.values():
+        s.set_mode("load")               // no compaction, large buffers
+        set(batches, s.name, [])
+    for r in log.read_all():             // once
+        if has(batches, r.store):
+            b = get(batches, r.store)
+            append(b, r)
+            if length(b) == 1000:
+                get(stores, r.store).write(b)
+                set(batches, r.store, [])
+    for s in stores.values():
+        if length(get(batches, s.name)) > 0:
+            s.write(get(batches, s.name))
+        s.compact()
+        s.set_mode("serve")              // before the first question
+// counted for 5 stores and 20,000 records: 20,000 instead of 100,000 records read, 20 instead of 20,000 writes
 ```
 
 ## kafka-042 — Lease blocks of identifiers from a central allocator
@@ -1855,6 +1917,37 @@ function on_plan(g, plan, epoch):        // back on the thread that owns g
 // everyone sees the old plan for up to INTERVAL and more; if changes never stop, take it anyway
 ```
 
+## kafka-126 — Spend consensus work only where the protocol counts it
+
+### Generic form
+Before:
+```text
+function on_records(node, records):
+    node.log.write(records)
+    node.log.sync()                      // on every machine
+    node.answer(node.log.end)
+function on_timer(leader, now):
+    for p in leader.peers:
+        p.send("heartbeat")
+```
+After:
+```text
+function on_records(node, records):
+    node.log.write(records)
+    if node.has_vote:                    // only these answers decide whether a record is safe
+        node.log.sync()
+    node.answer(node.log.end)
+function on_vote_given(node):            // before its first answer that counts
+    node.log.sync()
+    node.has_vote = true
+function on_timer(leader, now):          // p.last_sent: set by every message
+    for p in leader.peers:
+        if now - p.last_sent >= 50:
+            p.send("heartbeat")
+            p.last_sent = now
+// counted for 3 voters and 20 observers: 3 instead of 23 syncs for each write; no heartbeats while data flows
+```
+
 ## kafka-127 — Suppress duplicate and doomed control requests
 
 ### Generic form
@@ -2187,6 +2280,33 @@ function clean(l):                       // l.cleaned: next position to look at,
 // each pass copies the clean part again: with far too little room most of the work is copying
 ```
 
+## kafka-142 — Tune embedded storage engines to the data's real role, and test that the tuning applies
+
+### Generic form
+Before:
+```text
+function open_store(name):
+    return open_database(name, {})       // its own log although everything is in the outer log already
+```
+After:
+```text
+OPTIONS = {log: false, sync: false, memory: 16 * 1024 * 1024}
+function open_store(name, is_small):
+    o = copy_options(OPTIONS)
+    if is_small:
+        o.memory = 64 * 1024             // a table with a few hundred rows
+    return open_database(name, o)
+function recover(store, outer_log):
+    for r in outer_log.read_from(store.last_saved()):    // must bring back everything
+        store.put(r.key, r.value)
+function test_options():
+    s = open_store("test", false)
+    s.put("a", 1)
+    if s.statistics().log_writes != 0:   // options get lost when code is moved
+        fail("the option does not arrive")
+// counted: 1 instead of 2 log writes for each change
+```
+
 ## kafka-143 — Answer from the fast tier first, and stop re-listing the slow tier once validated
 
 ### Generic form
@@ -2271,6 +2391,31 @@ function delete_segment(dir, base):      // the names follow from the key
         delete_file(dir + "/" + base + ext)      // a missing one is no error
 // 5,000 files in the folder, NTFS: 6x
 // one listing at start-up is still needed, for what a crash has left behind
+```
+
+## kafka-147 — Give diagnostic tools a byte cap on production data
+
+### Generic form
+Before:
+```text
+function dump(file):
+    for r in parse(file.read(0, file.size)):
+        print(r)
+```
+After:
+```text
+function dump(file, limit):              // record: 4 bytes of length, then the data
+    data = file.read(0, min(file.size, limit))
+    at = 0
+    while at + 4 <= length(data):
+        n = u32_at(data, at)
+        if at + 4 + n > length(data):
+            break                        // cut by the limit: stop after the last whole record
+        print(data[at + 4..at + 4 + n])
+        at += 4 + n
+    if at < file.size:
+        print_note("stopped at byte " + at)
+// computed for a file of 1 GB and a limit of 1 MB: a thousandth of the reads on a machine that is in use
 ```
 
 ## kafka-148 — Long-poll: let the server hold a read until there is enough data or a deadline passes
@@ -2567,6 +2712,33 @@ function pick_node(nodes):               // n.flying: requests that wait for an 
 // only for reads that may be a little old, and for metadata
 ```
 
+## kafka-158 — Serve reads from the closest replica
+
+### Generic form
+Before:
+```text
+function read(client, part):
+    return ask(part.leader, part, client.at)
+```
+After:
+```text
+function choose_replica(leader, client, part):   // on the leader, which knows how far each one is
+    for r in part.replicas:
+        if r.zone == client.zone and r.in_sync and r.start <= client.at and client.at <= r.end:
+            return r
+    return leader
+function read(client, part):
+    source = client.source ?? part.leader
+    a = ask(source, part, client.at)
+    if a.better_source != none:
+        client.source = a.better_source  // next time
+    if a.failed:
+        client.source = none             // back to the leader
+    return a
+// computed for 3 zones and readers in all of them: none instead of 2 of 3 bytes read cross a zone
+// new data arrives a little later: a replica must have it first
+```
+
 ## kafka-159 — Shape retries to the failure: fast first retry for expected races, short server-side waits, per-round backoff, negative caching
 
 ### Generic form
@@ -2628,6 +2800,33 @@ function has_more(c):                    // asked before the loop sleeps
     return c.ended_early                 // else only new bytes can help, and the poller sees those
 // simulated, records of 16 KB: 7.2x fewer turns of the loop; without any progress: 41, not 1,500
 // without ROOM one busy connection would keep the others waiting
+```
+
+## kafka-162 — When encryption rules out sendfile, make the user-space copy cheap
+
+### Generic form
+Before:
+```text
+function send_file(c, file):
+    while c.at < file.size:
+        part = file.read(c.at, 8192)     // new memory each time, even if the socket takes nothing
+        c.at += length(part)
+        append_all(c.out, encrypt(part))
+        c.write_some()                   // what remains piles up
+```
+After:
+```text
+function send_file(c, file):             // called again when the socket can take more
+    repeat:
+        if not c.write_all_waiting():    // the last block first
+            return "wait"
+        if c.at >= file.size:
+            return "done"
+        n = file.read_into(c.buffer, c.at, 32768)        // the same memory for every block
+        c.at += n
+        c.out = encrypt(c.buffer[0..n])
+// simulated for a file of 1 MB and a client that takes 16 KB at a time: at most 32 KB wait instead of 0.5 MB,
+// and 32 instead of 128 reads
 ```
 
 ## kafka-163 — Make idle connections nearly free and reap them in O(1)

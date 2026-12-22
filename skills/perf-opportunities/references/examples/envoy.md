@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (100 cards)
+# Before/after examples for envoy cards (104 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1931,6 +1931,37 @@ function apply_config(server, text):
 // counted: 1 instead of 2 objects built, and a faulty text changes nothing
 ```
 
+## envoy-127 — Send less over the control-plane stream, and reuse what was already received
+
+### Generic form
+Before:
+```text
+function subscribe(stream, names):
+    stream.send({node: stream.node, names: names, version: stream.version})      // 2 KB about this machine each time
+```
+After:
+```text
+function on_connect(stream):
+    stream.node_sent = false             // a new stream knows nothing
+    stream.known = new_set()
+function subscribe(stream, names):       // names: a set of everything that is wanted
+    m = {added: [], removed: []}
+    for n in names:
+        if not has(stream.known, n):
+            append(m.added, n)
+    for n in stream.known:
+        if not has(names, n):
+            append(m.removed, n)
+    if stream.node_sent and length(m.added) + length(m.removed) == 0:
+        return
+    if not stream.node_sent:
+        m.node = stream.node
+        stream.node_sent = true
+    stream.known = new_set(names)
+    stream.send(m)
+// counted for 1,000 names added one by one: 1,000 instead of 500,500 names sent, the node once instead of 1,000 times
+```
+
 ## envoy-130 — Ask the kernel only for events you can act on
 
 ### Generic form
@@ -2061,6 +2092,30 @@ After:
     }
 
     return len;
+```
+
+## envoy-135 — Let the kernel spread and steer connections to workers
+
+### Generic form
+Before:
+```text
+function start(workers, address):
+    s = open_listener(address)
+    s.listen(1024)
+    for w in workers:
+        w.poller.add(s)                  // all wait for the same socket: all wake up
+```
+After:
+```text
+function start(workers, address):
+    for w in workers:
+        s = open_listener(address)
+        s.set("reuse port", true)        // before bind: several sockets for one address
+        s.bind(address)
+        s.listen(1024)
+        w.poller.add(s)                  // the system deals new connections out by a hash
+// simulated for 1,000 connections and 8 waiting workers: 1,000 instead of 8,000 wake-ups
+// it counts connections, not work: long ones can meet on one worker; what waits at a closed socket is lost
 ```
 
 ## envoy-136 — Don't make per-operation system queries whose answer nobody uses
@@ -2466,6 +2521,58 @@ function on_settings(p, c, limit):
     p.last_limit = limit
 // simulated, hosts that allow 10 and sometimes 20: 0.4 requests too many per connection, not 40
 // one entry per host name, and bounded: the limit may differ behind the same address
+```
+
+## envoy-156 — Shrink and cache the handshake flight
+
+### Generic form
+Before:
+```text
+function first_answer(server):
+    return server.hello + join(server.certificates)
+```
+After:
+```text
+function first_answer(server, client):
+    for method in server.methods:        // best first
+        if has(client.methods, method):
+            c = get(server.packed, method)       // the same chain for everyone: pack it once
+            if c == none:
+                c = pack(method, join(server.certificates))
+                set(server.packed, method, c)    // empty this map when the certificates change
+            return server.hello + c
+    return server.hello + join(server.certificates)
+// computed: before the client has proved its address a server may send 3 times what it got, 3,600 bytes:
+// a chain of 4,000 bytes packed to 3,000 needs 1 instead of 2 round trips
+```
+
+## envoy-157 — Batch asymmetric crypto across handshakes
+
+### Generic form
+Before:
+```text
+function sign(worker, job):
+    job.done(sign_one(job.data))
+```
+After:
+```text
+function sign(worker, job):              // worker.jobs: empty at the start
+    append(worker.jobs, job)
+    if length(worker.jobs) == 8:         // as many as the vector registers take at once
+        run_jobs(worker)
+    else if length(worker.jobs) == 1:
+        worker.start_timer(0.2, run_jobs)        // milliseconds; the first one waits no longer than this
+function run_jobs(worker):               // also called by the timer
+    jobs = worker.jobs
+    worker.jobs = []
+    worker.stop_timer()
+    if length(jobs) == 0:
+        return
+    results = sign_many(map(jobs, j => j.data))
+    for i in 0..length(jobs):
+        jobs[i].done(results[i])
+// counted for 1,000 handshakes at once: 125 instead of 1,000 runs
+// with few handshakes the timer only adds delay; needs a routine for several keys at a time
 ```
 
 ## envoy-161 — Create metric objects once per long-lived owner, and look them up before deriving

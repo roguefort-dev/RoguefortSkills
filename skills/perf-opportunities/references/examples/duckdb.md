@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (131 cards)
+# Before/after examples for duckdb cards (133 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -3103,6 +3103,26 @@ function hash_file(path):
 // 16 MB: 1.3x, and 64 KB of memory instead of 16 MB
 ```
 
+## duckdb-132 — Decouple logical work units from physical I/O block size
+
+### Generic form
+Before:
+```text
+function merge_parts(threads, parts, file):
+    for p in parts:                      // part: the unit of the algorithm, 64 MB
+        file.read(p.at, p.size)          // the unit of the disk is the same
+```
+After:
+```text
+function merge_parts(threads, parts, file):
+    for p in parts:
+        for i in 0..p.size step BLOCK:   // small pieces: many threads read at the same time
+            threads.start(read_piece, file, p.at + i, min(BLOCK, p.size - i))
+BLOCK = 256 * 1024
+// computed for 8 threads that merge 16 streams: 32 instead of 8,192 MB of buffers
+// larger pieces for storage behind a network
+```
+
 ## duckdb-133 — Morsel-driven parallelism: thread-local state, merge once
 
 ### Generic form
@@ -3435,4 +3455,41 @@ function work(log, on, items):           // on: a plain read, no lock around it
             append(log, "item: " + text(x.id) + ", " + describe(x))
 // timed while off: 280 to 370x faster with 1 point per request, 100 to 180x with 8; equal while on
 // a switch read under a lock is 4 to 8x slower than this with 1 point, 2.5 to 2.8x with 8
+```
+
+## duckdb-155 — Prove fast paths equal the slow path
+
+### Generic form
+Before:
+```text
+function digits(x):                      // fast; right for all numbers that somebody has tried
+    t = ((32 - leading_zeros(x | 1)) * 1233) >> 12
+    return t + 1 - to_int(x < POWERS[t])
+POWERS = [0, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000]
+```
+After:
+```text
+function digits(x):
+    t = ((32 - leading_zeros(x | 1)) * 1233) >> 12
+    r = t + 1 - to_int(x < POWERS[t])
+    if DEBUG and r != digits_slow(x):
+        fail("digits of " + x)
+    return r
+function digits_slow(x):
+    n = 1
+    while x >= 10:
+        x = floor(x / 10)
+        n += 1
+    return n
+function test_all():                     // all places where the result can change
+    for p in POWERS:
+        for x in [p - 1, p, p + 1]:
+            if x >= 0 and digits(x) != digits_slow(x):
+                fail("digits of " + x)
+    for bit in 0..32:
+        if digits(u32(1 << bit)) != digits_slow(u32(1 << bit)):
+            fail("digits of bit " + bit)
+POWERS = [0, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000]
+DEBUG = false
+// computed: these 61 inputs find each wrong entry of the table; nothing is left of it in the finished program
 ```

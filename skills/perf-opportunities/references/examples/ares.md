@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (65 cards)
+# Before/after examples for ares cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -1500,6 +1500,27 @@ function make(entries): return {entries: sort(entries)}      // the content is f
 function at_rank(t, k): return t.entries[k]
 // 16x for 200 entries read 16 times
 // no gain if it is read once; anything added later must go to its sorted place
+```
+
+## ares-148 — Keep the device buffer small and the queue deep
+
+### Generic form
+Before:
+```text
+function open_sound(device, rate, delay):        // delay: milliseconds
+    device.open({rate: rate, buffer: floor(rate * delay / 1000)})        // asks for all of it at once, rarely
+```
+After:
+```text
+function open_sound(device, rate, delay):
+    period = floor(rate / 100)           // 10 ms, whatever the user has chosen
+    device.open({rate: rate, buffer: period})
+    device.queue_size = max(floor(rate * delay / 1000), 2 * period)      // samples that may wait in the program
+function write(device, samples):
+    while length(device.queue) + length(samples) > device.queue_size and length(device.queue) > 0:
+        device.wait_for_callback()       // paces the producer
+    append_all(device.queue, samples)
+// simulated at 48,000 Hz, 40 ms, frames of 17 ms: no gap instead of 50 in 2 seconds, with the same delay
 ```
 
 ## ares-152 — Fixed-capacity binary heap with wraparound-safe compares

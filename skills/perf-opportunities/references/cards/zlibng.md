@@ -147,12 +147,12 @@ Watch out: It needs a sparse multiple with all distances of at least one word, a
 Seen in zlib-ng: b33ba962 2025-02-14 Introduced the Chorba CRC, which needs only shifts and XORs. • 724dc0cf 2025-02-16 SSE2 version without a stack buffer, about 10% faster than the small variant and about 42% faster than the 32768-byte variant. • 46fc33f3 2025-03-10 SSE4.1 version, about 25-30% faster than the SSE2 one on a Core 2 Quad. • fe179585 2025-11-21 Uses the shortcut in the copying variant only on targets with enough registers, because spills made it slower elsewhere.
 
 ### zlibng-042 — Tell the compiler that a library's own functions cannot be replaced from outside
-Lens: compiler-build · Source: zlib-ng
+Lens: compiler-build · Source: zlib-ng · Also: DuckStation
 Principle: In shared libraries on ELF systems, calls to exported functions may be redirected by the loader. If nobody needs that, declare it with a build flag or visibility settings.
 Why it is faster: The compiler may then inline and specialise exported functions within the library and call them directly, not through the procedure linkage table.
 Applies elsewhere: Web / backend: Applies to native add-ons for script runtimes. • Native / systems: Any C or C++ shared library; combine it with hidden visibility by default. • Audio / DSP / graphics: Codec and plug-in libraries with many small exported helpers. • Embedded: Embedded Linux only; static firmware does not have the problem.
 Watch out: Tools that replace symbols by preloading no longer see the library's internal calls. Some compilers already behave this way.
-Seen in zlib-ng: 1f5890d7 2021-01-11 Added the flag where the compiler supports it, to avoid replaced internal calls and allow better optimisation.
+Seen in zlib-ng: 1f5890d7 2021-01-11 Added the flag where the compiler supports it, to avoid replaced internal calls and allow better optimisation. • Also seen in DuckStation (duckstation-104): CMake got `CMAKE_CXX_VISIBILITY_PRESET hidden` and `-fno-semantic-interposition`, with a comment saying the goal is to avoid the PLT for intra-library calls. The flag was later applied unconditionally, and `-fno-exceptions` was added on non-x86 targets (xbyak needed exceptions on x86). The current CMakeLists uses `-fno-exceptions -fno-rtti` everywhere. 02f75f25d 2021-06 “Build: Default symbol visibility to hidden” · d84a02a2c 2023-01 “CMake: Build tweaks”
 
 ### zlibng-047 — Turn a running sum of sums into a weighted sum over a block
 Lens: simd · Source: zlib-ng · Also: libdeflate

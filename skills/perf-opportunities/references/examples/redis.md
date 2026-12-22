@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (153 cards)
+# Before/after examples for redis cards (158 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -898,6 +898,24 @@ function before_command(db):
             return
 // 100,000 items over the limit, 500 per call: longest pause 250-350x shorter
 // the limit stays exceeded for a while: decide what writes may do until then
+```
+
+## redis-036 — Tune the tick rate: more frequent, smaller slices vs idle CPU
+
+### Generic form
+Before:
+```text
+PERIOD = 1000                            // milliseconds
+function tick(db):
+    clean(db, 1000)                      // up to 1,000 expired entries at once
+```
+After:
+```text
+PER_SECOND = 10                          // can be changed while it runs; low when idle, higher with many clients
+function tick(db):                       // called PER_SECOND times a second
+    clean(db, ceil(1000 / PER_SECOND))   // everything that is "per tick" follows from it
+// computed at 2 microseconds for an entry: the longest stop is 0.2 instead of 2 ms, for the same work
+// each tick wakes a machine that could sleep
 ```
 
 ## redis-037 — Stream accumulated deltas to the background worker continuously
@@ -3212,6 +3230,34 @@ function update(s, change):
 // 0.9-1.2x where every thread mixes reads and writes and the work is only 0.5 us
 ```
 
+## redis-152 — Get a consistent snapshot for free from process copy-on-write
+
+### Generic form
+Before:
+```text
+function save(db):
+    for k, v in db.data:                 // nobody is served in the meantime
+        write(k, v)
+```
+After:
+```text
+function save(db):
+    if db.child != none:                 // one at a time
+        return
+    pid = fork()                         // the child sees memory as it is now
+    if pid == 0:
+        for k, v in db.data:
+            write(k, v)
+        exit(0)
+    db.child = pid                       // the parent goes on; a page is copied when one of the two changes it
+function on_child_exit(db, ok):
+    db.child = none
+    if ok:
+        replace_old_file()
+// simulated: the file holds the state from the start of the save although 1,000 writes came in between
+// needs up to twice the memory if everything changes; the fork itself takes longer the more memory there is
+```
+
 ## redis-153 — Buffer in user space so you make one syscall per block, not per field
 
 ### Generic form
@@ -3928,6 +3974,60 @@ function send_snapshot(db, followers):   // wait a moment first, so that more fo
 // the slowest follower sets the speed; a failed transfer starts again from the beginning
 ```
 
+## redis-183 — Have the snapshot child release memory it has finished with
+
+### Generic form
+Before:
+```text
+function child_save(db):
+    for key, value in db.data:
+        write(key, value)
+```
+After:
+```text
+function child_save(db):                 // in a process that will never look back
+    for key, value in db.data:
+        write(key, value)
+        if value.size >= 2 * PAGE:       // only whole pages can be given back
+            from = ceil(value.address / PAGE) * PAGE
+            to = floor((value.address + value.size) / PAGE) * PAGE
+            forget_memory(from, to - from)       // the parent is now the only owner: its writes copy nothing
+PAGE = 4096
+// simulated for writes to all values of 16 KB during the save: 3,002 instead of 4,000 pages copied, up to
+// half as many for larger ones
+// never in the parent: the memory reads as zeros afterwards
+```
+
+## redis-184 — Run one fork child at a time, and stop children before bulk rewrites
+
+### Generic form
+Before:
+```text
+function start_job(server, job):
+    fork_child(job)                      // two children: every changed page is copied for both
+```
+After:
+```text
+function start_job(server, job):         // server.child: none at the start
+    if server.child != none:
+        server.next[job.kind] = job      // once, however often it is asked for
+        return "scheduled"
+    server.child = fork_child(job)
+    return "started"
+function on_child_exit(server):
+    server.child = none
+    for kind in ["save", "rewrite log"]:
+        if server.next[kind] != none and server.child == none:
+            start_job(server, server.next[kind])
+            server.next[kind] = none
+function replace_all_data(server, data):
+    if server.child != none:
+        kill(server.child)               // its result would be out of date, and each page would be copied
+        server.child = none
+    server.data = data
+// counted for two jobs asked for at the same time: never more than 1 child
+```
+
 ## redis-185 — Serialize numbers in binary, not as decimal text
 
 ### Generic form
@@ -3987,6 +4087,35 @@ function load(input):
     return s
 // 50,000 numbers: a sorted tree loads 1.7x faster in ascending order, a hash table 1.3x with its size known
 // building the tree from the bottom up is better still, but must check that the input is sorted
+```
+
+## redis-192 — Build always-on latency attribution into the system
+
+### Generic form
+Before:
+```text
+function run(server, command):
+    server.execute(command)
+```
+After:
+```text
+function run(server, command):           // server.slow: empty; server.worst: by kind of event, empty
+    t = clock()
+    server.execute(command)
+    d = clock() - t
+    if d >= server.limit:                // microseconds, can be changed while it runs
+        note(server, "command", d)
+        server.slow.push({at: t, time: d, text: command.text[0..min(length(command.text), 128)]})
+        if length(server.slow) > 128:
+            server.slow.shift()
+function note(server, event, d):         // also for forks, syncs, cleaning
+    s = floor(clock() / 1000000)
+    w = server.worst[event]
+    if w == none or w.second != s:
+        server.worst[event] = {second: s, time: d}       // keep the last 160 of them for a curve
+    else:
+        w.time = max(w.time, d)
+// counted: 2 looks at the clock for each command; memory only for the slow ones, with a fixed limit
 ```
 
 ## redis-194 — Make measurement cheaper than the thing it measures

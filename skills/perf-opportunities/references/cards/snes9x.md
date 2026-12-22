@@ -1,4 +1,4 @@
-# Snes9x — technique cards (108)
+# Snes9x — technique cards (103)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -115,12 +115,12 @@ Watch out: —
 Seen in Snes9x: GTK's `S9xMergeHires` walked 512-wide lines, keeping a running `l`/`r` pair and writing two blended outputs per input pair. It now writes `AVERAGE_1555(input[0], input[1])` once per pair and sets `width >>= 1`. 88176c03 2011-02 “Changed the hi-res filter to be a simple merge between adjacent pixels. ...”
 
 ### snes9x-025 — Offload scaling and colour conversion to a hardware or library path
-Lens: gpu-rendering · Source: Snes9x
+Lens: gpu-rendering · Source: Snes9x · Also: melonDS
 Principle: Hand-written per-pixel scaling loops are slow. Overlay hardware (Xv) or a tuned graphics library can scale far faster. When a colour-space conversion is still needed, precompute it into lookup tables indexed by the whole source pixel.
 Why it is faster: —
 Applies elsewhere: CSS transforms or `drawImage` scaling instead of JS pixel loops. Hardware video overlays on set-top boxes. SIMD-tuned libraries (libyuv, Skia) instead of custom loops.
 Watch out: —
-Seen in Snes9x: GTK's software driver removed about 390 lines of hand-written `internal_convert_scale` loops and lets cairo do the scaling. The unix X11 port gained `-xvideo`. Frames go out as YUY2 `XvImage`s, and hardware does the scaling. The RGB→YUV step uses `y_table`/`u_table`/`v_table[1 << 15]` built once in `SetupXvideo`. 6880eacd 2010-11 “Use cairo for scaling in software driver.” · 73967665 2015-12 “Add Xv acceleration support to unix port.”
+Seen in Snes9x: GTK's software driver removed about 390 lines of hand-written `internal_convert_scale` loops and lets cairo do the scaling. The unix X11 port gained `-xvideo`. Frames go out as YUY2 `XvImage`s, and hardware does the scaling. The RGB→YUV step uses `y_table`/`u_table`/`v_table[1 << 15]` built once in `SetupXvideo`. 6880eacd 2010-11 “Use cairo for scaling in software driver.” · 73967665 2015-12 “Add Xv acceleration support to unix port.” • Also seen in melonDS (melonds-132): `ScreenPanelNative::paintEvent` set `QPainter::SmoothPixmapTransform` whenever screen filtering was configured, which "can bring everything to a crawl". The hint was removed, and `actScreenFiltering` is now enabled only when the OpenGL display is active. 758db2b9 2023-05 “disable screen filtering when drawing with QT ...”
 
 ### snes9x-026 — Precompute a function over the full input range of a quantized difference
 Lens: lookup-tables · Source: Snes9x
@@ -290,14 +290,6 @@ Applies elsewhere: copy-on-enable feature patches, page-table remapping instead 
 Watch out: —
 Seen in Snes9x: `SMP::op_read` checked `if (addr >= 0xffc0 && status.iplrom_enable) return iplrom[...]`. In `mmio_write` for `$F1`, changes to `iplrom_enable` now `memcpy` the IPL ROM into `apuram[0xffc0]` and stash the RAM bytes in `highmem[64]` (or restore them). Writes at `≥ 0xffc0` are redirected, and save/load handle the swap. This was committed, reverted, re-added and then reverted again (“Something's not quite right with it”). 7dd2f760 2019-02 “IPL rom mapping optimization.” · 8c9d900c 2019-02 “Add back optimizations.” · 8624a3d0 2019-03 “Revert IPL rom optimization.”
 
-### snes9x-061 — Don't redraw the whole frame on expose events
-Lens: laziness · Source: Snes9x
-Principle: Window systems send expose/draw signals for many reasons, and with a GPU swap chain the last frame is usually still valid. Handle the signal yourself and stop it propagating, and re-render only when the backend actually needs it (e.g. software output). The toolkit then doesn't redraw the widget on top of your output.
-Why it is faster: —
-Applies elsewhere: games ignoring WM_PAINT while their swap chain is valid, canvas apps throttling resize-driven redraws, native video views that skip toolkit painting.
-Watch out: —
-Seen in Snes9x: The GTK `event_drawingarea_draw`/`expose` handlers now return `TRUE` (stop propagation) instead of `FALSE`. `Snes9xWindow::expose` no longer calls `S9xRealDeinitUpdate` unconditionally, only on Wayland with `HWA_NONE`. 6d0eddf0 2018-10 “GTK+: Don't pass draw signal on OpenGL/Wayland.”
-
 ### snes9x-064 — Use count-leading-zeros instead of a shift loop to normalise
 Lens: branching-fast-paths · Source: Snes9x
 Principle: Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop. A single count-leading-zeros instruction gives the shift amount directly, so the operation becomes constant-time and branch-free.
@@ -378,14 +370,6 @@ Applies elsewhere: disabling rate limiting for bulk backfills, turning off vsync
 Watch out: —
 Seen in Snes9x: In win32_display.cpp, `WinThrottleFramerate` returned early only when `Settings.SkipFrames != AUTO_FRAMERATE`. It now also returns early when `Settings.TurboMode` is set. The earlier QPC throttle already treated turbo, frame advance and netplay as "run immediately". f62eb40a 2024-05 “win32: skip framerate throttling in turbo mode (#853)” · e9233823 2023-02 “win32: Replace timer-based throttling.”
 
-### snes9x-080 — Throttle right before present, inside the output driver
-Lens: gpu-rendering · Source: Snes9x
-Principle: Frame pacing done far from the swap (in the main loop) gets jitter from all the work in between. Put the wait immediately before the present call in each display backend, so the time between frames as displayed is what gets regulated.
-Why it is faster: —
-Applies elsewhere: frame limiters that wait just before `SwapBuffers`/`Present` in game engines, pacing a video encoder right before it pushes to the network.
-Watch out: —
-Seen in Snes9x: A `Throttle` was added to `Vulkan::Swapchain` (`set_max_frame_rate(60.0988...)`). On win32, `WinThrottleFramerate()` moved into `CDirect3D`, `COpenGL` and `CVulkan` just before they present. Interlaced alternate frames got the same call. b82edaac 2023-02 “vulkan: Add a throttler before present for precise frame rates.” · 803125ff 2023-02 “win32: Move frame throttle into drivers for precision.”
-
 ### snes9x-081 — Bound frames in flight separately from swapchain size
 Lens: gpu-rendering · Source: Snes9x
 Principle: Allocating per-frame CPU resources (command buffers, fences, descriptor sets) for every swapchain image ties latency to however many images the driver hands back. Use a fixed small number of frames in flight, indexed round-robin, and size the swapchain images separately. Latency is capped and fewer resources are allocated.
@@ -395,12 +379,12 @@ Watch out: —
 Seen in Snes9x: vulkan_swapchain.cpp split `num_frames` into `num_swapchain_images` and `max_latency`. Command buffers and `frames` are sized by `max_latency`, and `current_frame = (current_frame + 1) % max_latency`. `ShaderChain` sizes its descriptor pool with `queue_size = 3` and rotates its own `current_frame_index`. `SlangPipeline::frame[4]` became `frame[3]`. 23cf7ec0 2023-01 “Restrict max latency to 3 frames.”
 
 ### snes9x-083 — Choose the presentation mode for the latency goal
-Lens: gpu-rendering · Source: Snes9x · Also: Flycast
+Lens: gpu-rendering · Source: Snes9x · Also: Flycast, mGBA, DuckStation
 Principle: FIFO blocks the producer on vblank. Mailbox replaces the queued image without blocking. Immediate presents with tearing. Pick per mode: FIFO for vsync, immediate or else mailbox when vsync is off, and mailbox where FIFO is known to stall (for example, occluded windows on some compositors).
 Why it is faster: —
 Applies elsewhere: the vsync options in any game settings menu, video players choosing a presentation mode, low-latency remote desktop clients.
 Watch out: —
-Seen in Snes9x: vulkan_swapchain.cpp went from `vsync ? eFifo : eImmediate` to using a `tearing_present_mode` that prefers mailbox. A later commit limited mailbox and immediate to the `!vsync` branch. On Wayland, mailbox is used because "FIFO can stall when other windows obscure the main window". 58bdb3ef 2023-10 “Vulkan: Use mailbox when available...” · 99990af3 2024-06 “Vulkan: Don't use mailbox for vsync case.” · 191cdf46 2025-01 “vulkan/wayland: Use mailbox present mode.” • Also seen in Flycast (flycast-199): DX11 checks `DXGI_FEATURE_PRESENT_ALLOW_TEARING`, creates the swap chain with `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING`, and presents with `DXGI_PRESENT_ALLOW_TEARING` when vsync is off. Vulkan falls back from FIFO to `vk::PresentModeKHR::eMailbox` when immediate isn't supported, which fixed fast-forward on mobile. b7a2e605f 2024-05 “dx11: use ALLOW_TEARING flag to disable vsync if available” · 75feafbbf 2026-02 “vk: use mailbox present mode if immediate mode isn't available”
+Seen in Snes9x: vulkan_swapchain.cpp went from `vsync ? eFifo : eImmediate` to using a `tearing_present_mode` that prefers mailbox. A later commit limited mailbox and immediate to the `!vsync` branch. On Wayland, mailbox is used because "FIFO can stall when other windows obscure the main window". 58bdb3ef 2023-10 “Vulkan: Use mailbox when available...” · 99990af3 2024-06 “Vulkan: Don't use mailbox for vsync case.” · 191cdf46 2025-01 “vulkan/wayland: Use mailbox present mode.” • Also seen in Flycast (flycast-199): DX11 checks `DXGI_FEATURE_PRESENT_ALLOW_TEARING`, creates the swap chain with `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING`, and presents with `DXGI_PRESENT_ALLOW_TEARING` when vsync is off. Vulkan falls back from FIFO to `vk::PresentModeKHR::eMailbox` when immediate isn't supported, which fixed fast-forward on mobile. b7a2e605f 2024-05 “dx11: use ALLOW_TEARING flag to disable vsync if available” · 75feafbbf 2026-02 “vk: use mailbox present mode if immediate mode isn't available” • Also seen in mGBA (mgba-213): `PainterGL::draw` computes `wantSwap = audioWait || videoFrameWait` and calls the platform swap-interval function (WGL, GLX, EGL or CGL) only when `m_swapInterval` differs from it. Vsync is therefore off only while fast-forwarding. 7337edb82 2023-04 “Qt: Manually toggle swap interval as needed”; ae75abb8f 2023-04 “Qt: Only disable swapInterval when fast-forwarding” • Also seen in Flycast (flycast-132): A `swapOnVSync` flag follows `settings.input.fastForwardMode`. EGL, SDL and GLX switch the swap interval, and Vulkan recreates the swap chain with `eImmediate` instead of FIFO or mailbox. 3474901e5 2021-04 “wsi: swap immediately when fast forwarding” • Also seen in Flycast (flycast-152): `EmuGLView.draw()` on macOS called `CGLSetParameter(..., kCGLCPSwapInterval, &sync)` on every frame. It now remembers `swapOnVSync` and calls `CGLSetParameter` only when the desired state (`!emu_fast_forward() && emu_vsync_enabled()`) differs. 7a33ae35e 2021-08 “[macOS] Fix DelayFrameSwapping and optimise Vsync logic (#307)” • Also seen in DuckStation (duckstation-015): The swap chain moved from `DXGI_SWAP_EFFECT_DISCARD` to `FLIP_DISCARD`, falling back if creation fails. If `IDXGIFactory5::CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING)` succeeds, the swap chain is created with `ALLOW_TEARING` and `Present(0, DXGI_PRESENT_ALLOW_TEARING)` is used when vsync is off. 452417257 2019-11 “Frontend: Use flip model swap chains in D3D” · 46033898b 2020-01 “Frontends: Use DXGI_PRESENT_FLAG_ALLOW_TEARING for presentatation”
 
 ### snes9x-084 — Wait for actual presentation to keep CPU and display in lockstep
 Lens: gpu-rendering · Source: Snes9x
@@ -417,14 +401,6 @@ Why it is faster: —
 Applies elsewhere: Vulkan/D3D12 resource transitions, memory fences in lock-free code (use acquire/release, not seq_cst, where enough).
 Watch out: —
 Seen in Snes9x: In vulkan_pipeline_image.cpp and vulkan_shader_chain.cpp, layout transitions with `eAllGraphics` and `eColorAttachmentWrite`/`eMemoryRead` were replaced with `eVertexShader | eFragmentShader`, `eTransfer` and `eBottomOfPipe`, using `eShaderRead`, `eTransferRead` or `eNone` as appropriate. The single barrier batch was split into two barriers at the correct stages. 39c0f841 2024-10 “Vulkan: Use recommended access flags for image layout transitions.” • Also seen in Filament (filament-131): 514ad6ad1 2025-07-24 Waits at the fragment stage in place of all commands, so vertex processing can overlap.
-
-### snes9x-087 — Size textures to the image, not to a padded power of two
-Lens: gpu-rendering · Source: Snes9x
-Principle: Allocating a fixed 1024×1024 texture for a 256×224 image wastes memory and makes texture-coordinate maths depend on padding. Any modern GPU supports non-power-of-two textures, so allocate the exact size.
-Why it is faster: —
-Applies elsewhere: WebGL2 textures for video or canvas frames, sprite uploads in 2D engines.
-Watch out: —
-Seen in Snes9x: gtk_display_driver_opengl.cpp removed the `npot` flag and the 1024-wide fallback (`coords[...] = width / 1024.0f`). It now always calls `glTexImage2D(..., width, height, ...)` at the image size, with unit texture coordinates. 1b10ca7a 2023-03 “Gtk/OpenGL: Remove npot variable.”
 
 ### snes9x-088 — Declare the real row alignment of uploaded pixel data
 Lens: gpu-rendering · Source: Snes9x
@@ -481,14 +457,6 @@ Why it is faster: —
 Applies elsewhere: lowering `requestAnimationFrame` work when a tab is idle, adaptive polling in daemons, tickless idle in embedded RTOSes.
 Watch out: —
 Seen in Snes9x: In gtk/src/gtk_s9x.cpp, `idle_func` calls `switch_to_low_performance_idle_loop()` when `Settings.Paused`. That stops sound and registers `Glib::signal_timeout().connect(idle_func, timeout)` with an 8 ms timeout (2 ms for animated backgrounds). `switch_to_high_performance_idle_loop()` restores `Glib::signal_idle()` on unpause. 033a23fe 2025-06 “Gtk: Rework base idle and timeouts.”
-
-### snes9x-096 — Ask the audio server for small, early refills
-Lens: io · Source: Snes9x
-Principle: Letting the audio server pick its default request size can produce large, late callbacks, which cost latency and cause underrun spikes. Request a small minimum refill and early notifications. Measure free space after writing, not before, and don't sleep in the producer.
-Why it is faster: —
-Applies elsewhere: configuring the period size for ALSA or JACK, Web Audio `latencyHint`, the buffer size in real-time voice apps.
-Watch out: —
-Seen in Snes9x: The PulseAudio driver changed `buffer_attr.minreq` from -1 to `pa_usec_to_bytes(3000, &ss)`, used `PA_STREAM_EARLY_REQUESTS` instead of `PA_STREAM_ADJUST_LATENCY`, and dropped a `usleep` in the write path. The ALSA and PortAudio drivers now query `snd_pcm_avail`/`Pa_GetStreamWriteAvailable` after writing to feed dynamic rate control. e55b1331 2023-04 “Gtk: Tweak sound drivers for better performance.”
 
 ### snes9x-097 — Poll input at a higher rate than you consume it
 Lens: io · Source: Snes9x
@@ -769,14 +737,6 @@ Why it is faster: —
 Applies elsewhere: simulation engines that jump idle entities forward by elapsed time; token-bucket rate limiters refilling by elapsed ms; game timers updated by delta time.
 Watch out: —
 Seen in Snes9x: The SPC700 core uses `op_io(2)`/`op_io(4)` for multi-cycle internal operations (e.g. `case 0x9f: op_io(4); ...`). These call `SMP::tick(unsigned clocks)`, which runs `Timer<f>::tick(clocks)` (`stage1_ticks += clocks; if (stage1_ticks < cycle_frequency) return;`) and bumps `clock`/`dsp.clock` by the count. current code: apu/bapu/smp/core.cpp, apu/bapu/smp/timing.cpp, apu/bapu/smp/core/oppseudo_*.cpp a19395ee • Also seen in ares (ares-003): GBA `CPU::step` used to run `for(n < clocks) timer_tick()`, testing a prescaler mask every cycle. `timer_step(clocks)` now does `timer.counter -= clocks; while(timer.counter <= 0) { timer.counter = timer.period(); ... }` and skips disabled or cascaded timers. The changelog reports Mr. Driller 2's title going from 170 to 400 fps. 303a0a67d 2012-04 “Update to v087r21 release.” • Also seen in ares (ares-095): `M32X::SH7604::step` looped `while(--cycles) { frt.run(); wdt.run(); }`. `FRT::run(cycles)` now computes `increments = counter / frequency` and does `frc += increments`. It sets `ovf` from `frc < prevFrc` and the compare-match flags from `u32(ocra - 1 - prevFrc) < increments`. `WDT::run` is similar. ab40ecbb9 2025-02 “md: slight performance boost with loop free 32x timers”
-
-### snes9x-150 — Paste opcode bodies into one switch, build as one unit
-Lens: compiler-build · Source: Snes9x
-Principle: Put all opcode cases in a single `switch` by including generated fragment files, and compile the component's sources as one translation unit. The compiler sees every helper, so it can inline them and emit a single jump table.
-Why it is faster: —
-Applies elsewhere: SQLite's amalgamation build; unity builds in game engines; generated `switch`-based interpreters (Lua, CPython's ceval).
-Watch out: —
-Seen in Snes9x: `SMP::op_step()` is `switch (opcode_number) { #include "core/oppseudo_misc.cpp" #include "core/oppseudo_mov.cpp" ... }`. `smp.cpp` `#include`s `algorithms.cpp`, `core.cpp`, `memory.cpp` and `timing.cpp`, and `sdsp.cpp` includes `SPC_DSP.cpp`. The SMP runs with `while (clock < 0) op_step();`. current code: apu/bapu/smp/smp.cpp, apu/bapu/smp/core.cpp, apu/bapu/dsp/sdsp.cpp
 
 ### snes9x-151 — Branch-free clamp to a signed 16-bit range
 Lens: branching-fast-paths · Source: Snes9x

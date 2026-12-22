@@ -1,4 +1,4 @@
-# Lens: concurrency (487 techniques)
+# Lens: concurrency (474 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-090 | Publish a record by writing its length word last with a release store | Write the payload and the rest of the header with plain stores, then store the length (or the first header word) with release semantics.
 - aeron-091 | Claim space with one fetch-and-add on a packed word; let the overflowing claimer handle rotation | Multiple producers reserve buffer space with a single atomic add on the tail (no CAS retry loop). (also: Jolt Physics)
 - aeron-092 | Make readers wait-free: stop at the first unpublished record, never spin on a writer | A consumer reads until it meets a record that is not yet committed and then returns, instead of spinning until an in-flight writer finishes.
-- aeron-098 | Run work as duty-cycle agents that report honest work counts to a pluggable idle strategy | Each agent's `doWork()` returns how much useful work it did; a runner passes that count to an idle strategy that can busy-spin, spin-then-yield-then-park with exponential backoff, or sleep.
+- aeron-098 | Run work as duty-cycle agents that report honest work counts to a pluggable idle strategy | Each agent's `doWork()` returns how much useful work it did; a runner passes that count to an idle strategy that can busy-spin, spin-then-yield-then-park with exponential backoff, or sleep. (also: Seastar)
 - aeron-099 | Order each cycle by priority and rotate the starting point for fairness | Within a duty cycle, run control commands and timers before bulk data so the data path uses current state and time-critical work gets first access to shared output; when iterating many equal sources, start at… (also: Tokio)
 - aeron-101 | Do expensive work before claiming shared space | Between claiming a region of a shared log and committing it, readers are blocked at that point.
 - aeron-102 | Apply backpressure at the front door when internal queues fill | Before accepting a new command, check whether the downstream stage queues have room; if not, leave the command unconsumed and retry next cycle rather than accepting it and blocking or spinning inside a stage.
@@ -68,7 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-185 | Answer "which thread am I?" with a thread-local flag | Comparing `std::this_thread::get_id()` against a stored id, plus a joinable check, costs more than reading one thread-local bool set when the thread starts. (also: Rayon)
 - dolphin-187 | One request queue instead of per-feature polled flags | Polling separate "is there a request?" flags each loop iteration grows with every feature and adds latency.
 - dolphin-274 | Overlap reading the next chunk with processing the current one | If several independent digests (or other passes) run serially over one data stream, the stream is limited by the slowest pass plus the read time.
-- dolphin-281 | Coalesce duplicate cross-thread notifications and shared work | If an event can fire many times before the receiving thread runs, queuing one task per event floods that thread with redundant work. (also: Mesen2)
+- dolphin-281 | Coalesce duplicate cross-thread notifications and shared work | If an event can fire many times before the receiving thread runs, queuing one task per event floods that thread with redundant work. (also: Mesen2, PCSX2)
 - dolphin-297 | Use a spinlock for tiny, almost never contended critical sections | A general-purpose mutex or shared mutex pays for features such as reader counts and kernel parking even when uncontended.
 - dolphin-298 | Replace a mutex-guarded queue with a single-producer/single-consumer ring | If exactly one thread produces and one consumes, a lock-free SPSC queue built on atomic indices removes the mutex entirely. (also: PCSX2, PPSSPP, Flycast)
 - dolphin-318 | Build off-lock, then swap under the lock | If a shared structure is rebuilt from scratch, build it in a local variable without holding the lock, then take the lock only to swap it in.
@@ -82,7 +82,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-140 | Right-size parallelism to the data and the memory | Pick the thread count per operation from input size, available memory and plan shape. (also: mold, BLAKE3, Faiss, Polars, Redis, zstd, Embree, Eigen)
 - duckdb-141 | Preserve order under parallelism with batch indexes and a minimum in-flight watermark | Tag each input batch with a monotonically increasing index, let threads process batches in any order, and have the sink emit or flush batches in index order once the minimum index still in flight has passed… (also: mold)
 - duckdb-142 | Hunt down the remaining serial phases | After the main loop is parallel, profile for single-threaded tails (checkpoints, data generation, destructors, memsets, schema inference, mask building, materialization) and turn each one into tasks. (also: Jolt Physics)
-- duckdb-143 | Push-based pipelines with explicit sinks; stream instead of materializing | Structure execution as pipelines: a source produces chunks that are pushed through operators into a sink, and each pipeline owns local and global state.
 - duckdb-144 | Make sequential-looking work splittable: search for split points, resync at boundaries | Find independent split points so threads need no coordination during the work.
 - duckdb-145 | Replace locked ordered structures with a concurrent queue plus lazy invalidation | Instead of keeping an exact LRU list under a global lock, push (weak handle, version) entries onto a lock-free queue on each use.
 - duckdb-146 | Copy-on-write snapshots so maintenance does not block readers or writers | Do not mutate a shared structure in place under a lock.
@@ -160,7 +159,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-128 | Keep two copies so readers never wait for the writer | Protect a small payload by a sequence number and two slots.
 - folly-130 | Assign queue slots by fetch-and-add tickets | For a bounded multi-producer multi-consumer queue, take a ticket with one atomic addition.
 - folly-131 | Drop erase and resize to get wait-free reads | If a map only grows and its maximum size is known, use a fixed table whose entries are published once and never moved or removed. (also: mold)
-- folly-132 | Pick a shard from the current CPU and the cache layout | Divide shared data into stripes and choose the stripe from the CPU that runs the code.
+- folly-132 | Pick a shard from the current CPU and the cache layout | Divide shared data into stripes and choose the stripe from the CPU that runs the code. (also: jemalloc)
 - folly-134 | Count references in thread-local memory until teardown | While a main owner is alive, let each thread add and subtract in its own counter without knowing the total.
 - folly-135 | Reserve references in bulk inside the pointer word | An atomic shared pointer can carry a small local count next to the address.
 - folly-138 | Protect the next node before letting go of the current one | Readers of a linked chain hold two protection slots and alternate them.
@@ -168,7 +167,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-089 | Offload CPU-heavy operations asynchronously over a pipelined channel | Run expensive, rare-but-bursty operations (private-key signing) in another process or worker.
 - h2o-092 | Encode the owner (thread, node) in server-issued IDs for stateless forwarding | When the transport cannot pin a flow to a thread, embed the thread and node index in the identifiers you issue (encrypted).
 - h2o-093 | A small purpose-built event loop instead of a general framework | When the access patterns are known, write a minimal reactor over epoll, kqueue or poll, and do non-blocking work directly in the loop.
-- h2o-094 | Drive remote-service clients from the event loop, not a thread pool | Integrate a non-blocking client library (cache, KV store, DB) directly with each worker's event loop, so a remote lookup is an ordinary I/O wait on the same thread.
 - h2o-096 | Run the most recently readied work first (LIFO) for cache locality | When ordering among ready callbacks does not matter for correctness, run them newest first.
 - h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss)
 - h2o-098 | Hold stable element pointers, not indexes into a vector another thread may grow | If a shared array can be reallocated under a lock, have long-lived references hold pointers to individually allocated, never-moving elements.
@@ -190,7 +188,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-122 | Trylock, and skip or defer when someone else holds the lock | For work that is idempotent, best-effort or can be done later (draining a queue, repositioning in a tree, expiry, logging), try the lock a bounded number of times. (also: jemalloc, memcached, PostgreSQL, Seastar, mimalloc, Rayon, oneTBB, Varnish)
 - haproxy-123 | Bound the work done per lock acquisition | Cap how many items one thread processes while holding a shared lock, accept partial progress, and scale the cap down as thread count rises.
 - haproxy-124 | Back off when spinning: pause, wait for release, grow the delay, randomise | After a failed CAS or lock attempt, execute a CPU pause, wait with plain reads until the lock looks free, and grow the wait geometrically with random jitter, capped. (also: PostgreSQL, Seastar, Folly, Embree)
-- haproxy-125 | Tune spin-wait and line-ownership tricks per CPU architecture | Hide the spin-wait hint and similar cache-coherence tricks behind one primitive whose implementation is chosen and benchmarked per architecture.
 - haproxy-126 | Lock-free intrusive lists via XCHG busy markers | Make a linked list thread-safe without a global lock by atomically exchanging the neighbour pointers with a BUSY sentinel, which locks only the links being changed, then patching and releasing them.
 - haproxy-127 | Protect CAS against ABA with a version counter in spare bits | When a CAS compares a value that can return to an earlier state (a free-list head, an index), add an update counter, either in a second word swapped together (double-width CAS) or in unused high bits, so… (also: Tokio)
 - haproxy-128 | Replace an object lock with per-thread "running" bits | Before touching a shared object, each thread sets its own bit in a running mask; exclusive operations wait until the mask is empty.
@@ -223,7 +220,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-102 | Never let observers block behind workers | Stats and monitoring readers should try the lock and skip or report stale data if a long-running worker holds it.
 - jemalloc-103 | Move maintenance to background threads that sleep until work is due | Run periodic maintenance (purging, hugepage promotion) on a few background threads.
 - jemalloc-105 | Pay cache-miss latency before entering the critical section | Issue software prefetches (for writing, if you will modify) for the data you will touch under a lock while you are still outside it.
-- jemalloc-107 | Bind pools to CPUs, and look the CPU up accurately instead of caching it | Select the pool by the CPU a thread is running on rather than by thread identity, so the number of pools matches the cores, and use a cheap, accurate CPU lookup on each choice instead of a cached guess.
 - jemalloc-109 | Change global behaviour by flipping other threads' existing fast-path state | To make all threads take a different path (hooks installed, config changed), let one thread mark the others' per-thread state as "recompute", which each thread already checks on its fast path, instead of…
 - jemalloc-110 | Replace a mutex around a shared boundary with optimistic CAS and rollback | Reserve the new boundary (heap end, log offset) with CAS, perform the side effect, and CAS it back if the side effect fails.
 - jemalloc-112 | Hand off work through a lock-free MPSC queue with one CAS per batch | A Treiber-stack-based multi-producer, single-consumer queue costs producers one CAS per message or per batch; the consumer takes everything at once. (also: dav1d)
@@ -243,9 +239,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-056 | Size worker pools from the deployment: a clamped knob, and CPU counts from affinity and quota | Let operators set pool size at runtime within sane bounds. (also: Rayon, oneTBB, Envoy, Netty, NATS)
 - libuv-057 | Cap a slow work class to a fraction of the pool so it cannot starve fast work | Classify submitted jobs by expected latency and limit how many slow jobs run at once, for example to half the workers.
 - libuv-058 | Take the lock-free path first; use a shared/exclusive lock only for the rare conflicting operation | If frequent operations only need to exclude a rare one, not each other, give the frequent ones a shared lock and the rare one an exclusive lock.
-- libuv-063 | Make asynchronous signals ordinary loop events, and keep them from interrupting sleeps | Have the signal handler do almost nothing (write a small record to a pipe and bump a counter) and handle everything in the event loop.
 - libuv-064 | Create helper threads lazily, with explicit stacks reserved rather than committed | Don't start a thread until its feature is used. (also: dav1d, zstd)
-- libuv-065 | Check cheaply whether a blocking call is needed before handing it to a worker or blocking the loop | Before sending a potentially blocking operation to the thread pool, ask a cheap non-blocking question that may show it is unnecessary.
 - libvips-071 | Use the ready pieces, compute one missing piece, then look again | A request that needs several cache entries should not take them in fixed order.
 - lmdb-044 | Give each reader thread its own cache-line-sized slot and keep it | Readers of a versioned structure only have to announce which version they use.
 - lz4-057 | Make a sequential stream parallel by priming each segment with the preceding window | If the state at any point depends only on the last W items, a segment can start anywhere: rebuild its state from the W items before it, and then process the segment.
@@ -262,7 +256,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-090 | Take each lock once per operation, and take the heavy path only when needed | Don't look up under a lock, release it, and then lock again to update.
 - memcached-092 | Pick lock-stripe bits as a subset of the bucket bits so one stripe covers a split | If the lock index is the low M bits of the hash and the bucket index is the low N bits, with N at least M, then one lock covers an old bucket and every bucket it splits into.
 - memcached-093 | Prefer blocking mutexes to trylock spin loops | Busy-waiting on trylock can help when critical sections are a few hundred cycles long and threads have dedicated cores. (also: zstd, Embree)
-- memcached-095 | Assign connections to threads by NIC receive queue | Choose the worker for a new connection from the hardware RX queue its packets arrive on (`SO_INCOMING_NAPI_ID`), so each thread serves one NIC queue.
 - memcached-097 | Dispatch to the shallowest queue, reading depths without a lock | Send each unit of work to the worker or connection with the smallest queue, stopping at the first idle one.
 - mesen2-036 | Pause the producer for rare reads instead of locking every write | If a high-frequency producer takes a mutex on every append only so that an occasional reader can see a consistent buffer, the producer pays all the time.
 - mesen2-041 | Move blocking I/O and slow device scans off the UI thread | Disk reads, archive decompression and hardware enumeration can stall for tens of milliseconds or more. (also: Flycast, DuckStation)
@@ -271,13 +264,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-109 | Double-buffer frames so the producer never waits on the consumer | If the producer has to hand off a frame synchronously, it stalls until the consumer is done. (also: ares)
 - mesen2-144 | Give latency-critical polling timers a higher dispatcher priority | UI frameworks run timer callbacks by priority.
 - meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last…
-- mgba-028 | Block on condition variables, batch signals, and never hold locks across blocking calls | Run simulation and presentation on separate threads.
 - mgba-038 | Wake consumers per batch, not per item | Each condition-variable signal costs a syscall and possibly a context switch. (also: Filament, Folly)
 - mgba-056 | Adaptive vsync: wait for the display only when ahead | If a frame is already late, present it immediately.
-- mgba-129 | Render directly into a ring of buffers the device can read | When producer and consumer run on different processors, they should share N rotating buffers instead of one buffer plus a copy or a blocking fence.
 - mgba-148 | Put yield points at output deadlines | A loop that can spin for a long time, for example while waiting on a stall, needs a way out at points where something downstream is expecting output, such as frame ends.
 - mgba-162 | Present at the sink's rate and drop the rest | Decouple how fast you produce from how fast output can be consumed. (also: melonDS)
-- mgba-164 | Make synchronous barriers opt-in | In a producer/consumer pipeline, waiting for the consumer at every flush makes the two run in lockstep.
+- mgba-164 | Make synchronous barriers opt-in | In a producer/consumer pipeline, waiting for the consumer at every flush makes the two run in lockstep. (also: ares)
 - mgba-203 | Publish on change instead of making synchronous cross-thread queries | If one thread asks another for a value with a blocking call, both threads stall.
 - mgba-211 | Move the pipeline sync point so stages overlap | Synchronizing a producer and consumer exactly at the natural boundary, such as the end of a frame, serializes them.
 - mgba-215 | Drop the backlog on a rate change and keep watermarks within capacity | When a queue between rate-coupled stages fills during a fast phase, draining it at the slower rate afterwards stalls the producer.
@@ -303,7 +294,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-114 | Read shared state once per operation: one volatile snapshot instead of many reads | Group related settings into one immutable object behind a single volatile reference, and read volatile fields into locals once per operation instead of on every use. (also: Aeron)
 - netty-115 | Lifecycle state as one atomic integer with CAS transitions instead of locks | Encode a component's lifecycle (not started, started, shutting down) in one atomic int, and move between states with `compareAndSet`/`getAndSet` instead of synchronized methods.
 - netty-117 | Indexed thread-local storage: one array load instead of a hash probe | Give each thread-local variable a global integer index when it is created, and store values in a per-thread array (on a custom thread class) indexed directly.
-- netty-118 | Find and avoid hidden locks and thread stops inside runtime and library calls | Innocent-looking library calls (socket state queries, class metadata, Cleaner registration, thread-state inspection) can take internal locks or even pause the target thread. (also: Seastar)
 - netty-120 | Stripe shared resources and use tryLock-and-move-on instead of blocking | Split a contended resource into N independent stripes. (also: Rayon)
 - netty-121 | Embed atomics in the owning object: field updaters or VarHandles instead of Atomic* wrappers | Declare a `volatile` primitive or reference field and operate on it through a static field updater (or VarHandle), instead of storing a separate `AtomicLong`/`AtomicReference` object per instance.
 - netty-122 | Split reference count: plain increments by the owner, atomic decrements by anyone | When only one thread acquires references but any thread may release them, keep two counters: a plain (or lazySet) "up" count written only by the owner, and an atomic "down" count.
@@ -332,11 +322,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-113 | Self-contained jobs, synchronised only on real hazards | If every job reads shared mutable state, workers have to stop at every boundary.
 - pcsx2-114 | Bin work to the workers whose region it touches | If work is split by spatial region but every job is broadcast to every worker, each worker spends time rejecting jobs that aren't its own.
 - pcsx2-117 | Flush batched work only when someone needs the result | Batching amortises handoff cost, but a forced flush on every partial batch throws that away.
-- pcsx2-128 | Yield before low-priority background I/O | A background thread that starts disk work right away competes with the latency-critical thread for the CPU and the I/O path.
 - pcsx2-171 | Tune work-unit granularity for parallel workers | Small work units balance load well but add per-unit sync overhead.
 - pcsx2-207 | Semaphores with a userspace fast path | Put an atomic counter in front of a kernel semaphore. (also: Abseil, Jolt Physics)
 - pcsx2-208 | Try the wait before releasing a lock to sleep | If a thread drops a lock, blocks, and takes the lock back, every wait wakes the lock's other waiters for nothing.
-- pcsx2-211 | Pin the main pipeline threads to separate cores | A few long-running threads that hand data to each other run better when each one stays on its own physical core. (also: Dolphin, Aeron, Seastar, H2O, HAProxy)
+- pcsx2-211 | Pin the main pipeline threads to separate cores | A few long-running threads that hand data to each other run better when each one stays on its own physical core. (also: Dolphin, Aeron, Seastar, H2O, HAProxy, DuckStation, mGBA)
 - pcsx2-263 | Make a thread return early from work it doesn't own | When work is partitioned by an ownership rule, test that rule before any setup.
 - pcsx2-290 | Use a single-producer ring with indices on separate cache lines | To stream commands from one thread to another, use a power-of-two ring buffer. (also: KFR, mGBA, ares, DuckStation)
 - pcsx2-291 | Build a spin-then-sleep work semaphore on one atomic state word | Keep the worker's spinning, sleeping or running state and a pending-work count in a single atomic integer.
@@ -375,7 +364,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-242 | Make the parallel-for as thin as the work allows | General task-splitting helpers pay for range arithmetic, std::function calls and shared queues.
 - ppsspp-261 | Make the conflict test exact before waiting on a worker | A producer that waits on a background worker whenever an address "might" conflict can lose a large share of its time to false positives.
 - ppsspp-266 | Separate producer and consumer fields onto their own cache lines | If a ring buffer's head (written by consumers) and tail (written by the producer) share a cache line, every push and pop bounces that line between cores.
-- ppsspp-267 | Re-tune work granularity and spin time per platform | The best tile size depends on the ratio of per-item setup cost to per-element cost, so it changes whenever either side gets faster.
 - ppsspp-270 | Record commands on one thread, encode them on another, and merge passes first | Keep all decisions (state deduplication, lazy pass starts) on the producer thread, which writes a compact command list.
 - ppsspp-271 | Compile behind a future and persist the keys for a warm start | Hand out a handle to a pipeline that may still be compiling, and block only the consumer that actually needs it, never the producer.
 - ppsspp-274 | Parallelize bulk copies only above a size threshold, with a thread cap | Splitting a memcpy across threads only pays when the copy is large enough to cover the dispatch cost, and memory bandwidth saturates after a few cores.
@@ -487,7 +475,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-134 | Run order-dependent steps incrementally, in workers, ordered by ticket | When parallel chunks feed a strictly sequential computation (a whole-stream checksum), feed it chunk by chunk in order as chunks become available.
 - zstd-135 | Isolate the serial stage as its own producer and run it before each job's private setup | Split a stage that mixes a sequential job (finding long-range repeats) with a parallel one (encoding) into a serial producer of intermediate results and parallel consumers. (also: x264)
 - zstd-138 | Start sooner and publish results as they become ready | Dispatch the first job once a target section plus a small margin is buffered.
-- zstd-139 | Overlap I/O with compute only where I/O is the bottleneck, and remove the layer where it is not | A single background worker lets the caller keep reading and writing while compression runs.
 - zstd-140 | Adapt work intensity to pipeline back-pressure, with hysteresis | Watch which stage waits on which. When input or output is the bottleneck, spend idle CPU on higher effort. When compute is the bottleneck, lower it. Filter spikes and add a cooldown so the controller does not…
 - zstd-141 | Cut parallel jobs at content-defined boundaries so output stays synchronisable | End a job where a rolling hash of the last N bytes matches a mask, instead of at a fixed offset.
 - zstd-142 | Run independent parameter trials on a pool, and prune the grid to the ranges that win | Grid searches are embarrassingly parallel.

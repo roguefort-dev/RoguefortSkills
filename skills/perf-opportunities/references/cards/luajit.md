@@ -243,12 +243,12 @@ Watch out: Combining costs a shift and an OR. It pays only if the value is read 
 Seen in LuaJIT: 9d7bd04fae 2012-06-09 The collector reads the type byte of an object before it changes the neighbouring mark byte, to avoid potential store-forwarding stalls. • 14d8a7a27d 2026-07-18 A value is written with a single 64-bit store in place of two 32-bit halves. • b310887b78 2026-10-29 The same change at another place. • 55b1695971 2009-12-08 The optimiser combines two 16-bit operands into one 32-bit value before storing, with the comment "Avoid narrow to wide store-to-load forwarding stall".
 
 ### luajit-058 — Choose registers and constants that encode in fewer bytes
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: PPSSPP
 Principle: On machines with instructions of variable length, give the most frequent operands the registers, offsets and immediates that have short encodings. Keep the long forms for rare code.
 Why it is faster: Shorter code raises the number of instructions per fetch block and per cache line. Decoders and instruction caches often limit code with many small handlers.
 Applies elsewhere: Web / backend: Order object fields and locals by use in WebAssembly, where small indices take one byte. • Native / systems: Struct layout: put hot fields within the first 128 bytes. • Audio / DSP / graphics: Hand-written kernels that must fit the loop buffer. • Embedded: Thumb code: keep hot values in the low registers and use small offsets.
 Watch out: The gain is small per instruction. Try it only for code that is limited by fetch or by cache size.
-Seen in LuaJIT: db29a8cb04 2009-12-17 The interpreter's register assignment on x64 is changed to get shorter instructions. • 7b7c6ed754 2009-12-28 A second pass over the register choice for the same reason. • 55b1695971 2009-12-08 The type tags in lj_obj.h are small negative numbers, chosen for a shorter encoding of type comparisons with an 8-bit immediate.
+Seen in LuaJIT: db29a8cb04 2009-12-17 The interpreter's register assignment on x64 is changed to get shorter instructions. • 7b7c6ed754 2009-12-28 A second pass over the register choice for the same reason. • 55b1695971 2009-12-08 The type tags in lj_obj.h are small negative numbers, chosen for a shorter encoding of type comparisons with an 8-bit immediate. • Also seen in PPSSPP (ppsspp-192): `RiscVEmitter` gained the `Opcode16` quadrants and the `C_*` funct3 encodings (C.LW, C.ADDI, C.BEQZ, C.J, …). It can optionally compress ordinary emitted instructions automatically when they qualify. 08d82ec15b 2022-08 “riscv: Emit compressed instructions.”
 
 ### luajit-059 — Align a small loop only when its final size justifies it
 Lens: cpu-microopt · Source: LuaJIT

@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (39 cards)
+# Before/after examples for volk cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -241,6 +241,31 @@ function count_loud(samples, gain, limit):
     return n
 // 2.6x, 12x with wide vectors
 // keep volatile for device registers; for other threads it is wrong anyway: use an atomic
+```
+
+## volk-015 — Gate each kernel on exactly the instruction-set features it uses
+
+### Generic form
+Before:
+```text
+function choose(cpu):
+    if cpu.avx2:                         // the function also uses fused multiply-add: a crash where that is missing
+        return "wide"
+    if cpu.sse42:                        // needs no more than SSE2
+        return "narrow"
+    return "plain"
+```
+After:
+```text
+USES = {wide: ["avx2", "fma"], narrow: ["sse2"], plain: []}      // exactly what appears in each body
+function choose(cpu):
+    for name in ["wide", "narrow", "plain"]:     // best first
+        ok = true
+        for f in USES[name]:
+            ok = ok and cpu[f] == true
+        if ok:
+            return name
+// counted over all 8 mixes of AVX2, FMA and SSE4.2: right in 8 instead of 4; 2 would crash, 2 be slow without need
 ```
 
 ## volk-016 — Compile with limited-range complex arithmetic to skip Annex G checks
@@ -1224,4 +1249,30 @@ function power_spectrum(out, a, scale):  // passes of kernels that exist for eac
 LOG10_2 = 0.30102999566398120
 // timed: 4.9 to 12x faster than the loop with the library's logarithm
 // the gain comes from the vector logarithm: one loop with the same formula was as fast or faster (0.66 to 1.2 times the time)
+```
+
+## volk-059 — Warm the CPU to steady frequency once before timing candidates
+
+### Generic form
+Before:
+```text
+function compare(candidates):
+    out = []
+    for c in candidates:
+        append(out, time_of(c))          // the first ones run while the processor is still slow
+    return out
+```
+After:
+```text
+function compare(candidates):
+    t = clock()
+    while clock() - t < 500:             // milliseconds, once for the whole session
+        candidates[0]()
+    best = filled(length(candidates), 1e300)
+    for turn in 0..5:                    // take turns: a slow moment meets all of them
+        for i in 0..length(candidates):
+            best[i] = min(best[i], time_of(candidates[i]))
+    return best
+// simulated for three equal functions and a clock that reaches full speed after 100 ms:
+// they differ by 0 instead of up to 81 %
 ```

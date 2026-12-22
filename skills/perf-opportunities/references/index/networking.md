@@ -1,4 +1,4 @@
-# Lens: networking (201 techniques)
+# Lens: networking (195 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -30,7 +30,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-151 | Spend handshake round trips only when they can save more than they cost | Skip optional negotiation round trips (Expect: 100-continue) for small payloads.
 - curl-152 | Stop waiting for what you don't need, and tell the peer at once | Treat a transfer as complete as soon as all the data you need has arrived.
 - curl-153 | Put fewer bytes on the wire: negotiate compression, drop default junk headers | Offer efficient content and transfer encodings (gzip, brotli, zstd) and decode them.
-- curl-155 | Tune socket send buffers per platform, guided by the OS | Where the OS default send buffer limits throughput, size `SO_SNDBUF` above the application's write size, or to the OS's ideal backlog for the current path. (also: libuv)
 - curl-157 | Jitter retry timeouts to avoid synchronized storms | Randomize retry and timeout intervals so requests that started together don't retry together.
 - envoy-142 | Open connections before the request needs them | Predict demand and establish upstream connections (and resolve names) ahead of time, so requests find a ready connection instead of waiting for TCP and TLS setup.
 - envoy-143 | Delete idle per-key connection pools | When connection pools are keyed by attributes that churn (per host, per source address), remove a pool as soon as it has no streams and no connections.
@@ -116,7 +115,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-140 | Fail fast on unhealthy or overloaded upstreams | Connect and validate upstreams in the background, mark failing ones bad so queued requests fail immediately, cap each backend's queue depth, and back off retries of flapping backends multiplicatively.
 - memcached-141 | Return from a fan-out as soon as the answer is known | When querying several replicas, return on the first good result, and wait for more only on misses.
 - memcached-142 | Distribute keys with cheap, stable hashing, and co-locate related keys | Use jump consistent hashing by default (no memory, minimal remapping).
-- memcached-143 | Cut TLS cost per connection and per response | Let the TLS library drop its buffers on idle connections, coalesce each response into one TLS record, reuse sessions, and offload encryption to the kernel where supported.
 - memcached-144 | Rate-limit with a lazily refilled, tick-quantized token bucket | Refill on check rather than on a timer: add tokens for the whole ticks elapsed, advance the timestamp by whole ticks only, and clamp.
 - nats-166 | Skip over announced payloads and bulk-copy them | Once a header announces the payload length, jump the parse index to the payload's end instead of visiting each byte, and copy split payloads in one call. (also: FFmpeg, Brotli)
 - nats-168 | Make frame trailers free | Keep a protocol trailer contiguous with the payload, queue it as a separate small iovec, or reserve spare capacity for it, but never copy the payload to add two bytes or issue an extra write for them.
@@ -135,8 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-187 | Skip the network stack for in-process clients | When client and server share a process, connect them through an in-memory duplex pipe and optionally run with no listener at all. (also: memcached)
 - netty-152 | Parse wire formats with index scans, not regexes, splits or temporary strings | Find field boundaries by scanning for the delimiter with an index and extract each field once; never run a general-purpose regex, `split` or format routine on a hot protocol path. (also: Envoy, NATS)
 - netty-156 | Coalesce protocol frames and batch control messages | Merge consecutive small payload writes into fewer, larger protocol frames at flush time, and accumulate control updates (window updates, acknowledgements) into one message per flush.
-- netty-157 | Fill TLS records: copy small plaintext writes together before encrypting | Gather consecutive small application writes into one contiguous buffer up to the maximum record size before handing them to the TLS engine, and skip engine calls that cannot produce anything.
-- netty-158 | Give the crypto engine as much work per call as it can take | Pass many records, or many input buffers, to each encrypt/decrypt call instead of one at a time, and flush only when the call actually produced output.
+- netty-157 | Fill TLS records: copy small plaintext writes together before encrypting | Gather consecutive small application writes into one contiguous buffer up to the maximum record size before handing them to the TLS engine, and skip engine calls that cannot produce anything. (also: memcached)
 - netty-160 | Skip an optional encoding when it saves too little | When a protocol allows a value to be sent either raw or compressed, compress only above a size threshold where the bytes saved justify the CPU spent.
 - netty-161 | Validate at the trust boundary once, not on every hop | Let trusted pipelines turn off per-character validation, skip validation for values known to be valid (well-known constants, data copied from an already-validated container), and remember "already validated"…
 - netty-162 | Keep wire data as bytes and let producers write into the destination | Do not convert pass-through protocol fields to text and back; keep them as byte buffers, and let content producers fill a caller-supplied buffer instead of returning a new one to copy.
@@ -171,13 +168,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-172 | Parse several requests ahead of execution | Decode up to N complete requests from the input buffer and extract their keys before executing the first, so later stages can prefetch, batch or offload them.
 - redis-173 | Let one-way bulk streams coalesce packets (leave Nagle on) | `TCP_NODELAY` helps request/response latency but sends many tiny packets on a one-way stream where nobody waits for a reply.
 - redis-174 | Piggyback liveness on gossip instead of all-to-all heartbeats | If every node must hear from every other node directly, traffic grows as N².
-- seastar-136 | Steer each connection to the core that owns its state | Make the hardware, the kernel or the port number decide which core handles a flow, so packets and requests arrive where the connection state already lives and never need a cross-core hop.
-- seastar-137 | Pass received buffers by reference; deserialise late, release early | Move the raw received buffer (a pointer) through the processing chain, hand out refcounted slices of it instead of copies, and decode only right before use.
+- seastar-136 | Steer each connection to the core that owns its state | Make the hardware, the kernel or the port number decide which core handles a flow, so packets and requests arrive where the connection state already lives and never need a cross-core hop. (also: memcached)
 - seastar-138 | Push per-byte and per-packet work to the NIC | Use hardware checksum, segmentation (TSO/UFO), receive coalescing (LRO), CRC and VLAN stripping so the CPU handles large logical packets and never touches every byte.
 - seastar-139 | Run the network stack in the application, polling the device | For dedicated high-rate servers, drive the NIC from user space with poll-mode drivers and a TCP/IP stack running on the same core as the application.
 - seastar-142 | Frame RPC messages for the host, not for tradition | Use the host's native byte order, length-prefix each frame so it can be read in one call, allocate header space together with the payload, and disable Nagle for request/response.
-- seastar-144 | Let the device pull from the protocol layers instead of pushing through queues | Invert the transmit path so the NIC queue's poller pulls packets from the layers above, which pull from registered protocol pollers, sending in bursts.
-- seastar-145 | Keep the per-packet driver path free of allocations and futures | Pass descriptor lists as iterator ranges or fixed arrays and complete with plain callbacks, so no container or promise is created per packet.
 - seastar-146 | Cut notifications and cache contention on producer/consumer rings | Suppress notifications with event indices, batch transmits so one kick covers many packets, and recycle descriptors FIFO so producer and consumer do not touch the same cache lines.
 - seastar-147 | Size packet buffer pools by role, and refill in batches | Give receive and transmit their own pools sized to how long each holds buffers, decouple data buffers from descriptors, and refill the receive ring in batches.
 - seastar-148 | Place interrupts and packet steering deliberately | Pin NIC interrupts to a small set of dedicated cores balanced across NUMA nodes, match the number of receive queues to them, and spread software steering (RPS/RFS) over the rest.

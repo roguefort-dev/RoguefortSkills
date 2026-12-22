@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (71 cards)
+# Before/after examples for tokio cards (72 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -1228,6 +1228,26 @@ function count():                            // exact only while nobody writes
     return n
 // insert and remove: 4-7x with 4 threads, 8x with 12, 0.93x with one
 // a table owned by one thread, no lock at all: 13-14x and 20-22x, where each key has a natural owner
+```
+
+## tokio-078 — When a load is not enough, use a no-op RMW
+
+### Generic form
+Before:
+```text
+function before_sleep(worker, shared):   // with single loads, two threads can each miss what the other has just done
+    shared.sleeping.store(true)
+    if shared.queue_length.load() > 0:   // may be an old value
+        worker.stay_awake()
+```
+After:
+```text
+function before_sleep(worker, shared):   // the side that adds work: queue_length.fetch_add(1), then looks at sleeping
+    shared.sleeping.store(true)
+    if shared.queue_length.fetch_add(0) > 0:     // a change by nothing: always sees the latest value
+        worker.stay_awake()
+// measured: 1.1-1.8 instead of 0.4-0.5 ns, 6.0-7.5 instead of 0.8-1.3 beside a thread that writes the counter:
+// only before going to sleep, not in every turn
 ```
 
 ## tokio-082 — Per-waiter atomic status so waiters check and cancel without the shared lock

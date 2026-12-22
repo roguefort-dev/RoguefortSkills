@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (78 cards)
+# Before/after examples for netty cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -1530,6 +1530,27 @@ function detach():                           // owner, once; no retain() afterwa
     if shared.fetch_add(n, acq_rel) + n == 0: free(this)
 // 2-2.6x for retain + release on 1 to 12 threads
 // the owner's own reference is one of up, so it still calls release(); freed exactly once in 300 races
+```
+
+## netty-126 — Pass plain numbers across the boundary: addresses, byte arrays, error codes, packed results
+
+### Generic form
+Before:
+```text
+function read_file(file, n):             // f(objects) -> objects: each one is looked up and pinned
+    r = native.read(file, make_buffer(n))
+    if r.error != none:
+        fail(r.error.text)               // a text made in the other language
+    return r.data
+```
+After:
+```text
+function read_file(file, buffer, n):     // buffer.address: memory that does not move, kept alive by the caller
+    r = native.read(file.number, buffer.address, n)
+    if r < 0:                            // a negative number is an error
+        fail(error_text(-r))             // made here, and only now
+    return r
+// counted: 3 numbers in and 1 out instead of 2 objects in and 1 to 3 made; two small results fit into one number
 ```
 
 ## netty-128 — Preallocate native scratch memory per I/O thread, size it to the real limit, allocate it as one block
