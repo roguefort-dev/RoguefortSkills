@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (64 cards)
+# Before/after examples for envoy cards (70 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -252,6 +252,38 @@ function largest(s, k):
     return out
 // approximate: sizes within one bucket differ by up to 2x (16 units in the lowest)
 // every update pays; with 100 accounts and a query per 4000 updates it lost (0.6x)
+```
+
+## envoy-024 — Materialize per-thread replicas only for entities that see traffic
+
+### Generic form
+Before:
+```text
+function on_config(workers, c):
+    for w in workers:
+        put(w.clusters, c.name, build_cluster(c))        // 32 heavy copies, most of them never used
+function find_cluster(w, name):
+    return get(w.clusters, name)
+```
+After:
+```text
+function on_config(workers, c):          // w.config: name -> small shared description
+    for w in workers:
+        run_on(w, apply_config, c)       // on the worker's own thread: no lock
+function apply_config(w, c):
+    put(w.config, c.name, c)
+    if has(w.clusters, c.name):          // only those that exist have to follow
+        put(w.clusters, c.name, build_cluster(c))
+function find_cluster(w, name):
+    if has(w.clusters, name):
+        return get(w.clusters, name)
+    if not has(w.config, name):
+        return none
+    x = build_cluster(get(w.config, name))
+    put(w.clusters, name, x)
+    return x
+// counted, 10,000 clusters, 32 workers, traffic for 200 clusters: 50x fewer copies
+// the first request on each worker pays for it: build the important ones ahead
 ```
 
 ## envoy-028 — Avoid redundant validation and transformation
@@ -1507,6 +1539,78 @@ function turn(loop_state, poller):
 // work that takes long inside a handler still makes it stale
 ```
 
+## envoy-142 — Open connections before the request needs them
+
+### Generic form
+Before:
+```text
+function start(p, r):
+    if len(p.ready) > 0:
+        run_on(r, pop(p.ready))
+    else:
+        append(p.waiting, r)             // for the 2-3 round trips that a new one takes
+        connect_async(p)
+function on_connection(p, c):            // a new one, or one that has finished a request
+    if len(p.waiting) > 0:
+        run_on(pop_front(p.waiting), c)
+    else:
+        append(p.ready, c)
+```
+After:
+```text
+function start(p, r):                    // p.active and p.total start at 0
+    p.active += 1                        // requests that run or wait
+    if len(p.ready) > 0:
+        run_on(r, pop(p.ready))
+    else:
+        append(p.waiting, r)
+    open_ahead(p)
+function open_ahead(p):
+    n = min(ceil(p.active * RATIO) - p.total, 3)         // RATIO: e.g. 1.5
+    for i in 0..n:                       // a few per call, and only for a healthy host
+        p.total += 1                     // open or being opened; goes down when one closes
+        connect_async(p)
+function on_connection(p, c):
+    if len(p.waiting) > 0:
+        run_on(pop_front(p.waiting), c)
+    else:
+        append(p.ready, c)
+function on_done(p, c):
+    p.active -= 1
+    on_connection(p, c)
+// simulated, load that goes up and down: 0.4% of the requests wait instead of 3.8%
+// a wrong guess costs the host a handshake: close what has been idle for long
+```
+
+## envoy-143 — Delete idle per-key connection pools
+
+### Generic form
+Before:
+```text
+function get_pool(m, key):
+    if not has(m.pools, key):
+        put(m.pools, key, new_pool(key)) // one for each client address ever seen
+    return get(m.pools, key)
+```
+After:
+```text
+function get_pool(m, key):
+    if not has(m.pools, key):
+        put(m.pools, key, new_pool(key))
+    p = get(m.pools, key)
+    p.empty_since = INFINITY
+    return p
+function on_closed(m, p, now):           // after a request or a connection has ended
+    if p.requests == 0 and p.connections == 0:
+        p.empty_since = now
+function each_second(m, now):            // not at once: many keys come back soon
+    for p in values_of(m.pools):         // a copy: the loop removes from the map
+        if now - p.empty_since >= GRACE:
+            remove(m.pools, p.key)
+// simulated, clients that come and go: 16 pools at the end instead of 7,430; 1.4x more are made
+// whoever holds on to p across a wait has to count as a request
+```
+
 ## envoy-144 — Rebuild load-balancing structures on membership change, not per pick
 
 ### Generic form
@@ -1691,6 +1795,56 @@ function on_read(p, b):
 // costs one copy of the body bytes: with one piece per read pass it on as it is
 ```
 
+## envoy-152 — Race transports with timing based on what you know about the peer
+
+### Generic form
+Before:
+```text
+function open(h, now):
+    start_new_transport(h)
+    set_timer(h, 300)                    // too long for a near host, too short for a far one
+function on_timer(h):
+    start_old_transport(h)
+```
+After:
+```text
+function open(h, now):                   // h.failed_at starts at -INFINITY, h.rtt at 0
+    start_new_transport(h)
+    if h.rtt == 0 or now - h.failed_at < REMEMBER:
+        start_old_transport(h)           // nothing known, or it was blocked not long ago
+    else:
+        set_timer(h, h.rtt * 2)
+function on_timer(h):                    // only if nothing is connected by then
+    start_old_transport(h)
+function on_connected(h, which, now):    // the first one wins
+    cancel_the_other(h, which)
+    if which == OLD:
+        h.failed_at = now
+    else:
+        h.failed_at = -INFINITY
+// simulated, 20 ms hosts, the new transport blocked on 10%: the 95th percentile 338 ms -> 38 ms
+// forget h.failed_at when the network changes: another one may block nothing
+```
+
+## envoy-153 — Remember negotiated peer limits to size new connections
+
+### Generic form
+Before:
+```text
+function new_connection(p):
+    return {limit: 100, used: 0}         // a guess until the peer has told its limit
+```
+After:
+```text
+function new_connection(p):              // p.last_limit starts at 100
+    return {limit: p.last_limit, used: 0}        // what this host said the last time
+function on_settings(p, c, limit):
+    c.limit = limit                      // the word of the peer counts, also when it is lower
+    p.last_limit = limit
+// simulated, hosts that allow 10 and sometimes 20: 0.4 requests too many per connection, not 40
+// one entry per host name, and bounded: the limit may differ behind the same address
+```
+
 ## envoy-163 — Plain atomic counters with latched deltas and a used flag
 
 ### Generic form
@@ -1735,6 +1889,33 @@ function get(key, my_cache):              // my_cache belongs to one worker
     entry = create_under_exclusive_lock(key)   // rechecks the map
   my_cache.insert(key, entry)
   return entry
+```
+
+## envoy-165 — Per-thread histograms swapped and merged off the hot path
+
+### Generic form
+Before:
+```text
+function record(h, v):
+    lock(h.mutex)                        // all threads, for each value
+    h.bins[bin_of(v)] += 1
+    unlock(h.mutex)
+```
+After:
+```text
+function record(w, v):                   // on the worker w; w.bins[0] and w.bins[1] start with zeros
+    w.bins[w.active][bin_of(v)] += 1     // nobody else writes here: no lock
+function swap_bins(w):                   // runs on the worker, between two events
+    w.active = 1 - w.active
+    return w.bins[1 - w.active]
+function flush_all(workers, total):      // on the main thread, never two at the same time
+    for w in workers:
+        idle = ask_worker(w, swap_bins)  // returns when the worker has done it
+        for i in 0..len(idle):
+            total[i] += idle[i]
+            idle[i] = 0                  // ready for the next swap
+// 1 thread 7.8x, 8 threads all the time at it 520x
+// memory: 2 x workers x histograms x bins; make those that nobody uses only at the first value
 ```
 
 ## envoy-170 — Prefilter regexes by literal prefix and required substring

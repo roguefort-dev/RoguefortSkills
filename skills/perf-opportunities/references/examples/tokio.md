@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (47 cards)
+# Before/after examples for tokio cards (50 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -1293,4 +1293,89 @@ function shut_down(wheel, fire):             // occupied[k]: bit s set if slot s
     wheel.count = 0
 // 3 timers, the last 245,760 ticks away: 10 ns instead of 307-334 us; grows with the distance
 // differs: not in time order, and entries fire before their time: report it as cancelled
+```
+
+## tokio-113 — Assume a fresh socket is ready; let one failed attempt correct you
+
+### Generic form
+Before:
+```text
+function on_accepted(loop_, c):
+    c.readable = false
+    poller_add(loop_.poller, c.fd)       // the data that is there already waits a whole turn
+function read_from(c):
+    if not c.readable:
+        return NOT_YET                   // on_event will try again
+    b = try_read(c.fd)
+    if b == WOULD_BLOCK:
+        c.readable = false
+        return NOT_YET
+    return b
+```
+After:
+```text
+function on_accepted(loop_, c):
+    c.readable = true                    // a guess: most clients send at once
+    poller_add(loop_.poller, c.fd)       // first, so that nothing gets lost after a wrong guess
+function read_from(c):
+    if not c.readable:
+        return NOT_YET
+    b = try_read(c.fd)
+    if b == WOULD_BLOCK:                 // the guess was wrong: costs one call
+        c.readable = false
+        return NOT_YET
+    return b
+// simulated, 90% of the clients have sent when they are accepted: 0.1 waits per client, not 1
+// clients that connect and stay silent: only the useless call is left; measure how often it is right
+```
+
+## tokio-114 — Wait for readiness once, then run many non-blocking operations
+
+### Generic form
+Before:
+```text
+function receive_all(s):
+    loop:
+        b = wait_for(receive_async(s.socket))    // a task switch for each datagram
+        take(s, b)
+```
+After:
+```text
+function receive_all(s):
+    loop:
+        wait_until_readable(s.socket)    // once per burst; only a hint
+        loop:
+            b = try_receive(s.socket)
+            if b == WOULD_BLOCK:
+                break                    // empty, or another waiter was faster
+            take(s, b)
+// simulated, bursts of 1 to 20: 11x fewer task switches
+// give way to other tasks after some 100 datagrams, or a steady stream keeps the thread for itself
+```
+
+## tokio-116 — Count locally, publish occasionally, in cache-line-separated single-writer slots
+
+### Generic form
+Before:
+```text
+function on_event(s):
+    atomic_add(s.total, 1)               // all threads fight for one cache line
+```
+After:
+```text
+function on_event(w):                    // w: this thread's own; w.count starts at 0
+    w.count += 1                         // a plain number, nobody else looks at it
+    w.since += 1
+    if w.since == 64:                    // also before the thread goes to sleep
+        publish(w)
+function publish(w):
+    store(w.slot, w.count)               // 128 bytes of its own; one writer, so no atomic add
+    w.since = 0
+function read_total(slots):
+    n = 0
+    for s in slots:
+        n += load(s)                     // up to 63 behind for each thread
+    return n
+// 1 thread 6.8x, 4 threads 65x, 8 threads 150x
+// decisions that need the exact number must ask the threads
 ```

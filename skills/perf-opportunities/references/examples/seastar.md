@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (43 cards)
+# Before/after examples for seastar cards (44 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -994,6 +994,44 @@ function may_start(p, place, now):       // poll it; first come, first served
     return place <= load(p.released)
 // 8 threads: 6x (360 ns -> 60 ns); one thread: 1.9x
 // a place that is taken has to be used: a caller who gives up holds up nobody but wastes its cost
+```
+
+## seastar-146 — Cut notifications and cache contention on producer/consumer rings
+
+### Generic form
+Before:
+```text
+function push(q, x):                     // one producer; the ring has room
+    q.ring[q.tail.value % SIZE] = x
+    store(q.tail, q.tail.value + 1)
+    kick(q)                              // an interrupt or a system call for each item
+function run(q):
+    while keep_running(q):
+        wait_for_kick(q)
+        take_all(q)
+```
+After:
+```text
+function push_all(q, items):             // q.tail, q.head and q.wake_at start at 0
+    old = q.tail.value
+    n = old
+    for x in items:
+        q.ring[n % SIZE] = x
+        n += 1
+    store(q.tail, n)
+    w = load(q.wake_at)                  // after the store, never before it
+    if w >= old and w < n:               // it wants to hear about one of these
+        kick(q)
+function run(q):                         // the consumer
+    while keep_running(q):
+        while load(q.tail) != q.head:
+            take(q, q.ring[q.head % SIZE])
+            q.head += 1
+        store(q.wake_at, q.head)         // "wake me for the item with this number"
+        if load(q.tail) == q.head:       // looks once more: it may have come just before
+            wait_for_kick(q)             // a kick that came earlier is remembered
+// simulated at 90% load: 11x fewer kicks; an idle consumer still gets one for each item
+// the stores and loads of tail and wake_at must be sequentially consistent, or one gets lost
 ```
 
 ## seastar-154 — Sample allocations instead of tracking each one

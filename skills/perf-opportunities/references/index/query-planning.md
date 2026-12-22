@@ -54,7 +54,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-028 | Bound the planner's own work: fast paths, beam search and budgets | Plan the common simple query with a special-case routine. (also: PostgreSQL)
 - sqlite-029 | Rewrite to a cheaper equivalent shape | Transform the request algebraically before planning: derive implied predicates and propagate constants, drop joins that cannot affect output, reduce outer joins to inner joins when NULLs are rejected anyway,… (also: PostgreSQL)
 - sqlite-030 | Use declared constraints to delete runtime work | NOT NULL, UNIQUE, index order and literal values are known at compile time.
-- sqlite-031 | Stop as soon as the answer is fixed | If an input of a join or set operation is empty, jump straight to the end.
+- sqlite-031 | Stop as soon as the answer is fixed | If an input of a join or set operation is empty, jump straight to the end. (also: DuckDB, ripgrep)
 - sqlite-032 | Evaluate cheap and selective work first; verify expensive terms on survivors | Order predicates so cheap ones that eliminate the most rows run first, and expensive ones (correlated subqueries, giant posting lists, row fetches) run last, on the candidates that remain. (also: Tantivy)
 - sqlite-033 | Put a Bloom filter in front of expensive probes, but only where it can pay | While building one side of a join or IN set, also fill a small bit array of key hashes.
 - sqlite-034 | Seek over runs of uninteresting rows instead of stepping through them | When the leading index column has few distinct values, iterate those values and seek each one (skip-scan).

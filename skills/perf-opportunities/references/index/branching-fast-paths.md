@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (240 techniques)
+# Lens: branching-fast-paths (239 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -182,7 +182,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
 - ppsspp-184 | Reject or short-circuit the common trivial case first | Put the cheapest test for "nothing to do" at the top of a costly routine: fully outside the bounds, no clipping needed, lane masked off, channel unused.
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
-- ppsspp-205 | Cheap pre-check before the expensive path | Put an inexpensive test first that settles the common case. (also: fmt)
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
 - ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT)

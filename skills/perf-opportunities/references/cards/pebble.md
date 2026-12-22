@@ -419,12 +419,12 @@ Watch out: the optimum depends on the real fanout and access skew. Recompute it 
 Seen in Pebble: 378cc7d4ac 2025-12-18 Per-LSM table filter policy infrastructure. • 686c3c886d 2025-12-18 `DBTableFilterPolicyProgressive`: 16 bpk L0-L3, 14 for L4, 10 for L5, 8 target for L6, each capped near 1 MB. It cites Dayan et al. • b14f8009ce 2026-01-21 Binary fuse progressive policy adds 10-bit fingerprints (L3=12, L4=10, L5=8, L6=4), because the 8-to-12 jump was too large and real LSMs behave closer to fanout 8.
 
 ### pebble-084 — Tune blocked Bloom filters by simulation, not the textbook formula
-Lens: caching · Source: Pebble
+Lens: caching · Source: Pebble · Also: RocksDB
 Principle: A cache-line-blocked Bloom filter (all probes in one 64-byte line) has its own false-positive curve. Choose the probe count per bits-per-key from simulation, and index the line through a fixed-size array view.
 Why it is faster: Above about 10 bits/key, the textbook k = 0.69·bpk wastes probes without lowering the false-positive rate. Fewer probes means less CPU. A fixed-size array view of the line removes per-probe bounds checks.
 Applies elsewhere: Data / databases: RocksDB- or Cassandra-style blocked filters. • Web / backend: cache-admission filters (TinyLFU doorkeepers).
-Watch out: a table tuned for one structure does not carry over to another. Re-simulate when the layout changes.
-Seen in Pebble: 352fbf1f53 2025-12-11 `probes[bpk]` table from `bloom/simulation.go` (10 bpk gives 6 probes). `MayContain` views the line as `(*[cacheLineSize]byte)`: BloomFilter 44.9 to 43.6 µs.
+Watch out: a table tuned for one structure does not carry over to another. Re-simulate when the layout changes. Bits per key may be fractional; accept more false positives where a miss is cheap.
+Seen in Pebble: 352fbf1f53 2025-12-11 `probes[bpk]` table from `bloom/simulation.go` (10 bpk gives 6 probes). `MayContain` views the line as `(*[cacheLineSize]byte)`: BloomFilter 44.9 to 43.6 µs. • Also seen in RocksDB (rocksdb-039): b55b2f45d0 2019-09-05 Memtable filter sets two bits per 64-bit word: false-positive rate about 1.12x higher, judged fine because a memtable filter miss costs only about 50x a filter query; 3% more bits recovers the accuracy. Average add latency 65.6 to 44.4. • 57f3032285 2019-11-26 Bits per key became a double, rounded to "millibits per key"; at 16 bits per key it picks 9 probes (FP 0.0843%) rather than 11 (0.0884%), and 9.55 new-format bits per key equal 10 old ones. • 60af964372 2020-11-12 Ribbon filters configured by `one_in_fp_rate`.
 
 ### pebble-085 — Cap filter size, lowering precision rather than growing without bound
 Lens: caching · Source: Pebble

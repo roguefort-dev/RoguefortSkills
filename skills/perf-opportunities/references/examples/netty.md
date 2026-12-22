@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (56 cards)
+# Before/after examples for netty cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -288,29 +288,6 @@ function run(lp):
         handle_all(events)
 // no gain on a healthy system; a broken poller is replaced after 512 idle loops
 // a wrong count of wanted wakeups would rebuild a healthy poller again and again
-```
-
-## netty-026 — Return the input unchanged when no transformation is needed
-
-### Generic form
-Before:
-```text
-simplify(node):
-  kids = [simplify(c) for c in node.children]
-  return rebuild(node, kids)          // always a new node
-```
-After:
-```text
-simplify(node):
-  if node.is_simple: return node      // finished earlier
-  kids = [simplify(c) for c in node.children]
-  if every kids[i] is the same object as node.children[i]
-     and rebuild would not alter node:
-    node.is_simple = true
-    return node
-  r = rebuild(node, kids)             // an equal tree, some nodes shared
-  r.is_simple = true
-  return r
 ```
 
 ## netty-027 — Do not produce completion results nobody will read
@@ -1268,18 +1245,32 @@ poll():
 ### Generic form
 Before:
 ```text
-append(chain, buffer):
-    chain.link(newReference(buffer))
+function add_reply(out, value):          // copies a value of 1 MB as well
+    append_bytes(out.buf, value.bytes)
+function flush(c, out):
+    write_all(c.fd, out.buf)
+    clear(out.buf)
 ```
 After:
 ```text
-append(chain, buffer):
-    if buffer.length <= COPY_LIMIT and chain.tailRoom >= buffer.length:
-        copyBytes(chain.tail, buffer.data, buffer.length)
-        chain.tail += buffer.length
+function add_reply(out, value):          // out.parts starts empty
+    n = len(out.parts)
+    if len(value.bytes) < LIMIT:         // measure it: about 1-16 KB
+        if n == 0 or out.parts[n - 1].owner != none:
+            append(out.parts, {bytes: [], owner: none})
+            n += 1
+        append_bytes(out.parts[n - 1].bytes, value.bytes)
     else:
-        chain.link(newReference(buffer))
-# same bytes, fewer segments
+        value.refs += 1                  // must stay as it is until it has been sent
+        append(out.parts, {bytes: value.bytes, owner: value})
+function flush(c, out):
+    write_gathered(c.fd, out.parts)      // one call for all the parts
+    for p in out.parts:
+        if p.owner != none:
+            release(p.owner)
+    clear(out.parts)
+// through a local socket: 1.2x for values of 1 MB, 1.1x for 16-64 KB, nothing for 4 KB and less
+// whoever changes a value with other references has to make a copy first
 ```
 
 ## netty-145 — Program the kernel timer only when the earliest deadline moves
@@ -1377,6 +1368,31 @@ function flush_plain(c):                 // also at the end of each message
 // bytes wait in c.plain until somebody flushes
 ```
 
+## netty-160 — Skip an optional encoding when it saves too little
+
+### Generic form
+Before:
+```text
+function write_header(out, value):
+    b = huffman(value)                   // for "GET" and "200" as well
+    write_length(out, len(b), CODED)
+    append_bytes(out, b)
+```
+After:
+```text
+function write_header(out, value):
+    if len(value) >= 32:                 // below that it saves a few bytes at most
+        b = huffman(value)
+        if len(b) < len(value):
+            write_length(out, len(b), CODED)
+            append_bytes(out, b)
+            return
+    write_length(out, len(value), PLAIN)
+    append_bytes(out, value)
+// 9 of 10 values are shorter than 32 bytes: these are only copied, for 2-6 bytes more each
+// on a slow or expensive line every byte counts: set the threshold to 0
+```
+
 ## netty-161 — Validate at the trust boundary once, not on every hop
 
 ### Generic form
@@ -1400,6 +1416,97 @@ function add_header(out, name, value):
 // 2.2-3.4x for values of 40 characters that were checked before, copy included
 // constants get checked = true when they are built. Never set it for input from outside: line breaks in a value
 // let an attacker add headers of their own
+```
+
+## netty-163 — Size per-connection protocol buffers from the exact protocol overhead
+
+### Generic form
+Before:
+```text
+function encrypt_buffer(n):
+    return new_buffer(16384 + 2048)      // for 50 bytes too, and for each connection
+```
+After:
+```text
+function encrypt_buffer(n):              // n: bytes that are waiting to be encrypted
+    records = max(ceil(n / 16384), 1)    // a record holds at most 2^14 bytes
+    return new_buffer(n + records * 22)  // header 5, content type 1, tag 16: TLS 1.3 with AES-GCM
+// computed for messages of 50-2,000 bytes: 18x less memory
+// other versions and ciphers add up to 90 bytes: take the number from the specification
+```
+
+## netty-166 — Distribute stream bandwidth with a fair-queuing scheduler, not tree walks
+
+### Generic form
+Before:
+```text
+function write_some(streams, budget):
+    list = copy_of(streams)
+    sort_by(list, "id")                  // all streams, also those that have nothing to send
+    total = 0
+    for s in list:
+        if s.pending > 0:
+            total += s.weight
+    left = budget
+    for s in list:
+        if s.pending > 0:
+            n = min(ceil(budget * s.weight / total), s.pending, left)
+            send_data(s, n)
+            s.pending -= n
+            left -= n
+```
+After:
+```text
+function add_data(q, s, n):              // q.heap: smallest s.time first; the times start at 0
+    s.pending += n
+    if not s.queued:
+        s.queued = true
+        s.time = max(s.time, q.time)     // no credit for the time without data
+        heap_push(q.heap, s)
+function write_some(q, budget):
+    while budget > 0 and len(q.heap) > 0:
+        s = heap_pop(q.heap)             // the one that is furthest behind its share
+        q.time = s.time
+        n = min(QUANTUM, s.pending, budget)      // QUANTUM: e.g. 1024 bytes
+        send_data(s, n)
+        s.pending -= n
+        budget -= n
+        s.time += floor(n * 256 / s.weight)      // weight: 1 to 256
+        if s.pending > 0:
+            heap_push(q.heap, s)
+        else:
+            s.queued = false
+// counted, 10 of 1,000 streams have data: a write of 16 KB takes 16 steps, not a pass over all 1,000
+// all streams busy and a large budget: more pieces, so choose QUANTUM no smaller than a frame
+```
+
+## netty-167 — Use constant-time comparison only where secrecy needs it
+
+### Generic form
+Before:
+```text
+function find_header(list, name):
+    for h in list:
+        if equal_in_constant_time(h.name, name):     // reads every byte of every name
+            return h.value
+    return none
+```
+After:
+```text
+function find_header(list, name):
+    for h in list:
+        if h.name == name:               // public: may stop at the first difference
+            return h.value
+    return none
+function token_is_valid(given, secret):  // secret: here the time must tell nothing
+    if len(given) != len(secret):
+        return false
+    x = 0
+    for i in 0..len(secret):
+        x = x | (given[i] ^ secret[i])
+    return x == 0
+// 12 header fields: 1.8x
+// when in doubt, treat it as a secret
 ```
 
 ## netty-173 — Sample diagnostics and keep their bookkeeping lock-free

@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (102 cards)
+# Before/after examples for duckstation cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -238,27 +238,6 @@ function load(path):
     if stamp != UNUSABLE:
         cache[path] = {stamp, data}
     return data
-```
-
-## duckstation-041 — Initialise subsystems on first use
-
-### Generic form
-Before:
-```text
-matcher = compile(patterns)
-unpacker = locate_external_unpackers()      # searches the file system
-if mode == list_files: list(files)
-else: search(files, matcher, unpacker if unpack_enabled)
-```
-After:
-```text
-if mode == list_files:
-    list(files)
-else:
-    matcher = compile(patterns)
-    unpacker = locate_external_unpackers() if unpack_enabled else none
-    search(files, matcher, unpacker)
-# invalid patterns are no longer reported in list mode
 ```
 
 ## duckstation-042 — Make string literals free: no copy, no refcount

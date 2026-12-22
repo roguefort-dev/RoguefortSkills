@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (81 cards)
+# Before/after examples for postgresql cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -1959,6 +1959,68 @@ function move_file(from, to):
 // others see the file appear at once and whole, but only on the same device
 ```
 
+## postgresql-194 — Skip logging for data that a final sync or a crash makes moot
+
+### Generic form
+Before:
+```text
+function fill_new_table(t, pages):
+    for p in pages:
+        write_file(LOG, p)               // everything is written twice
+        write_file(t.file, p)
+    write_file(LOG, COMMIT)
+    sync(LOG)
+```
+After:
+```text
+function fill_new_table(t, pages):       // t was created by this same transaction
+    if len(pages) < SMALL:
+        for p in pages:
+            write_file(LOG, p)           // cheaper than a sync for one more file
+            write_file(t.file, p)
+    else:
+        for p in pages:
+            write_file(t.file, p)
+        sync(t.file)                     // must be safe before the commit record says so
+    write_file(LOG, COMMIT)
+    sync(LOG)                            // crash before this: t is dropped, nobody has seen it
+// counted: half the bytes written, for one more sync
+// replicas that live on the log get nothing: not possible when there are any
+```
+
+## postgresql-197 — Let writers copy into the shared log buffer in parallel
+
+### Generic form
+Before:
+```text
+function append_record(l, rec):
+    lock(l.mutex)
+    at = l.end.value
+    copy_into(l.buf, at, rec)            // all others wait for this copy
+    l.end.value = at + len(rec)
+    unlock(l.mutex)
+function safe_end(l):                    // the flusher may write out what lies before this
+    lock(l.mutex)
+    end = l.end.value
+    unlock(l.mutex)
+    return end
+```
+After:
+```text
+function append_record(l, slot, rec):    // slot: one per thread; slot.busy starts at INFINITY
+    store(slot.busy, load(l.end))        // first: "I may be writing from here on"
+    at = atomic_add(l.end, len(rec))     // the place is mine: never before slot.busy
+    copy_into(l.buf, at, rec)            // at the same time as the others
+    store(slot.busy, INFINITY)
+function safe_end(l):
+    end = load(l.end)                    // before the slots, not after them
+    for s in l.slots:
+        end = min(end, load(s.busy))     // someone is still copying
+    return end
+// 4-8 threads: 2.4-4.1x for records of 64 bytes, 1.9-3.3x for 1 KB; 0.8x for 1 KB with 2 threads
+// all of these are sequentially consistent; one thread that stops halfway holds up the flusher
+```
+
 ## postgresql-198 — Log fewer, denser records: deltas, deduplicated plans, one record per page operation
 
 ### Generic form
@@ -2042,6 +2104,82 @@ function change(p, row, value):
 // 67-74x with 99% clean pages of 100 rows, 1.0x when no bit is set
 ```
 
+## postgresql-206 — Update in the same page without touching indexes (HOT), and clean up per page
+
+### Generic form
+Before:
+```text
+function update_row(t, id, row):         // id: where the current version is
+    new_id = insert_somewhere(t, row)
+    t.rows[id].next = new_id
+    for ix in t.indexes:
+        index_insert(ix, row[ix.column], new_id)     // also when that column did not change
+    return new_id
+```
+After:
+```text
+function update_row(t, id, row):
+    old = t.rows[id]
+    same = true
+    for ix in t.indexes:
+        if row[ix.column] != old.row[ix.column]:
+            same = false
+    if same and has_room(t, page_of(id), row):
+        new_id = insert_on_page(t, page_of(id), row)
+        t.rows[new_id].in_chain = true   // no index entry: reached through the chain only
+        old.next = new_id
+        return new_id
+    new_id = insert_somewhere(t, row)
+    old.next = new_id
+    for ix in t.indexes:
+        index_insert(ix, row[ix.column], new_id)
+    return new_id
+function rows_at(t, id):                 // what an index entry stands for
+    out = [t.rows[id].row]
+    while t.rows[id].next != none and t.rows[t.rows[id].next].in_chain:
+        id = t.rows[id].next
+        append(out, t.rows[id].row)
+    return out
+// counted, 3 indexes, 1 of 10 updates changes an indexed value: 2.9x fewer index entries
+// needs free space on the page: leave some when filling it, and remove dead versions there
+```
+
+## postgresql-207 — Clean up opportunistically during normal access
+
+### Generic form
+Before:
+```text
+function lookup(ix, key, oldest):        // oldest: no reader needs versions that died before it
+    out = []
+    for e in entries_of(ix, key):
+        r = read_row(e.id)               // dead for a long time, and read again each time
+        if r.died == none or r.died >= oldest:
+            append(out, r)
+    return out
+```
+After:
+```text
+function lookup(ix, key, oldest):        // e.dead starts as false
+    out = []
+    for e in entries_of(ix, key):
+        if e.dead:
+            continue
+        r = read_row(e.id)
+        if r.died == none or r.died >= oldest:
+            append(out, r)
+        else:
+            e.dead = true                // only a hint: it may get lost, it is never wrong
+    return out
+function make_room(page):                // before a split
+    kept = []
+    for e in page.entries:
+        if not e.dead:
+            append(kept, e)
+    page.entries = kept
+// simulated, rows that change often: 14x fewer rows read
+// a row's place must not be used again before all entries that point to it are gone
+```
+
 ## postgresql-208 — Skip maintenance phases that provably have nothing, or too little, to do
 
 ### Generic form
@@ -2068,4 +2206,33 @@ function finish_vacuum(table):
     table.dead = {}
 // saves 41-48 us for 3 indexes of 50,000 entries, 1.0x as soon as one row is dead
 // skipping a few dead rows too needs a limit on age or number that forces the scan later
+```
+
+## postgresql-213 — Leave headroom on bulk-built pages, and don't build side structures for tiny objects
+
+### Generic form
+Before:
+```text
+function build_leaves(keys):             // sorted
+    pages = []
+    at = 0
+    while at < len(keys):
+        n = min(CAPACITY, len(keys) - at)
+        append(pages, view(keys, at, at + n))
+        at += n
+    return pages
+```
+After:
+```text
+function build_leaves(keys):
+    fill = floor(CAPACITY * 0.9)         // keys that only grow at the end need no room
+    pages = []
+    at = 0
+    while at < len(keys):
+        n = min(fill, len(keys) - at)
+        append(pages, view(keys, at, at + n))
+        at += n
+    return pages
+// simulated, 5% more keys at random places: 4 page splits instead of 498, for 11% more pages
+// for data that never changes, fill the pages
 ```

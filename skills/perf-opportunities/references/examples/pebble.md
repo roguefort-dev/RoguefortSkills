@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (61 cards)
+# Before/after examples for pebble cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1259,6 +1259,46 @@ function pop_tail(q):                        // any thread
 // differs: push can fail, so the caller needs a place for the overflow
 ```
 
+## pebble-133 — Rank across queues by raw urgency; apply reclamation weighting only within a queue
+
+### Generic form
+Before:
+```text
+function pick(levels):
+    best = none
+    top = 1                              // below 1 a level is not too full
+    for l in levels:
+        s = 0
+        for f in l.files:
+            s += f.size + f.dead_below   // bytes that its deletions would free further down
+        if s / l.target > top:
+            top = s / l.target
+            best = l
+    return best                          // one large deletion, and level 0 has to wait
+```
+After:
+```text
+function pick(levels):
+    best = none
+    top = 1
+    for l in levels:
+        s = 0
+        for f in l.files:
+            s += f.size                  // how urgent: only what is really there
+        if s / l.target > top:
+            top = s / l.target
+            best = l
+    return best
+function pick_file(l):                   // within the level: here the deletions count
+    best = none
+    for f in l.files:
+        if best == none or f.size + f.dead_below > best.size + best.dead_below:
+            best = f
+    return best
+// simulated with a large deletion deep down: at most 5 files in level 0 instead of 47
+// space comes back later: add an urgent rule of its own for when the disk is nearly full
+```
+
 ## pebble-136 — Reclaim deleted ranges with metadata edits instead of rewrites
 
 ### Generic form
@@ -1294,6 +1334,119 @@ function delete_range(files, lo, hi):
 // files must hold nothing but the deleted data, and no open snapshot may need them
 ```
 
+## pebble-139 — Split flushed output at key boundaries so later merges can run in parallel
+
+### Generic form
+Before:
+```text
+function flush(entries):                 // sorted by key
+    return [make_file(entries)]          // one wide file: it overlaps all that lies below
+```
+After:
+```text
+function flush(entries, bounds):         // bounds: sorted keys that split the data into even parts
+    files = []
+    from = 0
+    for b in bounds:
+        to = from
+        while to < len(entries) and entries[to].key < b:
+            to += 1
+        if to - from >= MIN_ENTRIES:     // else it goes along with the next part
+            append(files, make_file(view(entries, from, to)))
+            from = to
+    if from < len(entries):
+        append(files, make_file(view(entries, from, len(entries))))
+    return files
+// counted, 8 parts: 8 merges into the next level can run at the same time instead of 1
+// take the bounds from the files below; small flushes must not become a crowd of tiny files
+```
+
+## pebble-140 — Widen a merge to an extra level only when predicted write amplification says so
+
+### Generic form
+Before:
+```text
+function inputs(levels, i, a):           // a: files chosen from level i
+    return [a, overlap(levels[i + 1], a)]
+```
+After:
+```text
+function inputs(levels, i, a):
+    b = overlap(levels[i + 1], a)
+    if i + 2 >= len(levels) or len(b) == 0:
+        return [a, b]
+    c = overlap(levels[i + 2], concat(a, b))
+    two = (bytes(a) + bytes(b)) / bytes(a)       // read per byte that moves down
+    three = (bytes(a) + bytes(b) + bytes(c)) / (bytes(a) + bytes(b))
+    if three < two and bytes(a) + bytes(b) + bytes(c) <= MAX_BYTES:
+        return [a, b, c]                 // in one go: b is not rewritten first
+    return [a, b]
+// counted, middle level as large as the one below: 1.5x fewer bytes than two merges in a row
+// rare when the levels grow by a steady factor; allow only one or two such large jobs at a time
+```
+
+## pebble-142 — Trigger merges from write-time density statistics of dead entries
+
+### Generic form
+Before:
+```text
+function pick(files):
+    best = none
+    for f in files:
+        if best == none or f.size > best.size:
+            best = f                     // nobody knows where scans step over long dead stretches
+    return best
+```
+After:
+```text
+function end_of_block(f, block):         // while the file is written; f.blocks, f.dense start at 0
+    f.blocks += 1
+    if block.dead >= block.count * 0.5:
+        f.dense += 1                     // a scan reads this block for next to nothing
+function pick(files):
+    best = none
+    for f in files:
+        r = f.dense / f.blocks
+        if r >= 0.1 and f.overlap_below < MAX_OVERLAP:
+            if best == none or r > best.dense / best.blocks:
+                best = f
+    return best                          // none: nothing is worth a merge
+// simulated: the merge that it picks removes 2.9x more blocks that scans read in vain
+// it does not see deletions in newer files that hide entries of this one
+```
+
+## pebble-144 — Pace bulk deletions smoothly in proportion to pressure
+
+### Generic form
+Before:
+```text
+function delete_files(files):            // after a large merge: 10 GB at once
+    for f in files:
+        delete_file(f.path)
+```
+After:
+```text
+function delete_files(d, files):         // d.queue starts empty, d.waiting and d.credit at 0
+    for f in files:
+        append(d.queue, f)
+        d.waiting += f.size
+function each_tick(d, dt, free):         // dt: seconds since the last call
+    if len(d.queue) == 0:
+        d.credit = 0                     // no saving up while there is nothing to do
+        return
+    rate = max(d.usual_rate, d.waiting / CATCH_UP)       // a long queue goes faster
+    if free < LOW_SPACE:
+        rate += (LOW_SPACE - free) / CATCH_UP    // smoothly, not all of a sudden
+    d.credit += rate * dt
+    while len(d.queue) > 0 and d.credit > 0:
+        f = pop_front(d.queue)
+        delete_file(f.path)
+        d.credit -= f.size               // may go below 0: a large file is paid off afterwards
+        d.waiting -= f.size
+// simulated, 10 GB in files of 64 MB: at most 64 MB per tick instead of 10 GB
+// no use on storage where deletes are free, such as an object store
+```
+
 ## pebble-145 — Keep reclamation candidates in priority heaps with low- and high-priority thresholds
 
 ### Generic form
@@ -1316,6 +1469,30 @@ function next_candidate():
     return heap.peek()
 // 1,000 picks, each followed by one change: 5-6x with 20 files, 120-170x with 5,000
 // many changes between two picks favour the scan again
+```
+
+## pebble-147 — Bound the delay before deletes free space with a time-based flush
+
+### Generic form
+Before:
+```text
+function delete_range(m, from, to):
+    append(m.entries, {from: from, to: to})      // no space comes back before the next flush
+```
+After:
+```text
+function delete_range(m, from, to, now): // m.flush_by starts at INFINITY
+    append(m.entries, {from: from, to: to})
+    m.flush_by = min(m.flush_by, now + MAX_DELAY)        // the first one sets the time
+function on_timer(m, now):               // the timer is set to m.flush_by
+    if now >= m.flush_by:
+        flush(m)
+function flush(m):                       // also when the buffer is full
+    write_table(m.entries)
+    clear(m.entries)
+    m.flush_by = INFINITY
+// no gain in speed: with few writes the space comes back after MAX_DELAY and not hours later
+// makes small files: MAX_DELAY should be long enough to collect several deletions
 ```
 
 ## pebble-153 — Reference data by logical ID so files can be rewritten without touching referrers
@@ -1381,6 +1558,41 @@ After:
 function should_cut(w):                  // everything that this file will still get
     return w.written + len(w.block) + w.index_bytes + w.filter_bytes >= TARGET
 // simulated: largest file 60% above TARGET -> 2%
+```
+
+## pebble-164 — Make "lookup by prefix" a first-class mode pushed through every layer
+
+### Generic form
+Before:
+```text
+function find_prefix(files, p):          // all versions of one key, for example
+    out = []
+    for f in files:
+        if f.last >= p:                  // the prefix may lie in here
+            t = open_table(f)
+            i = seek(t, p)
+            while i < len(t) and starts_with(t[i], p):
+                append(out, t[i])
+                i += 1
+    return out
+```
+After:
+```text
+function find_prefix(files, p):          // "only this prefix" is known in every layer
+    out = []
+    for f in files:
+        if f.last < p or (f.first > p and not starts_with(f.first, p)):
+            continue                     // all keys lie before it or after it
+        if not maybe_in(f.prefix_filter, p):
+            continue                     // not even opened
+        t = open_table(f)
+        i = seek(t, p)
+        while i < len(t) and starts_with(t[i], p):
+            append(out, t[i])
+            i += 1
+    return out
+// counted, 40 files with 1% false positives: 24x fewer files opened
+// the filter has to be built from the same prefix rule; a plain range scan cannot use it
 ```
 
 ## pebble-165 — Positioning calls return the current entry; drop chatty getters

@@ -1,4 +1,4 @@
-# Seastar — technique cards (108)
+# Seastar — technique cards (107)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### seastar-NNN " seastar.md
 
@@ -193,14 +193,6 @@ Why it is faster: A snapshot API returned from a non-inlinable function gathers 
 Applies elsewhere: Web / backend: Selectors that return a single value instead of a whole store slice; GraphQL field-level resolution. • Data / databases: Select only needed columns instead of ORMs loading whole rows. • Native / systems: Avoid parsing all of `/proc/self/status` to read one number in a loop.
 Watch out: several narrow reads of related fields can be inconsistent with each other. Use the snapshot when fields must agree.
 Seen in Seastar: 61cfb3d538 2022-03-13 Added `memory::free_memory()` (`nr_free_pages * page_size`). ScyllaDB had read `stats().free_memory` several times per query: "several hundred wasted instructions per query". • Also seen in NATS (nats-027): 4291433a46 2022-05-12 After `compact`, reload the message cache only if it was loaded before. • 05d362fff8 2025-04-16 Internal fetches switched to `cacheLookupNoCopy`/`fetchMsgNoCopy` across `NumPending`, `removeMsg` and others; added `AllLastSeqs()`. • 6bad97cffd 2025-04-16 The last-per-subject skip list comes from one `MultiLastSeqs` call instead of per-subject loads. • b08b02ac6d 2025-06-18 `SubjectForSeq` serves consumer `needAck` instead of `LoadMsg`. • bd071d23d1 2026-01-21 Load only per-subject state, not the message cache, until a match needs it.
-
-### seastar-035 — Don't redo work already done, or do work that cannot have an effect
-Lens: laziness · Source: Seastar
-Principle: Build an output once and reuse it; skip operations whose effect is already in place; skip reads that cannot return data.
-Why it is faster: Duplicate formatting, double syscalls and attempts to read guaranteed-empty bodies cost real CPU and I/O and add nothing. Each is usually a small local fix once spotted.
-Applies elsewhere: Web / backend: Memoize status lines and static headers per response; skip body parsing for 204/304. • Native / systems: Coalesce timer reprogramming; skip redundant `setsockopt` calls per write. • Data / databases: Skip no-op UPDATEs that would still write WAL.
-Watch out: "already done" must be really guaranteed (protocol rules, kernel semantics). Otherwise the skip becomes a correctness bug.
-Seen in Seastar: 89763c95c9 2015-01-29 Re-arming a periodic timer during expiry called `timer_settime` twice. It now re-inserts into the container and programs the hardware once. • 71a972bdb3 2026-03-11 The HTTP `response_line()` is built once and written with one buffered write. • 34da76e622 2025-05-27 053e72069e 2025-05-27 89a4cc2d45 2026-09-24 No body is read or written for HEAD and other bodiless replies.
 
 ### seastar-039 — Pack the discriminant into values the payload can never take
 Lens: memory-layout · Source: Seastar · Also: memcached, Varnish, Tokio, hashbrown

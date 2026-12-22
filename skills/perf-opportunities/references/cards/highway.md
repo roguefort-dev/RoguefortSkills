@@ -1,4 +1,4 @@
-# Highway — technique cards (89)
+# Highway — technique cards (88)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### highway-NNN " highway.md
 
@@ -89,14 +89,6 @@ Why it is faster: If all idle workers scan in the same order, they hit the same 
 Applies elsewhere: Web / backend: Randomised load balancing or retry order across replicas. • Native / systems: Sampling rows without replacement. • Audio / DSP / graphics: Dithered update order of tiles or probes. • Embedded: Sweeping flash pages or LEDs in scattered order.
 Watch out: It is a permutation but not a random one; do not use it where statistical quality matters. For small n only a few different strides exist.
 Seen in Highway: 1f3e0f1bdf 2024-01-22 Adds the generator for the order of victims, including a binary greatest-common-divisor test. • 0a09f85402 2024-01-26 Increases the distance between the steps of neighbouring workers to reduce collisions. • e665691933 2025-02-27 Provides the fast remainder by an invariant divisor used here.
-
-### highway-014 — Leave the unaffected prefix alone and start compacting at the first removal
-Lens: laziness · Source: Highway
-Principle: An in-place filter does not have to rewrite elements that stay where they are. Scan read-only until the first group that contains an element to remove, then switch to the compacting loop. Reuse the masks already computed for that group.
-Why it is faster: A read-only test is cheaper than a left-pack plus store, and it does not dirty cache lines. If nothing is removed, no memory is written at all, which also avoids copy-on-write faults and write-back traffic.
-Applies elsewhere: Web / backend: Expiring entries from a list where usually none are due. • Native / systems: Erase-if on vectors, tombstone compaction in log segments. • Audio / DSP / graphics: Dropping dead particles or finished voices from a mostly live pool. • Embedded: Rewriting a flash page only from the first changed word.
-Watch out: The final loop start needs care at n: if nothing is removed the function returns n without entering the second loop. Do not evaluate a predicate with side effects twice for the first affected group.
-Seen in Highway: ec2deca046 2026-11-24 Adds an in-place conditional removal to the algorithm library. • c36a964587 2026-11-25 Keeps the untouched prefix, compacts the first affected group with the vectors and masks already in registers, and bounds the tail stores.
 
 ### highway-015 — Pass on a position you already know instead of searching for it again
 Lens: laziness · Source: Highway

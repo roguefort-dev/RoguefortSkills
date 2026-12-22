@@ -1634,23 +1634,29 @@ function draw_row(row, flipped, out):
 ### Generic form
 Before:
 ```text
-for pass in passes:
-    for r in 0..row_count:
-        for x in 0..width:
-            if grid[r][x] != 0: pass(r, x)
+function draw_rows(sprites, height):
+    for y in 0..height:
+        for l in 0..LAYERS:              // most layers of most rows are empty
+            for s in sprites:
+                if s.layer == l and s.y <= y and y < s.y + s.h:
+                    draw_part(s, y)
 ```
 After:
 ```text
-for r in 0..row_count:
-    if all_zero(grid[r], width):         // bulk compare
-        row_info[r] = EMPTY
-    else:
-        row_info[r] = prepare_row(r)
-for pass in passes:
-    for r in 0..row_count:
-        if row_info[r] == EMPTY: continue
-        for x in 0..width:
-            if grid[r][x] != 0: pass(r, x)
+function draw_rows(sprites, height):
+    rows = filled(height, 0)             // a bit for each layer that has something here
+    for s in sprites:
+        for y in max(s.y, 0)..min(s.y + s.h, height):
+            rows[y] = rows[y] | (1 << s.layer)
+    for y in 0..height:
+        m = rows[y]
+        while m != 0:
+            l = count_trailing_zeros(m)
+            m = m & (m - 1)
+            for s in sprites:
+                if s.layer == l and s.y <= y and y < s.y + s.h:
+                    draw_part(s, y)
+// counted, 128 sprites of 8-32 rows, 4 layers: 1.5x fewer passes, more if whole rows are empty
 ```
 
 ## mgba-153 — Clear in bulk, then set the exceptions

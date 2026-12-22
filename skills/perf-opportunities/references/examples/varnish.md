@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (55 cards)
+# Before/after examples for varnish cards (56 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -1390,6 +1390,45 @@ function deliver(c, body, steps):
             send(c, view(body, s.from, s.to))
 // 40 KB with 40 includes: 39-52x (24-31 us -> 0.6 us)
 // costs one pass and a small list per stored body; not for bodies that are used once
+```
+
+## varnish-155 — In multiplexed protocols, wake only the stream that can proceed
+
+### Generic form
+Before:
+```text
+function wait_for_window(c, s):
+    lock(c.mutex)
+    while s.window <= 0 and not c.closed:
+        wait(c.changed, c.mutex)         // one for the whole connection
+    unlock(c.mutex)
+function on_window(c, s, n):
+    lock(c.mutex)
+    s.window += n
+    wake_all(c.changed)                  // 100 streams wake up, 99 go to sleep again
+    unlock(c.mutex)
+```
+After:
+```text
+function wait_for_window(c, s):
+    lock(c.mutex)
+    while s.window <= 0 and not c.closed:
+        wait(s.changed, c.mutex)         // its own; tested under the lock before it waits
+    unlock(c.mutex)
+function on_window(c, s, n):
+    lock(c.mutex)
+    s.window += n
+    if s.window > 0:
+        wake_one(s.changed)
+    unlock(c.mutex)
+function on_close(c):
+    lock(c.mutex)
+    c.closed = true
+    for s in c.streams:                  // this one concerns them all
+        wake_one(s.changed)
+    unlock(c.mutex)
+// simulated, 100 streams that wait: 50x fewer wake-ups
+// window for the whole connection is a second reason to wait: give that a list of its own
 ```
 
 ## varnish-158 — Lock only to reserve space; publish by writing the header last behind a barrier

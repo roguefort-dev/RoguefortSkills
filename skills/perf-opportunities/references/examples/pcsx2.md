@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (108 cards)
+# Before/after examples for pcsx2 cards (109 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -1038,6 +1038,33 @@ function read_back(batch, at):               // the one place that needs the res
     return load_result(at)
 // fewer waits: only read_back needs one, and jobs collect to batches of MAX_JOBS
 // differs: results appear later; everybody who looks at them has to go through read_back
+```
+
+## pcsx2-118 — Have the blocker wake the waiter instead of polling
+
+### Generic form
+Before:
+```text
+function on_copy_event(ch, now):
+    if ch.source_busy:
+        schedule(ch, now + 8)            // looks again every 8 cycles, thousands of times
+        return
+    copy_next(ch, now)
+```
+After:
+```text
+function on_copy_event(ch, now):         // ch.waiting starts as false
+    if ch.source_busy:
+        ch.waiting = true                // nothing is scheduled any more
+        return
+    copy_next(ch, now)
+function set_source_busy(ch, busy, now): // everything that changes it goes through here
+    ch.source_busy = busy
+    if not busy and ch.waiting:
+        ch.waiting = false
+        schedule(ch, now)
+// simulated, busy for 1,000-20,000 cycles: 2 events instead of 1,377, and the copy starts at once
+// a reset must clear waiting, and a saved state has to contain it
 ```
 
 ## pcsx2-125 — One large read instead of a read and seek per record

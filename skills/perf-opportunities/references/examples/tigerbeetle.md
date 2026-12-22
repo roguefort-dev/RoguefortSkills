@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (62 cards)
+# Before/after examples for tigerbeetle cards (76 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -315,6 +315,34 @@ for run in runs:
     if binary_search(run, key) found: return it
 return none
 // no benefit when every run spans the whole key range
+```
+
+## tigerbeetle-020 — Split execution into a prefetch phase and a synchronous execute phase
+
+### Generic form
+Before:
+```text
+function run_batch(db, batch):
+    for t in batch:
+        a = read_account(db, t.from)     // waits for the disk, then for the next one
+        b = read_account(db, t.to)
+        apply(t, a, b)
+```
+After:
+```text
+function run_batch(db, batch):
+    want = new_set()
+    for t in batch:
+        for id in [t.from, t.to]:
+            if not has(db.cache, id):
+                add(want, id)            // each only once
+    read_all_into_cache(db, want)        // all of them at the same time, as deep as the disk allows
+    for t in batch:
+        a = get(db.cache, t.from)        // must hold a whole batch: nothing may be evicted here
+        b = get(db.cache, t.to)
+        apply(t, a, b)                   // no waiting any more, and no half-done transfer
+// simulated, 0.1 ms per read, 32 at a time: 34x sooner
+// keys that only the first reads reveal need a second round
 ```
 
 ## tigerbeetle-021 — Single-flight: never do the same in-flight work twice
@@ -1219,6 +1247,257 @@ allocator = create(EXTERNALLY_SYNCHRONIZED)
 // all calls come from the owning thread
 ```
 
+## tigerbeetle-103 — Commit on the fastest quorum; never wait on the slowest replica or your own disk
+
+### Generic form
+Before:
+```text
+function on_ack(op, node):               // the leader stores the entry first, and only then sends it
+    op.acks += 1
+    if op.acks == op.nodes:
+        commit(op)                       // as slow as the slowest of them
+```
+After:
+```text
+function start(op):                      // op.acked: an empty set
+    send_to_all(op)
+    write_log_async(op)                  // ends with on_ack(op, SELF): one vote like the others
+function on_ack(op, node):
+    add(op.acked, node)                  // a set: an ack may come twice
+    if len(op.acked) >= op.quorum and not op.committed:
+        op.committed = true
+        commit(op)
+// simulated, 2 of 5 with a pause of 50 ms now and then: the median 2.6x, the 99th percentile 19x sooner
+// a smaller quorum here needs a larger one for electing a leader: the two together exceed all nodes
+```
+
+## tigerbeetle-104 — Pipeline consensus rounds, commit in order, and keep the pipeline full across checkpoints
+
+### Generic form
+Before:
+```text
+function submit(l, op):
+    append(l.waiting, op)
+    if l.current == none:
+        send_first(l)
+function send_first(l):
+    l.current = none
+    if len(l.waiting) > 0:
+        l.current = pop_front(l.waiting) // one at a time: a round trip each
+        send_to_all(l.current)
+function on_quorum(l, op):
+    commit(op)
+    send_first(l)
+```
+After:
+```text
+function submit(l, op):                  // l.flying and l.waiting start empty
+    append(l.waiting, op)
+    fill(l)
+function fill(l):
+    while len(l.flying) < DEPTH and len(l.waiting) > 0:
+        op = pop_front(l.waiting)
+        append(l.flying, op)
+        send_to_all(op)
+function on_quorum(l, op):
+    op.done = true
+    while len(l.flying) > 0 and l.flying[0].done:
+        commit(pop_front(l.flying))      // strictly in order, whichever came back first
+    fill(l)
+// simulated, round trips of 1-3 ms and a depth of 8: 6.6x more operations per second
+// DEPTH: bandwidth x round trip; more only makes the next leader's start longer
+```
+
+## tigerbeetle-105 — Apply replicated entries from memory, not by re-reading the log
+
+### Generic form
+Before:
+```text
+function on_entry(r, e):
+    write_log(r, e)
+function commit_up_to(r, op):
+    while r.done < op:
+        r.done += 1
+        apply(r, read_log(r, r.done))    // reads back what it held a moment ago
+```
+After:
+```text
+function on_entry(r, e):                 // r.recent: SLOTS places, all none at first
+    write_log(r, e)
+    r.recent[e.op % SLOTS] = e
+function commit_up_to(r, op, checksums): // checksums: what the leader says about each op
+    while r.done < op:
+        n = r.done + 1
+        e = r.recent[n % SLOTS]
+        if e == none or e.op != n or e.checksum != get(checksums, n):
+            e = read_log(r, n)           // fell out, or it came from an old leader
+        apply(r, e)
+        r.done = n
+// simulated, commits up to 100 entries behind and 64 slots: 11x fewer reads
+// apply before the own write has ended only if the protocol allows it: others hold the entry
+```
+
+## tigerbeetle-106 — Relay before persisting; route around slow peers, then measure whether routing pays at all
+
+### Generic form
+Before:
+```text
+function on_entry(r, e):
+    if e.op == r.last + 1:               // one that comes early is not passed on
+        write_log(r, e)                  // the next node waits for this disk
+        r.last = e.op
+        send(r.next, e)
+```
+After:
+```text
+function on_entry(r, e):                 // r.seen: checksums of the recent ones
+    if contains(r.seen, e.checksum):
+        return                           // goes round only once
+    add(r.seen, e.checksum)
+    if r.next != none:
+        send(r.next, e)                  // first, in order or not
+    put(r.early, e.op, e)
+    while has(r.early, r.last + 1):
+        r.last += 1
+        write_log(r, get(r.early, r.last))
+        remove(r.early, r.last)
+// simulated, 5 nodes in a chain, 1 ms per write, 0.3 ms per hop: 2.8x sooner on the last disk
+// the hops still add up: where the leader has bandwidth to spare, sending to all is faster
+```
+
+## tigerbeetle-107 — Act on new information immediately, but not before normal flow has had its chance
+
+### Generic form
+Before:
+```text
+function on_message(r, op, now):         // op: a new entry has this number
+    add(r.have, op)
+    while has(r.have, r.next):
+        remove(r.have, r.next)
+        r.next += 1
+    for m in r.next..op:
+        if not has(r.have, m):
+            ask_for(m)                   // most of them are on their way already
+```
+After:
+```text
+function on_message(r, op, now):
+    add(r.have, op)
+    while has(r.have, r.next):           // go on at once, not at the next tick
+        remove(r.have, r.next)
+        r.next += 1
+        r.moved_at = now
+    r.newest = max(r.newest, op)
+    repair(r, now)
+function repair(r, now):                 // also from a timer: the last gap has no message after it
+    for m in r.next..r.newest:
+        if not has(r.have, m) and (m + NEAR < r.newest or now - r.moved_at >= QUIET):
+            if now - asked_at(r, m) >= RETRY:    // -INFINITY when it was never asked for
+                put(r.asked, m, now)
+                ask_for(m)
+// simulated, messages up to 3 places late, 1% lost: 32x fewer requests
+// NEAR and QUIET only delay the repair of a real gap: keep them just above the usual disorder
+```
+
+## tigerbeetle-108 — Repair what unblocks progress first, then what is about to be lost
+
+### Generic form
+Before:
+```text
+function next_repairs(l, n):             // whatever was found missing last
+    out = []
+    i = len(l.missing) - 1
+    while i >= 0 and len(out) < n:
+        append(out, l.missing[i])
+        i -= 1
+    return out
+```
+After:
+```text
+function next_repairs(l, n):             // l.missing: sorted; l.done: the last one applied
+    out = []
+    for op in l.missing:                 // first those that will soon be overwritten in the ring
+        if len(out) < n / 2 and op + SLOTS - l.newest < MARGIN:
+            append(out, op)
+    for op in l.missing:                 // then what the next step needs, oldest first
+        if len(out) < n and op > l.done and not contains(out, op):
+            append(out, op)
+    for op in l.missing:                 // and old history when there is nothing better to do
+        if len(out) < n and not contains(out, op):
+            append(out, op)
+    return out
+// simulated, 40 gaps, 4 repairs per round: on average 2x fewer entries wait to be applied
+// the total time stays the same
+```
+
+## tigerbeetle-110 — Budget, jitter and randomize repair traffic per peer
+
+### Generic form
+Before:
+```text
+function each_tick(r):
+    for op in r.missing:                 // each tick, and again, whatever is on its way already
+        ask(r.peers[op % len(r.peers)], op)
+```
+After:
+```text
+function each_tick(r, now):              // p.budget starts at MAX_FLYING, r.asked empty
+    for op in r.missing:
+        if now - last_asked(r, op) >= RETRY:     // -INFINITY when it was never asked for
+            p = pick_peer(r)
+            if p == none:
+                return                   // all of them are busy
+            p.budget -= 1
+            put(r.asked, op, now)
+            ask(p, op)
+function pick_peer(r):
+    best = none
+    start = random(len(r.peers))         // no fixed order: the same op must not meet the same peer
+    explore = random(10) == 0            // sometimes try one that used to be slow
+    for i in 0..len(r.peers):
+        p = r.peers[(start + i) % len(r.peers)]
+        if p.budget > 0 and (best == none or (p.latency < best.latency and not explore)):
+            best = p
+    return best
+function on_reply_or_timeout(p, time):   // exactly once for each request
+    p.budget += 1
+    p.latency = p.latency * 0.8 + time * 0.2
+// simulated, 200 gaps, one of 4 peers dead: 212 requests and all gaps closed
+// before, 50 gaps never closed, for each of them asked the dead peer again and again
+// the budget limits the speed: at least bandwidth x round trip / size of an entry
+```
+
+## tigerbeetle-111 — Tune retries to real network speed, reset backoff, and hedge
+
+### Generic form
+Before:
+```text
+function on_timeout(c):                  // c.wait starts at 100 ms and never goes down again
+    c.wait = min(c.wait * 2, 10000)
+    send(c.primary, c.request)
+    set_timer(c, c.wait)
+```
+After:
+```text
+function start_request(c):               // c.rtt: smoothed, measured by on_reply
+    c.tries = 0                          // a bad moment in the past does not count
+    send(c.primary, c.request)
+    set_timer(c, first_wait(c))
+function first_wait(c):
+    return max(c.rtt * 2, 1)
+function on_timeout(c):
+    c.tries += 1
+    send(c.primary, c.request)
+    send(any_other_node(c), c.request)   // perhaps only the way to the first one is broken
+    limit = min(first_wait(c) * pow(2, c.tries), 10000)
+    set_timer(c, first_wait(c) / 2 + random_real() * limit)
+function on_reply(c, time):              // time: only of requests that were sent once
+    if c.tries == 0:
+        c.rtt = c.rtt * 0.875 + time * 0.125
+// simulated, 3 ms round trip and 5% loss: the 99th percentile 10 s -> 9 ms, for 5% more requests
+// a request may arrive twice: it needs a number by which the server knows it again
+```
+
 ## tigerbeetle-112 — Answer retried requests from a cached-reply table instead of re-executing
 
 ### Generic form
@@ -1295,6 +1574,70 @@ function read_entry(log, op):
 // differs: keeps the last SLOTS entries; small entries still use a whole slot
 ```
 
+## tigerbeetle-120 — Yield and drain in user space, never through a kernel timer
+
+### Generic form
+Before:
+```text
+function on_next_tick(io, f):
+    add_timer(io, 0, f)                  // through the kernel, one round for each link of a chain
+```
+After:
+```text
+function on_next_tick(io, f):            // io.ready starts empty
+    append(io.ready, f)
+function run_once(io):
+    n = 0
+    while len(io.ready) > 0 and n < MAX_PER_TURN:
+        f = pop_front(io.ready)
+        call(f)                          // may append more: they run in this same turn
+        n += 1
+    if len(io.ready) > 0:
+        submit_and_wait(io, 0)           // only look: there is still work here
+    else:
+        submit_and_wait(io, NEXT_TIMER)
+// counted, chains of 5 steps: 5x fewer system calls
+// without MAX_PER_TURN a callback that queues itself again would starve the I/O
+```
+
+## tigerbeetle-123 — Embed completion state in the caller and queue it intrusively
+
+### Generic form
+Before:
+```text
+function read_async(io, fd, buf, ctx, callback):
+    op = {fd: fd, buf: buf, ctx: ctx, callback: callback}        // allocated for each operation
+    start(io, op)
+function on_complete(io, op, result):
+    call(op.callback, op.ctx, result)    // which may start one that completes at once, and so on
+```
+After:
+```text
+function read_async(io, op, fd, buf, callback):  // op: a field inside the caller's own object
+    op.fd = fd
+    op.buf = buf
+    op.callback = callback
+    op.next = none
+    start(io, op)
+function on_complete(io, op, result):    // io.first and io.last start as none
+    op.result = result
+    op.next = none
+    if io.last == none:
+        io.first = op
+    else:
+        io.last.next = op
+    io.last = op
+function run_completed(io):
+    while io.first != none:
+        op = io.first
+        io.first = op.next               // before the callback: it may use op again
+        if io.first == none:
+            io.last = none
+        call(op.callback, op, op.result) // finds its owner from the address of op
+// no allocation per operation, and a chain of 100,000 no longer overflows the stack
+// the owner must neither move nor go away while op is on its way
+```
+
 ## tigerbeetle-125 — Write only full output units; absorb small flushes in memory
 
 ### Generic form
@@ -1369,6 +1712,68 @@ allocate:
 release(block): set its free bit and its shard's summary bit
 ```
 
+## tigerbeetle-139 — Alternate the order of paired writes to distant regions
+
+### Generic form
+Before:
+```text
+function append_entry(d, header, body):
+    write_at(d, d.header_at, header)
+    write_at(d, d.body_at, body)         // the disk travels there and back for each entry
+    d.header_at += len(header)
+    d.body_at += len(body)
+```
+After:
+```text
+function append_entry(d, header, body):  // d.odd starts as false
+    if d.odd:
+        write_at(d, d.body_at, body)     // the head is still here from the last time
+        write_at(d, d.header_at, header)
+    else:
+        write_at(d, d.header_at, header)
+        write_at(d, d.body_at, body)
+    d.odd = not d.odd
+    d.header_at += len(header)
+    d.body_at += len(body)
+// simulated: half the way for the head of a rotating disk; next to nothing on flash
+// recovery must cope with either of the two missing after a crash
+```
+
+## tigerbeetle-140 — Bisect failed large reads, then continue sequentially
+
+### Generic form
+Before:
+```text
+function read_what_is_left(f, from, to): // the large read has failed
+    good = []
+    for s in from..to:
+        b = read_sectors(f, s, 1)        // thousands of small reads for one bad sector
+        if b != FAILED:
+            append(good, s)
+    return good
+```
+After:
+```text
+function read_what_is_left(f, from, to): // from < to
+    good = []
+    at = from
+    size = to - from
+    while at < to:
+        size = min(size, to - at)
+        if read_sectors(f, at, size) != FAILED:
+            for s in at..at + size:
+                append(good, s)
+            at += size
+            size = size * 2              // clean again: larger steps
+        else if size == 1:
+            at += 1                      // this one is lost; bad ones come in groups: stay small
+        else:
+            size = floor(size / 2)
+    return good
+// simulated, 4,096 sectors with one bad group of 1-8: 100x fewer reads
+// a failing read may take seconds: set a limit for the whole attempt
+```
+
 ## tigerbeetle-141 — Coalesce concurrent small requests into one network message
 
 ### Generic form
@@ -1422,15 +1827,32 @@ function on_reply(client, results):
 ### Generic form
 Before:
 ```text
-on each outgoing packet: http_post(packet)
+function add(b, x):
+    append(b.items, x)
+function on_timer(b):                    // every 10 ms, full or not
+    if len(b.items) > 0:
+        send_batch(b, b.items)
+        b.items = []
 ```
 After:
 ```text
-on each outgoing packet:
-    pending.append(packet); count += 1
-    if count >= flush_interval (default 10) or packet must go out now:
-        http_post(pending); pending.clear(); count = 0
-on close: if count > 0: http_post(pending)
+function add(b, x, now):                 // b.due starts at INFINITY
+    append(b.items, x)
+    if len(b.items) == 1:
+        b.due = now + MAX_WAIT           // counts from the first one
+    if len(b.items) == MAX_ITEMS:
+        flush(b)                         // full: nothing to wait for
+function on_timer(b, now):
+    if now >= b.due:
+        flush(b)
+function flush(b):
+    items = b.items
+    b.items = []
+    b.due = INFINITY
+    if len(items) > 0:
+        send_batch(b, items)
+// simulated, batches of at most 100: the wait 5 ms -> 0.5 ms at 100 items per ms, for 10x more batches
+// with little traffic each item waits for MAX_WAIT: take it from what the user may notice
 ```
 
 ## tigerbeetle-148 — Return only failures from batch requests
@@ -1460,6 +1882,37 @@ function codes(reply, n):                    // client; n: number of items that 
     return out
 // nothing instead of 4 bytes per item when all went well; bigger if more than half fail
 // the client must know how many items it sent
+```
+
+## tigerbeetle-149 — Deliver messages to yourself immediately
+
+### Generic form
+Before:
+```text
+function send_message(n, to, m):
+    transport_send(n, to, m)             // also to itself: comes back in the next turn
+```
+After:
+```text
+function send_message(n, to, m):         // n.own starts empty, n.in_handler as false
+    if to != n.id:
+        transport_send(n, to, m)
+        return
+    append(n.own, m)
+    if not n.in_handler:
+        drain(n)
+function on_message(n, m):
+    n.in_handler = true
+    handle(n, m)                         // may send to itself: not called from inside itself
+    n.in_handler = false
+    drain(n)
+function drain(n):
+    while len(n.own) > 0:
+        n.in_handler = true
+        handle(n, pop_front(n.own))      // may add more: this loop goes on until all are done
+        n.in_handler = false
+// counted: no turn of the loop for a message to itself instead of one each
+// order changes on purpose: it comes before whatever the network has already queued
 ```
 
 ## tigerbeetle-154 — Keep connection churn O(1); do reclamation work only when needed

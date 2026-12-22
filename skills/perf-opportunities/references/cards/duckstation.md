@@ -1,4 +1,4 @@
-# DuckStation — technique cards (258)
+# DuckStation — technique cards (257)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckstation-NNN " duckstation.md
 
@@ -225,14 +225,6 @@ Why it is faster: —
 Applies elsewhere: audio callbacks in PortAudio/JACK, lock-free SPSC queues, signalling a condition variable after unlocking, log appenders.
 Watch out: —
 Seen in DuckStation: `AudioStream` replaced its `m_buffers` queue of fixed-size buffers with one `FIFOQueue` ring (`GetWritePointer()`, `GetContiguousSpace()`), which reduced minimum latency. In `EndWrite`, the `PushRange` now happens inside a scoped lock and `FramesAvailable()` is called after it is released. 531c3ad5f 2020-06 “AudioStream: Replace buffer queue with ring buffer” · 444a09efd 2020-06 “AudioStream: Don't call FramesAvailable() while locked”
-
-### duckstation-041 — Initialise subsystems on first use
-Lens: laziness · Source: DuckStation · Also: ripgrep
-Principle: Starting every subsystem at launch costs startup time and resources, even for features that are never used. Initialise each one the first time it is needed, and keep a reference count so you can shut it down cleanly.
-Why it is faster: —
-Applies elsewhere: lazy imports in Python, `React.lazy`, on-demand DLL loading, Java holder-class singletons.
-Watch out: —
-Seen in DuckStation: `SDL_Init(VIDEO|AUDIO|GAMECONTROLLER|HAPTIC)` at startup was replaced by `FrontendCommon::EnsureSDLInitialized()`. The audio stream and controller interface each call `SDL_InitSubSystem` for what they need, and `SDL_QuitSubSystem` when they are done. 06f4d7263 2020-02 “FrontendCommon: Use SDL_InitSubSystem() for lazy initialization” • Also seen in ripgrep (ripgrep-018): 2da0eab2b8 2016-09-26 Skips ignore-rule initialisation for arguments that are plain files. • 525b278049 2017-02-18 Stopped parsing patterns when only listing files. • 916415857f 2025-10-12 Builds the decompression reader only if decompression was requested; on Windows building it resolves external program paths.
 
 ### duckstation-042 — Make string literals free: no copy, no refcount
 Lens: allocation · Source: DuckStation

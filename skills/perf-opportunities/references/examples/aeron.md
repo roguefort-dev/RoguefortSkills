@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (57 cards)
+# Before/after examples for aeron cards (63 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -1192,6 +1192,64 @@ function accept(commands, stage):            // only this thread adds to stage.q
 // producers need a timeout of their own, or they wait for ever
 ```
 
+## aeron-109 — Keep storage metadata work off the critical path: roll after writing, grow geometrically, never dirty pages on reads
+
+### Generic form
+Before:
+```text
+function write_block(r, b):
+    if r.at + len(b) > SEGMENT:
+        close(r.file)
+        r.file = new_segment()           // create and preallocate: this block waits for it
+        r.at = 0
+    write_file_at(r.file, r.at, b)
+    r.at += len(b)
+```
+After:
+```text
+function write_block(r, b):              // r.spare starts as none; len(b) <= SEGMENT
+    if r.at + len(b) > SEGMENT:
+        if r.spare == none:
+            r.spare = new_segment()      // the gap was too short: as before
+        close(r.file)
+        r.file = r.spare
+        r.spare = none
+        r.at = 0
+    write_file_at(r.file, r.at, b)
+    r.at += len(b)
+function after_write(r):                 // once the sender has been told that b is stored
+    if r.spare == none and SEGMENT - r.at < MARGIN:
+        r.spare = new_segment()          // MARGIN: a few blocks
+// simulated, 5 ms to make a segment: the slowest block 5.1 ms -> 0.1 ms, the same total work
+// at the end one spare segment may be left over: delete it on close
+```
+
+## aeron-110 — Delete storage incrementally and optimistically
+
+### Generic form
+Before:
+```text
+function delete_all(paths):              // the loop stands still for the whole list
+    for p in paths:
+        if file_exists(p):
+            rename_file(p, p + ".del")
+            delete_file(p + ".del")
+```
+After:
+```text
+function delete_all(a, paths):           // a.doomed starts empty
+    append_all(a.doomed, paths)
+function each_cycle(a):                  // one file per turn of the loop
+    if len(a.doomed) == 0:
+        return false
+    p = pop_front(a.doomed)
+    if not delete_file(p) and file_exists(p):    // look closer only after a failure
+        append(a.doomed, p)              // in use: try again later
+    return true
+// counted: 3 calls per file -> 1, and at most 2 in one turn instead of 3 for each file
+// the space comes back later: show the length of the list, and take more per turn when disk is short
+```
+
 ## aeron-117 — Skip the readiness-notification layer when there are only a few sockets
 
 ### Generic form
@@ -1369,6 +1427,103 @@ function add_entry(m, x):                // m.size starts above 1
 // up to a third of the file is unused; MAX_STEP bounds that for large files
 ```
 
+## aeron-135 — Back-pressure producers with a shared position limit, bounded by buffer geometry
+
+### Generic form
+Before:
+```text
+function offer(p, rec):                  // p.end: end of the last record in the ring
+    lock(p.mutex)
+    low = INFINITY
+    for r in p.readers:
+        low = min(low, r.position)       // written by other threads all the time
+    ok = p.end + len(rec) <= low + SIZE
+    if ok:
+        copy_into(p.ring, p.end % SIZE, rec)
+        p.end += len(rec)
+    unlock(p.mutex)
+    return ok
+```
+After:
+```text
+function offer(p, rec):                  // one writer; p.limit starts at WINDOW
+    if p.end + len(rec) > load(p.limit): // one value that changes rarely
+        return false                     // does not wait: the caller decides what to do
+    copy_into(p.ring, p.end % SIZE, rec)
+    store(p.end_shown, p.end + len(rec)) // the readers go up to here
+    p.end += len(rec)
+    return true
+function each_cycle(p):                  // on a housekeeping thread, or now and then by the writer
+    low = INFINITY
+    for r in p.readers:
+        low = min(low, load(r.position))
+    limit = low + WINDOW                 // WINDOW: at most SIZE
+    if limit > load(p.limit):
+        store(p.limit, limit)
+// 4 readers, records of 64 bytes: 2.9-5.6x sooner
+// a caller that only tries again at once takes the core that a reader may need
+```
+
+## aeron-136 — Do not let the slowest receiver throttle a fan-out group
+
+### Generic form
+Before:
+```text
+function window_end(g):                  // how far the sender may go
+    end = INFINITY
+    for r in g.receivers:
+        end = min(end, r.position + r.window)
+    return end                           // one receiver that hangs stops all the others
+```
+After:
+```text
+function window_end(g, now):             // r.behind starts at INFINITY
+    end = INFINITY
+    top = -INFINITY
+    for r in g.receivers:
+        top = max(top, r.position + r.window)
+    for r in g.receivers:
+        limit = r.position + r.window
+        if top - limit < TOO_FAR:        // less than one window, or nobody ever is that far
+            r.behind = INFINITY          // keeps up, or has caught up again
+        else if r.behind == INFINITY:
+            r.behind = now
+        if r.behind == INFINITY or now - r.behind < PATIENCE:
+            end = min(end, limit)        // only these may slow the sender down
+    return end
+// simulated, 5 receivers, one of them stops: the others go on after PATIENCE, not when it is back
+// the one left behind loses data and has to ask for it, or start over
+```
+
+## aeron-137 — Delay NAKs only when many receivers might send them
+
+### Generic form
+Before:
+```text
+function on_gap(r, from, to, now):
+    send_nak(r, from, to)                // 1,000 receivers miss the same packet: 1,000 of these
+```
+After:
+```text
+function on_gap(r, from, to, now):       // r.nak starts as none
+    delay = 0                            // a single receiver has nobody to wait for
+    if r.group > 1:                      // r.group: about how many receive this
+        x = random_real()
+        delay = r.rtt * log2(1 + x * (r.group - 1))      // few go early, most go late
+    r.nak = {from: from, to: to, at: now + delay}
+function on_nak_of_other(r, from, to, now):
+    if r.nak != none and from <= r.nak.from and to >= r.nak.to:
+        r.nak.at = now + r.rtt * 4       // somebody has asked: wait for the answer
+function on_filled(r):
+    r.nak = none
+function on_timer(r, now):
+    if r.nak != none and now >= r.nak.at:
+        send_nak(r, r.nak.from, r.nak.to)
+        r.nak.at = now + r.rtt * 4       // that may get lost as well
+// simulated, 1,000 receivers that miss the same packet: 1 request instead of 1,000
+// it costs time: the packet comes after 1.6 instead of 1 round trip on average
+```
+
 ## aeron-138 — Bound and deduplicate retransmissions
 
 ### Generic form
@@ -1422,4 +1577,29 @@ function send_to_all(s, packet):         // s.first and s.done start at 0
     s.first = (s.first + 1) % max(len(s.peers), 1)
     return true
 // no gain in speed: peer 0 no longer has an advantage, and a full queue does not burn a core
+```
+
+## aeron-148 — Record each distinct error once with a count
+
+### Generic form
+Before:
+```text
+function on_error(l, e):
+    append(l.lines, to_text(now()) + e.type + e.message + e.trace)       // a million times the same
+```
+After:
+```text
+function on_error(l, e, now):            // l.by_key: empty at first
+    k = e.type + e.place                 // no numbers, names or ids: those differ each time
+    x = get(l.by_key, k)
+    if x == none:
+        if len(l.by_key) == MAX_KINDS:
+            l.others += 1                // a key that was badly chosen must not fill the memory
+            return
+        x = {count: 0, first: now, last: now, text: e.message + e.trace}
+        put(l.by_key, k, x)
+    x.count += 1
+    x.last = now
+// counted, a storm of 100,000 errors of 12 kinds: 12 texts are built instead of 100,000
+// only the first message is kept: write the ids of a few later ones somewhere as well
 ```

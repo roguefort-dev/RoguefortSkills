@@ -269,18 +269,28 @@ function next_record(text, index, i):        // records end with a newline, none
 ### Generic form
 Before:
 ```text
-list = []
-for r in resources:
-  if r.last == pass: list.push(r)   // may regrow
+function read_array(p):
+    out = []
+    while has_next(p):
+        append(out, read_value(p))       // the array is copied each time it grows
+    return out
 ```
 After:
 ```text
-n = 0
-for r in resources:
-  if r.last == pass: n += 1
-list = arena.array(capacity = n)
-for r in resources:
-  if r.last == pass: list.push(r)
+function read_array(p):
+    at = p.pos
+    n = 0
+    while has_next(p):
+        skip_value(p)                    // cheap with an index of the commas and brackets
+        n += 1
+    p.pos = at
+    out = filled(n, 0)
+    for i in 0..n:
+        has_next(p)                      // steps over the comma
+        out[i] = read_value(p)
+    return out
+// 64 numbers 1.5x, 4 numbers the same, 4,096 numbers 0.8x: there growing costs less than counting
+// without such an index the first pass costs as much as the second: let the array grow
 ```
 
 ## simdjson-016 — Process input in fixed-size blocks and carry only a few bits between them

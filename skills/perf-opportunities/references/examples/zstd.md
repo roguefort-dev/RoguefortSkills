@@ -333,19 +333,30 @@ function f(d):
 ### Generic form
 Before:
 ```text
-while p < n:
-  if probe(p): return p
-  p = p + 1
-return NONE
+function find_next(d, i, table):
+    while i + 4 <= len(d):
+        h = hash4(d, i)
+        m = table[h]
+        table[h] = i
+        if m >= 0 and same4(d, m, i):
+            return i
+        i += 1                           // one by one through a megabyte of noise
+    return none
 ```
 After:
 ```text
-tries = 64                       # may overshoot a hit, by design
-while p < n:
-  if probe(p): return p
-  p = p + (tries >> 6)           # step 1 for 64 misses, then 2, 3, ...
-  tries = tries + 1
-return NONE
+function find_next(d, i, table):
+    from = i                             // each search starts with small steps again
+    while i + 4 <= len(d):
+        h = hash4(d, i)
+        m = table[h]
+        table[h] = i                     // what is jumped over is not entered either
+        if m >= 0 and same4(d, m, i):
+            return i
+        i += 1 + ((i - from) >> 6)
+    return none
+// counted, 60 KB of noise: 125x fewer lookups; in text with many repeats as many matches as before
+// short repeats between long stretches of noise get lost: use a larger shift for higher levels
 ```
 
 ## zstd-022 — Bail out early when a cheap signal says the work won't pay
@@ -395,19 +406,23 @@ function lower_bound_in(t, bucket, v):
 ### Generic form
 Before:
 ```text
-for i in 0..len:                      # all covered positions
-    insert(index, pos + i)
+function insert_match(t, d, from, to):
+    for i in from..to:                   // 100,000 zeros: 100,000 entries that say the same
+        insert_position(t, d, i)
 ```
 After:
 ```text
-if len > dist:                        # overlaps itself: period = dist
-    keep = max(dist, 64)
-    first = max(0, len - keep)
-else:
-    first = 0
-for i in first..len:
-    insert(index, pos + i)
-# by design: fewer entries, lookups may find other positions
+function insert_match(t, d, from, to):
+    if to - from <= 384:
+        for i in from..to:
+            insert_position(t, d, i)
+        return
+    for i in from..from + 192:           // a sample at both ends, where matches can begin
+        insert_position(t, d, i)
+    for i in to - 192..to:
+        insert_position(t, d, i)
+// counted, a match of 100,000 bytes: 260x fewer entries
+// a later match that begins in the middle is not found, or found late
 ```
 
 ## zstd-025 — Insert only a few representative positions after a hit
@@ -653,19 +668,29 @@ function read_at(d, pos):
 ### Generic form
 Before:
 ```text
-for s in 0..n step SEG:
-  writeAt(s, data, s, min(s + SEG, n))     # one call per segment
+function write_block(f, b):
+    append_file(f, b)                    // gigabytes of zeros, also in an image that is nearly empty
 ```
 After:
 ```text
-start = 0                                  # first byte not written yet
-for s in 0..n step SEG:
-  e = min(s + SEG, n)
-  if allZero(data, s, e):                  # compared word by word
-    if s > start: writeAt(start, data, start, s)
-    start = e                              # leaves a hole
-if n > start: writeAt(start, data, start, n)
-setFileSize(n)                             # in case it ends with a hole
+function write_block(f, b):              // a regular file, new and empty; f.skip starts at 0
+    n = 0
+    while n < len(b) and b[n] == 0:      // in real code a word or a vector at a time
+        n += 1
+    if n == len(b):
+        f.skip += n
+        return
+    if f.skip > 0:
+        seek_forward(f, f.skip)          // leaves a hole that takes no space
+        f.skip = 0
+    append_file(f, b)
+function finish(f):
+    if f.skip > 0:                       // a hole at the end does not make the file longer
+        seek_forward(f, f.skip - 1)
+        append_file(f, [0])
+        f.skip = 0
+// counted, 9 of 10 blocks are empty: 13x fewer bytes written
+// pipes cannot seek; when an existing file is overwritten, the old bytes would show through
 ```
 
 ## zstd-038 — Turn short-period overlapping copies into wide copies with a fix-up table

@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (38 cards)
+# Before/after examples for h2o cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -1055,4 +1055,68 @@ function send_body(r, body):             // body.ready: encoding -> bytes, made 
         send(r, "plain", body.data)      // too small to shrink, or compressed already
 // no compression at all for prepared files
 // decompressing is needed for a client that accepts none of the forms if only those are stored
+```
+
+## h2o-145 — Size compressor windows and buffers to the content
+
+### Generic form
+Before:
+```text
+function start_response(r):
+    r.z = make_compressor(22)            // 4 MB of window for a page of 3 KB
+```
+After:
+```text
+function start_response(r):              // r.length: from the header, or -1
+    bits = 18                            // nothing known: a moderate size
+    if r.length >= 0:
+        bits = 10
+        while bits < 22 and (1 << bits) < r.length:
+            bits += 1                    // the smallest window that holds all of it
+    r.z = make_compressor(bits)
+// computed for bodies of 1 KB to 1 MB: 20x less memory for the window
+// the header may lie: a longer body only compresses less well, it must not overflow anything
+```
+
+## h2o-150 — Bound attacker-controlled protocol overhead before it costs work
+
+### Generic form
+Before:
+```text
+function on_frame(c, f):
+    c.body += len(f.data)                // 1 byte of data in each frame: all work and no payload
+    handle(c, f)
+```
+After:
+```text
+function on_frame(c, f):                 // c.overhead starts at 0
+    c.overhead += FRAME_COST             // e.g. 100: what a frame costs besides its bytes
+    c.overhead = max(c.overhead - len(f.data), 0)        // real payload pays for it
+    if c.overhead > MAX_OVERHEAD:        // before any other work is done for it
+        close_connection(c)
+        return
+    c.body += len(f.data)
+    handle(c, f)
+// simulated: a flood of 1-byte frames ends after 1,011 of them; pages in frames of 100 B and more pass
+// apps that stream many tiny messages need a larger MAX_OVERHEAD, or a delay instead of the close
+```
+
+## h2o-152 — Decide "trace this connection?" once, then check a cached bit
+
+### Generic form
+Before:
+```text
+function on_event(c, e):
+    if matches_filter(c.address, c.name) and is_sampled(c):      // for each event again
+        write_trace(c.id, to_text(e))
+```
+After:
+```text
+function on_open(c):                     // c.name must be known: else call it after the hello
+    c.traced = random_real() < RATIO and matches_filter(c.address, c.name)
+function on_event(c, e):
+    if c.traced:                         // before anything is turned into text
+        write_trace(c.id, to_text(e))
+// counted, 200 events per connection, RATIO of 1%: the filter runs 20,000x less often or better
+// a new filter only concerns connections that open later, unless you store its version with c.traced
 ```

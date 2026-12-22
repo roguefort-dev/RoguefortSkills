@@ -1,0 +1,128 @@
+[
+ {
+  "dup": "aeron-106",
+  "canonical": "aeron-034",
+  "why": "whole ranges of complete records are written in one call",
+  "note": "Writing a file: at an explicit offset, and leave padding out."
+ },
+ {
+  "dup": "aeron-107",
+  "canonical": "aeron-124",
+  "why": "large reads into one reused buffer, handed on as a block",
+  "note": "Read only as much as the receiver has room for, and publish the block once."
+ },
+ {
+  "dup": "kafka-134",
+  "canonical": "kafka-035",
+  "why": "one checkpoint write per batch, only after enough change",
+  "note": "Read a shared file once per operation, and touch only files that the change affects."
+ },
+ {
+  "dup": "nats-125",
+  "canonical": "kafka-120",
+  "why": "snapshots triggered by bytes and age bound the replay",
+  "note": "Keep a minimum time between two, and skip one that equals the last (short hash)."
+ },
+ {
+  "dup": "haproxy-159",
+  "canonical": "nginx-131",
+  "why": "window sized from bandwidth times round trip",
+  "note": "Share one pool of buffers among the streams of a connection, and bound its total."
+ },
+ {
+  "dup": "kafka-160",
+  "canonical": "curl-144",
+  "why": "the same switch: no Nagle for request and response",
+  "note": "Leave socket buffer sizes to the system by default: fixed ones turn its autotuning off."
+ },
+ {
+  "dup": "rocksdb-039",
+  "canonical": "pebble-084",
+  "why": "probe count from measurements instead of the textbook formula",
+  "note": "Bits per key may be fractional; accept more false positives where a miss is cheap."
+ },
+ {
+  "dup": "aeron-112",
+  "canonical": "redis-170",
+  "why": "act when the condition holds, not at the next tick",
+  "note": "Also publish progress during long phases, so that followers start before the end."
+ },
+ {
+  "dup": "aeron-108",
+  "canonical": "tigerbeetle-121",
+  "why": "durability chosen per kind of file, redundant syncs removed"
+ },
+ {
+  "dup": "duckdb-048",
+  "canonical": "sqlite-031",
+  "why": "stop upstream work once the answer is fixed",
+  "note": "Operators need a third result besides \"more\" and \"need input\": finished."
+ },
+ {
+  "dup": "duckstation-041",
+  "canonical": "sqlite-040",
+  "why": "subsystems created at first use",
+  "note": "Count the users, so that it can be shut down again."
+ },
+ {
+  "dup": "haproxy-035",
+  "canonical": "curl-139",
+  "why": "compute only what a consumer uses"
+ },
+ {
+  "dup": "seastar-035",
+  "canonical": "duckdb-050",
+  "why": "skip repeated work and work without effect"
+ },
+ {
+  "dup": "ppsspp-269",
+  "canonical": "dolphin-091",
+  "why": "produce the final layout at once, no conversion pass",
+  "note": "Mark the data as converted, so that the next stage only copies."
+ },
+ {
+  "dup": "flycast-092",
+  "canonical": "haproxy-135",
+  "why": "no upkeep for features that are switched off",
+  "note": "Put the feature flag into the dirty check."
+ },
+ {
+  "dup": "rocksdb-185",
+  "canonical": "redis-043",
+  "why": "instrumentation behind a cheap flag",
+  "note": "Read the clock once per event for all consumers, and never inside a lock."
+ },
+ {
+  "dup": "haproxy-037",
+  "canonical": "redis-038",
+  "why": "cheap decisive test before the expensive work"
+ },
+ {
+  "dup": "ppsspp-205",
+  "canonical": "redis-038",
+  "why": "cheap decisive test before the expensive work"
+ },
+ {
+  "dup": "snes9x-078",
+  "canonical": "mgba-029",
+  "why": "simulation stays exact, rendering is skipped",
+  "note": "Skip when at least one period late, and reset the clock when two or more late."
+ },
+ {
+  "dup": "netty-026",
+  "canonical": "nginx-093",
+  "why": "read-only scan to the first change, else input returned"
+ },
+ {
+  "dup": "highway-014",
+  "canonical": "nginx-093",
+  "why": "read-only scan to the first change, applied to in-place filters",
+  "note": "In-place filter: read only up to the first removal, and reuse the mask of that group."
+ },
+ {
+  "dup": "redis-169",
+  "canonical": "netty-141",
+  "why": "small values copied, large ones by reference in one gathered write",
+  "note": "The value must be neither freed nor changed until it is sent: count the reference."
+ }
+]

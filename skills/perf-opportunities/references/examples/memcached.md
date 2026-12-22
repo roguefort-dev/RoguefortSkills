@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (43 cards)
+# Before/after examples for memcached cards (46 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -873,6 +873,31 @@ function get_many(c, keys_wanted):
 // the tags cost a few bytes per request
 ```
 
+## memcached-126 — Move read-modify-write and fetch-plus-touch onto the server
+
+### Generic form
+Before:
+```text
+function add_visit(c, key):
+    v = ask(c, "get", key, 0)
+    ask(c, "set", key, v + 1)            // two round trips; two clients at once: one gets lost
+```
+After:
+```text
+function add_visit(c, key):
+    ask(c, "incr", key, 1)
+function on_incr(s, key, n):             // on the server, where the value is
+    lock(s.mutex)
+    v = n
+    if has(s.map, key):
+        v = get(s.map, key) + n
+    put(s.map, key, v)
+    unlock(s.mutex)
+    return v
+// 1 round trip instead of 2, and no update gets lost
+// the same goes for append, compare-and-set, and get with a new end date; retries may count twice
+```
+
 ## memcached-127 — Return only what the client asked for, and skip the payload if the client already has it
 
 ### Generic form
@@ -986,6 +1011,40 @@ function next_request(buf, p):
     return {key: buf[p + 6..p + 6 + k], data: buf[p + 6 + k..end], next: end}
 // 13-26x for framing requests with 100 bytes of data; 8% fewer bytes
 // keys may hold any byte, up to 255 of them. Harder to read in a trace, and clients must change
+```
+
+## memcached-135 — Shed connection overload explicitly instead of spinning or hanging
+
+### Generic form
+Before:
+```text
+function on_incoming(l):
+    fd = accept(l.fd)
+    if fd == TOO_MANY_FILES:
+        return                           // still readable: the loop runs in circles
+    open_conn(l, fd)
+```
+After:
+```text
+function on_incoming(l):                 // l.count starts at 0, l.paused at false
+    fd = accept(l.fd)
+    if fd == TOO_MANY_FILES:
+        l.paused = true
+        stop_polling(l.fd)               // nothing to be done before something closes
+        return
+    if l.count >= l.limit:               // set it below the system's limit
+        send(fd, "ERROR too many connections\r\n")
+        close(fd)                        // the client knows at once, and can go elsewhere
+        return
+    l.count += 1
+    open_conn(l, fd)
+function on_closed(l):                   // whatever else gives back a descriptor, too
+    l.count -= 1
+    if l.paused:
+        l.paused = false
+        start_polling(l.fd)
+// simulated: no useless turns of the loop while it is full; before, all of them
+// others may use up the descriptors: a timer should end the pause as well
 ```
 
 ## memcached-136 — Index connection state by file descriptor
@@ -1141,4 +1200,34 @@ background thread:
         end = load_acquire(write_pos)
         for r in read_pos..end: append(output, format(ring[r % CAPACITY]))
         store_release(read_pos, end)
+```
+
+## memcached-148 — Maintain statistics incrementally instead of scanning on demand
+
+### Generic form
+Before:
+```text
+function size_stats(cache):
+    lock(cache.mutex)                    // everybody waits while millions of items are visited
+    bins = filled(BINS, 0)
+    for x in cache.items:
+        bins[floor(x.size / 32)] += 1
+    unlock(cache.mutex)
+    return bins
+```
+After:
+```text
+function link_item(cache, x):            // with the lock that these two need anyway
+    append(cache.items, x)
+    x.counted = cache.tracking
+    if x.counted:
+        cache.bins[floor(x.size / 32)] += 1
+function unlink_item(cache, x):
+    remove_value(cache.items, x)
+    if x.counted:                        // not if it came before tracking was turned on
+        cache.bins[floor(x.size / 32)] -= 1
+function size_stats(cache):
+    return copy_of(cache.bins)
+// the question takes as long as copying the bins, however many items there are
+// what came before tracking was turned on is missing; turn it on at the start to have it all
 ```

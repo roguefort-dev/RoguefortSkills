@@ -47,7 +47,7 @@ Lens: laziness · Source: yyjson
 Principle: During parsing, keep nothing but the current position. When an error occurs, scan the input again to find the line and column, and to tell truncated input from invalid input.
 Why it is faster: Successful runs, which are nearly all, do not pay for counting lines or classifying causes in each step. A failure costs one more scan.
 Applies elsewhere: Web / backend: Validate quickly, and rerun in a detailed mode only for rejected requests. • Native / systems: Compilers store byte offsets and compute lines when printing. • Audio / DSP / graphics: Log a sample index and convert it to time code when displaying. • Embedded: Store a raw fault code and decode it on the host.
-Watch out: The input must still be available and unchanged, which in-place parsing violates. If failures are the common case, the second scan is no longer free.
+Watch out: The input must still be available and unchanged, which in-place parsing violates. If failures are the common case, the second scan is no longer free. Measured: counting line and column in a loop that handles each byte anyway cost nothing (0.8-1.1x without it). It pays only when the loop can then go by words or vectors.
 Seen in yyjson: 8f609cf794 2024-05-08 Adds yyjson_locate_pos, which computes line, column and character index from a byte position on request. • 315a2ef482 2025-01-15 Extends the separate non-inlined function that inspects the end of the input after an error, to decide whether more data could complete it.
 
 ### yyjson-010 — Record a property you prove while reading and use it to skip work when writing

@@ -1,4 +1,4 @@
-# Snes9x — technique cards (118)
+# Snes9x — technique cards (117)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
 
@@ -433,14 +433,6 @@ Why it is faster: —
 Applies elsewhere: fixed-timestep game loops, cron-like schedulers, sampling loops in data acquisition firmware.
 Watch out: —
 Seen in Snes9x: `ThrottleTimer` runs `while ((PCEnd - PCStart) >= PCFrameTime) { ... PCStart += PCFrameTime; }` and flags a frame adjustment once the backlog reaches two frames. The `Throttle` struct has `advance()` (`then += frame_duration_us`) and `reset()`. `wait_for_frame` resets when it is more than 10% of a frame late. e9233823 2023-02 “win32: Replace timer-based throttling.” · b82edaac 2023-02 “vulkan: Add a throttler before present for precise frame rates.” · f1837aa0 2023-07 “Proper sleep implementation for Windows.”
-
-### snes9x-078 — Skip the costly output stage when running behind
-Lens: laziness · Source: Snes9x
-Principle: When a loop runs behind its deadline, skip the optional stage (rendering) for the next iteration but still do the required work. Measure how many periods late you are: skip at one or more, and reset the clock at two or more.
-Why it is faster: —
-Applies elsewhere: video players dropping frames to keep A/V sync, adaptive rendering in a canvas animation, dropping telemetry samples under load.
-Watch out: —
-Seen in Snes9x: `Throttle::get_late_frames()` returns `remaining() / -frame_duration_us`. In gtk_s9x.cpp, `S9xSyncSpeed` in `THROTTLE_TIMER_FRAMESKIP` mode sets `IPPU.RenderThisFrame = false` when at least one frame late, calling `advance()` below two frames and `reset()` at two or more. Qt's `EmuCanvas` skips `draw` the same way. a23d76b5 2025-09 “qt,gtk: Fix timer with frameskip to actually frameskip.”
 
 ### snes9x-079 — Don't throttle when the user asked for maximum speed
 Lens: laziness · Source: Snes9x

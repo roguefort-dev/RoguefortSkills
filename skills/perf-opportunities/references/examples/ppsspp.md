@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (137 cards)
+# Before/after examples for ppsspp cards (135 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -291,23 +291,28 @@ lookup(k):
 ### Generic form
 Before:
 ```text
-find_shared():
-  for a in areas:
-    for w in a.bits:              # usually all zero
-      if w != 0: ...try to claim...
-  return NONE
+function each_tick(threads):
+    for t in threads:                    // all of them, to find nothing nearly every time
+        if len(t.callbacks) > 0:
+            run_callbacks(t)
 ```
 After:
 ```text
-publish(item):
-  set_bit(item); atomic_add(shared_count, 1)
-
-find_shared():
-  if load_relaxed(shared_count) == 0: return NONE
-  for a in areas:
-    for w in a.bits:
-      if w != 0: ...try to claim, on success atomic_add(shared_count, -1)...
-  return NONE
+function notify(k, t, cb):               // k.pending: how many there are in all threads together
+    append(t.callbacks, cb)
+    k.pending += 1
+function each_tick(k):
+    if k.pending == 0:
+        return
+    for t in k.threads:
+        if len(t.callbacks) > 0:
+            k.pending -= len(t.callbacks)
+            run_callbacks(t)             // takes the whole list; may notify again
+function on_thread_end(k, t):
+    k.pending -= len(t.callbacks)        // forget this, and it never gets back to 0
+    clear(t.callbacks)
+// 64 threads, nothing to do: 31-77x (12-18 ns -> 0.4 ns)
+// if something is nearly always pending, keep a list of those that have it (see netty-030)
 ```
 
 ## ppsspp-023 — Per-priority ready queues instead of scanning every task
@@ -2471,21 +2476,6 @@ function draw(dst, src):
 // 10x (native build 3.2x) for 65,536 opaque pixels, scan included; one wasted scan otherwise
 ```
 
-## ppsspp-205 — Cheap pre-check before the expensive path
-
-### Generic form
-Before:
-```text
-if cp < 0x20 or cp == 0x7f or cp == '"' or cp == '\\': return true
-return not is_printable(cp)          // also runs for plain letters
-```
-After:
-```text
-if cp < 0x80:
-    return cp < 0x20 or cp == 0x7f or cp == '"' or cp == '\\'
-return not is_printable(cp)
-```
-
 ## ppsspp-206 — Defer metadata queries until a caller needs the answer
 
 ### Generic form
@@ -3185,20 +3175,26 @@ function run(passes, input):
 ### Generic form
 Before:
 ```text
-for each block in frame:
-    save borders for filter (all planes, all 4 sides)
-    for plane in 0..3:
-        copy block to scratch
-        run filter(plane)        # returns immediately if disabled
+function optimize(code):
+    code = fold_constants(code)          // each pass reads and copies the whole block
+    code = simplify_loads(code)
+    code = merge_vectors(code)
+    return code
 ```
 After:
 ```text
-mask = 0
-for each slice in frame: mask |= slice.planes_using_filter
-for each block in frame:
-    for plane in planes set in mask:
-        save only the borders a neighbour's mode will read
-        run filter(plane)
+function emit(b, op):                    // b.kinds starts at 0
+    append(b.code, op)
+    b.kinds = b.kinds | KIND_OF[op.code]
+function optimize(b):
+    if (b.kinds & HAS_CONSTANT) != 0:
+        fold_constants(b)                // passes emit into b as well: new kinds are added
+    if (b.kinds & HAS_LOAD) != 0:
+        simplify_loads(b)
+    if (b.kinds & HAS_VECTOR) != 0:
+        merge_vectors(b)
+// counted, blocks of 20 instructions, few with vectors: 2.2x fewer instructions read by passes
+// a bit may be set for nothing, but must never be missing
 ```
 
 ## ppsspp-258 — Re-validate cached results by hash only when the invalidation is ambiguous
@@ -3323,28 +3319,6 @@ struct Ring:
     align(128) slots: [N]
 // one producer, one consumer: 1.3-1.6x
 // 256 bytes more per ring; no gain when one thread uses it alone
-```
-
-## ppsspp-269 — Generate output directly in its final format
-
-### Generic form
-Before:
-```text
-spec = transform(x, n)                # pairs [re, im], n / 2 + 1 bins
-out[0] = spec[0][0]                   # n even
-for k in 1..n / 2:
-    out[2 * k - 1] = spec[k][0]
-    out[2 * k] = spec[k][1]
-out[n - 1] = spec[n / 2][0]
-```
-After:
-```text
-# the last pass of the transform stores packed values itself
-function store(k, re, im):
-    if k == 0: out[0] = re
-    elif k == n / 2: out[n - 1] = re
-    else: out[2 * k - 1] = re; out[2 * k] = im
-transform_into(x, n, store)
 ```
 
 ## ppsspp-273 — Iterate parsed data in place instead of materializing copies

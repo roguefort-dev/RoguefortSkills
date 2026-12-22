@@ -379,7 +379,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-089 | Put the common case first, and measure what "common" really is | Order branches, switch cases and short-circuit conditions so the most frequent and cheapest-to-decide input exits first. (also: Snes9x, H2O, SQLite, FFmpeg, RocksDB, Dolphin, PCSX2, mGBA, PPSSPP, Abseil, fmt)
 - nginx-090 | Work a machine word at a time instead of a byte at a time | Load or accumulate 4-8 bytes in one register and compare or store them as one integer. (also: NATS)
 - nginx-092 | Help the compiler: hoist repeated loads into locals and delete work that cannot change the result | Cache a repeatedly dereferenced pointer chain in a local variable. (also: Envoy)
-- nginx-093 | Scan read-only until the first change, and write only from there | Split a transform into a tight read-only loop that finds the first byte needing change, and a second loop that writes. (also: yyjson)
+- nginx-093 | Scan read-only until the first change, and write only from there | Split a transform into a tight read-only loop that finds the first byte needing change, and a second loop that writes. (also: yyjson, Netty, RE2, Highway)
 - nginx-095 | Write primitives specialised to your data (ASCII, short lengths, binary keys) | Generic library routines pay for generality: locale handling, NUL scanning, call and dispatch overhead. (also: H2O, RE2)
 - nginx-096 | Remove branches with bit tricks and conditional selects | Fold mirrored cases into one computation: OR in the ASCII case bit, pick a child by pointer arithmetic, assign booleans directly.
 - nginx-097 | Pick the lookup-table size by cache footprint and input length | A bigger table does more work per step, but it is only fast once it is in cache.

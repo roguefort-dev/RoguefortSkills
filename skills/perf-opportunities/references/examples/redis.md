@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (129 cards)
+# Before/after examples for redis cards (133 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -3133,16 +3133,32 @@ function on_follower(s, f):              // f: {history, at}, both kept by the f
 ### Generic form
 Before:
 ```text
-tmp = new growable buffer
-for block in input: append(tmp, reformat(block))
-write(length_of(tmp)); write(tmp); free(tmp)
+function reply_matching(out, items, wanted):
+    at = len(out.parts)
+    append(out.parts, none)              // a place for the length, which is not known yet
+    n = 0
+    for x in items:
+        if (x.flags & wanted) != 0:
+            append(out.parts, x.text)
+            n += 1
+    out.parts[at] = "*" + to_text(n) + "\r\n"        // the buffer is cut in two here
 ```
 After:
 ```text
-total = 0
-for block in input: total += reformatted_size(block)   # headers only
-write(total)
-for block in input: write_reformatted(block)           # straight to output
+function reply_matching(out, items, wanted):
+    n = 0
+    for x in items:                      // a cheap pass over fields that are in the cache anyway
+        if (x.flags & wanted) != 0:
+            n += 1
+    append(out.parts, "*" + to_text(n) + "\r\n")
+    for x in items:
+        if (x.flags & wanted) != 0:      // exactly the same test, or the stream is broken
+            append(out.parts, x.text)
+            n -= 1
+    if n != 0:
+        fail("the list has changed in between")
+// 100 items: 1.9-2.3x; 1,000: the same; 100,000 of which 2% match: 0.7x
+// the gain is the buffer that is not cut: for long lists the second pass costs more than that
 ```
 
 ## redis-171 — Send a content hash instead of a payload the receiver already has
@@ -3168,6 +3184,72 @@ function on_new_receiver(s):             // and when one restarts or drops its s
     clear(s.known)
 // counted: 18x fewer full texts
 // one receiver that lost the script gives an error: send the text again
+```
+
+## redis-172 — Parse several requests ahead of execution
+
+### Generic form
+Before:
+```text
+function run_pipeline(db, buf):
+    at = 0
+    while at < len(buf):
+        r = parse_request(buf, at)
+        at = r.end
+        run_request(db, r)               // waits for memory: one key after the other
+```
+After:
+```text
+function run_pipeline(db, buf):
+    at = 0
+    while at < len(buf):
+        batch = []
+        while at < len(buf) and len(batch) < 16:
+            r = parse_request(buf, at)
+            at = r.end
+            r.slot = hash_of(r.key) & (len(db.slots) - 1)
+            prefetch(db.slots, r.slot)   // all of them are on their way at the same time
+            append(batch, r)
+        for r in batch:
+            run_request(db, r)           // looks at r.slot again: the table may have grown
+// lookups in a table of 512 MB 7.6-8.1x, of 16 MB 2.6-3.4x, if a request takes some 100 instructions
+// tiny requests: the processor overlaps them by itself: 1.0-1.3x, and 0.7x if the table is in the cache
+// parse only: a request that changes the user or the database applies to the ones after it
+```
+
+## redis-174 — Piggyback liveness on gossip instead of all-to-all heartbeats
+
+### Generic form
+Before:
+```text
+function each_second(me, now):
+    for n in me.nodes:
+        send_ping(me, n)                 // each to each: grows with the square
+```
+After:
+```text
+function each_second(me, now):           // n.seen, n.pinged start at now; n.waiting at false
+    old = none
+    for i in 0..5:                       // five at random, and of these the one unheard of longest
+        n = me.nodes[random(len(me.nodes))]
+        if not n.waiting and (old == none or n.seen < old.seen):
+            old = n
+    for n in me.nodes:
+        if not n.waiting and (n == old or now - n.seen > TIMEOUT / 2):
+            n.waiting = true
+            n.pinged = now
+            send_ping(me, n)             // with what I know about a few others: {id, seen}
+        else if n.waiting and now - n.pinged > TIMEOUT:
+            suspect(me, n)
+function on_pong(n, now):
+    n.waiting = false
+    n.seen = now
+function on_gossip(me, about, now):      // someone else has heard from it
+    n = get(me.by_id, about.id)
+    if n != none and not n.waiting and not n.suspected:
+        n.seen = max(n.seen, min(about.seen, now))       // not while I am waiting for it myself
+// simulated, 100 nodes, a timeout of 15 s: 24x fewer pings, and a dead node is noticed after 21 s
+// the clocks must agree roughly; without the gossip the pings after TIMEOUT / 2 are most of the traffic
 ```
 
 ## redis-175 — Group commit: one write and one fsync per loop iteration, before any reply
@@ -3197,6 +3279,31 @@ function before_sleep(server):               // once per loop turn, before the l
     clear(server.replies)
 // counted: 43 syncs for 219 commands, 5 per loop turn on average
 // a lone command gains nothing; readers may see a change that is not on disk yet
+```
+
+## redis-178 — Don't dirty shared pages while a fork snapshot is running
+
+### Generic form
+Before:
+```text
+function read_object(db, o, now):
+    o.used = now                         // dirties a page that the snapshot shares: a 4 KB copy
+    return o.value
+function on_insert(db):
+    if db.count >= len(db.table):
+        grow_table(db)
+```
+After:
+```text
+function read_object(db, o, now):
+    if not db.snapshot_running:
+        o.used = now
+    return o.value
+function on_insert(db):
+    if db.count >= len(db.table) and (not db.snapshot_running or db.count >= len(db.table) * 5):
+        grow_table(db)                   // touches everything: put it off, but not for ever
+// simulated, 100,000 reads during a snapshot: no page copied instead of all 10,000
+// "last used" stands still meanwhile: do not evict by it right after a long snapshot
 ```
 
 ## redis-179 — Persist the in-memory encoding as-is instead of re-serializing element by element
@@ -3247,6 +3354,45 @@ function recover(snapshot, log):
     return state
 // 14x with 50 writes per key, 2.5x with one write per key (a tail of 5% of the log)
 // writes that arrive during compact() stay in the log after the position
+```
+
+## redis-181 — Compact a log without buffering new writes twice
+
+### Generic form
+Before:
+```text
+function start_rewrite(l):
+    l.extra = []
+    l.job = copy_of(l.state)             // a background job writes this out
+function add_change(l, c):
+    apply(l.state, c)
+    append(l.log, c)
+    if l.job != none:
+        append(l.extra, c)               // a second time, and it stays in memory
+function finish_rewrite(l):
+    l.log = entries_of(l.job)
+    append_all(l.log, l.extra)           // everyone waits for this
+    l.job = none
+```
+After:
+```text
+function start_rewrite(l):               // l.files: a small list on disk: [base, change, ...]
+    if l.job != none:
+        return
+    append(l.files, [])                  // from now on the changes go to a new file
+    l.covered = len(l.files) - 1         // the job stands for the files before it
+    save_list(l.files)
+    l.job = copy_of(l.state)
+function add_change(l, c):
+    apply(l.state, c)
+    append(l.files[len(l.files) - 1], c) // once
+function finish_rewrite(l):
+    base = entries_of(l.job)             // written and synced before the list names it
+    l.files = concat([base], view(l.files, l.covered, len(l.files)))
+    save_list(l.files)                   // one rename; the old files can go afterwards
+    l.job = none
+// simulated: no second copy of the changes in memory, and nothing to append at the end
+// at start delete the files that the list does not name: left over from a crash
 ```
 
 ## redis-185 — Serialize numbers in binary, not as decimal text

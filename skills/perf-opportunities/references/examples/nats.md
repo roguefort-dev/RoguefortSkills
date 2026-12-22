@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (60 cards)
+# Before/after examples for nats cards (74 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -1202,6 +1202,43 @@ function unsubscribe(key):                   // only after a matching subscribe
 // count and send under the same lock, or "+" and "-" can overtake each other. Send all keys on a new link
 ```
 
+## nats-124 — Bound in-flight bytes for catch-up and snapshot transfer, per stream and server-wide
+
+### Generic form
+Before:
+```text
+function start(s):                       // s.at and s.flying start at 0
+    send_next(s)
+function on_ack(s, n):                   // one chunk per round trip
+    send_next(s)
+function send_next(s):
+    if s.at < len(s.data):
+        n = min(CHUNK, len(s.data) - s.at)
+        send_chunk(s, view(s.data, s.at, s.at + n))
+        s.at += n
+```
+After:
+```text
+function start(s):
+    fill(s)
+function on_ack(s, n):                   // n: exactly the bytes that this ack stands for
+    s.flying -= n
+    s.all.flying -= n                    // s.all: the total of all transfers
+    fill(s)
+function fill(s):                        // also call it for the others when s.all goes down
+    while s.at < len(s.data):
+        n = min(CHUNK, len(s.data) - s.at)
+        if s.flying > 0 and (s.flying + n > WINDOW or s.all.flying + n > TOTAL):
+            return                       // one chunk is always allowed, or it never ends
+        send_chunk(s, view(s.data, s.at, s.at + n))
+        s.at += n
+        s.flying += n
+        s.all.flying += n
+// simulated, 4 MB in chunks of 64 KB, 20 ms round trip, 1 MB window: 15x sooner
+// a window above bandwidth x round trip gains nothing and pushes live traffic aside
+// a transfer that is given up must take its bytes out of s.all.flying
+```
+
 ## nats-126 — Replicate ranges, not per-item records, and jump gaps instead of materializing them
 
 ### Generic form
@@ -1247,6 +1284,110 @@ function drop_last(log):                     // len(log.entries) > 0
     log.bytes -= e.bytes
 // one check per append: 12-20x with 100 entries, 43-66x with 10,000, first count included
 // every path that changes the log must adjust the counter; compare with a full count in debug builds
+```
+
+## nats-132 — Optimistic forwarding that switches to interest-only mode
+
+### Generic form
+Before:
+```text
+function publish(link, topic, msg):      // the far side throws most of it away
+    send(link, {topic: topic, msg: msg})
+```
+After:
+```text
+function publish(link, topic, msg):      // link.wanted: none at first; link.refused starts empty
+    if link.wanted != none:
+        if has(link.wanted, topic):
+            send(link, {topic: topic, msg: msg})
+        return
+    if not has(link.refused, topic):     // when in doubt, send
+        send(link, {topic: topic, msg: msg})
+function on_refused(link, topic):        // the far side has nobody for it
+    if link.wanted != none:
+        return
+    add(link.refused, topic)
+    if len(link.refused) > LIMIT and not link.switching:
+        link.switching = true            // ask only once
+        ask_for_interest(link)
+function on_interest(link, topics):      // everything that the far side wants
+    link.wanted = topics
+    link.switching = false
+    clear(link.refused)
+function on_subscribed(link, topic):     // the far side tells about each change
+    if link.wanted != none:
+        add(link.wanted, topic)
+    else:
+        remove(link.refused, topic)      // also when it was never refused
+function on_unsubscribed(link, topic):
+    if link.wanted != none:
+        remove(link.wanted, topic)
+// simulated, 1,000 topics of which 20 are wanted: 30x fewer messages, about 100 refused topics kept
+// a new subscriber misses what is published until on_subscribed arrives
+```
+
+## nats-133 — One wildcard reply inbox instead of per-request interest
+
+### Generic form
+Before:
+```text
+function request(c, subject, data, on_reply):
+    box = "inbox." + random_text(22)
+    subscribe(c, box, on_reply)          // each server on the way learns it and forgets it
+    publish(c, subject, box, data)
+function on_message(c, subject, data):
+    h = get(c.handlers, subject)
+    unsubscribe(c, subject)
+    h(data)
+```
+After:
+```text
+function connect(c):                     // c.waiting starts empty, c.next at 0
+    c.prefix = "inbox." + random_text(22) + "."
+    subscribe(c, c.prefix + "*", none)   // once
+function request(c, subject, data, on_reply):
+    c.next += 1
+    token = to_text(c.next)
+    put(c.waiting, token, on_reply)
+    publish(c, subject, c.prefix + token, data)
+function on_message(c, subject, data):
+    token = view(subject, len(c.prefix), len(subject))
+    h = get(c.waiting, token)
+    if h == none:
+        return                           // late: it was given up, or a second reply
+    remove(c.waiting, token)
+    h(data)
+// counted: 2 changes of interest per request -> 1 per connection
+// needs a timeout that removes the token, or lost replies fill c.waiting
+```
+
+## nats-135 — Collapse remote fan-out to one send per peer link
+
+### Generic form
+Before:
+```text
+function deliver_remote(msg, subs):      // subs: matching subscriptions on other servers
+    for s in subs:
+        send(s.link, {msg: msg, queue: s.queue})     // the same bytes again on the same link
+```
+After:
+```text
+function deliver_remote(msg, subs, scratch):     // scratch: a list that is used again
+    clear(scratch)
+    for s in subs:
+        i = 0
+        while i < len(scratch) and scratch[i].link != s.link:
+            i += 1                       // a handful of links: no map needed
+        if i == len(scratch):
+            append(scratch, {link: s.link, plain: false, queues: []})
+        if s.queue == none:
+            scratch[i].plain = true
+        else if not contains(scratch[i].queues, s.queue):
+            append(scratch[i].queues, s.queue)
+    for t in scratch:
+        send(t.link, {msg: msg, plain: t.plain, queues: t.queues})
+// counted, 60 subscriptions behind 4 links: 14x fewer messages between the servers
+// the far side fans out: to each plain subscriber, and to one member of each queue in the list
 ```
 
 ## nats-136 — Refill the pipeline at half-window, not on every returned credit
@@ -1308,6 +1449,154 @@ function replay(log):
     return objects
 // 5.9-6.7x for 5,000 records about 200 objects
 // valid when each record holds the full configuration; nothing may read objects during the replay
+```
+
+## nats-138 — Lock-free proposal fast path, gated by an atomic term and closed by back-pressure
+
+### Generic form
+Before:
+```text
+function propose(r, term, e):
+    lock(r.mutex)                        // held for as long as the log writes to the disk
+    ok = r.term == term
+    if ok:
+        append(r.log, {term: term, e: e})
+    unlock(r.mutex)
+    return ok
+```
+After:
+```text
+function propose(r, term, e):            // r.open: the term that is open for this, or 0
+    if load(r.open) == term:
+        // push_locked: returns the new length and wakes the log's own loop
+        if push_locked(r.inbox, {term: term, e: e}) > MAX_WAITING:
+            compare_exchange(r.open, term, 0)    // too much waits: the next ones have to queue
+        return true
+    lock(r.mutex)
+    ok = r.term == term
+    if ok:
+        drain(r)                         // those who came earlier go first
+        append(r.log, {term: term, e: e})
+    unlock(r.mutex)
+    return ok
+function drain(r):                       // with r.mutex held; also called by the log's own loop
+    for p in take_all_locked(r.inbox):
+        if p.term == r.term:             // the term may have ended between the test and the push
+            append(r.log, p)
+    store(r.open, r.term)
+function new_term(r, term):              // with r.mutex held
+    store(r.open, 0)
+    r.term = term
+    drain(r)                             // drops what is left of the old term
+// a lock that is held 200 us at a time for the disk: a caller waits 0.03 us instead of 90 us
+// "true" means taken, not stored: the caller learns from the commit whether it got through
+```
+
+## nats-139 — Scale reads across replicas, admitting a replica only once it is current
+
+### Generic form
+Before:
+```text
+function read_key(g, key):               // the leader answers everything
+    return ask(g.leader, key)
+```
+After:
+```text
+function on_applied(g, f):               // after each batch that follower f has applied
+    if g.committed - f.applied <= MAX_LAG:
+        if not contains(g.readers, f):
+            append(g.readers, f)
+    else if contains(g.readers, f):
+        remove_value(g.readers, f)       // fell behind: no reads until it has caught up
+function read_key(g, key, must_be_new):  // g.readers starts with the leader only; g.next at 0
+    if must_be_new:
+        return ask(g.leader, key)        // read what you have just written
+    g.next = (g.next + 1) % len(g.readers)
+    return ask(g.readers[g.next], key)
+// simulated, 3 replicas and 10% strict reads: the leader answers 40% of the reads instead of all
+// a follower may be up to MAX_LAG entries behind, and more if it stops applying: expire it by time
+```
+
+## nats-143 — Snapshot on clean shutdown so the next start skips log replay
+
+### Generic form
+Before:
+```text
+function stop(l):
+    sync(l.log)
+    close(l.log)                         // the next start replays all of it
+```
+After:
+```text
+function stop(l):                        // no more writes come in at this point
+    sync(l.log)                          // first: the snapshot may not get finished
+    if l.last > l.snapshot_at:           // something is newer than the last snapshot
+        tmp = l.snapshot_path + ".tmp"
+        write_whole_file(tmp, {at: l.last, state: copy_of(l.state)})
+        sync_path(tmp)
+        rename_file(tmp, l.snapshot_path)        // never half of one
+        l.snapshot_at = l.last
+    close(l.log)
+// simulated: nothing to replay instead of 450 records (with a snapshot after every 1,000)
+// after a crash the log is still needed; skip it if the system allows little time to stop
+```
+
+## nats-144 — Resync on reconnect events instead of waiting out backoff
+
+### Generic form
+Before:
+```text
+function retry_later(f):                 // 1, 2, 4 ... 64 s
+    f.wait = min(f.wait * 2, 64000)
+    set_timer(f, f.wait)                 // the link is back after 3 s, and nobody cares
+```
+After:
+```text
+function retry_later(f):
+    f.wait = min(f.wait * 2, 64000)
+    set_timer(f, f.wait)
+function on_link_up(f):                  // the event says that a try is worth it now
+    f.wait = 1000
+    set_timer(f, random_real() * 200)    // replaces the other timer; not all at the same moment
+// simulated, outages of 1-120 s: goes on 0.1 s after the link is back instead of 23 s
+// a link that comes and goes all the time: do not reset f.wait more than once a minute
+```
+
+## nats-149 — Per-segment locks and no lock held across disk I/O
+
+### Generic form
+Before:
+```text
+function read_record(st, seq):
+    lock(st.mutex)                       // all writers and readers wait for this disk read
+    s = find_segment(st, seq)
+    b = none
+    if s != none and has(s.index, seq):
+        b = read_file_at(s.file, get(s.index, seq))
+    unlock(st.mutex)
+    return b
+```
+After:
+```text
+function read_record(st, seq):
+    loop:
+        lock(st.mutex)
+        s = find_segment(st, seq)
+        if s == none or not has(s.index, seq):
+            unlock(st.mutex)
+            return none
+        version = s.version              // goes up when the segment is rewritten or deleted
+        file = s.file
+        at = get(s.index, seq)
+        unlock(st.mutex)
+        b = read_file_at(file, at)       // no lock; the bytes may be of another record by now
+        lock(st.mutex)
+        same = s.version == version
+        unlock(st.mutex)
+        if same:
+            return b
+// simulated, 1 ms per read and 4 readers: an append no longer waits; before, 2.5 ms on average
+// a writer changes the version under the lock and before it touches the file
 ```
 
 ## nats-151 — Validated metadata checkpoints so recovery is O(tail), not O(data)
@@ -1436,6 +1725,31 @@ function subjects(store, from, to):
 // few accessors only: each must behave the same in every kind of store
 ```
 
+## nats-163 — Open file descriptors lazily and close idle ones
+
+### Generic form
+Before:
+```text
+function open_store(st):
+    for s in st.segments:
+        s.fd = open_file(s.path)         // thousands of them, most never used
+```
+After:
+```text
+function get_fd(s, now):                 // s.fd starts as none
+    if s.fd == none:
+        s.fd = open_file(s.path)
+    s.used_at = now
+    return s.fd
+function each_minute(st, now):           // no read or write is under way
+    for s in st.segments:
+        if s.fd != none and now - s.used_at >= IDLE:
+            close(s.fd)
+            s.fd = none
+// simulated, 1,000 segments, reads mostly near the tail: at most 57 open instead of 1,000
+// IDLE too short and a busy segment is opened again and again
+```
+
 ## nats-166 — Skip over announced payloads and bulk-copy them
 
 ### Generic form
@@ -1488,6 +1802,72 @@ function writer(c):                      // one thread per connection
     unlock(c.mutex)
 // simulated with 3 busy senders: 2.8x fewer system calls, and none of them under the lock
 // limit the bytes in c.out, or a slow reader fills the memory
+```
+
+## nats-173 — Bound per-connection pending bytes and write time
+
+### Generic form
+Before:
+```text
+function queue_message(c, b):            // a client that no longer reads: memory grows for ever
+    append(c.out, b)
+    wake_writer(c)
+```
+After:
+```text
+function queue_message(c, b, now):       // c.pending and c.stuck_at start at 0 and INFINITY
+    c.pending += len(b)
+    if c.pending > c.limit:
+        c.pending -= len(b)
+        if c.is_server:
+            return false                 // a link between servers: keep it, let the caller wait
+        close_connection(c, "slow consumer")
+        return false
+    if c.pending == len(b):
+        c.stuck_at = now                 // from here on something is waiting
+    append(c.out, b)
+    wake_writer(c)
+    return true
+function on_written(c, n, now):          // n: bytes that the socket has taken
+    c.pending -= n
+    if c.pending == 0:
+        c.stuck_at = INFINITY
+    else if n > 0:
+        c.stuck_at = now                 // it goes on, if slowly
+function each_second(c, now):
+    if now - c.stuck_at >= WRITE_LIMIT and not c.is_server:
+        close_connection(c, "write takes too long")
+// simulated, 1 of 100 clients stops reading: 0.1 MB is kept for it and not all that is sent
+// too low a limit throws out clients that only have a short pause
+```
+
+## nats-174 — Stall fast producers briefly in proportion to receiver backlog
+
+### Generic form
+Before:
+```text
+function publish(p, msg):
+    for r in p.receivers:
+        if r.pending + len(msg) > r.limit:
+            drop_receiver(r)             // a short burst is enough
+        else:
+            queue_message(r, msg)
+```
+After:
+```text
+function publish(p, msg):                // p.stalled: set to 0 for each read from the producer
+    for r in p.receivers:
+        fill = r.pending / r.limit
+        if fill > 0.5 and p.stalled < MAX_STALL:         // 10 ms in all
+            ms = min(2 + (fill - 0.5) * 6, MAX_STALL - p.stalled)
+            wait_for_room(r, ms)         // ends early when r has caught up
+            p.stalled += ms
+        if r.pending + len(msg) > r.limit:
+            drop_receiver(r)
+        else:
+            queue_message(r, msg)
+// simulated, bursts at twice the speed of the receivers: none of 40 lost instead of all, 1.7x the time
+// everything else on the producer's connection waits as well: keep the total small
 ```
 
 ## nats-175 — Queue-group member selection without shared state
@@ -1560,6 +1940,30 @@ function deliver(matches, msg):
 // sorting costs as much as one delivery: only worth it if the order is kept
 ```
 
+## nats-177 — Deliver a just-stored message from memory to caught-up consumers
+
+### Generic form
+Before:
+```text
+function on_publish(s, msg):
+    store_message(s, msg)
+    for c in s.consumers:
+        wake(c)                          // each of them reads it back from the store
+```
+After:
+```text
+function on_publish(s, msg):             // c.next: number of the message that it needs next
+    store_message(s, msg)                // sets msg.seq
+    for c in s.consumers:
+        if c.next == msg.seq and has_room(c):
+            deliver(c, msg)              // it is still in memory
+            c.next += 1
+        else:
+            wake(c)                      // behind: it goes through the store, in order
+// simulated, consumers keep up 95% of the time: 21x fewer reads from the store
+// both ways must use the same lock on c, or a message comes twice or in the wrong order
+```
+
 ## nats-178 — Wake only the consumers that can use the new message
 
 ### Generic form
@@ -1616,4 +2020,30 @@ function on_check(c, now):
     if first != none:                    // set it as well when something new is sent
         set_timer(c, first - now)
 // simulated: 1,999 timer runs -> 17
+```
+
+## nats-186 — Compress links and responses only when the link or requester pays for it
+
+### Generic form
+Before:
+```text
+function set_up_link(l):
+    l.level = BEST                       // on a fast local link this only costs time
+```
+After:
+```text
+function on_pong(l, rtt):                // l.rtt starts at the first value
+    l.rtt = l.rtt * 0.8 + rtt * 0.2
+    level = NONE
+    if l.rtt >= 10:                      // ms
+        level = FAST
+    if l.rtt >= 50:
+        level = BETTER
+    if l.rtt >= 100:
+        level = BEST
+    if level != l.level and l.peer_can_unpack:
+        send_marker(l, level)            // from the next byte on; the other side must know
+        l.level = level
+// computed with a fast codec, 400 MB/s and 2.5x smaller: 2.3x sooner at 100 Mbit/s, 0.3x at 10 Gbit/s
+// the round trip only stands in for the speed: a slow line nearby is judged wrong
 ```

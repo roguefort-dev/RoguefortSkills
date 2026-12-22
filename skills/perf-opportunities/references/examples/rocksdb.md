@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (110 cards)
+# Before/after examples for rocksdb cards (121 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -346,6 +346,40 @@ function replay(log):
 // loses when nothing is deleted: 0.05-0.07x, since every add now costs a hash insert
 ```
 
+## rocksdb-017 — Let the merge policy match the workload: leveled, tiered or FIFO
+
+### Generic form
+Before:
+```text
+function add_run(db, run):               // a sorted run that comes from memory
+    if len(db.runs) == 0:
+        db.runs = [run]
+    else:
+        db.runs = [merge_runs(run, db.runs[0])]      // reads look at one run; writes pay for all
+```
+After:
+```text
+function add_run(db, run):               // db.runs: newest first
+    push_front(db.runs, run)
+    loop:
+        n = 1
+        total = 0
+        if len(db.runs) > 0:
+            total = len(db.runs[0])
+        while n < len(db.runs) and len(db.runs[n]) <= total * 2:
+            total += len(db.runs[n])     // about as large as all the newer ones together
+            n += 1
+        if n < WIDTH:
+            return
+        merged = db.runs[0]
+        for i in 1..n:
+            merged = merge_runs(merged, db.runs[i])      // the newer one wins
+        drop_front(db.runs, n)
+        push_front(db.runs, merged)
+// simulated, 400 runs of 100 entries: 22x fewer entries written, but up to 7 runs to search
+// for few writes and many reads or a full disk, merge into one; data with an end date: only drop
+```
+
 ## rocksdb-018 — Move or copy data by metadata instead of rewriting it
 
 ### Generic form
@@ -392,6 +426,83 @@ function flush(entries, oldest_snapshot):    // oldest_snapshot: a sequence, or 
 // a deletion marker may only go when no older file can contain the key
 ```
 
+## rocksdb-020 — Pick what to merge by cost-benefit: least overlap, most garbage
+
+### Generic form
+Before:
+```text
+function pick(l):                        // l.next starts at 0
+    f = l.files[l.next % len(l.files)]
+    l.next += 1
+    return f
+```
+After:
+```text
+function pick(l, below):                 // below: the files of the next level
+    best = none
+    low = INFINITY
+    for f in l.files:
+        cost = 0
+        for g in below:                  // sorted lists: walk both at once instead
+            if g.first <= f.last and g.last >= f.first:
+                cost += g.size           // has to be rewritten
+        cost = cost / (f.size + f.dead_bytes)    // per byte that goes down or gets free
+        if cost < low:
+            low = cost
+            best = f
+    return best
+// simulated with even and with skewed writes: 1.9x fewer bytes rewritten per byte that moves down
+// some ranges may never be picked: now and then take the oldest file
+```
+
+## rocksdb-022 — Size levels from the actual data so ratios stay regular
+
+### Generic form
+Before:
+```text
+function targets(sizes):                 // sizes[0]: the first level that is sorted
+    t = []
+    for i in 0..len(sizes):
+        append(t, BASE * pow(10, i))     // fits only if the last level happens to be full
+    return t
+```
+After:
+```text
+function targets(sizes):
+    n = len(sizes)
+    t = filled(n, 0)
+    t[n - 1] = max(sizes[n - 1], BASE)   // what is really there
+    i = n - 2
+    while i >= 0 and t[i + 1] / 10 >= BASE / 10:
+        t[i] = t[i + 1] / 10             // a level with target 0 is not used yet
+        i -= 1
+    return t
+// counted, 30-300 GB in 4 levels: the upper levels hold 11% of the last one; before, up to 95%
+// when much is deleted the targets shrink, and the levels have to settle again
+```
+
+## rocksdb-023 — Apply smooth backpressure from background debt, and don't create thrash
+
+### Generic form
+Before:
+```text
+function before_write(db, size):
+    while db.debt >= HARD:               // nothing, and then a full stop
+        wait_for_merge(db)
+```
+After:
+```text
+function before_write(db, size):         // db.debt: bytes that still have to be merged
+    if db.debt > SOFT:
+        x = min((db.debt - SOFT) / (HARD - SOFT), 1)
+        rate = db.merge_rate * (1.5 - x) // from 1.5 of what the merges manage down to half
+        sleep(size / rate)
+    while db.debt >= HARD:               // the last resort
+        wait_for_merge(db)
+// simulated: the longest wait of a write 1.5 s -> 5 ms, for 2% less throughput
+// SOFT too low wastes throughput; one shared budget is needed when several threads write
+```
+
 ## rocksdb-024 — Make range deletions first-class: fragment once, cache, and skip covered keys with one seek
 
 ### Generic form
@@ -421,6 +532,210 @@ function newest_delete(fragments, key):
         return 0
     return fragments[i - 1].sequence
 // 63-88x per key with 1,000 ranges, 1.3-1.5x with 8; the build is not included
+```
+
+## rocksdb-025 — Cut output segments at boundaries that keep future merges cheap
+
+### Generic form
+Before:
+```text
+function cut_output(entries, below):     // below: sorted first keys of the next level's files
+    files = []
+    file = []
+    size = 0
+    for e in entries:
+        if size >= TARGET:
+            append(files, file)
+            file = []
+            size = 0
+        append(file, e)
+        size += e.size
+    if len(file) > 0:
+        append(files, file)
+    return files
+```
+After:
+```text
+function cut_output(entries, below):
+    files = []
+    file = []
+    size = 0
+    n = 0
+    for e in entries:
+        crossed = false
+        while n < len(below) and below[n] <= e.key:
+            n += 1
+            crossed = true               // e belongs to another file of the next level
+        if len(file) > 0 and (size >= TARGET * 1.5 or (crossed and size >= TARGET * 0.5)):
+            append(files, file)
+            file = []
+            size = 0
+        append(file, e)
+        size += e.size
+    if len(file) > 0:
+        append(files, file)
+    return files
+// simulated: a later merge has to rewrite 1.6x fewer files of the next level
+// the sizes vary between 0.5 and 1.5 of the target
+```
+
+## rocksdb-026 — Merge small fresh segments among themselves before merging into a big level
+
+### Generic form
+Before:
+```text
+function pick(l0, base):                 // l0: newest first; base: bytes in the level below
+    if len(l0) >= 4:
+        return {files: len(l0), into: 1} // rewrites the whole base for a few small files
+    return none
+```
+After:
+```text
+function pick(l0, base):
+    if len(l0) < 4:
+        return none
+    n = 0
+    total = 0
+    for f in l0:
+        if n > 0 and total + f.size > MAX_INTRA:
+            break
+        total += f.size
+        n += 1
+    if n >= 4 and total * 4 < base:
+        return {files: n, into: 0}       // the newest n become one file, and it stays up here
+    return {files: len(l0), into: 1}
+// simulated, base 100x as large as one file: 2.8x fewer bytes written
+// only neighbours in age may be merged; bound the size, or the same bytes go round and round
+```
+
+## rocksdb-030 — Reorganize data based on observed read cost, and retire the heuristic when it stops paying
+
+### Generic form
+Before:
+```text
+function lookup(files, key):             // newest first
+    for f in files:
+        if f.first <= key and key <= f.last:
+            r = search_file(f, key)      // a read for nothing, again and again
+            if r != none:
+                return r
+    return none
+```
+After:
+```text
+function lookup(files, key, marked):     // f.budget starts at max(floor(f.size / 16384), 1)
+    first = none
+    n = 0
+    for f in files:
+        if f.first <= key and key <= f.last:
+            n += 1
+            if n == 1:
+                first = f
+            if n == 2:                   // the first search was in vain
+                first.budget -= 1
+                if first.budget == 0:
+                    append(marked, first)        // merging it is cheaper than going on like this
+            r = search_file(f, key)
+            if r != none:
+                return r
+    return none
+// simulated, data that is read a lot and never written again: 5.3x fewer searches
+// membership filters remove most of these searches: then it only costs, so measure and drop it
+```
+
+## rocksdb-032 — Split a large merge into balanced parallel ranges using sampled key anchors
+
+### Generic form
+Before:
+```text
+function split_job(files, workers):      // boundaries: where files happen to begin
+    cuts = []
+    for i in 1..min(workers, len(files)):
+        append(cuts, files[floor(i * len(files) / workers)].first)
+    sort(cuts)
+    return cuts
+```
+After:
+```text
+function split_job(files, workers):      // f.anchors: {key, size}, a hundred per file, from its index
+    all = []
+    total = 0
+    for f in files:
+        for a in f.anchors:
+            append(all, a)
+            total += a.size
+    sort_by(all, "key")
+    cuts = []
+    sum = 0
+    for a in all:
+        if len(cuts) < workers - 1 and sum >= total * (len(cuts) + 1) / workers:
+            if len(cuts) == 0 or a.key > cuts[len(cuts) - 1]:
+                append(cuts, a.key)      // the worker before it stops short of this key
+        sum += a.size
+    return cuts
+// simulated, 8 workers and files that overlap: the largest part 3.2x -> 1.0x of the average
+// each part makes its own output files: no more parts than there is data for
+```
+
+## rocksdb-033 — Link a large pre-indexed batch in as its own immutable segment instead of re-inserting it
+
+### Generic form
+Before:
+```text
+function commit(db, batch):              // batch: sorted, with an index of its own
+    for e in entries_of(batch):
+        put(db.table, e.key, e.value)    // all other writers wait for a million inserts
+```
+After:
+```text
+function commit(db, batch):              // db.sealed: read-only tables, newest first
+    if len(batch) < LARGE:
+        for e in entries_of(batch):
+            put(db.table, e.key, e.value)
+        return
+    push_front(db.sealed, db.table)      // older than the batch: it has to lie below it
+    push_front(db.sealed, batch)         // as it is
+    db.table = new_map()
+function lookup(db, key):
+    if has(db.table, key):
+        return get(db.table, key)
+    for t in db.sealed:
+        if has(t, key):
+            return get(t, key)
+    return none
+// one step instead of an insert per key; the merge happens in the background
+// each sealed table makes reads slower until it is flushed: only for large batches
+```
+
+## rocksdb-034 — Separate large values from the sorted structure at write time
+
+### Generic form
+Before:
+```text
+function put_value(db, key, value):
+    put(db.table, key, value)            // every later merge copies the value again
+function get_value(db, key):
+    return get(db.table, key)
+```
+After:
+```text
+function put_value(db, key, value):      // db.blob_end starts at 0
+    if len(value) < LARGE:               // a few hundred bytes or more pay off
+        put(db.table, key, {inline: value})
+        return
+    at = db.blob_end
+    write_file(db.blobs, value)          // once, and before the table refers to it
+    db.blob_end += len(value)
+    put(db.table, key, {inline: none, at: at, size: len(value)})
+function get_value(db, key):
+    e = get(db.table, key)
+    if e == none:
+        return none
+    if e.inline != none:
+        return e.inline
+    return read_file_at(db.blobs, e.at, e.size)
+// simulated, values of 4 KB and 20 merges: 6x fewer bytes written
+// a range scan reads once more for each value; the blob files need a clean-up of their own
 ```
 
 ## rocksdb-036 — Put a membership filter in front of every expensive lookup that usually misses
@@ -530,6 +845,28 @@ for i in 0..k:
 return maybe
 ```
 
+## rocksdb-041 — Choose filter granularity: one filter per file, partitioned with a pinned top level when large
+
+### Generic form
+Before:
+```text
+function lookup(f, key):
+    i = find_block(f.index, key)         // the index has to be in memory first
+    if not maybe_in(f.block_filters[i], key):
+        return none
+    return search_block(read_block(f, i), key)
+```
+After:
+```text
+function lookup(f, key):                 // one filter for the whole file
+    if not maybe_in(f.filter, key):
+        return none                      // the index is not even looked at
+    i = find_block(f.index, key)
+    return search_block(read_block(f, i), key)
+// counted, 1 of 10 lookups finds its key: 9.4x fewer searches in an index
+// a filter of many MB is cut into parts by key range, with a small list of the parts in memory
+```
+
 ## rocksdb-042 — Filter on key prefixes so range scans can skip too
 
 ### Generic form
@@ -558,6 +895,66 @@ function scan(files, prefix):                // prefix has exactly the length th
     return out
 // 5.8-6.8x when one file of 50 holds the prefix, all in memory; far more when a search reads a disk
 // no use for shorter prefixes, for ranges across prefixes, or when every file holds every prefix
+```
+
+## rocksdb-043 — Use near-optimal static filters (Ribbon) where filters live long, and Bloom where they are short-lived
+
+### Generic form
+Before:
+```text
+function make_filter(hashes):            // Bloom: about 1.44 x log2(1 / error) bits per key
+    m = max(ceil(len(hashes) * 11.5), 64)
+    bits = filled(m, 0)
+    for h in hashes:
+        for i in 0..8:
+            bits[probe(h, i, m)] = 1     // 0.4% false positives
+    return bits
+function maybe_in(bits, h):
+    for i in 0..8:
+        if bits[probe(h, i, len(bits))] == 0:
+            return false
+    return true
+```
+After:
+```text
+function make_filter(hashes):            // none: try again with another seed for the hash
+    m = floor(len(hashes) * 1.15) + 64   // slots; each one holds 8 bits in the end
+    row = filled(m, 0)                   // 32 bits: which of the slots from here on belong
+    val = filled(m, 0)
+    for h in hashes:
+        at = start_of(h, m - 31)         // in 0..m - 31
+        c = coeff_of(h) | 1              // 32 random bits; the lowest one is set
+        v = check_of(h)                  // 8 random bits
+        while c != 0 and row[at] != 0:
+            c = c ^ row[at]
+            v = v ^ val[at]
+            if c != 0:
+                n = trailing_zeros(c)
+                c = c >>> n
+                at += n
+        if c != 0:
+            row[at] = c
+            val[at] = v
+        else if v != 0:
+            return none                  // a contradiction
+    slots = filled(m, 0)
+    i = m - 1
+    while i >= 0:
+        slots[i] = val[i] ^ xor_of(slots, i, row[i] & ~1)
+        i -= 1
+    return slots
+function xor_of(slots, at, c):
+    x = 0
+    while c != 0:
+        n = trailing_zeros(c)
+        x = x ^ slots[at + n]
+        c = c & (c - 1)
+    return x
+function maybe_in(slots, h):
+    return xor_of(slots, start_of(h, len(slots) - 31), coeff_of(h) | 1) == check_of(h)
+// 9.3 bits per key instead of 11.5 for the same 0.4% false positives
+// 3-12x slower to build and 2.1-2.5x slower to ask than Bloom: only for sets that live long
+// more than about 10,000 keys: split them, or almost every seed ends in a contradiction
 ```
 
 ## rocksdb-045 — Construct rarely used state on first use, not up front
@@ -2648,23 +3045,6 @@ while head < total:
   else:                                   # full, or no input left
     write(wait(slot[head mod SLOTS]))     # oldest first
     head = head + 1
-```
-
-## rocksdb-185 — Make instrumentation cost nothing when nobody is listening
-
-### Generic form
-Before:
-```text
-onEvent():
-    logVerbose("event", loop)
-    if firstInLoop(): startTime = clockNow()
-    handle()
-```
-After:
-```text
-onEvent():                                   # inlined
-    if measuring and loop != measuredLoop: recordStart()  # outlined
-    handle()
 ```
 
 ## rocksdb-187 — Keep counters per thread or per core and sum them on read

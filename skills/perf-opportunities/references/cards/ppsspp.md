@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (225)
+# PPSSPP — technique cards (223)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -1258,14 +1258,6 @@ Applies elsewhere: image pipelines that skip alpha compositing for opaque images
 Watch out: —
 Seen in PPSSPP: In the software rasterizer, `OptimizeFlatRasterizerState` turns SRCALPHA/INVSRCALPHA blend factors into ONE/ZERO when a flat rectangle's alpha is 0 or 0xFF. `CheckClutAlphaFull` scans the palette once (the result is cached in `CLUT_ALPHA_CHECKED`) so blending and a `NOTEQUAL 0` alpha test can be switched off. The hardware backends use `IsDepthTestEffectivelyDisabled()` to treat ALWAYS-without-write as disabled. a4c3718431 2022-09 “softgpu: Optimize rectangle sampling/blending.” · adc94b1950 2022-12 “softgpu: Use CLUT to optimize out blending more.” · eb19e24399 2022-12 “softgpu: Skip non-zero alpha test if impossible.” · 745d9ad320 2022-11 “GPU: Avoid enabling depth test pointlessly.”
 
-### ppsspp-205 — Cheap pre-check before the expensive path
-Lens: branching-fast-paths · Source: PPSSPP · Also: fmt
-Principle: Put an inexpensive test first that settles the common case. Examples: is anything queued, did the value change, does the text fit unwrapped. The costly work then runs only when the test fails.
-Why it is faster: —
-Applies elsewhere: layout engines that measure single-line text before wrapping, `if (dirty)` before re-rendering, and length comparison before byte comparison.
-Watch out: Let the cheap test return in both directions, positive and negative, for the whole common range.
-Seen in PPSSPP: `BinManager::Flush` returns immediately when `queueRange_.x1 == 0x7FFFFFFF` (nothing queued), and the framebuffer/depth-buffer address handlers flush only `if (diff)`. `TextDrawer::MeasureStringRect` measures the plain string first and runs the wrapping path only if `plainW > bounds.w`. e2929fb395 2022-09 “softgpu: Skip flushing on no change.” · ce980af01e 2024-10 “TextDrawer: Improve performance for text wrapping (by measuring without wrapping first)” • Also seen in fmt (fmt-038): 5e2ffc74b6 2026-12-22 Returned the final answer for ASCII characters before the Unicode table lookup in debug output.
-
 ### ppsspp-206 — Defer metadata queries until a caller needs the answer
 Lens: io · Source: PPSSPP · Also: esbuild
 Principle: Opening a file does not mean the caller will ask for its size or start sector. Make the metadata a lazily filled member: fetch it on first access and remember it. Opens that never seek-to-end or query info then skip a filesystem round trip.
@@ -1633,14 +1625,6 @@ Why it is faster: —
 Applies elsewhere: memcpy implementations picking the vector path by size and alignment, image libraries choosing SIMD resamplers by format.
 Watch out: —
 Seen in PPSSPP: 1:1 sprites now go to `DrawRectangle`, which draws four pixels in vector lanes, unless `UseDrawSinglePixel(state.pixelID)` holds and the texture function is a fast one. This cut instruction counts 4–5% in Tekken 6 and LocoRoco. e415e667d0 2026-10 “SoftGPU: Draw 1:1 sprites as rectangles unless DrawSprite has a fast path for them”
-
-### ppsspp-269 — Generate output directly in its final format
-Lens: laziness · Source: PPSSPP · Also: PostgreSQL, speexdsp, meshoptimizer
-Principle: If a stage writes data in an intermediate format that the next stage just converts again, have the first stage write the final layout into the final buffer. Mark the data as already converted, so the second pass does at most a copy.
-Why it is faster: —
-Applies elsewhere: decoders that write straight into GPU-mapped buffers, serializers writing directly into socket buffers, ETL steps emitting the warehouse's columnar format.
-Watch out: If output may now overlap input, check the last pass reads before it overwrites. Write-combined destinations punish strided writes and read-back; use a small cached staging buffer there.
-Seen in PPSSPP: Spline and Bezier tessellation used to queue `SimpleVertex` output for a second run through the vertex decoder. The tessellator now applies the UV scale/offset and the full-alpha tracking itself and writes into `decoded_`. `DeferredVerts::predecoded` makes `DecodeVerts` only `memcpy`, and only when the backend decodes somewhere else. e94d6f9bd2 2026-09 “Splines: Skip the second vertex decode of tessellated curves” • Also seen in PostgreSQL (postgresql-050): 3350b3740e5 2005-02-23 `md5()` hashes the detoasted bytes directly without text output or strlen, "just under 10%". • 6f922ef88e4 2012-04-04 dblink streams rows into a tuplestore with a row-processor callback instead of materializing the whole remote result first. • 3683af61704 2025-07-18 `byteain` allocates a cheap upper bound instead of parsing the input twice, about 40% faster on long strings; 011d60c4352 writes UUID output into a fixed buffer without a growable builder, up to 40% on COPY TO. • b61aa76e458 2025-12-07 `jsonb_agg` builds its value tree directly in the aggregate context, about 2x faster on text input; 005a2907dc3 converts integers and numerics directly, +30% for integer and nearly 2x for numeric. • 257c8231bf9 2026-04-07 `pg_buffercache_pages()` builds its result tuplestore directly instead of collecting into a custom array first. • Also seen in speexdsp (speexdsp-042): b47701aa5a 2007-03-05 Added a version of the real FFT that writes the packed format used by the echo canceller. • 0dce1058a4 2007-03-08 Used it in the wrapper, which removed the copy loop and the complex work buffer on the stack. • Also seen in meshoptimizer (meshopt-076): 1a3ffcea19 2017-12-14 Strip builder decides on a swap before writing rather than rewriting earlier output, which also suits write-combined destinations. • 4bc1bf0838 2018-04-17 Decoder writes 16-bit indices directly: 1.11 to 1.38 GB/s, while 32-bit output moved from 2.72 to 2.64. • ecaa5855ad 2020-05-18 Parsed streams directly into reserved target vectors; peak memory went from 1390 MB to 1198 MB on one model. • 5b3fadb761 2026-06-09 Optional zero-copy decoding into the output buffer; about 5% faster in WebAssembly.
 
 ### ppsspp-270 — Record commands on one thread, encode them on another, and merge passes first
 Lens: concurrency · Source: PPSSPP

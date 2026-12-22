@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (110 cards)
+# Before/after examples for duckdb cards (109 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1027,27 +1027,6 @@ c = to_integer(501.0)                                // exact, so order is prese
 for row in rows:
     if row.x < c: emit(row)
 // do not rewrite when the cast loses information
-```
-
-## duckdb-048 — Stop as soon as the answer is determined
-
-### Generic form
-Before:
-```text
-count = 0
-for file in files:
-    for match in search(file):        # still scans everything
-        count += 1
-return count > 0
-```
-After:
-```text
-parallel for file in files:
-    if quit_flag: stop
-    if search(file, limit = 1) found something:
-        quit_flag = true
-        stop
-return quit_flag
 ```
 
 ## duckdb-049 — Evaluate each later step only on the rows still undecided

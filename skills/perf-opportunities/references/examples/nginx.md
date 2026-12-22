@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (78 cards)
+# Before/after examples for nginx cards (84 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -616,6 +616,31 @@ function on_activity(t, conn, now, timeout):
     conn.deadline = d
 // 100 timers: 3.9-4.1x when a connection is active about every 100 ms, 1.3x at 1 s, a tie when gaps are far longer
 // a connection may time out up to 300 ms early
+```
+
+## nginx-031 — Stop repeating an expensive reaction to a failure that persists
+
+### Generic form
+Before:
+```text
+function write_log(l, line):
+    if append_file(l.fd, line) == FAILED:
+        report("cannot write the log")   // for each request, while the disk is full
+```
+After:
+```text
+function write_log(l, line, now):        // l.failed_at and l.told_at start at -INFINITY
+    if now - l.failed_at < PAUSE:
+        l.lost += 1                      // shows up in the metrics
+        return
+    if append_file(l.fd, line) == FAILED:
+        l.failed_at = now
+        l.lost += 1
+        if now - l.told_at >= TELL_AGAIN:
+            l.told_at = now
+            report("cannot write the log")
+// simulated, 1,000 lines/s on a full disk, PAUSE of 1 s: 1,000x fewer calls that must fail
+// lines are lost for up to PAUSE after there is room again
 ```
 
 ## nginx-032 — Do not recompute what another layer already computes
@@ -1897,7 +1922,56 @@ function get_connection(pool, key, now):
 // simulated, 3 hosts and 4 places: 3.9x fewer connections
 ```
 
+## nginx-127 — Control segment boundaries: cork while composing, push at the message end
+
+### Generic form
+Before:
+```text
+function respond(c, head, parts):
+    send(c, head)                        // each of them leaves as a small packet of its own
+    for p in parts:
+        send(c, p)
+```
+After:
+```text
+function respond(c, head, parts):
+    set_option(c, CORK, true)            // hold back what does not fill a packet
+    send(c, head)
+    for p in parts:
+        send(c, p)
+    set_option(c, CORK, false)           // the rest goes out now
+// simulated, a header and 10 parts of 200-3,000 bytes: 1.4x fewer packets, for 2 more calls
+// all pieces at hand: one gathering write is better; forgotten corks hold data back for 200 ms
+```
+
 ## nginx-129 — Pack several protocol messages into one packet
+
+### Generic form
+Before:
+```text
+function flush_frames(c):
+    for f in c.frames:
+        send_packet(c, [f])              // header, padding and a system call for each of them
+    clear(c.frames)
+```
+After:
+```text
+function flush_frames(c):                // at the end of the turn: what is there now, no waiting
+    packet = []
+    size = HEADER
+    for f in c.frames:
+        if len(packet) > 0 and size + len(f) > c.max_packet:
+            send_packet(c, packet)
+            packet = []
+            size = HEADER
+        append(packet, f)                // each f fits into a packet of its own
+        size += len(f)
+    if len(packet) > 0:
+        send_packet(c, packet)
+    clear(c.frames)
+// counted, 8 frames of 20-400 bytes per turn: 3.4x fewer packets
+// whatever makes frames must run before the flush, or its frame needs the next packet
+```
 
 ### curl ead2b2d4f6 2023-02-08 · `lib/http2.c` · `send_callback`
 Signal: a send callback that writes every small protocol frame handed to it straight to the socket as its own write, producing many tiny packets in a row
@@ -1958,6 +2032,32 @@ static CURLcode h2_session_send(struct Curl_cfilter *cf, struct Curl_easy *data)
   /* ... */
   return flush_output(cf, data);
 }
+```
+
+## nginx-131 — Grant flow-control credit ahead of need, and size windows from the bandwidth-delay product
+
+### Generic form
+Before:
+```text
+function on_consumed(s, n):              // s.granted: the window starts at 0
+    if s.granted == s.received:          // the sender has been standing still for a while
+        s.granted = s.received + CHUNK
+        send_window(s, s.granted)
+```
+After:
+```text
+function open_stream(s):
+    s.window = min(s.bandwidth * s.rtt * 2, MAX_WINDOW)
+    s.granted = s.window                 // with the first message: no round trip to ask for it
+    send_window(s, s.granted)
+function on_consumed(s, n):              // s.consumed starts at 0
+    s.consumed += n
+    want = s.consumed + s.window
+    if want - s.granted >= s.window / 2: // half of it is used up: long before the sender stops
+        s.granted = want
+        send_window(s, want)
+// simulated, 10 MB, 1 Gbit/s, 40 ms round trip, chunks of 64 KB: 52x sooner
+// the window is memory that one client can claim: bound it per connection, not only per stream
 ```
 
 ## nginx-134 — Shed idle connections gradually under pressure, and back off on exhaustion
@@ -2030,6 +2130,91 @@ function allow(client, now):
 // 2.0-2.2x for a rate of 100 per second; two numbers per client instead of up to 100
 // not the same rule: RATE on average with up to BURST at once, not a strict count per window
 // limit now - last before the product, or it can overflow after a long pause
+```
+
+## nginx-141 — Publish files atomically by writing a temp file next to the target and renaming
+
+### Generic form
+Before:
+```text
+function publish_file(path, data):
+    lock(path)                           // each reader must take the lock as well
+    write_whole_file(path, data)
+    unlock(path)
+function read_published(path):
+    lock(path)
+    b = read_whole_file(path)
+    unlock(path)
+    return b
+```
+After:
+```text
+function publish_file(path, data):
+    tmp = path + ".tmp" + to_text(next_number())     // same folder: a rename across disks fails
+    write_whole_file(tmp, data)
+    sync_path(tmp)                       // only if it must survive a crash; then the folder too
+    rename_file(tmp, path)
+function read_published(path):
+    return read_whole_file(path)         // the old file or the new one, never half of each
+// readers take no lock at all and never wait for a writer
+// open once and read to the end: two opens can give two versions; delete old .tmp files at start
+```
+
+## nginx-143 — Batch durable writes, bound their staleness with a timer, and compress them
+
+### Generic form
+Before:
+```text
+function log_line(l, line):
+    write_file(l.fd, line)               // one system call per request
+```
+After:
+```text
+function log_line(l, line, now):         // l.buf starts empty; l.flush_at at INFINITY
+    if len(l.buf) + len(line) > SIZE:
+        flush_log(l)
+    if len(line) > SIZE:
+        write_file(l.fd, line)           // does not fit at all
+        return
+    if len(l.buf) == 0:
+        l.flush_at = now + MAX_WAIT      // counts from the first line in the buffer
+    append_bytes(l.buf, line)
+function on_timer(l, now):               // the loop wakes at l.flush_at at the latest
+    if now >= l.flush_at:
+        flush_log(l)
+function flush_log(l):                   // also on exit and before the file is changed
+    if len(l.buf) > 0:
+        write_file(l.fd, l.buf)
+        clear(l.buf)
+    l.flush_at = INFINITY
+// lines of 100 bytes and a buffer of 64 KB: 29x less time per line on NTFS (2.3 us -> 0.08 us)
+// a crash loses up to MAX_WAIT of lines: not for records that have to be safe
+```
+
+## nginx-144 — Generate unique temp names from one shared atomic counter, with a random jump on collision
+
+### Generic form
+Before:
+```text
+function make_temp(w, dir):              // w: this process, w.n starts at 0 in each of them
+    loop:
+        w.n += 1
+        f = create_new_file(dir + "/" + to_text(w.n))
+        if f != EXISTS:
+            return f                     // else another process was here first
+```
+After:
+```text
+function make_temp(shared, dir):         // shared.n: one counter in shared memory
+    step = 1
+    loop:
+        n = atomic_add(shared.n, step) + step    // atomic_add returns the old value
+        f = create_new_file(dir + "/" + to_text(n))
+        if f != EXISTS:
+            return f
+        step = 1 + random(10000)         // files from an earlier run: jump out of the crowd
+// simulated, 8 processes: 8 tries per file -> 1; 18 -> 1 with 5,000 old files in the way
+// names that can be guessed: only in a private folder, and always "create, fail if it exists"
 ```
 
 ## nginx-149 — Keep diagnostics from becoming the bottleneck

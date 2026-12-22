@@ -1,4 +1,4 @@
-# Before/after examples for highway cards (89 cards)
+# Before/after examples for highway cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## highway-NNN /{p=1;print;next} /^## /{p=0} p' highway.md
@@ -223,28 +223,6 @@ p = w
 for i in 1..n                              // p itself is visited first
     p = (p + step) % n
     visit(p)
-```
-
-## highway-014 — Leave the unaffected prefix alone and start compacting at the first removal
-
-### Generic form
-Before:
-```text
-out = 0
-for i in 0..n
-    if not drop(a[i])
-        a[out] = a[i]; out += 1     // rewrites every element, moved or not
-return out
-```
-After:
-```text
-i = 0
-while i < n and not drop(a[i]): i += 1    // vectorised: test a group of blocks at once
-out = i
-for i in (i + 1)..n
-    if not drop(a[i])
-        a[out] = a[i]; out += 1
-return out
 ```
 
 ## highway-015 — Pass on a position you already know instead of searching for it again

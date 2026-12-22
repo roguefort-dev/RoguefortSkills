@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (113 cards)
+# Before/after examples for haproxy cards (115 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -575,26 +575,6 @@ on write(v):
 on read(i):
     return derive(source[i], input)   // compute just the value asked for
 // best when one value can be derived without building the whole table
-```
-
-## haproxy-037 — Order checks by cost: cheap rejection before expensive work
-
-### Generic form
-Before:
-```text
-for entry in entries:
-    info = stat(entry)                        # I/O for every entry
-    if info.size > limit: continue
-    if ignored_by_name(entry.name): continue
-    process(entry)
-```
-After:
-```text
-for entry in entries:
-    if ignored_by_name(entry.name): continue  # memory only
-    info = stat(entry)
-    if info.size > limit: continue
-    process(entry)
 ```
 
 ## haproxy-038 — Skip the search when state already proves the answer
@@ -2865,6 +2845,27 @@ function on_event(c, bits):
 // the flags and the hang-up bit are not there on every platform: keep the long way
 ```
 
+## haproxy-157 — Tell the transport more data follows so writes coalesce into full segments
+
+### Generic form
+Before:
+```text
+function send_chunks(c, chunks):
+    for b in chunks:
+        send(c, b, 0)                    // a small packet at the end of each
+```
+After:
+```text
+function send_chunks(c, chunks):
+    for i in 0..len(chunks):
+        flags = 0
+        if i + 1 < len(chunks):
+            flags = MORE                 // hold back what does not fill a packet
+        send(c, chunks[i], flags)        // the last one pushes everything out
+// simulated, 10 chunks of 200-3,000 bytes: 1.4x fewer packets and no extra calls
+// only if the next chunk is ready now; every layer in between has to pass the flag on
+```
+
 ## haproxy-162 — Piggyback and coalesce acknowledgements and control frames
 
 ### Generic form
@@ -2935,6 +2936,67 @@ function next_record_size(c, now):       // c.sent starts at 0, c.last at now
     return n
 // the first 64 KB can be used packet by packet; no gain for bulk transfer
 // small records cost about 2% more bytes and more calls: only at the start
+```
+
+## haproxy-166 — Exploit the protocol's header compression fully, with a fast path for small values
+
+### Generic form
+Before:
+```text
+function write_int(out, v, bits, first): // the general form, one call per header field
+    top = (1 << bits) - 1                // first: the bits of the first byte above these
+    if v < top:
+        append(out, first | v)
+        return
+    append(out, first | top)
+    v -= top
+    while v >= 128:
+        append(out, (v & 127) | 128)
+        v = v >>> 7
+    append(out, v)
+function write_text(out, s):
+    write_int(out, len(s), 7, 0)
+    append_bytes(out, s)
+```
+After:
+```text
+function write_text(out, s):
+    if len(s) < 127:                     // nearly all names and values
+        append(out, len(s))
+        append_bytes(out, s)
+        return
+    write_long_text(out, s)
+function write_long_text(out, s):        // not inlined
+    v = len(s) - 127
+    append(out, 127)
+    while v >= 128:
+        append(out, (v & 127) | 128)
+        v = v >>> 7
+    append(out, v)
+    append_bytes(out, s)
+// texts of 1-100 bytes: 1.3-2.0x; of 200 and more: 1.1x
+```
+
+## haproxy-169 — Shape load with protocol signals: spread mass closes, advertise less concurrency under pressure
+
+### Generic form
+Before:
+```text
+function shut_down(conns):
+    for c in conns:
+        close_connection(c)              // 10,000 clients come back in the same moment
+```
+After:
+```text
+function shut_down(conns, now):
+    for c in conns:
+        c.close_at = now + random_real() * SPREAD
+function when_idle(c, now):              // also from a timer at c.close_at; it starts at INFINITY
+    if now >= c.close_at and c.requests == 0:
+        send_goodbye(c)                  // "no new requests here", and then it closes
+        close_connection(c)
+// simulated, 10,000 clients over 60 s: at most 201 reconnect in one second instead of 10,000
+// SPREAD has to fit into the time that is left for the shutdown
 ```
 
 ## haproxy-170 — Pace with a sleeping timer and burst credit instead of busy re-wakeups
