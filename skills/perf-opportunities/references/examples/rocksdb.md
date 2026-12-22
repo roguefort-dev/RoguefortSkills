@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (30 cards)
+# Before/after examples for rocksdb cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -193,6 +193,24 @@ for i in 0..k:
 return maybe
 ```
 
+## rocksdb-054 — Pack the fields the hot path reads together, and move the rest away
+
+### Generic form
+Before:
+```text
+struct State:
+    mode; header; hold                # hot: hold
+    name[64]; bits                    # hot: bits
+    stats[32]; table; window          # hot: table, window
+```
+After:
+```text
+struct State, aligned to 64:
+    hold; bits; table; window         # one cache line
+    mode; header
+    stats[32]; name[64]
+```
+
 ## rocksdb-058 — Separate what you search from what you return (struct of arrays)
 
 ### Generic form
@@ -305,6 +323,24 @@ for each packet:
         result = find_option(ctx, "metadata")
         if result.found: apply(result.value)
         ctx.option_absent = (result is NOT_FOUND)
+```
+
+## rocksdb-107 — Cache final results, and normalize keys so equivalent requests share an entry
+
+### Generic form
+Before:
+```text
+key = (flags, items)              // items in arrival order
+s = cache.get_or_build(key)
+```
+After:
+```text
+if not any_item_reads_flags(items):
+  flags = 0                       // cannot matter, so drop it
+if order_is_irrelevant:
+  sort(items)
+key = (flags, items)
+s = cache.get_or_build(key)
 ```
 
 ## rocksdb-120 — Use hardware checksum instructions, dispatched once, with independent streams

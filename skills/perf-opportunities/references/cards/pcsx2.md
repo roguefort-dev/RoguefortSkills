@@ -691,12 +691,12 @@ Watch out: —
 Seen in PCSX2: VTune showed that the slowest part of the uncached `GetPages` was `new uint32[]`. `GetPages(rect, pages, bbox)` now writes into `m_tmp_pages[512+1]` in `GSRendererSW`, or into `m_temp` in the texture cache, and the matching `delete []` calls were removed. In zzogl, `FlushDecodeClut` similarly replaced a heap `vector<char>` with an `__aligned16` stack array. 651196f66 2012-01 “GSdx: vtune tells me GSOffset::GetPages is too slow without the cache and its slowest part is new uint32[], lets use pre-allocated buffers then.” · 2d38e8919 2011-01 “zzogl: align_16 array before sse2 instruction + minor stuff”
 
 ### pcsx2-110 — Direct-indexed arrays for small key spaces
-Lens: lookup-tables · Source: PCSX2
+Lens: lookup-tables · Source: PCSX2 · Also: RE2
 Principle: When a key has only a few bits, such as a shader-variant selector, a plain array indexed by the key beats a hash map. There is no hashing, no probing and no node allocation, and the lookup is a single load.
 Why it is faster: —
 Applies elsewhere: opcode tables in an interpreter, state × event tables in a protocol state machine, caches of pipeline objects keyed by a small bitfield.
 Watch out: —
-Seen in PCSX2: `GSDeviceOGL` replaced `hash_map<uint32, GLuint>` for vertex shaders, geometry shaders and samplers, and `hash_map<uint32, GSDepthStencilOGL*>` for depth-stencil states, with `GLuint m_vs[1<<5]`, `m_gs[1<<3]`, `m_ps_ss[1<<3]` and `m_om_dss[1<<6]`. ca1edbf2c 2013-06 “gsdx ogl: … replace various hash_map by basic array”
+Seen in PCSX2: `GSDeviceOGL` replaced `hash_map<uint32, GLuint>` for vertex shaders, geometry shaders and samplers, and `hash_map<uint32, GSDepthStencilOGL*>` for depth-stencil states, with `GLuint m_vs[1<<5]`, `m_gs[1<<3]`, `m_ps_ss[1<<3]` and `m_om_dss[1<<6]`. ca1edbf2c 2013-06 “gsdx ogl: … replace various hash_map by basic array” • Also seen in RE2 (re2-064): a834dce 2017-02-17 Where keys are not dense, at least moves the compiler's suffix cache from an ordered to a hashed map, as nothing needs the order. • 58141dc 2020-04-05 Returns the fan-out histogram as a vector indexed by bucket rather than as a map. • 0c5616d 2022-03-30 Turns the parent lists of prefilter nodes, and the maps that held them, from ordered integer maps into vectors.
 
 ### pcsx2-112 — Send only the fields the consumer reads
 Lens: concurrency · Source: PCSX2
@@ -1147,12 +1147,12 @@ Watch out: —
 Seen in PCSX2: Accelerator lookups in `AppMain.cpp`, `FrameForGS.cpp` and `GlobalCommands.cpp` replaced `find(k) != end()` followed by `at(k)` with one `find` and `iter->second`. `GSLocalMemory::GetPage2TileMap` calls `p2t[page].reserve(m.size())` before filling. ba7b0612d 2014-07 “Use the iterator to get the value from maps to avoid two look ups.” · f8e89b694 2017-05 “GSdx GSLocalMemory: Reserve space required in the std::vector before adding elements to it.”
 
 ### pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
-Lens: simd · Source: PCSX2 · Also: DuckStation
+Lens: simd · Source: PCSX2 · Also: DuckStation, Highway
 Principle: When the table is small (16 entries or fewer) and the indices are 4 bits wide, keep the table in vector registers and use a byte shuffle (`pshufb`/`vpshufb`) as the lookup. One instruction does 16 or 32 lookups at once, where a gather or scalar loop needs a memory access per element.
 Why it is faster: —
 Applies elsewhere: hex encoding and decoding, popcount by nibble, base64 and UTF-8 validation, mapping 4-bit codes to colours in image decoders.
-Watch out: —
-Seen in PCSX2: `GSBlock::ReadAndExpandBlock4_32` used to expand 4-bit texels by gathering from a 64-bit palette (`gather64_8`). The new `LoadPalVecs` splits the 16 palette entries across four vectors, one byte plane each. `ReadClut4AndWrite` then does `p0.shuffle8(idx)` through `p3.shuffle8(idx)` and interleaves the results with `sw8`/`sw16`. 679cc7af3 2021-04 “GS: pshufb-based ReadAndExpandBlock4_32” • Also seen in DuckStation (duckstation-305): For 4-bit textures, `PixelVectors` now preloads `clut_lo`/`clut_hi` from `g_gpu_clut[0..15]`, and `LookupCLUT4Vector` uses `shuffle8` on both and interleaves the results. Without `srlv`, the index is moved to the top of the word by a multiply. 5–20% faster for 4-bit primitives. 5542670f4 2026-10 “GPU/SW: Use shuffle for 4-bit palette lookups”
+Watch out: Many shuffles index within 128-bit blocks, so repeat the table in every block of a wider vector.
+Seen in PCSX2: `GSBlock::ReadAndExpandBlock4_32` used to expand 4-bit texels by gathering from a 64-bit palette (`gather64_8`). The new `LoadPalVecs` splits the 16 palette entries across four vectors, one byte plane each. `ReadClut4AndWrite` then does `p0.shuffle8(idx)` through `p3.shuffle8(idx)` and interleaves the results with `sw8`/`sw16`. 679cc7af3 2021-04 “GS: pshufb-based ReadAndExpandBlock4_32” • Also seen in DuckStation (duckstation-305): For 4-bit textures, `PixelVectors` now preloads `clut_lo`/`clut_hi` from `g_gpu_clut[0..15]`, and `LookupCLUT4Vector` uses `shuffle8` on both and interleaves the results. Without `srlv`, the index is moved to the top of the word by a multiply. 5–20% faster for 4-bit primitives. 5542670f4 2026-10 “GPU/SW: Use shuffle for 4-bit palette lookups” • Also seen in Highway (highway-019): 05230e7c36 2026-03-23 Adds an eight-entry lookup operation used by the fast math functions for piecewise coefficients. • c9e92f9318 2026-06-09 Extracts the seed byte by a byte shuffle rather than a variable shift. • 4ecb74a64b 2026-07-02 Limits the per-bucket multipliers to 16 entries so that they fit in registers and are selected by shuffles. • 680627387f 2026-09-23 For alphabets that fit in two vectors, the entropy decoder looks up frequencies with a two-register shuffle, and otherwise uses plain loads from a 1 KiB table; both replace gathers from a 16 KiB table.
 
 ### pcsx2-194 — Choose against hardware gather on CPUs where it is microcoded
 Lens: simd · Source: PCSX2
@@ -1643,12 +1643,12 @@ Watch out: —
 Seen in PCSX2: The GS software scanline JIT dedicated `r10` to `&g_const` and also held r11, r13 and r14 as table bases. With `#define _rip_const(cptr) ptr[rip + ...]`, the prologue saves two fewer registers. Afterwards a comment notes "Free: r14, r15, rbp". 91c3e3b68 2023-01 “GS/SW: Use rip-relative addressing for constants”
 
 ### pcsx2-262 — Overlap constant tables and index them with unaligned loads
-Lens: simd · Source: PCSX2
+Lens: simd · Source: PCSX2 · Also: Highway
 Principle: A table of shifted masks or step vectors can be one array with sliding windows into it, instead of N separately aligned vectors. Unaligned loads read any window. The table shrinks, more offsets fit in a one-byte displacement, and less cache is used.
 Why it is faster: —
 Applies elsewhere: a single "sliding" byte array for tail masks, such as loading from `mask + 16 - n` to mask the last `n` bytes.
-Watch out: —
-Seen in PCSX2: The AVX2 rasterizer constants `m_shift` and `m_test` are now one strip each. `load_shift(i)` is `GSVector8::load<false>(&g_const_256b.m_shift[8 - i])`, and the edge mask is `i8to32(&m_test[16 - skip]) | i8to32(&m_test[0 - (steps & (steps >> 31))])`. The commit message says this "allows more instructions to use 1-byte offsets". a291936bf 2024-10 “GS:SW: Use unaligned loads to reduce constant size on AVX2”
+Watch out: Limit the offset to the vector size, or the load reads past the table.
+Seen in PCSX2: The AVX2 rasterizer constants `m_shift` and `m_test` are now one strip each. `load_shift(i)` is `GSVector8::load<false>(&g_const_256b.m_shift[8 - i])`, and the edge mask is `i8to32(&m_test[16 - skip]) | i8to32(&m_test[0 - (steps & (steps >> 31))])`. The commit message says this "allows more instructions to use 1-byte offsets". a291936bf 2024-10 “GS:SW: Use unaligned loads to reduce constant size on AVX2” • Also seen in Highway (highway-023): 4a2426f014 2023-03-24 Contrast: with mask registers, computes the mask for the first n lanes by bit instructions and lets constant n fold completely. • 89003dd359 2026-08-20 Replaces computed shuffle indices with loads from a 48-byte table for sliding lanes by a variable amount on NEON.
 
 ### pcsx2-263 — Make a thread return early from work it doesn't own
 Lens: concurrency · Source: PCSX2

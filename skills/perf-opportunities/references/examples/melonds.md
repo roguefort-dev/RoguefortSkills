@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (27 cards)
+# Before/after examples for melonds cards (28 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -588,6 +588,26 @@ buffer = growable bytes
 for field in fields: append field to buffer
 write(file, buffer)                          // one call
 // memory grows with the state; the same buffer serves in-memory snapshots
+```
+
+## melonds-131 — Check a cheap precondition before an expensive call that will fail
+
+### Generic form
+Before:
+```text
+if not search(o, text, slots):          // full scan
+  return false
+if wanted_fields > o.field_count:
+  return false                          // was certain all along
+return convert(slots)
+```
+After:
+```text
+if wanted_fields > o.field_count:
+  return false                          // same answer, no scan
+if not search(o, text, slots):
+  return false
+return convert(slots)
 ```
 
 ## melonds-139 — Cache compiled program binaries keyed by source hash, and compile incrementally

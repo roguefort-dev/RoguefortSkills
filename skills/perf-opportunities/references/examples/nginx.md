@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (10 cards)
+# Before/after examples for nginx cards (13 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -224,6 +224,52 @@ data = library.decode(block, skipDigest)   # the caller owns the digest
 digest = hash(digest, data)
 ```
 
+## nginx-039 — Use the free low bits of aligned pointers as tags
+
+### Generic form
+Before:
+```text
+struct Leaf
+    data[...]
+    next: pointer; prev: pointer
+    count: u16; mode: u8              // plus padding
+```
+After:
+```text
+struct Leaf aligned to 512            // low 9 bits of its address are zero
+    data[...]                         // gains the space of count, mode, padding
+    next_tagged: next | mode
+    prev_tagged: prev | count         // count < 512
+count = prev_tagged & 511
+prev  = prev_tagged & ~511
+```
+
+## nginx-048 — Return small churned objects to a free list inside the arena
+
+### Generic form
+Before:
+```text
+acquire():
+  return heap_alloc(RECORD)
+
+release(r):
+  heap_free(r)
+```
+After:
+```text
+acquire():
+  if free_head != NONE:
+    r = free_head; free_head = r.link    // link reuses a dead field
+    return r                             // contents are stale
+  return arena.emplace_back()
+
+release(r):
+  r.link = free_head; free_head = r
+
+finish():
+  arena.destroy()
+```
+
 ## nginx-054 — Put bounded data on the stack, inline, or in static storage
 
 ### Generic form
@@ -265,4 +311,23 @@ loop:
     else if code == END: break
     else: read long form                     # escape last
 after loop: if position > limit: error     # once
+```
+
+## nginx-095 — Write primitives specialised to your data (ASCII, short lengths, binary keys)
+
+### Generic form
+Before:
+```text
+for c in text:
+  if not lib_is_alnum(c) and c != '_':     // "C" locale
+    out.push(BACKSLASH)
+  out.push(c)
+```
+After:
+```text
+for c in text:
+  if (c < 'a' or c > 'z') and (c < 'A' or c > 'Z')
+     and (c < '0' or c > '9') and c != '_':
+    out.push(BACKSLASH)
+  out.push(c)
 ```

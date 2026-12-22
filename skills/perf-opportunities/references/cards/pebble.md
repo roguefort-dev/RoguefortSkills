@@ -323,12 +323,12 @@ Watch out: you take on use-after-free and leak risks the GC used to handle. Add 
 Seen in Pebble: b880baba07 2020-02-12 Block cache allocations moved to C `malloc/free` via `internal/manual`, with refcounted `cache.Value` and leak-checking finalizers only in invariants builds. • 1bdb288cba 2020-02-12 Cache `entry` structs are manual blocks recycled through an `entryAllocCache` (up to 128) held in a `sync.Pool`. • 99983b9125 2020-02-13 Memtable arena allocated with `manual.New(size)` and freed after flush. Error and panic paths free queued memtables. • 651867d639 2020-03-02 "Weak" cached blocks also moved off-heap. `d29849d4c4` (2020-05-20) deleted the `sync.Pool` alloc cache, because "the GC is not involved" any more.
 
 ### pebble-053 — Allocate many nodes from one pointer-free arena and link them by offsets
-Lens: allocation · Source: Pebble
+Lens: allocation · Source: Pebble · Also: RE2
 Principle: Carve every node, key and value out of one preallocated byte arena with an atomic bump pointer, and link nodes with 32-bit offsets instead of pointers.
 Why it is faster: There is no heap object per node, and the arena contains no pointers, so the GC has nothing to scan. Links are half the size, nodes are contiguous, and freeing everything means dropping one buffer.
 Applies elsewhere: Web / backend: graphs or trees stored as index arrays in typed arrays (JS) or `[]int32` (Go). • Native / systems: per-request or per-frame arenas in C/C++. • Embedded: fixed memory pools with 16-bit offsets.
 Watch out: individual nodes cannot be freed, and the arena size is fixed (a full arena forces rotation). Offsets need bounds discipline.
-Seen in Pebble: 61d267b43d 2011-09-14 golang/leveldb memdb: nodes became offsets into `[]int nodeData` plus `[]byte kvData`. Mallocs in the test went from about 22000 to 20000. • 737e51ba0f 2018-06-14 Imported `arenaskl`: `Alloc` is an `atomic.AddUint32` plus an align mask, and offset 0 is reserved as nil. The memtable switched to it in `02d46c2b81` (2018-06-15).
+Seen in Pebble: 61d267b43d 2011-09-14 golang/leveldb memdb: nodes became offsets into `[]int nodeData` plus `[]byte kvData`. Mallocs in the test went from about 22000 to 20000. • 737e51ba0f 2018-06-14 Imported `arenaskl`: `Alloc` is an `atomic.AddUint32` plus an align mask, and offset 0 is reserved as nil. The memtable switched to it in `02d46c2b81` (2018-06-15). • Also seen in RE2 (re2-065): 0a38cba 2010-03-02 The first release used individually linked instructions. • f07ea7a 2010-05-10 Changes the program from a graph of pointers to a contiguous array with indices. The message says an instruction shrinks from 24 to 8 bytes, with fewer allocations and presumably better locality.
 
 ### pebble-055 — Avoid boxing values into interfaces
 Lens: allocation · Source: Pebble

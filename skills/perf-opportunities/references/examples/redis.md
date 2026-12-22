@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (35 cards)
+# Before/after examples for redis cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -510,6 +510,23 @@ size(symbols)
 // cost[][] holds fractions of a bit, for example in units of 1/256
 ```
 
+## redis-060 — Co-allocate an object's header, payload and metadata in one block
+
+### Generic form
+Before:
+```text
+// node = { flags, next_ptr }  ->  separate array
+for i in 0..n:
+  t = mem[node + NEXT_PTR]       // load 1
+  node = mem[t + cls[input[i]]]  // load 2 waits for load 1
+```
+After:
+```text
+// node = { flags, next[0], next[1], ... } in one block
+for i in 0..n:
+  node = mem[node + NEXT + cls[input[i]]]   // one load
+```
+
 ## redis-071 — Pack small metadata into bitfields and spare header bits
 
 ### Generic form
@@ -542,6 +559,24 @@ pattern = read_pattern()
 s = build_searcher_owned(move pattern)  // takes the buffer
 ```
 
+## redis-088 — Build output directly in its destination; construct the final object instead of replacing a default
+
+### Generic form
+Before:
+```text
+lo = substring(prefix, 0, max)
+hi = copy(lo)
+if more: append(lo, extra_lo); append(hi, extra_hi)
+out_lo = copy(lo)
+out_hi = copy(hi)
+```
+After:
+```text
+assign(out_lo, prefix, 0, max)      // reuses out_lo's storage
+assign(out_hi, out_lo)
+if more: append(out_lo, extra_lo); append(out_hi, extra_hi)
+```
+
 ## redis-090 — Update in place when the value is uniquely owned or keeps its encoded size
 
 ### Generic form
@@ -565,6 +600,21 @@ if out is not in: release(in)
 return out
 ```
 
+## redis-093 — Fit objects exactly into the allocator's size classes
+
+### Generic form
+Before:
+```text
+pool_leaf  = Pool(objects_per_chunk = 256)    // chunk bytes = 256 * size, arbitrary
+pool_inner = Pool(objects_per_chunk = 256)
+```
+After:
+```text
+pool_leaf  = Pool(chunk_bytes = 16 KiB)       // equals a size class
+pool_inner = Pool(chunk_bytes = 4 KiB)        // few of these per tree
+objects_per_chunk = max(1, chunk_bytes / size_of(object))
+```
+
 ## redis-099 — Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer
 
 ### Generic form
@@ -579,6 +629,21 @@ append(data):
     while data is not empty:
         if last block is full: add a new fixed-size block to the list
         copy what fits into the last block    // old data never moves
+```
+
+## redis-100 — Pass the size when freeing (sized deallocation)
+
+### Generic form
+Before:
+```text
+for s in states:
+  free(s)                     // allocator looks up the size
+```
+After:
+```text
+for s in states:
+  size = HEADER + s.count * ELEM
+  free_sized(s, size)         // straight to the size class
 ```
 
 ## redis-104 — Compute derived values once per request and pass them along
@@ -873,6 +938,28 @@ if cpu_supports(wide_vectors): kernel = wide_kernel
 else: kernel = baseline_kernel
 # per buffer; both kernels give the same result
 run(kernel, buffer)
+```
+
+## redis-135 — Interleave a batch of independent lookups, prefetching each step
+
+### Generic form
+Before:
+```text
+for q in queries
+    node = root
+    repeat height times
+        node = node.child[slot(node, q)]     // full miss per level, one at a time
+    out[q] = leaf_contains(node, q)
+```
+After:
+```text
+for each group of 8 queries               // finish the rest one by one
+    cur[0..8] = root
+    repeat height times
+        for j in 0..8
+            cur[j] = cur[j].child[slot(cur[j], q[j])]
+            prefetch(cur[j])
+    for j in 0..8: out[q[j]] = leaf_contains(cur[j], q[j])
 ```
 
 ## redis-136 — Prefetch the next node while working on the current one

@@ -1,4 +1,4 @@
-# Lens: amortization (133 techniques)
+# Lens: amortization (136 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -90,6 +90,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-004 | Compute loop geometry once at setup, not on every call | Counts and strides that depend only on the configured size should be stored in the plan object.
 - postgresql-060 | Replace one query per object with one query for all objects | When a client needs data about many objects, fetch it with one set-based query (or batches of a tuned size) and match it locally, instead of one round trip or lookup per object; replace many point probes with… (also: Kafka)
 - postgresql-063 | Pay setup once per batch, plan or command, not per item | Expensive per-operation setup (opening a table's indexes, building a deparse context, creating helper objects, constructing invariant output prefixes) should be done once for the whole batch and reused for… (also: FFmpeg)
+- re2-037 | Append in place and grow by doubling, using the length itself as the trigger | When items arrive one at a time, merge each into the previous container rather than create a new one.
 - redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice.
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
@@ -131,6 +132,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-021 | Build all box sums with a running sum and let the integers wrap | The sum of every W-wide window follows from its neighbour by adding one sample and removing one.
 - x264-023 | Produce overlapping results as one slightly larger block | Two results that are shifted by one row or column share almost all of their samples.
 - x264-024 | Compute several related metrics from one shared transform | Larger Hadamard-type transforms are built from smaller ones.
+- zlibng-010 | Combine partial results with precomputed power operators | To join the checksums of two pieces, the first must be advanced over the length of the second.
+- zlibng-011 | Give a sliding buffer extra room so that it has to be shifted rarely | When a buffer must keep the last W items, a capacity of 2W means a shift after every W new items.
 - zstd-038 | Turn short-period overlapping copies into wide copies with a fix-up table | A copy whose source is only a few bytes behind its destination replicates a short pattern and can't use plain wide copies. (also: LZ4)
 - zstd-039 | Spend heavily on one-time builds of structures reused many times | When a structure is built once and searched by many later operations, make the build expensive if that makes lookups cheaper: index more densely, sort fully, or lay data out for lookup alone.
 - zstd-040 | Reuse precomputed state only while the job is small relative to it | Precomputed state is tuned for a typical job.

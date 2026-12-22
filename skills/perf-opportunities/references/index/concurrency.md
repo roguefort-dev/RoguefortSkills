@@ -1,4 +1,4 @@
-# Lens: concurrency (448 techniques)
+# Lens: concurrency (456 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -129,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-093 | A small purpose-built event loop instead of a general framework | When the access patterns are known, write a minimal reactor over epoll, kqueue or poll, and do non-blocking work directly in the loop.
 - h2o-094 | Drive remote-service clients from the event loop, not a thread pool | Integrate a non-blocking client library (cache, KV store, DB) directly with each worker's event loop, so a remote lookup is an ordinary I/O wait on the same thread.
 - h2o-096 | Run the most recently readied work first (LIFO) for cache locality | When ordering among ready callbacks does not matter for correctness, run them newest first.
-- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv)
+- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2)
 - h2o-098 | Hold stable element pointers, not indexes into a vector another thread may grow | If a shared array can be reallocated under a lock, have long-lived references hold pointers to individually allocated, never-moving elements.
 - h2o-099 | Pin loop threads to CPUs and confine heavy protocols to a subset | Bind each event-loop thread to a fixed CPU, and optionally restrict an expensive or stateful protocol to a subset of threads.
 - haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy)
@@ -168,6 +168,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-140 | Expose memory-level parallelism: preload, prefetch both candidates, separate load and store passes | In pointer-chasing loops, issue the loads (or prefetches) for every address you might need next as soon as it is known, choose between them with a conditional select, and in bulk operations do all the reads…
 - haproxy-141 | Place threads by CPU capacity and shared-cache domain | By default, run one thread per usable CPU, prefer the high-capacity cores on hybrid CPUs, and group threads by shared L3 so connection balancing and shared data stay within one cache domain.
 - haproxy-142 | Place memory with NUMA first-touch from pinned threads | Allocate large per-group tables with lazily faulted `mmap`, pad each group's slice to a page, and make the first write to each slice from a thread bound to that group's CPUs, so the kernel places the pages on…
+- highway-099 | Compress independent chunks in private, huge-page-aligned workspaces and concatenate afterwards | Divide the input into fixed-size chunks that do not refer to each other.
+- highway-100 | Give each worker its own task range and let idle workers claim from the others | If all tasks are known in advance, no queues are needed.
+- highway-101 | Signal with an increasing epoch number so that no flag needs to be reset | Main thread and workers each count rounds.
+- highway-102 | Let each thread poll its own cache line and update all of them from one side | If N threads spin on the same variable, a store invalidates N copies and all threads request the line at once.
+- highway-103 | Make the wait mode an agreed state so that waking needs no system call when all threads spin | Waking a sleeping thread needs a kernel call; a spinning one sees a store.
+- highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool.
+- highway-105 | Pass the worker index as an argument rather than reading thread-local storage | The scheduler already knows on which worker a task runs.
 - jemalloc-089 | Pick a shard once per thread, by load, and cache the choice | Choose a shard on a thread's first use, preferring the one with the fewest current members, store the choice (including any per-class sub-shard) in thread-local storage, and skip selection on later calls.
 - jemalloc-090 | Split coarse locks by data domain and lock only where shared state is touched | Replace one big lock with one per independent structure (per size class, per pool, per list, per stats block), and take locks inside the handlers that mutate shared state rather than in a generic dispatcher.
 - jemalloc-092 | Mark items as in-flight, drop the lock, process, then reinsert | To do slow work on items that must stay in a shared structure, first mark them taken under the lock so nobody else uses them, release the lock, do the work, and relock to return them.
@@ -335,6 +342,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-271 | Compile behind a future and persist the keys for a warm start | Hand out a handle to a pipeline that may still be compiling, and block only the consumer that actually needs it, never the producer.
 - ppsspp-274 | Parallelize bulk copies only above a size threshold, with a thread cap | Splitting a memcpy across threads only pays when the copy is large enough to cover the dispatch cost, and memory bandwidth saturates after a few cores.
 - ppsspp-291 | Hand tasks to idle workers' private queues, with separate compute and I/O pools | Schedule onto a worker whose queue is empty, under that worker's own lock, and fall back to a shared queue only when every worker is busy.
+- re2-079 | Take the shared lock once per operation, not once per step | If a long loop only needs a structure not to be torn down underneath it, hold a reader lock across the whole operation and upgrade to exclusive only for the rare teardown.
 - redis-140 | Move blocking work off the latency-critical thread | Keep the request-serving loop non-blocking. (also: Aeron, NATS, PostgreSQL, Dolphin, Flycast, Snes9x)
 - redis-141 | Free large structures on a background thread, chosen by an effort estimate | Unlink a big object from all visible structures in O(1), then hand it to a background thread for the O(n) teardown.
 - redis-142 | Parallelise only the I/O and parsing stage, keep execution single-threaded | If a server spends most of its time in socket syscalls, TLS and protocol parsing rather than in its core logic, run those stages on multiple threads and keep the state-mutating stage on one thread.

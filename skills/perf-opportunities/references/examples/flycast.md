@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (11 cards)
+# Before/after examples for flycast cards (12 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -136,6 +136,31 @@ for x0 in steps of BLOCK over 0..width:
         for x in x0 .. min(x0 + BLOCK, width):
             out[y][x] = f(in[y-1][x], in[y][x], in[y+1][x])
 // neighbouring rows of the block stay cached
+```
+
+## flycast-092 — Don't maintain data for a feature that is switched off
+
+### Generic form
+Before:
+```text
+reset():
+    clear(index)                      # 128 KB
+append(chunk):
+    store(chunk)
+    index_positions(chunk)
+```
+After:
+```text
+reset():
+    if mode.reads_index: clear(index)
+append(chunk):
+    store(chunk)
+    if mode.reads_index: index_positions(chunk)
+switch_mode(new_mode):
+    if new_mode.reads_index and not mode.reads_index:
+        clear(index)
+        index_positions(stored_history())
+    mode = new_mode
 ```
 
 ## flycast-137 — Pool large per-frame objects and recycle idle ones

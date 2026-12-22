@@ -34,7 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-112 | Present no more often than the display can show | When simulation outpaces the screen, as in fast-forward or unthrottled mode, drawing every produced frame wastes CPU and GPU on frames the monitor never displays.
 - melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin.
 - melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
-- melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts.
+- melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2)
 - mesen2-065 | Replace a general-purpose hook with a dedicated countdown | A generic instrumentation hook can force an interpreter onto a slower dispatch path for every instruction.
 - mesen2-078 | Throttle refresh rates and redraw only when something can change | Periodic redraws should depend on whether anything changed.
 - mesen2-079 | Delay a state toggle that usually reverts right away | If an action flips UI state and the opposite action usually follows within milliseconds (resume, then break again when stepping), wait a short time before applying the change and drop it if it has already…

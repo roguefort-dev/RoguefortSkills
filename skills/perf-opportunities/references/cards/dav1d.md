@@ -187,12 +187,12 @@ Watch out: Measure on varied input. A path that is rare in your samples may domi
 Seen in dav1d: e0b88bd2b2 2020-04-20 Removed the identity and sine DC-only paths because they are "essentially never executed": 1215 lines deleted, 155 added.
 
 ### dav1d-041 — Let the compiler discard fallbacks the build target can never use
-Lens: compiler-build · Source: dav1d
+Lens: compiler-build · Source: dav1d · Also: zlib-ng
 Principle: With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. If the target already guarantees a CPU feature, return that flag as a compile-time constant and skip the fallback assignment, so the linker drops it.
 Why it is faster: Code size, page faults and relocations fall, and calls to the feature test disappear. With the baseline known, some indirect calls become direct and can be inlined.
 Applies elsewhere: Web / backend: Ship modern bundles without polyfills to browsers that have the features. • Native / systems: Combine a sensible -march baseline with dispatch only above it. • Audio / DSP / graphics: Build plug-ins with an SSE2 or NEON baseline and dispatch AVX2. • Embedded: Compile for the exact core and remove dispatch altogether.
 Watch out: Tests that compare against the portable version need a build that keeps it. If the option can disable the baseline code, a null function pointer remains.
-Seen in dav1d: bd0466350d 2022-07-06 Eliminates C fallbacks as dead code when the baseline instruction set is guaranteed, behind a build option. • 820bf51563 2022-07-06 Makes the flag getter inline so the compiler can fold it. • 4104018949 2024-08-29 Allows compile-time CPU detection to be used even when the trimming option is off. • b9f5333021 2024-02-25 Trims the C entropy decoder functions on arm64, 1392 bytes.
+Seen in dav1d: bd0466350d 2022-07-06 Eliminates C fallbacks as dead code when the baseline instruction set is guaranteed, behind a build option. • 820bf51563 2022-07-06 Makes the flag getter inline so the compiler can fold it. • 4104018949 2024-08-29 Allows compile-time CPU detection to be used even when the trimming option is off. • b9f5333021 2024-02-25 Trims the C entropy decoder functions on arm64, 1392 bytes. • Also seen in zlib-ng (zlibng-039): 17b7471d 2019-03-06 Treats SSE2 as given on x86-64 and lets 32-bit builds force it. • db3feb4c 2022-03-13 Build option that assumes the fast trailing-zero instruction, removing a conditional branch. • c694bcda 2024-02-28 Option to disable run-time detection; native builds call the best routines directly. • db3f23f7 2025-10-10 Leaves out plain fallback functions that can never run on x86-64.
 
 ### dav1d-043 — Let variants jump into one shared ending
 Lens: compiler-build · Source: dav1d

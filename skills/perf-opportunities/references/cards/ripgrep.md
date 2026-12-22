@@ -227,12 +227,12 @@ Watch out: Size the buffer for the full type range and handle zero with a do-whi
 Seen in ripgrep: 1659fb9b43 2023-09-30 Hand-rolled the decimal formatting for line numbers, columns and offsets in the printer.
 
 ### ripgrep-034 — Compile out result details nobody reads
-Lens: compiler-build · Source: ripgrep
+Lens: compiler-build · Source: ripgrep · Also: RE2
 Principle: Generated patterns, queries or shaders often request details by default. Use the form that asks only for what is consumed, such as non-capturing groups when just yes or no is needed.
 Why it is faster: Each capture slot adds instructions to the compiled program and state to copy during matching. Removing them shrinks the program, its caches and compile time without changing which inputs match.
 Applies elsewhere: Web / backend: Select named columns rather than every column in generated queries. • Native / systems: Build parsers in recognise-only mode when no tree is needed. • Audio / DSP / graphics: Strip unused varyings and render targets from generated shaders. • Embedded: Disable unused status and timestamp fields in a DMA descriptor or trace stream.
 Watch out: Back-references and replacement templates number the groups, so changing the kind of a group renumbers the rest.
-Seen in ripgrep: 7227e94ce5 2023-08-04 Switched the glob-to-regex translation to non-capturing groups; the message reports memory reduced by about half in the linked regex issue.
+Seen in ripgrep: 7227e94ce5 2023-08-04 Switched the glob-to-regex translation to non-capturing groups; the message reports memory reduced by about half in the linked regex issue. • Also seen in RE2 (re2-054): 3ebe734 2017-10-11 Turns on the "never capture" option for all pattern sets, which can only report ids; the comment notes that this might unblock some optimisations.
 
 ### ripgrep-035 — Use dynamic dispatch where calls are already batched
 Lens: compiler-build · Source: ripgrep

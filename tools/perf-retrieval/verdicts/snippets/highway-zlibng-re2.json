@@ -1,0 +1,14 @@
+{
+ "cmsisdsp-030": {
+  "before": "best = a[0]; at = 0\nfor i in 1..n:\n    if a[i] < best:\n        best = a[i]; at = i",
+  "after": "// B lanes; n > 0 and a multiple of B; no NaN\nacc = first B values of a\ncur = [0, 1, ..., B-1]           // index type must hold n\nidx = cur\nfor i in B..n step B:\n    cur = cur + B                // every lane\n    v = load(a + i)\n    less = v < acc               // strict: keeps the earliest\n    acc = select(less, v, acc)\n    idx = select(less, cur, idx)\nbest = smallest lane of acc\nat = smallest idx[k] among lanes with acc[k] == best"
+ },
+ "opus-044": {
+  "before": "lo = 0; hi = SIZE\nwhile lo < hi:                   // exit and direction both vary\n    mid = (lo + hi) / 2\n    if table[mid] < x: lo = mid + 1\n    else:              hi = mid",
+  "after": "// table ascending, SIZE a power of two\nlo = 0; step = SIZE / 2\nwhile step > 0:                  // always log2(SIZE) rounds\n    lo = lo + (table[lo + step - 1] < x ? step : 0)   // select\n    step = step / 2\nlo = lo + (table[lo] < x ? 1 : 0)\n// lo = number of entries below x, 0..=SIZE\n// check that the compiler emits a select, not a branch"
+ },
+ "volk-011": {
+  "before": "for i in 0..n:\n    y[i] = c0 + c1*x[i] + c2*pow(x[i], 2) + c3*pow(x[i], 3)",
+  "after": "C0, C1, C2, C3 = each coefficient in all lanes   // once\nfor i in 0..n step B:            // n is a multiple of B\n    v = load(x + i)\n    r = fma(C3, v, C2)           // C3 * v + C2\n    r = fma(r, v, C1)\n    r = fma(r, v, C0)\n    store(y + i, r)\n// rounding differs in the last bits; without a fused\n// instruction use multiply and add"
+ }
+}

@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (13 cards)
+# Before/after examples for simdjson cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -274,4 +274,25 @@ for each full block of 32 bytes at i:
     if m != 0: return i + trailing_zeros(m)
 check the last partial block byte by byte
 return length if nothing was found
+```
+
+## simdjson-105 — Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns
+
+### Generic form
+Before:
+```text
+bench search_cached(n):
+  text = random_text(n)               // different text per size
+  loop:
+    m = compile(PATTERN)              // rebuilt every time
+    search(m, text)
+```
+After:
+```text
+buffer = random_text(MAX, fixed_seed)  // shared by all sizes
+bench search_cached(n):
+  m = compile(PATTERN)
+  search(m, buffer[0 .. n])            // warm up
+  loop:
+    search(m, buffer[0 .. n])
 ```

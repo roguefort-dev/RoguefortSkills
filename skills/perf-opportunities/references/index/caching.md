@@ -1,4 +1,4 @@
-# Lens: caching (228 techniques)
+# Lens: caching (232 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -55,6 +55,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the…
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - haproxy-083 | Share expensive-to-rebuild state (TLS sessions) across workers | Put state whose reconstruction is very costly, such as TLS session resumption data, in a cache that all processes or threads can read.
+- highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
+- highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest.
 - kafka-067 | Keep a secondary or inverted index for the dominant lookup, built eagerly or lazily as the access pattern demands | When code repeatedly asks "which X belongs to key K?" or "is K owned by anyone?", maintain a map from K to X next to the primary data.
 - kafka-071 | Detect "unchanged" with a version stamp or content hash, and invalidate derived caches precisely | Do not recompute or diff large state to find out whether anything changed.
@@ -146,6 +148,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-116 | Precompute at build or plan time what execution keeps asking | Turn repeated questions into precomputed answers: membership bitmaps, flags discovered by an earlier pass, and invariant output prefixes, computed once before the hot phase.
 - postgresql-117 | Persist a snapshot of hot cache entries for warm starts | Save a file with the cache entries every new process needs, and load it at startup instead of rebuilding them from source tables.
 - postgresql-118 | Carry hot reference data with the object that needs it | Embed small, frequently consulted data in the object that is checked against it, such as a snapshot holding its live subtransaction IDs, so checks don't reach into a shared or on-disk structure.
+- re2-038 | When a rebuildable cache fills up, drop all of it and keep only the live entries | If every entry can be recomputed and the working set shifts over time, skip per-entry recency tracking.
+- re2-040 | Cache the set-up result per small context, not per call | If the initial state of a computation depends only on a handful of context bits, index a small table by those bits and fill each slot on first use.
 - redis-103 | Precompute frequent output fragments once and reference them | Very common outputs (status replies, small integers, length headers such as `$3\r\n` and `*2\r\n`, frequently emitted commands) should be built once at startup and copied or referenced, not formatted per reply. (also: Aeron, NATS, Netty)
 - redis-104 | Compute derived values once per request and pass them along | Properties of an input that many helpers need (its parsed integer, hash, slot, length, lookup result) should be computed once and threaded through the call chain or attached to the request, not recomputed in… (also: Opus, jemalloc, PPSSPP, RocksDB, Aeron, Pebble, Netty)
 - redis-105 | Memoize results that cannot change for the life of the process or entity | Syscall results and formatted strings that are fixed for the process (uname, build id) or for an entity (a connection's peer address), and lookup handles that never change, should be computed once and stored. (also: libuv, H2O, curl, Seastar, Tokio)
@@ -176,7 +180,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg)
 - rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work.
-- rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer.
+- rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks.
 - rocksdb-109 | Erase entries whose backing object is gone | When the source of cached data is deleted, actively remove its entries (in the background, with tunable effort) instead of waiting for them to age out.
 - rocksdb-110 | Use fixed-size keys that are themselves well-mixed hashes | Derive a fixed-length (for example 16-byte) cache key from stable identifiers, and make it a reversible hash of the logical key, so the entry needs no separate hash field and no variable-length key compare.
@@ -228,7 +232,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-031 | Memoise pairwise costs by distance while planning over a window | A planner that compares many arrangements asks for the cost of the same item pairs again and again.
 - xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4)
-- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg)
+- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng)
 - zstd-069 | Ship a pre-trained shared context for small messages | Train reference content and statistics from samples offline, and preload them on both sides so the first bytes of every small message already have history and good model parameters.
 - zstd-071 | Cache only the derived data, not the whole object that produced it | A reusable prepared object should hold only the tables and state its consumers read, not an embedded working context with buffers it never uses.
 - zstd-072 | Track validity per cached component, not with one global flag | When a cache holds several independent artifacts, keep a validity state for each, so invalidating one leaves the others reusable and a copy can skip the ones that are not live. (also: Filament)

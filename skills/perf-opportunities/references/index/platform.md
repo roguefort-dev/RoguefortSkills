@@ -1,4 +1,4 @@
-# Lens: platform (110 techniques)
+# Lens: platform (116 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -23,7 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-086 | Pin the critical thread to dedicated cores | On big.LITTLE and mobile SoCs, the scheduler may migrate a latency-critical thread onto a slow core or share its core with background work.
 - duckstation-114 | Choose transfer paths per driver based on measurements | The "fast" upload or readback path in an API spec is not fast on every driver.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices.
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver.
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed.
@@ -38,6 +38,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
+- highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written.
+- highway-111 | Do the work in a register and store it plainly when the memory form of an instruction is slow | An instruction that combines computation with a partial or irregular store may be implemented in microcode on some CPUs.
+- highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input.
+- highway-114 | Use the widest vector unit only if the work is large enough to pay for switching it on | Some CPUs power up wide units on demand and run at reduced throughput for a while.
 - jemalloc-115 | Use the lightest native lock primitive on each OS | Platform lock types differ widely in size and cost.
 - jemalloc-116 | Pick the right spin-wait instruction per architecture, detected at runtime | Spin loops need a CPU hint that delays roughly like x86 `pause` without wasting the pipeline.
 - jemalloc-117 | Match atomics to what the platform does natively | Provide atomics through the best backend each toolchain offers (inline assembly, C11 atomics, compiler builtins), know the ISA's implicit semantics, and keep hot atomics word-sized on platforms where wider…
@@ -94,6 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-140 | Pick the hash function per target from benchmarks | Hash throughput depends on the word size and the microarchitecture.
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats.
 - ppsspp-257 | Read trapping system registers once | On some kernels, reading a CPU identification register from user space traps and is emulated, which costs on the order of a microsecond.
+- re2-081 | Make tables constant and remove start-up constructors | Declare lookup tables as constants of plain types so that they live in read-only memory, and create the few objects that need code on first use instead of before main.
 - ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones.
 - ripgrep-063 | Delay-load libraries that only a rare path calls | A dynamic library imported for a fallback path is still loaded and initialised at each start.
 - simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early.
@@ -114,3 +119,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - soundtouch-023 | Use the integer build when floating point is emulated | Make the sample type a build setting and let the build choose integers when the target has no floating-point unit.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
 - xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads.
+- zlibng-062 | Hand the whole operation to a hardware unit when the request fits, and keep software for the rest | Some machines implement a complete algorithm in one instruction or device.

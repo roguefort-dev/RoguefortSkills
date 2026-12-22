@@ -1,4 +1,4 @@
-# Lens: laziness (405 techniques)
+# Lens: laziness (410 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -102,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-011 | Keep a view of the packed data and decode only what is requested | Large packages usually hold many variants, and a run uses a few.
 - filament-012 | Put preparation inside the pass so that culling removes it too | A frame graph drops passes whose output nobody reads.
 - flycast-084 | Watch address ranges cheaply and act only when dirty | Rather than re-presenting a buffer every frame, set a dirty flag when a write lands inside the watched range, using a test of `!dirty` first so most writes pay one load and a branch.
-- flycast-092 | Don't maintain data for a feature that is switched off | If a derived resource only matters when a feature is on, add the feature flag to its dirty check.
+- flycast-092 | Don't maintain data for a feature that is switched off | If a derived resource only matters when a feature is on, add the feature flag to its dirty check. (also: zlib-ng)
 - flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size.
 - flycast-190 | Turn on the expensive mode only when the guest actually needs it | Full address translation slows every memory access.
 - flycast-200 | Schedule polling only when the device exists, and poll less often | A periodic poll event on the emulated timeline costs time even when nothing listens.
@@ -120,6 +120,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest.
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
 - haproxy-041 | Carry resolved references and built objects forward instead of recomputing them | When an earlier phase already found or built something (a resolved section, a server pointer, an event payload), keep and reuse it rather than looking it up or building it again. (also: Aeron, memcached)
+- highway-014 | Leave the unaffected prefix alone and start compacting at the first removal | An in-place filter does not have to rewrite elements that stay where they are.
+- highway-015 | Pass on a position you already know instead of searching for it again | When a caller has just located where an element belongs, hand that index to the functions that need it.
 - jemalloc-013 | Let callers supply what they know, and encode rare cases so a cheap test can rule them out without a lookup | Accept facts the caller already holds (the object's size), and arrange for the exceptional cases to be recognizable by a property you can test for free (pointer alignment), so the common case never consults… (also: mimalloc)
 - jemalloc-015 | Skip checks and preparation the source already guarantees or the next step will overwrite | Do not validate memory whose state is guaranteed by its source, and do not prepare (purge, zero, fill) memory that the very next step rewrites. (also: liquid-dsp)
 - jemalloc-017 | Create expensive state on first real need, but promote callers stuck on the slow path | Allocate heavy per-thread or per-feature state only when an event actually needs it, and gather costly data only for sampled items; if lazy setup leaves some callers permanently on a slow path, promote them…
@@ -218,7 +220,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
 - nats-026 | Iterate live entries, not positions, and remember where the last pass stopped | On sparse data, use a "next live entry" primitive that skips deleted ranges inside the store instead of probing every position.
 - nats-028 | Defer or skip building auxiliary structures until something needs them | Indexes, dedupe maps, checksums and recovery state that only some workloads use should be built on first use, or not at all when configuration makes them pointless.
-- netty-026 | Return the input unchanged when no transformation is needed | Before escaping, decoding, case-converting or encoding, scan for the first character that needs work.
+- netty-026 | Return the input unchanged when no transformation is needed | Before escaping, decoding, case-converting or encoding, scan for the first character that needs work. (also: RE2)
 - netty-027 | Do not produce completion results nobody will read | If a caller does not care about the outcome of an operation (fire-and-forget writes), do not allocate a future or promise or register a listener for it.
 - netty-030 | Track which items have pending work instead of scanning all of them | Keep a set or list of the entities that actually have something to do (streams with pending writes, dirty pages) and visit only those, instead of iterating every entity on each event. (also: PPSSPP, PostgreSQL)
 - netty-032 | Defer static tables and probes to first use with holder classes | Move large lookup tables, reflective lookups and capability probes used only by rarely called features into separately initialised holders, so they are built on first use rather than at class or module load.
@@ -303,6 +305,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - ppsspp-280 | Compile or skip operations that have no observable effect | An operation the emulator gives no effect still costs a slow fallback if the fast path doesn't recognize it.
 - ppsspp-281 | Don't hash what you know changes every time, and dedupe linear-scan lists | Change detection on data that is new by definition wastes work and pollutes secondary caches.
+- re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
+- re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
 - redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash)
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do…
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
@@ -358,7 +362,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice.
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
-- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4)
+- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read.
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
@@ -369,7 +373,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-019 | Reject lookups with a min/max check before any search or I/O | Keep the [min, max] key of every searchable unit (a tree, a sorted run, a result window).
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
 - tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written.
-- tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object.
+- tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object. (also: RE2)
 - tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other.
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
 - tigerbeetle-025 | Short-circuit trivial, degenerate and already-optimal cases | Test for empty input, a candidate that is already optimal, a feature with nothing to do, or a resource that cannot be used, and exit before the expensive path.
@@ -393,10 +397,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-017 | Leave a filter early when its thresholds make it a no-op | Filters controlled by strength parameters often do nothing for a whole edge or block.
 - x264-018 | Accept hints about unchanged regions and return what changed | The caller may already know which regions are identical to the previous frame.
 - x264-020 | Read past unwanted items without converting them | A stream that cannot seek must be read in order.
+- zlibng-008 | Zero only the part of a buffer that a read could reach, and remember how far you got | If a scan may read slightly beyond the valid data, those bytes must be defined, though their value is irrelevant.
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.
-- zstd-024 | Don't index what a long or repetitive match covers | After a very long match, or inside a short repeating pattern, indexing every covered position costs work proportional to the match while adding almost nothing.
+- zstd-024 | Don't index what a long or repetitive match covers | After a very long match, or inside a short repeating pattern, indexing every covered position costs work proportional to the match while adding almost nothing. (also: zlib-ng)
 - zstd-025 | Insert only a few representative positions after a hit | After a successful match in a fast single-probe scheme, don't backfill every skipped position.
 - zstd-026 | Index only the part of the reference data the index can hold | If reference data is much larger than the index can remember, older entries get evicted anyway.
 - zstd-027 | Reference or swap instead of copying | When data already sits in a buffer that outlives the operation, point at it rather than duplicating it.

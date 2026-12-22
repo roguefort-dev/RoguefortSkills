@@ -1,4 +1,4 @@
-# Lens: io (331 techniques)
+# Lens: io (332 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -335,3 +335,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-140 | Reserve file blocks up front with the filesystem's preallocation call | Preallocate a file-backed store or segment with `fallocate`/`posix_fallocate` so later writes into the mapping never hit holes, falling back to writing zeros only where required. (also: H2O)
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
 - varnish-143 | Ask the kernel once for everything you need | Request the full length in one read and loop only on short reads, reuse information a previous call already returned, and prefer one full-duplex channel over two one-way ones.
+- zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units.

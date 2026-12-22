@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (48 cards)
+# Before/after examples for duckdb cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -1136,4 +1136,25 @@ parallel for w in 0..workers
     partial[w].value = s                 // partial[] entries are 128 bytes apart
 total = 0
 for w in 0..workers: total += partial[w].value
+```
+
+## duckdb-153 — Measure at runtime and adapt (explore / exploit)
+
+### Generic form
+Before:
+```text
+BLOCK = 256                                 // best on the developer's machine
+function process(job): kernel(job, BLOCK)
+```
+After:
+```text
+function process(job)
+    if best is set: kernel(job, best); return
+    c = candidate[i]
+    t = now(); kernel(job, c); cost[i].add(now() - t)
+    i = next remaining candidate
+    if a round is complete and rounds >= MIN
+        lowest = minimum of cost[k].estimate()
+        drop every k with estimate > 1.25 * lowest
+        if rounds == MIN + MIN / 2 + 1: best = candidate with the lowest estimate
 ```

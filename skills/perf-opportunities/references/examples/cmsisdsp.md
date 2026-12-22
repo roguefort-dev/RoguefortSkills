@@ -2024,6 +2024,30 @@ while (blkCnt > 0U) {
 
 ## cmsisdsp-030 — Vectorize argmax with per-lane running extrema and index vectors
 
+### Generic form
+Before:
+```text
+best = a[0]; at = 0
+for i in 1..n:
+    if a[i] < best:
+        best = a[i]; at = i
+```
+After:
+```text
+// B lanes; n > 0 and a multiple of B; no NaN
+acc = first B values of a
+cur = [0, 1, ..., B-1]           // index type must hold n
+idx = cur
+for i in B..n step B:
+    cur = cur + B                // every lane
+    v = load(a + i)
+    less = v < acc               // strict: keeps the earliest
+    acc = select(less, v, acc)
+    idx = select(less, cur, idx)
+best = smallest lane of acc
+at = smallest idx[k] among lanes with acc[k] == best
+```
+
 ### CMSIS-DSP 6945b74f 2019-10-09 · `Source/StatisticsFunctions/arm_max_f32.c` · `arm_max_f32`
 Signal: a loop that compares each element with a running maximum and conditionally updates both the maximum and its index inside a branch.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/6945b74f (Apache-2.0)

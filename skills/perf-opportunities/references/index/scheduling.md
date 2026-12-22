@@ -1,4 +1,4 @@
-# Lens: scheduling (151 techniques)
+# Lens: scheduling (153 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -71,6 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-028 | Spread periodic and background work across threads and time; desynchronize it | Avoid having all threads (or all instances) act at the same moment or on the same target: keep periodic tasks bound but migrate them toward a randomly sampled less-loaded thread, randomize start points, and… (also: NATS)
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target.
 - haproxy-031 | Sleep until the moment work becomes possible, instead of polling or re-waking | Compute when a limit lifts, a pacing credit refills or a retry is likely to succeed, and arm a timer for that moment; drop periodic wakeups whose reason is gone. (also: H2O, curl)
+- highway-106 | Create one thread pool per group of cores that share a cache | Read the topology from the operating system: packages, clusters with a common last-level cache, cores, hyperthreads.
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libuv-010 | Report synchronous completions through a pending phase, not on the caller's stack | When an async operation finishes immediately, queue its completion for a dedicated "pending" phase of the loop instead of invoking the callback inline.
 - libuv-011 | Order loop phases deliberately and do each one once per turn | Decide once where each class of work runs in an iteration (I/O, then special watchers, then timers) and avoid running a phase twice per turn.
@@ -104,6 +105,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
 - pcsx2-062 | Complete trivially short asynchronous work synchronously | Putting an event on a timed queue costs an insertion, a later dispatch and extra bookkeeping.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
+- re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container.
 - ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.

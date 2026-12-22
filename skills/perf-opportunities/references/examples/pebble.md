@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (10 cards)
+# Before/after examples for pebble cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -103,6 +103,26 @@ else if code == RAW:
 else:
     for group in block:
         decode_header_then_group(group)
+```
+
+## pebble-053 — Allocate many nodes from one pointer-free arena and link them by offsets
+
+### Generic form
+Before:
+```text
+node { op, next: pointer, alt: pointer }     // 24 bytes, one alloc each
+n = start
+while n.op != END:
+  run(n)
+  n = n.next
+```
+After:
+```text
+node { next_and_op: 32 bits, arg: 32 bits }  // 8 bytes, one array
+i = start
+while (nodes[i].next_and_op & OP_MASK) != END:
+  run(nodes[i])
+  i = nodes[i].next_and_op >> OP_BITS
 ```
 
 ## pebble-061 — Reset pooled objects in place, and clear only the dirty prefix

@@ -459,12 +459,12 @@ Watch out: —
 Seen in Flycast: `core/core.mk` was reverted from `-c -O0 -g` to `-c -O3`. The generic ARMhf rule in `shell/linux/Makefile` adds `-mfpu=neon` to `MFLAGS` and `ASFLAGS` when the platform string contains `neon`. `#define NO_MMU` wraps the MMU exception paths in `sh4_interpreter.cpp` in `#if !defined(NO_MMU)`. ae2b5e33b 2018-07 “core.mk: Revert `-O0 -g` to `-O3`” · 225b38dd1 2015-08 “Add optional NEON support in the generic ARMhf rule.” · d85e4d8df 2015-09 “sh4/mmu: Don't use exceptions when disabled”
 
 ### flycast-092 — Don't maintain data for a feature that is switched off
-Lens: laziness · Source: Flycast
+Lens: laziness · Source: Flycast · Also: zlib-ng
 Principle: If a derived resource only matters when a feature is on, add the feature flag to its dirty check. Updates then cost nothing while the feature is disabled. The same applies to bookkeeping that only a strict or debug mode reads: compile it out of the normal build.
 Why it is faster: —
 Applies elsewhere: skip building analytics payloads when telemetry is opted out; don't regenerate a search index while search is disabled; compile out trace hooks in release firmware.
-Watch out: —
-Seen in Flycast: The GL renderers rebuilt the fog lookup texture whenever `fog_needs_update` was set. Now the check is `if (fog_needs_update && settings.rend.Fog)`. Separately, the interpreter's `OCBI`/`OCBP`/`OCBWB`/`PREF` handlers only touch the emulated operand cache under `#ifdef STRICT_MODE`. d524e3381 2019-04 “only update the fog texture if fog is enabled” · 287836803 2021-01 “interp: don't touch the sh4 cache in normal mode”
+Watch out: If the mode can change midway, rebuild the skipped data at the switch.
+Seen in Flycast: The GL renderers rebuilt the fog lookup texture whenever `fog_needs_update` was set. Now the check is `if (fog_needs_update && settings.rend.Fog)`. Separately, the interpreter's `OCBI`/`OCBP`/`OCBWB`/`PREF` handlers only touch the emulated operand cache under `#ifdef STRICT_MODE`. d524e3381 2019-04 “only update the fog texture if fog is enabled” · 287836803 2021-01 “interp: don't touch the sh4 cache in normal mode” • Also seen in zlib-ng (zlibng-007): 40039a03 2016-11-05 Put off sliding the hash table at level 0 until the level is changed, together with fewer copies: more than 20 times faster at that level. • 34498883 2026-09-06 Skips the 128 KB clear of the hash table on reset for modes that never read it; it dominated the cost of storing small inputs. • b3c38a27 2026-09-06 Skips inserting positions for those modes and rebuilds the table from the window when the mode changes. • 00edebff 2026-06-17 Slides only the table heads for the fastest level and nothing for two other modes, about 8% faster at level 1. • 199ebd27 2026-06-17 The fastest level no longer writes the chain links it never follows. • 74b0dcc7 2026-09-04 Skips saving 32 KB of history when the stream has just been finished.
 
 ### flycast-095 — Give volatile entries their own cache area so they don't flush the stable ones
 Lens: jit-interpreters · Source: Flycast

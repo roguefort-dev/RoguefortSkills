@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (40 cards)
+# Before/after examples for zstd cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -119,6 +119,33 @@ for e in elements
 for option in options
     for e in elements
         total[option] += cost[option][e] * factor[e]
+```
+
+## zstd-011 — Bound search effort with data-driven parameter tables
+
+### Generic form
+Before:
+```text
+c = head[h]
+while c != NONE:
+    n = match_length(c, cur)
+    if n > best: best = n; where = c
+    c = prev[c]
+```
+After:
+```text
+cfg = LEVELS[level]                   # {good, nice, max_chain}
+budget = cfg.max_chain
+if previous_best >= cfg.good: budget = budget / 4
+c = head[h]
+while c != NONE and budget > 0:
+    n = match_length(c, cur)
+    if n > best:
+        best = n; where = c
+        if n >= cfg.nice: break
+    c = prev[c]
+    budget -= 1
+# by design: may return a shorter match than the full search
 ```
 
 ## zstd-012 — Use several indexes at different key lengths
@@ -294,6 +321,26 @@ while p < n:
 return NONE
 ```
 
+## zstd-024 — Don't index what a long or repetitive match covers
+
+### Generic form
+Before:
+```text
+for i in 0..len:                      # all covered positions
+    insert(index, pos + i)
+```
+After:
+```text
+if len > dist:                        # overlaps itself: period = dist
+    keep = max(dist, 64)
+    first = max(0, len - keep)
+else:
+    first = 0
+for i in first..len:
+    insert(index, pos + i)
+# by design: fewer entries, lookups may find other positions
+```
+
 ## zstd-032 — Skip derived work that low-effort modes don't benefit from
 
 ### Opus c4a95d16 2012-07-27 · `celt/celt.c` · `celt_encode_with_ec`
@@ -454,6 +501,27 @@ at start of each job:
 set(i):    table[i] = current
 is_set(i): return table[i] == current
 when current wraps around: zero(table) once
+```
+
+## zstd-058 — Bypass internal staging buffers when the caller's buffers are good enough
+
+### Generic form
+Before:
+```text
+while input.remaining > 0:
+    n = min(input.remaining, STAGE)
+    copy(stage, input.take(n), n)
+    copy(output, stage, n)
+```
+After:
+```text
+if input.remaining >= STAGE and output.space >= input.remaining:
+    n = input.remaining
+    copy(output, input.take(n), n)    # one copy
+while input.remaining > 0:
+    n = min(input.remaining, STAGE)
+    copy(stage, input.take(n), n)
+    copy(output, stage, n)
 ```
 
 ## zstd-059 — Move large temporaries off the stack into caller-supplied scratch

@@ -19,8 +19,9 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'meshoptimizer', prefix: 'meshopt', name: 'meshoptimizer', url: 'https://github.com/zeux/meshoptimizer', license: 'MIT' },
-  { repo: 'x264', prefix: 'x264', name: 'x264', url: 'https://code.videolan.org/videolan/x264/-', license: 'GPL-2.0-or-later' },
+  { repo: 'highway', prefix: 'highway', name: 'Highway', url: 'https://github.com/google/highway', license: 'Apache-2.0 OR BSD-3-Clause' },
+  { repo: 'zlib-ng', prefix: 'zlibng', name: 'zlib-ng', url: 'https://github.com/zlib-ng/zlib-ng', license: 'Zlib' },
+  { repo: 're2', prefix: 're2', name: 'RE2', url: 'https://github.com/google/re2', license: 'BSD-3-Clause' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

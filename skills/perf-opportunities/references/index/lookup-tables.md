@@ -1,4 +1,4 @@
-# Lens: lookup-tables (109 techniques)
+# Lens: lookup-tables (115 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -45,6 +45,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-166 | Dispatch through per-entry function pointers instead of flag tests | Give every entry in a table (here, hardware registers) its own read and write function pointers, defaulting to a plain storage accessor or an “invalid” stub.
 - flycast-213 | Table-driven state machine with a "slow path" bit | Pack the current state and the relevant input bits into one index, and store the next state plus a "needs handling" flag in a byte table.
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
+- highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
+- highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
+- highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough.
 - liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled.
 - liquiddsp-027 | Count bits or parity only over the bytes a narrow value can occupy | When an operand is known to fit in 12, 16 or 24 bits, compute its population count or parity with only the byte-table lookups those bits need, inline, instead of calling a generic full-word popcount function…
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)
@@ -83,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast, Snes9x)
 - pcsx2-043 | Pad a handler table to the full index range to drop the range check | Dispatching through a small table means bounds-checking the index first.
 - pcsx2-099 | Precompute ownership instead of dividing per query | A modulo by a runtime value compiles to a hardware divide, which costs tens of cycles.
-- pcsx2-110 | Direct-indexed arrays for small key spaces | When a key has only a few bits, such as a shader-variant selector, a plain array indexed by the key beats a hash map.
+- pcsx2-110 | Direct-indexed arrays for small key spaces | When a key has only a few bits, such as a shader-variant selector, a plain array indexed by the key beats a hash map. (also: RE2)
 - pcsx2-267 | Memoize the result of a brute-force geometric search | If an offset is found by scanning a 2-D grid until an address matches, and the same pairs of surfaces come up again and again, cache the answer keyed on both surfaces' parameters.
 - pcsx2-289 | Store hash chains as contiguous arrays ended by a sentinel | A linked hash chain costs a cache miss per hop.
 - pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory.
@@ -93,8 +96,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-095 | Table-driven side effects instead of per-entry callbacks | When most handlers in a dispatch table only mark something dirty, store the dirty mask as data in the table.
 - ppsspp-156 | Memoize parameter-only tables | If an expensive table depends only on a few small parameters, pack those parameters into an integer key and cache the table in a map.
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
-- ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup.
+- ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
+- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes.
+- re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
 - snes9x-026 | Precompute a function over the full input range of a quantized difference | When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup.
 - snes9x-032 | Fold a clamp into a small lookup table | If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result.
 - snes9x-093 | Precompute filter weights per output phase in fixed point | For integer-ratio upscaling, each output pixel lands at one of only scale² fractional positions.
@@ -113,3 +118,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.
 - x264-035 | Look up a whole group of codes with one table index | If a short bit pattern fully determines a sequence of output codes, precompute their concatenation and total length.
 - x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit.
+- zlibng-014 | Use a small first-level table for the likely keys and enlarge it only when the data pays for it | Short codes are the frequent ones. A first-level table indexed by few bits resolves them in one step, and a second level catches the rare long keys. Choose the first-level size from the statistics of the…

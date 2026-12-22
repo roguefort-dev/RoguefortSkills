@@ -1682,6 +1682,27 @@ for (j=0;j<len>>1;j++)
 
 ## opus-044 — Run binary search over a fixed-size table for a constant iteration count
 
+### Generic form
+Before:
+```text
+lo = 0; hi = SIZE
+while lo < hi:                   // exit and direction both vary
+    mid = (lo + hi) / 2
+    if table[mid] < x: lo = mid + 1
+    else:              hi = mid
+```
+After:
+```text
+// table ascending, SIZE a power of two
+lo = 0; step = SIZE / 2
+while step > 0:                  // always log2(SIZE) rounds
+    lo = lo + (table[lo + step - 1] < x ? step : 0)   // select
+    step = step / 2
+lo = lo + (table[lo] < x ? 1 : 0)
+// lo = number of entries below x, 0..=SIZE
+// check that the compiler emits a select, not a branch
+```
+
 ### Opus 0de9d8ab 2008-03-24 · `libcelt/rate.c` · `bits2pulses`
 Signal: a binary search over a fixed-size table whose loop condition compares the bounds (`while (hi-lo != 1)`) rather than counting a known number of steps.
 Source: https://github.com/xiph/opus/commit/0de9d8ab (BSD-3-Clause)
@@ -2969,6 +2990,19 @@ static void pitch_embeddings(float *pembed, float *phase, double w0) {
 ```
 
 ## opus-073 — Load unaligned multi-byte values with fixed-size memcpy
+
+### Generic form
+Before:
+```text
+v = 0
+for i in 0..4:
+    v |= bytes[p + i] << (8 * i)
+```
+After:
+```text
+v = copy_4_bytes_into_uint32(bytes, p)    # one load
+if machine is big endian: v = byte_swap(v)
+```
 
 ### Opus 59dc75fa 2024-02-22 · `celt/x86/x86cpu.h` · `OP_CVTEPI8_EPI32_M32`
 Signal: an unaligned multi-byte load written as a sum of individually loaded bytes shifted into place, used to feed a vector register.

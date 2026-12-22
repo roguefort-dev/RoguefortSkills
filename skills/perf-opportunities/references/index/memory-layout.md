@@ -1,4 +1,4 @@
-# Lens: memory-layout (453 techniques)
+# Lens: memory-layout (468 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -149,13 +149,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-056 | Keep queue and ring entries small: pass pointers, trim per-message metadata | In high-volume queues and rings, enqueue a pointer or descriptor rather than a copy of the record, and keep the metadata that travels with each message to the minimum.
 - haproxy-057 | Align buffers and pooled objects at the allocator, not in the type | Have the allocator or pool return cache-line-aligned memory for hot objects and I/O buffers, while leaving the struct types themselves unpadded.
 - haproxy-058 | Store bookkeeping inside the free space it describes | When a buffer contains gaps (for example out-of-order data with holes), write each gap's size into the gap itself instead of keeping a side table.
+- highway-087 | Hash with a bijection so that the bucket number already verifies part of the key | If the hash is a bijection, equal hashes mean equal keys.
+- highway-089 | Store sorted keys as offsets from a per-node base in the narrowest width that fits | Keys that are neighbours in sorted order are usually close in value.
+- highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets.
+- highway-092 | Collect a full cache line of results locally and write it past the cache | If outputs are produced slowly, one scalar at a time, gather one line in a small aligned buffer.
+- highway-093 | Place all synchronisation state in one aligned block with a fixed maximum size | Set an upper bound for the number of workers and embed their state as an array in the pool object.
+- highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector.
 - jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches.
 - jemalloc-030 | Pack small fields into one machine word and size structs to cache lines | Fold flags, small enums, counters and indices into the bitfields of a single word, then shrink the struct until it fits a whole number of cache lines, with all hot fields in the first one.
 - jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc)
 - jemalloc-034 | Encode a rare property in an object's alignment | Force rare, special objects to a distinctive alignment, such as page-aligned.
 - jemalloc-035 | Keep invariant metadata in one shared read-only table | Move per-class constants and layout data that every instance would compute identically out of per-instance (per-thread, per-arena) mutable structs and into one global table.
 - jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on…
-- jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc)
+- jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway)
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
 - kafka-044 | Renumber entities to dense integers and keep per-entity data in primitive arrays | When a computation works over a fixed set of entities, give each one a small integer id once.
 - kafka-046 | Use variable-length integers and zero-cost optional fields in serialized formats | Encode lengths and counts as varints, so small values take one byte.
@@ -262,7 +268,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-036 | Embed owned sub-objects and co-locate parts in one block sized to the allocator's classes | If an object always owns exactly one sub-object, embed it instead of pointing to a separate allocation.
 - nginx-037 | Put payload into alignment padding | Alignment leaves holes in structs. Small fields placed in those holes cost nothing, and a field can be widened for free if the extra bytes were padding anyway.
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
-- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis)
+- nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway)
 - nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies.
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
 - nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element.
@@ -340,8 +346,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-225 | Flat layouts for compiler bookkeeping: arenas and flag arrays | Put variable-length records into one contiguous arena and refer to them by offset.
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
 - ppsspp-284 | Shadow array indexed by address for block lookup | Mirror the guest address space with a parallel array of block handles, one slot per instruction.
+- re2-060 | Record only the head of a contiguous group and expand it when used | If items always enter a set as whole contiguous groups, store the first id of each group.
+- re2-061 | Pack a transition's target, conditions and side effects into one word | Give each table entry a fixed bit layout holding the next state, the conditions to check and the effects to apply.
+- re2-062 | Merge consecutive stack entries that differ only by a step | A loop that pushes one alternative per input element fills a stack with entries of the same kind at successive positions.
+- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record.
+- re2-066 | Keep a field narrow and move rare large values to a side table | If a counter or length almost always fits in a small field, use the small field and reserve its maximum as "look in the side table".
+- re2-067 | Flatten chains of branch nodes into one contiguous list | Binary "try this, else that" nodes that only lead to other nodes carry no work.
+- re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
+- re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL)
-- redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB)
+- redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2)
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others.
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers.
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
@@ -363,7 +377,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-081 | Gate large structure growth on the memory budget | Before doubling a huge table, ask a policy hook whether the new allocation fits the memory budget; allow it only if it fits or if the load factor is dangerously high, and size it to the next power of two…
 - redis-082 | Approximate large counters with a few bits: probabilistic logarithmic counting with lazy decay | Increment a small counter with decreasing probability (Morris counting) so 8 bits can represent millions of events, store it next to a coarse timestamp in existing header bits, and decay it lazily when the…
 - ripgrep-040 | Reuse the parent node when a child contributes nothing | In an immutable chain of scopes, do not add a link for a scope with no content; return the parent itself.
-- rocksdb-054 | Pack the fields the hot path reads together, and move the rest away | Group the data a hot loop actually touches into as few cache lines as possible: hot fields first, statistics and init-only fields last. (also: jemalloc, PostgreSQL)
+- rocksdb-054 | Pack the fields the hot path reads together, and move the rest away | Group the data a hot loop actually touches into as few cache lines as possible: hot fields first, statistics and init-only fields last. (also: jemalloc, PostgreSQL, zlib-ng, RE2)
 - rocksdb-055 | Shrink hot objects: remove padding, drop derivable fields, share instead of copy | Order fields so the compiler inserts no padding, remove members that can be derived or held once elsewhere, and keep a pointer to shared configuration instead of a copy in every object.
 - rocksdb-058 | Separate what you search from what you return (struct of arrays) | Lay out the search keys contiguously and the payloads in a separate region, and deduplicate repeated keys, so a search touches only key bytes. (also: jemalloc, TigerBeetle)
 - rocksdb-059 | Prefix-compress sorted keys, with restart points only where you need to seek | In a sorted run, store each key as (shared length, suffix) relative to the previous key, keep a full key every K entries so binary search still works, and store a prefix shared by the whole block only once. (also: Pebble)
@@ -448,6 +462,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-072 | Keep search history as a shared tree and copy only an index | Dynamic programming over a sequence keeps several live paths.
 - x264-076 | Keep only the clipped edge values that later blocks consult | Neighbour context often needs only the last row and column of a block, and only up to a threshold.
 - xxhash-035 | Drop the build-only half of a structure once it is finished | Some structures need auxiliary data only while being built.
+- zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field.
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
 - zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry.

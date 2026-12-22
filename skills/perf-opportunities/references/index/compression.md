@@ -1,4 +1,4 @@
-# Lens: compression (66 techniques)
+# Lens: compression (71 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -35,6 +35,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-134 | Store generated text as indices into a shared dictionary of lines | Generated programs repeat most lines across variants.
 - filament-136 | Split short codes and their extension bytes into two streams | Sort symbols by frequency so that common ones get one byte.
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.
+- highway-107 | Split an entropy-coded stream into interleaved lanes so that decoding can run in parallel | An entropy decoder is serial, because the next symbol depends on the updated state.
+- highway-108 | Pack bits vertically: combine whole vectors with shifts so that no field crosses a lane | Instead of appending values to one bit stream, let each lane form its own stream.
 - lz4-069 | Pack two usually small fields into one byte, with an escape for large values | When two numbers are nearly always small, give each half a byte and reserve the top value to mean "more bytes follow".
 - meshopt-095 | Pack small groups at a fixed bit width and escape outliers with a sentinel | Split a byte stream into small fixed groups and give each group the narrowest width that suits most of its values.
 - meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".
@@ -54,6 +56,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end.
+- zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full.
+- zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group.
+- zlibng-060 | Refill a bit reader with one unaligned word load and no "do I need more" loop | Load 64 bits at the current byte position, OR them above the bits still held, and advance the pointer by the number of bytes that really became valid.
 - zstd-110 | Split a mixed token stream into homogeneous sub-streams, each with its own model | When one output interleaves fields with different statistics, store each field kind in its own array and code it with its own table. (also: Filament, meshoptimizer)
 - zstd-112 | Reuse the previous unit's coding table when it is still valid and still cheap | Keep the last table. Before building a new one, check that the old one can encode every symbol present and that its estimated size is no worse than a new table plus its header. Track this per table.
 - zstd-113 | Encode one long serial bitstream as several independently decodable streams | Split the payload into 2 to 4 independent bitstreams with a small table of stream sizes, and decode one symbol from each in turn inside a single loop.
@@ -62,7 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-116 | Use table-driven ANS with per-symbol transforms precomputed at table build | tANS (Finite State Entropy) gets close to arithmetic-coding ratio at Huffman-like speed.
 - zstd-117 | Code wide-range integers as an entropy-coded bucket plus raw extra bits | Map each value to a small code (exact for small values, log-spaced for large ones), entropy-code the code, and append raw extra bits.
 - zstd-118 | Make headers size-dependent, imply what can be derived, and compress table descriptions | Use 1, 2 or 3-byte header forms by magnitude and use each form's full range.
-- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg)
+- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway)
 - zstd-120 | Look up all codes first, then fetch extra bits, skipping zero-length reads | When a record has several table-coded fields with extra bits, do all the independent table lookups first, then read the extra bits.
 - zstd-121 | Size the coding table to the input, and search table depth for minimum total size | Choose table size (and stream count) from the number of symbols.
 - zstd-122 | Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets | Build the optimal Huffman tree, cap code lengths, then repay the resulting Kraft-sum debt by lengthening the cheapest codes.

@@ -473,6 +473,23 @@ int Curl_strcasecompare(const char *first, const char *second)
 
 ## curl-015 — Small integer IDs, ID-indexed tables and bitsets instead of pointer lists
 
+### Generic form
+Before:
+```text
+function add(name, t)
+    for e in list: if e.name == name: e.total += t; move e to front; return
+    append new entry
+```
+After:
+```text
+static ID = register("name")                  // once per call site
+function add(id, t)
+    total[id] += t; used.set(id)
+function collect()
+    for id in used.bits(): report(id, total[id]); total[id] = 0
+    used.clear()
+```
+
 ### curl 73c0180cb6 2026-09-02 · `lib/multi.c` · `curl_multi_info_read`
 Signal: a separate linked list of pending completion messages, with a list node embedded in every object, that must be scanned linearly to remove an object's entry when the object is detached, alongside an existing per-object membership set that already records the same state
 Source: https://github.com/curl/curl/commit/73c0180cb6 (curl)
@@ -3347,6 +3364,25 @@ while(clen && !result) { /* until end of path content */
 ```
 
 ## curl-090 — Byte-indexed decode tables that carry validity in spare bits
+
+### Generic form
+Before:
+```text
+for i in 0..n
+    if not is_valid(in[i]): return ERROR     // several range checks
+    out[i] = convert(in[i])
+```
+After:
+```text
+// table[c] is the 6-bit value, or 0x80 if c is invalid
+for s in 0..n step BLOCK
+    bad = 0
+    for i in s..min(s + BLOCK, n)
+        v = table[in[i] & 127]
+        bad = bad | v | in[i]                // non-ASCII sets bit 7 as well
+        out[i] = v
+    if bad & 0x80: return ERROR              // out may hold garbage
+```
 
 ### curl f1f8acb3b9 2023-01-31 · `lib/escape.c` · `Curl_urldecode`
 Signal: a per-escape decode that copies two hex characters into a temporary NUL-terminated string and calls a general string-to-integer parser on it

@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (13 cards)
+# Before/after examples for volk cards (14 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -48,6 +48,27 @@ function detect(data, key):
 
 function find(data, key):
   return implementation(data, key)
+```
+
+## volk-011 — Evaluate vector polynomials in Horner form with broadcast coefficients and FMA
+
+### Generic form
+Before:
+```text
+for i in 0..n:
+    y[i] = c0 + c1*x[i] + c2*pow(x[i], 2) + c3*pow(x[i], 3)
+```
+After:
+```text
+C0, C1, C2, C3 = each coefficient in all lanes   // once
+for i in 0..n step B:            // n is a multiple of B
+    v = load(x + i)
+    r = fma(C3, v, C2)           // C3 * v + C2
+    r = fma(r, v, C1)
+    r = fma(r, v, C0)
+    store(y + i, r)
+// rounding differs in the last bits; without a fused
+// instruction use multiply and add
 ```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail

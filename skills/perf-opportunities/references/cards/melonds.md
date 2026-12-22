@@ -147,12 +147,12 @@ Watch out: —
 Seen in melonDS: `SubmitPolygon` now increments `NumOpaquePolygons`. At VBlank one loop writes opaque polygons to `RenderPolygonRAM[io++]` and translucent ones to `RenderPolygonRAM[it++]`, a `std::array<Polygon*,2048>`. `RenderPolygons` lost its two filtering loops (`if (polygons[i].Translucent) continue;` and the reverse). 01404ac6 2017-07 “3D: move opaque/translucent sorting to GPU3D.cpp”
 
 ### melonds-028 — Pack a multi-field ordering into one integer key
-Lens: algorithms · Source: melonDS
+Lens: algorithms · Source: melonDS · Also: zlib-ng
 Principle: Ordering by (group, primary, secondary) can be encoded as a single integer by shifting each field into its own bit range, most significant field highest. The comparator becomes one integer compare with no chain of tie-breaks. A stable sort keeps the original order among equal keys.
 Why it is faster: —
 Applies elsewhere: render sort keys that pack layer, material and depth into a `u64`, database composite-key encodings, packed (priority, sequence) task-queue keys.
-Watch out: —
-Seen in melonDS: At submit time `poly->SortKey = (ybot << 8) | ytop`, with `|= 0x10000` added for translucent polygons. `YSort` is just `a->SortKey < b->SortKey`, used with `std::stable_sort` over the pointer array. d5376b41 2017-07 “3D: Y-sorting”
+Watch out: The item index can fill the low bits, which returns the item and breaks ties.
+Seen in melonDS: At submit time `poly->SortKey = (ybot << 8) | ytop`, with `|= 0x10000` added for translucent polygons. `YSort` is just `a->SortKey < b->SortKey`, used with `std::stable_sort` over the pointer array. d5376b41 2017-07 “3D: Y-sorting” • Also seen in zlib-ng (zlibng-026): 99901643 2026-08-10 Packed frequency, depth and node into a 64-bit heap entry with unchanged output. On Apple M5 Silesia took 2-3% less time at level 6, and 11-12% less when flushing every 4 KiB. • bace1f3b 2026-08-10 Replaced depth by node order as the tie-breaker, so entries shrank to 32 bits. Output changed by 87 bytes in 139.7 MB.
 
 ### melonds-030 — Precompute a per-row mask and test bits in the inner loops
 Lens: memory-layout · Source: melonDS
@@ -747,12 +747,12 @@ Watch out: —
 Seen in melonDS: In local multiplayer, clients synced at every received frame. `Wifi::SendMPAck` now computes `runahead = min(CmdCounter, nextbeacon)` minus the ack time and stores it in the ack header. In `CheckRX`, a client that receives an MP ack does `NextSync += runahead`, so it doesn't stop until the host's next command or beacon. An earlier, speculative early-reply attempt was reverted. 8fd46e5f 2023-07 “wifi: attempt two at optimizing the sync mechanism” · 8772258f 2023-07 “attempt at making local multiplayer faster” (later reverted)
 
 ### melonds-131 — Check a cheap precondition before an expensive call that will fail
-Lens: other · Source: melonDS
+Lens: other · Source: melonDS · Also: RE2
 Principle: Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. Others run once per item for nothing when the resource doesn't exist. Test the cheap fact first, such as a device count, a null handle, or a mode flag, and skip the work.
 Why it is faster: —
 Applies elsewhere: checking `navigator.mediaDevices` before opening a stream, polling a gamepad only if one is connected, discarding packets by header before full parsing, `if (log.isDebugEnabled())`.
 Watch out: —
-Seen in melonDS: `MicOpen()` tried to open an SDL capture device every time even with no microphones. On Windows 11 this hung the UI, and it now returns if `SDL_GetNumAudioDevices(1) == 0`. `Input::Process()` called `JoystickButtonDown` for 12 buttons and every hotkey each frame and now does so only `if (Joystick)`. `Wifi::CheckRX` drops MP command and reply frames before parsing when the console isn't in an MP session. ca5e8792 2023-07 “Don't try to open the mic device every time if SDL says it has none” · 8feeee61 2024-04 “Input: only check joystick input if a joystick actually exists” · 95adc87f 2024-04 “wifi: try ignoring MP frames if not engaging in MP comm”
+Seen in melonDS: `MicOpen()` tried to open an SDL capture device every time even with no microphones. On Windows 11 this hung the UI, and it now returns if `SDL_GetNumAudioDevices(1) == 0`. `Input::Process()` called `JoystickButtonDown` for 12 buttons and every hotkey each frame and now does so only `if (Joystick)`. `Wifi::CheckRX` drops MP command and reply frames before parsing when the console isn't in an MP session. ca5e8792 2023-07 “Don't try to open the mic device every time if SDL says it has none” · 8feeee61 2024-04 “Input: only check joystick input if a joystick actually exists” · 95adc87f 2024-04 “wifi: try ignoring MP frames if not engaging in MP comm” • Also seen in RE2 (re2-008): 0a38cba 2010-03-02 The first release already checks the length and content of a required prefix before any engine starts. • d499a52 2018-08-30 Checks that the pattern has enough groups for the caller's arguments before running the match instead of after.
 
 ### melonds-132 — Don't do filtering on the CPU path when a GPU path exists
 Lens: gpu-rendering · Source: melonDS

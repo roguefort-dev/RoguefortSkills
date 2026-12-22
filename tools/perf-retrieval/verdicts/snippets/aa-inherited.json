@@ -898,5 +898,125 @@
  "postgresql-125": {
   "before": "for i in 0..n\n    if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0\n        dst[p] = 3; p += 1\n    dst[p] = src[i]; p += 1",
   "after": "// dst has room for the worst case of n * 3 / 2 bytes\ni = 0; p = 0\nwhile i < n\n    // two neighbouring zeros, the last one before the end of the block, can trigger an escape\n    if i >= 2 and i + 16 <= n and no k in i-2 .. i+13 has src[k] == 0 and src[k+1] == 0\n        copy 16 bytes from src + i to dst + p\n        i += 16; p += 16\n    else\n        if i >= 2 and src[i] <= 3 and dst[p-2] == 0 and dst[p-1] == 0\n            dst[p] = 3; p += 1\n        dst[p] = src[i]; p += 1; i += 1"
+ },
+ "pcsx2-193": {
+  "before": "for each lane\n    m = multiplier[index[lane]]        // gather: one load per lane\n    r[lane] = high_half(x[lane] * m)",
+  "after": "T = load(multiplier[0..16])            // once, before the loop\nfor each vector\n    m = shuffle(T, index)              // 16 lookups, no memory access\n    r = high_half(x * m)"
+ },
+ "pcsx2-262": {
+  "before": "idx = [0, 1, ..., 15] + broadcast(n)\nidx = idx or (idx > 15)                       // out of range gives zero\nr = shuffle(v, idx)                           // shift v down by n bytes",
+  "after": "// T = 16 times 255, then 0..15, then 16 times 255\nr_down = shuffle(v, load(T + 16 + n))         // 0 <= n <= 16\nr_up   = shuffle(v, load(T + 16 - n))\n// M = 16 times 0xFF, then 16 times 0\nmask_first_n = load(M + 16 - n)"
+ },
+ "curl-090": {
+  "before": "for i in 0..n\n    if not is_valid(in[i]): return ERROR     // several range checks\n    out[i] = convert(in[i])",
+  "after": "// table[c] is the 6-bit value, or 0x80 if c is invalid\nfor s in 0..n step BLOCK\n    bad = 0\n    for i in s..min(s + BLOCK, n)\n        v = table[in[i] & 127]\n        bad = bad | v | in[i]                // non-ASCII sets bit 7 as well\n        out[i] = v\n    if bad & 0x80: return ERROR              // out may hold garbage"
+ },
+ "redis-135": {
+  "before": "for q in queries\n    node = root\n    repeat height times\n        node = node.child[slot(node, q)]     // full miss per level, one at a time\n    out[q] = leaf_contains(node, q)",
+  "after": "for each group of 8 queries               // finish the rest one by one\n    cur[0..8] = root\n    repeat height times\n        for j in 0..8\n            cur[j] = cur[j].child[slot(cur[j], q[j])]\n            prefetch(cur[j])\n    for j in 0..8: out[q[j]] = leaf_contains(cur[j], q[j])"
+ },
+ "snes9x-124": {
+  "before": "while running\n    policy.wait(my_epoch)                  // virtual call\n    run_tasks()\n    policy.signal_done(my_epoch)           // virtual call",
+  "after": "while running\n    config = my_config\n    switch config\n        case A: loop_until_change<PolicyA>(config)\n        case B: loop_until_change<PolicyB>(config)\n\nfunction loop_until_change<P>(config)\n    do\n        P.wait(my_epoch); run_tasks(); P.signal_done(my_epoch)   // inlined\n    while running and my_config == config"
+ },
+ "snes9x-065": {
+  "before": "function reverse_bytes(v)\n    const T: u8[16] = [15, 14, ..., 0]            // may be copied to the stack\n    return shuffle(v, load(T))",
+  "after": "function reverse_bytes(v)\n    static const T: u8[16] = [15, 14, ..., 0]     // one copy in read-only memory\n    return shuffle(v, load(T))"
+ },
+ "h2o-054": {
+  "before": "copy(dst, src, n)\nstate = hash_update(state, src, n)     // reads the source again",
+  "after": "for i in 0..n step B                   // tail handled byte by byte\n    v = load_once(src + i)\n    store(dst + i, v)\n    state = absorb(state, v)"
+ },
+ "nginx-039": {
+  "before": "struct Leaf\n    data[...]\n    next: pointer; prev: pointer\n    count: u16; mode: u8              // plus padding",
+  "after": "struct Leaf aligned to 512            // low 9 bits of its address are zero\n    data[...]                         // gains the space of count, mode, padding\n    next_tagged: next | mode\n    prev_tagged: prev | count         // count < 512\ncount = prev_tagged & 511\nprev  = prev_tagged & ~511"
+ },
+ "curl-015": {
+  "before": "function add(name, t)\n    for e in list: if e.name == name: e.total += t; move e to front; return\n    append new entry",
+  "after": "static ID = register(\"name\")                  // once per call site\nfunction add(id, t)\n    total[id] += t; used.set(id)\nfunction collect()\n    for id in used.bits(): report(id, total[id]); total[id] = 0\n    used.clear()"
+ },
+ "redis-093": {
+  "before": "pool_leaf  = Pool(objects_per_chunk = 256)    // chunk bytes = 256 * size, arbitrary\npool_inner = Pool(objects_per_chunk = 256)",
+  "after": "pool_leaf  = Pool(chunk_bytes = 16 KiB)       // equals a size class\npool_inner = Pool(chunk_bytes = 4 KiB)        // few of these per tree\nobjects_per_chunk = max(1, chunk_bytes / size_of(object))"
+ },
+ "duckdb-153": {
+  "before": "BLOCK = 256                                 // best on the developer's machine\nfunction process(job): kernel(job, BLOCK)",
+  "after": "function process(job)\n    if best is set: kernel(job, best); return\n    c = candidate[i]\n    t = now(); kernel(job, c); cost[i].add(now() - t)\n    i = next remaining candidate\n    if a round is complete and rounds >= MIN\n        lowest = minimum of cost[k].estimate()\n        drop every k with estimate > 1.25 * lowest\n        if rounds == MIN + MIN / 2 + 1: best = candidate with the lowest estimate"
+ },
+ "zstd-011": {
+  "before": "c = head[h]\nwhile c != NONE:\n    n = match_length(c, cur)\n    if n > best: best = n; where = c\n    c = prev[c]",
+  "after": "cfg = LEVELS[level]                   # {good, nice, max_chain}\nbudget = cfg.max_chain\nif previous_best >= cfg.good: budget = budget / 4\nc = head[h]\nwhile c != NONE and budget > 0:\n    n = match_length(c, cur)\n    if n > best:\n        best = n; where = c\n        if n >= cfg.nice: break\n    c = prev[c]\n    budget -= 1\n# by design: may return a shorter match than the full search"
+ },
+ "flycast-092": {
+  "before": "reset():\n    clear(index)                      # 128 KB\nappend(chunk):\n    store(chunk)\n    index_positions(chunk)",
+  "after": "reset():\n    if mode.reads_index: clear(index)\nappend(chunk):\n    store(chunk)\n    if mode.reads_index: index_positions(chunk)\nswitch_mode(new_mode):\n    if new_mode.reads_index and not mode.reads_index:\n        clear(index)\n        index_positions(stored_history())\n    mode = new_mode"
+ },
+ "zstd-024": {
+  "before": "for i in 0..len:                      # all covered positions\n    insert(index, pos + i)",
+  "after": "if len > dist:                        # overlaps itself: period = dist\n    keep = max(dist, 64)\n    first = max(0, len - keep)\nelse:\n    first = 0\nfor i in first..len:\n    insert(index, pos + i)\n# by design: fewer entries, lookups may find other positions"
+ },
+ "rocksdb-054": {
+  "before": "struct State:\n    mode; header; hold                # hot: hold\n    name[64]; bits                    # hot: bits\n    stats[32]; table; window          # hot: table, window",
+  "after": "struct State, aligned to 64:\n    hold; bits; table; window         # one cache line\n    mode; header\n    stats[32]; name[64]"
+ },
+ "zstd-058": {
+  "before": "while input.remaining > 0:\n    n = min(input.remaining, STAGE)\n    copy(stage, input.take(n), n)\n    copy(output, stage, n)",
+  "after": "if input.remaining >= STAGE and output.space >= input.remaining:\n    n = input.remaining\n    copy(output, input.take(n), n)    # one copy\nwhile input.remaining > 0:\n    n = min(input.remaining, STAGE)\n    copy(stage, input.take(n), n)\n    copy(output, stage, n)"
+ },
+ "opus-073": {
+  "before": "v = 0\nfor i in 0..4:\n    v |= bytes[p + i] << (8 * i)",
+  "after": "v = copy_4_bytes_into_uint32(bytes, p)    # one load\nif machine is big endian: v = byte_swap(v)"
+ },
+ "melonds-131": {
+  "before": "if not search(o, text, slots):          // full scan\n  return false\nif wanted_fields > o.field_count:\n  return false                          // was certain all along\nreturn convert(slots)",
+  "after": "if wanted_fields > o.field_count:\n  return false                          // same answer, no scan\nif not search(o, text, slots):\n  return false\nreturn convert(slots)"
+ },
+ "tigerbeetle-022": {
+  "before": "last = NONE\nfor i in 0..n:\n  s = next[s][input[i]]\n  if accepting[s]: last = i + 1\nreturn last != NONE            // caller wanted yes or no",
+  "after": "for i in 0..n:\n  s = next[s][input[i]]\n  if accepting[s]: return true\nreturn false"
+ },
+ "rocksdb-107": {
+  "before": "key = (flags, items)              // items in arrival order\ns = cache.get_or_build(key)",
+  "after": "if not any_item_reads_flags(items):\n  flags = 0                       // cannot matter, so drop it\nif order_is_irrelevant:\n  sort(items)\nkey = (flags, items)\ns = cache.get_or_build(key)"
+ },
+ "nginx-095": {
+  "before": "for c in text:\n  if not lib_is_alnum(c) and c != '_':     // \"C\" locale\n    out.push(BACKSLASH)\n  out.push(c)",
+  "after": "for c in text:\n  if (c < 'a' or c > 'z') and (c < 'A' or c > 'Z')\n     and (c < '0' or c > '9') and c != '_':\n    out.push(BACKSLASH)\n  out.push(c)"
+ },
+ "redis-060": {
+  "before": "// node = { flags, next_ptr }  ->  separate array\nfor i in 0..n:\n  t = mem[node + NEXT_PTR]       // load 1\n  node = mem[t + cls[input[i]]]  // load 2 waits for load 1",
+  "after": "// node = { flags, next[0], next[1], ... } in one block\nfor i in 0..n:\n  node = mem[node + NEXT + cls[input[i]]]   // one load"
+ },
+ "pcsx2-110": {
+  "before": "m = ordered_map()\nfor (id, v) in pairs:         // ids in 0..n\n  m[id] = m.get(id, 0) + v\nfor (id, total) in m:\n  if total != 0: use(id, total)",
+  "after": "a = new int[n] filled with 0\nfor (id, v) in pairs:\n  a[id] = a[id] + v\nfor id in 0..n:\n  if a[id] != 0: use(id, a[id])"
+ },
+ "pebble-053": {
+  "before": "node { op, next: pointer, alt: pointer }     // 24 bytes, one alloc each\nn = start\nwhile n.op != END:\n  run(n)\n  n = n.next",
+  "after": "node { next_and_op: 32 bits, arg: 32 bits }  // 8 bytes, one array\ni = start\nwhile (nodes[i].next_and_op & OP_MASK) != END:\n  run(nodes[i])\n  i = nodes[i].next_and_op >> OP_BITS"
+ },
+ "redis-100": {
+  "before": "for s in states:\n  free(s)                     // allocator looks up the size",
+  "after": "for s in states:\n  size = HEADER + s.count * ELEM\n  free_sized(s, size)         // straight to the size class"
+ },
+ "nginx-048": {
+  "before": "acquire():\n  return heap_alloc(RECORD)\n\nrelease(r):\n  heap_free(r)",
+  "after": "acquire():\n  if free_head != NONE:\n    r = free_head; free_head = r.link    // link reuses a dead field\n    return r                             // contents are stale\n  return arena.emplace_back()\n\nrelease(r):\n  r.link = free_head; free_head = r\n\nfinish():\n  arena.destroy()"
+ },
+ "redis-088": {
+  "before": "lo = substring(prefix, 0, max)\nhi = copy(lo)\nif more: append(lo, extra_lo); append(hi, extra_hi)\nout_lo = copy(lo)\nout_hi = copy(hi)",
+  "after": "assign(out_lo, prefix, 0, max)      // reuses out_lo's storage\nassign(out_hi, out_lo)\nif more: append(out_lo, extra_lo); append(out_hi, extra_hi)"
+ },
+ "netty-026": {
+  "before": "simplify(node):\n  kids = [simplify(c) for c in node.children]\n  return rebuild(node, kids)          // always a new node",
+  "after": "simplify(node):\n  if node.is_simple: return node      // finished earlier\n  kids = [simplify(c) for c in node.children]\n  if every kids[i] is the same object as node.children[i]\n     and rebuild would not alter node:\n    node.is_simple = true\n    return node\n  r = rebuild(node, kids)             // an equal tree, some nodes shared\n  r.is_simple = true\n  return r"
+ },
+ "h2o-097": {
+  "before": "lock(m)\nv = slot[k]\nif v == EMPTY:\n  v = build(k)\n  slot[k] = v\nunlock(m)\nreturn v",
+  "after": "v = load_acquire(slot[k])\nif v == EMPTY:\n  lock(m)\n  v = slot[k]                  // someone may have won\n  if v == EMPTY:\n    v = build(k)               // fully initialised first\n    store_release(slot[k], v)\n  unlock(m)\nreturn v"
+ },
+ "simdjson-105": {
+  "before": "bench search_cached(n):\n  text = random_text(n)               // different text per size\n  loop:\n    m = compile(PATTERN)              // rebuilt every time\n    search(m, text)",
+  "after": "buffer = random_text(MAX, fixed_seed)  // shared by all sizes\nbench search_cached(n):\n  m = compile(PATTERN)\n  search(m, buffer[0 .. n])            // warm up\n  loop:\n    search(m, buffer[0 .. n])"
  }
 }

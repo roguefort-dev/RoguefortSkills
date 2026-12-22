@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (17 cards)
+# Before/after examples for tigerbeetle cards (18 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -239,6 +239,25 @@ for run in runs:
     if binary_search(run, key) found: return it
 return none
 // no benefit when every run spans the whole key range
+```
+
+## tigerbeetle-022 — Ask the weakest question that answers the need
+
+### Generic form
+Before:
+```text
+last = NONE
+for i in 0..n:
+  s = next[s][input[i]]
+  if accepting[s]: last = i + 1
+return last != NONE            // caller wanted yes or no
+```
+After:
+```text
+for i in 0..n:
+  s = next[s][input[i]]
+  if accepting[s]: return true
+return false
 ```
 
 ## tigerbeetle-035 — Process whole blocks in tight loops, and emit only full blocks

@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (24 cards)
+# Before/after examples for pcsx2 cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -205,6 +205,26 @@ for i in 0..n:
 // divides in the last bits; r overflows if d[i] is tiny
 ```
 
+## pcsx2-110 — Direct-indexed arrays for small key spaces
+
+### Generic form
+Before:
+```text
+m = ordered_map()
+for (id, v) in pairs:         // ids in 0..n
+  m[id] = m.get(id, 0) + v
+for (id, total) in m:
+  if total != 0: use(id, total)
+```
+After:
+```text
+a = new int[n] filled with 0
+for (id, v) in pairs:
+  a[id] = a[id] + v
+for id in 0..n:
+  if a[id] != 0: use(id, a[id])
+```
+
 ## pcsx2-125 — One large read instead of a read and seek per record
 
 ### Generic form
@@ -317,6 +337,23 @@ function worker_init(ctx):
 # stream-dependent tables: build in a refcounted object, share the reference
 ```
 
+## pcsx2-193 — Use a byte shuffle as a 16-entry lookup table
+
+### Generic form
+Before:
+```text
+for each lane
+    m = multiplier[index[lane]]        // gather: one load per lane
+    r[lane] = high_half(x[lane] * m)
+```
+After:
+```text
+T = load(multiplier[0..16])            // once, before the loop
+for each vector
+    m = shuffle(T, index)              // 16 lookups, no memory access
+    r = high_half(x * m)
+```
+
 ## pcsx2-199 — Compute addresses incrementally, not through cached offset tables
 
 ### Generic form
@@ -412,6 +449,24 @@ for i in 0..n:
     b = signed_min(b, HI)            # caps positives, negatives pass
     b = unsigned_min(b, LO)          # caps negatives, positives pass
     out[i] = bits_to_float(b)
+```
+
+## pcsx2-262 — Overlap constant tables and index them with unaligned loads
+
+### Generic form
+Before:
+```text
+idx = [0, 1, ..., 15] + broadcast(n)
+idx = idx or (idx > 15)                       // out of range gives zero
+r = shuffle(v, idx)                           // shift v down by n bytes
+```
+After:
+```text
+// T = 16 times 255, then 0..15, then 16 times 255
+r_down = shuffle(v, load(T + 16 + n))         // 0 <= n <= 16
+r_up   = shuffle(v, load(T + 16 - n))
+// M = 16 times 0xFF, then 16 times 0
+mask_first_n = load(M + 16 - n)
 ```
 
 ## pcsx2-265 — Fill linear runs of a swizzled layout with a plain vector fill

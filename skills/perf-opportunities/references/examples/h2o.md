@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (8 cards)
+# Before/after examples for h2o cards (9 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -64,6 +64,20 @@ write_varint(out, n)
 ```
 
 ## h2o-054 — Touch each byte once: fuse copy with transform and pass large structs by reference
+
+### Generic form
+Before:
+```text
+copy(dst, src, n)
+state = hash_update(state, src, n)     // reads the source again
+```
+After:
+```text
+for i in 0..n step B                   // tail handled byte by byte
+    v = load_once(src + i)
+    store(dst + i, v)
+    state = absorb(state, v)
+```
 
 ### Opus ee2506b2 2013-06-16 · `celt/bands.c` · `denormalise_bands`
 Signal: a function that fills a temporary per-item array from another array, followed immediately by a single loop that only reads that temporary array.
@@ -268,6 +282,32 @@ read:
     use(my_copy)
 write:
     lock(m);  shared_config = new;  add_release(version, 1);  unlock(m)
+```
+
+## h2o-097 — Lazy one-time init with an acquire-load fast path
+
+### Generic form
+Before:
+```text
+lock(m)
+v = slot[k]
+if v == EMPTY:
+  v = build(k)
+  slot[k] = v
+unlock(m)
+return v
+```
+After:
+```text
+v = load_acquire(slot[k])
+if v == EMPTY:
+  lock(m)
+  v = slot[k]                  // someone may have won
+  if v == EMPTY:
+    v = build(k)               // fully initialised first
+    store_release(slot[k], v)
+  unlock(m)
+return v
 ```
 
 ## h2o-103 — Make timer bookkeeping O(1) and minimal per object

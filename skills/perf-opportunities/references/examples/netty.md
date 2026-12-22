@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (19 cards)
+# Before/after examples for netty cards (20 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -158,6 +158,29 @@ now = read_clock()
 for item in batch:
     handle(item, now)
 // read again after a slow step or every few dozen items
+```
+
+## netty-026 — Return the input unchanged when no transformation is needed
+
+### Generic form
+Before:
+```text
+simplify(node):
+  kids = [simplify(c) for c in node.children]
+  return rebuild(node, kids)          // always a new node
+```
+After:
+```text
+simplify(node):
+  if node.is_simple: return node      // finished earlier
+  kids = [simplify(c) for c in node.children]
+  if every kids[i] is the same object as node.children[i]
+     and rebuild would not alter node:
+    node.is_simple = true
+    return node
+  r = rebuild(node, kids)             // an equal tree, some nodes shared
+  r.is_simple = true
+  return r
 ```
 
 ## netty-030 — Track which items have pending work instead of scanning all of them

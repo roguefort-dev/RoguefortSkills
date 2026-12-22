@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (20 cards)
+# Before/after examples for snes9x cards (22 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -131,6 +131,22 @@ render(scene, target = pyramid.level0)
 buildLevels(pyramid)
 ```
 
+## snes9x-065 — Make local lookup tables static const
+
+### Generic form
+Before:
+```text
+function reverse_bytes(v)
+    const T: u8[16] = [15, 14, ..., 0]            // may be copied to the stack
+    return shuffle(v, load(T))
+```
+After:
+```text
+function reverse_bytes(v)
+    static const T: u8[16] = [15, 14, ..., 0]     // one copy in read-only memory
+    return shuffle(v, load(T))
+```
+
 ## snes9x-070 — Load independent assets in parallel
 
 ### Generic form
@@ -224,6 +240,30 @@ for i in 0..n
     out[i] = v
     acc |= v
 if acc != 0: process(out)
+```
+
+## snes9x-124 — Policy templates for pixel kernels, picked once per batch
+
+### Generic form
+Before:
+```text
+while running
+    policy.wait(my_epoch)                  // virtual call
+    run_tasks()
+    policy.signal_done(my_epoch)           // virtual call
+```
+After:
+```text
+while running
+    config = my_config
+    switch config
+        case A: loop_until_change<PolicyA>(config)
+        case B: loop_until_change<PolicyB>(config)
+
+function loop_until_change<P>(config)
+    do
+        P.wait(my_epoch); run_tasks(); P.signal_done(my_epoch)   // inlined
+    while running and my_config == config
 ```
 
 ## snes9x-128 — Represent masks as span lists, then choose a kernel per span
