@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (87 cards)
+# Before/after examples for duckstation cards (88 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -137,6 +137,26 @@ function advance(t, n):
         return true
     return false
 // 1.1-1.27x for a call per step
+```
+
+## duckstation-029 — Compile diagnostics out of hot functions
+
+### Generic form
+Before:
+```text
+fn push(job) {
+  if log_enabled { emit(EVENT_PUSH, worker_id(), job_address(job)) }     // in every build
+  queue_push(own_queue, job)
+  if log_enabled { emit(EVENT_PUSHED, worker_id(), queue_length()) }
+  notify()
+}
+```
+After:
+```text
+fn push(job) {
+  queue_push(own_queue, job)
+  notify()
+}
 ```
 
 ## duckstation-032 — Copy bulk transfers with a single memcpy

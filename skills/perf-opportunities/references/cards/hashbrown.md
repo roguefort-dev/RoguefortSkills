@@ -203,12 +203,12 @@ Watch out: If a program holds millions of tiny sets, even a few extra bytes each
 Seen in hashbrown: 0df19c9b72 2020-06-17 Never creates the two-slot table, which holds a single entry. • b6ae4b7aca 2025-04-11 A table in the source shows 36 bytes for capacity 3 (12.0 bytes per item) against 48 bytes for capacity 14 (3.4 per item), for one-byte items with 16-byte groups. Items of 1 byte now start at 16 slots, items of 2 or 3 bytes at 8.
 
 ### hashbrown-052 — Refill an existing copy instead of building a new one
-Lens: allocation · Source: hashbrown
+Lens: allocation · Source: hashbrown · Also: Rayon
 Principle: Offer an assign operation beside clone. If the destination already has storage of the right size, clear its elements and reuse it. If not, replace the storage only.
 Why it is faster: It saves an allocation and a release per copy, and the pages are already mapped and probably cached. The benefit is greatest for a snapshot that is refreshed again and again from a source of stable size.
 Applies elsewhere: Web / backend: Refresh per-worker configuration or routing snapshots into the same object. • Native / systems: Double-buffered state in simulations and compilers can be assigned back and forth. • Audio / DSP / graphics: Copy state into a prepared buffer, so the audio thread never allocates. • Embedded: The normal way to work with static memory.
 Watch out: If copying an element fails half-way, the destination must be left valid. Wrapper types often forget to forward the operation, which silently brings back the slow path.
-Seen in hashbrown: e189d7060b 2020-03-16 Implements clone_from for the map so that the storage is reused when the slot counts agree. • 5d9e72aa6a 2020-04-25 Removes a further variant that reinserted into larger existing storage: the specialisation it relied on was unsound. • a458d9fce1 2025-11-29 Forwards clone_from for the lower-level table type, which until then had used the default clone and assign.
+Seen in hashbrown: e189d7060b 2020-03-16 Implements clone_from for the map so that the storage is reused when the slot counts agree. • 5d9e72aa6a 2020-04-25 Removes a further variant that reinserted into larger existing storage: the specialisation it relied on was unsound. • a458d9fce1 2025-11-29 Forwards clone_from for the lower-level table type, which until then had used the default clone and assign. • Also seen in Rayon (rayon-043): b45d887 2024-02-12 Changed the quicksort benchmark from assigning a clone to clone_from. • 0b8aa98 2024-02-13 Made the same change in the merge sort benchmark.
 
 ### hashbrown-056 — Hand out several mutable entries at once after one overlap check
 Lens: concurrency · Source: hashbrown

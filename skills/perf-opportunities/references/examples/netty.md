@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (48 cards)
+# Before/after examples for netty cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -1024,6 +1024,40 @@ function get_local(thread, variable):        // thread.slots = [] at the start
     return thread.slots[variable.index]
 // 15x against a hash map with a strong hash function
 // indexes are never reused, so make variables once per program, not per object
+```
+
+## netty-120 — Stripe shared resources and use tryLock-and-move-on instead of blocking
+
+### Generic form
+Before:
+```text
+fn find_work(sources, start) {         // returns one job, or NONE if all are empty
+  for k in 0..sources.length {
+    let source = sources[(start + k) % sources.length]
+    let answer = try_take(source)
+    while answer == BUSY { answer = try_take(source) }
+    if answer != EMPTY { return answer }
+  }
+  return NONE
+}
+```
+After:
+```text
+fn find_work(sources, start) {         // may pick a different job, by design
+  loop {
+    let saw_busy = false
+    for k in 0..sources.length {
+      let answer = try_take(sources[(start + k) % sources.length])
+      if answer == BUSY {
+        saw_busy = true
+      } else if answer != EMPTY {
+        return answer
+      }
+    }
+    if !saw_busy { return NONE }
+    pause()                            // tell the CPU this is a retry loop
+  }
+}
 ```
 
 ## netty-122 — Split reference count: plain increments by the owner, atomic decrements by anyone

@@ -1,4 +1,4 @@
-# Lens: algorithms (756 techniques)
+# Lens: algorithms (769 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -392,7 +392,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-016 | Sort once per axis and split the sorted lists by a side flag | A recursive split that needs sorted order on several axes does not have to sort at each level.
 - meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them.
 - meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
-- meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback. (also: Highway)
+- meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback. (also: Highway, Rayon)
 - meshopt-020 | Guess by interpolation first and fall back to bisection | To find the parameter at which a monotone but expensive function crosses a target, use the values already measured at the bracket ends to interpolate the next probe.
 - meshopt-021 | Replace a priority queue by sorted passes with locks and an error limit | A greedy algorithm that always applies the cheapest operation can be run in passes: rank all candidates once, apply them in order, and skip any that touch something already changed in this pass.
 - meshopt-022 | Evaluate a symmetric candidate once and keep only the better direction | When a structure lists each pair from both sides, skip one side by an ordering rule on the ids.
@@ -547,6 +547,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-275 | Work in machine words, and defer expensive inversions | Big-number code that works byte by byte wastes most of the ALU.
 - ppsspp-278 | Limit incremental work to what actually changed | When new input arrives, redo analysis only for the affected range instead of rebuilding global indexes.
 - ppsspp-288 | Hand-specialized decoders for the most common formats | A generic decoder built from per-attribute step functions pays an indirect call per attribute per element.
+- rayon-001 | Let a source report its exact length and take the direct path when it does | Give a generic pipeline an optional "my exact length is n" query that passes through length-preserving stages.
+- rayon-002 | Stop only the pieces that can no longer beat the best position found | For "first match in order", share the lowest matching position so far.
+- rayon-003 | Compare sequences by searching for the first difference | A lexicographic comparison is decided by the first pair of unequal elements.
+- rayon-004 | Search in parallel blocks of doubling size | When a parallel search will probably stop early, process the input as a sequence of blocks.
+- rayon-005 | Walk trees with an explicit stack and give away its oldest half | Keep the nodes still to visit in one array used as a stack, instead of recursing with a list of children per node.
+- rayon-006 | Split delimited text near the middle and remember what was already searched | To divide text at a separator without a first pass, look forward from the midpoint and, if nothing is found, backward.
+- rayon-007 | Sort pairs of precomputed key and narrow index | If a sort key is costly to compute, compute it once per element in parallel.
+- rayon-008 | Apply a sort permutation in place by following already moved slots | Given, for each final position, the index its element came from, reorder the array with swaps only.
+- rayon-009 | Merge two sorted runs in parallel by cutting the longer one in half | Take the middle element of the longer run and find its place in the shorter run by binary search.
+- rayon-010 | Detect runs that are already in order and leave them alone | Before merging two neighbouring sorted runs, compare the last element of the left with the first of the right.
+- rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range.
+- rayon-013 | Try a few cheap repairs before redoing the whole job | If signs suggest that the data is almost in the wanted state, scan for violations and fix up to a small fixed number of them locally.
+- rayon-014 | Share the best result so far and prune every branch against it | In a parallel exhaustive search, keep the cost of the best complete solution in one shared variable.
 - re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class.
 - re2-002 | Stop reading as soon as the answer can no longer change | Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached.
 - re2-003 | Read a property off the high-level description instead of probing the compiled form | Facts such as "every match starts with this literal" are plain in the original tree and buried in the lowered machine.

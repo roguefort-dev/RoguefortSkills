@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (230 techniques)
+# Lens: branching-fast-paths (234 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -16,7 +16,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
-- croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors.
+- croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
 - croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies.
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
@@ -185,6 +185,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
+- rayon-016 | Move the field every variant updates out of the variant | If all variants of an object do the same work most of the time and differ only in a rare final step, lift the shared part into a common field.
+- rayon-017 | Start reductions from an identity value instead of "nothing yet" | If an operation has a neutral element, such as 0 for sums or minus infinity for maxima, start each piece with it.
+- rayon-018 | Partition in small blocks by recording offsets without branching | Split partitioning into two steps for blocks of about a hundred elements.
+- rayon-020 | Test the common bound once, then pick the child without a branch | When descending a binary heap, first check whether the left child exists.
 - re2-043 | Give special states the smallest values so one comparison catches them all | When a hot loop must notice several rare conditions carried in the same variable, number them so they all fall below one threshold.
 - re2-044 | Make the final state sticky and test for it once per block | If the accepting state maps to itself on every input, a match reached anywhere in a block is still visible at its end.
 - re2-045 | Do not record a provisional result that the next step will certainly replace | In a loop that keeps "best so far", test whether the next step is guaranteed to produce a better one.

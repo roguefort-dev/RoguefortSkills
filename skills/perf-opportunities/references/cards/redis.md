@@ -1035,12 +1035,12 @@ Watch out: Add hysteresis so load near the threshold doesn't flip modes constant
 Seen in Redis: 9bf7f302a 2019-03-25 `stopThreadedIOIfNeeded()`: if pending clients < 2x thread count, park the I/O threads and use the synchronous path. • 86e302f5f 2020-02-06 `freeClientAsync()` skips the mutex when `io_threads_num == 1`; fe980e233 2020-05-01 short-circuits threaded paths in the same case. • Also seen in zstd (zstd-129): 84581ff8d7 2017-01-23 `ZSTDMT_compressCCtx` falls back to single-thread when `nbChunks==1`; 1cbf251e43 does the same for streaming when `nbThreads==1`. • 2e23333094 2018-01-16 Non-blocking single-worker mode falls back to synchronous compression for inputs smaller than one job. • 5c2f2ebfdb 2017-12-16 No MT context is created at all for `nbThreads < 2`.
 
 ### redis-148 — Aggregate at the fan-in point instead of updating shared state from workers
-Lens: concurrency · Source: Redis
+Lens: concurrency · Source: Redis · Also: Rayon
 Principle: If workers return to a coordinator anyway (a barrier or join), let the coordinator update shared aggregates with plain arithmetic during the join rather than having every worker do atomic updates.
 Why it is faster: Removes atomic RMWs and cache-line contention from the parallel phase; the coordinator's updates are uncontended. A delta update (only when the category changed) cuts work further.
 Applies elsewhere: Data / databases: Per-worker partial aggregates merged at the gather node of a parallel scan. • Web / backend: Workers post partial results back instead of using `Atomics` on shared memory; MapReduce combiners. • Native / systems: Thread-local stats merged at join.
-Watch out: Only works when a natural join point exists; otherwise the aggregate lags. Moving too much work to the coordinator can make it the bottleneck.
-Seen in Redis: cf6dcb7bf 2022-03-15 `updateClientMemUsage` moved out of I/O threads (which needed `atomicIncr/Decr`) into the main thread's fan-in loop with plain `+=` and a delta update.
+Watch out: Only works when a natural join point exists; otherwise the aggregate lags. Moving too much work to the coordinator can make it the bottleneck. In a recursive split, each piece returns its count with its result and every join adds two plain numbers.
+Seen in Redis: cf6dcb7bf 2022-03-15 `updateClientMemUsage` moved out of I/O threads (which needed `atomicIncr/Decr`) into the main thread's fan-in loop with plain `+=` and a delta update. • Also seen in Rayon (rayon-055): 35cfbcb 2016-11-28 Counted writes in a local variable and added them to the global atomic only once per piece. • e839536 2020-04-29 Removed the atomic: each piece returns a start and length that also own the written elements, and neighbours are merged only if they are contiguous.
 
 ### redis-149 — Release the global lock while blocked in the poll call
 Lens: concurrency · Source: Redis

@@ -323,12 +323,12 @@ Watch out: Many small objects each owning a wide pool multiply memory and constr
 Seen in ripgrep: 247a9398f4 2016-10-11 Moved scratch from a global thread-local to one owned per matcher. • be9e308999 2023-09-28 Replaced the thread-local crate with a pool of match-set scratch. • 020687a77d 2026-08-04 Raised the pool from a fixed 8 slots to the available threads: listing Chromium with 32 threads went from 156.3 ms to 131.6 ms, with user time from 2356 ms to 1628 ms.
 
 ### ripgrep-047 — Give each worker its own stack and steal only when it runs dry
-Lens: concurrency · Source: ripgrep
+Lens: concurrency · Source: ripgrep · Also: Rayon
 Principle: For recursive work, push children to the worker's own LIFO deque, and let idle workers take batches from others. No shared structure is touched while there is local work.
 Why it is faster: A global queue or locked stack is contended at every push and pop, and its cache line travels between cores. Local operations stay in the owner's cache; steals are rare and take several tasks. LIFO keeps recently created work and its data warm.
 Applies elsewhere: Web / backend: Crawl or fan out nested jobs with local queues per worker. • Native / systems: Parallelise recursive sorts, builds and graph walks this way. • Audio / DSP / graphics: Schedule frame-graph or voice jobs on per-core deques. • Embedded: On dual-core parts, keep a run queue per core and migrate only when idle.
-Watch out: Execution order becomes nondeterministic. Do not use it when order matters; ripgrep drops to one thread when sorting is requested.
-Seen in ripgrep: 062aa5ef76 2016-09-02 An early switch to a work-stealing queue, described as slightly faster. • d938e955af 2023-08-21 Replaced a mutex-protected stack in the directory walker with per-thread work-stealing stacks; the message blames uneven work distribution for the slower naive stack. • 53679e4c43 2023-10-11 Simplified the steal order to begin with the next worker and wrap around.
+Watch out: Execution order becomes nondeterministic. Do not use it when order matters; ripgrep drops to one thread when sorting is requested. Thieves should take the oldest end, where recursive splitting leaves the largest piece, while the owner's pop needs a store-load barrier against them.
+Seen in ripgrep: 062aa5ef76 2016-09-02 An early switch to a work-stealing queue, described as slightly faster. • d938e955af 2023-08-21 Replaced a mutex-protected stack in the directory walker with per-thread work-stealing stacks; the message blames uneven work distribution for the slower naive stack. • 53679e4c43 2023-10-11 Simplified the steal order to begin with the next worker and wrap around. • Also seen in Rayon (rayon-044): b37d03a 2015-12-05 Replaced a mutex-guarded linked list per thread with a simplified Cilk THE deque, where the owner locks only when it may be racing a thief for the last job. • f374fc4 2015-12-05 Relaxed the owner-only and lock-protected accesses in that deque, which the message says "produces a noticeable speedup".
 
 ### ripgrep-048 — Detect completion by counting active workers, not pending items
 Lens: concurrency · Source: ripgrep

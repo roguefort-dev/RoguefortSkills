@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (42 cards)
+# Before/after examples for nats cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -862,6 +862,40 @@ process(items):
     for item in items:
         pool.submit(handle, item)
     pool.wait_all()
+```
+
+## nats-120 — With several workers on one queue, pop one item at a time
+
+### Generic form
+Before:
+```text
+fn worker() {
+  loop {
+    let finished = load(source_done)   // read before looking at the cache
+    let item = take_cached()           // NONE when the shared cache is empty
+    if item == NONE && finished { return }
+    if item != NONE {
+      process(item)
+    } else if try_lock(source_lock) {
+      refill_cache(BATCH)              // sets source_done after the last item
+      unlock(source_lock)
+    } else {
+      yield_cpu()                      // spins for as long as the source is slow
+    }
+  }
+}
+```
+After:
+```text
+fn worker() {
+  loop {
+    lock(source_lock)                  // waits without using CPU time
+    let item = next_from_source()      // NONE at the end, and on every later call
+    unlock(source_lock)
+    if item == NONE { return }
+    process(item)                      // outside the lock
+  }
+}
 ```
 
 ## nats-122 — Reference-counted interest aggregation: propagate only 0↔1 transitions

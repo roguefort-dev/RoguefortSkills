@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (25 cards)
+# Before/after examples for tokio cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -178,6 +178,37 @@ consumer, when it finds nothing:
         kernel_wait()
     else if not exchange(parked, false):
         kernel_wait()                // a post is on its way: consume it
+```
+
+## tokio-018 — Spin briefly before parking, and measure how brief
+
+### Generic form
+Before:
+```text
+fn next_job() {
+  loop {                               // spins for as long as the pool is idle
+    let job = find_job()
+    if job != NONE { return job }
+  }
+}
+```
+After:
+```text
+fn next_job() {
+  let rounds = 0
+  let ticket = 0
+  loop {
+    let job = find_job()
+    if job != NONE { return job }
+    rounds += 1
+    if rounds == SEARCH_ROUNDS { ticket = announce_sleepy() }     // then search once more
+    yield_cpu()
+    if rounds > SEARCH_ROUNDS {
+      sleep_unless_posted_since(ticket)
+      rounds = 0
+    }
+  }
+}
 ```
 
 ## tokio-039 — Read into uninitialized memory and track an "initialized" watermark

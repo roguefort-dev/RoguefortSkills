@@ -1,24 +1,24 @@
 # Technique library
 
-6481 distinct optimization techniques mined from the commit histories of 72 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3009 cross-project duplicates folded).
+6527 distinct optimization techniques mined from the commit histories of 73 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (3035 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 756 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 769 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 431 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 158 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 254 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 139 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 230 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 625 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 261 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 295 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 520 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 411 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 483 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 168 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| branching-fast-paths | 234 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 626 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 263 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| simd | 296 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 526 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 416 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 490 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 174 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 343 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 180 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -29,7 +29,7 @@
 | signal-processing | 31 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 127 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 176 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| observability | 177 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 54 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -87,6 +87,7 @@
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 133 |
 | PPSSPP | ppsspp | 227 |
+| Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
 | Redis | redis | 174 |
 | ripgrep | ripgrep | 52 |

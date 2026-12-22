@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (10 cards)
+# Before/after examples for libuv cards (11 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -190,6 +190,27 @@ poll():
     if exchange(pending, false):             // acquire and release
         doWork()                             // one thread wins
 // a flag set a moment ago may be seen only by the next poll
+```
+
+## libuv-056 — Size worker pools from the deployment: a clamped knob, and CPU counts from affinity and quota
+
+### Generic form
+Before:
+```text
+# every library brings its own copy of the runtime
+library_a -> pool-core 1.2      # starts one thread per physical core
+library_b -> pool-core 1.5      # starts one thread per physical core again
+```
+After:
+```text
+# pool-core manifest: a unique resource name, so that two copies cannot be linked
+links = "pool-core"
+
+# default pool size, first match wins
+1. explicit setting in code
+2. environment variable, if it is a number above zero
+3. CPUs available to this process (affinity mask, container quota)
+4. 1
 ```
 
 ## libuv-064 — Create helper threads lazily, with explicit stacks reserved rather than committed

@@ -1622,5 +1622,25 @@
  "nginx-149": {
   "before": "test_triangle(t):\n    scoped_timer(\"test_triangle\")      // costs as much as the test\n    return exact_test(t)\ntest_mesh(m):\n    for t in m: test_triangle(t)",
   "after": "test_triangle(t):\n    return exact_test(t)\ntest_mesh(m):\n    scoped_timer(\"test_mesh\")          // one timer for the whole loop\n    for t in m: test_triangle(t)"
+ },
+ "duckstation-029": {
+  "before": "fn push(job) {\n  if log_enabled { emit(EVENT_PUSH, worker_id(), job_address(job)) }     // in every build\n  queue_push(own_queue, job)\n  if log_enabled { emit(EVENT_PUSHED, worker_id(), queue_length()) }\n  notify()\n}",
+  "after": "fn push(job) {\n  queue_push(own_queue, job)\n  notify()\n}"
+ },
+ "netty-120": {
+  "before": "fn find_work(sources, start) {         // returns one job, or NONE if all are empty\n  for k in 0..sources.length {\n    let source = sources[(start + k) % sources.length]\n    let answer = try_take(source)\n    while answer == BUSY { answer = try_take(source) }\n    if answer != EMPTY { return answer }\n  }\n  return NONE\n}",
+  "after": "fn find_work(sources, start) {         // may pick a different job, by design\n  loop {\n    let saw_busy = false\n    for k in 0..sources.length {\n      let answer = try_take(sources[(start + k) % sources.length])\n      if answer == BUSY {\n        saw_busy = true\n      } else if answer != EMPTY {\n        return answer\n      }\n    }\n    if !saw_busy { return NONE }\n    pause()                            // tell the CPU this is a retry loop\n  }\n}"
+ },
+ "nats-120": {
+  "before": "fn worker() {\n  loop {\n    let finished = load(source_done)   // read before looking at the cache\n    let item = take_cached()           // NONE when the shared cache is empty\n    if item == NONE && finished { return }\n    if item != NONE {\n      process(item)\n    } else if try_lock(source_lock) {\n      refill_cache(BATCH)              // sets source_done after the last item\n      unlock(source_lock)\n    } else {\n      yield_cpu()                      // spins for as long as the source is slow\n    }\n  }\n}",
+  "after": "fn worker() {\n  loop {\n    lock(source_lock)                  // waits without using CPU time\n    let item = next_from_source()      // NONE at the end, and on every later call\n    unlock(source_lock)\n    if item == NONE { return }\n    process(item)                      // outside the lock\n  }\n}"
+ },
+ "tokio-018": {
+  "before": "fn next_job() {\n  loop {                               // spins for as long as the pool is idle\n    let job = find_job()\n    if job != NONE { return job }\n  }\n}",
+  "after": "fn next_job() {\n  let rounds = 0\n  let ticket = 0\n  loop {\n    let job = find_job()\n    if job != NONE { return job }\n    rounds += 1\n    if rounds == SEARCH_ROUNDS { ticket = announce_sleepy() }     // then search once more\n    yield_cpu()\n    if rounds > SEARCH_ROUNDS {\n      sleep_unless_posted_since(ticket)\n      rounds = 0\n    }\n  }\n}"
+ },
+ "libuv-056": {
+  "before": "# every library brings its own copy of the runtime\nlibrary_a -> pool-core 1.2      # starts one thread per physical core\nlibrary_b -> pool-core 1.5      # starts one thread per physical core again",
+  "after": "# pool-core manifest: a unique resource name, so that two copies cannot be linked\nlinks = \"pool-core\"\n\n# default pool size, first match wins\n1. explicit setting in code\n2. environment variable, if it is a number above zero\n3. CPUs available to this process (affinity mask, container quota)\n4. 1"
  }
 }

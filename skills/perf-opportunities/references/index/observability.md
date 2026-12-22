@@ -1,4 +1,4 @@
-# Lens: observability (176 techniques)
+# Lens: observability (177 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -111,6 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-217 | Keep telemetry in memory and persist it rarely, on demand | Store statistics in shared memory instead of a collector process that rewrites files.
 - postgresql-218 | Benchmark the worst case and the losing workloads, and revert when they lose | Every optimization trades something. Measure the cases it can hurt (small inputs, other CPUs, cached data, contrived worst cases) as carefully as the case it helps, choose limits just below where the losses…
 - postgresql-220 | Keep the benchmark harness itself fast and representative | The benchmark setup should use the system's own fastest paths (bulk load, frozen data) and scale to large scripts, so measurement runs are cheap enough to repeat and the initial state matches production.
+- rayon-072 | Measure CPU use at a fixed frame rate as well as peak speed | For software that does a small amount of work periodically, run the benchmark at the real rate and record CPU time per wall-clock second.
 - redis-189 | Benchmark every optimization and revert the ones that don't pay | Treat a performance change as an experiment: measure before and after on realistic workloads, and back it out if the numbers don't confirm it, however plausible it looked. (also: simdjson, jemalloc, Netty, nginx, SQLite)
 - redis-190 | Profile to find the bottleneck class first, then pick the fix | Before optimizing, find out where cycles go (flame graphs) and why (top-down analysis: front-end bound, bad speculation, memory bound, core bound).
 - redis-191 | Run a fixed benchmark suite continuously to catch regressions | Maintain a fixed set of benchmarks run on every change (or release), compare CPU profiles between versions to locate regressions, and remove sources of noise such as code-layout effects. (also: TigerBeetle)
@@ -134,7 +135,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-156 | Export metrics incrementally; never build the whole report in one go | Serialise metrics family by family, writing each to the output stream as it is produced and yielding between families, and never grow output by repeated concatenation. (also: Envoy)
 - seastar-157 | Make the per-series export path allocation-free and do repeated work once | Write metrics into a raw growable buffer, call the number formatter only for numbers, escape label values once when the metric is created, and skip series that have never been used.
 - simdjson-104 | Measure per stage in cycles per byte, instructions, mispredicts, cache misses and frequency | Report throughput together with hardware counters for each stage, so you know which resource (instructions, branches, memory, store forwarding) a change actually moved. (also: TigerBeetle)
-- simdjson-105 | Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns | Define precisely what a benchmark measures, time only that region, and include workloads that exercise the feature you are optimising (for a lazy parser, partial access). (also: RE2, libjpeg-turbo)
+- simdjson-105 | Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns | Define precisely what a benchmark measures, time only that region, and include workloads that exercise the feature you are optimising (for a lazy parser, partial access). (also: RE2, libjpeg-turbo, Rayon)
 - simdjson-106 | Measure the real input distribution and test against it, including small and synthetic worst cases | Tune batch sizes, block sizes and fast paths to measured frequencies in real data, and keep benchmarks for the cases the tuning makes worse.
 - simdjson-107 | Keep naive and alternative variants behind build switches for A/B tests and parameter sweeps | Leave reference implementations and tunable constants selectable at build time, so any optimisation can be compared against its baseline and re-tuned on new hardware.
 - simdjson-108 | Gate merges on performance in CI with noise-tolerant thresholds | Run benchmarks against the main branch on every change and fail only on repeated, statistically meaningful slowdowns.

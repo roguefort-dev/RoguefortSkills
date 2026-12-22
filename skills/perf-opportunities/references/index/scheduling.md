@@ -1,4 +1,4 @@
-# Lens: scheduling (168 techniques)
+# Lens: scheduling (174 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -120,6 +120,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-061 | Tune the time-slice and event granularity of cooperative units | When several simulated or cooperative components share one thread, the slice length sets the trade-off.
 - pcsx2-062 | Complete trivially short asynchronous work synchronously | Putting an event on a timed queue costs an insertion, a later dispatch and extra bookkeeping.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
+- rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split.
+- rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.
+- rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching.
+- rayon-066 | Get first-in-first-out order out of a stack by queuing tokens | If some jobs must run oldest first but the scheduler works newest first, put the real jobs in a side queue and push a token on the normal stack for each of them.
+- rayon-067 | Pop and run until you meet your own job instead of tracking depth | After finishing its first half, a worker needs the second half back, but nested calls may have queued more on top of it.
+- rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task.
 - re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold)
@@ -145,10 +151,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation.
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
 - tokio-014 | Poll the event source with a zero timeout while busy; never block-park with work pending | A busy executor must still look at I/O and timers periodically, without blocking. (also: libuv)
-- tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d)
-- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly)
+- tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon)
+- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
-- tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup.
+- tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon)
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.
 - tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning.
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.

@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (625 techniques)
+# Lens: cpu-microopt (626 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -432,6 +432,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-169 | Avoid dependent loads: compute addresses and keep chased fields in locals | Each load whose address depends on a previous load serializes the memory pipeline.
 - postgresql-171 | Walk memory forward and sequentially so hardware prefetchers help | Prefer ascending, unit-stride traversal over reverse or scattered access. (also: jemalloc)
 - postgresql-173 | Keep hot working buffers and hot paths small enough to stay in cache | Size staging buffers and per-call state so they stay in L1 or L2, flushing output in small chunks rather than growing one large buffer, and keep the hit path's stack frame small.
+- rayon-022 | Bring random bits into range with a mask and one subtraction | To turn random bits into an index below n without a division, mask them with the next power of two minus one.
 - re2-050 | Turn a per-call division into a per-object limit | A test such as "size × length must stay under a cap" has one operand fixed per object.
 - redis-114 | Replace general-purpose formatting and parsing with specialised number routines | Generic `printf`/`scanf`/`strtod` interpret a format string at runtime, handle locales and cover every case. (also: Envoy, memcached, curl, PostgreSQL, esbuild)
 - redis-115 | Keep the hot path straight-line: branch hints, out-of-line slow paths, cheap asserts | Make the common case a short, fall-through sequence of instructions. (also: Varnish, PostgreSQL, DuckDB, mGBA)
@@ -515,7 +516,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-032 | Add a group at full precision, then shift once | In integer dot products, do not scale each product before adding.
 - speexdsp-033 | Merge a scale factor into the shift that already follows | If a value is divided by a power of two and then goes through a fixed-point multiply that ends in a rounding shift, leave out the first step and shift further at the end.
 - speexdsp-034 | Use the wider accumulator only in the modes that can show the difference | Long sums of small floats gather rounding error in single precision.
-- sqlite-092 | Split hot and cold paths: tiny inline fast path, out-of-line slow path | When a function usually finishes trivially, keep only that check in a small function and move the rare, heavy work into a separate function that is never inlined. (also: Aeron, Envoy, H2O, jemalloc, libuv, simdjson, zstd, Netty, Seastar, HAProxy, RocksDB, Tokio, Mesen2, PPSSPP, FFmpeg, xxHash, zlib-ng, RE2, Folly, yyjson, fmt, hashbrown)
+- sqlite-092 | Split hot and cold paths: tiny inline fast path, out-of-line slow path | When a function usually finishes trivially, keep only that check in a small function and move the rare, heavy work into a separate function that is never inlined. (also: Aeron, Envoy, H2O, jemalloc, libuv, simdjson, zstd, Netty, Seastar, HAProxy, RocksDB, Tokio, Mesen2, PPSSPP, FFmpeg, xxHash, zlib-ng, RE2, Folly, yyjson, fmt, hashbrown, Rayon)
 - sqlite-093 | Control inlining deliberately: force it where it pays, block it where it hurts | Do not leave inlining entirely to compiler heuristics. (also: PostgreSQL, Seastar, FFmpeg, dav1d)
 - sqlite-095 | Keep the critical path minimal: move rare work, checks and stores to the branches that need them | Any computation, validation or store that only some branches need belongs inside those branches, not at the top of the function or loop body. (also: meshoptimizer, simdutf)
 - sqlite-096 | Test the usually-false precondition at the call site | If a callee usually returns immediately (no triggers, no listeners, NULL argument, feature disabled), put that one-flag test in front of the call so the call never happens in the common case. (also: Dolphin, Mesen2, PPSSPP, x264)

@@ -1,4 +1,4 @@
-# Lens: memory-layout (520 techniques)
+# Lens: memory-layout (526 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -395,6 +395,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-225 | Flat layouts for compiler bookkeeping: arenas and flag arrays | Put variable-length records into one contiguous arena and refer to them by offset.
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
 - ppsspp-284 | Shadow array indexed by address for block lookup | Mirror the guest address space with a parallel array of block handles, one slot per instruction.
+- rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range.
+- rayon-031 | Iterate over a view of the storage instead of a temporary list of references | If a container keeps its elements in one contiguous array, expose that array read-only and split it directly.
+- rayon-032 | Swap the roles of source and scratch buffer at each merge level | Instead of merging into scratch and copying back at each level, let every level merge from one buffer into the other.
+- rayon-033 | Shift elements through a hole instead of swapping neighbours | To insert an element into a sorted run, hold it in a local variable, move larger elements one place along, and write it once at the end.
+- rayon-034 | Merge in place by copying out only the shorter run | To merge two adjacent sorted runs, move the shorter one to scratch memory and merge into the gap.
+- rayon-035 | Divide matrices into quarters until the blocks fit in cache | Store square matrices in a recursive quadrant order and multiply them by recursing on quadrants, with a plain loop at the bottom.
 - re2-060 | Record only the head of a contiguous group and expand it when used | If items always enter a set as whole contiguous groups, store the first id of each group.
 - re2-061 | Pack a transition's target, conditions and side effects into one word | Give each table entry a fixed bit layout holding the next state, the conditions to check and the effects to apply.
 - re2-062 | Merge consecutive stack entries that differ only by a step | A loop that pushes one alternative per input element fills a stack with entries of the same kind at successive positions.

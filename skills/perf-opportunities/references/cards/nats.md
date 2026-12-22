@@ -539,12 +539,12 @@ Watch out: Yield loops are a sign of an unclear ownership model. The end state (
 Seen in NATS: 481697ef67 2018-06-04 New outbound architecture with a per-connection `writeLoop`, and a `flushOutbound` flag set around I/O. • a6aeed3a6b 2019-04-08 `c.mu.Unlock(); runtime.Gosched(); c.mu.Lock()` when the flag is already set. 971d2350ed 2020-01-10 applies it in `flushOutbound`, since the read loop can also flush in place. • 947798231b 2019-12-31 "All writes will now be done by the writeLoop", and the connection is flushed on close from the writeLoop "as to not block the fast path".
 
 ### nats-120 — With several workers on one queue, pop one item at a time
-Lens: concurrency · Source: NATS
+Lens: concurrency · Source: NATS · Also: Rayon
 Principle: Batch-draining is ideal for a single consumer. With a worker pool, one worker grabbing the whole backlog leaves the others idle. Pop one item per take, so long tasks spread across workers.
 Why it is faster: A worker that pops N long tasks runs them serially while its peers sleep, so wall time is the sum of the tasks instead of the sum divided by the worker count. Taking one item at a time costs a lock per item, which is negligible when tasks are long relative to the queue operation.
 Applies elsewhere: Web / backend: RabbitMQ fair dispatch with `prefetch=1` for long jobs. • Native / systems: Thread pools taking single tasks rather than chunks when task durations vary widely. • Data / databases: Parallel query workers claiming one morsel at a time.
-Watch out: For tiny tasks, per-item locking dominates. Batch-pop with a small cap, or use work stealing.
-Seen in NATS: 4e467efb1c 2025-01-09 `processJSAPIRoutedRequests` uses `queue.popOne()` instead of `queue.pop()`, because otherwise "one worker will pull off all the tasks and the others will be starved".
+Watch out: For tiny tasks, per-item locking dominates. Batch-pop with a small cap, or use work stealing. This also suits a slow serial source such as a file reader, where a shared batch refill makes the other workers poll.
+Seen in NATS: 4e467efb1c 2025-01-09 `processJSAPIRoutedRequests` uses `queue.popOne()` instead of `queue.pop()`, because otherwise "one worker will pull off all the tasks and the others will be starved". • Also seen in Rayon (rayon-054): 037b70a 2018-03-07 First version of the bridge: a shared deque refilled in batches of 2 x threads x threads items, with the other threads yielding in a loop. • 2948c34 2022-12-05 Replaced it by a mutex around the iterator. For a 1.5 GiB file on a 64-core machine the mean run time fell from 44 s to 30 s and total CPU time was almost 10x less. • 168d5a7 2022-12-08 Marked each thread that has started on the bridge, so that a nested call which steals another part of it backs out instead of locking the same mutex again.
 
 ### nats-122 — Reference-counted interest aggregation: propagate only 0↔1 transitions
 Lens: storage-engine · Source: NATS

@@ -1,4 +1,4 @@
-# Lens: simd (295 techniques)
+# Lens: simd (296 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -229,6 +229,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-260 | Multiply by lane to keep a matrix in four registers | Splatting every matrix element into its own vector needs 16 registers for a 4x4 matrix, more than many targets can keep live, so the compiler spills and reloads every iteration.
 - ppsspp-276 | Shape coefficient vectors so results land in storage order | Shuffles can easily cost more than the arithmetic they feed.
 - ppsspp-293 | Pack color channels with multiply-add instead of shifts | To narrow packed channels, mask them, then use a 16-bit multiply-add whose constants shift and combine two fields in one instruction.
+- rayon-028 | Offer a byte-level scan for the ASCII-only case | Splitting text on Unicode whitespace has to decode characters and consult a property table.
 - re2-056 | While in the resting state, jump to the next interesting byte with a bulk search | If only one input value can leave the initial state, there is no point stepping through the others.
 - redis-130 | Process a word at a time (SWAR) and skip uniform words | Without vector instructions, ordinary 32/64-bit registers can still process 4-8 bytes per operation ("SIMD within a register").
 - redis-131 | Ship wide-vector kernels with runtime CPU dispatch and size cutoffs | Compile vector variants of a hot kernel (POPCNT, AVX2, AVX-512, NEON) with per-function target attributes, choose one at runtime based on what the CPU supports, and keep a scalar fallback. (also: ripgrep, meshoptimizer)

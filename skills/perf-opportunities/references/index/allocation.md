@@ -1,4 +1,4 @@
-# Lens: allocation (411 techniques)
+# Lens: allocation (416 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-260 | Write straight into the output buffer, and skip buffers for data you'll reuse | Building data in a growing temporary vector and then copying it into the final output means repeated reallocations plus one extra full copy.
 - dolphin-279 | Compare strings in place instead of building converted copies | Converting every candidate name to a new `std::string` (decoding, lowercasing) just to compare it allocates once per comparison. (also: ares, yyjson, esbuild)
 - dolphin-311 | One container entry per owner, not one per item | If many small records are created and destroyed together (per block, per request), store them as a vector under one map key.
-- duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL, Folly, LuaJIT)
+- duckdb-078 | Allocate once, reset and reuse per batch | Scratch buffers, output batches, executor state and hash-table shells should live as long as the operator or query, and be reset between batches or iterations instead of being freed and allocated again. (also: PostgreSQL, Folly, LuaJIT, Rayon)
 - duckdb-079 | Bump-allocate same-lifetime objects from an arena and free them all at once | When many small objects die together (per query, per group, per metadata parse), carve them from large chunks with a pointer bump and release the whole arena in one call. (also: PostgreSQL, RocksDB, Envoy, nginx, H2O, Varnish, Redis, Filament, yyjson)
 - duckdb-080 | Use fixed-size slab allocators and block pools for uniform objects | For objects of a few fixed sizes (tree nodes, storage blocks), allocate from large buffers sliced into slots and track free slots with a bitmask or a lock-free index queue. (also: Netty)
 - duckdb-081 | Choose and tune the general-purpose allocator, and size requests to its classes | The system allocator can serialize threads and hold on to freed memory. (also: Varnish, mold)
@@ -124,8 +124,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-076 | Create hot-path resources at startup instead of lazily under a lock | For resources that the hot path always needs, create them at boot so the fast path needs neither an "initialised yet?" check nor a lock, and cannot fail at runtime. (also: Opus)
 - haproxy-077 | Grow buffers in rounded steps, not by the exact few bytes needed | When growing a buffer, round the requested size up to the allocator's granularity (or grow geometrically) instead of reallocating for each small increment.
 - hashbrown-050 | Raise the smallest size until the elements fill the alignment padding | When small allocations must be padded to an alignment, work out what the smallest sizes really cost.
-- hashbrown-052 | Refill an existing copy instead of building a new one | Offer an assign operation beside clone. If the destination already has storage of the right size, clear its elements and reuse it. If not, replace the storage only.
-- highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time. (also: Abseil)
+- hashbrown-052 | Refill an existing copy instead of building a new one | Offer an assign operation beside clone. If the destination already has storage of the right size, clear its elements and reuse it. If not, replace the storage only. (also: Rayon)
+- highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time. (also: Abseil, Rayon)
 - jemalloc-044 | Space size classes geometrically with a fixed number of steps per doubling | Use N classes per power of two (jemalloc uses 4).
 - jemalloc-047 | Represent a free-object cache as a dense pointer stack with boundary pointers | Store cached free objects as a contiguous array of pointers rather than a linked list threaded through the objects, and track it with a current pointer plus precomputed boundary pointers so that empty, full…
 - jemalloc-048 | Bound per-thread caches: a floor for amortization, a cap for footprint, a flush on idle | Give each cache enough capacity to amortize the shared-lock cost of refills and flushes, cap the largest object sizes it may hold (most of the benefit comes from small sizes), and let threads flush explicitly…
@@ -304,6 +304,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-236 | Use non-owning string views for parsing and lookups | Passing `const std::string&` forces callers with literals or substrings to allocate a temporary.
 - ppsspp-252 | Keep append-heavy buffers allocation-free and reuse their capacity | If a hot loop appends through a `push_back` the compiler won't inline, each append costs a call.
 - ppsspp-273 | Iterate parsed data in place instead of materializing copies | Converting a parsed section into a map of owned strings, or taking `const std::string&` keys, forces an allocation per item even when the caller only reads.
+- rayon-036 | Keep one resettable blocking primitive per thread | A thread can wait on only one thing at a time, so it needs only one mutex and condition variable for all of its blocking calls.
+- rayon-038 | Collect unknown-length results as a list of segments, then reserve once | When a parallel filter does not know its output size, let each piece fill its own array and join pieces by linking them, not by copying.
+- rayon-039 | Fold fixed-size chunks as items arrive instead of buffering each chunk | If every chunk of k items is reduced to one value anyway, keep a running accumulator and a counter.
+- rayon-041 | Move items out of a buffer and keep the buffer | When a batch is consumed by value, take its elements out in place and reset the length, rather than giving the whole array away.
+- rayon-042 | Make n minus one copies and move the original into the last slot | To fill n places with the same value, copy it n - 1 times and give the original away for the last one.
 - re2-072 | Grow storage as a speculative analysis progresses instead of reserving the worst case | If an analysis usually fails early, do not allocate its maximum output up front.
 - re2-074 | Count what can be pushed and allocate the scratch stack once | If the number of pushes is bounded by how many items of certain kinds exist, count those kinds at build time and size the scratch buffer from the counts.
 - re2-075 | Skip clearing memory that the algorithm never trusts | If every element is written before it is relied upon, or a stale value is detected by a cross-check, allocate without initialising.
