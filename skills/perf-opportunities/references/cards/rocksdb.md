@@ -1,4 +1,4 @@
-# RocksDB — technique cards (165)
+# RocksDB — technique cards (164)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### rocksdb-NNN " rocksdb.md
 
@@ -631,7 +631,7 @@ Lens: caching · Source: RocksDB
 Principle: Size the cache's hash table from the expected entry size and store every handle inline in it. Probe linearly for a few slots, then jump with a golden-ratio stride, and try an optimistic fast pass before the careful one.
 Why it is faster: Chained hashing allocates a node per insert and chases pointers on every lookup. Inline slots need no allocation and give good locality, and fixed slots are what allows lock-free updates. Linear probing is cache-friendly but collapses under skewed density, so bounding it and then jumping keeps both locality and spread. A naive first pass that almost always succeeds keeps the common case near the cost of an unsynchronized lookup. The table must be sized correctly: too sparse wastes TLB reach, too full wastes memory.
 Applies elsewhere: Native / systems: open-addressing maps in game engines and compilers; packet flow tables in DPDK or eBPF. • Data / databases: hash-join tables; buffer-pool page tables. • Embedded: fixed-capacity caches on microcontrollers with no heap.
-Watch out: deletion in open addressing needs tombstones or backward shifting. Probing behavior is subtle, so benchmark both steady state and growth.
+Watch out: deletion in open addressing needs tombstones or backward shifting. Probing behavior is subtle, so benchmark both steady state and growth. Measured: lookups 0.59-0.87x of short chains at load 0.5; only building gained, 4-15x.
 Seen in RocksDB: f105e1a501 2022-06-13 Per-shard table preallocated from an estimated entry size; 3afed7408c replaced chained hash tables with open addressing and all handles preallocated. • 3182beeffc 2022-11-21 Warnings when `estimated_entry_charge` is off, because a sparse table costs TLB misses and a full one under-uses memory. • fe3405e80f 2023-09-01 AutoHCC Lookup does "a 'naive' pass that will almost always find entries quickly", falling back to the careful algorithm only when not found. • f6cb763409 2023-09-22 Growth had collapsed into linear search; a likely-empty-slot hint, linear probing bounded at 4, then a golden-ratio double hash (plus 1 per cycle to cover every slot) took growth-phase throughput from 25,832 to 748,400 ops/s. Full double hashing was rejected because losing locality hurt steady state. • 1f7a286413 2026-07-01 Fixed chain indexing in the naive Lookup fast path, which had caused full fallbacks.
 
 ### rocksdb-095 — Make the cache scan-resistant and give metadata priority
@@ -689,14 +689,6 @@ Why it is faster: If in-use entries sit on the eviction list, eviction wastes ti
 Applies elsewhere: Web / backend: image caches that never evict images currently on screen. • Data / databases: buffer pools with pin counts, where only unpinned pages are eviction candidates. • Native / systems: GPU texture caches; build cache entries before entering the lock.
 Watch out: if most entries are pinned, the cache can exceed its capacity. Decide whether inserts fail, overshoot, or wait.
 Seen in RocksDB: f8509653ba 2013-10-09 When full, free entries with refcount 1 (cache-only) before in-use ones. • e8d40c31b3 2013-12-11 Resize the hash table at 1.5 times the element count, use a vector instead of a list, and initialize entries before taking the lock (readrandom with 16 threads about 787k to 798k). • ee95cae9a4 2014-10-21 The LRU list holds only refcount-0 entries, with an "in cache" flag separate from the refcount.
-
-### rocksdb-103 — Cap eviction effort in pathological states
-Lens: caching · Source: RocksDB
-Principle: When most entries are pinned, an eviction sweep can scan the whole cache on every insert. Stop after a fixed amount of fruitless work and accept a small capacity overshoot.
-Why it is faster: An unbounded search for a victim turns each insert into O(cache size) work precisely when the system is already under pressure. A cap makes worst-case CPU constant at the cost of a few percent more memory. The cap is a tunable trade-off between memory and CPU.
-Applies elsewhere: Web / backend: a JS memo cache that stops evicting after N tries instead of blocking the event loop. • Native / systems: bounded GC slices; bounded free-list searches in allocators. • Data / databases: buffer-pool clock sweeps that give up and overshoot rather than spin.
-Watch out: overshoot must itself be bounded, or a pinned-heavy workload grows memory without limit.
-Seen in RocksDB: 88bc91f3cc 2023-12-14 `eviction_effort_cap` (default 30): with a pinned ratio of 1.7, AutoHCC went from 141,011 ops/s (more than 10x slower than LRU) to 1,981,092 ops/s, with RSS 1.08 to 1.13 GB; cap=1 gave 3.2M ops/s at about 2x memory.
 
 ### rocksdb-104 — Skip the cache layer for objects that are always resident
 Lens: caching · Source: RocksDB

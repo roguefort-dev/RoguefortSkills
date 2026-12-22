@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (65 cards)
+# Before/after examples for mgba cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -443,6 +443,28 @@ function row(map, tiles, x, n):
         out.append((tiles[map[x >> 3]] >> (4 * (x & 7))) & 15);  x += 1
     return out
 // 2.4x in a baseline x86-64 build, 6x with AVX-512
+```
+
+## mgba-077 — One absolute-time priority queue instead of polling every component
+
+### Generic form
+Before:
+```text
+function next_event(parts):
+    best = parts[0]
+    for p in parts:                          // asks every component before every event
+        if p.next_time() < best.next_time(): best = p
+    return best
+```
+After:
+```text
+// queue: a heap (or, for a few entries, a sorted linked list) ordered by absolute time
+function schedule(part, time):
+    part.time = time
+    queue.insert(part)
+function next_event(): return queue.pop()    // the main loop compares its clock with queue.peek().time only
+// 6.4-7.0x for 200 components, 0.74-0.98x for 8: scan a small flat array of times instead
+// a component whose time changes must be moved in the queue at once, or the old time fires
 ```
 
 ## mgba-078 — Store deadlines as absolute timestamps, not countdowns
@@ -1498,4 +1520,26 @@ function apply(state, runs):                 // the same call goes back and forw
     return state
 // 2.6-7.5x when 10 of 64 KB of bytes changed; 0.2-2.1x when everything changed
 // a plain copy of the 64 KB is 2-3x faster than making the delta: the gain is memory, not time
+```
+
+## mgba-235 — Store the full hash with each entry; grow geometrically with a fresh seed
+
+### Generic form
+Before:
+```text
+function find(key):
+    h = hash(key)
+    for e in buckets[h & MASK]:
+        if e.key == key: return e.value      // a pointer, then a long compare, for each entry
+    return null
+```
+After:
+```text
+function find(key):
+    h = hash(key)
+    for e in buckets[h & MASK]:
+        if e.hash == h and e.key == key: return e.value  // e.hash lies in the bucket itself
+    return null
+// 7.0-7.4x with 8 entries per bucket and keys of 30 bytes that share a prefix; growing needs no new hashing
+// 4 more bytes per entry; no gain for integer keys. With a new seed after growth the hashes are computed again
 ```

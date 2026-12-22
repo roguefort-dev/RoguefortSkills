@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (31 cards)
+# Before/after examples for ares cards (33 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -171,6 +171,34 @@ function low_pass(x, sections):              // three of [b0, b1, b2, a1, a2], a
     return out
 // 9x for 3 sections against 64 taps
 // 0.8x against 8 taps. The phase changes with frequency, and the state carries over: not for random access
+```
+
+## ares-037 — Pre-decode a run of instructions into a chain of direct calls
+
+### Generic form
+Before:
+```text
+function run_block(pc, count):
+    for i in 0..count:
+        word = memory[pc + i]                // fetched and taken apart on each execution
+        HANDLERS[op_of(word)](state, a_of(word), b_of(word))
+```
+After:
+```text
+function decode_block(pc, count):
+    list = []
+    for i in 0..count:
+        word = memory[pc + i]
+        list.append({run: HANDLERS[op_of(word)], a: a_of(word), b: b_of(word)})
+    blocks.set(pc, list)
+    return list
+function run_block(pc, count):
+    list = blocks.get(pc)
+    if list == null: list = decode_block(pc, count)
+    for x in list: x.run(state, x.a, x.b)
+// 0.84-1.0x for a regular encoding that takes a few shifts: the indirect calls cost the same as before
+// it pays for irregular encodings, slow fetches (address translation, checks), or as a base for fused operations
+// a write to memory[pc..pc + count] must drop the block
 ```
 
 ## ares-048 — Key a compilation cache by content hash so swapped-in code is reused
@@ -604,6 +632,32 @@ for each pixel:
         s = mul(expand(a), w) + mul(expand(b), u)
         out = min(s + 128, 65535) >> 8
 // differs from the float result by at most 1
+```
+
+## ares-142 — Reject invisible items before doing per-item work
+
+### Generic form
+Before:
+```text
+function draw_all(items):
+    for it in items:
+        pixels = fetch_and_decode(it)
+        for y in 0..it.h:
+            for x in 0..it.w:
+                if inside(it.x + x, it.y + y): plot(it.x + x, it.y + y, pixels[y * it.w + x])
+```
+After:
+```text
+function draw_all(items):
+    for it in items:
+        if it.x >= WIDTH or it.x + it.w <= 0: continue
+        if it.y >= HEIGHT or it.y + it.h <= 0: continue
+        pixels = fetch_and_decode(it)
+        for y in 0..it.h:
+            for x in 0..it.w:
+                if inside(it.x + x, it.y + y): plot(it.x + x, it.y + y, pixels[y * it.w + x])
+// 1.2-1.35x with 5% visible and cheap 20 x 20 items without decoding; 0.98-1.0x when all are visible
+// the gain grows with the cost of fetch_and_decode, which now runs for visible items only
 ```
 
 ## ares-143 — Initialize state directly instead of simulating up to it

@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (62 cards)
+# Before/after examples for pcsx2 cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -24,6 +24,30 @@ for each output sample:
         dry += s[v] and dry_mask[v]
         wet += s[v] and wet_mask[v]
 // gains where the vector set has no 32-bit multiply (plain x86-64); equal to the multiply with AVX2 or newer
+```
+
+## pcsx2-006 — Fill dispatch tables with a "compile me" stub instead of null
+
+### Generic form
+Before:
+```text
+function dispatch(pc):
+    f = table[pc]
+    if f == null:                            // tested on each dispatch
+        f = compile(pc)
+        table[pc] = f
+    f()
+```
+After:
+```text
+// at the start and after an invalidation: table[pc] = compile_and_run for every pc
+function dispatch(pc): table[pc](pc)
+function compile_and_run(pc):
+    f = compile(pc)
+    table[pc] = f                            // replaces itself
+    f(pc)
+// 1.0x in compiled code, where the test is always predicted right
+// the gain is one instruction and one branch less in a dispatcher written in machine code
 ```
 
 ## pcsx2-010 — Group hot lookup tables into one cache-aligned block
@@ -736,6 +760,35 @@ function f(head, next, blocks):
 // for a single lookup the build cost more than the walk (0.4x)
 ```
 
+## pcsx2-151 — Check a precondition that unlocks a single-pass path
+
+### Generic form
+Before:
+```text
+function blend_all(rects):                   // each reads the canvas that the ones before have written
+    for q in rects:
+        saved = copy_area(canvas, q)
+        blend(canvas, saved, q)              // reads saved, writes canvas
+```
+After:
+```text
+function blend_all(rects):
+    if len(rects) <= MAX_TESTED and disjoint(rects):
+        for q in rects: blend(canvas, canvas, q)         // nobody reads what another one wrote
+    else:
+        for q in rects: blend(canvas, copy_area(canvas, q), q)
+function disjoint(rects):                    // on a grid of 16 x 16 cells; may say no wrongly, never yes
+    used = array(GRID_W * GRID_H, false)
+    for q in rects:
+        for cy in floor(q.y / 16)..=floor((q.y + q.h - 1) / 16):
+            for cx in floor(q.x / 16)..=floor((q.x + q.w - 1) / 16):
+                if used[cy * GRID_W + cx]: return false
+                used[cy * GRID_W + cx] = true
+    return true
+// 1.23x for 64 areas of 16 x 16 side by side, 0.98x when they overlap (the test stops early)
+// blend() must allow source and target to be the same pixels; empty rectangles must be dropped before
+```
+
 ## pcsx2-154 — Use value-range analysis to narrow the slow path
 
 ### Generic form
@@ -870,6 +923,32 @@ function find(keys, key):
     return none
 // 1.3-1.65x over 16 lanes per step when the predictor learns where the hit is
 // if it moves unpredictably between the first two, 0.8-1.1x
+```
+
+## pcsx2-181 — Memoize expensive derived bitmaps by their input key
+
+### Generic form
+Before:
+```text
+function shade(edges):
+    n = 0
+    for e in edges: n += popcount(coverage(e.a, e.b, e.c))  // 8 x 8 half-plane tests each time
+    return n
+```
+After:
+```text
+function shade(edges):
+    n = 0
+    for e in edges:
+        k = (e.a << 10) | (e.b << 6) | e.c   // a, b: 0..16, c: 0..64; the fields must not overlap
+        m = masks.get(k)
+        if m == null:
+            m = coverage(e.a, e.b, e.c)
+            masks.set(k, m)
+        n += popcount(m)
+    return n
+// 1.4-1.8x with 64 distinct keys and a general hash map; 0.38-0.42x when most keys are new
+// the computation takes only 17 ns here: a slower one gains more. Bound the map if the key space is large
 ```
 
 ## pcsx2-186 — Share one constant table across threads, allocated low in memory
@@ -1127,6 +1206,26 @@ for i in 0..n:
     out[i] = bits_to_float(b)
 ```
 
+## pcsx2-255 — Let the hardware's saturation value handle half the edge cases
+
+### Generic form
+Before:
+```text
+function to_int32(x):                        // x is not NaN
+    if x >= 2147483648.0: return MAX_INT32
+    if x < -2147483648.0: return MIN_INT32
+    return convert(x)
+```
+After:
+```text
+// this processor's convert() returns MIN_INT32 for everything out of range: right for the low side
+function to_int32(x):                        // x is not NaN
+    too_big = as_integer(x >= 2147483648.0)  // 0 or 1
+    return convert(x) xor (0 - too_big)      // flips all bits of MIN_INT32: MAX_INT32
+// 1.23-1.4x for values out of range half of the time
+// true for x86; other processors clamp both sides already, and some languages leave the case undefined
+```
+
 ## pcsx2-262 — Overlap constant tables and index them with unaligned loads
 
 ### Generic form
@@ -1208,6 +1307,43 @@ function handle(item):
     if once(): step_c(item)
 // 2.6-2.7x when the answer is asked for three times, a tie when once
 // reset it for each item, and whenever a step changes what the test reads
+```
+
+## pcsx2-268 — Carry a computed result over to the next loop iteration
+
+### Generic form
+Before:
+```text
+function parse(text):
+    i = 0
+    while i < len(text):
+        here = longest_match(text, i)
+        there = longest_match(text, i + 1)   // 0 at the end of the text
+        if here >= 3 and here >= there:
+            emit_match(i, here)
+            i += here
+        else:
+            emit_literal(i)
+            i += 1                           // and searches at i + 1 again
+```
+After:
+```text
+function parse(text):
+    i = 0
+    here = null
+    while i < len(text):
+        if here == null: here = longest_match(text, i)
+        there = longest_match(text, i + 1)
+        if here >= 3 and here >= there:
+            emit_match(i, here)
+            i += here
+            here = null                      // the kept value belongs to another position
+        else:
+            emit_literal(i)
+            i += 1
+            here = there
+// 1.35-1.4x with three letters at random; nearer to 2x the fewer matches are taken
+// if longest_match also updates tables, a skipped call must still make that update
 ```
 
 ## pcsx2-278 — Lay out filter coefficients for SIMD multiply-add

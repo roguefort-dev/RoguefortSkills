@@ -1,6 +1,6 @@
 # Technique library
 
-6361 distinct optimization techniques mined from the commit histories of 68 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2817 cross-project duplicates folded).
+6348 distinct optimization techniques mined from the commit histories of 68 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (2830 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
@@ -9,7 +9,7 @@
 | algorithms | 724 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 426 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 148 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 251 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 249 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 137 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 223 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 611 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
@@ -17,12 +17,12 @@
 | simd | 285 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 509 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 405 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 476 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| concurrency | 475 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 163 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 342 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
-| networking | 212 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
+| networking | 211 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 181 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
-| jit-interpreters | 220 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
+| jit-interpreters | 211 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 262 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 60 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 87 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
@@ -40,11 +40,11 @@
 | Aeron | aeron | 102 |
 | ares | ares | 91 |
 | CMSIS-DSP | cmsisdsp | 41 |
-| curl | curl | 96 |
+| curl | curl | 95 |
 | dav1d | dav1d | 50 |
-| Dolphin | dolphin | 254 |
+| Dolphin | dolphin | 250 |
 | DuckDB | duckdb | 146 |
-| DuckStation | duckstation | 266 |
+| DuckStation | duckstation | 264 |
 | Envoy | envoy | 118 |
 | FastNoiseLite | fnl | 9 |
 | FFmpeg | ffmpeg | 214 |
@@ -66,7 +66,7 @@
 | liquid-dsp | liquiddsp | 53 |
 | LuaJIT | luajit | 70 |
 | LZ4 | lz4 | 38 |
-| melonDS | melonds | 124 |
+| melonDS | melonds | 121 |
 | memcached | memcached | 91 |
 | memchr | memchr | 24 |
 | Mesen2 | mesen2 | 122 |
@@ -74,11 +74,11 @@
 | mGBA | mgba | 174 |
 | mimalloc | mimalloc | 39 |
 | mold | mold | 45 |
-| NATS | nats | 123 |
+| NATS | nats | 122 |
 | Netty | netty | 112 |
 | nginx | nginx | 139 |
 | Opus | opus | 71 |
-| PCSX2 | pcsx2 | 231 |
+| PCSX2 | pcsx2 | 230 |
 | Pebble | pebble | 106 |
 | PFFFT | pffft | 19 |
 | PostgreSQL | postgresql | 134 |
@@ -86,7 +86,7 @@
 | RE2 | re2 | 58 |
 | Redis | redis | 174 |
 | ripgrep | ripgrep | 52 |
-| RocksDB | rocksdb | 165 |
+| RocksDB | rocksdb | 164 |
 | Seastar | seastar | 110 |
 | simdjson | simdjson | 77 |
 | simdutf | simdutf | 42 |

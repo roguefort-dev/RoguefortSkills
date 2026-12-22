@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (31 cards)
+# Before/after examples for kafka cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -25,6 +25,27 @@ function remove_all(items, unwanted):
     return out
 // 5.3-5.7x for 2,048 integers removed from 2,048, 2.9-3.1x with a hash set in place of the sorted copy
 // at 64 the scan of a flat integer array won: 0.33-0.37x sorted, 0.1x hash set
+```
+
+## kafka-006 — Check, register on all keys, check again (not once per key)
+
+### Generic form
+Before:
+```text
+function wait_for(op, keys):
+    if op.try_complete(): return             // looks at every key
+    for k in keys:
+        watchers[k].append(op)
+        if op.try_complete(): return         // once per key: quadratic
+```
+After:
+```text
+function wait_for(op, keys):
+    if op.try_complete(): return
+    for k in keys: watchers[k].append(op)    // each append under the lock of its list
+    op.try_complete()                        // needed: the condition may have come true before the last append
+// 31x for 200 keys, 3x for 4. try_complete() must act only once, whoever calls it (an atomic flag)
+// an operation that completes early is now on more lists: the watchers must drop finished ones
 ```
 
 ## kafka-007 — Scan for expired items only when the earliest deadline could have passed
@@ -172,6 +193,36 @@ function f(intervals):
 // about 3x at 100 intervals, 30x at 1000; no gain at 10
 ```
 
+## kafka-012 — Minimal-movement (sticky) assignment that reports "unchanged"
+
+### Generic form
+Before:
+```text
+function assign(items, workers):
+    for i in 0..len(items): items[i].owner = workers[i % len(workers)]
+    return true                              // always reported as changed
+```
+After:
+```text
+function assign(items, workers):             // returns whether anything moved
+    quota = floor(len(items) / len(workers))
+    extra = len(items) % len(workers)        // this many workers may have one more
+    load = map()
+    for w in workers: load.set(w, 0)
+    homeless = []
+    for it in items:                         // first pass: stay where possible
+        if load.has(it.owner) and has_room(load, it.owner): take(load, it, it.owner)
+        else: homeless.append(it)
+    j = 0
+    for it in homeless:
+        while not has_room(load, workers[j]): j += 1
+        take(load, it, workers[j])
+    return len(homeless) > 0
+// has_room: n < quota, or n == quota and extra > 0; take: adds 1 to the load, extra -= 1 when n was quota
+// 11 workers instead of 10: 90 of 1,000 items move, not 900. The computation itself runs at 0.7-0.86x
+// the loads are equal here (quota or quota + 1); allow more difference only up to a limit
+```
+
 ## kafka-013 — Remember a failed search and resume from a cursor
 
 ### Generic form
@@ -278,6 +329,27 @@ function grow(t):                      // when the count was not known
     big.count = t.count
     return big
 // presizing gave 2.4-3.2x, relinking alone 1.1-1.3x; cap a count that comes from outside
+```
+
+## kafka-018 — Bound worst-case complexity before doing exact work on untrusted input
+
+### Generic form
+Before:
+```text
+function to_int64(mantissa, exponent):       // the text "7e1000000000" reaches this too
+    big = big_integer(mantissa) * big_power_of_10(exponent)
+    if big > MAX_INT64: return null
+    return big
+```
+After:
+```text
+function to_int64(mantissa, exponent):       // mantissa: an integer, not 0; exponent >= 0
+    if exponent > 18: return null            // 10^19 does not fit, whatever the mantissa is
+    big = big_integer(mantissa) * big_power_of_10(exponent)
+    if big > MAX_INT64: return null
+    return big
+// 7e5000: 460 us before, a few ns after; nothing lost for 7e3
+// handle a zero mantissa first: 0e30 is 0
 ```
 
 ## kafka-019 — Integer, overflow-safe midpoint in binary search, with invariants preserved
@@ -558,6 +630,30 @@ for key in keys:
     pos = b - 1 + count of a[b..b+64] that are <= key   // bounded linear scan
 ```
 
+## kafka-076 — Carry the resolved physical position alongside a logical position, so later checks skip the lookup
+
+### Generic form
+Before:
+```text
+function ready(waiters, end):                // end: a logical offset
+    out = []
+    for w in waiters:
+        if byte_position(end) - byte_position(w.from) >= w.min_bytes: out.append(w)   // index searches
+    return out
+```
+After:
+```text
+// when a waiter is added: w.at = byte_position(w.from), kept next to w.from
+function ready(waiters, end):
+    out = []
+    limit = byte_position(end)
+    for w in waiters:
+        if limit - w.at >= w.min_bytes: out.append(w)
+    return out
+// 17-43x with 64 index entries, 180-400x with 262,144 (4,096 waiters)
+// compare the segment identity first: a rolled, truncated or compacted segment makes w.at wrong
+```
+
 ## kafka-078 — Make binary search cache-friendly when lookups cluster at the tail
 
 ### Generic form
@@ -699,6 +795,57 @@ function total(costs, kinds):                // one array element per value of t
     for k in kinds: s += costs[k]
     return s
 // 38x for 12 values against a general map with a strong hash
+```
+
+## kafka-118 — Immutable metadata images updated by deltas with structural sharing
+
+### Generic form
+Before:
+```text
+function apply(image, changes):
+    next = deep_copy(image)                  // all topics, changed or not
+    for c in changes: next.topics[c.topic].leaders[c.part] = c.leader
+    return next
+```
+After:
+```text
+function apply(image, changes):
+    next = {topics: copy(image.topics)}      // an array of references
+    fresh = map()
+    for c in changes:
+        if not fresh.has(c.topic):
+            next.topics[c.topic] = {leaders: copy(image.topics[c.topic].leaders)}
+            fresh.set(c.topic, true)
+        next.topics[c.topic].leaders[c.part] = c.leader
+    return next
+// 200 topics with 100 parts: 14-43x when one topic changes, 1.0x when all do
+// nobody may write to an image after it is published. Consumers can compare references to find the changes
+```
+
+## kafka-119 — Multi-version (timeline) in-memory state with cheap rollback, bounded by snapshot cuts
+
+### Generic form
+Before:
+```text
+function begin(): saved = copy_of(table)     // everything, whatever will change
+function put(key, value): table.set(key, value)
+function commit(): saved = null
+function revert(): table = saved
+```
+After:
+```text
+function begin(): undo = []
+function put(key, value):
+    undo.append([key, table.get(key)])       // null when the key was absent
+    table.set(key, value)
+function commit(): undo = []
+function revert():
+    while len(undo) > 0:
+        [key, old] = undo.pop()              // newest first: the oldest value of a key wins
+        if old == null: table.delete(key)
+        else: table.set(key, old)
+// 20x for 10 changes in 20,000 entries, 0.4-0.5x when as many entries change as there are
+// readers of the old state need more: a version number in each old value
 ```
 
 ## kafka-132 — Navigate stored data by fixed-size headers and load bodies only when needed

@@ -63,7 +63,7 @@ Lens: algorithms · Source: Kafka
 Principle: When reassigning stateful work, keep each item with its previous owner whenever quotas allow and move only the excess. Return a flag when nothing moved so callers can reuse their existing output.
 Why it is faster: Moving stateful work costs far more than computing a slightly less balanced assignment: state must be rebuilt or transferred. Minimizing movement minimizes that downstream cost. An explicit "unchanged" result also lets callers skip rebuilding maps and sets for members that did not change.
 Applies elsewhere: Web / backend: Sticky sessions and consistent hashing so a scale event moves only 1/n of keys. • Data / databases: Shard relocation that prefers nodes holding a replica (Elasticsearch-style). • Native / systems: Thread or IRQ affinity kept across rebalances to preserve warm caches.
-Watch out: Stickiness fights balance; cap how much imbalance stickiness may preserve, or skew accumulates over many rebalances.
+Watch out: Stickiness fights balance; cap how much imbalance stickiness may preserve, or skew accumulates over many rebalances. Measured: computing takes longer, 0.68-0.86x; the gain is moving 90 instead of 900 items.
 Seen in Kafka: 0b48ea1c81 2017-01-31 Streams `StickyTaskAssignor`: prefer the previous owner, then a standby replica, then the least-loaded client. 0fba529608 2017-03-01 adds a rolling-bounce optimization. • d18f93f985 2026-10-22 `PartitionPlacement.place` keeps each owner's lowest-id partitions up to quota and returns false when every partition stays. • 9a61f5711c 2026-10-28 The uniform2 result reuses the maps and sets of members that do not change.
 
 ### kafka-013 — Remember a failed search and resume from a cursor

@@ -1,7 +1,38 @@
-# Before/after examples for sqlite cards (81 cards)
+# Before/after examples for sqlite cards (94 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
+
+## sqlite-001 — Hunt down hidden quadratic work
+
+### Generic form
+Before:
+```text
+function resolve(wanted, list):              // both mostly in the same order
+    out = []
+    for name in wanted:
+        i = 0
+        while i < len(list) and list[i] != name: i += 1  // from the start each time: n * n / 2
+        out.append(i)                        // len(list) when absent
+    return out
+```
+After:
+```text
+function resolve(wanted, list):              // the names in list are distinct
+    out = []
+    n = len(list)
+    p = 0
+    for name in wanted:
+        tried = 0
+        while tried < n and list[p] != name:
+            p = (p + 1) % n                  // goes on where the last search ended
+            tried += 1
+        if tried == n: out.append(n)
+        else: out.append(p)
+    return out
+// 555x for 2,000 names in the same order; names in random order gain nothing: use a map then
+// removing entries from the list makes p wrong: reset it
+```
 
 ## sqlite-002 — Choose the container by size, density and key type
 
@@ -150,6 +181,35 @@ function f(a, k):                      // reorders a; 0 <= k < length(a)
         else: return a[k]
     return a[k]
 // against a fast library sort: 2x at 1M, a tie at 1000, 0.3x at 31; expected O(n), worst case O(n^2)
+```
+
+## sqlite-009 — Drive recursive and best-first evaluation from a work queue
+
+### Generic form
+Before:
+```text
+function all_reachable(start):
+    out = []
+    current = [start]
+    while len(current) > 0:
+        next = []
+        for x in current: next.extend(children(x))
+        out.extend(current)
+        current = copy(next)                 // two tables, copied in each round
+    return out
+```
+After:
+```text
+function all_reachable(start):
+    out = []
+    queue = [start]
+    while len(queue) > 0:
+        x = queue.pop_front()                // O(1): a ring buffer or a read position
+        out.append(x)
+        queue.extend(children(x))
+    return out
+// 24x for a chain (one row per round), 1.1x for a tree that doubles; the same order as before
+// both run forever on cycles: then keep a set of the rows already seen
 ```
 
 ## sqlite-010 — Edit in place with the minimum movement
@@ -1010,6 +1070,31 @@ function destroy(set):
 // single nodes cannot be returned; a set of one node still takes a whole chunk
 ```
 
+## sqlite-080 — Cache the decoded form next to the raw data, and decode only as far as needed
+
+### Generic form
+Before:
+```text
+function column(row, c):
+    p = 0
+    at = 0
+    for i in 0..=c:                          // from the start of the header for each column
+        [n, p] = read_varint(row.header, p)
+        if i == c: return row.body[at..at + n]
+        at += n
+```
+After:
+```text
+// cursor = {known: 0, p: 0, at: [0]}; do this again whenever the cursor moves or the row changes
+function column(row, c):
+    while cursor.known <= c:                 // only as far as somebody asked
+        [n, cursor.p] = read_varint(row.header, cursor.p)
+        cursor.at.append(cursor.at[cursor.known] + n)
+        cursor.known += 1
+    return row.body[cursor.at[c]..cursor.at[c + 1]]
+// columns 4 to 15 of each row: 3.6-5.7x, two columns: 1.6x; one column per row gains nothing
+```
+
 ## sqlite-082 — Compute an expensive per-item value on first use and cache it behind a sentinel
 
 ### Generic form
@@ -1048,6 +1133,59 @@ function run_special(s):
         if x.special: handle(x)
 // 256 items: 21-55x when none is special
 // no gain (0.6-1.0x) when at least one is: the scan runs as before
+```
+
+## sqlite-084 — Keep a small bounded cache of parsed or compiled objects, keyed by input identity
+
+### Generic form
+Before:
+```text
+function parsed(text):
+    if last != null and last.text == text: return last.tree
+    last = {text: text, tree: parse(text)}   // two inputs in turn miss every time
+    return last.tree
+```
+After:
+```text
+// recent: at most 4 entries, newest first
+function parsed(text):
+    i = 0
+    while i < len(recent) and not same_buffer(recent[i].text, text): i += 1      // address and length
+    if i == len(recent):
+        i = 0
+        while i < len(recent) and recent[i].text != text: i += 1                 // then the bytes
+    if i == len(recent): e = {text: text, tree: parse(text)}
+    else: e = recent.splice(i, 1)[0]
+    recent.splice(0, 0, e)
+    if len(recent) > 4: recent.pop()
+    return e.tree
+// 3 texts of 200 bytes in turn: 44-46x over parsing, one slot 0.95x; one text only: 160x, one slot 285x
+// 8 texts in turn: 0.94x, all miss. An address says nothing once the buffer has been freed or written
+```
+
+## sqlite-085 — Cache large reassembled values, with invalidation scoped as narrowly as possible
+
+### Generic form
+Before:
+```text
+function large_value(row, col):
+    pages = chain(row, col)
+    out = []
+    for p in pages: out.extend(p.bytes)      // hundreds of pages, for every read of the column
+    return out
+```
+After:
+```text
+// kept = {place: null, value: null}, one per cursor
+function large_value(row, col):
+    place = [row.id, col, row.version]
+    if same(kept.place, place): return kept.value        // a counted reference; callers must not write to it
+    out = []
+    for p in chain(row, col): out.extend(p.bytes)
+    if len(out) >= 4096: kept = {place: place, value: out}
+    return out
+// 4.0x for 4 reads of a 400 KB value from memory, the bound for 4 reads; a value read once gains nothing
+// it holds the memory until the cursor moves on, so drop it when the cursor closes
 ```
 
 ## sqlite-086 — Guess with a tiny hint, verify cheaply, fall back to the full search
@@ -1090,6 +1228,30 @@ on read(i):
 // unlike a dirty flag, many independent caches can check one counter
 ```
 
+## sqlite-088 — Invalidate narrowly, and not at all when nothing relevant changed
+
+### Generic form
+Before:
+```text
+function table_changed(t):
+    for q in queries: q.plan = null          // every plan is made again
+function plan_for(q):
+    if q.plan == null: q.plan = make_plan(q)
+    return q.plan
+```
+After:
+```text
+function table_changed(t):
+    version[t] += 1
+function plan_for(q):                        // q.seen: version[q.table] when q.plan was made
+    if q.plan == null or q.seen != version[q.table]:
+        q.plan = make_plan(q)
+        q.seen = version[q.table]
+    return q.plan
+// 4.4x with 200 plans over 20 tables and one change in 50 operations
+// a plan that reads several tables must check each of them; one forgotten dependency is a wrong answer
+```
+
 ## sqlite-089 — Delete caches whose upkeep costs more than recomputation
 
 ### Generic form
@@ -1106,6 +1268,58 @@ split = decode_split()                        # local
 if split: recurse
 list = build(); modify(list)                  # built directly where used
 coeffs = ctx.existing_scratch_buffer          # idle during this stage
+```
+
+## sqlite-090 — Make cache eviction aware of write cost and memory pressure
+
+### Generic form
+Before:
+```text
+function take_victim():                      // pages from the oldest to the newest
+    p = oldest
+    while p != null and p.dirty: p = p.newer // the same dirty pages again for each eviction
+    if p != null: unlink(p)
+    return p
+```
+After:
+```text
+// first_clean: every page older than it is dirty
+function take_victim():
+    p = first_clean
+    while p != null and p.dirty: p = p.newer
+    if p == null: first_clean = null
+    else:
+        first_clean = p.newer
+        unlink(p)
+    return p
+// when a page is cleaned: first_clean = the older one of the two. A new newest page: set it if it is null
+// 160x for 200 evictions with 1,800 of 2,000 pages dirty, 1.0x with none dirty; the victims are the same
+```
+
+## sqlite-091 — Store data in the form readers need: normalize once at write time
+
+### Generic form
+Before:
+```text
+function add(name): names.append(name)
+function find(query):
+    q = fold_case(query)
+    for i in 0..len(names):
+        if fold_case(names[i]) == q: return i            // converted again on each search
+    return -1
+```
+After:
+```text
+function add(name):
+    names.append(name)                       // the original, for display
+    folded.append(fold_case(name))
+function find(query):
+    q = fold_case(query)
+    for i in 0..len(folded):
+        if folded[i] == q: return i
+    return -1
+// 40x for 1,000 names with a Unicode conversion that allocates, but 0.92-1.06x for an ASCII compare that ignores case
+// 0.06x when 1,000 names are stored for one search. A new folding rule means converting all stored names again
 ```
 
 ## sqlite-092 — Split hot and cold paths: tiny inline fast path, out-of-line slow path
@@ -1600,6 +1814,30 @@ function sort_values(values):
 // a tie (0.99-1.00x) when one value has another type and the general comparator is needed
 ```
 
+## sqlite-114 — Select the variant once: state-specific function pointers, and direct calls when the target is fixed
+
+### Generic form
+Before:
+```text
+function char_at(t, i):                      // the state is tested on each call and hardly ever changes
+    if t.mode == EMPTY: return 0
+    if t.encoding == TWO_BYTES: return t.data[2 * i] + 256 * t.data[2 * i + 1]
+    return t.data[i]
+```
+After:
+```text
+function choose_getter(t):                   // called by every function that writes mode or encoding
+    if t.mode == EMPTY: t.getter = get_nothing
+    else if t.encoding == TWO_BYTES: t.getter = get_two_bytes
+    else: t.getter = get_one_byte
+function char_at(t, i): return t.getter(t.data, i)
+function get_nothing(data, i): return 0
+function get_two_bytes(data, i): return data[2 * i] + 256 * data[2 * i + 1]
+function get_one_byte(data, i): return data[i]
+// 1.16x with three well-predicted tests; the call through a pointer cannot be inlined
+// where the compiler can inline the tests into the loop, leave them there
+```
+
 ## sqlite-115 — Unroll small fixed-work loops, and process full blocks with a separate tail
 
 ### liquid-dsp 1763681da 2012-07-23 · `src/dotprod/src/sumsq.c` · `liquid_sumsqf`
@@ -1994,6 +2232,94 @@ op LOAD_TEXT_NUMBER:
 op LOAD_NUMBER:
     reg[dst] = op.value                  // every later row
 // not safe when several threads run the same program
+```
+
+## sqlite-139 — Compile lazy operators to jumps, and evaluate the cheap operand first
+
+### Generic form
+Before:
+```text
+function coalesce_row(row):
+    values = [evaluate(FIRST, row), evaluate(SECOND, row)]            // both, always
+    for v in values:
+        if v != null: return v
+    return null
+```
+After:
+```text
+function coalesce_row(row):
+    v = evaluate(FIRST, row)
+    if v != null: return v                   // jumps over the expensive part
+    return evaluate(SECOND, row)
+// 10-12.5x when the first is set in 95% of the rows and the second takes 14 ns; 1.0x when it never is
+// SECOND must have no side effects and no errors that a reader of the query relies on
+```
+
+## sqlite-142 — Let instructions take arrays of registers instead of serialized records
+
+### Generic form
+Before:
+```text
+function lookup(index, r, n):                // key fields in registers r[0..n]
+    record = encode(r[0..n])                 // types, sizes and values in a new buffer
+    return index.search(record)              // decodes them again for the first compare
+```
+After:
+```text
+function lookup(index, r, n):
+    return index.search_fields(r, n)         // reads the registers directly
+function compare_fields(entry, r, n):        // used by search_fields at each step
+    for i in 0..n:
+        c = compare(field(entry, i), r[i])
+        if c != 0: return c
+    return 0
+// 69x for passing 4 integers (124 ns against 2 ns); the search itself is not part of it
+// the registers must not change during the call. If the record is stored anyway, build it once and pass it
+```
+
+## sqlite-143 — Embed constants in the instruction in binary form
+
+### Generic form
+Before:
+```text
+function run_compare(row, instr):
+    return row.value > parse_integer(instr.text)         // parsed again for each row
+```
+After:
+```text
+function compile_compare(text):
+    v = parse_integer(text)
+    if v == null: return generic_compare(text)           // does not fit, or is no number
+    return {op: GREATER_INT, value: v}       // lies in the instruction itself, no pointer
+function run_compare(row, instr): return row.value > instr.value
+// 5.7-6.3x for a literal of 6 digits. Mind the sign when a 64-bit value is split over two fields
+```
+
+## sqlite-144 — Guard one-time initialization with a run-once instruction, and reset it with an epoch counter
+
+### Generic form
+Before:
+```text
+function start_run():
+    for i in 0..len(has_run): has_run[i] = false         // all of them, before each run
+function once(i):
+    if has_run[i]: return false
+    has_run[i] = true
+    return true
+```
+After:
+```text
+// run = 0, ran_in[i] = 0 at first
+function start_run():
+    run += 1
+    if run == LIMIT:                         // before the counter wraps
+        for i in 0..len(ran_in): ran_in[i] = 0
+        run = 1
+function once(i):
+    if ran_in[i] == run: return false
+    ran_in[i] = run
+    return true
+// 3.8x with 4,096 flags of which 4 are used per run, 0.93x with 8 flags; 4 bytes per flag instead of 1
 ```
 
 ## sqlite-147 — Generate the keyword recognizer offline: packed strings, a tuned hash, early rejects

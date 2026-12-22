@@ -21,7 +21,7 @@
  },
  {
   "dup": "melonds-090",
-  "canonical": "melonds-068",
+  "canonical": "duckstation-336",
   "why": "same exit stub that patches itself into a direct jump on first run"
  },
  {
@@ -206,7 +206,7 @@
  },
  {
   "dup": "melonds-064",
-  "canonical": "melonds-086",
+  "canonical": "duckstation-052",
   "why": "same address decode done at compile time for constant addresses"
  },
  {

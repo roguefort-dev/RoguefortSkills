@@ -1,0 +1,80 @@
+[
+ {
+  "dup": "dolphin-074",
+  "canonical": "duckstation-336",
+  "why": "Both link compiled blocks by direct jumps with compile stubs.",
+  "note": "Fill empty dispatch-table slots with a stub that compiles, so the dispatcher needs no test for a missing block."
+ },
+ {
+  "dup": "dolphin-146",
+  "canonical": "duckstation-336",
+  "why": "Both patch block exits into direct jumps.",
+  "note": "Do not link blocks whose instruction fetch raised an exception."
+ },
+ {
+  "dup": "duckstation-051",
+  "canonical": "duckstation-334",
+  "why": "Both emit the fast access and patch it after a fault.",
+  "note": "Pad each site with NOPs to at least 5 bytes, so that a relative jump fits."
+ },
+ {
+  "dup": "melonds-156",
+  "canonical": "duckstation-334",
+  "why": "Both patch faulting raw accesses into slow calls.",
+  "note": "The fault handler can first try to map the page lazily and repeat the access."
+ },
+ {
+  "dup": "dolphin-247",
+  "canonical": "ppsspp-036",
+  "why": "Both fold operations on constants known at code generation.",
+  "note": "A shift by a known amount also frees the fixed shift-count register."
+ },
+ {
+  "dup": "duckstation-096",
+  "canonical": "dolphin-144",
+  "why": "Both emit rare paths into a separate far code region.",
+  "note": "Do not generate code at all for a feature that is switched off."
+ },
+ {
+  "dup": "pcsx2-012",
+  "canonical": "duckstation-335",
+  "why": "Both use page protection with a content check for hot pages.",
+  "note": "Count the runs of a checked page and protect it again when it stays unchanged."
+ },
+ {
+  "dup": "rocksdb-103",
+  "canonical": "memcached-060",
+  "why": "Both stop the eviction search after a fixed number of tries.",
+  "note": "Instead of failing, the insert may exceed the capacity a little, but this excess needs its own limit."
+ },
+ {
+  "dup": "nats-069",
+  "canonical": "aeron-064",
+  "why": "Both read rarely changing values once into the hot object.",
+  "note": "Values that can change are read once per batch at a safe point."
+ },
+ {
+  "dup": "curl-143",
+  "canonical": "curl-075",
+  "why": "Same project, commits and technique: reuse optimistically, retry, prune rarely.",
+  "note": "Retire connections before the idle timeout of the server, and limit the number of retries."
+ },
+ {
+  "dup": "melonds-068",
+  "canonical": "duckstation-336",
+  "why": "Both patch block exits into direct jumps and undo them on invalidation",
+  "note": "A patched slot can be turned back into no-operations when its target is invalidated."
+ },
+ {
+  "dup": "melonds-086",
+  "canonical": "duckstation-052",
+  "why": "Both use known constant addresses to pick the access path at compile time",
+  "note": "This is valid only while every change to the memory mapping invalidates the generated code."
+ },
+ {
+  "dup": "dolphin-226",
+  "canonical": "dolphin-102",
+  "why": "Both block on an event instead of polling a flag",
+  "note": "If polling is unavoidable, use coarse timers so that the system can merge the wake-ups."
+ }
+]

@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (22 cards)
+# Before/after examples for nats cards (32 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -395,6 +395,112 @@ if( psEnc->sCmn.LBRR_enabled && psEnc->sCmn.speech_activity_Q8 > SILK_FIX_CONST(
 RESTORE_STACK;
 ```
 
+## nats-071 — Private per-thread caches invalidated by a global generation counter
+
+### Generic form
+Before:
+```text
+function find(key):
+    read_lock(rw)                            // an atomic write to one shared word, for each lookup
+    v = table.get(key)
+    read_unlock(rw)
+    return v
+function change(key, value):
+    write_lock(rw)
+    table.set(key, value)
+    write_unlock(rw)
+```
+After:
+```text
+// generation = atomic(1); mine: a map per thread; seen: per thread, 0 at first
+function find(key):
+    now = generation.load(acquire)           // before the table is read
+    if now != seen:
+        mine.clear()
+        seen = now
+    if mine.has(key): return mine.get(key)
+    read_lock(rw)
+    v = table.get(key)
+    read_unlock(rw)
+    mine.set(key, v)                         // "absent" is kept too; bound the size
+    return v
+function change(key, value):
+    write_lock(rw)
+    table.set(key, value)
+    write_unlock(rw)
+    generation.fetch_add(1, release)         // after the change, never before it
+// no changes: 3.7-4.7x with 4 threads, 4.5-7.8x with 12, 1.0-1.1x with one
+// a change every 200 lookups: 0.6-0.7x with one thread, 2.2-2.7x with 4
+```
+
+## nats-072 — Know when a cache does not pay: skip negatives, opt out under churn, drop unbounded memos
+
+### Generic form
+Before:
+```text
+function lookup(key):
+    if cache.has(key): return cache.get(key)
+    v = search(key)                          // null when absent
+    cache.set(key, v)                        // random absent keys push out the useful entries
+    return v
+```
+After:
+```text
+function lookup(key):
+    if cache.has(key): return cache.get(key)
+    v = search(key)
+    if v != null: cache.set(key, v)          // only what is likely to be asked again
+    return v
+// 2.3x with 80% random absent keys, 1,024 entries; no cache at all was better still: 3.1x (a binary search in 65,536)
+// 0.46x when the same 200 absent keys come back: then keep the negatives
+```
+
+## nats-073 — Evict before inserting, evict minimally, recycle the evicted entry, and let one pruner run
+
+### Generic form
+Before:
+```text
+function put(key, value):
+    cache.set(key, {value: value, slot: 0})
+    if len(cache) > CAP:
+        for k in any_keys(cache, floor(CAP / 2)): cache.delete(k)   // may even drop the new key
+```
+After:
+```text
+// keys: array of CAP slots, all null at first; hand = 0
+function put(key, value):                    // key is not in the cache
+    old = keys[hand]
+    if old != null: cache.delete(old)        // make room first, exactly one
+    keys[hand] = key                         // the slot is used again, no allocation
+    cache.set(key, {value: value, slot: hand})
+    hand = (hand + 1) % CAP
+// 1.7-1.8x when a miss costs 200 hash rounds and the keys just exceed the cache, 1.15x for cheap misses
+// 1.0-1.1x when the keys are 4 times the cache. Other victims than before, same answers
+```
+
+## nats-075 — Make caches scan-resistant, without evicting what is about to be reloaded
+
+### Generic form
+Before:
+```text
+function read(cursor, pos):
+    b = floor(pos / BLOCK)
+    if not cache.has(b): cache.set(b, load(b))   // evicts the least recently used block
+    return cache.get(b)[pos % BLOCK]
+```
+After:
+```text
+function read(cursor, pos):                  // cursor.block = -1 at first
+    b = floor(pos / BLOCK)
+    if b == cursor.block + 1 and cursor.block >= 0 and cursor.block != write_block:
+        cache.delete(cursor.block)           // a forward scan has left it for good
+    cursor.block = b
+    if not cache.has(b): cache.set(b, load(b))
+    return cache.get(b)[pos % BLOCK]
+// 1.8-2.0x for all readers together: 60 hot blocks and one scan in a cache of 64; 1.0x without a scan
+// a second reader just behind the first must load every block again: do not drop blocks others still read
+```
+
 ## nats-078 — Pre-split patterns at configuration time; split each input once
 
 ### Generic form
@@ -417,6 +523,55 @@ function matching(patterns, key):
         if match(p.tokens, parts): out.append(p)
     return out
 // 19-20x with 64 patterns, 5-6x with one; half of the gain with one is the missing allocations
+```
+
+## nats-081 — Cache policy decisions per session
+
+### Generic form
+Before:
+```text
+function may_send(session, subject):
+    for p in session.allowed:
+        if matches(p, subject): return true  // splits and compares both, for every message
+    return false
+```
+After:
+```text
+function may_send(session, subject):
+    if session.checked.has(subject): return session.checked.get(subject)
+    ok = false
+    for p in session.allowed:
+        if matches(p, subject): ok = true
+    if len(session.checked) >= 128: session.checked.clear()
+    session.checked.set(subject, ok)
+    return ok
+// 2.5x for 2 patterns and 16 subjects in use; 1.5x when 160 subjects overflow the 128 places
+// 0.6x (2 patterns) and 0.85x (20) when no subject repeats. Clear it at once when permissions change
+```
+
+## nats-084 — Replace general-purpose machinery with specialized code on hot paths
+
+### Generic form
+Before:
+```text
+function order_id(subject):                  // "orders.eu.1234.created"
+    parts = split(subject, ".")              // four new texts
+    return parse_integer(parts[2])
+```
+After:
+```text
+function order_id(subject):                  // the third part must be there and hold digits only
+    i = 0
+    dots = 0
+    while dots < 2:
+        if subject[i] == ".": dots += 1
+        i += 1
+    n = 0
+    while i < len(subject) and subject[i] != ".":
+        n = n * 10 + (code(subject[i]) - code("0"))
+        i += 1
+    return n
+// 22x. Without the promise about the input the loop needs checks for its end, for non-digits and for overflow
 ```
 
 ## nats-092 — Optimistic accounting: add first, check after, undo on the rare overflow
@@ -535,6 +690,103 @@ process(items):
     for item in items:
         pool.submit(handle, item)
     pool.wait_all()
+```
+
+## nats-122 — Reference-counted interest aggregation: propagate only 0↔1 transitions
+
+### Generic form
+Before:
+```text
+function subscribe(key): send_to_peers("+", key)
+function unsubscribe(key): send_to_peers("-", key)       // each local change goes over the network
+```
+After:
+```text
+// users: a counter per key, 0 when absent
+function subscribe(key):
+    users.set(key, (users.get(key) or 0) + 1)
+    if users.get(key) == 1: send_to_peers("+", key)      // the first one
+function unsubscribe(key):                   // only after a matching subscribe
+    n = users.get(key) - 1
+    if n == 0:
+        users.delete(key)
+        send_to_peers("-", key)              // the last one
+    else: users.set(key, n)
+// 20,000 changes on 50 keys: 1,489 messages instead of 20,000; 9-11x less time to format them
+// count and send under the same lock, or "+" and "-" can overtake each other. Send all keys on a new link
+```
+
+## nats-128 — Maintain consensus bookkeeping incrementally instead of querying or rescanning the log
+
+### Generic form
+Before:
+```text
+function log_size(log):
+    n = 0
+    for e in log.entries: n += e.bytes       // the whole log, on every tick
+    return n
+function append(log, e): log.entries.append(e)
+function drop_last(log): log.entries.pop()
+```
+After:
+```text
+function log_size(log): return log.bytes
+function append(log, e):
+    log.entries.append(e)
+    log.bytes += e.bytes
+function drop_last(log):                     // len(log.entries) > 0
+    e = log.entries.pop()
+    log.bytes -= e.bytes
+// one check per append: 12-20x with 100 entries, 43-66x with 10,000, first count included
+// every path that changes the log must adjust the counter; compare with a full count in debug builds
+```
+
+## nats-155 — Delete by dropping whole segments; touch only the boundary segment
+
+### Generic form
+Before:
+```text
+function drop_before(store, seq):
+    for s in store.first..seq: store.records.delete(s)   // one by one
+```
+After:
+```text
+// store.segments: {first, last, records}, oldest first; the last one is still written to
+function drop_before(store, seq):
+    while len(store.segments) > 1 and store.segments[0].last < seq:
+        store.count -= len(store.segments[0].records)
+        remove_file(store.segments.pop_front())          // one operation for the whole segment
+    s = store.segments[0]
+    while len(s.records) > 0 and s.first < seq:
+        s.records.pop_front()
+        s.first += 1
+        store.count -= 1
+// 95,300 of 100,000 records: 1.8 ms from an ordered map, 2 us from segments of 1,000, in memory
+// numbers without gaps here; with gaps compare the number of each record
+```
+
+## nats-159 — Represent deletions and sequence gaps as metadata, not records
+
+### Generic form
+Before:
+```text
+function read_all(store):
+    for s in store.first..store.next:
+        r = store.get(s)                     // a record or a marker for "deleted", for each number
+        if not r.deleted: emit(r)
+```
+After:
+```text
+// store.gaps: [from, to) ranges of deleted numbers, sorted and merged; no markers are stored
+function read_all(store):
+    s = store.first
+    for g in store.gaps:
+        for i in s..g.from: emit(store.get(i))
+        s = g.to                             // jumps over any number of deletions
+    for i in s..store.next: emit(store.get(i))
+// 88-120x for half of 200,000 numbers deleted in runs of 100, 32-46x when every second one is
+// (against a hash map of markers). Deleting from the front only moves store.first
+// many separate deletions make many ranges: keep them searchable
 ```
 
 ## nats-166 — Skip over announced payloads and bulk-copy them

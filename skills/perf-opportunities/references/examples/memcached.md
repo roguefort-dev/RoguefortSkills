@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (14 cards)
+# Before/after examples for memcached cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -171,6 +171,54 @@ on evict():
     return e
 ```
 
+## memcached-058 — Keep one eviction list per size class
+
+### Generic form
+Before:
+```text
+function evict(c):                       // free one chunk of this size class
+    for i in 0..len(lru):                    // one list for all classes, oldest first
+        if lru[i].class == c:
+            e = lru[i]
+            lru.splice(i, 1)
+            return e
+    return null
+```
+After:
+```text
+function evict(c):
+    if len(lru_of[c]) == 0: return null
+    return lru_of[c].pop_front()         // one list per class, oldest first; O(1) when linked
+// 3.6x with 8 equally common classes, 9.5x for a class that holds 1 item in 512 (8,192 items, building included)
+// the same victim as before; but a class with old items never helps a full one: move memory between classes
+```
+
+## memcached-059 — Reuse already-dead entries before allocating or evicting live ones
+
+### Generic form
+Before:
+```text
+function take_slot():
+    e = lru.pop_front()                      // the oldest entry, still useful perhaps
+    table.delete(e.key)
+    return e
+```
+After:
+```text
+function take_slot(now):
+    n = min(5, len(lru))
+    at = 0
+    for i in 0..n:                           // only a few: a deep search rarely finds one
+        if lru[i].expires <= now:
+            at = i
+            break
+    e = lru.splice(at, 1)[0]
+    table.delete(e.key)
+    return e
+// 0.97-0.99x, and only 0.2% fewer misses with half of the entries short-lived: the oldest one is mostly dead anyway
+// may help when expired entries sit behind live ones at the old end. lru must not be empty
+```
+
 ## memcached-073 — Put wide fields on their natural alignment
 
 ### Generic form
@@ -219,6 +267,30 @@ schedule_next()
 unlock(global_lock)
 ```
 
+## memcached-089 — Split global limits into per-worker budgets
+
+### Generic form
+Before:
+```text
+function begin():                            // used = atomic(0)
+    if used.fetch_add(1, acq_rel) < LIMIT: return true
+    used.fetch_sub(1, acq_rel)               // one shared word for all threads
+    return false
+function finish(): used.fetch_sub(1, acq_rel)
+```
+After:
+```text
+// per thread: mine = 0, share = floor(LIMIT / threads); the first LIMIT % threads get one more
+// needs LIMIT >= threads, or some threads may never start anything
+function begin():
+    if mine >= share: return false
+    mine += 1                                // plain memory, no other thread touches it
+    return true
+function finish(): mine -= 1                 // on the thread that called begin()
+// 12-14x with 4 threads, 9-10x with 12, 4.2x with one
+// refuses work when this thread is full although others have room: for evenly spread load only
+```
+
 ## memcached-090 — Take each lock once per operation, and take the heavy path only when needed
 
 ### Generic form
@@ -259,6 +331,58 @@ for i in 0..length(line):
     else if not inside: start = i;  inside = true
 if inside: tokens[n] = (start, length(line) - start);  n += 1
 // the line is not changed, so it can be forwarded as is
+```
+
+## memcached-130 — Use a fixed-size binary header with explicit lengths
+
+### Generic form
+Before:
+```text
+function next_request(buf, p):               // "set <key> 0 0 <length>\r\n<data>\r\n"
+    end = find(buf, p, "\n")                 // null: wait for more input
+    if end == null: return null
+    words = split(buf[p..end - 1], " ")
+    n = parse_integer(words[4])
+    if end + 1 + n + 2 > len(buf): return null
+    return {key: words[1], data: buf[end + 1..end + 1 + n], next: end + 1 + n + 2}
+```
+After:
+```text
+// header of 6 bytes: operation, key length, data length (4 bytes, little endian); then key and data
+function next_request(buf, p):
+    if len(buf) - p < 6: return null
+    k = buf[p + 1]
+    n = read_u32(buf, p + 2)
+    if n > MAX_DATA: return fail("too large")
+    end = p + 6 + k + n                      // cannot overflow thanks to the limit
+    if end > len(buf): return null
+    return {key: buf[p + 6..p + 6 + k], data: buf[p + 6 + k..end], next: end}
+// 13-26x for framing requests with 100 bytes of data; 8% fewer bytes
+// keys may hold any byte, up to 255 of them. Harder to read in a trace, and clients must change
+```
+
+## memcached-136 — Index connection state by file descriptor
+
+### Generic form
+Before:
+```text
+function on_event(fd):
+    c = connections.get(fd)                  // a hash map
+    if c != null: handle(c)
+```
+After:
+```text
+// connections: an array of pointers; the system hands out the smallest free number, so it stays dense
+function on_accept(fd, c):
+    if fd >= len(connections): connections.resize(max(fd + 1, 2 * len(connections)), null)
+    connections[fd] = c
+function on_event(fd):
+    if fd < len(connections) and connections[fd] != null: handle(connections[fd])
+function on_close(fd):
+    connections[fd] = null                   // before close(fd): the number can come back at once
+    close(fd)
+// 36-38x for the lookup alone with 1,000 connections (7.6 ns against 0.2 ns), against a map with a strong hash
+// 8 bytes for each possible number. With several threads the array must not move: reserve it for the limit
 ```
 
 ## memcached-142 — Distribute keys with cheap, stable hashing, and co-locate related keys

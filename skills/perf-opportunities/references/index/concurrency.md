@@ -1,4 +1,4 @@
-# Lens: concurrency (476 techniques)
+# Lens: concurrency (475 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -43,14 +43,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-014 | Run the work on the calling thread instead of handing it off | If thread A only starts thread B and then sleeps in a loop until B finishes, the second thread adds a context switch and sleep latency and runs nothing in parallel. (also: LZ4)
 - dolphin-017 | Snapshot the data, then do slow I/O on a background thread | Disk writes, compression and image encoding can stall a real-time loop for hundreds of milliseconds. (also: DuckStation)
 - dolphin-064 | Shrink lock scope to the work that actually shares data | Taking a lock around the whole loop iteration, or on every producer write "just for safety", serializes threads that could run in parallel and adds an atomic operation per call.
-- dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for. (also: PCSX2)
+- dolphin-102 | Block on an event instead of spinning, and choose yields by measurement | A thread that loops on a shared variable waiting for another thread burns a whole core and competes with the thread it is waiting for. (also: PCSX2, ares, Flycast, PostgreSQL, Snes9x, DuckStation)
 - dolphin-133 | Move a self-contained job onto its own thread | A substantial job that runs synchronously on the main thread adds its full latency there. (also: PPSSPP)
 - dolphin-182 | Single-producer/single-consumer lock-free queue for cross-thread events | If one thread posts work and one thread drains it, a linked FIFO where the producer only writes the tail and the consumer only reads the head needs no lock.
 - dolphin-183 | Atomics with a lock-free fast path instead of mutexes for simple shared state | A counter or flag shared between threads doesn't need a mutex. (also: Envoy, NATS, mGBA)
 - dolphin-185 | Answer "which thread am I?" with a thread-local flag | Comparing `std::this_thread::get_id()` against a stored id, plus a joinable check, costs more than reading one thread-local bool set when the thread starts.
 - dolphin-186 | Sleep on a condition variable instead of spinning when cores are scarce | Busy-waiting cuts wakeup latency but takes a whole core.
 - dolphin-187 | One request queue instead of per-feature polled flags | Polling separate "is there a request?" flags each loop iteration grows with every feature and adds latency.
-- dolphin-226 | Block on events instead of polling or spinning | A thread that loops checking a flag, or wakes every 20 ms to see whether anything happened, wastes a core and adds latency. (also: ares, Flycast, PostgreSQL, Snes9x, DuckStation)
 - dolphin-265 | Pick the lightest synchronization the access pattern allows | A variable that is always accessed under a mutex doesn't also need to be atomic, because the mutex already orders the accesses. (also: Kafka, jemalloc, Tokio)
 - dolphin-274 | Overlap reading the next chunk with processing the current one | If several independent digests (or other passes) run serially over one data stream, the stream is limited by the slowest pass plus the read time.
 - dolphin-281 | Coalesce duplicate cross-thread notifications and shared work | If an event can fire many times before the receiving thread runs, queuing one task per event floods that thread with redundant work. (also: Mesen2)

@@ -687,7 +687,7 @@ Lens: algorithms · Source: Flycast
 Principle: If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result. Inner loops then do a cheap add instead of repeating the decoding and branching for every item.
 Why it is faster: —
 Applies elsewhere: parse a CSS color once, not on every paint. Resolve a locale or format object once per request. Compute a shader uniform per material, not per vertex.
-Watch out: —
+Watch out: Measured: 0.67x and 0.14x with native CPU features; 3.9x and 0.77x without them.
 Seen in Flycast: `addModelColors()` runs for every Naomi 2 vertex. It tested `curGmp->paramSelect.d0/s0/d1/s1` and called `unpackColor()` each time. `State::updateGMP()` now fills static `gmpDiffuseColor0`…`gmpSpecularColor1` vectors when the model parameters change, and the per-vertex code reduces to `baseCol0 += gmpDiffuseColor0;` and so on. The commit describes it as “Cache model colors to avoid unpacking for each vtx”. 0362fd107 2022-02 “naomi2: disable elan when net rollbacking, optimizations. ggpo: RTT fix”
 
 ### flycast-153 — Ask the OS for the fast GPU explicitly

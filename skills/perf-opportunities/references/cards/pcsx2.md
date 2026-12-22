@@ -1,4 +1,4 @@
-# PCSX2 — technique cards (231)
+# PCSX2 — technique cards (230)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
 
@@ -23,7 +23,7 @@ Lens: jit-interpreters · Source: PCSX2
 Principle: If an empty slot in a lookup table holds null, every dispatch has to check for null and branch. Initialize every slot with a pointer to a stub that does the slow work (compile, load or resolve) and then overwrites the slot. Dispatch becomes an unconditional indirect jump.
 Why it is faster: —
 Applies elsewhere: lazy PLT binding in dynamic linkers, vtables whose entries point at a resolver on first call, lazy-initialized function pointers in plugin hosts.
-Watch out: —
+Watch out: Measured: 1.0x for a dispatch loop in compiled code, where the test is always predicted.
 Seen in PCSX2: The EE and IOP block managers fill `recLUT` (now a static `uptr recLUT[0x10000]`) with the address of `JITCompile`. The dispatcher went from a `PC_GETBLOCK` lookup, a `startpc` compare and a conditional recompile to `mov ecx,[recLUT+esi*4]; jmp [ecx+ebx*2]`. `JITCompile` recompiles the block and jumps into it. 482505d24 2009-03 “Improved block managers for EE/IOP recompilers! … replacing NULL/invalid pointer checks with a direct link to a JIT dispatcher” · 801d71f7f 2009-03 “Fixes for the new block manager optimizations… a bit more speed even”
 
 ### pcsx2-010 — Group hot lookup tables into one cache-aligned block
@@ -41,14 +41,6 @@ Why it is faster: —
 Applies elsewhere: JIT write barriers and allocation fast paths in GCs, bounds checks that branch to a shared trap handler, `__builtin_expect` with `noinline` cold helpers in C.
 Watch out: —
 Seen in PCSX2: `vtlb_dynarec_init` generates ten tiny indirect dispatchers (read/write × 5 operand sizes), each 64-byte aligned, into one executable page `m_IndirectDispatchers`. Each one does `movzx eax,al; sub ecx,0x80000000; sub ecx,eax; call [RWFT…]; jmp ebx`. The inline code is just the `vmap` lookup, a direct access, and `xJS(GetIndirectDispatcherPtr(mode,szidx))`. The commit reports a 2–3% speedup. 1cf028ccf 2009-05 “Optimized vtlb direct path memory operations using some crafty asm code. Expect 2-3% speedups”
-
-### pcsx2-012 — Track code-page writes with counters and re-protect pages that settle down
-Lens: jit-interpreters · Source: PCSX2
-Principle: To catch self-modifying code cheaply, write-protect pages that contain compiled code. Pages that are written often fall back to checking their contents on entry. Count how many times each manual page runs, and when the counter overflows, reset the page to protected mode so stable code stops paying for the per-entry check.
-Why it is faster: —
-Applies elsewhere: JS engines deoptimizing and later reoptimizing, adaptive locks moving between spin and blocking, cache invalidation that switches from per-write to batch mode under heavy churn.
-Watch out: —
-Seen in PCSX2: Blocks on manually checked pages emit `xADD(ptr16[&manual_page[inpage_ptr>>12]],1)` followed by a carry jump to `dyna_block_reset`. That function clears the 4 KB page and calls `mmap_MarkCountedRamPage` to protect it again. An earlier experiment replaced whole-page invalidation with a 16-byte-granularity dirty bitmap (`vtlb_alloc_bits`) tested with `BTS`/`TEST`. It made some games much faster but was reverted because of complications. d7341d5b6 2009-04 “Protect manual pages again after running code in them for a while” · 3fb09c219 2009-04 “Uses BTS + bit arrays for manual block tracking, instead of full invalidation” · 9513be547 2009-04 “Reverted BTS … retained a minor optimization”
 
 ### pcsx2-013 — Remove arbitrary capacity caps that force full flushes
 Lens: allocation · Source: PCSX2

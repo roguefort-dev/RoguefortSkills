@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (50 cards)
+# Before/after examples for mesen2 cards (51 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -689,6 +689,32 @@ function parse(s):
     return out
 // 16x for four fields, against one backtracking search per field
 // it expects well-formed input (digits after each "=", each key once): check that first if it can fail
+```
+
+## mesen2-083 — Comparator dispatch table and ordinal string comparison
+
+### Generic form
+Before:
+```text
+function compare(a, b):                      // called for each comparison of the sort
+    for name in sort_columns:
+        for c in all_columns:                // finds the column again
+            if c.name == name:
+                get = make_getter(c)         // allocates
+                r = compare_text(get(a), get(b))
+                if r != 0: return r
+    return 0
+```
+After:
+```text
+// before the sort: active = the columns named in sort_columns, in that order
+function compare(a, b):
+    for c in active:
+        r = compare_bytes(a[c], b[c])        // by code point, no language rules
+        if r != 0: return r
+    return 0
+// 13-14.5x for 2,000 rows sorted by 2 of 6 columns
+// byte order puts "Z" before "a": use the language rules, or a stored sort key, for lists that people read
 ```
 
 ## mesen2-084 — Move an optional effect from every producer into one post-pass

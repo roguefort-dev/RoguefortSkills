@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (93 cards)
+# Before/after examples for curl cards (92 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -608,6 +608,29 @@ static void multi_addmsg(struct Curl_multi *multi, struct Curl_easy *data)
 
 ## curl-016 — Timer bookkeeping: one global node per owner, fixed slots per timer kind
 
+### Generic form
+Before:
+```text
+function set_timer(owner, kind, when):
+    tree.insert({when: when, owner: owner, kind: kind})  // older timers of this kind stay and fire in vain
+function next_deadline(): return tree.smallest().when
+```
+After:
+```text
+// owner.at: one deadline per kind, infinity when unset; owner.earliest: what the tree holds for it
+function set_timer(owner, kind, when):
+    owner.at[kind] = when
+    reindex(owner)
+function reindex(owner):                     // also after each expiry and each cancel
+    m = smallest_of(owner.at)
+    if m == owner.earliest: return
+    if owner.earliest != infinity: tree.remove(owner)
+    owner.earliest = m
+    if m != infinity: tree.insert(owner)     // ordered by earliest
+// 1.9x with 1,000 owners, 5 kinds and timers that are mostly set again before they fire
+// a timer set twice fires once now. A forgotten reindex() after an expiry loses the owner's other deadlines
+```
+
 ### curl 232ad6549a 2010-08-10 · `lib/multi.c` · `Curl_expire`
 Signal: each owner holds a single deadline slot in a global ordered timer structure, and a request for a later deadline while an earlier one is pending is silently dropped instead of being kept for when the earlier one fires
 Source: https://github.com/curl/curl/commit/232ad6549a (curl)
@@ -851,6 +874,25 @@ After:
 ```
 
 ## curl-019 — Turn recursive state machines into loops
+
+### Generic form
+Before:
+```text
+function run(input, i, state, count):
+    if i == len(input): return count
+    [state, count] = step(state, input[i], count)
+    return run(input, i + 1, state, count)   // one stack frame per input item, unless the compiler removes it
+```
+After:
+```text
+function run(input, i, state, count):
+    while i < len(input):
+        [state, count] = step(state, input[i], count)
+        i += 1
+    return count
+// 6.6x (47x with wide vectors) when the frames stay, 4,000 items; the same when the compiler makes a loop of it
+// the real gain is safety: a long input can no longer overflow the stack
+```
 
 ### curl 59f07ddf28 2010-10-20 · `lib/ftp.c` · `wc_statemach`
 Signal: a state machine function that advances by calling itself recursively, keeps all per-state locals at function scope so every frame carries them, and stores the recursive result before falling through to a common return so the call is not in tail position
@@ -2750,6 +2792,33 @@ if(!data->state.ssl_scache)
 
 ## curl-073 — Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path
 
+### Generic form
+Before:
+```text
+function lookup(cache, key, now):
+    for [k, e] in copy_entries(cache):       // every lookup pays for the whole cache
+        if e.expires <= now: cache.delete(k)
+    e = cache.get(key)
+    if e == null: return null
+    return e.value
+```
+After:
+```text
+function lookup(cache, key, now):
+    if now >= next_sweep: sweep(cache, now)  // rare: nothing can have expired before
+    e = cache.get(key)
+    if e == null or e.expires <= now: return null
+    return e.value
+function sweep(cache, now):
+    next_sweep = infinity
+    for [k, e] in copy_entries(cache):
+        if e.expires <= now: cache.delete(k)
+        else: next_sweep = min(next_sweep, e.expires)
+// every insert must do: next_sweep = min(next_sweep, e.expires); cap the number of entries too
+// 1.6x with 16 entries, 16-18x with 256, 240-260x with 4,096. With one expiry after another
+// at every step the sweep runs each time: then sweep at most once per interval
+```
+
 ### curl 6de7dc5879 2002-01-03 · `lib/hostip.c` · `Curl_resolv`
 Signal: every connection setup calls the blocking name resolver directly for the host name, even when the same name was resolved moments earlier.
 Source: https://github.com/curl/curl/commit/6de7dc5879 (curl)
@@ -3008,6 +3077,87 @@ static CURLcode create_conn(struct SessionHandle *data, ...)
 
   reuse = ConnectionExists(data, conn, &conn_temp, &force_reuse);
 }
+```
+
+### curl 542055074b 2001-10-31 · `lib/transfer.c` · `Curl_perform`
+Signal: a request issued on a reused pooled connection fails outright when the first write hits a dead peer, with no retry on a fresh connection
+Source: https://github.com/curl/curl/commit/542055074b (curl)
+Before:
+```c
+  do {
+    res = Curl_connect(data, &conn, port);
+    if(res == CURLE_OK) {
+      res = Curl_do(conn);
+      if(res == CURLE_OK) {
+        res = Transfer(conn);
+        /* ... */
+      }
+    }
+  } while(/* ... */);
+```
+After:
+```c
+  do {
+    res = Curl_connect(data, &conn, port);
+    if(res == CURLE_OK) {
+      res = Curl_do(conn);
+      if((CURLE_WRITE_ERROR == res) && conn->bits.reuse) {
+        /* reused connection seems dead: close it and retry once */
+        conn->bits.close = TRUE;
+        res = Curl_done(conn);
+        if(CURLE_OK == res) {
+          res = Curl_connect(data, &conn, port);
+          if(CURLE_OK == res)
+            res = Curl_do(conn);
+        }
+      }
+      if(res == CURLE_OK) {
+        res = Transfer(conn);
+        /* ... */
+      }
+    }
+  } while(/* ... */);
+```
+
+### curl 01368d395c 2014-08-11 · `lib/url.c` · `prune_dead_connections`
+Signal: dead pooled connections are only detected when they happen to be inspected as reuse candidates for the same host, so stale entries for other hosts pile up in the pool and hold sockets open
+Source: https://github.com/curl/curl/commit/01368d395c (curl)
+Before:
+```c
+/* ConnectionExists: only candidates for this host are checked */
+      pipeLen = check->send_pipe->size + check->recv_pipe->size;
+      if(!pipeLen && !check->inuse) {
+        bool dead = SocketIsDead(check->sock[FIRSTSOCKET]);
+        if(dead) {
+          Curl_disconnect(check, TRUE);
+          continue;
+        }
+      }
+
+/* create_conn */
+  /* ... no pool-wide cleanup ... */
+  reuse = ConnectionExists(data, conn, &conn_temp, &force_reuse);
+```
+After:
+```c
+static void prune_dead_connections(struct SessionHandle *data)
+{
+  struct timeval now = Curl_tvnow();
+  long elapsed = Curl_tvdiff(now, data->state.conn_cache->last_cleanup);
+  if(elapsed >= 1000L) {
+    Curl_conncache_foreach(data->state.conn_cache, data,
+                           call_disconnect_if_dead);
+    data->state.conn_cache->last_cleanup = now;
+  }
+}
+
+/* ConnectionExists */
+      if(disconnect_if_dead(check, data))
+        continue;
+
+/* create_conn */
+  prune_dead_connections(data);   /* walks whole pool at most once/second */
+  reuse = ConnectionExists(data, conn, &conn_temp, &force_reuse);
 ```
 
 ## curl-076 — Shadow remote and OS state; skip commands and system calls that change nothing
@@ -5550,89 +5700,6 @@ After:
 
 /* http.c, http_setup_conn: new connections no longer default to close */
   connkeep(conn, "HTTP default");
-```
-
-## curl-143 — Reuse optimistically, retry on failure, and cap connection age
-
-### curl 542055074b 2001-10-31 · `lib/transfer.c` · `Curl_perform`
-Signal: a request issued on a reused pooled connection fails outright when the first write hits a dead peer, with no retry on a fresh connection
-Source: https://github.com/curl/curl/commit/542055074b (curl)
-Before:
-```c
-  do {
-    res = Curl_connect(data, &conn, port);
-    if(res == CURLE_OK) {
-      res = Curl_do(conn);
-      if(res == CURLE_OK) {
-        res = Transfer(conn);
-        /* ... */
-      }
-    }
-  } while(/* ... */);
-```
-After:
-```c
-  do {
-    res = Curl_connect(data, &conn, port);
-    if(res == CURLE_OK) {
-      res = Curl_do(conn);
-      if((CURLE_WRITE_ERROR == res) && conn->bits.reuse) {
-        /* reused connection seems dead: close it and retry once */
-        conn->bits.close = TRUE;
-        res = Curl_done(conn);
-        if(CURLE_OK == res) {
-          res = Curl_connect(data, &conn, port);
-          if(CURLE_OK == res)
-            res = Curl_do(conn);
-        }
-      }
-      if(res == CURLE_OK) {
-        res = Transfer(conn);
-        /* ... */
-      }
-    }
-  } while(/* ... */);
-```
-
-### curl 01368d395c 2014-08-11 · `lib/url.c` · `prune_dead_connections`
-Signal: dead pooled connections are only detected when they happen to be inspected as reuse candidates for the same host, so stale entries for other hosts pile up in the pool and hold sockets open
-Source: https://github.com/curl/curl/commit/01368d395c (curl)
-Before:
-```c
-/* ConnectionExists: only candidates for this host are checked */
-      pipeLen = check->send_pipe->size + check->recv_pipe->size;
-      if(!pipeLen && !check->inuse) {
-        bool dead = SocketIsDead(check->sock[FIRSTSOCKET]);
-        if(dead) {
-          Curl_disconnect(check, TRUE);
-          continue;
-        }
-      }
-
-/* create_conn */
-  /* ... no pool-wide cleanup ... */
-  reuse = ConnectionExists(data, conn, &conn_temp, &force_reuse);
-```
-After:
-```c
-static void prune_dead_connections(struct SessionHandle *data)
-{
-  struct timeval now = Curl_tvnow();
-  long elapsed = Curl_tvdiff(now, data->state.conn_cache->last_cleanup);
-  if(elapsed >= 1000L) {
-    Curl_conncache_foreach(data->state.conn_cache, data,
-                           call_disconnect_if_dead);
-    data->state.conn_cache->last_cleanup = now;
-  }
-}
-
-/* ConnectionExists */
-      if(disconnect_if_dead(check, data))
-        continue;
-
-/* create_conn */
-  prune_dead_connections(data);   /* walks whole pool at most once/second */
-  reuse = ConnectionExists(data, conn, &conn_temp, &force_reuse);
 ```
 
 ## curl-144 — Disable Nagle (TCP_NODELAY) for request/response and multiplexed traffic

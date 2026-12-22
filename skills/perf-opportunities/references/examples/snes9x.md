@@ -1,7 +1,29 @@
-# Before/after examples for snes9x cards (52 cards)
+# Before/after examples for snes9x cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
+
+## snes9x-002 — Account time per operation from a table, not per sub-step
+
+### Generic form
+Before:
+```text
+function run(op):
+    for s in 0..STEPS[op]:                   // a dispatch and a time check per step
+        do_step(op, s)
+        clock += 1
+        if clock >= next_event: handle_events()
+```
+After:
+```text
+function run(op):
+    do_all_steps(op)                         // the whole operation at once
+    clock += STEPS[op]                       // its cost from a table
+    if clock >= next_event: handle_events()
+// 1.8-2.3x for operations of 2 to 6 small steps
+// events now come after the operation, up to STEPS[op] - 1 late, and never see it half done
+// use it only where nothing outside can observe that; keep the stepped version as a build option
+```
 
 ## snes9x-003 — Collapse a resumable per-step state machine into multi-step chunks
 
@@ -419,6 +441,34 @@ After:
 for p in 0..S: W[p] = round(256 * kernel((p + 0.5) / S))
 for y in 0..h * S: for x in 0..w * S:
     out[y][x] = blend 4 source pixels with W[x mod S] and W[y mod S]      // integers, >> 8
+```
+
+## snes9x-094 — Loop over source blocks and reuse separable partial results
+
+### Generic form
+Before:
+```text
+function enlarge(src, w, h, out):            // 4 times; src has one more row and column for the edges
+    for y in 0..4 * h:
+        for x in 0..4 * w:
+            [a, b, c, d] = decode_2x2(src, x >> 2, y >> 2)       // the same four for 16 pixels
+            top = a * (4 - (x & 3)) + b * (x & 3)
+            low = c * (4 - (x & 3)) + d * (x & 3)
+            out[y * 4 * w + x] = top * (4 - (y & 3)) + low * (y & 3)
+```
+After:
+```text
+function enlarge(src, w, h, out):
+    for sy in 0..h:
+        for sx in 0..w:
+            [a, b, c, d] = decode_2x2(src, sx, sy)
+            for fx in 0..4:
+                top = a * (4 - fx) + b * fx  // once per column of the block
+                low = c * (4 - fx) + d * fx
+                for fy in 0..4:
+                    out[((4 * sy) + fy) * 4 * w + (4 * sx) + fx] = top * (4 - fy) + low * fy
+// 2.7-3.3x for 64 x 56 pixels of three channels; for whole factors only
+// the writes jump between 4 rows at a time: very wide outputs may miss the cache more often
 ```
 
 ## snes9x-099 — Swap the whole dispatch table when a mode bit changes

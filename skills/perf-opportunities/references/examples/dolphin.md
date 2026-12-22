@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (87 cards)
+# Before/after examples for dolphin cards (91 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -543,6 +543,54 @@ function f(xs, shifts):
     return out
 // 1.3x in a baseline x86-64 build
 // slower (0.2-0.25x) where AVX-512 vectorises the division and the table needs a gather
+```
+
+## dolphin-066 — Evict the register whose value is needed furthest in the future
+
+### Generic form
+Before:
+```text
+function choose_victim(registers, uses, now):
+    turn = (turn + 1) % len(registers)       // may hold the value needed next
+    return turn
+```
+After:
+```text
+// uses[v]: the positions in this block where v is read, ascending
+function choose_victim(registers, uses, now):
+    best = 0
+    far = -1
+    for r in 0..len(registers):
+        next = first_after(uses[registers[r]], now)      // infinity when it is not used again
+        if next > far:
+            far = next
+            best = r
+    return best
+// 610 loads instead of 1,137 for 2,000 uses of 24 values in 8 registers
+// choosing takes 3-3.5x longer with a plain search: for code that runs often enough to repay it
+// exact for straight-line code only; values still needed after the block count as used at its end
+```
+
+## dolphin-070 — Write back only dirty cached values
+
+### Generic form
+Before:
+```text
+function evict(line):
+    store(line.address, line.data)           // also when nothing was changed
+    line.valid = false
+```
+After:
+```text
+function write(line, i, value):
+    line.data[i] = value
+    line.dirty = true
+function evict(line):
+    if line.dirty: store(line.address, line.data)
+    line.valid = false
+    line.dirty = false
+// 1.4x for lines of 64 bytes, 10% of them written, 1.0x when all are written; more when a store is slow
+// every way to change the data must set dirty, or the change is lost
 ```
 
 ## dolphin-077 — Materialize derived state only for consumers that read it
@@ -1387,6 +1435,24 @@ function per_frame(s, event):                // s.stale starts true
 // a tie (0.93-1.0x) when every frame has an event; changes to the ranges must set the flag too
 ```
 
+## dolphin-223 — Reuse partial results and skip repeated work by identity
+
+### Generic form
+Before:
+```text
+function variant_key(base, extra):
+    return combine(hash(base), extra)        // hashes the large part again for each variant
+```
+After:
+```text
+function add_base(base):
+    return {data: base, base_hash: hash(base)}   // the partial result is kept
+function variant_key(b, extra):
+    return combine(b.base_hash, extra)
+// 16 variants of one base: 4x for 64 bytes, 13x for 1 KB, 16x for 16 KB (the bound is the number of variants)
+// recompute base_hash whenever the base changes. One variant per base gains nothing
+```
+
 ## dolphin-227 — Derive counters from timestamps instead of ticking them
 
 ### Generic form
@@ -1605,6 +1671,31 @@ function drop(index, k, v):
     if index.get(k).size == 0: index.remove(k)
 // 3.7-3.8x with 2,000 values per key
 // loses with few values per key: 0.6x with 2 or 20; keep a small array there
+```
+
+## dolphin-263 — Recognize a whole loop idiom and run it in bulk
+
+### Generic form
+Before:
+```text
+function run_loop(s):                        // store s.v at s.p; s.p += 1; s.n -= 1; repeat until 0
+    loop:
+        memory[s.p] = s.v                    // interpreted: a dispatch per instruction
+        s.p += 1
+        s.n -= 1
+        s.time += 3
+        if s.n == 0 or s.time >= s.limit: return
+```
+After:
+```text
+function run_loop(s):                        // chosen when this pattern is recognised; s.n > 0
+    k = min(s.n, max(1, ceil_div(s.limit - s.time, 3)))  // the rounds that the time budget allows
+    fill(memory, s.p, k, s.v)
+    s.p += k
+    s.n -= k
+    s.time += 3 * k
+// 37x for 1,000 rounds, 1.0x for 4
+// only for plain memory: device registers, a range that wraps or that holds the loop itself go the slow way
 ```
 
 ## dolphin-267 — Replace per-field conditionals with bit arithmetic

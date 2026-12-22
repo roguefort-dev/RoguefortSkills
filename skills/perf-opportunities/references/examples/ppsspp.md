@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (85 cards)
+# Before/after examples for ppsspp cards (90 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -1547,6 +1547,32 @@ else:
     r = table[x & 1023]              // or masked shifts
 ```
 
+## ppsspp-189 — Sequence counters instead of a side tracking table
+
+### Generic form
+Before:
+```text
+function touch(obj):
+    list = by_key.get(obj.key)               // to be kept in step on each create and delete as well
+    list.splice(index_in(list, obj), 1)
+    list.append(obj)
+function newest(key): return by_key.get(key).last()
+```
+After:
+```text
+// clock = 0, a 64-bit counter
+function touch(obj):
+    clock += 1
+    obj.used = clock
+function newest(key):
+    best = null
+    for o in objects_with(key):              // a few candidates
+        if best == null or o.used > best.used: best = o
+    return best
+// 10x for 20,000 uses and 200 questions with 4 objects per key
+// each question looks at all candidates: with many of them and frequent questions keep a list
+```
+
 ## ppsspp-196 — Append uninitialized slots and fill them in place
 
 ### Generic form
@@ -1673,6 +1699,37 @@ last width mod 4 outputs: scalar loop
 # selected per filter size and instruction set through a function pointer
 ```
 
+## ppsspp-221 — Peephole-fuse common instruction pairs into one op
+
+### Generic form
+Before:
+```text
+function run(code):
+    for x in code:
+        if x.op == ADD: acc += x.value       // one dispatch each
+        else if x.op == XOR_SHIFTED: acc = acc xor (x.value << 3)
+```
+After:
+```text
+function fuse(code):                         // once, after decoding
+    out = []
+    i = 0
+    while i < len(code):
+        if i + 1 < len(code) and code[i].op == ADD and code[i + 1].op == XOR_SHIFTED:
+            out.append({op: ADD_XOR, value: code[i].value, second: code[i + 1].value})
+            i += 2
+        else:
+            out.append(code[i])
+            i += 1
+    return out
+function run(code):
+    for x in code:
+        if x.op == ADD_XOR: acc = (acc + x.value) xor (x.second << 3)
+        else if x.op == ADD: acc += x.value
+        else if x.op == XOR_SHIFTED: acc = acc xor (x.value << 3)
+// 1.7x when all instructions form pairs. No jump may lead to the second half of a pair
+```
+
 ## ppsspp-225 — Flat layouts for compiler bookkeeping: arenas and flag arrays
 
 ### Generic form
@@ -1698,6 +1755,27 @@ function flagged(flags):             // one byte per record, 0 or 1, in an array
     return out
 // 1.9-5x with few flags set
 // with 1 in 8 set: 2-2.7x with SSE2 but 0.69-0.95x with AVX-512
+```
+
+## ppsspp-228 — Extend the current batch on a fast path instead of starting a new one
+
+### Generic form
+Before:
+```text
+function add(state, first, count):
+    batches.append({state: state, first: first, count: count})           // each one costs a submission
+```
+After:
+```text
+function add(state, first, count):
+    if len(batches) > 0:
+        b = batches.last()
+        if b.state == state and b.first + b.count == first:
+            b.count += count
+            return
+    batches.append({state: state, first: first, count: count})
+// 10-12x when 16 requests in a row share the state (submission cost only), 1.0x when each differs
+// anything that must happen between two requests has to close the open batch
 ```
 
 ## ppsspp-229 — Replace a remapping table with direct index arithmetic
@@ -2119,6 +2197,38 @@ else:
 // measure the threshold; the 256 KB here lies between the sizes tested
 ```
 
+## ppsspp-275 — Work in machine words, and defer expensive inversions
+
+### Generic form
+Before:
+```text
+function multiply(a, b):                     // 32 bytes each, lowest first
+    out = array(64, 0)
+    for i in 0..32:
+        carry = 0
+        for j in 0..32:                      // 1,024 steps
+            t = out[i + j] + a[i] * b[j] + carry
+            out[i + j] = t & 255
+            carry = t >> 8
+        out[i + 32] = carry
+    return out
+```
+After:
+```text
+function multiply(a, b):                     // 4 words of 64 bits each, lowest first
+    out = array(8, ZERO)
+    for i in 0..4:
+        carry = ZERO
+        for j in 0..4:                       // 16 steps
+            t = out[i + j] + a[i] * b[j] + carry         // 128 bits; cannot overflow
+            out[i + j] = low_64(t)
+            carry = high_64(t)
+        out[i + 4] = carry
+    return out
+// 55-62x, conversion from and to bytes included; byte strings from outside may have the highest byte first
+// for secret numbers the time must not depend on the values: no early exits
+```
+
 ## ppsspp-282 — Threaded dispatch with computed goto
 
 ### Generic form
@@ -2162,6 +2272,29 @@ function find_block(slot, pc):       // one entry per 4-byte instruction of a 2^
 // 1.9-4x
 // pc must be aligned and inside the region, or the mask silently aliases another address
 // memory grows with the address range: reserve it lazily when the range is large
+```
+
+## ppsspp-288 — Hand-specialized decoders for the most common formats
+
+### Generic form
+Before:
+```text
+function decode(format, src, n, out):
+    for i in 0..n:
+        for step in format.steps: step(src, i, out)      // an indirect call per attribute and vertex
+```
+After:
+```text
+// when the format is first seen: format.run = specialised[format.id], or the general loop if there is none
+function decode(format, src, n, out):
+    format.run(src, n, out)                  // one indirect call for all vertices
+function decode_uv8_color565_pos16(src, n, out):
+    for i in 0..n:
+        uv8(src, i, out)                     // known here, so all three are inlined
+        color565(src, i, out)
+        pos16(src, i, out)
+// 1.5x for 3 attributes in 12 bytes; write one only for the few formats that dominate
+// test each against the general loop: both must give the same bits
 ```
 
 ## ppsspp-293 — Pack color channels with multiply-add instead of shifts

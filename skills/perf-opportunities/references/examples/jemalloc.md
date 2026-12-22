@@ -1,4 +1,4 @@
-# Before/after examples for jemalloc cards (39 cards)
+# Before/after examples for jemalloc cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## jemalloc-NNN /{p=1;print;next} /^## /{p=0} p' jemalloc.md
@@ -556,6 +556,29 @@ alloc_aligned(size, align):              # align a power of two
   return p
 ```
 
+## jemalloc-057 — Use a table where it is dense, a formula beyond it, and the formula for compile-time constants
+
+### Generic form
+Before:
+```text
+function class_of(size):                     // 1 <= size <= the largest class
+    return first_at_least(CLASS_SIZES, size) // binary search in 8, 16, 32, 48, 64, 80, 96, 112, 128, 160, ...
+```
+After:
+```text
+function class_formula(size):                // four classes per doubling above 64
+    if size <= 8: return 0
+    if size <= 64: return floor((size + 15) / 16)
+    x = 31 - clz(size - 1)                   // clz: leading zeros of 32 bits
+    return 5 + (x - 6) * 4 + ((size - 1) >> (x - 2)) - 4
+// table[i] = class_formula(max(1, 8 * i)) for i in 0..=512
+function class_of(size):
+    if size <= 4096: return table[(size + 7) >> 3]
+    return class_formula(size)
+// sizes up to 1,024: 7.6x, the formula alone 4.2-4.8x; sizes up to 1 MB: 4.3x, the formula alone 4.1-4.7x
+// for a constant size use the formula: the compiler folds it. Test both against each other on every boundary
+```
+
 ## jemalloc-062 — Make the fast path a leaf that tail-calls a same-signature slow path
 
 ### Generic form
@@ -707,6 +730,42 @@ fill(out, n):
     if my_shard == NONE: my_shard = atomic_add(next_id, 1) mod SHARDS
     s = pool[my_shard]               # aligned to a cache line
     lock(s);  s.engine.fill(out, n);  unlock(s)
+```
+
+## jemalloc-096 — Put a small sharded cache in front of a contended central structure
+
+### Generic form
+Before:
+```text
+function take():
+    lock(mutex)
+    x = pool.pop()                           // null when empty
+    unlock(mutex)
+    return x
+function give(x):
+    lock(mutex)
+    pool.push(x)
+    unlock(mutex)
+```
+After:
+```text
+// mine: a small stack per thread
+function take():
+    if len(mine) == 0:
+        lock(mutex)
+        for i in 0..min(16, len(pool)): mine.append(pool.pop())
+        unlock(mutex)
+    if len(mine) == 0: return null
+    return mine.pop()
+function give(x):
+    if len(mine) == 32:
+        lock(mutex)
+        for i in 0..16: pool.push(mine.pop())            // half goes back: no ping-pong at the limit
+        unlock(mutex)
+    mine.append(x)
+// 40x with 4 threads, 17-18x with 12, 4-5x with one
+// up to 32 items per thread are out of reach for the others: take() can fail while items are free
+// give everything back when a thread ends or goes idle
 ```
 
 ## jemalloc-100 — Protect many small objects without a lock per object: lock bits, hashed lock pools, state in the index

@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (23 cards)
+# Before/after examples for flycast cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -388,6 +388,49 @@ acquire(pool, size):
   return b                         // content is undefined
 release(pool, b):
   lock(pool); push(pool.free_list, b); unlock(pool)
+```
+
+## flycast-146 — Do shared work once in the producer, not in every consumer
+
+### Generic form
+Before:
+```text
+function draw(scene, back_ends):
+    for b in back_ends:
+        list = copy(scene.items)
+        sort(list)                           // the same order found again by each consumer
+        b.draw(list)
+```
+After:
+```text
+function finish(scene): sort(scene.items)    // once, by the stage that builds the scene
+function draw(scene, back_ends):
+    for b in back_ends: b.draw(scene.items)  // must not modify the list
+// 3.9x for 4 consumers, 1.0x for one
+// a consumer that needs another order, or none, now pays for this one
+```
+
+## flycast-149 — Hoist per-state decoding out of per-item loops
+
+### Generic form
+Before:
+```text
+function shade(items):
+    for it in items:
+        c = unpack(it.color)                 // divisions for three channels, same color as the item before
+        out.append(scale(c, it.light))
+```
+After:
+```text
+function shade(items):
+    last = null
+    for it in items:
+        if it.color != last:
+            last = it.color
+            c = unpack(last)
+        out.append(scale(c, it.light))
+// 3.9x when the color changes every 100 items in a baseline build, 0.77x when it changes every time
+// with wide vectors the plain loop vectorizes and wins: 0.67x and 0.14x. There, loop over runs of equal color
 ```
 
 ## flycast-157 — Use fused multiply-add when the CPU has it

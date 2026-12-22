@@ -1,4 +1,4 @@
-# Lens: jit-interpreters (220 techniques)
+# Lens: jit-interpreters (211 techniques)
 
 Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches.
 
@@ -29,7 +29,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-070 | Write back only dirty cached values | A write-back cache, whether of registers, pages or rows, should track a dirty bit and skip the store when a value was only read.
 - dolphin-071 | Snapshot and restore cached state around a side exit | A rarely taken exit in the middle of a block must leave memory consistent, but flushing permanently forces the hot fall-through path to reload everything.
 - dolphin-073 | Specialize generated code to the configuration at generation time | If a hot routine is generated at runtime, settings that are fixed for the session can be checked once while generating it. (also: Flycast)
-- dolphin-074 | Link compiled blocks directly and use stubs for missing ones | Returning to a central dispatcher after every block costs a lookup and an indirect jump.
 - dolphin-075 | Move per-execution decisions from the dispatcher to compile time | If a property of a block can be known when it is compiled, such as "this block is an idle loop", bake its effect into the block's code.
 - dolphin-113 | Strength-reduce arithmetic on known constants and use addressing modes | When an operand is a compile-time constant, multiply by 0, -1 or a power of two becomes XOR, NEG or SHL, and constant unsigned division becomes multiply-and-shift.
 - dolphin-114 | Use wider operations: to absorb edge cases, and to merge narrow stores | Guest semantics often differ from the host at the edges.
@@ -39,7 +38,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-120 | Track what each unlinked jump waits for, and relink precisely | Linking compiled blocks directly saves a trip through the dispatcher.
 - dolphin-121 | Resolve rarely-changing conditions when you generate code | If a condition almost never changes, decide it once when the code is generated or the program is built, rather than testing it every time the code runs.
 - dolphin-144 | Move cold paths out of line, away from hot code | Rarely taken branches such as exception exits and slow memory calls take up instruction-cache lines and decoder bandwidth even when they never run. (also: DuckStation, LuaJIT)
-- dolphin-146 | Chain compiled blocks directly, and check the cheap flag first | When a compiled block exits to a known address that is already compiled, patch in a direct jump.
 - dolphin-153 | Fold address arithmetic into the addressing mode | The x86 `[base + index*scale + disp]` form, and `LEA`, compute an add-and-scale in one instruction without touching flags.
 - dolphin-157 | Speculate on observed state, guard it, recompile on failure | If a configuration value is almost always the same at runtime, generate code specialized for that value.
 - dolphin-161 | Generate a decoder specialized to each input format | If data arrives in one of many layouts selected by a descriptor, compile a straight-line decoder for each descriptor seen and cache it. (also: PCSX2)
@@ -50,7 +48,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-207 | Detect spin loops and jump time forward | A loop that only waits for an external event burns host CPU while simulating nothing. (also: ares)
 - dolphin-208 | Follow unconditional branches to build longer traces | Ending a compiled unit at every unconditional branch means a dispatch per branch and no optimization across it.
 - dolphin-233 | Allocate related code regions contiguously to keep jumps short | If generated code, helper routines and trampolines are allocated separately, they can land too far apart for short relative branches.
-- dolphin-247 | Fold known values into the generated code | If an input is known when code is generated, compute whatever depends on it right then: shifts by a known amount, complements of constants, sign extension of immediates, and adds of zero.
 - dolphin-254 | Turn a byte- or halfword-aligned bit insert into a narrow store | The general way to insert bits under a mask is AND-NOT, AND, OR.
 - dolphin-256 | Track where a value currently lives, including when it is a known constant | If the generator records only "in memory" or "in a register", it has to reload or rematerialize values it already knows.
 - dolphin-258 | Use the target's fused operand forms and break false dependencies | Many ISAs can extend, shift or permute an operand as part of another instruction.
@@ -72,15 +69,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-022 | Emit three-operand forms to avoid extra moves | On ISAs that have `op dst, src1, src2`, copying the left operand into the destination first wastes an instruction.
 - duckstation-024 | Pick the cheaper equivalent instruction | Several instruction sequences often compute the same thing with different latency, throughput, size or macro-fusion behaviour.
 - duckstation-047 | Write the hot dispatch loop in generated code | A C++ loop that calls into JIT code pays for a call frame, callee-saved register spills and an indirect return on every block. (also: Flycast)
-- duckstation-051 | Emit the optimistic path, then patch it after a fault | Generate only the fast inline sequence and record where it is.
-- duckstation-052 | Propagate constants at compile time to pick the access path | If a code generator tracks which register values it can know at compile time, even speculatively, it can resolve addresses early. (also: ares)
+- duckstation-052 | Propagate constants at compile time to pick the access path | If a code generator tracks which register values it can know at compile time, even speculatively, it can resolve addresses early. (also: ares, melonDS, PCSX2, Flycast)
 - duckstation-053 | Peephole-specialize trivially decidable instructions | Look for operations whose outcome can be decided at compile time, and for cheaper encodings of the same operation. (also: ares)
 - duckstation-055 | Return error codes from slow-path helpers so the fast path stores no context | If a helper needs caller context only when it fails, such as which instruction faulted, have it return a status and let the caller supply the context on the failure branch.
 - duckstation-057 | Spend registers carefully around calls | Values cached in caller-saved registers must be saved before any call.
 - duckstation-091 | Stop optimizing code that keeps changing | Compilation only pays off if the compiled result gets reused.
 - duckstation-092 | Bake values known at compile time into the generated code | If a code generator already knows a value, such as an instruction's address or a field offset, it should emit that value as an immediate. (also: ares)
 - duckstation-095 | Settle deferred bookkeeping only on the slow path | When a counter is batched and normally committed at the end of a block, only the rare path that actually reads it (a fallback or a fault handler) needs it to be exact.
-- duckstation-096 | Move cold paths out of line, and compile them only when enabled | Keep the code that usually runs straight-line and contiguous, and branch out to a separate "far" region for rare cases.
 - duckstation-097 | Unroll checks whose trip count is known when the code is generated | If a loop's bounds are known when the code is generated, emit a straight-line sequence of specialized tests instead of calling a generic helper.
 - duckstation-098 | Order operations to keep fewer values live at once | Register pressure depends on how many values are live at the same time.
 - duckstation-130 | Dispatch through a two-level table of code pointers and link blocks directly | If every jump between compiled fragments goes through a hash-map lookup, the dispatcher becomes the bottleneck. (also: PCSX2)
@@ -99,9 +94,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-314 | Pick instruction forms that encode the operation directly | In a code generator, many patterns have a shorter encoding.
 - duckstation-316 | Specialize generated validation code on the data's size | When generated code compares a region against a known snapshot, small regions can compare against immediates baked into the code, which needs no second pointer or memory read. (also: Flycast)
 - duckstation-333 | Map guest memory into a reserved host address range so loads become one host instruction | Reserve a large virtual region and map the guest's RAM into it, mirrors included, as views of one shared-memory object. (also: PPSSPP)
-- duckstation-334 | Speculate the fast path and backpatch it to a slow call on the first fault | Emit every memory access as the direct fast-path instruction, and record its host PC and register metadata in a side table. (also: Flycast, Dolphin, PCSX2)
+- duckstation-334 | Speculate the fast path and backpatch it to a slow call on the first fault | Emit every memory access as the direct fast-path instruction, and record its host PC and register metadata in a side table. (also: Flycast, Dolphin, PCSX2, melonDS)
 - duckstation-335 | Detect self-modifying code with page protection, and fall back to checksums for hot pages | Write-protect host pages that contain translated code. (also: PCSX2, Flycast)
-- duckstation-336 | Chain translated blocks with direct jumps, and keep a reverse map to unpatch them | Ending each block with a return to the dispatcher costs a lookup and an indirect jump. (also: Dolphin, Flycast, PCSX2, PPSSPP)
+- duckstation-336 | Chain translated blocks with direct jumps, and keep a reverse map to unpatch them | Ending each block with a return to the dispatcher costs a lookup and an indirect jump. (also: Dolphin, Flycast, PCSX2, PPSSPP, melonDS)
 - duckstation-337 | Allocate registers in a single pass, with constant propagation and LRU eviction | A baseline JIT can stay fast to compile and still produce decent code.
 - flycast-003 | Recognize multi-instruction idioms and replace them with one operation | Code often spells out a high-level operation as a long fixed sequence of primitive steps.
 - flycast-004 | Run cheap peephole passes over the IR before code generation | Short passes over a block's intermediate representation can drop writes that are overwritten before anyone reads them, and can link constants across operations.
@@ -132,24 +127,20 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-063 | Constant-fold loads from read-mostly data, with invalidation | If the code loads from an address known at compile time, such as a PC-relative literal pool, and that data is almost never written, bake the value in as an immediate.
 - melonds-065 | Speculate on the region observed at first execution, with a cheap guard | Most memory instructions hit the same kind of memory every time.
 - melonds-066 | Track code pages at fine granularity for cheap self-modifying-code checks | To detect writes to compiled code without slowing every store, keep a compact per-page record of the blocks that cover each page. (also: ares)
-- melonds-068 | Chain compiled blocks with patchable direct jumps | Returning to a dispatcher after every block costs a call, a lookup and an indirect branch.
 - melonds-073 | Share generated thunks and tail-call into slow handlers | Inlining the complete slow path at every memory access bloats generated code and pollutes the instruction cache.
 - melonds-079 | Eliminate dead side-effect computation with a backward liveness pass | Many operations produce secondary results, such as status flags or carries, that later code overwrites before anything reads them. (also: Dolphin, PCSX2)
 - melonds-080 | Don't load a value that is about to be fully overwritten | When a cache or register allocator brings a variable into fast storage, it normally copies the old value in. (also: Dolphin)
 - melonds-082 | Fold statically known costs into one update per block | If a loop or block adds a constant to a counter at every step, add up the constants at compile time and emit a single add at the exit, or no add at all when the sum is zero.
-- melonds-086 | Propagate constants into addresses to resolve dispatch at compile time | A generic memory access must classify the address at runtime (RAM, I/O, unmapped) before calling the right handler. (also: PCSX2, Flycast)
 - melonds-087 | Specialize code on the case observed at compile time | The first execution of a code path is a cheap profile.
 - melonds-091 | Recycle invalidated artifacts by content hash | Invalidation is often a false alarm: a write hits the page but leaves the bytes the artifact depends on unchanged, or code is unloaded and later reloaded identically. (also: ares)
 - melonds-093 | Widen the register pool by also using caller-saved registers | A code generator that uses only callee-saved registers never has to spill around calls, but on x86-64 that leaves only a handful of registers.
 - melonds-094 | Shrink the slow-path fallback set | In a mixed-mode system every operation that falls back to the generic path costs a full context switch: flush cached state, call out, reload. (also: DuckStation, Flycast)
 - melonds-153 | Direct-mapped, tagged lookup table for translated code | To find compiled code for a guest address, a hash map adds hashing and probing on every block exit.
 - melonds-155 | Fine-grained code index plus page protection for invalidation | To catch writes to code that has been translated, mark each small chunk (512 bytes here) that contains translated code in a bitmap, and write-protect the host pages it lives on.
-- melonds-156 | Optimistic fast-path memory access with fault-driven backpatching | Emit guest loads and stores as raw host accesses into a reserved window.
 - melonds-157 | Map one backing file at many addresses to get mirrors for free | When the same physical memory has to appear at several addresses (mirrors, banked windows), map the same shared-memory object at every address.
 - pcsx2-001 | Generate a specialized inner loop per configuration and cache it by key | When a hot loop's behavior depends on a dozen mode flags, a generic version tests every flag on every pixel or item.
 - pcsx2-006 | Fill dispatch tables with a "compile me" stub instead of null | If an empty slot in a lookup table holds null, every dispatch has to check for null and branch.
 - pcsx2-011 | Inline the fast path and share out-of-line slow-path stubs | At every generated memory access, emit only the common case inline: a table lookup and a direct load or store.
-- pcsx2-012 | Track code-page writes with counters and re-protect pages that settle down | To catch self-modifying code cheaply, write-protect pages that contain compiled code.
 - pcsx2-015 | Skip computing outputs that no consumer ever reads | If analysis shows that nothing downstream reads a result, such as a flag register or a derived field, don't generate the code that computes it.
 - pcsx2-020 | Propagate constants to turn indirect jumps into direct branches | If simple constant tracking shows that the register used by an indirect jump holds a known value, the compiler can treat the jump as a direct branch: link to the target block, or compile it, at compile time.
 - pcsx2-024 | Don't spill or flush registers the operation leaves unchanged | A register cache should write back and invalidate only the values an operation actually modifies.

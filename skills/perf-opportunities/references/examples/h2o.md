@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (24 cards)
+# Before/after examples for h2o cards (25 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -57,16 +57,25 @@ function level(size, max_level):
 ### Generic form
 Before:
 ```text
-write_string(out, key)             // length and all bytes
-// decoder: read the bytes, hash them, create or find the string
+function encode(fields, out):
+    for f in fields: out.append({name: f.name, value: f.value})          // all the text, every time
 ```
 After:
 ```text
-// DICT is identical on both sides, prepared once
-i = dict_index.find(key)
-if i is not NONE: write_ref(out, i)
-else: write_string(out, key)
-// decoder: key = DICT[i]
+// table: 32 places at first null, next = 0; the decoder fills the same table in the same order
+function encode(fields, out):
+    for f in fields:
+        i = 0
+        while i < 32 and not equals(table[i], f): i += 1
+        if i < 32: out.append({i: i})        // one byte
+        else if likely_to_repeat(f):
+            out.append({name: f.name, value: f.value, at: next})
+            table[next] = f
+            next = (next + 1) % 32
+        else: out.append({name: f.name, value: f.value})
+// 12 fields per message: 32 times fewer bytes when all values repeat, 1.2 times when only 2 of 12 do
+// encoding takes 2.6x the time of a plain copy, 7-11x when the search finds nothing: keep changing values out
+// both ends must agree on the table size; a lost message breaks the decoder
 ```
 
 ## h2o-009 — Decode bit streams with precomputed state tables, and fold validation into the lookup
@@ -91,6 +100,36 @@ while output not full:
         store e.symbols at out             # fixed-size store
         out += e.count
         state = e.next_state
+```
+
+## h2o-011 — Summarize a large set as a compact probabilistic digest
+
+### Generic form
+Before:
+```text
+function digest(keys):
+    return copy(keys)                        // 40 bytes each
+function has(d, key):
+    return binary_search(d, key)
+```
+After:
+```text
+// answers "maybe" for 1 in 128 keys that are not in the set; n: number of keys
+function digest(keys):
+    h = []
+    for k in keys: h.append(hash(k) % (n * 128))
+    sort(h)
+    before = 0
+    for x in h:                              // n values in increasing order: small differences
+        d = x - before
+        write_ones(d >> 7)
+        write_bits(0, 1)
+        write_bits(d & 127, 7)
+        before = x
+function has(values, key):                   // values: decoded once into a sorted array
+    return binary_search(values, hash(key) % (n * 128))
+// 1,000 keys: 1,067 bytes against 4,000 for 32-bit hashes and 40,000 for the names; 0.79% false positives
+// n goes along with it. Use it only where a wrong "yes" is harmless
 ```
 
 ## h2o-013 — Keep interval sets in a B+-tree with an inline first leaf and an append fast path

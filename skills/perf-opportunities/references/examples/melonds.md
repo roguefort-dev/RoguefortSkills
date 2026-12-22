@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (51 cards)
+# Before/after examples for melonds cards (54 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -291,6 +291,32 @@ for y in 0..h:
 // 0.8-0.9x for one row
 ```
 
+## melonds-027 — Partition at production time and pass pointer arrays
+
+### Generic form
+Before:
+```text
+function draw(items):
+    for c in 0..CLASSES:
+        for it in items:                     // one full pass per class
+            if it.class == c: emit(it)
+```
+After:
+```text
+function draw(items):
+    start = array(CLASSES + 1, 0)
+    for it in items: start[it.class + 1] += 1        // or counted while the items are produced
+    for c in 0..CLASSES: start[c + 1] += start[c]
+    order = array(len(items), 0)
+    for i in 0..len(items):
+        c = items[i].class
+        order[start[c]] = i                  // an index, not a copy of a large record
+        start[c] += 1
+    for i in order: emit(items[i])
+// 1.8-2.0x with 8 classes and 5,000 records of 136 bytes, counting included; the order within a class stays
+// with 2 or 3 classes the plain passes are as good
+```
+
 ## melonds-028 — Pack a multi-field ordering into one integer key
 
 ### Generic form
@@ -373,6 +399,34 @@ for i in 0..n:
     use(phase)
     phase += 1
     if phase == N: phase = 0
+```
+
+## melonds-033 — Render once into a tagged line buffer, composite in a separate pass
+
+### Generic form
+Before:
+```text
+function line(layers, out):                  // out is cleared; colour 0 is transparent
+    for p in 0..LEVELS:
+        level = LEVELS - 1 - p               // the least important first
+        for l in layers:
+            for x in 0..WIDTH:
+                c = fetch(l, x)              // each layer is fetched once per level
+                if c != 0 and l.priority == level: out[x] = palette[c]
+```
+After:
+```text
+function line(layers, out):
+    best = array(WIDTH, NONE)                // NONE: greater than every tag
+    for l in layers:
+        for x in 0..WIDTH:
+            c = fetch(l, x)
+            tag = (l.priority << 8) | c      // c < 256
+            if c != 0 and (tag >> 8) <= (best[x] >> 8): best[x] = tag
+    for x in 0..WIDTH:
+        if best[x] != NONE: out[x] = palette[best[x] & 255]
+// 3.7-4.75x for 4 layers and 4 levels; with <= the later layer wins a tie, as before
+// if the caller can skip a layer outside its own level before the pixel loop, little of the gain is left
 ```
 
 ## melonds-034 — Tabulate small periodic waveforms
@@ -1184,6 +1238,27 @@ while now < end:
     for each set bit i in active_mask:
         if time[i] == now: fire(i)
 // for a small fixed set of events; loses when events come every few ticks
+```
+
+## melonds-169 — Incremental fixed-point edge stepping and a linear fast path for perspective interpolation
+
+### Generic form
+Before:
+```text
+function edge(xa, xb, rows, out):
+    for y in 0..rows:
+        out.append(xa + floor((xb - xa) * y / rows))     // a division per row
+```
+After:
+```text
+function edge(xa, xb, rows, out):            // rows > 0
+    step = floor(((xb - xa) * 65536) / rows) // 16 fraction bits; use 64 bits for wide ranges
+    x = xa * 65536 + 32768
+    for y in 0..rows:
+        out.append(floor(x / 65536))         // an arithmetic shift by 16
+        x += step
+// 3.3x for edges of 8 rows, 5.7x (24x with wide vectors) for 300 rows
+// not the same rounding: up to 1 away from the division. More fraction bits for longer edges
 ```
 
 ## melonds-172 — Keep a flattened copy of banked memory, rebuilt only for dirty blocks

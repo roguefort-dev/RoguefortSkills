@@ -1,4 +1,4 @@
-# NATS — technique cards (123)
+# NATS — technique cards (122)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nats-NNN " nats.md
 
@@ -313,14 +313,6 @@ Why it is faster: In a GC language, reslicing a slice keeps the whole old array 
 Applies elsewhere: Web / backend: JS arrays used as queues: a head index plus periodic splice instead of `shift()`; Java `ArrayList.trimToSize`. • Native / systems: Rust `shrink_to_fit` after bulk removal; drop a whole arena instead of freeing nodes. • Data / databases: rebuild hash tables after a spike; `TRUNCATE` instead of row deletes.
 Watch out: this is the opposite of reuse. On a steady hot path, `clear()` that keeps buckets (cfdaa1aace, 2025) is better; shrink only after bursts or when entries pin large graphs.
 Seen in NATS: 887e744d07 2019-07-29 "Reduce memory usage on routes": write buffers nil'ed when the write loop exits, read caches nil'ed when the read loop exits. • f5cbd55b46 2021-02-28 Block list rebuilt with `append(blks[:0:0], blks...)` "to avoid unbound growth"; 4e92b0ed6e (2021-07-30) the same after removing the front. b7cf49949e (2021-03-03) nils the drained redelivery queue "to avoid holding onto large underlying arrays"; cfb69bbd1f (2021-09-19) frees the dedupe map, array and timer when the window empties. • 6b65452bc7 2023-10-04 A per-connection WebSocket compressor kept and `Reset`; 2f1a384bcb (2023-10-03) found holding the compressor "was causing havoc with GC"; 7124dc7bdc (2023-10-04) calls `Reset(nil)` after use to "force compressor to forget byte buffer". • 1761eac2ff 2024-06-26 "Memory growth from NRG create and delete": the route per-account cache is replaced with a fresh map instead of deleting keys, because entries held references to clients and closures. • 8f99f6d20f 2026-11-06 Redelivery dequeue by reslicing `q = q[1:]` (O(1)) instead of `append(q[:0], q[1:]...)` (O(n)); the backing array is reclaimed when the queue empties.
-
-### nats-069 — Resolve invariants once per connection, object or batch, not per message
-Lens: caching · Source: NATS
-Principle: Values that rarely or never change (tenant binding, config limits, flags, listener address, core count) should be computed or read once at setup or once per batch, kept in a plain field or local, and refreshed at a safe point.
-Why it is faster: A per-message lookup through a lock, a map or an address parser costs synchronization and hashing each time; a snapshot costs one load. Reading once per read buffer amortizes even the refresh. Values fixed after startup need no lock at all.
-Applies elsewhere: Web / backend: middleware reading config once per request; caching `os.cpus().length` and build info; HTTP/2 connections caching auth context. • Data / databases: pool connections bound to a tenant schema; executors snapshotting session settings per statement. • Embedded: copy volatile globals into locals once per main-loop pass.
-Watch out: a snapshot is stale by design; identify every event (config reload, rebind) that must refresh it.
-Seen in NATS: c7ec32b2e0 2013-08-16 "Make checking authTimer cheaper": snapshot once before the parse loop instead of a locked call on every byte. • b8e7b9b68e 2019-02-04 `MaxControlLine` snapshotted into `c.mcl` instead of `getOpts()` on every `parse()`. • 2135d78634 2020-03-06 Monitoring computes core count and GOMAXPROCS at creation: "They do not change." • 4402a9cca0 2020-10-15 Read loop takes `acc := c.acc` once and calls `acc.hasMappings()`, re-snapshotting at the end of each iteration since reload can change it. • 8d9c57ad44 2022-09-27 `prodIsMQTT` computed once per message and passed into the per-recipient loop. • 218584d394 2023-10-21 Pinned-account routes resolve the account at connect; the inbound path uses `c.acc` instead of `LookupAccount(...)` on every cache miss. • 63204b79ae 2024-05-09 WebSocket client info reads host, port and TLS set once at listener start, instead of locking and parsing `listener.Addr()` per client.
 
 ### nats-071 — Private per-thread caches invalidated by a global generation counter
 Lens: caching · Source: NATS

@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (38 cards)
+# Before/after examples for pebble cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -744,6 +744,78 @@ return none
 // smaller than a bloom filter; a one-line blocked bloom usually probes faster
 ```
 
+## pebble-084 — Tune blocked Bloom filters by simulation, not the textbook formula
+
+### Generic form
+Before:
+```text
+function probes_for(bits_per_key):
+    return max(1, round(0.69 * bits_per_key))        // right for bits spread over the whole filter
+function may_contain(filter, h1, h2, probes):        // all bits of a key are in one line of 512
+    line = filter.lines[h1 % len(filter.lines)]
+    for i in 0..probes:
+        bit = (h2 + i * delta(h2)) & 511
+        if ((line[bit >> 5] >> (bit & 31)) & 1) == 0: return false
+    return true
+```
+After:
+```text
+// found by building filters and counting false positives, for this layout and this hash
+PROBES = [1, 1, 1, 2, 2, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 6]       // by bits per key, 0..=16
+function probes_for(bits_per_key):
+    return PROBES[min(bits_per_key, 16)]
+// 16 bits per key: 6 or 7 probes give 0.25% false positives, 11 give 0.35%; 7 run 1.4-1.46x as fast as 11
+// 10 bits per key: 5 probes 1.21%, 7 probes 1.24%, 1.26-1.32x. Lines of another size need another table
+```
+
+## pebble-091 — Buffer cache-hit bookkeeping and apply it in batches
+
+### Generic form
+Before:
+```text
+function on_hit(entry):
+    lock(mutex)                              // for each hit
+    move_to_front(entry)
+    unlock(mutex)
+```
+After:
+```text
+// hits: a list per thread; each entry in it holds a reference, so it cannot be freed meanwhile
+function on_hit(entry):
+    hits.append(entry)
+    if len(hits) == 64: flush()
+function flush():                            // also before the thread ends
+    lock(mutex)
+    for e in hits:
+        if e.in_cache: move_to_front(e)      // it may have been evicted since
+    unlock(mutex)
+    hits.clear()
+// 8-10x with 4 threads, 14-16x with 12, 1.3x with one
+// the order lags by up to 64 hits per thread: an entry just used can be evicted. Use small batches for small caches
+```
+
+## pebble-094 — Make bulk invalidation cheap and keep it from holding locks
+
+### Generic form
+Before:
+```text
+function drop_owner(cache, owner):
+    for k in all_keys(cache):                // the whole cache
+        if cache.get(k).owner == owner: cache.delete(k)
+```
+After:
+```text
+// insert also does: keys_of[owner].append(k)
+function drop_owner(cache, owner):
+    for k in keys_of[owner]:
+        e = cache.get(k)                     // may be evicted already, or belong to somebody else now
+        if e != null and e.owner == owner: cache.delete(k)
+    keys_of[owner] = []
+// one owner of 1,000 in 20,000 entries: 27-36x; one of 10: 0.81-0.86x, a scan is as good
+// the extra list costs the build 1.2-2x: 0.5x in total when a cache is filled for only 5 drops
+// evicted keys stay in the list until the drop, so clean it when it outgrows the entries
+```
+
 ## pebble-099 — Replace callback-driven generic search with a specialized typed loop
 
 ### Generic form
@@ -778,19 +850,23 @@ function lower_bound(v, key):
 ### Generic form
 Before:
 ```text
-for i in start..stop:
-    if i + k < 0 or i + k >= size: fail()
-    use(array[i + k])
+function dot(a, b, n):
+    s = 0
+    for i in 0..n: s += a[i] * b[i]          // two range checks per step, if the compiler keeps them
+    return s
+function step(table, x): return table[x]
 ```
 After:
 ```text
-if start < stop and start + k >= 0 and stop - 1 + k < size:
-    for i in start..stop:
-        use(array[i + k])             // no check needed
-else:
-    for i in start..stop:             // the before version
-        if i + k < 0 or i + k >= size: fail()
-        use(array[i + k])
+function dot(a, b, n):
+    a = a[0..n]                              // views, no copies: one check each, before the loop
+    b = b[0..n]
+    s = 0
+    for i in 0..n: s += a[i] * b[i]
+    return s
+function step(table, x): return table[x & 255]           // table: an array type of exactly 256 entries
+// 1.0x for both with an optimising compiler that splits the loop itself: read the machine code first
+// a too short array now fails before the loop, not in the middle; the mask hides a wrong x
 ```
 
 ## pebble-106 — Shape branches and arithmetic for the common case
@@ -811,6 +887,30 @@ function entry(offsets, i):
     return (start, (w >> 16) - start)
 // 1.9-2.15x with random i
 // a load that begins just after one of the two was stored must wait for the store
+```
+
+## pebble-145 — Keep reclamation candidates in priority heaps with low- and high-priority thresholds
+
+### Generic form
+Before:
+```text
+function next_candidate(files):
+    best = null
+    for f in files:                          // all files for each pick
+        if best == null or f.garbage > best.garbage: best = f
+    return best
+```
+After:
+```text
+// heap: largest garbage on top; each file knows its place in it
+function garbage_changed(f, bytes):
+    f.garbage += bytes
+    heap.move(f)                             // O(log n), on every change
+function next_candidate():
+    if len(heap) == 0 or heap.peek().garbage < LOW: return null
+    return heap.peek()
+// 1,000 picks, each followed by one change: 5-6x with 20 files, 120-170x with 5,000
+// many changes between two picks favour the scan again
 ```
 
 ## pebble-158 — Copy compressed blocks verbatim instead of decoding and re-encoding
@@ -854,6 +954,38 @@ for each block:
         if check_lower and key < lower: skip
         if check_upper and key >= upper: stop
         visit(entry)
+```
+
+## pebble-167 — Offer "skip to the next distinct prefix" as a native step at every layer
+
+### Generic form
+Before:
+```text
+function distinct_keys(entries):             // sorted; several versions per key
+    out = []
+    i = 0
+    while i < len(entries):
+        out.append(entries[i].key)
+        i = first_greater(entries, entries[i].key)       // from the top of the index each time
+    return out
+```
+After:
+```text
+function distinct_keys(entries):
+    out = []
+    i = 0
+    while i < len(entries):
+        k = entries[i].key
+        out.append(k)
+        step = 1
+        while i + step < len(entries) and entries[i + step].key == k:
+            i += step                        // doubling steps from the current place
+            step *= 2
+        end = min(i + step, len(entries))
+        i = first_greater_in(entries, i + 1, end, k)     // binary search in i + 1..end; end if none
+    return out
+// 200,000 entries: 25-30x with 2 versions per key, 8-9x with 300
+// single steps are best for 2 versions (38x), and 0.9-1.0x for 300
 ```
 
 ## pebble-169 — Cache the current covering range, and open each per-file sub-iterator at most once

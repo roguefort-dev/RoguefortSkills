@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (29 cards)
+# Before/after examples for envoy cards (36 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -42,6 +42,35 @@ switch len(s):
     case 12: return CONTENT_TYPE if s == "content-type" else none
     ...                            // one case per length, generated
     default: return none
+```
+
+## envoy-006 — Use a linear-time automaton regex engine, never a backtracking one, on configured or untrusted patterns
+
+### Generic form
+Before:
+```text
+function matches(p, i, s, j):                // p: items {char, optional}
+    if i == len(p): return j == len(s)
+    if j < len(s) and s[j] == p[i].char:
+        if matches(p, i + 1, s, j + 1): return true
+    return p[i].optional and matches(p, i + 1, s, j)     // tries again: exponential in the worst case
+```
+After:
+```text
+function matches(p, s):                      // len(p) < 32 here, else use several words
+    states = with_skips(p, 1)                // bit i: the first i items may be done
+    for c in s:
+        next = 0
+        for i in 0..len(p):
+            if ((states >> i) & 1) == 1 and p[i].char == c: next |= 1 << (i + 1)
+        states = with_skips(p, next)
+    return ((states >> len(p)) & 1) == 1
+function with_skips(p, states):
+    for i in 0..len(p):
+        if ((states >> i) & 1) == 1 and p[i].optional: states |= 1 << (i + 1)
+    return states
+// 16 optional items before 16 fixed ones: 3,500x; 4 before 4: 3x; the work is len(p) * len(s) at most
+// 0.13x for a plain word of 30 letters, so compare literals directly. No back-references possible
 ```
 
 ## envoy-011 — Compact in one pass instead of erasing inside the loop
@@ -169,6 +198,32 @@ function render(entries):
     return out
 // 20,000 entries with string names: 1.5x with 50 names, 1.15-1.2x with 2,000
 // loses with integer keys (0.2-0.4x); not sorting at all, where allowed, saves over 100x
+```
+
+## envoy-020 — Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees
+
+### Generic form
+Before:
+```text
+function route(rules, request):
+    for r in rules:
+        if evaluate(r.condition, request): return r.target           // equal conditions evaluated again
+    return null
+```
+After:
+```text
+// at load time: equal conditions share one number, r.id; conditions[id] holds the tree
+function route(rules, request):
+    known = array(len(conditions), null)     // results for this request only
+    for r in rules:
+        ok = known[r.id]
+        if ok == null:
+            ok = evaluate(conditions[r.id], request)
+            known[r.id] = ok
+        if ok: return r.target
+    return null
+// 5.2-5.5x when 100 rules share 5 conditions, 0.85x when all 100 differ: then leave the result table out
+// only for conditions without side effects that do not depend on the rule
 ```
 
 ## envoy-021 — Bucket consumers by log2 size class for cheap approximate top-k
@@ -465,6 +520,52 @@ function render(parts, values, out):
 // values that need escaping still have to be escaped at render time
 ```
 
+## envoy-084 — Latch dynamic flags once per connection or request
+
+### Generic form
+Before:
+```text
+function on_item(conn, x):
+    if flags_enabled("strict_mode"): x = strict(x)      // read lock, string hash, map probe: per item
+    if flags_enabled("log_items"): log(x)
+    return x
+```
+After:
+```text
+function on_connect(conn):
+    conn.strict = flags_enabled("strict_mode")
+    conn.log_items = flags_enabled("log_items")
+function on_item(conn, x):
+    if conn.strict: x = strict(x)
+    if conn.log_items: log(x)
+    return x
+// 86-92x for the two tests against a locked map of 200 flags
+// a flag that changes reaches new connections only: too slow for an emergency switch on long-lived ones
+```
+
+## envoy-088 — Compute expensive hashes once and carry them with the value
+
+### Generic form
+Before:
+```text
+function apply(current, update):             // both are large values
+    if hash(update) == hash(current): return current     // hashes both, each time
+    rebuild(update)
+    return update
+```
+After:
+```text
+function receive(value):
+    return {value: value, digest: hash(value)}           // once, when the value arrives
+function apply(current, update):
+    if update.digest == current.digest: return current
+    rebuild(update)
+    return update
+// comparing two stored digests costs under 1 ns at any size; hashing 1 KB twice takes 250 ns, 64 KB 18 us
+// for one single comparison a direct compare is best: 5x faster than two hashes at 64 bytes, 18-22x above
+// equal digests do not prove equality: compare the values too where a wrong match matters
+```
+
 ## envoy-091 — For a handful of entries, use a linear MRU vector instead of a hash-based LRU
 
 ### Generic form
@@ -488,6 +589,27 @@ rotate recent[0..i] right by one     // entry i moves to the front
 return recent[0].value
 ```
 
+## envoy-093 — Probe for an existing entry before doing expensive creation-time work
+
+### Generic form
+Before:
+```text
+function counter(name):
+    tags = derive_tags(name)                 // several string splits, wasted on a hit
+    if not table.has(name): table.set(name, {n: 0, tags: tags})
+    return table.get(name)
+```
+After:
+```text
+function counter(name):
+    e = table.get(name)
+    if e != null: return e
+    e = {n: 0, tags: derive_tags(name)}
+    table.set(name, e)
+    return e
+// 12x when every name exists already, 0.94-0.97x when none does (one more probe)
+```
+
 ## envoy-098 — Pick cheaper instructions: integers over floats, adds over modulo, counters over RNGs
 
 ### Generic form
@@ -503,6 +625,36 @@ function less(a, b, c, d):
 // 2-2.2x
 // exact, where the divided form can call two different ratios equal
 // signed values: only while b and d are positive
+```
+
+## envoy-109 — Build shared state once on a coordinator, publish immutable snapshots to per-thread slots
+
+### Generic form
+Before:
+```text
+function handle(request):
+    read_lock(rw)
+    c = add_reference(config)                // two or three shared atomic writes per request
+    read_unlock(rw)
+    answer(request, c)
+    release(c)
+```
+After:
+```text
+// generation = atomic(1); per thread: local = a reference to config, seen = 1
+function publish(fresh):                     // the coordinator; fresh is never changed afterwards
+    write_lock(rw)
+    old = config
+    config = fresh
+    write_unlock(rw)
+    generation.fetch_add(1, release)
+    release(old)
+function handle(request):
+    now = generation.load(acquire)           // read only: the line stays in every cache
+    if now != seen: refresh(now)             // rare: new reference under the read lock, then drop the old one
+    answer(request, local)
+// 26-49x with 4 threads, 13-18x with 12, 7x with one, for reading one field
+// an idle thread keeps the old version alive: post a message to it when that matters
 ```
 
 ## envoy-111 — Shrink critical sections: swap queues out, move bookkeeping out, lock once per batch
@@ -529,6 +681,36 @@ loop:
     batch.clear()                            // keeps its memory for the next swap
 // 1.95x on 1 thread; 0.95-1.08x on 4 and 12, where producers taking the lock per item dominate
 // items posted meanwhile wait for the next round
+```
+
+## envoy-115 — Lock only on the final refcount release; CAS everything else
+
+### Generic form
+Before:
+```text
+function unref(obj):
+    lock(registry.mutex)                     // also when many references remain
+    obj.refs -= 1
+    last = obj.refs == 0
+    if last: registry.remove(obj)
+    unlock(registry.mutex)
+    if last: destroy(obj)
+```
+After:
+```text
+// refs is atomic; find() adds a reference only while it holds the registry lock
+function unref(obj):
+    n = obj.refs.load(relaxed)
+    while n > 1:                             // never goes from 1 to 0 here
+        if obj.refs.compare_exchange(n, n - 1, release): return          // obj must not be touched any more
+        n = obj.refs.load(relaxed)
+    lock(registry.mutex)
+    last = obj.refs.fetch_sub(1, acq_rel) == 1           // find() may have revived it in between
+    if last: registry.remove(obj)
+    unlock(registry.mutex)
+    if last: destroy(obj)
+// ref and unref, where ref still locks: 1.15-1.26x with 4 threads, 1.1-4x with 12, 1.0x with one
+// objects that die with their first unref gain nothing
 ```
 
 ## envoy-122 — Lock-free rate limiting: one atomic "virtual time" with refill on access

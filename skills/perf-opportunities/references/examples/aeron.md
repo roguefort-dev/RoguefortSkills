@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (20 cards)
+# Before/after examples for aeron cards (27 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -39,6 +39,26 @@ function transfer(ring, records):            // records are much smaller than th
     return out
 // 3.6x for records of about 16 bytes, 2.8x for 64, 2.1-2.2x for 1,024, reader working in place
 // up to one record of space is lost per lap
+```
+
+## aeron-005 — Encode stream positions as one wrap-safe 64-bit number derived by shifts
+
+### Generic form
+Before:
+```text
+function position(segment, offset): return segment * SIZE + offset
+function locate(pos): return [floor(pos / SIZE), pos % SIZE]     // SIZE read from the configuration: two divisions
+```
+After:
+```text
+// SIZE = 1 << BITS; first_id: number of the first segment, ids are 32 bits and may wrap
+function position(id, offset):
+    count = (id - first_id) & 0xffffffff     // right even after the ids have wrapped
+    return (count << BITS) + offset          // 64-bit
+function locate(pos): return [pos >> BITS, pos & (SIZE - 1)]
+function is_before(a, b): return to_signed(a - b) < 0    // for ids and clocks that wrap
+// 6-13x for the conversions; a size known to the compiler needs none of this
+// is_before() holds only while a and b are less than half the number range apart
 ```
 
 ## aeron-006 — Remove from unordered arrays by swapping in the last element; compact after the pass
@@ -88,6 +108,30 @@ function insert(t, i, id):
     t.high = max(t.high, i + 1)
 // 21-27x with 20 slots used out of 1,024; a tie with 900 used
 // freed slots may be reused in any order, but high must cover every live one
+```
+
+## aeron-009 — Pick the timer mechanism for the timer count: deadline fields, wheel or heap
+
+### Generic form
+Before:
+```text
+function poll(now):                          // n timers
+    for t in timers:                         // every timer on every tick
+        if t.deadline <= now: fire(t)
+```
+After:
+```text
+// few timers: keep the loop above. Else a heap or a wheel:
+// many timers, any deadline: a heap ordered by deadline
+function poll(now):
+    while len(heap) > 0 and heap.peek().deadline <= now: fire(heap.pop())
+// many timers, all less than SLOTS ticks ahead: a wheel; the tick is the resolution
+function poll_wheel(now):                    // call once for each tick, skip none
+    due = wheel[now % SLOTS]
+    wheel[now % SLOTS] = []
+    for t in due: fire(t)
+// 64 timers: heap 2.4-4.6x, wheel 1.8-3.3x; 4,096: heap 2.2-4.2x, wheel 7-14x; 4: heap 0.8-1.2x
+// timers with the same deadline leave a heap in no fixed order
 ```
 
 ## aeron-011 — Reassemble out-of-order data by placing it at its offset, then scan one gap at a time
@@ -369,6 +413,62 @@ function add(x):
 // each change copies the whole array: only for lists that change rarely
 ```
 
+## aeron-064 — Copy invariant values and OS query results into the hot object
+
+### Generic form
+Before:
+```text
+function total(ctx, sizes):
+    s = 0
+    for x in sizes:
+        if x <= ctx.config().limits.max: s += x   // a lock, a counted reference and two pointers each time
+    return s
+```
+After:
+```text
+function make_handler(ctx):
+    return {max: ctx.config().limits.max}         // fixed after setup, so read it once
+function total(h, sizes):
+    s = 0
+    for x in sizes:
+        if x <= h.max: s += x
+    return s
+// 12-16x over a locked, counted configuration object, 270x over reading an environment variable
+// 1.25-1.6x over two plain pointer loads. If the value can change, refresh it on that event
+```
+
+## aeron-065 — Let a single writer keep derived state locally and update it incrementally
+
+### Generic form
+Before:
+```text
+function append(shared, n):                  // n <= SEGMENT; returns the stream position of the record
+    count = shared.active.load(acquire)
+    used = shared.tail[count % 3].load(acquire)
+    if used + n > SEGMENT:
+        count += 1
+        used = 0
+        shared.active.store(count, release)
+    shared.tail[count % 3].store(used + n, release)
+    return count * SEGMENT + used
+```
+After:
+```text
+// me = {count: 0, slot: 0, begin: 0, used: 0}, private to the only writer
+function append(shared, n):
+    if me.used + n > SEGMENT:
+        me.count += 1
+        me.slot = (me.slot + 1) % 3
+        me.begin += SEGMENT
+        me.used = 0
+        shared.active.store(me.count, release)
+    at = me.begin + me.used
+    me.used += n
+    shared.tail[me.slot].store(me.used, release)   // readers still see every step
+    return at
+// 1.7-1.8x per append, nobody else on the lines. Wrong as soon as there is a second writer
+```
+
 ## aeron-066 — Check against a local snapshot of another thread's value, and refresh it only when exhausted
 
 ### Generic form
@@ -415,6 +515,29 @@ digits = guess + 1
 if v < pow10[guess]: digits -= 1
 ```
 
+## aeron-075 — Choose the cheapest dispatch form for the case count and frequency
+
+### Generic form
+Before:
+```text
+function handle(msg):
+    switch msg.type:                         // a jump table over all types
+        DATA: on_data(msg)
+        ACK: on_ack(msg)
+        ...
+```
+After:
+```text
+function handle(msg):
+    if msg.type == DATA: return on_data(msg) // the most frequent one first
+    switch msg.type:
+        ACK: on_ack(msg)
+        ...
+// 0.9x with six tiny handlers, 95% of the messages of the first type; 0.86x when all are equally common
+// the processor predicts the jump of a table just as well. The test helps where a switch is slow in itself:
+// boxed values, type tests one after another, or a first handler that gets inlined only this way
+```
+
 ## aeron-078 — Use branch-free integer idioms: leading-zero counts and wrap-safe comparisons
 
 ### Generic form
@@ -449,6 +572,66 @@ atomic_add(stats.count, 1)
 After:
 ```text
 store_relaxed(stats.count, load_relaxed(stats.count) + 1)    # one writer only
+```
+
+## aeron-090 — Publish a record by writing its length word last with a release store
+
+### Generic form
+Before:
+```text
+function send(item):
+    lock(mutex)
+    queue.push(item)
+    unlock(mutex)
+function receive():
+    lock(mutex)
+    item = queue.pop_front()                 // null when empty
+    unlock(mutex)
+    return item
+```
+After:
+```text
+// one producer, one consumer; log is all zeros; w and r are private to one side each
+function send(item):                         // len(item) > 0
+    store_bytes(log, w + 8, item)            // plain stores
+    store_atomic(log, w, len(item), release) // makes everything above visible
+    w += 8 + round_up(len(item), 8)
+function receive():
+    n = load_atomic(log, r, acquire)
+    if n == 0: return null                   // not there yet
+    item = read_bytes(log, r + 8, n)
+    r += 8 + round_up(n, 8)
+    return item
+// 31-36x for 240,000 items of 8 bytes between two threads (the mutex suffers from an eager consumer)
+// before the space is used again it must be zeroed, and the producer must know the consumer is past it
+```
+
+## aeron-091 — Claim space with one fetch-and-add on a packed word; let the overflowing claimer handle rotation
+
+### Generic form
+Before:
+```text
+function append(log, data):                  // several producers
+    lock(log.mutex)
+    at = log.tail
+    write_record(log, at, data)
+    log.tail = at + round_up(len(data) + 8, 8)
+    unlock(log.mutex)
+```
+After:
+```text
+// log.tail is atomic; the record's length word is 0 until the record is complete
+function append(log, data):
+    size = round_up(len(data) + 8, 8)
+    at = log.tail.fetch_add(size, relaxed)   // the space is ours; it never has to be tried again
+    if at + size <= log.capacity:
+        write_record(log, at, data)          // the length word last, with release
+        return true
+    if at < log.capacity: write_padding(log, at, log.capacity - at)      // exactly one producer gets here
+    return false                             // the caller goes on in the next log
+// records of 64 bytes: 1.7-2.6x with 4 threads, 2.1x with 12, 1.4x with one
+// a compare-and-swap loop: 1.6x with one thread, 1.5x with 4, 1.0-1.5x with 12
+// the first version has no end check. A producer that dies between the add and the write stops the readers
 ```
 
 ## aeron-101 — Do expensive work before claiming shared space

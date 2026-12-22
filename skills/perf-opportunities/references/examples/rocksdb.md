@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (60 cards)
+# Before/after examples for rocksdb cards (74 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -56,6 +56,28 @@ function f(a, c, x):                   // c.at: previous result, 0 at first
     return c.at
 // 4x at 64 entries and 13x at 100k when x moves up slowly
 // 0.22-0.25x with random x: use it only where successive keys are near each other
+```
+
+## rocksdb-003 — Give the common operation its own direct path instead of reusing generic machinery
+
+### Generic form
+Before:
+```text
+function get(runs, key):                     // runs[0] is the newest; each one is sorted
+    it = merging_iterator(runs)              // a search in every run, then a heap
+    it.seek(key)
+    if it.valid() and it.key() == key: return it.value()
+    return null
+```
+After:
+```text
+function get(runs, key):
+    for run in runs:                         // newest first
+        i = first_at_least(run, key)
+        if i < len(run) and run[i].key == key: return run[i].value       // older runs do not matter
+    return null
+// 3.5x for 2 runs, 4.4x for 8 (runs of 4,400 entries, a quarter of the keys in each)
+// a deletion marker must end the search too, and return "absent"
 ```
 
 ## rocksdb-004 — Append to a contiguous array and sort once instead of maintaining an ordered tree
@@ -145,6 +167,33 @@ function seek(list, key):
 // after a rejection none cannot appear again on a lower level, so one test covers both cases
 ```
 
+## rocksdb-008 — Push query bounds down and check them per container, not per item
+
+### Generic form
+Before:
+```text
+function count_between(blocks, low, high):   // low <= item < high; items in no order
+    n = 0
+    for b in blocks:
+        for x in b.items:
+            if x >= low and x < high: n += 1
+    return n
+```
+After:
+```text
+function count_between(blocks, low, high):   // b.min and b.max are exact, or wider than the content
+    n = 0
+    for b in blocks:
+        if b.max < low or b.min >= high: continue        // not even read
+        if b.min >= low and b.max < high: n += len(b.items)
+        else:
+            for x in b.items:
+                if x >= low and x < high: n += 1
+    return n
+// 80-93x when 1% of 200 blocks qualify; 2.7-5.9x for a sorted scan that tests its end per block, not per item
+// useless when each block spans the whole range. Widen min and max on every insert
+```
+
 ## rocksdb-010 — Check only the candidates, not the whole universe
 
 ### Generic form
@@ -167,6 +216,54 @@ function garbage(ref_count, candidates):       // index kept up to date as files
     return out
 // 50 candidates: 3.5x with 100 live files, over 1,000x with 100,000
 // a file that never becomes a candidate leaks: keep an occasional full sweep
+```
+
+## rocksdb-012 — Approximate when exactness isn't needed, using the structure's own shape
+
+### Generic form
+Before:
+```text
+function bytes_between(blocks, from, to):    // from, to: {block, item}
+    n = 0
+    for b in from.block..=to.block:
+        for i in 0..len(blocks[b].items):
+            if is_between(b, i, from, to): n += blocks[b].items[i].size
+    return n
+```
+After:
+```text
+function bytes_between(blocks, from, to):    // an estimate; from.block < to.block
+    n = floor(blocks[from.block].size / 2)   // the two ends: half a block each
+    for b in from.block + 1..to.block: n += blocks[b].size
+    return n + floor(blocks[to.block].size / 2)
+// 800 of 1,000 blocks of 50 to 150 items: 8 us before, about 60 ns after, 0.005% off
+// off by up to one block: for a range inside one or two blocks count exactly. Not for quotas
+```
+
+## rocksdb-013 — Choose the in-memory index by workload: hash buckets that adapt, or hash with a lazily sorted view
+
+### Generic form
+Before:
+```text
+function put(key, value): tree.set(key, value)           // a sorted tree: a dependent miss per level
+function get(key): return tree.get(key)
+function scan(): return tree.entries()                   // in order
+```
+After:
+```text
+function put(key, value):
+    if not table.has(key): sorted = null     // only a new key changes the order
+    table.set(key, value)                    // a hash table
+function get(key): return table.get(key)
+function scan():
+    if sorted == null:
+        sorted = keys_of(table)
+        sort(sorted)
+    out = []
+    for k in sorted: out.append([k, table.get(k)])
+    return out
+// 3.0x for 100,000 inserts and as many reads, also with one ordered scan
+// 1.0x with 20 scans between the inserts, each sorting everything: keep the tree when scans are common
 ```
 
 ## rocksdb-014 — Interpolation search, chosen per block from statistics gathered at write time
@@ -292,6 +389,36 @@ for i in 0..k:
     if bit p is clear: return absent
     h = wrapping(h + step)
 return maybe
+```
+
+## rocksdb-042 — Filter on key prefixes so range scans can skip too
+
+### Generic form
+Before:
+```text
+function scan(files, prefix):                // all keys that start with prefix
+    out = []
+    for f in files:
+        i = first_at_least(f, prefix)        // a search in every file, mostly in vain
+        while i < len(f.keys) and starts_with(f.keys[i], prefix):
+            out.append(f.keys[i])
+            i += 1
+    return out
+```
+After:
+```text
+// f.filter: a Bloom filter over prefix_of(key), built with the file; 8 bits per key here
+function scan(files, prefix):                // prefix has exactly the length that prefix_of() cuts
+    out = []
+    for f in files:
+        if not may_contain(f.filter, prefix): continue   // "no" is always right
+        i = first_at_least(f, prefix)
+        while i < len(f.keys) and starts_with(f.keys[i], prefix):
+            out.append(f.keys[i])
+            i += 1
+    return out
+// 5.8-6.8x when one file of 50 holds the prefix, all in memory; far more when a search reads a disk
+// no use for shorter prefixes, for ranges across prefixes, or when every file holds every prefix
 ```
 
 ## rocksdb-053 — Recompute derived state once per batch of mutations
@@ -505,6 +632,55 @@ on read(i):
 // wins only when reads far outnumber writes
 ```
 
+## rocksdb-089 — Build expensive derived structures once per immutable object
+
+### Generic form
+Before:
+```text
+function covering(ranges, key):              // newest deletion that covers the key, 0 if none
+    parts = split_at_all_ends(ranges)        // sort, then non-overlapping parts: again for each read
+    p = last_part_starting_at_or_before(parts, key)
+    if p == null or key >= p.end: return 0
+    return p.newest
+```
+After:
+```text
+function seal(table):                        // once, when the table becomes immutable
+    table.parts = split_at_all_ends(table.ranges)
+function covering(table, key):
+    p = last_part_starting_at_or_before(table.parts, key)
+    if p == null or key >= p.end: return 0
+    return p.newest
+// 200 reads: 71x for 4 ranges, 186x for 1,000
+// for 4 ranges a plain scan is faster still (88-119x), for 1,000 it is 3-4x slower than the parts
+// a table that still changes must rebuild the parts, so do this for sealed tables only
+```
+
+## rocksdb-090 — Cache the ready-to-use form, not just the raw bytes
+
+### Generic form
+Before:
+```text
+function find(block_id, key):
+    raw = cache.get(block_id)                // the bytes of the block
+    if raw == null:
+        raw = load(block_id)
+        cache.set(block_id, raw)
+    return search(parse(raw), key)           // parsed again on each hit
+```
+After:
+```text
+function find(block_id, key):
+    e = cache.get(block_id)
+    if e == null:
+        e = parse(load(block_id))            // holds its own data, no pointers to other entries
+        cache.set(block_id, e)
+        cache.charge(size_in_memory(e))      // larger than the raw bytes
+    return search(e, key)
+// 42x for one search per hit in blocks of 64 entries, where parsing allocates each key
+// searching the raw bytes from the start without parsing already gives 28x, with no extra memory
+```
+
 ## rocksdb-093 — Replace the LRU list with CLOCK and pack each slot's state into one atomic word
 
 ### Generic form
@@ -525,6 +701,44 @@ on evict():
         hand = (hand + 1) mod capacity
     victim = slot[hand]; hand = (hand + 1) mod capacity
     return victim
+```
+
+## rocksdb-094 — Use a preallocated open-addressing table with bounded probing
+
+### Generic form
+Before:
+```text
+function insert(key, value):                 // key is new
+    node = allocate({key: key, value: value, next: heads[hash(key) & MASK]})
+    heads[hash(key) & MASK] = node
+function find(key):
+    n = heads[hash(key) & MASK]
+    while n != null:
+        if n.key == key: return n.value
+        n = n.next
+    return null
+```
+After:
+```text
+// slots: MASK + 1 entries, a power of two, at least a quarter always empty; an empty one is null
+function next_slot(i, tried, h):
+    if tried <= 3: return (i + 1) & MASK     // neighbours share a cache line
+    return (i + (((h >> 8) | 1) * STRIDE)) & MASK   // STRIDE odd, near 0.618 * table size: leave the crowd
+function insert(key, value):
+    i = hash(key) & MASK
+    t = 0
+    while slots[i] != null: t += 1; i = next_slot(i, t, hash(key))
+    slots[i] = {key: key, value: value}      // stored in the array itself
+function find(key):
+    i = hash(key) & MASK
+    t = 0
+    while slots[i] != null:
+        if slots[i].key == key: return slots[i].value
+        t += 1
+        i = next_slot(i, t, hash(key))
+    return null
+// building 14x for 1,000 and 4x for 300,000 entries; lookups only 0.6-0.87x of short chains at load 0.5
+// deleting needs a marker, not null, or later entries get lost
 ```
 
 ## rocksdb-095 — Make the cache scan-resistant and give metadata priority
@@ -555,6 +769,81 @@ function get(c, key):                        // protected holds at most 200, bot
     return e.value
 // 180 hot keys with a scan of 400 other keys after every 800 reads: misses 11,549 -> 8,194, 1.4x
 // a tie (0.97x) without scans; hot data that does not fit in the protected part loses its protection
+```
+
+## rocksdb-096 — Admit to expensive tiers only on the second touch
+
+### Generic form
+Before:
+```text
+function read(key):
+    if tier.has(key): return unpack(tier.get(key))
+    v = load(key)
+    tier.set(key, pack(v))                   // expensive, and most keys are never seen again
+    return v
+```
+After:
+```text
+function read(key):
+    if tier.has(key): return unpack(tier.get(key))
+    v = load(key)
+    if seen.has(key): tier.set(key, pack(v)) // second time: worth it
+    else: seen.set(key, true)                // a bounded set of keys only
+    return v
+// 6.5x when 80% of the reads are one-time keys and pack costs 6 times a load, 1.1x when pack is cheap
+// 0.9x when all keys come back: each pays one more miss
+```
+
+## rocksdb-097 — Keep bulk and background reads out of the shared cache
+
+### Generic form
+Before:
+```text
+function read(block, purpose):
+    if cache.has(block): return cache.get(block)
+    data = load(block)
+    cache.set(block, data)                   // a bulk pass pushes out what foreground readers need
+    return data
+```
+After:
+```text
+function read(block, purpose):
+    if cache.has(block): return cache.get(block)
+    data = load(block)
+    if purpose != "bulk": cache.set(block, data)
+    return data
+// 2.0x with 25% bulk reads next to 60 hot blocks in a cache of 64
+// 0.55x when foreground readers ask for the bulk data right afterwards: let such data in
+```
+
+## rocksdb-102 — Keep only evictable entries on the eviction list, and work outside the lock
+
+### Generic form
+Before:
+```text
+function evict_one():
+    for i in 0..len(lru):                    // oldest first; holds entries in use as well
+        if lru[i].users == 0:
+            e = lru[i]
+            lru.splice(i, 1)
+            return e
+    return null
+function acquire_entry(e): e.users += 1
+function release_entry(e): e.users -= 1
+```
+After:
+```text
+function acquire_entry(e):
+    if e.users == 0: unlink(lru, e)          // in use: not on the list
+    e.users += 1
+function release_entry(e):
+    e.users -= 1
+    if e.users == 0: lru.append(e)           // newest end
+function evict_one():
+    if len(lru) == 0: return null            // everything is in use: grow, fail or wait
+    return lru.pop_front()
+// 21-33x per eviction when 99% are in use, nothing to gain up to 50%
+// the order now is the order of release. An entry removed while in use is freed by its last user
 ```
 
 ## rocksdb-105 — Remember misses and recent results, not only hits
@@ -591,6 +880,32 @@ if order_is_irrelevant:
   sort(items)
 key = (flags, items)
 s = cache.get_or_build(key)
+```
+
+## rocksdb-110 — Use fixed-size keys that are themselves well-mixed hashes
+
+### Generic form
+Before:
+```text
+function cache_key(file, block):
+    return hex(file.db) + "-" + pad(file.number) + "-" + str(block)      // 30 to 40 bytes
+function find(file, block):
+    k = cache_key(file, block)
+    for e in buckets[hash(k) & MASK]:
+        if e.key == k: return e.value
+    return null
+```
+After:
+```text
+// file.id: unique for (db, number), made once per file; mix is a bijection on a word
+function find(file, block):
+    hi = mix(file.id xor (block * ODD))      // bijective as a pair: no two inputs give the same key
+    lo = block xor mix(hi)
+    for e in buckets[hi & MASK]:             // the key is its own hash
+        if e.hi == hi and e.lo == lo: return e.value
+    return null
+// 18x when the text key is formatted for each lookup, 3.2x when it is ready (20,000 entries)
+// the pair can be turned back into (file.id, block); a lossy hash instead could return a wrong block
 ```
 
 ## rocksdb-111 — Let the compiler see the concrete type: devirtualize and monomorphize hot calls
@@ -1051,6 +1366,41 @@ wake(w)
 destroy(item)
 ```
 
+## rocksdb-160 — Group commit: one leader performs the serialized step for all waiting writers
+
+### Generic form
+Before:
+```text
+function commit(record):
+    lock(mutex)
+    write(record)
+    sync()                                   // one slow sync per writer
+    unlock(mutex)
+```
+After:
+```text
+// under the mutex: pending = [], added = 0, done = 0, busy = false; changed is a condition variable
+function commit(record):
+    lock(mutex)
+    pending.append(record)
+    added += 1
+    my = added
+    while done < my:
+        if busy: wait(changed, mutex)        // releases the mutex while it sleeps
+        else:
+            busy = true                      // this thread leads
+            [group, upto] = [take_all(pending), added]
+            unlock(mutex)
+            write_all(group)
+            sync()                           // one for the whole group
+            lock(mutex)
+            [done, busy] = [upto, false]
+            notify_all(changed)              // followers and the next leader
+    unlock(mutex)
+// 20 us per sync: 1.9-2.0x with 4 threads, 2.7x with 12, 1.0x with one; a slower sync gains more
+// when write_all or sync fails, every member of the group must get the error
+```
+
 ## rocksdb-161 — Shard contended state, and choose the shard without creating new contention
 
 ### Generic form
@@ -1110,6 +1460,39 @@ function publish(s):                         // s is never modified afterwards
     lock(rw); swap(current, s); version.fetch_add(1, release); unlock(rw)
 // 2.9x on 1 thread, 61-92x on 4, 210x on 12, when the state does not change
 // an idle thread keeps its old snapshot alive until it reads again or ends
+```
+
+## rocksdb-164 — Lock-free readers through immutable nodes and release/acquire publication
+
+### Generic form
+Before:
+```text
+function find(key):
+    lock(mutex)
+    n = head
+    while n != null and n.key != key: n = n.next
+    unlock(mutex)
+    return n
+function add(node):
+    lock(mutex)
+    node.next = head
+    head = node
+    unlock(mutex)
+```
+After:
+```text
+// head is atomic; key, value and next of a node never change after add()
+function find(key):                          // no lock, writes nothing
+    n = head.load(acquire)
+    while n != null and n.key != key: n = n.next
+    return n
+function add(node):
+    lock(mutex)                              // writers still exclude each other
+    node.next = head.load(relaxed)
+    head.store(node, release)                // last: whoever sees the node sees it complete
+    unlock(mutex)
+// lists of 20: 9-11x with 4 readers, 4.0-4.6x with 12, 1.3x with one
+// nodes may not be freed or used again while a reader can still hold them: free all together, or use epochs
 ```
 
 ## rocksdb-166 — Use the weakest atomic operation that is still correct

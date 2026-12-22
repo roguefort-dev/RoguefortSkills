@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (36 cards)
+# Before/after examples for postgresql cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -536,6 +536,126 @@ function release(p):
 // one long-lived object keeps its whole block; the open block is freed at shutdown
 ```
 
+## postgresql-103 — Resolve once per query or call site, reuse for every row
+
+### Generic form
+Before:
+```text
+function print_column(rows, type_name):
+    for row in rows:
+        f = output_functions.get(type_name)  // the same answer for every row
+        out.append(f(row))
+```
+After:
+```text
+function print_column(rows, type_name):
+    f = output_functions.get(type_name)      // once per statement; keep it in the call site's own slot
+    for row in rows: out.append(f(row))
+// 11-13x for 10,000 rows and a string-keyed table, 0.97-1.0x for one row per statement
+// only for what is fixed during the statement; the slot dies with it, so nothing needs invalidation
+```
+
+## postgresql-109 — Memoize repeated parameterized subcomputations under a memory budget
+
+### Generic form
+Before:
+```text
+function join(outer, inner):
+    total = 0
+    for row in outer: total += sum_matching(inner, row.key)      // the same keys again and again
+    return total
+```
+After:
+```text
+function join(outer, inner):
+    memo = bounded_map(BUDGET)               // evicts old entries when full
+    total = 0
+    for row in outer:
+        v = memo.get(row.key)
+        if v == null:
+            v = sum_matching(inner, row.key)
+            memo.set(row.key, v)
+        total += v
+    return total
+// 3.0-3.4x for 100 distinct keys in 10,000 rows; 0.43-0.45x for 5,000 keys in 1,024 places, 0.32x for all distinct
+// estimate the distinct keys first, and drop the memo when the measured hit rate is low
+```
+
+## postgresql-112 — Pay for LRU bookkeeping only when it earns its keep
+
+### Generic form
+Before:
+```text
+function lookup(key):
+    e = table.get(key)
+    if e == null: return null
+    unlink(e)
+    push_front(recent, e)                    // six pointer writes on each hit
+    return e.value
+```
+After:
+```text
+function lookup(key):
+    e = table.get(key)
+    if e == null: return null
+    if not e.used: e.used = true             // no write when it is set already
+    return e.value
+// eviction walks the entries in a circle: clear a set flag and go on, take the first entry without one
+// hits among 100,000 entries 1.65-1.85x, among 1,000 1.05-1.3x; no order at all 2.1-2.3x and 1.1-1.25x
+// the order is approximate: the victim is an entry not used since the last pass, not the oldest one
+```
+
+## postgresql-113 — Engineer the hot cache's lookup path
+
+### Generic form
+Before:
+```text
+function lookup(cache, key):                 // key: array of cache.arity values
+    h = 0
+    for i in 0..cache.arity: h = rotate_left(h, 1) xor cache.hash_fn[i](key[i])     // indirect calls
+    for e in cache.buckets[h & cache.mask]:
+        if e.hash == h:
+            same = true
+            for i in 0..cache.arity:
+                if not cache.equal_fn[i](e.key[i], key[i]): same = false
+            if same: return e
+    return fill(cache, key, h)
+```
+After:
+```text
+function lookup_2_ints(cache, a, b):         // one such function per arity and key type that is hot
+    h = rotate_left(mix(a), 1) xor mix(b)    // the same hash as the general function
+    for e in cache.buckets[h & cache.mask]:
+        if e.hash == h and e.key[0] == a and e.key[1] == b: return e
+    return fill(cache, [a, b], h)            // kept out of line
+// 2.3-2.5x per hit for two integer keys and 1,024 entries; more code to load, so only for proven hot caches
+```
+
+## postgresql-116 — Precompute at build or plan time what execution keeps asking
+
+### Generic form
+Before:
+```text
+function changed_rows(rows, modified_tables):               // a short list of table numbers
+    n = 0
+    for row in rows:
+        for t in modified_tables:
+            if t == row.table:
+                n += 1
+                break
+    return n
+```
+After:
+```text
+// before execution: for t in modified_tables: bits[t >> 5] |= 1 << (t & 31)
+function changed_rows(rows, bits):
+    n = 0
+    for row in rows: n += (bits[row.table >> 5] >> (row.table & 31)) & 1
+    return n
+// 2.4-2.7x for a list of 2, 6-6.8x for a list of 50. The list must not change while this runs
+// bits needs a word for every possible table number, else check the range first
+```
+
 ## postgresql-123 — Remove branches from tiny hot code: dead checks, dummy targets, branchless arithmetic
 
 ### Generic form
@@ -859,4 +979,59 @@ on miss:                                     // under the eviction lock
         if u > 0: usage[i].compare_exchange(u, u - 1, relaxed)
 // hits only: 2.4x on 1 thread, 190-210x on 4, 520-550x on 12
 // hit rate on a skewed load as good as LRU (59.5% against 58.8%); 0.8x on 1 thread with 40% misses
+```
+
+## postgresql-199 — Shrink full-page images: drop the hole, then compress with a fast codec
+
+### Generic form
+Before:
+```text
+function log_page(log, page):
+    log.extend(page.bytes)                   // 8 KB, the free space in the middle included
+```
+After:
+```text
+// bytes[page.low..page.high] is free space and holds zeros
+function log_page(log, page):
+    log.append(page.low)
+    log.append(page.high)
+    log.extend(page.bytes[0..page.low])
+    log.extend(page.bytes[page.high..len(page.bytes)])
+function read_page(log, at):
+    low = log[at]
+    high = log[at + 1]
+    head = log[at + 2..at + 2 + low]
+    tail = log[at + 2 + low..at + 2 + low + PAGE - high]
+    return head + zeros(high - low) + tail
+// 2.3-2.5x with 60% free, and 2.5 times fewer bytes; 1.1x with 10% free (copying in memory only)
+// check low <= high <= PAGE when reading. A fast codec for the rest saves more, for more time
+```
+
+## postgresql-205 — Keep a tiny per-page summary bitmap and skip pages it proves clean
+
+### Generic form
+Before:
+```text
+function count_rows(pages, snapshot):
+    n = 0
+    for p in pages:
+        for row in p.rows:
+            if visible(row, snapshot): n += 1
+    return n
+```
+After:
+```text
+// p.all_visible: set by the clean-up pass when every snapshot sees every row of p
+function count_rows(pages, snapshot):
+    n = 0
+    for p in pages:
+        if p.all_visible: n += len(p.rows)
+        else:
+            for row in p.rows:
+                if visible(row, snapshot): n += 1
+    return n
+function change(p, row, value):
+    p.all_visible = false                    // before the change can be seen, and logged with it
+    write(p, row, value)
+// 67-74x with 99% clean pages of 100 rows, 1.0x when no bit is set
 ```

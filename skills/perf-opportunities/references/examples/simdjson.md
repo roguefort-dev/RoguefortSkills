@@ -1,7 +1,69 @@
-# Before/after examples for simdjson cards (38 cards)
+# Before/after examples for simdjson cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
+
+## simdjson-001 — Split the work into a wide indexing pass and a narrow building pass
+
+### Generic form
+Before:
+```text
+function parse(text):
+    for i in 0..len(text):                   // a branch on every byte, most of them of no interest
+        c = text[i]
+        if c == ",": on_comma(i)
+        else if c == ":": on_colon(i)
+        else if c == "{": on_open(i)
+        else if c == "}": on_close(i)
+```
+After:
+```text
+function parse(text):
+    marks = []                               // room for len(text) positions in the worst case
+    for i in 0..len(text) step 16:
+        bits = mask_of_equal(text, i, ",:{}")            // 16 bytes at once; bytes past the end give 0
+        while bits != 0:
+            marks.append(i + ctz(bits))
+            bits = bits & (bits - 1)         // clears the lowest one
+    for i in marks:                          // the branches see interesting bytes only
+        c = text[i]
+        if c == ",": on_comma(i)
+        else if c == ":": on_colon(i)
+        else if c == "{": on_open(i)
+        else: on_close(i)
+// 4-6x with a mark every 30 bytes, 1.1x with one every 2 bytes
+```
+
+## simdjson-002 — Make the index mark where every item starts, not just the delimiters
+
+### Generic form
+Before:
+```text
+function read_all(text):                     // commas: bit k is set when text[i + k] is ","
+    at = 0
+    for i in 0..len(text) step 32:
+        m = commas(text, i)
+        while m != 0:
+            end = i + ctz(m)
+            while text[at] == " ": at += 1   // searches for the value, byte by byte
+            value(at)
+            at = end + 1
+            m = m & (m - 1)
+```
+After:
+```text
+function read_all(text):
+    before = 1                               // the start of the text counts as a delimiter
+    for i in 0..len(text) step 32:
+        d = commas(text, i) | spaces(text, i)            // positions past the end count as spaces
+        starts = ~d & ((d << 1) | before)    // an ordinary byte right after a delimiter; 32 bits
+        before = d >>> 31                    // unsigned shift: the last bit goes to the next block
+        while starts != 0:
+            value(i + ctz(starts))
+            starts = starts & (starts - 1)
+// 1.7-2.4x with up to 12 spaces on each side, 0.9-1.1x without spaces
+// differs on input without a last comma or with "1 2": check the grammar in the second pass
+```
 
 ## simdjson-005 — Walk nested structure with an explicit stack and a flat state machine
 
@@ -37,6 +99,36 @@ function walk(t, at, depth):                 // assumes balanced input, as above
     return s, at
 // 1.82x for deep nesting, 1.15-1.17x for shallow lists
 // where levels differ in kind, push one flag per level on a small array and enforce a maximum depth
+```
+
+## simdjson-006 — Separate traversal from building with a compile-time visitor
+
+### Generic form
+Before:
+```text
+function walk(text, handler):                // handler: any object, called through a table
+    i = 0
+    while i < len(text):
+        if is_digit(text[i]):
+            [n, i] = read_number(text, i)
+            handler.number(n)                // an indirect call for each event
+        else:
+            handler.separator()
+            i += 1
+```
+After:
+```text
+function walk<Builder>(text, builder):       // compiled once per Builder type
+    i = 0
+    while i < len(text):
+        if is_digit(text[i]):
+            [n, i] = read_number(text, i)
+            builder.number(n)                // known at compile time, so it is inlined
+        else:
+            builder.separator()
+            i += 1
+// 2.2x for one-digit items, 1.04-1.2x for eight digits: it saves the calls, not the scan
+// the walk exists once per builder in the program: keep the number of builder types small
 ```
 
 ## simdjson-007 — Handle leaves inline in the loop; recurse only for containers
@@ -368,6 +460,22 @@ After:
 for i in 0..n:                    // one vector step per 16+ lanes
     c = in[i]
     member[i] = (HI[c >> 4] & LO[c & 15]) != 0
+```
+
+## simdjson-039 — Keep lookup tables small: decompose them, compute instead, and keep one copy per program
+
+### Generic form
+Before:
+```text
+function reverse_16(x):
+    return table_64k[x]                      // 128 KB: pushes the working data out of the fast cache
+```
+After:
+```text
+function reverse_16(x):                      // 0 <= x < 65,536
+    return (table_256[x & 255] << 8) | table_256[x >> 8]
+// 1.5x when mixed with 24 KB of other data; 0.68-0.81x in a loop that does nothing else
+// works for functions that split into independent parts; a smooth function can become multiply and shift instead
 ```
 
 ## simdjson-041 — Move constant work to compile time: paths, keys and fixed output fragments

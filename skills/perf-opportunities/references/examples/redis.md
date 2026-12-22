@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (79 cards)
+# Before/after examples for redis cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -439,6 +439,36 @@ pick(): t = random(0 .. total); p = 0
             p += step; t -= tree[p]
     return p
 // pays when weights change between picks
+```
+
+## redis-023 — Reuse a 1-D ordered index for 2-D queries via a space-filling curve
+
+### Generic form
+Before:
+```text
+function near(points, cx, cy, radius):
+    out = []
+    for p in points:
+        if inside(p, cx, cy, radius): out.append(p)      // exact distance, for every point
+    return out
+```
+After:
+```text
+// index: the points sorted by z = interleave(x, y), the bits of x and y in turn; 0 <= x, y < SIDE
+function near(index, cx, cy, radius):        // radius >= 1
+    b = 0
+    while (1 << b) < radius: b += 1          // cells with a side of 2^b >= radius
+    out = []
+    for y in max(0, (cy >> b) - 1)..=min((SIDE - 1) >> b, (cy >> b) + 1):
+        for x in max(0, (cx >> b) - 1)..=min((SIDE - 1) >> b, (cx >> b) + 1):
+            z = interleave(x, y) << (2 * b)  // one cell is one range of z
+            i = first_at_least(index, z)
+            while i < len(index) and index[i].z < z + (1 << (2 * b)):
+                if inside(index[i], cx, cy, radius): out.append(index[i])
+                i += 1
+    return out
+// 68-360x for a radius of 100 in 100,000 points on a square of 65,536
+// 0.16-0.85x for a radius of 20,000: the 9 cells cover everything, and the plain scan vectorizes
 ```
 
 ## redis-024 — Shrink a power-of-two hash table by masking the old index
@@ -1309,6 +1339,29 @@ for s in states:
 
 ## redis-104 — Compute derived values once per request and pass them along
 
+### Generic form
+Before:
+```text
+function find(list, text):                   // entries are integers or strings
+    for i in 0..len(list):
+        if is_integer(list[i]):
+            if parse_integer(text) == list[i]: return i     // parses again for each entry
+        else if list[i] == text: return i
+    return -1
+```
+After:
+```text
+function find(list, text):
+    wanted = parse_integer(text)             // null when text is not an integer
+    for i in 0..len(list):
+        if is_integer(list[i]):
+            if wanted == list[i]: return i
+        else if list[i] == text: return i
+    return -1
+// 6x for 1,000 entries, 1.6x for 4 (half of them integers, a 6-digit text)
+// a list without integers pays one parse for nothing: then parse at the first integer entry
+```
+
 ### Opus 7a56741b 2009-06-13 · `libcelt/celt.c` · `celt_encode_float`
 Signal: Two or more functions called on the same array that each apply the same expensive transform (log, sqrt, exp) to every element before using it.
 Source: https://github.com/xiph/opus/commit/7a56741b (BSD-3-Clause)
@@ -1390,6 +1443,29 @@ log(msg):
     write(cachedPid, tls.threadId, msg)
 afterForkInChild():
     cachedPid = systemProcessId(); tls.threadId = 0
+```
+
+## redis-108 — Refresh expensive metrics on a timer, or estimate them by sampling
+
+### Generic form
+Before:
+```text
+function memory_of(list):
+    total = 0
+    for x in list: total += size_of(x)
+    return total
+```
+After:
+```text
+function memory_of(list):                    // an estimate
+    n = len(list)
+    if n <= 5: return exact_memory_of(list)
+    total = 0
+    for i in 0..5: total += size_of(list[random_index(n)])
+    return floor(total / 5 * n)
+// 100,000 strings: 23 us for the walk, a few ns (or 5 cache misses) for 5 samples
+// strings of 20-79 bytes: the worst of 1,000 estimates was 33% off; a few huge elements make it useless
+// report the number of samples together with the result
 ```
 
 ## redis-111 — Replace a pure function over a small domain with a precomputed table
@@ -1844,6 +1920,34 @@ for field in fields: put(field)
 flush()                                      // do not lose the tail
 ```
 
+## redis-162 — Coalesce small output fragments into few, full buffers
+
+### Generic form
+Before:
+```text
+function reply(client, piece): client.pieces.append(copy(piece))         // an allocation for each
+function flush(client):
+    for p in client.pieces: send(client.fd, p)
+    client.pieces.clear()
+```
+After:
+```text
+// client.buffer has SIZE bytes, client.used starts at 0
+function reply(client, piece):
+    at = 0
+    while at < len(piece):
+        if client.used == SIZE: flush(client)
+        n = min(len(piece) - at, SIZE - client.used)     // a piece may be split
+        copy_into(client.buffer, client.used, piece[at..at + n])
+        client.used += n
+        at += n
+function flush(client):
+    if client.used > 0: send(client.fd, client.buffer[0..client.used])
+    client.used = 0
+// 9x for 5,000 pieces of 1 to 30 bytes and 16 KB buffers, without counting the saved calls of send()
+// send() is assumed to take everything; if it can block, add buffers to a list instead. Send large values directly
+```
+
 ## redis-165 — Parse streaming input with a cursor; compact the buffer once per batch
 
 ### Generic form
@@ -1884,6 +1988,56 @@ write(total)
 for block in input: write_reformatted(block)           # straight to output
 ```
 
+## redis-179 — Persist the in-memory encoding as-is instead of re-serializing element by element
+
+### Generic form
+Before:
+```text
+function save(list, out):                    // list.bytes: length, data, length, data, ...
+    out.write_number(list.count)
+    for item in decode(list.bytes): out.write_text(item)
+function load(input):
+    list = empty_list()
+    for i in 0..input.read_number(): append(list, input.read_text())
+    return list
+```
+After:
+```text
+function save(list, out):
+    out.write_number(len(list.bytes))
+    out.write_bytes(list.bytes)              // as it lies in memory: no pointers, fixed byte order
+function load(input):
+    bytes = input.read_bytes(input.read_number())
+    if not is_well_formed(bytes): return null            // every length, when the source is not trusted
+    return list_from(bytes)
+// 30-35x for saving and loading 1,000 lists of 30 short texts, without the check
+// the layout in memory is now a file format: give it a version number
+```
+
+## redis-180 — Store a compact snapshot followed by a log tail
+
+### Generic form
+Before:
+```text
+function recover(log):
+    state = map()
+    for e in log: apply(state, e)            // every write since the beginning
+    return state
+```
+After:
+```text
+function compact(state, log):                // in the background, from time to time
+    write_and_sync(new_file, entries_of(state))
+    rename(new_file, snapshot_file)          // atomic; remember the log position it covers
+function recover(snapshot, log):
+    state = map()
+    for [k, v] in snapshot.entries: state.set(k, v)
+    for i in snapshot.log_position..len(log): apply(state, log[i])       // the rest only
+    return state
+// 14x with 50 writes per key, 2.5x with one write per key (a tail of 5% of the log)
+// writes that arrive during compact() stay in the log after the position
+```
+
 ## redis-185 — Serialize numbers in binary, not as decimal text
 
 ### Generic form
@@ -1897,6 +2051,32 @@ After:
 save: for x in numbers: write the 8 bytes of x in little-endian order
 load: x[i] = the 8 bytes at i * 8
 // swap bytes only on big-endian hosts
+```
+
+## redis-187 — Save data in the order that makes loading cheapest, with sizes up front
+
+### Generic form
+Before:
+```text
+function save(set, out):
+    for x in set.any_order(): out.write(x)
+function load(input):
+    s = empty_set()                          // grows step by step, inserts at random places
+    while not input.at_end(): s.insert(input.read())
+    return s
+```
+After:
+```text
+function save(set, out):
+    out.write(len(set))
+    for x in set.in_order(): out.write(x)
+function load(input):
+    n = min(input.read(), MAX_RESERVE)       // the count may be false: do not trust it with memory
+    s = empty_set_for(n)
+    while not input.at_end(): s.insert(input.read())
+    return s
+// 50,000 numbers: a sorted tree loads 1.7x faster in ascending order, a hash table 1.3x with its size known
+// building the tree from the bottom up is better still, but must check that the input is sorted
 ```
 
 ## redis-195 — Choose thresholds with simulators and parameter sweeps, not guesses

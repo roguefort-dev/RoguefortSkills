@@ -76,7 +76,7 @@
  },
  {
   "dup": "snes9x-017",
-  "canonical": "dolphin-226",
+  "canonical": "dolphin-102",
   "why": "same event wait instead of a polling loop"
  },
  {

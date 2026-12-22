@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (17 cards)
+# Before/after examples for tokio cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -91,6 +91,25 @@ function append(buf, chunk):           // buf.valid = 0 at the start
 // validate_utf8 returns the length of the valid part, and whether an error follows it
 // (an incomplete last character is not an error yet; it is one at end of input)
 // 8x for 4 KB in 16 reads, 125x for 256 KB in 256 reads; the same cost for a single read
+```
+
+## tokio-007 — Use a cheap sampled heuristic instead of full validation on a hot path
+
+### Generic form
+Before:
+```text
+function choose_mode(data):
+    if is_valid_utf8(data): return TEXT      // reads everything, only to choose a strategy
+    return BINARY
+```
+After:
+```text
+function choose_mode(data):                  // a guess: a wrong one may only cost time
+    for i in 0..min(32, len(data)):
+        if data[i] >= 128 or data[i] == 0: return BINARY
+    return TEXT
+// 188x for 100,000 bytes, 0.67x for 100 bytes, where the full test is vectorised and just as short
+// takes text in other scripts for binary, and binary data behind a plain header for text
 ```
 
 ## tokio-011 — Steal half of the victim's queue in one claim, and run one stolen task immediately
@@ -334,6 +353,35 @@ await(row):
 report(row):
   if atomic_load(progress) >= row: return
   lock(m); atomic_store(progress, row); broadcast(cond); unlock(m)
+```
+
+## tokio-071 — Shard a hot lock, then give each owner its own instance
+
+### Generic form
+Before:
+```text
+function put(key, value):
+    lock(mutex)                              // every thread waits here
+    table.set(key, value)
+    unlock(mutex)
+```
+After:
+```text
+// 32 shards, each with its own lock, table and cache line
+function put(key, value):
+    s = shards[hash(key) & 31]
+    lock(s.mutex)
+    s.table.set(key, value)
+    unlock(s.mutex)
+function count():                            // exact only while nobody writes
+    n = 0
+    for s in shards:
+        lock(s.mutex)
+        n += len(s.table)
+        unlock(s.mutex)
+    return n
+// insert and remove: 4-7x with 4 threads, 8x with 12, 0.93x with one
+// a table owned by one thread, no lock at all: 13-14x and 20-22x, where each key has a natural owner
 ```
 
 ## tokio-085 — Block-linked MPSC queue: claim slots with one fetch_add, recycle blocks

@@ -525,7 +525,7 @@
  },
  {
   "dup": "pcsx2-005",
-  "canonical": "melonds-086",
+  "canonical": "duckstation-052",
   "why": "same address dispatch resolved at compile time for constant addresses",
   "note": "Valid only while every change to the mapping invalidates the generated code."
  },
@@ -826,7 +826,7 @@
  },
  {
   "dup": "duckstation-039",
-  "canonical": "dolphin-226",
+  "canonical": "dolphin-102",
   "why": "same blocking wait in place of an idle poll loop",
   "note": "If polling is unavoidable, use coarse timers so the OS can merge wakeups."
  },

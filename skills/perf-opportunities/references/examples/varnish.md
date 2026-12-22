@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (28 cards)
+# Before/after examples for varnish cards (30 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -80,6 +80,36 @@ function f(built, x):
     return k >= 0 and x < end[k]
 // answers whether, not which: the matching rule can no longer be named
 // 3-5x at 4-16 rules, 10x at 100
+```
+
+## varnish-013 — Build a temporary index only for a bulk phase
+
+### Generic form
+Before:
+```text
+function load(list, keys):                   // ordered linked list
+    for k in keys:
+        n = list.first
+        while n != null and n.key < k: n = n.next        // from the start for each key
+        handle(k, n)
+```
+After:
+```text
+function load(list, keys):
+    index = sorted_map()                     // lives only as long as this phase
+    n = list.first
+    i = 0
+    while n != null:
+        if i % 16 == 0: index.set(n.key, n)
+        n = n.next
+        i += 1
+    for k in keys:
+        n = index.last_at_most(k)            // only a place to start from
+        if n == null: n = list.first
+        while n != null and n.key < k: n = n.next
+        handle(k, n)
+// 5,000 entries: 190-205x for 2,000 keys, 9x for 5; one key gains nothing: the index takes a full pass
+// nodes added meanwhile do no harm; a removed node must leave the index too
 ```
 
 ## varnish-014 — Two indexes for two access patterns
@@ -412,6 +442,28 @@ function receive(source):
     return chunks
 // 1.5-1.9x for 20,000 bytes, 1.1-2.5x for 1,000,000; the result is a list of chunks
 // 0.57x for 500 bytes: the first chunk is too large and gets trimmed
+```
+
+## varnish-082 — Compute derived values once and keep them on the owning object
+
+### Generic form
+Before:
+```text
+function handle(req):
+    if req.method == "GET" or req.method == "HEAD": lookup(req)
+    if req.method == "GET" or req.method == "HEAD" or req.method == "OPTIONS": skip_body(req)
+```
+After:
+```text
+// GET = 1, HEAD = 2, POST = 4, OPTIONS = 8; 0 for anything else
+function set_method(req, text):              // the only place that writes the method
+    req.method = text
+    req.method_bit = bit_of(text)
+function handle(req):
+    if (req.method_bit & (GET | HEAD)) != 0: lookup(req)
+    if (req.method_bit & (GET | HEAD | OPTIONS)) != 0: skip_body(req)
+// 0.6-0.8x for 1 to 8 tests per request: comparing 3 to 7 bytes costs less than classifying them
+// it pays for values that are slow to derive: long names, parsed numbers, digests
 ```
 
 ## varnish-083 — Pre-serialize each cached variant's match key, and build the request's key once per lookup

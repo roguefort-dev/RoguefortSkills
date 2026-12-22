@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (37 cards)
+# Before/after examples for tigerbeetle cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -613,6 +613,27 @@ copy_disjoint(src, dst, n)
 // the value is the stated and checked assumption; shifting inside one buffer still needs move()
 ```
 
+## tigerbeetle-066 — Store both fence keys and checksums for every child in the index block
+
+### Generic form
+Before:
+```text
+function find(index, key):
+    i = first_at_least(index.max_key, key)   // binary search
+    if i == len(index.max_key): return null
+    return search_block(read_block(i), key)  // also for keys between two blocks
+```
+After:
+```text
+function find(index, key):
+    i = first_at_least(index.max_key, key)
+    if i == len(index.max_key): return null
+    if index.min_key[i] > key: return null   // in the gap: no block is read
+    return search_block(read_block(i), key)
+// 1.4x with 60% of the keys in gaps and all blocks in memory, 0.98x without gaps; a saved disk read is worth far more
+// one more key per block in the index
+```
+
 ## tigerbeetle-067 — Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it
 
 ### Generic form
@@ -631,6 +652,54 @@ for run in runs:
     if (block & mask) != mask: continue
     if binary_search(run, key) found: return it
 return none
+```
+
+## tigerbeetle-073 — Relax power-of-two and alignment rules so caches fit the memory budget
+
+### Generic form
+Before:
+```text
+function make_cache(budget):
+    sets = 1
+    while sets * 2 * WAYS <= budget: sets *= 2           // may leave almost half of the budget unused
+    return {sets: sets, entries: slots(sets * WAYS)}
+function set_of(cache, h): return h & (cache.sets - 1)
+```
+After:
+```text
+function make_cache(budget):                 // budget >= WAYS
+    sets = floor(budget / WAYS)
+    return {sets: sets, entries: slots(sets * WAYS)}
+function set_of(cache, h):                   // h: 32 well-mixed bits; the product needs 64
+    return high_32_bits(h * cache.sets)      // 0..sets without a division
+// budget for 2,000 entries: 25% fewer misses than with 1,024; 1.3x when a miss costs 200 hash rounds, 1.07x at 20
+// a modulo instead of the product: 0.96-1.0x for cheap misses. The upper bits of h must be good
+```
+
+## tigerbeetle-075 — Precompute at write time what reads would recompute, for the readers who opt in
+
+### Generic form
+Before:
+```text
+function balance_at(account, time):
+    b = 0
+    for e in account.events:                 // the whole history
+        if e.time > time: break
+        b += e.amount
+    return b
+```
+After:
+```text
+function record(account, time, amount):      // times never decrease
+    b = 0
+    if len(account.events) > 0: b = account.events.last().balance
+    account.events.append({time: time, amount: amount, balance: b + amount})
+function balance_at(account, time):
+    i = first_later_than(account.events, time)           // binary search
+    if i == 0: return 0
+    return account.events[i - 1].balance
+// 9-13x with 2,000 events per account, 0.84-0.95x with 20
+// one more number per event: only for accounts that need it. A late or corrected event breaks all later ones
 ```
 
 ## tigerbeetle-078 — Compare and zero-check whole words with OR/XOR reductions

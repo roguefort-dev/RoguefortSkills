@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (18 cards)
+# Before/after examples for volk cards (19 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -167,6 +167,31 @@ function to_db(power):
     return out
 // 1.86-1.88x; only calling the single-precision log10 already gives 1.64-1.77x
 // single-precision sine against double: 1.23-1.26x. The result has single precision only
+```
+
+## volk-013 — Remove volatile qualifiers from hot-loop temporaries
+
+### Generic form
+Before:
+```text
+function count_loud(samples, gain, limit):
+    n = 0
+    volatile t = 0.0                         // forces a store and a load for each sample
+    for x in samples:
+        t = x * gain
+        if t > limit: n += 1
+    return n
+```
+After:
+```text
+function count_loud(samples, gain, limit):
+    n = 0
+    for x in samples:
+        t = x * gain                         // stays in a register, and the loop vectorises
+        if t > limit: n += 1
+    return n
+// 2.6x, 12x with wide vectors
+// keep volatile for device registers; for other threads it is wrong anyway: use an atomic
 ```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail

@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (35 cards)
+# Before/after examples for nginx cards (46 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -106,6 +106,38 @@ else {
 /* in curl_multi_remove_handle(): no free */
 ```
 
+## nginx-006 — Parse with an explicit state machine over the receive buffer, recording tokens as pointers
+
+### Generic form
+Before:
+```text
+function on_data(conn, piece):
+    conn.buf += piece
+    fields = parse_lines(conn.buf)           // from the first byte again; copies names and values
+    if fields != null: handle(fields)        // null: the empty line has not arrived
+```
+After:
+```text
+// conn at the start of a message: buf = "", p = 0, start = 0, state = NAME, fields = []
+function on_data(conn, piece):
+    conn.buf += piece                        // positions, not pointers, survive a move of the buffer
+    while conn.p < len(conn.buf):
+        c = conn.buf[conn.p]
+        if conn.state == NAME and c == "\n":
+            if conn.p == conn.start: handle(conn.fields); return
+            return fail(conn)
+        if conn.state == NAME and c == ":":
+            conn.colon = conn.p
+            conn.state = VALUE
+        else if conn.state == VALUE and c == "\n":
+            conn.fields.append([conn.start, conn.colon, conn.p])
+            conn.start = conn.p + 1
+            conn.state = NAME
+        conn.p += 1                          // each byte is looked at once
+// 90-97x when 1.3 KB arrive in pieces of 16 bytes, 3.7-4.1x in one piece (no copies); limit len(conn.buf)
+// bytes after the empty line belong to the next message: start it at conn.p + 1
+```
+
 ## nginx-007 — Audit "startup only" code for quadratic algorithms: sort once, merge-sort lists
 
 ### Generic form
@@ -208,6 +240,82 @@ function f(root, host):                // e.child: hash from label to node; e.va
 // 2x with 50 rules, 190x with 5000, slower with 5 (0.26x)
 ```
 
+## nginx-011 — Spread weighted picks evenly with smooth weighted round-robin
+
+### Generic form
+Before:
+```text
+// at = 0, left = peers[0].weight
+function pick():                             // A A A A A B C: a burst for the heavy peer
+    while left == 0:
+        at = (at + 1) % len(peers)
+        left = peers[at].weight
+    left -= 1
+    return peers[at]
+```
+After:
+```text
+function pick():                             // A A B A C A A for the weights 5, 1, 1; score = 0 at first
+    total = 0
+    best = null
+    for p in peers:
+        p.score += p.weight
+        total += p.weight
+        if best == null or p.score > best.score: best = p
+    best.score -= total
+    return best
+// the same number of picks per peer after each round of total picks, without the bursts
+// a pick costs 2-4x of the simple one for 3 peers, 30-50x for 50
+// fixed weights: store the order of one round in an array, then 1.6-1.8x faster than the simple one
+```
+
+## nginx-012 — Pick the least-loaded backend using cheap counters and a moving average
+
+### Generic form
+Before:
+```text
+function pick():
+    turn = (turn + 1) % len(peers)
+    return peers[turn]                       // a slow peer gets as many requests as the others
+```
+After:
+```text
+function pick():                             // the caller does p.active -= 1 at the end, on errors too
+    turn = (turn + 1) % len(peers)
+    best = peers[turn]                       // equal ones are taken in turn
+    for i in 1..len(peers):
+        p = peers[(turn + i) % len(peers)]
+        if p.active * best.weight < best.active * p.weight: best = p
+    best.active += 1
+    return best
+// simulation, 10 peers, one 5 times slower and overloaded in rotation: its queue grows without end
+// (mean 28,760, p99 518,800); fewest active: mean 89, p99 400; the better of 2 random ones: 137 and 1,112
+// a pick takes 14 ns instead of 1 for 10 peers
+```
+
+## nginx-013 — Place keys with consistent hashing and a well-mixed hash, and bound the retries
+
+### Generic form
+Before:
+```text
+function server_for(key):
+    return hash(key) % SERVERS               // one server more: almost every key moves
+```
+After:
+```text
+function build(servers):                     // again only when the servers change
+    ring = []
+    for s in servers:
+        for i in 0..160: ring.append({at: hash(s.name + "#" + str(i)), server: s})
+    sort_by_at(ring)
+function server_for(key):
+    i = first_at_least(ring, hash(key))      // binary search
+    if i == len(ring): i = 0                 // around the end
+    return ring[i].server
+// from 10 to 11 servers 8% of the keys move instead of 90%; the loads are 9.1-11% instead of 10%
+// a lookup takes 6 ns instead of 1. Hash, names and point count must be the same on all clients
+```
+
 ## nginx-014 — Search text by scanning for a cheap first signal, then confirming; skip ahead with shift tables
 
 ### Generic form
@@ -248,6 +356,31 @@ function find(queue, id):
     return -1
 // 1.1-1.8x for ids spread evenly, half of them absent; 4.4-337x when the ids wanted are near the front
 // for long arrays use binary search; this suits linked lists
+```
+
+## nginx-016 — Rate-limit per key in constant memory with a salted, periodically reset bitmap
+
+### Generic form
+Before:
+```text
+function seen_recently(key):                 // cleared every interval
+    if table.has(key): return true
+    table.set(key, true)                     // grows with every new key an attacker sends
+    return false
+```
+After:
+```text
+// bits: 4 x 65,536 bits, 32 KB; every interval: clear bits, salt = random()
+function seen_recently(key):
+    h = hash64(key, salt)
+    all = 1
+    for j in 0..4:
+        i = part_16(h, j) + j * 65536        // each 16-bit part of h indexes its own quarter
+        all = all & (bits[i >> 5] >> (i & 31))
+        bits[i >> 5] |= 1 << (i & 31)
+    return (all & 1) == 1
+// 2.5-2.9x for 500 keys, 6-7x for 20,000 against a general hash map, with fixed memory
+// may say yes for a new key: by calculation 0.003% at 5,000 keys per interval, 0.5% at 20,000, 25% at 80,000
 ```
 
 ## nginx-017 — Find an unknown limit by doubling until failure, then binary search
@@ -602,6 +735,85 @@ function add(chain, at, n):
 // check any limit on the length of one descriptor, and that both pieces share one owner
 ```
 
+## nginx-068 — Read the clock once per tick and keep preformatted time strings
+
+### Generic form
+Before:
+```text
+function log_line(msg):
+    out.append(format_date(now_seconds()) + " " + msg)      // calendar arithmetic and 10 pieces of text
+```
+After:
+```text
+// shown_second = -1, shown_text = "" at first
+function log_line(msg):
+    t = now_seconds()                        // or the time taken once per event-loop turn
+    if t != shown_second:
+        shown_text = format_date(t)
+        shown_second = t
+    out.append(shown_text + " " + msg)
+// 8.7x for 1,000 lines per second of clock time, 0.99x when the second changes with every line
+// shared between threads: publish text and second together, or a reader pairs an old text with a new second
+```
+
+## nginx-069 — Compile configuration into flat executable arrays at startup
+
+### Generic form
+Before:
+```text
+function render(format, vars):               // "$remote [$time] $status"
+    out = ""
+    i = 0
+    while i < len(format):
+        if format[i] == "$":
+            j = i + 1
+            while j < len(format) and is_letter(format[j]): j += 1
+            out += vars[index_of_name(format[i + 1..j])]      // name search for each line
+            i = j
+        else:
+            out += format[i]
+            i += 1
+    return out
+```
+After:
+```text
+// at load time the same scan runs once and leaves: ops = [{text: null, var: 0}, {text: " [", var: -1}, ...]
+function render(ops, vars):
+    out = ""
+    for op in ops:
+        if op.var >= 0: out += vars[op.var]
+        else: out += op.text
+    return out
+// 1.45x for a log line with 7 of 7 known variables; names searched in a longer list gain more
+// a changed format must be compiled again before use
+```
+
+## nginx-070 — Memoize derived values on the request object, with an explicit opt-out for volatile ones
+
+### Generic form
+Before:
+```text
+function handle(req, filters):
+    for f in filters:
+        f.use(parse_cookie(req.headers, "session"))        // parsed again by each filter
+```
+After:
+```text
+// at load time each name gets a slot number: SESSION = slot_of("session")
+function get(req, slot):
+    s = req.slots[slot]                      // {valid: false, value: null} at the start of a request
+    if s.valid: return s.value
+    v = compute[slot](req)
+    if not volatile[slot]:
+        s.value = v
+        s.valid = true
+    return v
+function handle(req, filters):
+    for f in filters: f.use(get(req, SESSION))
+// 5.7x for 6 uses in a request, 0.94-0.97x for one use
+// a value that a rewrite can change must be marked volatile
+```
+
 ## nginx-074 — Admit entries only after repeated use, and keep useless entries out
 
 ### Generic form
@@ -627,6 +839,45 @@ function get(c, key):
 // 256 entries, 200 hot keys, 60% of the requests for one-time keys: fetches fall from 16,248 to 12,672, 1.3x
 // loses (0.68x) without one-time keys: each hot key is fetched twice (400 instead of 200)
 // clear seen now and then: once most slots are set, everything is admitted (4,096 slots gained 1.05x)
+```
+
+## nginx-080 — Constant-fold configuration: take a fast path when a value has no variables
+
+### Generic form
+Before:
+```text
+function value_of(ops, vars):
+    n = 0
+    for op in ops: n += length_of(op, vars)
+    out = buffer(n)
+    for op in ops: out.append(text_of(op, vars))
+    return joined(out)
+```
+After:
+```text
+// at load time: setting.literal = the text when no op reads a variable, else null
+function value_of(setting, vars):
+    if setting.literal != null: return setting.literal
+    return run_ops(setting.ops, vars)        // the general loop, as before
+// 31-46x for a value without variables, where the general path allocates 24 bytes
+// callers must not modify the result: it is shared now
+```
+
+## nginx-085 — Move constants to compile time and read-only memory
+
+### Generic form
+Before:
+```text
+function find_encoding(headers):
+    return headers.find("accept-encoding", hash("accept-encoding"))      // hashed on each call
+```
+After:
+```text
+constant ENCODING_HASH = hash("accept-encoding")         // computed by the compiler
+function find_encoding(headers):
+    return headers.find("accept-encoding", ENCODING_HASH)
+// 11-24x for the hash of 15 bytes, 4 ns saved per call; some compilers fold short literals by themselves
+// both must use the same function and the same seed: impossible with a seed chosen at start-up
 ```
 
 ## nginx-089 — Put the common case first, and measure what "common" really is
@@ -846,4 +1097,29 @@ critical_section()
 flag.store(0, release)
 // 1.0x on 1 thread, 2.5-2.9x on 4, 1.6-2.9x on 12
 // a kernel sleep needs a waiters flag, so that unlock knows whom to wake
+```
+
+## nginx-136 — Rate-limit requests with a true leaky bucket: delay first, reject without charging
+
+### Generic form
+Before:
+```text
+function allow(client, now):                 // at most RATE requests in any window of one second
+    while len(client.times) > 0 and client.times[0] + 1000 <= now: client.times.pop_front()
+    if len(client.times) >= RATE: return false
+    client.times.append(now)                 // up to RATE times per client
+    return true
+```
+After:
+```text
+// client: {excess: 0, last: 0}; times in ms, excess in thousandths of a request; now never runs backwards
+function allow(client, now):
+    e = max(0, client.excess - (now - client.last) * RATE) + 1000
+    if e > (BURST + 1) * 1000: return false  // nothing is stored: refused requests cost the client nothing
+    client.excess = e
+    client.last = now
+    return true
+// 2.0-2.2x for a rate of 100 per second; two numbers per client instead of up to 100
+// not the same rule: RATE on average with up to BURST at once, not a strict count per window
+// limit now - last before the product, or it can overflow after a long pause
 ```

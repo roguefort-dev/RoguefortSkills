@@ -1,4 +1,4 @@
-# Lens: networking (212 techniques)
+# Lens: networking (211 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -15,7 +15,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-143 | Encode liveness and gap-filling as the smallest possible frame | Send heartbeats as a bare header and transmit padding as a header only, never as payload bytes.
 - aeron-144 | Start congestion windows like TCP and signal window changes immediately | Use a TCP-sized initial congestion window, and send a window update as soon as the window changes rather than on the next timer.
 - curl-142 | Wait for an in-progress connection instead of opening a parallel one | When a connection to the same origin is still handshaking and might support multiplexing, queue the new request on it.
-- curl-143 | Reuse optimistically, retry on failure, and cap connection age | Assume a pooled connection is alive and retry the request on a fresh one if the first write fails. (also: Varnish)
 - curl-144 | Disable Nagle (TCP_NODELAY) for request/response and multiplexed traffic | Set `TCP_NODELAY` so small writes go out immediately instead of waiting for the ACK of earlier data. (also: Varnish, memcached, mGBA)
 - curl-146 | Use flow control for back-pressure: close the window when paused, cap send buffers at what can be in flight | When the consumer pauses or a rate limit applies, shrink the advertised window (to zero if needed) so the peer stops sending, rather than buffering locally.
 - curl-147 | Fill packets and frames: aggregate small control frames, send headers with body, avoid slivers | Don't put tiny frames on the wire. Aggregate small protocol frames under a threshold, send request headers and the start of the body together, top up nearly-empty send buffers before sending, and put…

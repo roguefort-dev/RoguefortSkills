@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (84 cards)
+# Before/after examples for duckdb cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -160,6 +160,35 @@ function bucket(color):
     x ^= x >> 15; x *= ODD_CONST_2
     x ^= x >> 16
     return x & (TABLE_SIZE - 1)
+```
+
+## duckdb-010 — Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help
+
+### Generic form
+Before:
+```text
+function count_by_key(keys):
+    t = map()
+    for k in keys: t.set(k, (t.get(k) or 0) + 1)         // grows, is rehashed, leaves the cache
+    return entries(t)
+```
+After:
+```text
+function count_by_key(keys):
+    t = map()                                // never more than LOCAL entries: fits in the fast cache
+    parts = array_of_lists(64)
+    for k in keys:
+        if not t.has(k) and len(t) == LOCAL: spill(t, parts)
+        t.set(k, (t.get(k) or 0) + 1)
+    spill(t, parts)
+    out = []
+    for p in parts: out.extend(merge(p))     // adds up entries of the same key; one part at a time in cache
+    return out
+function spill(t, parts):
+    for [k, n] in entries(t): parts[hash(k) >> 26].append([k, n])        // upper 6 of 32 bits
+    t.clear()
+// 1,000,000 rows: 2.4x for 1,000 keys, 1.15-1.26x for 3,000,000 keys (LOCAL = 4,096)
+// nearly unique keys: append each row to its part at once and skip the table, 1.6-1.8x; 0.3x for few keys
 ```
 
 ## duckdb-011 — Size hash tables from known counts and store hashes so growth never rehashes keys

@@ -1,4 +1,4 @@
-# Lens: caching (251 techniques)
+# Lens: caching (249 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-028 | Interpolate an expensive clock from a cheap counter | Sample the system clock every couple of seconds together with the cycle counter.
 - abseil-029 | Cache a configuration decision at each call site and push updates | For checks such as "is verbose logging on for this file", keep an atomic integer next to the check.
 - abseil-030 | Do not invalidate a cache for a key that cannot exist | A lookup that misses often refreshes its source in case it is stale.
-- aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2)
+- aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS)
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of…
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-072 | Share caches across independent clients in the same process | Let every client in a process consult one DNS cache, connection pool, TLS session cache and policy cache, instead of each warming a private copy.
 - curl-073 | Memoize slow lookups with a TTL; check staleness on hit and sweep off the hot path | Cache lookup results for a bounded lifetime, check only the hit entry's age on access, run full sweeps rarely (per operation, or only once a tracked earliest-expiry time has passed), and cap the entry count…
 - curl-074 | Cache handshake results (TLS sessions) and keep the cache honest | Store session tickets or credential handles per peer and resume them on new connections; evict entries the server rejects, expire them, and hold several when tickets are single-use. (also: H2O)
-- curl-075 | Validate cached entries optimistically and rate-limit expensive liveness checks | Assume a cached connection is alive, recover from the rare failure by retrying on a fresh one, filter on cheap flags first, and run costly probes and prunes at most once per interval, while keeping any check…
+- curl-075 | Validate cached entries optimistically and rate-limit expensive liveness checks | Assume a cached connection is alive, recover from the rare failure by retrying on a fresh one, filter on cheap flags first, and run costly probes and prunes at most once per interval, while keeping any check… (also: Varnish)
 - curl-076 | Shadow remote and OS state; skip commands and system calls that change nothing | Remember the last state you established on a connection or in the kernel (directory, mailbox, transfer mode, socket flags, signal disposition) and skip the command when the wanted state already holds;… (also: LuaJIT)
 - curl-078 | Size pools and caches from demand, with headroom and burst tolerance | Derive cache capacity from the number of attached consumers rather than a constant or the count currently active; grow with slack, keep a floor, and evict only entries idle for a minimum time.
 - curl-079 | On a cache hit, skip every step the cached object already embodies | When reusing a connection or other cached object, short-circuit the setup it already completed: name resolution, address choice, per-connection info, protocol handler selection.
@@ -93,7 +93,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
 - memcached-058 | Keep one eviction list per size class | When memory is partitioned by size class, evicting the global LRU victim may free a chunk of the wrong size.
 - memcached-059 | Reuse already-dead entries before allocating or evicting live ones | Before allocating fresh memory or evicting a live entry, check whether the eviction-list tail holds an expired or invalidated entry.
-- memcached-060 | Bound the victim search and skip anything busy | Look at only a few entries from the eviction tail.
+- memcached-060 | Bound the victim search and skip anything busy | Look at only a few entries from the eviction tail. (also: RocksDB)
 - memcached-061 | Keep eviction from getting stuck on pinned or leaked entries | If the eviction tail fills with entries that are referenced but not evictable, move them to the head (with a large separate try budget) so the scan reaches evictable entries.
 - memcached-062 | Keep short-lived entries in their own unpromoted list | Route entries whose TTL is about to expire into a separate list.
 - memcached-063 | Size recency segments by idle age, not only by fixed percentages | Cap each protected segment by how long its tail entry has been idle compared with the cold segment's tail age, so memory leaves segments whose entries aren't being reused.
@@ -102,7 +102,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-098 | Memoize per-key match results, and skip empty ranges in bulk | When each item has to be checked against a long rule list, and the same items come up again and again, cache the list of matching rules per item key, including "no matches".
 - mimalloc-017 | Let a saturating score decide how much to keep warm | Raise a small counter by several points when keeping an entry paid off and lower it by one when it did not.
 - mimalloc-018 | Recycle rare heavy objects through a few atomic slots | Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path.
-- nats-069 | Resolve invariants once per connection, object or batch, not per message | Values that rarely or never change (tenant binding, config limits, flags, listener address, core count) should be computed or read once at setup or once per batch, kept in a plain field or local, and…
 - nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache.
 - nats-072 | Know when a cache does not pay: skip negatives, opt out under churn, drop unbounded memos | Cache only results likely to be reused. Do not cache negative results for sprayed keys, let high-churn or low-hit structures disable caching, remove memoization keyed by unbounded input when recomputing is…
 - nats-073 | Evict before inserting, evict minimally, recycle the evicted entry, and let one pruner run | When a bounded cache is full, evict first and then insert, so the new entry cannot be its own victim.
@@ -192,7 +191,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-099 | Put metadata and write buffers under the same memory budget as cached data | Charge index and filter blocks, write buffers and transient read buffers to one shared cache budget, shared across instances, so total memory is bounded and the least valuable bytes are evicted, whatever… (also: Pebble)
 - rocksdb-101 | Pin what is expensive to rebuild instead of letting it compete | Some cached objects cost orders of magnitude more to rebuild than a normal miss, or are needed by every access.
 - rocksdb-102 | Keep only evictable entries on the eviction list, and work outside the lock | Entries currently referenced cannot be freed, so keep them off the LRU list.
-- rocksdb-103 | Cap eviction effort in pathological states | When most entries are pinned, an eviction sweep can scan the whole cache on every insert.
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg)
 - rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work.

@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (39 cards)
+# Before/after examples for netty cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -31,6 +31,37 @@ function feed(s, chunk, p, fail):      // s.k = 0 at the start, kept between rea
         if s.k == length(p): s.k = 0;  return i     // index in chunk of the match's last byte
     return none
 // 7-10x on runs of one byte, 17-30x over rescanning a growing buffer; on plain text 0.67x
+```
+
+## netty-003 — Design multimaps for their real access pattern (insert, look up a few, iterate once)
+
+### Generic form
+Before:
+```text
+function build(fields):
+    m = sorted_map(compare_ignoring_case)    // several text compares per insert and lookup
+    for [name, value] in fields: m.add(name, value)
+    return m
+```
+After:
+```text
+function build(fields):
+    h = {heads: array(16, -1), items: []}    // fixed size, items in the order of arrival
+    for [name, value] in fields: add(h, name, value)
+    return h
+function add(h, name, value):
+    x = hash_ignoring_case(name)
+    h.items.append({hash: x, next: h.heads[x & 15], name: name, value: value})
+    h.heads[x & 15] = len(h.items) - 1
+function get_last(h, name):                  // -1: not there; go on at .next for older ones
+    x = hash_ignoring_case(name)
+    i = h.heads[x & 15]
+    while i >= 0:
+        if h.items[i].hash == x and equal_ignoring_case(h.items[i].name, name): return i
+        i = h.items[i].next
+    return -1
+// build, 4 lookups, one pass: 3.1-3.3x for 6 fields, 3.7-3.8x for 40
+// limit the number of fields or seed the hash: hostile input can put all of them in one bucket
 ```
 
 ## netty-008 — Sorted arrays with binary search, plus a locality cursor where access is sequential
@@ -657,6 +688,21 @@ function method(buf, p):             // p + 4 <= length(buf)
 // in order of frequency was 1.4-2x faster than the switch
 ```
 
+## netty-102 — Remove divides, multiplies and data-dependent branches from the critical path
+
+### Generic form
+Before:
+```text
+function bucket(x, size): return floor(x / size)         // size: fixed at start-up, unknown to the compiler
+```
+After:
+```text
+// at start-up, for 0 <= x < 2^20 and 1 <= size <= 2^20: m = floor(2^40 / size) + 1
+function bucket(x, m): return high_part(x * m)           // the 64-bit product shifted right by 40
+// 3.1x for size 1,200; a size known at compile time gets 3.6x, for the compiler does the same
+// exact only in the stated range: check every x once in a test before using other widths
+```
+
 ## netty-103 — Decode variable-length integers branch-free, a word at a time
 
 ### Generic form
@@ -927,6 +973,31 @@ for i in 0..=length(query):
         use(query[start .. k], k < i ? query[k+1 .. i] : empty)     // views
         start = i + 1;  eq = none
     else if query[i] == '=' and eq is none: eq = i
+```
+
+## netty-161 — Validate at the trust boundary once, not on every hop
+
+### Generic form
+Before:
+```text
+function add_header(out, name, value):
+    if not all_allowed(name) or not all_allowed(value): return false     // each character, each time
+    out.append([name, value])
+    return true
+```
+After:
+```text
+// text: {bytes, checked}; checked is set by check() and lost with any change
+function check(text):
+    if not text.checked: text.checked = all_allowed(text.bytes)
+    return text.checked
+function add_header(out, name, value):
+    if not check(name) or not check(value): return false
+    out.append([name, value])
+    return true
+// 2.2-3.4x for values of 40 characters that were checked before, copy included
+// constants get checked = true when they are built. Never set it for input from outside: line breaks in a value
+// let an attacker add headers of their own
 ```
 
 ## netty-173 — Sample diagnostics and keep their bookkeeping lock-free

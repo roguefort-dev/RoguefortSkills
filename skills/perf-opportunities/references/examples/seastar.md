@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (18 cards)
+# Before/after examples for seastar cards (23 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -33,6 +33,29 @@ pop():                               // queue not empty
 // growth moves elements, so pointers into the queue become invalid
 ```
 
+## seastar-002 — Segment big containers into fixed-size chunks to bound contiguous allocation
+
+### Generic form
+Before:
+```text
+function push(list, x):
+    if list.n == len(list.data): list.data = grown_copy(list.data, max(4, 2 * list.n))   // one ever larger block
+    list.data[list.n] = x
+    list.n += 1
+function at(list, i): return list.data[i]
+```
+After:
+```text
+function push(list, x):
+    if list.n == len(list.chunks) * 1024: list.chunks.append(array(1024, null))
+    list.chunks[list.n >> 10][list.n & 1023] = x         // elements never move
+    list.n += 1
+function at(list, i): return list.chunks[i >> 10][i & 1023]
+// speed is not the gain: 0.87-0.89x to append 2,000,000 words and read them, 0.5-0.6x for random access
+// the gain: no request above 8 KB (apart from the list of chunks), no copy, stable addresses
+// small lists waste most of a chunk: start with a small first one
+```
+
 ## seastar-005 — Use a good hash, store it in the node, and compute it once for every purpose
 
 ### Generic form
@@ -56,6 +79,84 @@ function matches(n, key, h):         // and a cheap rejection in every lookup
     return n.hash == h and same(n.key, key)
 // 21-22x for rebuilding with 38-byte keys
 // costs 4 to 8 bytes per entry; pointless for integer keys
+```
+
+## seastar-006 — Tune the hash table's load factor and presize it
+
+### Generic form
+Before:
+```text
+function insert(table, node):                // chained: the nodes are linked from the buckets
+    if table.n >= len(table.buckets): rehash(table, 2 * len(table.buckets))      // from 16 upwards
+    link(table, node)
+    table.n += 1
+```
+After:
+```text
+function create(expected):
+    return {n: 0, buckets: slots(next_power_of_2(max(16, floor(expected / 4))))}
+function insert(table, node):                // up to 4 nodes per bucket on average
+    if table.n >= 4 * len(table.buckets): rehash(table, 2 * len(table.buckets))
+    link(table, node)
+    table.n += 1
+// 1,000,000 inserts: 2.1-2.2x with both, 1.6-1.8x with the reserve alone, 1.3-1.4x with the load alone
+// lookups run at 0.57-0.67x with 4 per bucket: raise the load only where inserts and memory decide
+// for chained tables only; open addressing breaks down near a load of 1
+```
+
+## seastar-008 — Key aggregations by one flat serialized key, and build derived objects only on first sight
+
+### Generic form
+Before:
+```text
+function add(row):
+    labels = sorted_map()                    // allocates for every row
+    for f in FIELDS: labels.set(f, row[f])
+    g = groups.get(labels)                   // compares maps field by field
+    if g == null:
+        g = {labels: labels, sum: 0}
+        groups.set(labels, g)
+    g.sum += row.value
+```
+After:
+```text
+function add(row):
+    key.clear()                              // one buffer, used again for each row
+    for f in FIELDS:
+        key.append(row[f])
+        key.append(SEPARATOR)                // must not occur in a value, else write lengths
+    g = groups.get(key)
+    if g == null:
+        labels = sorted_map()                // only for a new group
+        for f in FIELDS: labels.set(f, row[f])
+        g = {labels: labels, sum: 0}
+        groups.set(copy(key), g)
+    g.sum += row.value
+// 6x for 20,000 rows in 1,000 groups by three texts; less when most rows start a new group
+```
+
+## seastar-012 — Stream output and input incrementally instead of materializing it whole
+
+### Generic form
+Before:
+```text
+function report(items, out):
+    text = ""
+    for it in items: text += format(it)      // the whole report in memory
+    out.write(text)
+```
+After:
+```text
+function report(items, out):
+    buf = ""
+    for it in items:
+        buf += format(it)
+        if len(buf) >= 65536:
+            out.write(buf)                   // a good place to let other work run, too
+            buf = ""
+    if len(buf) > 0: out.write(buf)
+// 2.8-2.9x for 100,000 lines (2.4 MB), 1.8x for 100, where writing into the buffer without a temporary helps
+// an error in the middle finds the first part already sent; write in blocks, not line by line
 ```
 
 ## seastar-013 — Make bulk operations work per chunk, not per element
@@ -149,6 +250,29 @@ function drop(p):
     if p.count == 0: destroy(p)
 // 4.5x for a clone and a drop without any contention
 // one copy that slips to another thread is a data race: enforce the rule by type or by a debug check
+```
+
+## seastar-067 — Take one snapshot for many readers, and rebuild metadata only when dirty
+
+### Generic form
+Before:
+```text
+function report(names):
+    out = []
+    for n in names:
+        text = read_status()                 // produces the whole text for each value
+        out.append(value_in(text, n))
+    return out
+```
+After:
+```text
+function report(names):
+    text = read_status()                     // one consistent snapshot per report
+    out = []
+    for n in names: out.append(value_in(text, n))
+    return out
+// 6.3x for 10 values from a source that formats 60 lines, 1.0x for one value
+// 1.08x when reading is only a copy of the text: the search decides there
 ```
 
 ## seastar-076 — Reduce generic state handling to byte copies and constructions the compiler can see through

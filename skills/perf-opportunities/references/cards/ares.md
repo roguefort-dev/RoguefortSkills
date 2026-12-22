@@ -151,7 +151,7 @@ Lens: jit-interpreters · Source: ares
 Principle: An interpreter pays to fetch, decode and dispatch through a switch on every step. A "cached interpreter" does the decoding once per basic block and emits machine code that is only a straight list of calls to the existing handlers, with the decoded operands baked in as immediates. The handlers stay the same, so accuracy is unchanged, and the cost of decoding and of the indirect dispatch branch goes away.
 Why it is faster: —
 Applies elsewhere: compiling a regex or bytecode program into an array of handler pointers with their arguments (direct-threaded code), template engines that compile to closures, a SQL engine that turns a plan into a chain of operator callbacks.
-Watch out: —
+Watch out: Measured: 0.84-1.0x for a regular encoding decoded with a few shifts.
 Seen in ares: The v118 notes say the N64 and PS1 cores use cached interpreters, "a middle-ground" between interpreters and recompilers. For the 32X, `sh2.cpp` switched from `recompiler.cpp` to `cached.cpp`, which was faster than pure interpretation but more compatible than the full recompiler. Its `emitInstruction` expands `decoder.hpp` so each opcode becomes `call(&SH2::name, &self, args...)`. A later commit made `emitInstruction` `alwaysinline` so the decoder switch folds into the emit loop. 44bdc531b 2021-02 “Update to ares v118 release.” · 27d0826e3 2021-07 “sh2: use cached interpreter instead of recompiler” · 934202c24 2021-07 “sh2: further optimize code gen for the cached interpreter”
 
 ### ares-041 — Synchronise only with the party that already orders everyone else

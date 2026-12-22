@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (69 cards)
+# Before/after examples for haproxy cards (77 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -115,6 +115,28 @@ while occupied(i) and key(i) != k:
     if i >= size: i = i - size
 ```
 
+## haproxy-008 — Use a seeded 64-bit hash as the identity instead of a registry or string compare
+
+### Generic form
+Before:
+```text
+function find(items, name):
+    for i in 0..len(items):
+        if items[i].name == name: return i   // follows a pointer, compares a long common prefix
+    return -1
+```
+After:
+```text
+// ids[i] = hash64(SEED, items[i].name), stored side by side; SEED is chosen at start-up
+function find(items, name):
+    id = hash64(SEED, name)
+    for i in 0..len(ids):
+        if ids[i] == id: return i
+    return -1
+// 6-10x in a list of 5,000 names of 44 bytes that differ at the end
+// two of n names collide with a chance of about n * n / 2^65; compare the names too where that is not acceptable
+```
+
 ## haproxy-009 — Look up fixed key sets with a perfect hash or a length-bucketed table
 
 ### Generic form
@@ -131,6 +153,51 @@ slot(s) = top_bits((s[0] | s[last]<<8 | len(s)<<16 | s[mid]<<24) * M)
 lookup(s):
     i = table[slot(s)]
     return i if i != none and s == key[i] else none   // at most one compare
+```
+
+## haproxy-010 — Right-size the container: compact trees, bitmasks for tiny sets, lists for duplicates
+
+### Generic form
+Before:
+```text
+function next_member(set, x):                // set: a balanced tree with at most 64 small numbers
+    n = set.first_at_least(x)
+    if n == null: return -1
+    return n.key
+```
+After:
+```text
+function next_member(mask, x):               // bit k set: k is a member; 0 <= x < 64
+    rest = (mask >> x) << x                  // unsigned; clears the bits below x
+    if rest == 0: return -1
+    return ctz(rest)
+// 7-8x with 5 members, 13-23x with 40, and 8 bytes instead of a node for each
+// only for keys in 0..64, or a few words more; it keeps no value and no order of insertion
+```
+
+## haproxy-011 — After an exact lookup, iterate only the matching key's duplicates
+
+### Generic form
+Before:
+```text
+function values_of(index, key):              // sorted, may hold a key several times
+    out = []
+    i = first_at_least(index, key)
+    while i < len(index):
+        if index[i].key == key: out.append(index[i].value)
+        i += 1                               // goes on through all the greater keys
+    return out
+```
+After:
+```text
+function values_of(index, key):
+    out = []
+    i = first_at_least(index, key)
+    while i < len(index) and index[i].key == key:
+        out.append(index[i].value)
+        i += 1
+    return out
+// 46-91x with 20,000 entries and 5,000 keys. Equal keys must be neighbours (or linked to each other)
 ```
 
 ## haproxy-012 — Iterate only the items that need work: keep explicit active lists and dense survivors
@@ -225,6 +292,40 @@ function decay(v, ticks):
     return v - (v * ticks) / (512 + ticks)   // close to the exponential while ticks is small
 // 42x for 0 to 63 ticks, where the error stays below 0.8%; an exact power: 4.8-5.0x
 // 0.2-0.5x when there are only 0 or 1 ticks to apply: the loop is then just one multiply
+```
+
+## haproxy-016 — Mark the end in-band and let the iterator skip structural filler
+
+### Generic form
+Before:
+```text
+function total(slots):
+    sum = 0
+    for i in 0..len(slots):
+        if slots[i].type == UNUSED: continue
+        sum += slots[i].size
+        more = false                         // is this the last used one?
+        for j in i + 1..len(slots):
+            if slots[j].type != UNUSED: more = true; break
+        if not more: return finish(sum)
+    return null                              // the end has not arrived yet
+```
+After:
+```text
+// the writer sets slot.last on the final element, on error paths as well
+function next_used(slots, i):                // the one place that knows about unused slots
+    while i < len(slots) and slots[i].type == UNUSED: i += 1
+    return i
+function total(slots):
+    sum = 0
+    i = next_used(slots, 0)
+    while i < len(slots):
+        sum += slots[i].size
+        if slots[i].last: return finish(sum)
+        i = next_used(slots, i + 1)
+    return null
+// 1.2-1.4x with 6 to 11 slots, a quarter of them unused
+// differs when the end is missing: the first version took the last slot it had seen for the end
 ```
 
 ## haproxy-019 — Requeue timers lazily: treat the tree key as a lower bound
@@ -1542,6 +1643,30 @@ add(reference_count, 1, relaxed) // caller already owns one
 // the final decrement still needs acquire + release
 ```
 
+## haproxy-115 — Prepare outside the lock, publish or detach with one pointer swap
+
+### Generic form
+Before:
+```text
+function reload(source):
+    lock(mutex)
+    config = build(source)                   // slow, and all readers wait
+    unlock(mutex)
+```
+After:
+```text
+function reload(source):
+    fresh = build(source)                    // nobody can see it yet
+    lock(mutex)
+    old = config
+    config = fresh                           // only the swap is locked
+    unlock(mutex)
+    release(old)                             // freed here, outside, once its last reader lets go
+// 1.6-2.2x with 4 threads that all rebuild, 1.0-2.8x with 12, 1.0x with one; other threads wait far less
+// readers must hold a reference taken under the lock. Two reloads at once: the last swap wins, so if
+// build() reads the current config, check under the lock that it is still the same
+```
+
 ## haproxy-116 — Give independent sub-structures their own locks
 
 ### Generic form
@@ -1557,6 +1682,38 @@ lock(server.queue_lock); server.queue.push(x); unlock(server.queue_lock)
 // each lock and its data on a cache line of its own
 // 1.0x on 1 thread, 4.8x on 4, 1.7x on 12
 // only if no operation needs both to match; if one takes both, fix the order
+```
+
+## haproxy-117 — Use read locks for lookups and upgrade only when a change is needed
+
+### Generic form
+Before:
+```text
+function get_or_create(key):
+    lock(mutex)                              // one at a time, although nearly all calls only read
+    v = table.get(key)
+    if v == null:
+        v = create(key)
+        table.set(key, v)
+    unlock(mutex)
+    return v
+```
+After:
+```text
+function get_or_create(key):
+    read_lock(rw)                            // many readers at once
+    v = table.get(key)
+    read_unlock(rw)
+    if v != null: return v                   // entries are never freed, else take a reference while locked
+    write_lock(rw)
+    v = table.get(key)                       // again: another thread may have been faster
+    if v == null:
+        v = create(key)
+        table.set(key, v)
+    write_unlock(rw)
+    return v
+// 8 lookups per lock, one change in 4,000: 2.6-3.6x with 4 threads, 2.0-3.7x with 12, 1.0x with one
+// 0.7-0.8x with 12 threads when every second call writes. For very short reads the lock word itself is the limit
 ```
 
 ## haproxy-118 — Decide without the lock whether you need the lock at all
@@ -1627,6 +1784,32 @@ process(items):                       # returns true if all were done
   return all_done
 ```
 
+## haproxy-123 — Bound the work done per lock acquisition
+
+### Generic form
+Before:
+```text
+function drain():
+    lock(mutex)
+    while len(queue) > 0: process(queue.pop_front())     // others wait until all is done
+    unlock(mutex)
+```
+After:
+```text
+function drain():
+    more = true
+    while more:
+        lock(mutex)
+        n = min(100, len(queue))
+        for i in 0..n: process(queue.pop_front())
+        more = len(queue) > 0
+        unlock(mutex)
+        if more: yield_thread()              // an unfair lock may otherwise come straight back here
+// 100,000 items: the longest wait of another thread falls from 900 us to 9 us
+// the drain itself takes 1.4 times as long (1.0 to 1.4 ms). Not when the whole queue must be handled at once
+// if process() needs no lock, take the items out in one step and work on them outside
+```
+
 ## haproxy-124 — Back off when spinning: pause, wait for release, grow the delay, randomise
 
 ### Generic form
@@ -1649,20 +1832,21 @@ while exchange_acquire(flag, true):
 ### Generic form
 Before:
 ```text
-function open_input(path):
-  fd = open(path)
-  text = error_text(last_error())      // global lock, every call
-  if fd is not valid: fail(path + ": " + text)
-  return fd
+function describe(x):
+    lock(mutex)
+    format_into(shared_buffer, x)            // one buffer for all threads
+    text = copy(shared_buffer)
+    unlock(mutex)
+    return text
 ```
 After:
 ```text
-function open_input(path):
-  fd = open(path)
-  if fd is not valid:
-    code = last_error()                // read it before other calls
-    fail(path + ": " + error_text_reentrant(code, my_thread_buffer))
-  return fd
+// buffer: one per thread
+function describe(x):
+    format_into(buffer, x)                   // starts at the beginning of the buffer
+    return copy(buffer)
+// 4.6-9x with 4 threads, 13-15x with 12, 1.0x with one
+// not when describe() can run again inside format_into(), or when a task may move to another thread halfway
 ```
 
 ## haproxy-133 — Read a thread-local or coarsened copy of a hot global
@@ -1704,6 +1888,37 @@ avg.compare_exchange(old, old - (old >> 6) + sample, relaxed)
 // a failure is ignored: another thread has just fed the average
 // 0.9-1.1x on 1 thread, 1.2x on 4, 1.5x on 12
 // samples get lost under contention; never for counts that must be exact
+```
+
+## haproxy-171 — Prune protocol bookkeeping as soon as the peer proves it is obsolete
+
+### Generic form
+Before:
+```text
+function received(n): seen.set(n, true)      // one entry per number, for ever
+function is_known(n): return seen.has(n)
+```
+After:
+```text
+// ranges: sorted, separate, [from, to); numbers arrive almost in order, so the search starts at the end
+function received(n):
+    i = len(ranges)
+    while i > 0 and ranges[i - 1][0] > n: i -= 1
+    if i > 0 and n < ranges[i - 1][1]: return            // known already
+    left = i > 0 and ranges[i - 1][1] == n
+    right = i < len(ranges) and ranges[i][0] == n + 1
+    if left and right:
+        ranges[i - 1][1] = ranges[i][1]
+        ranges.remove(i)
+    else if left: ranges[i - 1][1] = n + 1
+    else if right: ranges[i][0] = n
+    else: ranges.insert(i, [n, n + 1])
+function is_known(n):
+    for x in ranges:
+        if n >= x[0] and n < x[1]: return true
+    return false
+// 5x for 20,000 numbers that arrive a few places out of order, and one range is left instead of 20,000 entries
+// limit the number of ranges: a hostile peer can send every second number
 ```
 
 ## haproxy-175 — Make disabled instrumentation cost nothing, including its arguments

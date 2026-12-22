@@ -5,6 +5,34 @@ awk '/^## opus-NNN /{p=1;print;next} /^## /{p=0} p' opus.md
 
 ## opus-001 — Peel small problem sizes into closed-form special cases
 
+### Generic form
+Before:
+```text
+function codebook_size(n, k):                // vectors of n integers with sum of magnitudes k
+    row = array(k + 1, 2)
+    row[0] = 1
+    for i in 1..n:
+        [before, sum] = [0, 0]
+        for x in 0..=k:
+            old = row[x]
+            if x == 0: sum = 1
+            else: sum = old + before + sum
+            row[x] = sum
+            before = old
+    return row[k]
+```
+After:
+```text
+function codebook_size(n, k):                // n >= 1
+    if k == 0: return 1
+    if n == 1: return 2
+    if n == 2: return 4 * k
+    if n == 3: return 4 * k * k + 2
+    return general_codebook_size(n, k)       // the loop above
+// 34-36x for n = 1 to 3 and k below 16; 1.02x for larger n, where the three tests cost nothing visible
+// test every special case against the general routine over the whole range of k
+```
+
 ### Opus d98d8ae0 2009-05-26 · `libcelt/cwrs.c` · `encode_pulses32`
 Signal: A general table-driven recurrence used for every problem size, including tiny sizes where the quantity is a known low-degree polynomial in one parameter.
 Source: https://github.com/xiph/opus/commit/d98d8ae0 (BSD-3-Clause)
@@ -126,6 +154,31 @@ celt_uint32_t icwrs32(int _n,int _m,celt_uint32_t *_nc,const int *_y,celt_uint32
 ```
 
 ## opus-003 — Prune candidates that cannot win and shrink the survivor count
+
+### Generic form
+Before:
+```text
+function best_move(target, y, c, energy):
+    best = {score: -infinity}
+    for i in 0..len(target):
+        for sign in [1, -1]:
+            q = score(c + sign * target[i], energy + 2 * sign * y[i] + 1)
+            if q > best.score: best = {score: q, at: i, sign: sign}
+    return best
+```
+After:
+```text
+function best_move(target, y, c, energy):    // y[i] never has the opposite sign of target[i]
+    best = {score: -infinity}
+    for i in 0..len(target):
+        sign = 1
+        if target[i] < 0: sign = -1          // the other direction leads away from the target
+        q = score(c + sign * target[i], energy + 2 * sign * y[i] + 1)
+        if q > best.score: best = {score: q, at: i, sign: sign}
+    return best
+// 1.07-1.3x for 16 values and 8 steps, where the tests cost as much as the scores they save
+// the total quality fell by 0.05%: keep the full search as a mode, and measure on real data
+```
 
 ### Opus ac1e03d7 2008-02-12 · `libcelt/vq.c` · `alg_quant`
 Signal: a search loop that tries both signs (or all directions) for every position and scores each one, even directions that obviously oppose the target value at that position.
