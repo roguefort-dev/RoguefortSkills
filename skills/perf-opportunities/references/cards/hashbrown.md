@@ -163,12 +163,12 @@ Watch out: Do not expect faster release code by default. Check whether the compi
 Seen in hashbrown: dc0b0def36 2020-04-05 Builds the repeated-byte word from a constant-size array instead of a chain of shifts, which the compiler folds. • 4e39290492 2022-10-11 Makes the table layout and the "needs drop" fact constants of the table type. • 3831650e31 2022-10-11 Does the same for the zero-size test. • f3fa26650b 2022-10-11 Does the same for the hash width.
 
 ### hashbrown-041 — Depend on the smallest package that has the interface you need
-Lens: compiler-build · Source: hashbrown
+Lens: compiler-build · Source: hashbrown · Also: BLAKE3
 Principle: Large libraries are often split into a core with the interfaces and extras such as code generators. If you only implement the interfaces, depend on the core.
 Why it is faster: Dependencies form a chain in the build. A heavy node near the start delays everything behind it, and every user of your package waits for it. The core compiles faster and lets dependent packages start sooner.
 Applies elsewhere: Web / backend: Import the types-only or core package in shared libraries, and let the application choose the full one. • Native / systems: Include forward declarations or interface headers instead of umbrella headers. • Audio / DSP / graphics: Plugin projects can link the processing module without the user-interface module. • Embedded: Small dependencies also keep the image and the audit list small.
-Watch out: The core package may need a newer minimum version. Check that public types stay the same for users.
-Seen in hashbrown: e5a03d595f 2025-09-14 Switches the optional serialisation support to the core package, since no macros are used, "to speed up users' compile times".
+Watch out: The core package may need a newer minimum version. Check that public types stay the same for users. List the triggers of a build script exactly, or every environment change rebuilds the library and all its dependents.
+Seen in hashbrown: e5a03d595f 2025-09-14 Switches the optional serialisation support to the core package, since no macros are used, "to speed up users' compile times". • Also seen in BLAKE3 (blake3-022): 648a060 2024-06-18 Switched from the full Rayon crate to its core crate for a faster build. • 84a4ec3 2024-07-08 Implemented the memory-clearing trait by hand, which removes the need for procedural macros. • eaf7eb9 2024-07-11 Turned off rebuilds on environment changes; a comment explains that editors, terminals and commit hooks with different settings had caused all downstream crates to be rebuilt.
 
 ### hashbrown-044 — Use the wide compare result as the mask instead of packing it
 Lens: simd · Source: hashbrown

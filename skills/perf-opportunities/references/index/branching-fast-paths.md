@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (237 techniques)
+# Lens: branching-fast-paths (238 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -14,6 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
 - ares-085 | Test the steady-state case first and mark it likely | A state machine that spends almost all its time in one state should check that state first, with an early return and a `likely` hint.
+- blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape.
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left.
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)

@@ -1,4 +1,4 @@
-# Lens: io (343 techniques)
+# Lens: io (345 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -23,6 +23,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-105 | Bound producer queues to the latency target | A ring buffer with no fill limit lets a fast producer run far ahead.
 - ares-106 | Load in the background and block only on unloaded bytes | Start a large sequential load on a worker thread and return at once.
 - ares-148 | Keep the device buffer small and the queue deep | If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty.
+- blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough?
+- blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
 - curl-123 | Trust readiness: read until EAGAIN instead of probing before each read | If an outer event loop already said a descriptor is ready, read from it until it reports would-block.
 - curl-124 | Read in large blocks below the parser, and keep the leftovers | Pull as many bytes as the kernel has into a large user-space buffer, parse lines or records out of it, and keep the unconsumed tail for the next call. (also: TigerBeetle, Varnish)
 - curl-125 | Fill the caller's buffer instead of returning one record per call | A layer that decodes framed input should keep decoding until the caller's buffer is nearly full or the source would block.

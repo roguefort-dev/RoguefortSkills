@@ -19,7 +19,8 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'tantivy', prefix: 'tantivy', name: 'Tantivy', url: 'https://github.com/quickwit-oss/tantivy', license: 'MIT' },
+  { repo: 'blake3', prefix: 'blake3', name: 'BLAKE3', url: 'https://github.com/BLAKE3-team/BLAKE3', license: 'CC0-1.0 OR Apache-2.0' },
+  { repo: 'crossbeam', prefix: 'crossbeam', name: 'crossbeam', url: 'https://github.com/crossbeam-rs/crossbeam', license: 'Apache-2.0 OR MIT' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

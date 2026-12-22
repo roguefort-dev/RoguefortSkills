@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (47 cards)
+# Before/after examples for aeron cards (49 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -388,6 +388,31 @@ function poll(source, counters):
 // success: no difference; failure: 3 us -> 2 ns
 // the other way round for an expensive test, such as "does the file exist": just open it
 // and look for the reason only when that fails
+```
+
+## aeron-027 — Reorder steps so expensive follow-up work never sits in front of the next hot operation
+
+### Generic form
+Before:
+```text
+offset = tail % BLOCK
+if compare_and_swap(tail_index, tail, tail + 1):
+    if offset == BLOCK - 1:
+        next = allocate_block()  // every other producer waits here
+        publish_next_block(next)
+    write_item(offset)
+```
+After:
+```text
+offset = tail % BLOCK
+if offset == BLOCK - 1 and spare == null:
+    spare = allocate_block()     // nobody waits yet
+if compare_and_swap(tail_index, tail, tail + 1):
+    if offset == BLOCK - 1:
+        publish_next_block(spare)
+        spare = null
+    write_item(offset)
+// an unused spare is kept for the retry and freed on return
 ```
 
 ## aeron-029 — Batch naturally: drain what is available, then publish progress or flush once
@@ -948,6 +973,25 @@ atomic_add(stats.count, 1)
 After:
 ```text
 store_relaxed(stats.count, load_relaxed(stats.count) + 1)    # one writer only
+```
+
+## aeron-089 — Map each ordering requirement to the cheapest instruction on each ISA
+
+### Generic form
+Before:
+```text
+atomic_store(my_slot.epoch, new_epoch)   // relaxed
+full_fence()
+// loads of shared pointers follow
+```
+After:
+```text
+if target is x86:
+    atomic_exchange(my_slot.epoch, new_epoch)   // locked: store + full barrier
+else:
+    atomic_store(my_slot.epoch, new_epoch)
+    full_fence()
+// loads of shared pointers follow
 ```
 
 ## aeron-090 — Publish a record by writing its length word last with a release store

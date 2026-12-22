@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (39 cards)
+# Before/after examples for ares cards (40 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -599,6 +599,33 @@ function alloc(arena, n):
     return p
 // 17-19x with 800 of 131,072 words used between resets
 // 0.25x with 64,000 words used by 8,000 small objects: one big fill beats many tiny ones when most is used
+```
+
+## ares-100 — Reference-count nested protection toggles
+
+### Generic form
+Before:
+```text
+enter():
+    atomic_store(my_epoch, current_epoch | ACTIVE)
+    full_fence()
+
+leave():
+    atomic_store(my_epoch, INACTIVE)
+// not safe to nest: the inner leave() ends the outer section
+```
+After:
+```text
+enter():
+    depth = depth + 1                // private, starts at 0
+    if depth == 1:
+        atomic_store(my_epoch, current_epoch | ACTIVE)
+        full_fence()
+
+leave():
+    depth = depth - 1
+    if depth == 0:
+        atomic_store(my_epoch, INACTIVE)
 ```
 
 ## ares-107 — Use a single-instruction rounding intrinsic, guarded by feature macros

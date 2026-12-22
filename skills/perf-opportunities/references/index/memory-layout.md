@@ -1,4 +1,4 @@
-# Lens: memory-layout (534 techniques)
+# Lens: memory-layout (537 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -9,12 +9,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
 - abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly)
 - abseil-095 | Size the inline buffer to fill the bytes that exist anyway | A small-buffer container shares its storage between inline elements and a pointer with a capacity.
-- abseil-096 | Build a queue from linked blocks whose size grows to a limit | For first-in first-out use, link blocks and let each new block be larger than the last up to a cap.
+- abseil-096 | Build a queue from linked blocks whose size grows to a limit | For first-in first-out use, link blocks and let each new block be larger than the last up to a cap. (also: crossbeam)
 - abseil-097 | Compute the checksum in the same pass that copies the data | Copying a buffer and checksumming it reads the same bytes twice.
 - abseil-099 | Split a wide field to get rid of tail padding | A struct of one 8-byte and one 4-byte field takes 16 bytes because of alignment.
 - abseil-101 | Store the common result inside the pointer word | A result type that is usually "OK" or a bare code fits into one word: set the lowest bit for an inline code and leave it clear for a pointer to a heap object with details.
 - abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table.
-- aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly)
+- aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly, crossbeam)
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical.
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
 - aeron-040 | Flatten pointer chains on hot paths | Each pointer hop (object → wrapper → buffer → field) is a dependent load that cannot start until the previous one finishes.
@@ -31,12 +31,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-128 | Pack the valid flag into the tag word | Store a cache line's valid bit inside its tag word, so a hit test is a single compare against `tag | 1`.
 - ares-147 | Align context-save buffers for the widest stores used | Context-switch code saves registers with aligned vector moves (`movaps`), and paired stores (`ldp/stp`), which can perform better on 16-byte-aligned memory.
 - ares-154 | Round memories up to a power of two and pre-fill the mirrors | Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time.
+- blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail.
 - cmsisdsp-043 | Transpose the right-hand matrix into scratch so dot products read contiguous rows | Before a matrix multiply, copy the right-hand matrix transposed into a scratch buffer so every dot product walks two contiguous rows instead of one row and one strided column.
 - cmsisdsp-044 | Block and pack matrix multiply operands to fit cache levels | Split a large matrix multiply into blocks whose sizes are derived from the L1, L2 and L3 cache sizes, copy each block of both operands into contiguous packed buffers, and run a small register-tiled…
 - croaring-073 | Keep flat side arrays for whole-collection passes over a tree | If objects are found through a tree but some operations visit all of them in any order, keep a dense array of pointers plus a parallel array of small type tags.
 - croaring-075 | Use indices for links so that a copy is a block copy | If nodes refer to each other by index into arrays and not by pointer, a clone is one block copy per array.
 - croaring-076 | Move the input to the end of its own buffer and merge toward the front | To merge a second list into an array with spare room, first move the array's content up by the length of the second list.
 - croaring-077 | Give tree nodes a layout that fits their number of children | Use several node formats: small sorted key arrays for few children, an index table for a medium number, and a directly indexed array for many.
+- crossbeam-031 | Store the variant tag in the handle and point straight at the concrete object | If a public handle hides several implementations, make the handle a tag plus a pointer to the concrete object instead of a pointer to a wrapper that contains a tag.
+- crossbeam-034 | Store a small constant in the low bits of the reference count | If an object carries a small number that never changes, such as a height or size class, place it in the low bits of an atomic count and count in steps above it.
 - curl-048 | Drop per-node pointers no operation needs; store small indices or tags instead | Audit every pointer in a frequently instantiated node: remove back-links that are never followed, and replace pointers with narrower IDs or enum tags where possible. (also: jemalloc)
 - curl-049 | Store timestamps as a base plus small integer offsets, or as one absolute deadline | Keep one full-precision base time and represent other instants as integer deltas from it; store a single absolute expiry instead of a start time plus a lifetime. (also: memcached)
 - curl-050 | Use fixed slot arrays for small closed key spaces | When an object holds at most one entry per member of a small enum (timer kinds, phases), store an array indexed by that enum instead of dynamically allocated list nodes. (also: Tokio)
@@ -58,7 +61,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-285 | Reserve big, commit on touch, and reset by remapping | A zero-initialised region that is large but mostly untouched can be reserved as anonymous virtual memory: the OS hands out zero pages on first access.
 - dolphin-305 | Shrink small value types to 16 bytes so they travel in registers | On common 64-bit ABIs, a trivially copyable struct of 16 bytes or less is passed and returned in two registers, while a larger one goes through memory.
 - dolphin-306 | Bit-pack cache keys | Keys that get hashed, compared and stored by the thousand should hold only information that is needed and cannot be derived, packed into the smallest bitfields.
-- dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR, xxHash)
+- dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR, xxHash, BLAKE3)
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions.
 - duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes.
 - duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears.
@@ -408,7 +411,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL)
-- redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly)
+- redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly, crossbeam)
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
@@ -485,7 +488,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).
 - sqlite-058 | Use a flat, directly searchable representation instead of a pointer structure | Store data in a compact contiguous encoding that can be searched and edited in place, such as a sorted offset array inside a page or a binary document format, instead of building a linked or pointer-rich…
-- sqlite-059 | Choose array-of-structs or struct-of-arrays by access pattern | When an array's elements mix wide and narrow fields, split it into parallel arrays to eliminate per-element padding. (also: FFmpeg, dav1d, libdeflate)
+- sqlite-059 | Choose array-of-structs or struct-of-arrays by access pattern | When an array's elements mix wide and narrow fields, split it into parallel arrays to eliminate per-element padding. (also: FFmpeg, dav1d, libdeflate, crossbeam)
 - sqlite-060 | Derive redundant state instead of storing it | A field that can be computed from other fields has to be kept in sync on every write. (also: libuv, curl, Tokio, mGBA)
 - sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item.
 - sqlite-062 | Store small values inline instead of in a side allocation | If a value fits in fields the object already has, encode it there (an integer in the node's value slot, a 64-bit constant split across two 32-bit operands) instead of pointing to a separately allocated copy… (also: simdjson)

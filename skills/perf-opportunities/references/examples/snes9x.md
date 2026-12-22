@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (66 cards)
+# Before/after examples for snes9x cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -1562,4 +1562,25 @@ wait for all
 // 320x200, cheap filter: 2.5-2.7x on 4 threads, 3.4-4.9x on 12; 1080p, heavy filter: 4-4.8x and 7-8x
 // starting new threads per frame loses: 0.01-0.17x at 320x200, 0.3-0.75x at 1080p with the cheap filter
 // src and dst must be different buffers
+```
+
+## snes9x-165 — Optional hand-written assembly backends behind build flags
+
+### Generic form
+Before:
+```text
+build:
+    compile kernel from intrinsics with the user's compiler
+    # speed depends on that compiler; an old one stops the build
+```
+After:
+```text
+build:
+    if target has checked-in assembly and the assembler accepts it:
+        assemble kernel
+    else:
+        print a warning
+        compile the equivalent portable source
+test:
+    run both versions against the same reference results
 ```

@@ -1670,5 +1670,33 @@
  "kafka-135": {
   "before": "for file in new_files\n    write_and_sync(file)\n    sync_directory()                    // waits for the device each time\nreplace_root(new_root)\nsync_directory()",
   "after": "for file in new_files\n    write_and_sync(file)                // content only\nsync_directory()                        // once: all names are durable\nreplace_root(new_root)                  // atomic rename\nsync_directory()                        // the new root is durable"
+ },
+ "snes9x-165": {
+  "before": "build:\n    compile kernel from intrinsics with the user's compiler\n    # speed depends on that compiler; an old one stops the build",
+  "after": "build:\n    if target has checked-in assembly and the assembler accepts it:\n        assemble kernel\n    else:\n        print a warning\n        compile the equivalent portable source\ntest:\n    run both versions against the same reference results"
+ },
+ "aeron-089": {
+  "before": "atomic_store(my_slot.epoch, new_epoch)   // relaxed\nfull_fence()\n// loads of shared pointers follow",
+  "after": "if target is x86:\n    atomic_exchange(my_slot.epoch, new_epoch)   // locked: store + full barrier\nelse:\n    atomic_store(my_slot.epoch, new_epoch)\n    full_fence()\n// loads of shared pointers follow"
+ },
+ "tokio-049": {
+  "before": "drop_last_reader(q):\n    mark_closed(q)\n\ndrop_last_handle(q):\n    destroy_all_items(q)",
+  "after": "drop_last_reader(q):\n    mark_closed(q)                   // new writes are refused from here on\n    wait_for_writers_in_progress(q)\n    destroy_all_items(q)\n\ndrop_last_handle(q):\n    destroy_all_items(q)             // nothing left if the reader ended first"
+ },
+ "aeron-027": {
+  "before": "offset = tail % BLOCK\nif compare_and_swap(tail_index, tail, tail + 1):\n    if offset == BLOCK - 1:\n        next = allocate_block()  // every other producer waits here\n        publish_next_block(next)\n    write_item(offset)",
+  "after": "offset = tail % BLOCK\nif offset == BLOCK - 1 and spare == null:\n    spare = allocate_block()     // nobody waits yet\nif compare_and_swap(tail_index, tail, tail + 1):\n    if offset == BLOCK - 1:\n        publish_next_block(spare)\n        spare = null\n    write_item(offset)\n// an unused spare is kept for the retry and freed on return"
+ },
+ "ares-100": {
+  "before": "enter():\n    atomic_store(my_epoch, current_epoch | ACTIVE)\n    full_fence()\n\nleave():\n    atomic_store(my_epoch, INACTIVE)\n// not safe to nest: the inner leave() ends the outer section",
+  "after": "enter():\n    depth = depth + 1                // private, starts at 0\n    if depth == 1:\n        atomic_store(my_epoch, current_epoch | ACTIVE)\n        full_fence()\n\nleave():\n    depth = depth - 1\n    if depth == 0:\n        atomic_store(my_epoch, INACTIVE)"
+ },
+ "haproxy-105": {
+  "before": "fill(q, items):                      // nobody else knows q yet\n    for item in items:\n        loop:\n            tail = atomic_load(q.tail)\n            if compare_and_swap(q.tail, tail, tail + 1):\n                break\n        q.slots[tail & mask] = item\n        atomic_store(q.stamps[tail & mask], tail + 1)",
+  "after": "fill(q, items):                      // exclusive access required, room checked\n    tail = q.tail                    // plain load\n    for item in items:\n        q.slots[tail & mask] = item\n        q.stamps[tail & mask] = tail + 1\n        tail = tail + 1\n    q.tail = tail\n// make q visible to other threads with a release operation afterwards"
+ },
+ "nginx-098": {
+  "before": "CACHE_PAD = 64                   // everywhere",
+  "after": "if target in (x86_64, aarch64, powerpc64):\n    CACHE_PAD = 128              // x86_64: 64-byte lines are fetched in pairs\nelse if target in (arm32, mips, sparc, hexagon):\n    CACHE_PAD = 32\nelse if target == m68k:\n    CACHE_PAD = 16\nelse if target == s390x:\n    CACHE_PAD = 256\nelse:\n    CACHE_PAD = 64"
  }
 }

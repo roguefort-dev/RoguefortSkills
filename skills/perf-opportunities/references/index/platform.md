@@ -1,4 +1,4 @@
-# Lens: platform (127 techniques)
+# Lens: platform (128 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -6,8 +6,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - abseil-126 | Choose the kernel at run time once, with a good default for unknown CPUs | Detect the CPU model for hand-tuned settings, but base the default on feature bits rather than on a safe minimum.
 - ares-059 | Target a portable JIT IR instead of one host ISA | A JIT written straight to x86 encodings runs at interpreter speed on every other CPU.
-- ares-100 | Reference-count nested protection toggles | When code paths that each flip a global mode, such as a page's write/execute permission, can nest, keep a thread-local depth counter.
+- ares-100 | Reference-count nested protection toggles | When code paths that each flip a global mode, such as a page's write/execute permission, can nest, keep a thread-local depth counter. (also: crossbeam)
 - ares-131 | Store emulated flags in the host's bit layout | Lay out the emulated status bits to match the host register's bit positions.
+- blake3-043 | When the widest kernel is missing, loop over the next best one, not the portable one | A new bulk operation often exists for one instruction set only.
 - dolphin-095 | Let the real-time callback pull data directly | An extra thread that fills a buffer the audio callback then copies adds a hop, a copy and latency.
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk.
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB.
@@ -110,7 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats.
 - ppsspp-257 | Read trapping system registers once | On some kernels, reading a CPU identification register from user space traps and is emulated, which costs on the order of a microsecond.
 - re2-081 | Make tables constant and remove start-up constructors | Declare lookup tables as constants of plain types so that they live in read-only memory, and create the few objects that need code on first use instead of before main.
-- ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones. (also: mold)
+- ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones. (also: mold, BLAKE3)
 - ripgrep-063 | Delay-load libraries that only a rare path calls | A dynamic library imported for a fallback path is still loaded and initialised at each start. (also: LuaJIT)
 - simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early. (also: libjpeg-turbo)
 - simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add…
@@ -126,7 +127,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-042 | Tune for the exact target CPU when it is known | When a build targets one fixed device, flags such as `-mcpu`/`-mtune` and enabling its SIMD unit let the compiler schedule for that pipeline and auto-vectorize.
 - snes9x-053 | Let the compositor pace windowed output | In a composited window, driver vsync together with the compositor's own frame clock can add latency or judder because two clocks are involved.
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
-- snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU.
+- snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU. (also: BLAKE3)
 - soundtouch-023 | Use the integer build when floating point is emulated | Make the sample type a build setting and let the build choose integers when the target has no floating-point unit.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
 - xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads. (also: libjpeg-turbo)

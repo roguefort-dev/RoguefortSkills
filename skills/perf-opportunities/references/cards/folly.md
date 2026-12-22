@@ -291,12 +291,12 @@ Watch out: Test with sequential integers, aligned pointers and multiples of the 
 Seen in Folly: 81a3baec21 2026-03-06 First version: chunk from a CRC of the key, tag from CRC plus key; 2.41% faster finds on average on one AMD part. • 582ad216b1 2026-03-25 Second version, three weeks later: also shifts for the zero low bits of pointers and shifts the CRC to avoid correlation. • Also seen in hashbrown (hashbrown-001): 2e2e827538 2018-10-29 First import: the position uses the low bits and the tag the top 7. It allows for hash functions that return a pointer-sized value, whose upper 32 bits are zero on 32-bit machines. • f3fa26650b 2022-10-11 Turns the width used for the tag shift into a compile-time constant.
 
 ### folly-066 — Stay in the internal form between steps
-Lens: cpu-microopt · Source: Folly
+Lens: cpu-microopt · Source: Folly · Also: BLAKE3
 Principle: If several stages work in the same transformed representation, convert once at the entry and once at the exit. Offer internal versions that take and return the transformed state.
 Why it is faster: A pair of inverse conversions between two stages does nothing but cost time. For short inputs it can be a large part of the total. The public functions hide the form from users.
 Applies elsewhere: Web / backend: Keep decoded objects between middleware layers. • Native / systems: Montgomery form, column vectors and byte order. • Audio / DSP / graphics: Stay in the frequency domain between spectral effects. • Embedded: Keep fixed-point scaling through a filter chain.
 Watch out: Name or type the internal form differently, so that mixing them is a compile error.
-Seen in Folly: 4f2bfb9b74 2026-05-18 CRC-32 on x86 passed its bit-reversed state directly to the software fallback for the edge bytes, avoiding two bit reversals for each call.
+Seen in Folly: 4f2bfb9b74 2026-05-18 CRC-32 on x86 passed its bit-reversed state directly to the software fallback for the edge bytes, avoiding two bit reversals for each call. • Also seen in BLAKE3 (blake3-032): 52ea648 2019-12-10 Changed the compression function to take and return chaining values as words; "the portable implementation was getting slowed down by converting back and forth between words and bytes".
 
 ### folly-068 — Turn random bits into a double by scaling
 Lens: cpu-microopt · Source: Folly

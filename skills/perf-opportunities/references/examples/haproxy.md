@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (103 cards)
+# Before/after examples for haproxy cards (104 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -2119,6 +2119,32 @@ on event, thread t:
     slot[t] = slot[t] + 1            // only t writes it: relaxed load + store
 read (rare): return sum of slot[t] for all t
 // loses to one shared atomic when the total is read on every event
+```
+
+## haproxy-105 — Skip locks and atomics when ownership proves nobody else can touch the data
+
+### Generic form
+Before:
+```text
+fill(q, items):                      // nobody else knows q yet
+    for item in items:
+        loop:
+            tail = atomic_load(q.tail)
+            if compare_and_swap(q.tail, tail, tail + 1):
+                break
+        q.slots[tail & mask] = item
+        atomic_store(q.stamps[tail & mask], tail + 1)
+```
+After:
+```text
+fill(q, items):                      // exclusive access required, room checked
+    tail = q.tail                    // plain load
+    for item in items:
+        q.slots[tail & mask] = item
+        q.stamps[tail & mask] = tail + 1
+        tail = tail + 1
+    q.tail = tail
+// make q visible to other threads with a release operation afterwards
 ```
 
 ## haproxy-107 — Separate write-hot fields from read-mostly fields

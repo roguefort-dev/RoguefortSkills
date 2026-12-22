@@ -1,4 +1,4 @@
-# Lens: amortization (158 techniques)
+# Lens: amortization (159 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -8,12 +8,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more.
 - aeron-029 | Batch naturally: drain what is available, then publish progress or flush once | Consume everything that is ready up to a limit, then do the per-batch cost once: one head update, one write call.
 - aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop.
-- aeron-031 | Run secondary work at a lower rate: every Nth cycle, on idle, or on a deadline | Keep the per-iteration loop to the latency-critical data path.
+- aeron-031 | Run secondary work at a lower rate: every Nth cycle, on idle, or on a deadline | Keep the per-iteration loop to the latency-critical data path. (also: crossbeam)
 - aeron-032 | Coalesce updates to shared or remote state with hysteresis and publish-once | Don't publish a position, limit, counter or acknowledgement on every advance.
 - aeron-033 | Spread bulk maintenance across cycles in proportion to throughput | Move large maintenance jobs (zeroing buffers, deleting files, freeing resources) off the producer's path onto a housekeeping loop.
 - aeron-034 | Move data in contiguous blocks, not message by message | For bulk consumers (archiving, replay, bridging), hand over the whole contiguous range up to the last complete record in one call, and append blocks with a single publish.
 - croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time.
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
+- crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
 - curl-040 | Move maintenance sweeps out of the per-item path | Do not run an O(n) cleanup (expiry pruning, deduplication) on every lookup or every insert.
 - curl-044 | Batch tool invocations and detection work in the build and test pipeline | Spawning a process per file, compiling a probe per guess, or re-parsing the same test file per query all pay a fixed start-up cost many times.
 - duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls.
@@ -53,7 +54,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-018 | Find the slot first, and grow only if that slot would use up a free one | A full budget does not always mean that there is no room.
 - hashbrown-019 | Reserve half the expected count when many keys may already exist | Before a bulk insert the source tells how many items will come, but not how many are new.
 - hashbrown-020 | Move entries to a new table with a reduced insert, and set the counters once | During a rebuild the target has no deleted markers, has enough room, and all keys are distinct.
-- jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock. (also: Folly)
+- jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock. (also: Folly, crossbeam)
 - jemalloc-022 | Give every layer a batch interface, and verify the batch path is actually wired up | When an upper layer moves many items through a lower one, add `alloc_batch`/`dalloc_batch` at each interface so the lower layer locks once per batch and does per-batch bookkeeping once; public batch APIs let…
 - jemalloc-023 | Process several items per lock hold and per container visit, keeping invariants in registers | Once you hold a lock and have a container's metadata in cache, take as many items as are cheap (at least min, up to max), keep loop-invariant inputs in locals, and write shared counters once at the end.
 - jemalloc-024 | Size batches adaptively from observed demand, and accept a range instead of an exact count | Grow a refill when the cache keeps running dry, shrink it when refilled items go unused, and let a refill take anywhere in [min, max] so it can use what is already at hand.
@@ -118,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
 - redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch)
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots.
-- redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash.
+- redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash. (also: crossbeam)
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them.
 - redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold. (also: mold)
 - redis-033 | Process a rotating slice of a large population per tick | Do not touch every client or database on each timer tick (O(N) per tick). (also: mimalloc)

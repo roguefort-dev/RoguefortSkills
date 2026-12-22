@@ -1,10 +1,11 @@
-# Lens: scheduling (175 techniques)
+# Lens: scheduling (176 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
+- crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait.
 - curl-021 | Register exactly the readiness the operation can act on | Wait for readable only when you will read, for writable only when you have something you are allowed to send, and for nothing while paused or throttled.
 - curl-022 | Keep running the state machine until it would actually block | After a transition that needed no I/O, run the next state immediately in the same call.
@@ -149,12 +150,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-093 | Warm caches for a new version before anyone can see it | When a new snapshot is ready, run the registered warm-up steps on it first.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains.
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.
-- tokio-011 | Steal half of the victim's queue in one claim, and run one stolen task immediately | An idle worker should take a batch (half of what the victim has), not one item.
+- tokio-011 | Steal half of the victim's queue in one claim, and run one stolen task immediately | An idle worker should take a batch (half of what the victim has), not one item. (also: crossbeam)
 - tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation.
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
 - tokio-014 | Poll the event source with a zero timeout while busy; never block-park with work pending | A busy executor must still look at I/O and timers periodically, without blocking. (also: libuv)
 - tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon)
-- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon)
+- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon)
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.

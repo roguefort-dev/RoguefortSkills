@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (40 cards)
+# Before/after examples for tokio cards (41 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -570,6 +570,28 @@ function poll_read(s):
     return s.take()
 // 32x when 3 of 4 polls are not ready
 // the caller knows which source it polled, so the name can be added where the error is reported
+```
+
+## tokio-049 — Release references as soon as they are dead, not at final deallocation
+
+### Generic form
+Before:
+```text
+drop_last_reader(q):
+    mark_closed(q)
+
+drop_last_handle(q):
+    destroy_all_items(q)
+```
+After:
+```text
+drop_last_reader(q):
+    mark_closed(q)                   // new writes are refused from here on
+    wait_for_writers_in_progress(q)
+    destroy_all_items(q)
+
+drop_last_handle(q):
+    destroy_all_items(q)             // nothing left if the reader ended first
 ```
 
 ## tokio-052 — Resolve bindings once at construction, not on every use

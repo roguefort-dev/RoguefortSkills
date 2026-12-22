@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (67 cards)
+# Before/after examples for nginx cards (68 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -1418,6 +1418,27 @@ function crc32(SMALL, BIG, data, big_is_cold):
     return c xor 0xFFFFFFFF
 // 1.17x on 16 bytes with both tables evicted
 // from 64 bytes up it only tied or lost, and with warm tables ran at 0.53x
+```
+
+## nginx-098 — Detect the real cache-line size and align hot data to it
+
+### Generic form
+Before:
+```text
+CACHE_PAD = 64                   // everywhere
+```
+After:
+```text
+if target in (x86_64, aarch64, powerpc64):
+    CACHE_PAD = 128              // x86_64: 64-byte lines are fetched in pairs
+else if target in (arm32, mips, sparc, hexagon):
+    CACHE_PAD = 32
+else if target == m68k:
+    CACHE_PAD = 16
+else if target == s390x:
+    CACHE_PAD = 256
+else:
+    CACHE_PAD = 64
 ```
 
 ## nginx-099 — Prefer idioms that compile to fewer instructions

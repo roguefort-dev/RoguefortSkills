@@ -91,12 +91,12 @@ Watch out: The input must be large enough to split; a scalar fallback is needed 
 Seen in PFFFT: 370d209 2011-11-19 The first import ran classic scalar FFT passes on four-lane vectors, followed by a 4 x 4 transpose and a merging step. • 230dcf7 2026-12-18 Generalised the merge to eight lanes with an 8 x 8 step. • 9654181 2026-12-18 Built an eight-lane twin of the engine for AVX2 float and AVX-512 double: 1-67% faster than four lanes when prefetching was left out.
 
 ### pffft-021 — Use wider registers by pairing two rows, keeping the narrow layout
-Lens: simd · Source: PFFFT
+Lens: simd · Source: PFFFT · Also: BLAKE3
 Principle: To benefit from registers twice as wide without changing the data format, load two consecutive narrow vectors, or a real and imaginary pair, into one register and run the same kernel on both.
 Why it is faster: Instruction count for arithmetic drops by almost half while tables, layouts and the rest of the code stay valid. Pairing real with imaginary parts can cost lane swaps, so gains stay under two times.
 Applies elsewhere: Web / backend: Widen a hot decode loop in a native module without a format migration. • Native / systems: Move SSE code to AVX2 or NEON code to SVE step by step. • Audio / DSP / graphics: Process stereo pairs or two scanlines per register. • Embedded: Pack two 16-bit samples in one 32-bit SIMD word.
-Watch out: Beyond L2 the memory limits speed and wide code gains nothing. Check that loads do not straddle recent narrow stores.
-Seen in PFFFT: 01d81e8 2026-12-11 Ran two rows per 256-bit register; a static analyser reported 11-43% fewer cycles per butterfly. • 6ac637e 2026-12-11 Gave the matching backward pass the same two-row form. • 2c9eebc 2026-12-12 Left it off on cores that split 256-bit operations into halves: a model gave 16.1-17.6 cycles per butterfly against 13.6-15.9 for the narrow loops. • 38ef728 2026-12-16 Limited it to arrays up to 256 KiB for one compiler, where complex transforms gained 5-19%.
+Watch out: Beyond L2 the memory limits speed and wide code gains nothing. Check that loads do not straddle recent narrow stores. Complete states of separate items can be paired this way too, which suits remainders too small for one item per lane.
+Seen in PFFFT: 01d81e8 2026-12-11 Ran two rows per 256-bit register; a static analyser reported 11-43% fewer cycles per butterfly. • 6ac637e 2026-12-11 Gave the matching backward pass the same two-row form. • 2c9eebc 2026-12-12 Left it off on cores that split 256-bit operations into halves: a model gave 16.1-17.6 cycles per butterfly against 13.6-15.9 for the narrow loops. • 38ef728 2026-12-16 Limited it to arrays up to 256 KiB for one compiler, where complex transforms gained 5-19%. • Also seen in BLAKE3 (blake3-031): b6b3c27 2020-02-11 The AVX2 assembly handles leftover inputs in pairs with one state in each half of a register, inserting the second input into the upper half on load. • b28fedc 2026-11-27 Corrected loads in this code that read more bytes than needed, by using 16-byte loads before the insert.
 
 ### pffft-022 — Move register halves through load and store ports, not the shuffle port
 Lens: simd · Source: PFFFT

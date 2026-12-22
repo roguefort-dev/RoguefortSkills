@@ -459,12 +459,12 @@ Watch out: —
 Seen in ares: ljit asks for one oversized executable allocation per block. The allocator now reserves only the bytes actually emitted, which removes dead space between blocks. Code cache flushes no longer `release(bump_allocator::zero_fill)` the whole 64 MiB. Instead, the N64, PS1 and SH-2 `pool()` functions do `*pool = {}` on allocation. 8ed4af8b5 2023-09 “recompiler: avoid overallocation in code buffer (#1247)”
 
 ### ares-100 — Reference-count nested protection toggles
-Lens: platform · Source: ares
+Lens: platform · Source: ares · Also: crossbeam
 Principle: When code paths that each flip a global mode, such as a page's write/execute permission, can nest, keep a thread-local depth counter. Make the system call only on the outermost transition. This avoids redundant mode switches and stops an inner "restore" from pulling permission away from an outer caller.
 Why it is faster: —
 Applies elsewhere: nested `disable_irq`/`enable_irq` counters in kernels, reentrant locks, nested transaction savepoints.
-Watch out: —
-Seen in ares: On Apple silicon, `memory::jitprotect` called `pthread_jit_write_protect_np` on every call. It now keeps a `static thread_local s32 depth` and switches only on 0→1 for writable and 1→0 for executable, with a debug-build throw on unmatched calls. 9a8e7f8b6 2023-11 “recompiler: allow jitprotect() calls to be nested (#1306)”
+Watch out: The same counter spares nested critical sections the shared store and full fence that the outermost entry needs.
+Seen in ares: On Apple silicon, `memory::jitprotect` called `pthread_jit_write_protect_np` on every call. It now keeps a `static thread_local s32 depth` and switches only on 0→1 for writable and 1→0 for executable, with a debug-build throw on unmatched calls. 9a8e7f8b6 2023-11 “recompiler: allow jitprotect() calls to be nested (#1306)” • Also seen in crossbeam (crossbeam-060): 24f09ce4 2015-08-21 "Make pinning actually reentrant": entering returns at once if the thread is already inside. • 93934913 2017-01-27 Collect garbage only on the outermost entry; doing so in nested sections could advance the epoch wrongly.
 
 ### ares-101 — Generate instrumentation only while it is switched on
 Lens: jit-interpreters · Source: ares

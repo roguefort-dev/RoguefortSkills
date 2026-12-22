@@ -443,12 +443,12 @@ Watch out: Benchmark the change. Compilers already turn some patterns into branc
 Seen in NATS: 30eeac27e9 2017-08-16 Added a `matchLiteral` benchmark. • 42b27d2710 2017-08-16 "Improve matchLiteral performance": the multi-clause wildcard tests became `(i == 0 || subject[i-1] == btsep) && (i == ls-1 || subject[i+1] == btsep)`, and the `checkb` flag was replaced by direct `else if b != literal[li]` returns.
 
 ### nats-092 — Optimistic accounting: add first, check after, undo on the rare overflow
-Lens: cpu-microopt · Source: NATS
+Lens: cpu-microopt · Source: NATS · Also: crossbeam
 Principle: When a limit is almost never exceeded, update the counter unconditionally and compare afterwards. Roll back only in the overflow branch.
 Why it is faster: The common path becomes one add and one compare, with no temporary computed beforehand and fewer dependent operations. The rare overflow path pays a subtraction. This works when the counter is private, or under a lock, so a transient overshoot is never seen by anyone else.
 Applies elsewhere: Web / backend: Rate limiters can increment, then reject and decrement over budget. • Native / systems: Allocator quota tracking. NIC driver counters. • Data / databases: Memory accounting for query operators, with rollback when a reservation fails.
-Watch out: With shared atomic counters, other threads can observe the overshoot and reject spuriously. Use this only where the transient value is private or harmless.
-Seen in NATS: fd8539f15f 2020-03-03 `queueOutbound` adds to pending bytes first, and in the slow-consumer branch does `c.out.pb -= int64(len(data))`. The comment: "Perf wise, it looks like it is faster to optimistically add than checking current pb+len(data) and then add to pb".
+Watch out: With shared atomic counters, other threads can observe the overshoot and reject spuriously. Use this only where the transient value is private or harmless. On a queue's front index this replaces a compare-and-swap loop, if all others read an overshot index as empty.
+Seen in NATS: fd8539f15f 2020-03-03 `queueOutbound` adds to pending bytes first, and in the slow-consumer branch does `c.out.pb -= int64(len(data))`. The comment: "Perf wise, it looks like it is faster to optimistically add than checking current pb+len(data) and then add to pb". • Also seen in crossbeam (crossbeam-058): e97ac760 2019-01-13 The FIFO worker's pop replaced its compare-and-swap loop, which could also ask the caller to retry, by a fetch-and-add that is undone on empty.
 
 ### nats-094 — Drop modulo and random draws from selection loops when they are not needed
 Lens: cpu-microopt · Source: NATS

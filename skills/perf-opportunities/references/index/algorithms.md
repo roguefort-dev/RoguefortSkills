@@ -1,4 +1,4 @@
-# Lens: algorithms (777 techniques)
+# Lens: algorithms (784 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -24,7 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
 - aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics)
 - aeron-007 | Bound every scan by what can actually contain a match | Stop a scan as soon as structure guarantees nothing further can match: at the first never-used slot in an append-only table, when the live-entry count hits zero, at the last position where a pattern can still…
-- aeron-009 | Pick the timer mechanism for the timer count: deadline fields, wheel or heap | With a few timers, store a precomputed deadline per object and compare it to the loop's `now`.
+- aeron-009 | Pick the timer mechanism for the timer count: deadline fields, wheel or heap | With a few timers, store a precomputed deadline per object and compare it to the loop's `now`. (also: crossbeam)
 - aeron-010 | Fan out with a single-writer overwriting broadcast buffer | For one-to-many notification, let a single transmitter overwrite a ring without waiting for receivers.
 - aeron-011 | Reassemble out-of-order data by placing it at its offset, then scan one gap at a time | When each packet carries its absolute offset, write it straight into a preallocated buffer at that offset.
 - aeron-012 | Reassemble fragments per known source with a next-offset check | When the stream source is already known, keep one reassembly buffer for it instead of a map keyed by session.
@@ -38,6 +38,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created. (also: mold)
 - ares-152 | Fixed-capacity binary heap with wraparound-safe compares | Keep timed events in a min-heap stored in a fixed-size array.
+- blake3-001 | Fold a stream into a balanced tree with a stack driven by the bits of the count | A tree reduction over a stream of unknown length does not need all the leaves in memory.
+- blake3-002 | Consume the largest aligned power-of-two block the position allows | When work has a power-of-two hierarchy and arrives in arbitrary pieces, take at each step the biggest block that both fits in the input and starts at a multiple of its own size.
+- blake3-003 | Pay for alignment once with growing steps instead of staying misaligned for ever | A rule that accepts "almost aligned" blocks can look better for the next step and still lock the position into a bad residue.
+- blake3-004 | Choose a smaller independent unit so short inputs can fill the lanes | If a format splits data into independent units, the unit size sets the smallest input that can use all lanes or cores.
+- blake3-005 | Make each output block a function of its number so that seeking is free | Generate a long output by feeding a block number into the final step instead of chaining each block to the one before.
 - croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds. (also: Tantivy)
 - croaring-002 | Compute the result size first, then build the output once in its final form | If the best output format depends on the size of the result, run a count-only pass first and then write straight into the right container with the exact capacity.
 - croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy)
@@ -52,6 +57,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-016 | Check a run against a sorted list by its two ends only | If a list is sorted with distinct integers and the total counts match, a run of length n equals the matching slice exactly when the first and last elements agree.
 - croaring-017 | Track free slots with a min-heap and a high-water mark | To always hand out the lowest free slot of an array, keep the end of the used part and a min-heap with the free slots below it.
 - croaring-018 | Compact an array in linear time with a map from old to new index | To remove holes from an array whose elements refer to each other by index, first give each live element its rank among the live ones, then rewrite all references through this map, and finally move the…
+- crossbeam-001 | Look at the head and take it only if it is ready | In a queue whose entries become ready in about the order of insertion, test the oldest entry in place and remove it only if the condition holds.
+- crossbeam-003 | Remember the highest level in use and start searches there | Multi-level structures reserve the maximum number of levels but use only about the logarithm of the size.
 - curl-001 | Size hash tables to the population they will actually hold | The bucket count should follow the expected number of entries in each context.
 - curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer.
 - curl-010 | Scan once, search with `memchr`, and anchor matches where they must be | Merge scattered validation passes into one up-front scan, locate special bytes with `memchr` rather than per-byte loops, search forward when any hit will do, and compare at the fixed offset when a token can…
@@ -217,7 +224,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-009 | Decode bit streams with precomputed state tables, and fold validation into the lookup | Replace bit-at-a-time decoding with a finite-state table that consumes a nibble or byte per step.
 - h2o-011 | Summarize a large set as a compact probabilistic digest | To tell a peer "which items I already have" cheaply, send a Golomb-coded set (or Bloom filter) of truncated hashes.
 - h2o-013 | Keep interval sets in a B+-tree with an inline first leaf and an append fast path | Store received byte ranges in a B+-tree so heavy reordering stays O(log n).
-- haproxy-003 | Don't restart a search from the beginning: seek once, then iterate or resume from a hint | Positioning in an ordered structure is expensive and moving to the next element is cheap, so seek once per batch and iterate; when repeatedly searching for "the first free X", remember where the last search…
+- haproxy-003 | Don't restart a search from the beginning: seek once, then iterate or resume from a hint | Positioning in an ordered structure is expensive and moving to the next element is cheap, so seek once per batch and iterate; when repeatedly searching for "the first free X", remember where the last search… (also: crossbeam)
 - haproxy-004 | Augment tree nodes with a subtree summary so filtered lookups prune whole branches | When each lookup only wants entries matching an attribute, store in every internal node the OR (or min/max) of that attribute over its subtree and descend only into branches that can contain a match. (also: Pebble)
 - haproxy-005 | Pick by sampling two candidates (power of two choices), not by scanning all of them | To place work on the least-loaded of N servers or threads, draw two candidates (one from a rotating index is fine) and take the less loaded; this gets most of the benefit of a full scan at O(1) cost and with…
 - haproxy-006 | Keep weighted selection in trees keyed by "next position", with bounded probing | Implement weighted round-robin, least-connections and consistent hashing as ordered trees keyed by each server's next due position or current load, so a weight or load change is one reposition instead of a…
@@ -589,7 +596,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-030 | Turn a predicate into a key range so an index can skip most rows | Work out the smallest and largest key that could possibly satisfy a predicate, scan only that range of the sorted data, and apply the predicate there.
 - re2-031 | Refine a partition through range boundaries instead of per-element labels | To find which values are treated alike by a set of ranges, keep only the ends of intervals and one colour per interval.
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
-- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown)
+- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2)
 - redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
@@ -626,7 +633,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-014 | Produce sorted output by ordering siblings during traversal | For a hierarchical key, visiting each node's children in order yields a globally ordered stream.
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS, mold)
 - rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite)
-- rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs.
+- rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs. (also: crossbeam)
 - rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
 - rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble)

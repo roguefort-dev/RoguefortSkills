@@ -219,12 +219,12 @@ Watch out: Converting to and from the recursive layout costs a pass over the dat
 Seen in Rayon: d3cbe99 2016-11-15 Added a matrix multiplication demo in both row and Z order, whose message says it demonstrates that "cache-obliviousness is more important than parallelism". Its leaves hold 4 x 1024 elements.
 
 ### rayon-036 — Keep one resettable blocking primitive per thread
-Lens: allocation · Source: Rayon
+Lens: allocation · Source: Rayon · Also: crossbeam
 Principle: A thread can wait on only one thing at a time, so it needs only one mutex and condition variable for all of its blocking calls. Store it in thread-local storage and reset it after each wait.
 Why it is faster: On some platforms creating a mutex or a condition variable allocates memory or registers a kernel object, which shows up in every call into the pool from outside. A thread-local instance is created once and is likely still in the cache at the next call. The trade-off is a small amount of memory for each thread that ever calls.
 Applies elsewhere: Web / backend: Synchronous wrappers around async calls: one parker per calling thread. • Native / systems: Blocking send and receive in channels, thread-join helpers, futex wrappers. • Audio / DSP / graphics: Offline render calls from a host thread into a worker pool. • Embedded: One binary semaphore per task rather than one per request.
-Watch out: Reset only after the signaller has finished touching the latch, for example under its lock. A nested blocking call on the same thread must not reuse a latch that is in use.
-Seen in Rayon: bfc072f 2019-07-02 Added a thread-local lock latch with a reset method, used whenever a thread outside the pool submits work and blocks. • 55f235f 2019-07-02 Let a job borrow its latch instead of owning it, so the reusable one can be passed in. • 678ffbb 2019-07-22 Merged both as "Reusing LockLatch to reduce allocation".
+Watch out: Reset only after the signaller has finished touching the latch, for example under its lock. A nested blocking call on the same thread must not reuse a latch that is in use. Take the object out of its thread-local slot while in use, so that a nested wait allocates its own.
+Seen in Rayon: bfc072f 2019-07-02 Added a thread-local lock latch with a reset method, used whenever a thread outside the pool submits work and blocks. • 55f235f 2019-07-02 Let a job borrow its latch instead of owning it, so the reusable one can be passed in. • 678ffbb 2019-07-22 Merged both as "Reusing LockLatch to reduce allocation". • Also seen in crossbeam (crossbeam-037): ab1a9938 2017-08-11 "Optimize actors": operations on the current thread's wait object go straight through the thread-local instead of fetching a counted reference each time. • 16e41aec 2018-05-06 Replaced the per-thread handle by a thread-local context that is reset before each wait.
 
 ### rayon-038 — Collect unknown-length results as a list of segments, then reserve once
 Lens: allocation · Source: Rayon

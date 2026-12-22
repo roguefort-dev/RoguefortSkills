@@ -355,12 +355,12 @@ Watch out: Write down the derivation and verify all bit combinations, in a stati
 Seen in Abseil: 482ca0b9d6 2024-09-26 Shortens the test on the mutex release path by another AND and describes which bit order would remove more. • c2e7548296 2017-09-19 The initial version already has the combined comparison, with a proof in a comment and a debug check against the plain form.
 
 ### abseil-066 — Draw a bounded integer without a division on the common path
-Lens: cpu-microopt · Source: Abseil
+Lens: cpu-microopt · Source: Abseil · Also: crossbeam
 Principle: Multiply a random word by the range size and take the high half. The result is slightly uneven, and only values whose low half is below the range size can be affected, so compute the exact rejection limit by division only then. For a power of two take the low bits.
 Why it is faster: One multiplication replaces one or two divisions. The probability of needing the division is range / 2^N, which is almost zero for usual ranges.
 Applies elsewhere: Web / backend: Random choice and shuffles with `Math.imul`-style multiply on 32-bit words. • Native / systems: Sampling, load balancing, randomized algorithms. • Audio / DSP / graphics: Pick a grain or a variation index per event. • Embedded: Avoids software division on cores without a divider.
-Watch out: Skipping the rejection gives a small bias. That is fine for jitter but not for statistics or games of chance. Measured for this catalogue on a Ryzen 9 7900X: for ranges near 0.7 times 2^64 it ran at 0.81x to 0.84x of the modulo version with rejection.
-Seen in Abseil: e9324d926a 2019-06-21 Used for uniform integers since the first release, with a detailed derivation in the comments. • d5269a8b6d 2020-07-09 Fixes a rejection limit in the bit adapter that was far too strict for generators with an odd range: from about half of the values rejected to about one in a thousand.
+Watch out: Skipping the rejection gives a small bias. That is fine for jitter but not for statistics or games of chance. Measured for this catalogue on a Ryzen 9 7900X: for ranges near 0.7 times 2^64 it ran at 0.81x to 0.84x of the modulo version with rejection. For shuffling a short list fairly, a three-step xorshift per thread without the rejection step is enough.
+Seen in Abseil: e9324d926a 2019-06-21 Used for uniform integers since the first release, with a detailed derivation in the comments. • d5269a8b6d 2020-07-09 Fixes a rejection limit in the bit adapter that was far too strict for generators with an odd range: from about half of the values rejected to about one in a thousand. • Also seen in crossbeam (crossbeam-023): a1cbaf14 2018-04-23 Shuffles the cases of a select with a thread-local xorshift and the multiply-shift reduction, replacing a match over common constant divisors. • a17334d7 2018-12-30 Dropped the random-number library that had supplied the seed; a fixed non-zero seed is enough for fairness.
 
 ### abseil-067 — Compile the slow paths once and describe each type with a small table of facts
 Lens: compiler-build · Source: Abseil · Also: hashbrown
@@ -523,12 +523,12 @@ Watch out: Growing the inline capacity changes when elements move, so pointer st
 Seen in Abseil: 66bfca85c8 2022-11-09 Raises the inline capacity automatically whenever the class size does not change. • 688a56ef1c 2026-10-28 Goes the other way for fixed arrays: the default inline storage drops from 256 to 48 bytes so that the object fits one 64-byte line, because the old default wasted memory inside heap objects.
 
 ### abseil-096 — Build a queue from linked blocks whose size grows to a limit
-Lens: memory-layout · Source: Abseil
+Lens: memory-layout · Source: Abseil · Also: crossbeam
 Principle: For first-in first-out use, link blocks and let each new block be larger than the last up to a cap. Push writes at the tail, pop reads at the head and frees a block when it is empty. Elements never move.
 Why it is faster: Few allocations for long queues and little waste for short ones. In contrast to a ring buffer there is no copy on growth. Leaving out random access and pop from the back allows two-pointer iterators and 40 bytes of metadata.
 Applies elsewhere: Web / backend: Message and job queues with bursts. • Native / systems: Pending write lists, work queues of a scheduler. • Audio / DSP / graphics: Event queues between control and audio threads, with blocks recycled from a pool. • Embedded: Block pools with a fixed maximum, no copying in interrupt context.
-Watch out: When a queue hovers at a block boundary it frees and allocates blocks repeatedly; keep one spare block if that shows up. Measured for this catalogue on a Ryzen 9 7900X: for 100 elements of 8 bytes it ran at 0.70x of the doubling ring buffer.
-Seen in Abseil: 7599e36e7c 2026-01-01 Adds the container with exponentially growing blocks and lists when it is and is not a good choice. • 52d40e2388 2026-10-09 Computes a block's limit on demand rather than caching it in each iterator: 56 bytes of metadata become 40. • 6cb38b5b3d 2026-11-10 Halves the maximum block size to limit waste in the last block. • fe68d26541 2026-11-10 Grows blocks by 1.5 instead of 2.
+Watch out: When a queue hovers at a block boundary it frees and allocates blocks repeatedly; keep one spare block if that shows up. Measured for this catalogue on a Ryzen 9 7900X: for 100 elements of 8 bytes it ran at 0.70x of the doubling ring buffer. With variable block sizes a constant mask no longer maps an index to its slot, so read the block's start and size.
+Seen in Abseil: 7599e36e7c 2026-01-01 Adds the container with exponentially growing blocks and lists when it is and is not a good choice. • 52d40e2388 2026-10-09 Computes a block's limit on demand rather than caching it in each iterator: 56 bytes of metadata become 40. • 6cb38b5b3d 2026-11-10 Halves the maximum block size to limit waste in the last block. • fe68d26541 2026-11-10 Grows blocks by 1.5 instead of 2. • Also seen in crossbeam (crossbeam-042): 7a6929c7 2018-09-24 Blocks of the unbounded channel started at one slot and doubled up to the block cap. • fba627f9 2018-10-02 Placed the variable number of message slots directly behind the block header, removing the second allocation and pointer hop.
 
 ### abseil-097 — Compute the checksum in the same pass that copies the data
 Lens: memory-layout · Source: Abseil
@@ -619,12 +619,12 @@ Watch out: Polling fallbacks hide this bug for years as rare latency. If a timeo
 Seen in Abseil: 44b0fafc62 2018-12-04 Changes the spin lock release, citing unexpected latency spikes. • 592924480a 2020-11-30 Makes the same correction in the one-time initializer. • a4cc270df1 2022-05-31 Then removes the sleep timeouts of the spin lock on Linux. • 070f6e47b3 2018-11-07 Related clean-up: a thread that gets the lock during the first spin no longer records contention, which had caused a needless wake call.
 
 ### abseil-121 — Count down with an atomic and take the lock only for the last one
-Lens: concurrency · Source: Abseil
+Lens: concurrency · Source: Abseil · Also: crossbeam
 Principle: In a counter that others wait for, only the final decrement changes anything for the waiter. Decrement atomically, and let the thread that reaches zero take the mutex and set the flag.
 Why it is faster: Usually the waiter is already waiting. With a mutex per decrement each unlock would take its slow path to check on the waiter. Now all but one call are a single atomic.
 Applies elsewhere: Web / backend: Fan-in of parallel tasks with one resolve at zero. • Native / systems: Latches, reference counts with notification, batch completion. • Audio / DSP / graphics: Parallel render tasks per frame with one barrier. • Embedded: Count outstanding DMA transfers and signal once.
 Watch out: The waiter must wait for the flag set under the lock and not for the count, because it may destroy the object as soon as it returns while the last thread is still inside.
-Seen in Abseil: ce42de10fb 2021-05-12 Introduces this; the message explains why the mutex version nearly always ran its slow path.
+Seen in Abseil: ce42de10fb 2021-05-12 Introduces this; the message explains why the mutex version nearly always ran its slow path. • Also seen in crossbeam (crossbeam-068): e7af1ed1 2026-02-14 WaitGroup: moved the count out of the mutex; the comments explain why the last thread takes the lock between updating the count and notifying.
 
 ### abseil-125 — Store the allocation size in the spare values of a one-byte type tag
 Lens: compression · Source: Abseil

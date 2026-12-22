@@ -427,12 +427,12 @@ Watch out: The container may alias the source range, for instance when it append
 Seen in fmt: 192859c2b5 2022-09-12 Wrote directly to the buffer when the output is a back-inserter into one. • 7b2c4d064b 2026-03-25 Used bulk append and insert for back-insert iterators of containers that support them. • 168df9a064 2024-10-26 Appended whole ranges to any container behind a back-inserter that offers a range append. • e4f57bfd7f 2020-07-11 Added an append overload so that whole ranges reach the buffer.
 
 ### fmt-093 — Hold one lock for the whole operation, and buffer when callbacks may lock
-Lens: concurrency · Source: fmt
+Lens: concurrency · Source: fmt · Also: BLAKE3
 Principle: Taking a lock once around a series of small writes is cheaper than locking for each. It is only safe if no foreign code runs inside that could need the same lock. Classify the participants and use a private buffer for the unknown ones.
 Why it is faster: One atomic pair replaces many, and the output of a message stays together. The safe group avoids a copy, while the rest pays for the buffer only.
 Applies elsewhere: Web / backend: Holding a connection for a batch of statements when no hook can query. • Native / systems: Iterating a map under its lock only with trusted callbacks. • Audio / DSP / graphics: Applying a batch of parameter changes under one short lock. • Embedded: Holding a bus for a sequence of transfers.
 Watch out: The default for unknown types must be the safe one. Long work under the lock blocks other threads, even if it cannot deadlock.
-Seen in fmt: 3bc6cc1e63 2024-03-02 Selected the direct path only when no argument type may take a lock. • 7f951f2502 2024-06-23 Declared range formatting free of locks, so that it uses the direct path. • 8db8f22490 2024-05-09 Did the same for joined ranges.
+Seen in fmt: 3bc6cc1e63 2024-03-02 Selected the direct path only when no argument type may take a lock. • 7f951f2502 2024-06-23 Declared range formatting free of locks, so that it uses the direct path. • 8db8f22490 2024-05-09 Did the same for joined ranges. • Also seen in BLAKE3 (blake3-042): ec1233b 2020-01-13 The raw output loop of b3sum locks standard output once before writing blocks.
 
 ### fmt-094 — Use an unsynchronised, larger buffer for output with one owner
 Lens: io · Source: fmt

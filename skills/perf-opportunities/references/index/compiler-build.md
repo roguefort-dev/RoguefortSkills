@@ -1,4 +1,4 @@
-# Lens: compiler-build (264 techniques)
+# Lens: compiler-build (266 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -22,8 +22,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-110 | ThinLTO with an incremental cache | Full LTO re-optimizes the whole program on every link.
 - ares-111 | Keep frequently changing constants out of widely included headers | A value that changes every release, if it is defined in a header everything includes, forces a full rebuild each time it changes. (also: H2O)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
+- blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
 - croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
+- crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
 - dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate)
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy.
@@ -113,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-038 | Write thin wrappers in hot libraries as plain branches | Small functional helpers and extra wrapper layers in heavily instantiated code all have to be generated and then optimised away again.
 - hashbrown-039 | Choose inlining by measurement, and let users pick speed or build time | Blanket inline hints make code fast to run and slow to compile.
 - hashbrown-040 | Turn facts about the element type into named compile-time constants | Size, alignment, "needs a destructor" and similar facts never change for a type.
-- hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators.
+- hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators. (also: BLAKE3)
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
 - highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant.

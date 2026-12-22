@@ -1,4 +1,4 @@
-# Lens: allocation (414 techniques)
+# Lens: allocation (418 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -13,7 +13,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-058 | Allocate and copy only on the branch that needs it, and drop references early | Do not decode, copy or allocate data that most callers never use.
 - aeron-060 | In C and C++, never construct, copy or relocate what you may not need | Pass callables by reference or perfect-forward them, embed members by value, look up before emplacing, move rather than copy, and grow buffers with `realloc`.
 - ares-099 | Reserve only what was used, and zero on demand | If a producer asks for a worst-case buffer but writes less, give the unused tail back to the bump allocator so allocations stay dense.
+- blake3-035 | Size scratch arrays from the proven bound, not from a copied constant | Fixed scratch arrays tend to be copied along with the code around them.
 - croaring-083 | Make the iterator a plain value that caches its current block | Let the caller hold the iterator on its own stack and initialise it in place. (also: Tantivy)
+- crossbeam-036 | Let the slot bits decide which reader frees a shared block | Give each slot a "read done" bit and a "destroy" bit.
+- crossbeam-038 | Hand over a message through the waiting thread's own stack | When a sender and a receiver meet, one of them is asleep.
+- crossbeam-039 | Put both sides' counts and the shared state into one allocation, and let the second side free it | An object with two groups of owners, such as senders and receivers, needs one count per group so that each group's end can be noticed.
 - curl-060 | Retain capacity across uses; release on idle only when memory, not CPU, is the constraint | Do not shrink or free a buffer after each use if it will be needed again soon: grow it to the largest size seen and keep it. (also: simdjson, libjpeg-turbo)
 - curl-064 | Stage small writes in a fixed buffer and emit them in runs | When output is produced a byte or a field at a time, collect it in a small fixed buffer and hand whole runs to the growable buffer, file or socket.
 - curl-065 | Hold streaming data in a chunked queue with a spare-chunk pool, consumed by cursor | Keep in-flight data in a queue of fixed-size chunks instead of one contiguous growable buffer, consume by advancing offsets rather than moving bytes, cap the queue, and recycle freed chunks through a small…
@@ -98,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-046 | Size buffers from what you already know: per-use defaults, declared lengths, last capacity | Pick a buffer's initial capacity from information at hand (its purpose, a Content-Length, how large it was last time) and clamp it between a floor and a ceiling.
 - h2o-047 | Recycle growable buffers through power-of-two size-class bins | Round buffer allocations up to a power of two (with a minimum) and keep a per-thread free list for each class, found with count-leading-zeros. (also: Pebble)
 - h2o-049 | Pool kernel-backed resources per thread, and prefill the pool at startup | Treat kernel objects that are expensive or contended to create (pipes, timer handles) like memory: keep spare ones on a per-thread free list, reset them before reuse, and create a few at initialization so the…
-- h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring)
+- h2o-050 | Represent unallocated buffers by a shared prototype and allocate on first use | An empty buffer points to a static, immutable prototype that records its intended initial size and allocator. (also: CRoaring, crossbeam)
 - h2o-053 | Grow a consume-from-front buffer by compacting first, and double only when it is genuinely full | When tail room runs out, use what remains if it fits. (also: LuaJIT, esbuild)
 - h2o-054 | Touch each byte once: fuse copy with transform and pass large structs by reference | When data must be copied and transformed (lowercased, validated), do both in one loop. (also: Opus, Highway, zlib-ng)
 - h2o-055 | Let callers, the stack or static storage own objects the framework would otherwise allocate | APIs should accept a pointer to caller-provided storage (often static or embedded) instead of allocating an object per call. (also: libuv, NATS)
@@ -242,7 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-051 | Preallocate fixed object tables with an intrusive free list, and reclaim idle entries under pressure | Allocate all connection and event objects once at startup as contiguous arrays sized to the configured capacity. (also: CRoaring)
 - nginx-052 | Manage fixed shared regions with a size-class slab allocator that coalesces free pages | Where malloc cannot be used, such as memory shared between processes, divide the region into pages.
 - nginx-053 | Keep the I/O path heap-free with bounded on-stack scatter/gather arrays | Build `iovec` lists for `writev`, `readv` and `sendfile` in a fixed stack array sized for the common case (min(IOV_MAX, 64)).
-- nginx-054 | Put bounded data on the stack, inline, or in static storage | If an object cannot outlive a call, or its maximum size is known at compile time, do not heap- or pool-allocate it. (also: curl, FFmpeg, PPSSPP, SoundTouch, Abseil)
+- nginx-054 | Put bounded data on the stack, inline, or in static storage | If an object cannot outlive a call, or its maximum size is known at compile time, do not heap- or pool-allocate it. (also: curl, FFmpeg, PPSSPP, SoundTouch, Abseil, crossbeam)
 - nginx-055 | Match the arena to the data's lifetime; use throwaway scratch pools for transient work | Allocate each piece of data from the arena whose lifetime matches it.
 - nginx-056 | Cap how long a long-lived arena can live | If a connection-scoped arena is freed only at close, bound the connection's life by request count or time, so whatever leaks into it is periodically reclaimed.
 - nginx-057 | Reuse freed bookkeeping slots with a bounded scan | When large objects are freed individually but their tracking descriptors live in an arena, reuse an empty descriptor before appending a new one.
@@ -280,7 +284,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-056 | Pass and return small structs by value so they stay on the stack | Returning `*T` for a local, or passing it through function values, sends it to the heap.
 - pebble-058 | Append-style APIs and single-buffer formatting | Design encoders as `Append(dst, …) []byte` so callers reuse one growing buffer. (also: Envoy, esbuild)
 - pebble-060 | Transfer ownership or reuse stable copies instead of cloning | If data is already a stable copy, or its producer is done with it, take it over by reference.
-- pebble-061 | Reset pooled objects in place, and clear only the dirty prefix | When reusing a big object, zero it in place and then set the few kept fields. (also: xxHash)
+- pebble-061 | Reset pooled objects in place, and clear only the dirty prefix | When reusing a big object, zero it in place and then set the few kept fields. (also: xxHash, BLAKE3)
 - pebble-070 | Keep one spare large buffer for the next user instead of freeing it | When a large contiguous buffer is retired and another of the same size will be needed soon, park it and hand it to the next user.
 - pebble-071 | Grow preallocated buffers with demand | If a structure is preallocated in full (an arena, a buffer ring), start small and grow toward the configured maximum only while it is actually being filled.
 - pebble-074 | Use different scratch-memory strategies for small, medium and huge jobs | Pool scratch memory freely for small jobs.
@@ -301,7 +305,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-236 | Use non-owning string views for parsing and lookups | Passing `const std::string&` forces callers with literals or substrings to allocate a temporary.
 - ppsspp-252 | Keep append-heavy buffers allocation-free and reuse their capacity | If a hot loop appends through a `push_back` the compiler won't inline, each append costs a call.
 - ppsspp-273 | Iterate parsed data in place instead of materializing copies | Converting a parsed section into a map of owned strings, or taking `const std::string&` keys, forces an allocation per item even when the caller only reads.
-- rayon-036 | Keep one resettable blocking primitive per thread | A thread can wait on only one thing at a time, so it needs only one mutex and condition variable for all of its blocking calls.
+- rayon-036 | Keep one resettable blocking primitive per thread | A thread can wait on only one thing at a time, so it needs only one mutex and condition variable for all of its blocking calls. (also: crossbeam)
 - rayon-038 | Collect unknown-length results as a list of segments, then reserve once | When a parallel filter does not know its output size, let each piece fill its own array and join pieces by linking them, not by copying.
 - rayon-039 | Fold fixed-size chunks as items arrive instead of buffering each chunk | If every chunk of k items is reduced to one value anyway, keep a running accumulator and a counter.
 - rayon-041 | Move items out of a buffer and keep the buffer | When a batch is consumed by value, take its elements out in place and reset the length, rather than giving the whole array away.
@@ -311,7 +315,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-075 | Skip clearing memory that the algorithm never trusts | If every element is written before it is relied upon, or a stale value is detected by a cross-check, allocate without initialising.
 - redis-084 | Keep and reuse per-call scratch objects, buffers and nodes instead of allocating each time | Allocate hot-path temporaries (argv arrays, key buffers, fake clients, list nodes, command objects) once, clear and refill them on each use, grow only when needed, and release them when the owner goes idle. (also: Aeron, Netty, Mesen2)
 - redis-085 | Pre-size hash tables and pick the final representation when the size is known | If the final element count is known (loading, converting, bulk insert, copy), allocate the right bucket count once; if that count already exceeds the compact-encoding threshold, build the scalable structure… (also: LuaJIT)
-- redis-086 | Size byte buffers right the first time: good first guess, exact length, reserve then shrink | Avoid both retry-with-doubling formatting and append-grow loops: estimate a good initial size, use the formatter's returned length to grow exactly once, reserve predictable capacity up front, allocate exactly…
+- redis-086 | Size byte buffers right the first time: good first guess, exact length, reserve then shrink | Avoid both retry-with-doubling formatting and append-grow loops: estimate a good initial size, use the formatter's returned length to grow exactly once, reserve predictable capacity up front, allocate exactly… (also: crossbeam)
 - redis-087 | Transfer ownership of buffers instead of copying, and use data in place on the common path | When the producer no longer needs a buffer, hand the pointer to the consumer; when data already sits in a usable buffer, parse or store it there instead of copying into a new allocation. (also: curl, Seastar, Tokio, Mesen2, memchr, speexdsp)
 - redis-088 | Build output directly in its destination; construct the final object instead of replacing a default | Emit straight into each consumer's output buffer instead of building temporary objects and copying them; build the payload first and wrap it, instead of creating a default object and swapping its internals. (also: RE2)
 - redis-089 | Borrow, don't materialize: zero-allocation iterators and stack wrappers over existing bytes | Iterators and helper APIs should return a pointer and length into the underlying buffer (or the raw integer plus an encoding tag); when an API needs an object wrapper only for the duration of a call, build… (also: Kafka, Pebble)
@@ -390,7 +394,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-044 | Probe with a tiny stack read before growing a full buffer | When a growable buffer is exactly full (often because it was sized correctly), read a few bytes into a small stack array to check for EOF before doubling the buffer.
 - tokio-045 | Buffer small transfers, bypass the buffer for large ones, and size it for the syscall | An intermediate buffer pays off only when it merges many small operations.
 - tokio-047 | Keep allocations out of frequent "status" paths | Results that happen constantly (would-block, not-ready, already on the right thread) must not allocate.
-- tokio-049 | Release references as soon as they are dead, not at final deallocation | When a stored reference (a callback, a waker, a buffer) can no longer be used, drop it at that moment, even if the object holding it lives on. (also: Kafka)
+- tokio-049 | Release references as soon as they are dead, not at final deallocation | When a stored reference (a callback, a waker, a buffer) can no longer be used, drop it at that moment, even if the object holding it lives on. (also: Kafka, crossbeam)
 - tokio-050 | Clamp memory that grows with a configuration knob | If a user-facing parameter (precision, error bound, ratio) determines allocation size, especially exponentially, enforce a hard maximum.
 - varnish-054 | Reserve the rest of the arena, write in place, commit the actual length | When an output's size is unknown but bounded, reserve all remaining arena space, format or receive directly into it, then release everything past the bytes actually written. (also: Pebble)
 - varnish-055 | Snapshot and roll back the arena around bounded scopes | Record the arena pointer before a scoped operation (a script call, an include, a protocol frame, a failed attempt) and reset to it afterwards.

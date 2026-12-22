@@ -1,4 +1,4 @@
-# Lens: laziness (430 techniques)
+# Lens: laziness (435 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -13,7 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured.
 - aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first.
 - aeron-026 | Skip intermediate hops: round trips, re-parses and cross-thread messages | Act directly when you can. Close an object on its own state change instead of messaging another thread to do it. Concatenate a constant prefix instead of parse, modify and re-serialise. Answer two dependent…
-- aeron-027 | Reorder steps so expensive follow-up work never sits in front of the next hot operation | Publish the state others need first, then request housekeeping.
+- aeron-027 | Reorder steps so expensive follow-up work never sits in front of the next hot operation | Publish the state others need first, then request housekeeping. (also: crossbeam)
 - ares-004 | Poll idle waits at a coarse interval | While a component waits for a wake-up condition, check the condition every N units instead of every unit.
 - ares-008 | Synchronize at the coarsest grain that preserves correctness | Each synchronization point costs a switch. (also: melonDS, Snes9x)
 - ares-016 | Build each line's working set once before the per-pixel pass | Scan a large table once per batch to extract the few entries that apply, decoding their attributes at the same time.
@@ -24,13 +24,18 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-114 | Accumulate cycle counts and flush only where they can be observed | Timing only has to be correct at points where something else can see it.
 - ares-136 | Turn per-access timing calls into a counter add | Inside compiled code, a full timing step on every bus access can trigger synchronization in the middle of a block.
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
+- blake3-006 | Postpone only the merge that might turn out to be the last one | When the final step of a reduction must be done differently (a flag, a different rounding, an end marker), a streaming producer cannot know whether the present merge is final.
+- blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded.
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product.
 - croaring-026 | Ask "is it empty" with a cheaper test than counting | After an operation that may leave nothing behind, test for emptiness directly.
 - croaring-028 | Drop shared blocks directly instead of making them private first | Before an operation takes a private copy of shared data, check whether the data survives the operation.
+- crossbeam-007 | In long loops refresh the critical section, and write only if something has changed | A long-running reader must let go of the old epoch now and then.
+- crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
+- crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
 - curl-036 | Add optional pipeline stages and bookkeeping only when a consumer exists | Insert writer layers, filters, queries and state-tracking structures only when the feature that needs them is active; initialize protocol state at the moment the protocol is actually switched to.
-- curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown)
+- curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam)
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
 - dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
@@ -231,7 +236,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-227 | Track dirty output units and snapshot their inputs | Keep a dirty bitset over output units, here scanlines, together with a snapshot of each unit's inputs.
 - mgba-228 | Keep a compacted active subset, rebuilt only on mutation | Iterating a sparse array of slots, most of them inactive, wastes time on every pass.
 - mimalloc-009 | Build large structures in small steps as they are used | Reserve the full capacity but initialise, thread or commit only the next few kilobytes when the already prepared part is used up.
-- mimalloc-011 | Choose a layout where untouched zero memory is already valid | Design headers so that all-zero bytes mean "empty".
+- mimalloc-011 | Choose a layout where untouched zero memory is already valid | Design headers so that all-zero bytes mean "empty". (also: crossbeam)
 - mimalloc-013 | Be frugal with the first resources of each new thread | Give threads their first chunks in a frugal form (commit on demand), and switch to the fast, generous form once a thread has shown that it uses more.
 - mold-026 | Do the expensive work ahead in parallel, and keep the serial loop for its semantics | Some loops must run in order because later steps depend on earlier decisions.
 - mold-027 | Test the group header instead of every member | If a property is the same for all members of a group, check it once at the group and visit only the members of matching groups.
