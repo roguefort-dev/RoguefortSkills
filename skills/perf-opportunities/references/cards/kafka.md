@@ -1,4 +1,4 @@
-# Kafka — technique cards (119)
+# Kafka — technique cards (118)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### kafka-NNN " kafka.md
 
@@ -441,14 +441,6 @@ Why it is faster: Regex matchers allocate and interpret; `String.split`/`replace
 Applies elsewhere: Web / backend: Never `new RegExp` inside a loop; validate slugs/IDs with a lookup table; `strings.ContainsAny` instead of regexp in Go. • Embedded: 256-entry character-class tables for protocol tokens. • Native / systems: Switch on enum ordinals; range checks for opcode classes and reserved ports.
 Watch out: Hand-written validators must exactly match the regex they replace, including Unicode and edge characters; keep the old pattern in tests as an oracle.
 Seen in Kafka: 39eb31feae 2017-06-06 `Topic.validate`: a char-range loop replaces a regex. JMH 134 to 13 ns ("topic"), 636 to 45 ns for long names. • 9be71f7bdc 2017-10-19 `Sanitizer.jmxSanitize` does a quick check and quotes only when needed. • 9e0e29ac5c 2018-08-14 Static `Pattern` constants in `ConfigDef`, `ScramFormatter` and others instead of per-call compilation. • cb9125106d 2020-03-31 `Operation.fromJava`/`ResourceType.fromJava` pattern-match on the enum instead of `fromString(op.toString.replaceAll("_",""))`. • a672a19e80 2023-10-30 `DirectoryId.reserved`: a static HashSet of 100 UUIDs plus `toString().startsWith("-")` replaced by `msb == 0 && lsb < 100`.
-
-### kafka-089 — Treat the compression codec, level and block size as a CPU-versus-bytes dial, and never transcode by default
-Lens: cpu-microopt · Source: Kafka
-Principle: Offer fast codecs alongside dense ones, expose levels, size codec blocks for good ratios, and keep data in the codec the producer chose unless an operator asks otherwise.
-Why it is faster: Compression cost is paid once by the producer but decompression by every reader; LZ4/Snappy trade ratio for very cheap CPU, zstd/gzip the opposite. Transcoding on the server doubles CPU for nothing. Tiny codec blocks wreck the ratio; huge per-stream buffers multiply memory by stream count. The right point depends on the workload, so make it tunable.
-Applies elsewhere: Web / backend: Brotli/gzip level per content type; pass origin `Content-Encoding` through proxies instead of recompressing. • Embedded: LZ4/heatshrink for telemetry where CPU is scarcer than bandwidth. • Data / databases: Fast LZ4 for hot tiers, zstd high levels for cold backups.
-Watch out: Per-stream codec buffers scale with the number of open streams; a ratio win can turn into an OOM at high partition counts.
-Seen in Kafka: c51b940179 2011-11-15 Snappy added next to GZIP; 547ccedcfa 2014-05-26 LZ4 added. • 1c8f89bc73 2015-01-14 `compression.type=producer` default: the broker keeps the source codec and recompresses only for an explicit different target. • 1182d61deb 2016-05-11 Larger compression buffer for better ratio, reverted in 9a3fcf4135 2016-05-16: with 5000 partitions and Snappy's 2x32 KB default the producer needs about 315 MB extra heap. • 4959444afc 2017-06-02 Snappy back to its 32 KB block (1 KB blocks made data up to 50% larger on disk), gzip buffer 1 KB to 8 KB. • affe8da54c 2024-05-21 KIP-390: `compression.{gzip,lz4,zstd}.level` producer and topic configs.
 
 ### kafka-091 — Let the compiler inline deep abstraction stacks
 Lens: cpu-microopt · Source: Kafka

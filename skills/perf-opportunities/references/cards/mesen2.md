@@ -1,4 +1,4 @@
-# Mesen2 — technique cards (113)
+# Mesen2 — technique cards (112)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
 
@@ -385,14 +385,6 @@ Why it is faster: —
 Applies elsewhere: build tools that skip rewriting identical generated files to preserve timestamps, config sync agents that compare content hashes, React's bailout when state is `Object.is`-equal.
 Watch out: Ask for the size of a file instead of a trial run that only counts bytes.
 Seen in Mesen2: `Configuration.Deserialize` now keeps the file contents in `_fileData`. `Save()` serializes to `cfgData` and calls `File.WriteAllText` only when `_fileData != cfgData`. This fixed the slowdown when closing the event viewer. Separately, startup stopped calling `Config.Save()` right after applying defaults. 8f96e612 2022-01 “Debugger: Fixed performance issue when closing event viewer + minor refactoring” · 68d2447f 2022-07 “UI: Small tweaks to startup code...” • Also seen in Mesen2 (mesen2-145): The PC Engine CD-ROM keeps `_orgSaveRam`, which is filled with `memcpy` right after the battery file is loaded. `SaveBattery` now writes only `if(memcmp(_orgSaveRam, _saveRam, _saveRamSize) != 0)`, so a game that never touches save RAM never gets a .sav file. 2aa9cc59 2024-09 “PCE: ... only create .sav file if game actually writes to save ram” • Also seen in Flycast (flycast-087): `cfgOpen` in `core/cfg/cfg.cpp` used to reopen the config with `"wt"` and call `cfgdb.save` right after parsing. That rewrite was removed. `dc_loadstate` used to call `dc_serialize(&data, &total_size)` just to size its buffer, and now takes the size from the state file with `fseek(f, 0, SEEK_END); ftell(f)`. 99d75220e 2015-08 “cfg/cfg: Don't save the config immediately after opening.” · 4b78e2475 2019-02 “allocate mem based on state file size instead of current state size”
-
-### mesen2-074 — Precompute reflection metadata once per type
-Lens: lookup-tables · Source: Mesen2 · Also: Pebble
-Principle: Reflection lookups such as reading custom attributes off enum values are slow and allocate. If the answer is fixed per value, build a dictionary in a static constructor and replace each reflection call with a hash lookup.
-Why it is faster: —
-Applies elsewhere: caching `PropertyInfo` accessors in ORMs and serializers, precomputed enum-to-display-string maps, Go struct-tag caches in JSON encoders.
-Watch out: —
-Seen in Mesen2: `BaseMenuAction.GetIconFile()` called `ActionType.GetAttribute<IconFileAttribute>()` on every toolbar refresh. A static constructor now fills `_iconCache` for every `ActionType` value, and lookups read `_iconCache[ActionType]`. 28177008 2022-08 “Debugger: Various performance fixes + automatically reduce refresh FPS as more windows are opened...” • Also seen in Pebble (pebble-114): 348b3a068f 2023-12-05 `generateTagMaps` records full `f.Index` paths (including embedded structs), and `Properties.load` uses `FieldByIndex` instead of `FieldByName`.
 
 ### mesen2-075 — Batch collection updates behind one change notification
 Lens: allocation · Source: Mesen2

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (65 cards)
+# Before/after examples for seastar cards (67 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -530,6 +530,28 @@ Descriptor:
   key1          # key2 = rotate(key1, 13)
 
 start_of(d): return address_of(d) + d.start_words * 8
+```
+
+## seastar-042 — Keep big objects off small stacks, and size stacks to their need
+
+### Generic form
+Before:
+```text
+function serve(connection):              // runs on a fiber with a stack of its own
+    buffer = zeros(65536)                // in the frame, so every stack needs 256 KB
+    n = receive(connection, buffer)
+    return handle(buffer[0..n])
+```
+After:
+```text
+SHARED = zeros(65536)                    // one for each thread
+function serve(connection):              // now 16 KB of stack are enough; measure the deepest call
+    n = receive(connection, SHARED)
+    return handle(SHARED[0..n])          // must not switch to another fiber while it uses the buffer
+// timed: 1.7x faster to start and end a fiber, 1.3x faster to switch among 2,000, equal among 10
+// 256 KB of addresses of which only a little was committed at first: 4x slower to start, because every
+// new page faults
+// keep a guard page below each stack: a small one that overflows destroys other data
 ```
 
 ## seastar-043 — Give each core a private heap and find a pointer's owner from its address
@@ -1104,6 +1126,23 @@ assert low <= a - b <= high
 t = a + b
 u = a - b
 level = 95
+```
+
+## seastar-088 — Use bulk library calls where instrumentation would check every element
+
+### Generic form
+Before:
+```text
+function clear_stack(stack):             // in a test build every store is checked or not optimised
+    for i in 0..length(stack):
+        stack[i] = 0
+```
+After:
+```text
+function clear_stack(stack):
+    fill_bytes(stack, 0)                 // one library call: checked once for the whole range
+// timed: 93x faster in a build without optimisation (65 to 0.7 us for 128 KB), equal in a normal build
+// not measured with an address checker, where each store costs a check as well
 ```
 
 ## seastar-090 — Run continuations of ready values inline; yield only at loop and await boundaries

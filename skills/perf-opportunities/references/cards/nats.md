@@ -1,4 +1,4 @@
-# NATS — technique cards (115)
+# NATS — technique cards (114)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nats-NNN " nats.md
 
@@ -409,14 +409,6 @@ Why it is faster: A word-striding hash wins on long subjects. Plain FNV-1a wins 
 Applies elsewhere: Native / systems: Use wyhash/xxh3 for long keys and FNV or a multiply-shift for small integer keys. Use CRC32C (hardware instruction) or xxhash for block checksums. • Data / databases: Pick hash-partitioning and hash-join functions per key type, and checksum pages with crc32c, not SHA. • Embedded: Use hardware CRC peripherals for flash records, and a tiny FNV for symbol tables.
 Watch out: Non-cryptographic hashes do not resist adversaries. Keyed variants and randomized seeds are needed where attackers control keys, as in hash-flooding attacks. Measured: 0.5-0.6x for keys of 4 to 8 bytes.
 Seen in NATS: fe42246f69 2012-10-29 "Initial hash commit": Murmur3, Bernstein, FNV1A, Jesteress, Meiyan and Yorikke, all reading words through `unsafe`, with benchmark results checked in. Jesteress became the default for full-subject keys. • c3b46f57db 2012-11-06 Trie levels use FNV1A: "for the tokens, which should be short". • 39aba7de92 2020-05-19 The first file store frames each record with an 8-byte HighwayHash trailer (vendored with AVX2 assembly). 4a46a92cea 2020-05-19 gives each block its own `highwayhash.New64` keyed by a SHA-256 of the directory.
-
-### nats-090 — Size the runtime to the container's real CPU and memory limits
-Lens: cpu-microopt · Source: NATS
-Principle: Runtimes size scheduler threads and GC targets from what the host reports. Inside a container quota, read the cgroup or runtime limit instead.
-Why it is faster: A Go process on a 64-core host with a 4-CPU quota starts 64 scheduler threads. They burn the quota in bursts and get throttled by the CFS bandwidth controller, so tail latency spikes. Matching GOMAXPROCS to the quota removes the throttling and the extra context switches. In the same way, budgets sized from physical RAM while GOMEMLIMIT is lower make the GC thrash near the limit.
-Applies elsewhere: Web / backend: Derive Node `UV_THREADPOOL_SIZE` and `--max-old-space-size`, and JVM `ActiveProcessorCount`/heap, from cgroup limits. • Data / databases: Size buffer pools and worker counts from the cgroup, not `/proc/meminfo`. • Native / systems: Rust thread pools should use a cgroup-aware CPU count.
-Watch out: Fractional quotas round down. A 0.5-CPU container gets GOMAXPROCS=1, which can hurt services that need parallelism for blocking work.
-Seen in NATS: baf0506b78 2022-06-25 Imported `go.uber.org/automaxprocs` in `main.go`. c2de707ed6 2022-06-28 and 4edf957570 2022-08-25 quieted its logging and tolerated failure. • 542c66d22d 2024-02-13 `dynJetStreamConfig` reads `debug.SetMemoryLimit(-1)` and uses GOMEMLIMIT for the dynamic JetStream memory limit when it is lower than system memory.
 
 ### nats-091 — Simplify branch logic in per-byte inner loops
 Lens: cpu-microopt · Source: NATS

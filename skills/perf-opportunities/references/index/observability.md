@@ -107,7 +107,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-146 | Profile production-like workloads, and record the measurement next to the code | Make profiling a built-in, routine capability.
 - nginx-147 | Derive defaults from production data and arithmetic, not guesses | Defaults are what most deployments run. Set them from real traffic percentiles, from bandwidth-delay arithmetic, from observed allocation counts and from actual hardware needs, and write the reasoning into… (also: curl)
 - nginx-148 | Expose the right per-request and per-resource metrics as cheap, loggable values | You cannot tune a cache, a network path or an allocator you cannot see.
-- nginx-149 | Keep diagnostics from becoming the bottleneck | Diagnostics must not change the behaviour they observe or amplify a fault. (also: Jolt Physics)
+- nginx-149 | Keep diagnostics from becoming the bottleneck | Diagnostics must not change the behaviour they observe or amplify a fault. (also: Jolt Physics, curl)
 - nginx-150 | Shed load from a cheap, sampled resource metric | Under resource pressure, answer with a cheap response or a close instead of failing badly.
 - pebble-172 | Randomly disable fast paths in test builds | Under invariant or test builds, take the slow path at random even when the fast path applies.
 - pebble-174 | Benchmark the whole path, keep benchmarks quiet, and revert on evidence | Measure end to end, including FFI and wrapper costs, not just the function you changed.

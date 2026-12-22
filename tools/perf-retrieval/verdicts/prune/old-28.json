@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "dolphin-218",
+  "winner": "pcsx2-067",
+  "start": "compare keys of several plain fields, field by field",
+  "result": "Comparing the key as a few wide words ran at 1.0 to 5.7x of field by field; the general memory compare at 0.1 to 1.1x, and it lost to the wide words everywhere."
+ }
+]

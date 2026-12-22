@@ -319,7 +319,7 @@ Lens: cpu-microopt · Source: H2O
 Principle: When a pipelined loop has spare lanes, as at a short tail, place an unrelated small computation that uses the same unit into them, so it costs almost nothing.
 Why it is faster: The AES pipeline processes 6 blocks per step, and a short tail leaves lanes empty. QUIC header protection needs exactly one extra AES-ECB block per packet. Running it in a free lane avoids a separate call, key setup and pipeline warm-up.
 Applies elsewhere: Data / databases: compute a key's bloom-filter hash during the scan that already touches it. • Native / systems: hash the key in the same SIMD loop that encrypts the value. Fill idle GPU warps with small side tasks.
-Watch out: this couples unrelated operations in one API, which makes the code harder to reuse. It is worth it only on a per-packet hot path.
+Watch out: this couples unrelated operations in one API, which makes the code harder to reuse. It is worth it only on a per-packet hot path. Measured with AES instructions: the extra block in a free lane of the last step ran at 0.77 to 1.15x of a pass of its own (slower for 2 to 6 blocks, 1.1 to 1.15x at 83 blocks), so expect little and measure your packet sizes.
 Seen in H2O: 7d6e0a87f7 2020-06-27 `ptls_fusion_aesgcm_encrypt(..., ptls_aead_supplementary_encryption_t *supp)` "encrypts an AEAD block, and in parallel, optionally encrypts one block using AES-ECB". `AESECB6_INIT` switches one lane to the header-protection keys.
 
 ### h2o-080 — Replace a slow libm call on a hot path with a bounded-error polynomial

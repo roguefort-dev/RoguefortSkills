@@ -1,4 +1,4 @@
-# Before/after examples for memcached cards (72 cards)
+# Before/after examples for memcached cards (74 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## memcached-NNN /{p=1;print;next} /^## /{p=0} p' memcached.md
@@ -312,6 +312,57 @@ function store(slab, value):                 // CHUNK: the largest class, for ex
     return first                             // small values: one chunk, no extra hop
 // saves the classes above CHUNK and their half-empty pages; small values are stored as before
 // a reader of a large value needs a loop or a gathered write, one step per chunk
+```
+
+## memcached-028 — Reuse fields that mean nothing in a serialised copy
+
+### Generic form
+Before:
+```text
+function write_out(item):
+    return record_bytes({time: item.time, key: item.key, value: item.value})
+function read_back(table, bytes):
+    r = parse_record(bytes)
+    place = hash_of(r.key) & table.mask    // the whole key again, for each record that is moved
+    return place
+```
+After:
+```text
+function write_out(item):                // the time of the last use means nothing in the written copy
+    return record_bytes({time: hash_of(item.key), key: item.key, value: item.value})
+function read_back(table, bytes):
+    r = parse_record(bytes)
+    place = r.time & table.mask
+    r.time = 0                           // set the real time before anybody sees the record
+    return place
+// timed: 1 ns instead of 9 ns for keys of 10 bytes, 22 to 34 ns for 40, 130 to 230 ns for 250
+// a changed hash function makes old files unreadable: store its version in the head of the file
+```
+
+## memcached-031 — Accept a text-safe encoding at the edge, but store raw bytes
+
+### Generic form
+Before:
+```text
+function store(t, key_text, x):          // binary keys come as base64, 32 characters for 24 bytes
+    set(t.items, key_text, x)
+function fetch(t, key_text):
+    return get(t.items, key_text)
+```
+After:
+```text
+function store(t, key_text, x):
+    k = decode_64(key_text)              // none if it is not the one valid spelling
+    if k == none:
+        return "bad key"
+    set(t.items, k, x)
+function fetch(t, key_text):
+    k = decode_64(key_text)
+    if k == none:
+        return none
+    return get(t.items, k)
+// counted: 24 instead of 32 bytes for each key, in memory and in every file and log
+// timed: look-ups were 3 to 19% slower, because each one decodes; it saves memory, not time
 ```
 
 ## memcached-039 — Pre-build per-request contexts so the request path allocates nothing

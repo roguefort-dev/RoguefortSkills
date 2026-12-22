@@ -1,4 +1,4 @@
-# Before/after examples for tokio cards (63 cards)
+# Before/after examples for tokio cards (66 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tokio-NNN /{p=1;print;next} /^## /{p=0} p' tokio.md
@@ -640,6 +640,58 @@ function maintain(q):
 // if a push may hold the lock at that moment, the next pass must run soon
 ```
 
+## tokio-031 — One allocation per object, hot fields first, cold fields last
+
+### Generic form
+Before:
+```text
+function new_task(id, work):
+    t = allocate({state: 0, id: id})
+    t.body = allocate({step: 0, work: work})    // three allocations for each task
+    t.rare = allocate({name: none, waker: none})
+    return t
+function run_task(t):
+    t.state = 1
+    t.body.step += t.body.work
+    return t.body.step
+```
+After:
+```text
+function new_task(id, work):             // state and body first, rare fields last, all in one block
+    return allocate({state: 0, id: id, step: 0, work: work, name: none, waker: none})
+function run_task(t):
+    t.state = 1
+    t.step += t.work
+    return t.step
+// timed: 2.2 to 3.3x faster to make and drop; running them was equal (1.0 to 1.03x), also with the rare
+// fields in the middle
+// the whole block lives until the last user of any part has gone
+```
+
+## tokio-034 — Shrink the handle users embed; keep data in the shared node
+
+### Generic form
+Before:
+```text
+function new_timer(wheel, deadline, id):
+    node = {deadline: deadline}
+    add_timer(wheel, node)
+    return {node: node, deadline: deadline, id: id, wheel: wheel, flags: 0}    // moved with its owner
+function deadline_of(h):
+    return h.deadline
+```
+After:
+```text
+function new_timer(wheel, deadline, id):
+    node = {deadline: deadline, id: id, wheel: wheel, flags: 0}
+    add_timer(wheel, node)
+    return node                          // one pointer; the data stays in the shared node
+function deadline_of(h):
+    return h.deadline                    // through the pointer
+// timed: moving the handles 3.1 to 6.7x faster (8, not 48 bytes), reading a deadline 0.65 to 0.95x
+// for handles that are stored in other objects and moved; keep a copy of a field that is read in loops
+```
+
 ## tokio-037 — Keep big values off the stack: heap-allocate early and construct in place
 
 ### Generic form
@@ -660,6 +712,29 @@ function prepare(list, s):
     append(list, s)
 // timed, passed through three calls: 65,536 bytes 9 to 10 instead of 16 us; no difference for 32
 // bytes to 16 KB, so it is not worth it below that
+```
+
+## tokio-038 — Coalesce per-thread state into one constant-initialized context
+
+### Generic form
+Before:
+```text
+BUDGET = thread_variable(make_budget)    // each is made at its first use, tested at every use
+RANDOM = thread_variable(make_random)
+CURRENT = thread_variable(make_current)
+function poll_once():
+    BUDGET.get().left -= 1
+    return RANDOM.get().seed + CURRENT.get().task + BUDGET.get().left
+```
+After:
+```text
+CONTEXT = thread_block({left: 128, seed: 1, task: 0})    // constants, so there is nothing to make
+function poll_once():
+    c = CONTEXT.get()                    // one address for all
+    c.left -= 1
+    return c.seed + c.task + c.left
+// timed: 1.6 to 2x faster for four values; the read of a single value became a plain load (1 ns less)
+// a value that needs work to make, or a clean-up at the end of the thread, brings the test back
 ```
 
 ## tokio-039 — Read into uninitialized memory and track an "initialized" watermark

@@ -1,4 +1,4 @@
-# Head-to-head results (14)
+# Head-to-head results (15)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -10,6 +10,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat kfr-029 | fill a buffer with uniform random floats | 1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds
+- pcsx2-067 beat dolphin-218 | compare keys of several plain fields, field by field | Comparing the key as a few wide words ran at 1.0 to 5.7x of field by field; the general memory compare at 0.1 to 1.1x, and it lost to the wide words everywhere.
 - folly-130 beat onetbb-048 | queue with many producers and many consumers | eight ticketed lanes ran at 0.42x to 0.84x of one ring with tickets and a turn number per slot, 2 to 8 threads
 - envoy-013 beat uws-002 | find the handler for a path in a list of patterns | 3.9-297x vs 1.8-85x over naive (even when split on demand); 5/50/1000 patterns, found or half unknown, both builds
 - postgresql-125 beat uws-011 | find the end of a header name and make it lower case | usual names, all small, all capitals: 3.0-4.6x vs 1.1-2.0x over the full test; digits and rare signs 1.4-1.6x vs 1.1x in 16 KB, tie in 4 MB (0.94-0.98x vs 0.99-1.04x); portable 8-byte words (haproxy-086) also win or tie; both builds

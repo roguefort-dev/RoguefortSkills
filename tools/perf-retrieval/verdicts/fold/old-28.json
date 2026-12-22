@@ -1,0 +1,134 @@
+[
+ {
+  "dup": "redis-123",
+  "canonical": "duckdb-107",
+  "why": "both give the compiler the whole program through link-time optimisation",
+  "note": "Tell the compiler about your allocator as well (no aliasing, size argument), and link the allocator in the same way."
+ },
+ {
+  "dup": "jemalloc-086",
+  "canonical": "duckdb-107",
+  "why": "both give the compiler the whole program: LTO or one translation unit",
+  "note": "In a shared library also hide internal symbols, so that calls between its own functions skip the jump table."
+ },
+ {
+  "dup": "rocksdb-128",
+  "canonical": "duckdb-107",
+  "why": "both turn on link-time optimisation and newer instruction sets with a fallback",
+  "note": "Prefer newer instructions for single functions, chosen at run time, to a flag for the whole program."
+ },
+ {
+  "dup": "curl-119",
+  "canonical": "haproxy-102",
+  "why": "both choose the optimisation level by measuring on the target",
+  "note": "Make speed the default and size an explicit choice for small targets."
+ },
+ {
+  "dup": "envoy-107",
+  "canonical": "postgresql-142",
+  "why": "both precompile large headers that many files include",
+  "note": "Put only stable headers in the precompiled one: any change rebuilds everything."
+ },
+ {
+  "dup": "duckstation-124",
+  "canonical": "envoy-102",
+  "why": "both replace a slow bundled primitive by a tuned library",
+  "note": "Single-header libraries often let you plug in another inflate or number parser."
+ },
+ {
+  "dup": "curl-102",
+  "canonical": "envoy-102",
+  "why": "both replace a slow hash or cipher by a tuned implementation",
+  "note": "The current interface of the operating system counts as such a library; it sets a minimum version of the system."
+ },
+ {
+  "dup": "ares-064",
+  "canonical": "volk-017",
+  "why": "both compile vector code for another processor through a translation header",
+  "note": "Remove the build guards that limited the vector code to the first processor."
+ },
+ {
+  "dup": "dolphin-160",
+  "canonical": "pcsx2-070",
+  "why": "both use a newer instruction in place of a pair, with a fallback",
+  "note": "Examples: load with byte swap (MOVBE), bit scatter (PDEP), and-not (ANDN)."
+ },
+ {
+  "dup": "mesen2-074",
+  "canonical": "netty-075",
+  "why": "both compute reflection results once for each type",
+  "note": "For attributes of enum values, fill the dictionary when the type is first used."
+ },
+ {
+  "dup": "flycast-177",
+  "canonical": "melonds-088",
+  "why": "both let the memory hardware translate guest addresses",
+  "note": "Where the system cannot map every alias, map only the ones it allows and send the others through the slow path."
+ },
+ {
+  "dup": "flycast-217",
+  "canonical": "melonds-089",
+  "why": "both mark cached conversions stale by a write fault on their pages",
+  "note": "Compare small sources such as palettes by hash, and evict entries that were not used for some frames."
+ },
+ {
+  "dup": "ares-035",
+  "canonical": "seastar-042",
+  "why": "both size fiber stacks to what the code needs",
+  "note": "Every switch touches the top of another stack, so small stacks also keep the caches warm."
+ },
+ {
+  "dup": "nats-090",
+  "canonical": "libuv-056",
+  "why": "both size threads from the container's limit, not the machine",
+  "note": "Give the garbage collector the memory limit of the container too."
+ },
+ {
+  "dup": "kafka-089",
+  "canonical": "rocksdb-064",
+  "why": "both treat codec and level as a cost to choose per workload",
+  "note": "Store and forward data in the codec it arrived in; never recompress by default. Buffers for each stream add up when many are open."
+ },
+ {
+  "dup": "dolphin-030",
+  "canonical": "duckstation-234",
+  "why": "both align the start and pad the size for aligned vector access",
+  "note": "For vertex data make every attribute and the stride a multiple of 4 bytes, so pad 3-byte attributes to 4."
+ },
+ {
+  "dup": "aeron-045",
+  "canonical": "tigerbeetle-042",
+  "why": "both store identifiers in the smallest width that the range needs",
+  "note": "Keep the exact value and derive the rounded ones from it; compare narrow counters by difference, because they wrap."
+ },
+ {
+  "dup": "zstd-155",
+  "canonical": "zstd-153",
+  "why": "both leave one implementation in the binary by a build switch",
+  "note": "Make the function that reports the processor's abilities return a constant, so the dispatch disappears as well."
+ },
+ {
+  "dup": "netty-041",
+  "canonical": "nginx-063",
+  "why": "both size buffers from the usual input, not the worst case",
+  "note": "Size the bookkeeping of an allocator from the exact limit of the protocol."
+ },
+ {
+  "dup": "curl-115",
+  "canonical": "nginx-149",
+  "why": "both make costly diagnostics opt-in and cheap",
+  "note": "Write debug output through a buffer, and flush that buffer when the program crashes."
+ },
+ {
+  "dup": "ppsspp-148",
+  "canonical": "duckstation-239",
+  "why": "both put data that is used together next to each other",
+  "note": "This holds for global variables and tables of function pointers too: order them by use."
+ },
+ {
+  "dup": "nginx-036",
+  "canonical": "tokio-031",
+  "why": "both put an object and its parts in one allocation",
+  "note": "Choose the size so that the block fills a size class of the allocator exactly."
+ }
+]

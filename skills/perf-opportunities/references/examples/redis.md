@@ -1,4 +1,4 @@
-# Before/after examples for redis cards (149 cards)
+# Before/after examples for redis cards (152 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## redis-NNN /{p=1;print;next} /^## /{p=0} p' redis.md
@@ -1559,6 +1559,32 @@ case THIS:  return THIS_NODE
 case EMPTY: return EMPTY_NODE
 ```
 
+## redis-068 — Store data once and point to it; drop fields an invariant already implies
+
+### Generic form
+Before:
+```text
+function insert(s, name, score):
+    set(s.by_name, copy_of_text(name), score)
+    insert_sorted(s.by_score, {score: score, name: copy_of_text(name)})
+function drop(s, name):
+    remove_entry(s.by_score, get(s.by_name, name), name)
+    remove(s.by_name, name)
+```
+After:
+```text
+function insert(s, name, score):
+    n = copy_of_text(name)               // one copy; both indexes point to it
+    set(s.by_name, n, score)
+    insert_sorted(s.by_score, {score: score, name: n})
+function drop(s, name):                  // the text goes only after it has left both indexes
+    remove_entry(s.by_score, get(s.by_name, name), name)
+    remove(s.by_name, name)
+// timed: 1.2 to 1.6x faster to fill, read and drop; counted: 44 instead of 72 bytes for each name of
+// 12 bytes, 92 instead of 168 for 60 bytes
+// both indexes must change together, on one thread or under one lock
+```
+
 ## redis-069 — Store small scalars inline in the container slot instead of boxing them
 
 ### Generic form
@@ -1699,6 +1725,39 @@ for s in sketches:
     for i in 0..n: max[i] = maximum(max[i], get6(s, i))
 for i in 0..n: set6(result, i, max[i])       // only when the packed form is needed again
 // 16,384 registers, without the packing step: 2.2-2.4x for one sketch, 1.7-3.2x for 3, 2.3x for 20
+```
+
+## redis-076 — Start every element at the narrowest width and widen the whole array only on demand
+
+### Generic form
+Before:
+```text
+function new_list():
+    return {width: 64, items: new_ints(64, 0)}    // 8 bytes for every number
+function add_number(l, x):
+    grown = new_ints(l.width, length(l.items) + 1)
+    grown[0..length(l.items)] = l.items
+    grown[length(l.items)] = x
+    l.items = grown
+```
+After:
+```text
+function width_for(x):
+    if x >= -32768 and x <= 32767:
+        return 16
+    if x >= -2147483648 and x <= 2147483647:
+        return 32
+    return 64
+function new_list():
+    return {width: 16, items: new_ints(16, 0)}
+function add_number(l, x):
+    l.width = max(l.width, width_for(x))      // one wide number widens all of them, for good
+    grown = new_ints(l.width, length(l.items) + 1)
+    grown[0..length(l.items)] = l.items
+    grown[length(l.items)] = x
+    l.items = grown
+// timed: random reads of small numbers 1.2 to 2.35x faster, 2 instead of 8 bytes each
+// a few huge numbers take the whole gain away (8 bytes again, reads at 0.4 to 1.0x)
 ```
 
 ## redis-077 — Share one refcounted stream buffer among many consumers
@@ -2451,6 +2510,35 @@ function append_number(out, v):      // v unsigned 64-bit
     out.extend(tmp[p..20])
 // 2-3.5x; writing two digits at a time from a "00".."99" table gave 2.8-3.9x
 // signed values: write "-", then the magnitude as unsigned
+```
+
+## redis-115 — Keep the hot path straight-line: branch hints, out-of-line slow paths, cheap asserts
+
+### Generic form
+Before:
+```text
+function append_number(b, x):
+    if b.used + 4 > length(b.data):      // happens a few times in the life of a buffer
+        grown = zeros(max(b.used + 4, length(b.data) * 2))
+        grown[0..b.used] = b.data[0..b.used]
+        b.data = grown
+        b.log = b.log + "grown to " + number_text(length(grown)) + "\n"
+    store_4(b.data, b.used, x)
+    b.used += 4
+```
+After:
+```text
+function grow(b):                        // cold: never inlined, kept away from the hot code
+    grown = zeros(max(b.used + 4, length(b.data) * 2))
+    grown[0..b.used] = b.data[0..b.used]
+    b.data = grown
+    b.log = b.log + "grown to " + number_text(length(grown)) + "\n"
+function append_number(b, x):            // small now, so the compiler can inline it
+    if b.used + 4 > length(b.data):
+        grow(b)
+    store_4(b.data, b.used, x)
+    b.used += 4
+// timed: 2.3x faster as a call, 5.7x when inlined
 ```
 
 ## redis-116 — Break long dependency chains into independent streams

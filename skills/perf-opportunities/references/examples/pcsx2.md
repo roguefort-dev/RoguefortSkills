@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (131 cards)
+# Before/after examples for pcsx2 cards (135 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -655,6 +655,50 @@ function same_key(a, b):
 // not for fields with several encodings of one value (floating-point zero, padding)
 ```
 
+## pcsx2-070 — Use newer ISA instructions when the CPU has them, with fallbacks
+
+### Generic form
+Before:
+```text
+function deposit_all(words, mask):       // puts the low bits of each word on the places of the mask
+    out = []
+    for w in words:
+        x, m, i = 0, mask, 0
+        while m != 0:
+            if (w >>> i) & 1:
+                x = x | (m & -m)
+            m = m & (m - 1)
+            i += 1
+        append(out, u32(x))
+    return out
+```
+After:
+```text
+function deposit_plain(words, mask):
+    out = []
+    for w in words:
+        x, m, i = 0, mask, 0
+        while m != 0:
+            if (w >>> i) & 1:
+                x = x | (m & -m)
+            m = m & (m - 1)
+            i += 1
+        append(out, u32(x))
+    return out
+function deposit_fast(words, mask):      // compiled with the newer instruction (PDEP)
+    out = []
+    for w in words:
+        append(out, deposit_bits(w, mask))
+    return out
+BEST = deposit_plain
+if processor_has("BMI2"):                // asked once, when the program starts
+    BEST = deposit_fast
+function deposit_all(words, mask):
+    return BEST(words, mask)
+// timed: 1.6 to 2.1x faster with 2 bits in the mask, 8 to 9x with 32
+// choose for whole arrays: a call for each word made it 2x slower with 2 bits
+```
+
 ## pcsx2-073 — Stop compiling at an invalid instruction to avoid recompile loops
 
 ### Generic form
@@ -712,6 +756,33 @@ function load(records):
         items.append(r.body)
     return (items, index)
 // 2.2-2.4x for 100 records of 48 bytes, 2.2-2.7x for 10,000, 1.8x for 1,000,000
+```
+
+## pcsx2-079 — Place fixed-size memory at static addresses the compiler can see
+
+### Generic form
+Before:
+```text
+function start():
+    m = {ram: allocate(65536)}           // the address is known only at run time
+    return m
+function add_page(m, from):
+    s = 0
+    for i in 0..256:
+        if from + i < length(m.ram):     // so are the size and whether other data overlaps
+            s += m.ram[from + i]
+    return s
+```
+After:
+```text
+RAM = zeros(65536)                       // part of the program: address and size are constants
+function add_page(from):                 // from: at most 65,280
+    s = 0
+    for i in 0..256:
+        s += RAM[from + i]
+    return s
+// timed: 2.5x faster for a sum over a page; single reads mixed with writes were equal (0.9 to 1.0x)
+// only one such machine for each process, and the size is fixed when the program is built
 ```
 
 ## pcsx2-082 — Age out idle pooled resources
@@ -1324,6 +1395,40 @@ copy(data, previous)                         // always
 // blocks that nearly always differ, at the very end: 1.7-5.5x for 256 bytes, 1.7-2.0x for 64 KB
 // 9 of 10 equal: 1.1-1.5x for 256 bytes, but 0.7-0.9x for 64 KB
 // keep the test when a difference triggers more than the copy, such as an upload
+```
+
+## pcsx2-133 — Wider vectors and non-destructive SIMD encodings
+
+### Generic form
+Before:
+```text
+function dot(x, y, n):
+    s = [0, 0, 0, 0]                     // four lanes; each addition waits for the one before
+    for i in 0..n - n % 4 step 4:
+        s = add_lanes(s, mul_lanes(x[i..i + 4], y[i..i + 4]))
+    r = s[0] + s[1] + s[2] + s[3]
+    for i in n - n % 4..n:
+        r += x[i] * y[i]
+    return r
+```
+After:
+```text
+function dot(x, y, n):                   // a second version for processors with 8 lanes
+    s = []
+    for u in 0..4:
+        append(s, zeros(8))
+    whole = n - n % 32
+    for i in 0..whole step 32:
+        for u in 0..4:                   // four independent sums keep the units busy
+            at = i + 8 * u
+            s[u] = add_lanes(s[u], mul_lanes(x[at..at + 8], y[at..at + 8]))
+    r = sum(add_lanes(add_lanes(s[0], s[1]), add_lanes(s[2], s[3])))
+    for i in whole..n:
+        r += x[i] * y[i]
+    return r
+// timed: 8 lanes alone 2x, with four sums 3.3 to 4.2x faster at 1,024 numbers; 2x at 4 million, where
+// memory is the limit; no reliable gain at 32
+// sums in another order round differently: compare with a tolerance
 ```
 
 ## pcsx2-138 — Shrink records to the fields actually consumed
@@ -3041,6 +3146,29 @@ function draw_bands(tris, image, me, threads):
             b += threads
 // 4 threads: 1.7-2.5x over whole bands when 90% of the triangles lie in the top fifth
 // 0.6x when they are spread evenly
+```
+
+## pcsx2-295 — Select vector operations from template-constant masks
+
+### Generic form
+Before:
+```text
+function write_pixels(d, s, mask):       // mask: the bits that may change
+    for i in 0..length(d):
+        d[i] = u32((s[i] & mask) | (d[i] & ~mask))    // reads d even if nothing of it stays
+```
+After:
+```text
+function write_pixels(d, s, mask):       // one compiled version for each kind of mask
+    if u32(mask) == 0:
+        return
+    if u32(mask) == 0xffffffff:
+        d[0..length(d)] = s[0..length(d)]
+        return
+    for i in 0..length(d):
+        d[i] = u32((s[i] & mask) | (d[i] & ~mask))
+// timed: nothing is left to do for an empty mask (2x faster for 16 pixels, all of it for more)
+// full masks 0.8 to 1.2x and masks of whole bytes 0.8 to 1.15x: the plain blend costs hardly more
 ```
 
 ## pcsx2-296 — Index cached surfaces by memory page

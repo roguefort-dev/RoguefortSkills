@@ -1,4 +1,4 @@
-# jemalloc — technique cards (99)
+# jemalloc — technique cards (98)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### jemalloc-NNN " jemalloc.md
 
@@ -377,14 +377,6 @@ Why it is faster: Comparators inside heaps and trees run many times per operatio
 Applies elsewhere: Data / databases: Normalized composite sort keys in sort operators. • Web / backend: Pack `(score, id)` into one 64-bit integer for leaderboard ordering. • Native / systems: Priority queues ordered by `(deadline, sequence)`.
 Watch out: Packing requires the keys to fit their bit budgets and be unsigned (or bias-shifted). When one key nearly always decides the result, the branchy version predicts well and may be just as fast. Measured: in a branch-free merge the 2*cmp+cmp form ran at 0.71-0.96x of the three-way compare; packed keys ran 1.35x faster.
 Seen in jemalloc: 6841110bd6 2023-05-01 `edata_cmp_summary_comp` and `edata_esnead_comp` become branchless; the function was about 3% of allocator time, became 30% faster, about 1% overall. • 0181aaa495 2024-09-13 With `__int128` available, `(sn << 64) | addr` is compared as one unsigned 128-bit value.
-
-### jemalloc-086 — Let the compiler and linker see the whole program
-Lens: cpu-microopt · Source: jemalloc
-Principle: Hide internal symbols so calls inside a shared library do not go through the PLT, and allow all sources to compile as a single translation unit so the compiler can inline across files.
-Why it is faster: Default-visibility functions in a shared object can be interposed, so every internal call goes through PLT/GOT indirection and cannot be inlined across the interposition point. Hidden visibility makes them direct calls. A unity build gives cross-file inlining without depending on LTO.
-Applies elsewhere: Native / systems: `-fvisibility=hidden` plus explicit export macros, linker version scripts or `-Bsymbolic` in every shared library. • Data / databases: SQLite-style amalgamation builds. • Web / backend: Bundling JS modules so the bundler and engine can inline across module boundaries.
-Watch out: Unity builds can expose name clashes between static functions and make incremental builds slow; keep them as an option.
-Seen in jemalloc: fa5d245aef 2011-03-15 Compiles with `-fvisibility=hidden` "in order to avoid PLT lookups for internal functions". • f9e3459f75 2015-11-12 Tweaks code so concatenated `src/*.c` files compile as one translation unit.
 
 ### jemalloc-087 — Use fixed-point arithmetic where floating point is unsafe or unwanted
 Lens: cpu-microopt · Source: jemalloc

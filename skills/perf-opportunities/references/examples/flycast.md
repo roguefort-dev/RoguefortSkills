@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (61 cards)
+# Before/after examples for flycast cards (65 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -422,6 +422,30 @@ function exchange(a, b):                     // same length, no overlap
 // when whole buffers change owner, swap the pointers instead
 ```
 
+## flycast-038 — Decode images at the size you display them, and free them promptly
+
+### Generic form
+Before:
+```text
+function cover_for(file, w, h):          // small covers in a list of games
+    picture = decode(file)               // all pixels, for example 4096 x 3072
+    return shrink(picture, w, h)         // the big picture stays until somebody frees it
+```
+After:
+```text
+function cover_for(file, w, h):
+    f = size_in_header(file)
+    part = 8                             // blocks of 8 x 8 can be decoded at 1/8, 1/4 or 1/2 size
+    while part > 1 and (f.w / part < w or f.h / part < h):
+        part = part / 2
+    picture = decode_at(file, part)      // never smaller than what is shown
+    cover = shrink(picture, w, h)
+    free(picture)
+    return cover
+// timed: decoding at 1/4 was 32 to 47x faster, at 1/8 46 to 70x; 3 or 0.8 MB instead of 48
+// differs on purpose: small points by up to 10 of 250, because fine detail is left out, not averaged
+```
+
 ## flycast-039 — Cache remote assets on local storage
 
 ### Generic form
@@ -570,6 +594,36 @@ function run(dsp, steps):
         dsp.mem[s.out] = (dsp.mem[s.a] + dsp.mem[s.b] * s.k) & 0xffff
 // 1.1x for decoding once; the memory accesses remain
 // native code for the steps also removes the loop and can keep accumulators in registers (not measured)
+```
+
+## flycast-066 — Copy fixed-size packets as aligned SIMD blocks, with an early exit for the common case
+
+### Generic form
+Before:
+```text
+function push_packet(q, s):              // s: 8 numbers of 4 bytes, on a multiple of 32
+    for k in 0..8:
+        q.data[(q.at + k) % length(q.data)] = s[k]
+    q.at = (q.at + 8) % length(q.data)
+    if s[0] % 8 == 1:
+        end_of_list(q)
+    else if s[0] % 8 == 2:
+        new_state(q, s)
+```
+After:
+```text
+function push_packet(q, s):              // length(q.data): a power of two and a multiple of 8
+    q.data[q.at..q.at + 8] = s           // one or two vector loads and stores; never wraps inside
+    q.at = (q.at + 8) & (length(q.data) - 1)
+    kind = s[0] & 7
+    if kind == 0:                        // data: nearly all packets
+        return
+    if kind == 1:
+        end_of_list(q)
+    else if kind == 2:
+        new_state(q, s)
+// timed: two vectors 1.4 to 1.6x faster, one vector of 32 bytes 1.65 to 2.2x
+// both addresses must be aligned, or a plain unaligned copy has to be used
 ```
 
 ## flycast-071 — Use a minimal shader for depth-only passes
@@ -900,6 +954,40 @@ function unmap(first, last):              // pages; clear only what changed
 // 4 MB for 2^20 entries of 4 bytes: reserve address space and let the system fill it on demand
 ```
 
+## flycast-112 — Bypass translation for accesses known to be physical
+
+### Generic form
+Before:
+```text
+function read_word(m, address):          // for the code of the machine and for its devices
+    page = m.pages[address >> 12]        // look the page up, test for devices and rights
+    if page == none:
+        return read_device(m, address)
+    return page[address & 4095]
+function copy_to_device(m, from, n):
+    out = []
+    for i in 0..n:
+        append(out, read_word(m, from + i))
+    return out
+```
+After:
+```text
+function read_word(m, address):
+    page = m.pages[address >> 12]
+    if page == none:
+        return read_device(m, address)
+    return page[address & 4095]
+function read_physical(m, address):      // the caller knows that this is main memory
+    return m.ram[address & (length(m.ram) - 1)]
+function copy_to_device(m, from, n):     // devices use physical addresses, so nothing to translate
+    out = []
+    for i in 0..n:
+        append(out, read_physical(m, from + i))
+    return out
+// timed: 3x faster in the cache, 1.7 to 2.3x with random reads over 16 MB
+// only where the address cannot name a device; a debug build should test that
+```
+
 ## flycast-115 — Collapse a family of lookup tables into one
 
 ### Generic form
@@ -921,6 +1009,39 @@ function offset(S, x, y):
     return (S[x] << 1) | S[y]
 // mixing 8 sizes: 1.3x with AVX-512, 2x there with cold tables
 // slower (0.7-0.8x) in a baseline build with warm tables; no gain with a single size
+```
+
+## flycast-121 — Use the expensive algorithm only when the input needs it
+
+### Generic form
+Before:
+```text
+function draw(pixels, passes):
+    for p in passes:
+        for l in p.layers:
+            for i in 0..length(pixels):
+                append(pixels[i].layers, {depth: l.depth, colour: l.colour})
+        for x in pixels:
+            sort_far_first(x.layers)     // keeps the order of equal depths
+            blend(x)                     // adds x.layers to the colour, then empties the list
+```
+After:
+```text
+function draw(pixels, passes):
+    for p in passes:
+        if p.sorted_by_the_program:      // drawn in the order in which it was sent
+            for l in p.layers:
+                for x in pixels:
+                    blend_one(x, l.colour)
+        else:
+            for l in p.layers:
+                for x in pixels:
+                    append(x.layers, {depth: l.depth, colour: l.colour})
+            for x in pixels:
+                sort_far_first(x.layers)
+                blend(x)
+// timed: 1.2 to 1.85x faster when no pass needs the sorting, 0.95 to 1.3x when all of them do
+// the flag must come from the program that draws; a wrong flag shows wrong colours
 ```
 
 ## flycast-126 — Record uploads into one command buffer per frame

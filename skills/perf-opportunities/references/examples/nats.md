@@ -1,4 +1,4 @@
-# Before/after examples for nats cards (97 cards)
+# Before/after examples for nats cards (100 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nats-NNN /{p=1;print;next} /^## /{p=0} p' nats.md
@@ -523,6 +523,31 @@ function unpack(p):
     r.body = p[4 + n..len(p)]            // a view into p
     return r
 // counted, a body of 1,000 bytes: 1,032 instead of 1,373 bytes, and no text to scan for the body
+```
+
+## nats-048 — Serialize only the fields the reader needs
+
+### Generic form
+Before:
+```text
+function encode_group(clients):          // sent to every copy and stored in each of their logs
+    return to_text(clients)              // with a signed token of 900 bytes that no receiver reads
+```
+After:
+```text
+function for_group(c):                   // the fields that the receivers use, in one place
+    r = {account: c.account, service: c.service, cluster: c.cluster}
+    if c.subject != "":
+        r.subject = c.subject            // empty fields are left out; readers treat them as empty
+    return r
+function encode_group(clients):
+    out = []
+    for c in clients:
+        append(out, for_group(c))
+    return to_text(out)
+// counted: 57 instead of 1,080 bytes for each client
+// timed in JavaScript: writing 7x and reading 6.6x faster
+// a later version may need a field that was dropped: give the format a version number
 ```
 
 ## nats-050 — Index by reference: keep handles, not payloads, in long-lived maps
@@ -1227,6 +1252,27 @@ function pack(body, peer):
 // 2% more bytes, and nothing ever grows
 ```
 
+## nats-086 — Avoid per-call language overhead (deferred cleanup) on tiny fast-path functions
+
+### Generic form
+Before:
+```text
+function read_count(c):
+    lock(c.mutex)
+    later(unlock, c.mutex)               // a list of calls that run when the function ends
+    return c.count
+```
+After:
+```text
+function read_count(c):
+    lock(c.mutex)
+    n = c.count
+    unlock(c.mutex)                      // nothing between the two can fail or return
+    return n
+// timed: 1.5 instead of 28 ns with a list of delayed calls, 1.06x in a function of 1,000 steps
+// no gain where the compiler knows the clean-up (destructors, simple defer); keep it with several exits
+```
+
 ## nats-089 — Choose hash functions by key shape and purpose; use a fast keyed hash for integrity
 
 ### Generic form
@@ -1304,6 +1350,35 @@ function f(items, start, count):     // items is not empty
         if i == n: i = 0
     return out
 // 1.3-1.8x
+```
+
+## nats-095 — Match the compressor's internal parallelism to the stream
+
+### Generic form
+Before:
+```text
+function flush_stream(z):
+    for block in z.blocks:
+        start_helper(z.helpers, block)   // wakes a thread even for 200 bytes
+    out = wait_for_all(z.helpers)
+    z.blocks = []
+    return out
+```
+After:
+```text
+function flush_stream(z):
+    out = []
+    if length(z.blocks) <= 2:            // blocks of 64 KB: small messages are flushed one by one
+        for block in z.blocks:
+            append(out, compress(block))
+    else:
+        for block in z.blocks:
+            start_helper(z.helpers, block)
+        out = wait_for_all(z.helpers)
+    z.blocks = []
+    return out
+// timed with 4 helpers: 5x faster in the calling thread up to 4 KB, 1 to 1.3x at 64 KB, but 2x slower
+// at 1 MB
 ```
 
 ## nats-100 — Match the lock mode to the real access, in both directions

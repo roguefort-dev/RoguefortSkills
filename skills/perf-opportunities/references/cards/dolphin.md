@@ -1,4 +1,4 @@
-# Dolphin — technique cards (234)
+# Dolphin — technique cards (231)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
 
@@ -145,14 +145,6 @@ Why it is faster: —
 Applies elsewhere: pre-biasing a histogram or gamma table, baking a base address into a jump table, storing pre-offset glyph positions in a font atlas.
 Watch out: —
 Seen in Dolphin: `InitXFBConvTables` now stores `_r1[i] = _mm_add_epi32(..., _bias1)` (and `_r2` with `_bias2`), so `ConvertToXFB` no longer adds `_bias1`/`_bias2` per pixel pair. The same commit switched to aligned stores. caf0d58047 2008-10 “Further tiny XFB speedup: baked the bias constants into the R tables”
-
-### dolphin-030 — Align buffers and strides for the consumer
-Lens: memory-layout · Source: Dolphin
-Principle: Aligned SIMD stores are cheaper than unaligned ones, and GPUs fetch vertex attributes fastest when each attribute and the stride are 4-byte multiples. Allocate buffers on page or 16-byte boundaries. Pad 3-component attributes to 4.
-Why it is faster: —
-Applies elsewhere: `aligned_alloc` for SIMD arrays, std140 padding in uniform buffers, padding WebGL vertex attributes, cache-line aligning hot structs.
-Watch out: —
-Seen in Dolphin: `XFB_Init` allocates `efb_buffer` with `AllocateMemoryPages`, which is page-aligned, instead of `new u8[]`, so `ConvertFromXFB` can use `_mm_store_si128` instead of `_mm_storeu_si128`. The vertex loader now writes byte and short normals as 4 components (`offset += 4`/`8`), so every component starts on a 4-byte boundary. It treats any odd stride as an error instead of adding a `m_VBStridePad`. An earlier comment had noted that some cards ran 3× faster with strides divisible by 4. caf0d58047 2008-10 “switched to aligned writes, and made sure efb_buffer is aligned.” · 5129341a9c 2008-10 “Aligned all vertex components to 4 byte boundaries”
 
 ### dolphin-031 — Compute small conversions with shifts instead of tables
 Lens: lookup-tables · Source: Dolphin
@@ -850,14 +842,6 @@ Applies elsewhere: linear-scan register allocation, and in any write-back cache,
 Watch out: —
 Seen in Dolphin: `PPCAnalyst` computes `gprInUse`/`fprInUse` for the rest of the block. `Jit64::DoJit` now calls `StoreFromRegister` for registers outside that set, which “should dramatically reduce code size in the case of blocks with lots of branches.” Branch merging flushes unused compare operands before the branch, so they aren't flushed on both sides. Merged int+branch code no longer forces a full flush (`FLUSH_MAINTAIN_STATE`). `BindToRegister(d, false)` skips loading a destination that is only written. f103234e2b 2014-09 “JIT: flush a register if it won't be used for the rest of the block” · fb0960f0ee 2014-10 “JIT: flush unused registers during branch merges” · 97beea1963 2014-08 “JIT: Don't needlessly flush register state in merged integer+branch code” · 710a0ff435 2013-11 “Jit64: don't unnecessarily load registers”
 
-### dolphin-160 — Use combined load-and-transform instructions when the CPU has them
-Lens: simd · Source: Dolphin
-Principle: Detect optional ISA extensions at startup, and when present emit the single instruction that replaces a common pair: `MOVBE` for load+byteswap, `PDEP`/`ANDN` for bit scatter, `BLENDPD` for a lane merge. Keep the generic sequence as a fallback.
-Why it is faster: —
-Applies elsewhere: network stacks using `movbe` for big-endian headers, function multiversioning (`target_clones`), and runtime dispatch in codecs and hash libraries.
-Watch out: —
-Seen in Dolphin: `EmuCodeBlock::LoadAndSwap`/`SwapAndStore` emit `MOVBE` if `cpu_info.bMOVBE` is set, otherwise `MOV`+`BSWAP`. They replaced the hand-written swaps in `JitAsmCommon`. The x64 vertex loader converts RGB565 and RGBA4444 colors with `PDEP` into immediate masks on BMI1+BMI2 CPUs, which replaced a shift/AND/OR chain. `ps_sum1` uses `BLENDPD` on SSE4.1. fcbe265adc 2014-03 “Jit_Util: Provide two util functions to load/store and swap values, using MOVBE internally when possible.” · 6cb42859d4 2014-03 “JitAsmCommon: Use MOVBE everywhere it matters (!x86 only code, !old CPU support code).” · bc5cf10ad5 2015-01 “VertexLoaderX64: optimize color conversions” · 05a55de08f 2015-05 “Jit64: optimize ps_sum”
-
 ### dolphin-161 — Generate a decoder specialized to each input format
 Lens: jit-interpreters · Source: Dolphin · Also: PCSX2
 Principle: If data arrives in one of many layouts selected by a descriptor, compile a straight-line decoder for each descriptor seen and cache it. The per-record loop then has no format dispatch, no function-pointer calls, and every offset is a constant.
@@ -1193,14 +1177,6 @@ Why it is faster: —
 Applies elsewhere: tiered JITs (interpret first, optimize in the background), and web apps that show a server-rendered page while the JS bundle hydrates.
 Watch out: —
 Seen in Dolphin: An `AsyncShaderCompiler` with worker threads was added. "Ubershaders" interpret TEV and lighting state from uniforms. In hybrid mode `ProgramShaderCache::SetShader` marks a new entry `pending`, queues a `ShaderCompileWorkItem` and calls `SetUberShader` until compilation finishes. Later work added background compilation at boot, a `std::multimap<u32, WorkItemPtr>` priority queue so on-demand pipelines go ahead of ubershaders, a separate precompile thread count, and a "skip drawing" mode. 0a9574eaa1 2017-06 “VideoCommon: Add AsyncShaderCompiler class implementation” · cd502990fa 2017-07 “OGL: Uber shader support” · c8f31656cb 2017-07 “VideoBackends: Support a different number of threads for precompiling” · e31cc1f679 2018-03 “ShaderCache: Implement background shader compilation” · 93865b327f 2018-03 “ShaderCache: Implement compile priority” · 2f1a7cbee1 2018-03 “Implement "Skip" ubershader mode” • Also seen in Dolphin (dolphin-338): `ShaderCache::GetPipelineForUidAsync` returns the pipeline only if it is present and not pending. Otherwise it calls `QueuePipelineCompile(uid, COMPILE_PRIORITY_ONDEMAND_PIPELINE)` and returns empty, and the caller uses `GetUberPipelineForUid`. Worker thread counts switch between precompile and runtime settings. `ClearUnusedPixelShaderUidBits` canonicalises keys. current code: `Source/Core/VideoCommon/ShaderCache.cpp`
-
-### dolphin-218 — Compare POD keys with memcmp
-Lens: algorithms · Source: Dolphin
-Principle: A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup. If the key is plain bytes and padding is zeroed in the constructor and copy operations, a single `memcmp` gives a valid total order and runs as a vectorized compare.
-Why it is faster: —
-Applies elsewhere: hashing and comparing pipeline-state structs in Vulkan/D3D12 renderers, and composite keys in in-memory indexes.
-Watch out: Measured: ordered lookups on 40-byte keys ran at 0.5x (first field decides) to 0.85x of field-by-field; equality gained 3.2x only with AVX-512.
-Seen in Dolphin: `GXPipelineConfig`/`GXUberPipelineConfig`, looked up on every draw, gained a `memset` constructor and `memcpy` copy operations. `operator<`/`==` became `std::memcmp(this, &rhs, sizeof(*this))`. 590307b94c 2018-02 “ShaderCache: Use memcmp for comparing pipeline UIDs”
 
 ### dolphin-220 — Binary-search a dynamic index instead of switching on it
 Lens: gpu-rendering · Source: Dolphin

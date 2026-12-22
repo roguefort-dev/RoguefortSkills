@@ -1,4 +1,4 @@
-# Redis — technique cards (169)
+# Redis — technique cards (168)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### redis-NNN " redis.md
 
@@ -857,14 +857,6 @@ Why it is faster: It removes call overhead, locale table lookups, redundant argu
 Applies elsewhere: Web / backend: ASCII-only case folding for HTTP header names; one `getBoundingClientRect` instead of several layout reads; `Object.is` before a deep-equal. • Native / systems: Fewer JNI/N-API/FFI crossings by returning everything in one call; one `stat` instead of exists-then-size. • Data / databases: Interned symbol tables in interpreters and compilers compare by pointer first.
 Watch out: ASCII shortcuts are wrong for locale-sensitive or Unicode text. Identity checks help only when identical pointers are common; otherwise they are a wasted compare.
 Seen in Redis: c49955fd7 2014-05-06 EVALSHA lowercasing: `tolower()` replaced by `(c>='A'&&c<='Z') ? c+32 : c` after it showed up in the profiler: 6% faster. • 1e4ba6e7e 2014-05-06 `lua_isstring` + `lua_tostring` + `lua_strlen` replaced by one `lua_tolstring`: about 5% consistent gain. • 6ed8c2823 2016-04-25 `key==he->key ||` added before `dictCompareKeys` in find, delete and key-index paths; `dictFind` exits early on `used==0`. 7aa9e6d2a 2016-12-30 `dictReplaceKeyPtr` lets defrag repoint a moved key by old address plus cached hash, with no string compare. • 4a30a26f8 2019-09-15 Module status replies written as raw protocol pieces rather than allocating an sds per reply; refactored back into `replyWithStatus` in 733280d9c.
-
-### redis-123 — Let the compiler see the whole program: -O3, LTO and allocator attributes
-Lens: cpu-microopt · Source: Redis
-Principle: Give the optimiser more scope and more facts. Link-time optimisation allows inlining and dead-code removal across files; function attributes state facts the compiler cannot prove, such as "this pointer aliases nothing" and "this argument is the allocation size".
-Why it is faster: Most hot-path calls in C programs cross file boundaries, which normally block inlining. LTO removes that barrier, and including the allocator (jemalloc) in the LTO build lets its fast path inline into callers. `malloc`/`alloc_size` attributes let the optimiser assume no aliasing and know object sizes. The cost is longer builds and occasional new warnings or exposed undefined behaviour.
-Applies elsewhere: Native / systems: ThinLTO in C++ and Rust (`lto = "thin"`, `codegen-units = 1`), then PGO; annotate custom allocators. • Embedded: `-flto` also shrinks flash size, often a bigger win than speed. • Web / backend: The JS analogue is bundler tree-shaking and minifier inlining; for Go, PGO-enabled builds.
-Watch out: -O3 is not always faster than -O2 (code growth); measure on your benchmark suite. LTO can expose latent undefined behaviour and slows incremental builds.
-Seen in Redis: 22f763aa1 2022-09-05 `__attribute__((malloc))` and `alloc_size` on the `zmalloc`/`zcalloc`/`zrealloc`/`zstrdup` declarations. • 3469c6509 2022-10-02 Default `-O3 -flto`: up to 5% geomean gain on the benchmark suite (GCC 9.4). b08ebff31 2022-10-06 passes `-flto` to the linker for clang. • 7bdab45ff 2026-05-09 jemalloc compiled with `-flto` so its allocation fast path inlines into Redis.
 
 ### redis-124 — Gate hardware-dependent fast paths per architecture
 Lens: cpu-microopt · Source: Redis · Also: LZ4, libdeflate

@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (163 cards)
+# Before/after examples for ppsspp cards (164 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -3125,6 +3125,29 @@ fn add_column(c) {
     push(columns, c)
     cached = null
 }
+```
+
+## ppsspp-212 — Reuse uploaded resources by content hash
+
+### Generic form
+Before:
+```text
+function use_image(cache, pixels):
+    return upload(pixels)                // although the program hands over the same few images
+```
+After:
+```text
+function use_image(cache, pixels):
+    h = hash_of(pixels)                  // reads every pixel
+    for e in entries_with(cache, h):
+        if e.count == length(pixels):    // compare the pixels too where a mix-up would do harm
+            return e.image
+    image = upload(pixels)
+    add_entry(cache, h, {count: length(pixels), image: image})
+    return image
+// counted: 10 of 40 uploads left when 90% had been seen before
+// timed with an upload that costs as much as one copy: 1.7 to 3x slower with 90% repeats, because the
+// hash reads as much; it pays when an upload costs more than about 2 to 3 copies, or for its memory
 ```
 
 ## ppsspp-213 — Flat hash tables and cheap hashes for small keys

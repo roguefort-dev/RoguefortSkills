@@ -1,4 +1,4 @@
-# curl — technique cards (85)
+# curl — technique cards (82)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
 
@@ -394,14 +394,6 @@ Applies elsewhere: Native / systems: DNS, TLS and protobuf fixed32 decoders. Fil
 Watch out: Small variations in the expression (signed bytes, a different operand order, pointer increments inside it) can defeat the pattern match. Check the generated code. Measured: the shift-and-OR form gained 1.3x in a baseline build, nothing with AVX-512, where an explicit wide load plus swap ran 5x faster.
 Seen in curl: dda418266c 2019-09-13 DoH `get32bit`: advance the pointer first, then compute `((unsigned)doh[0]<<24)|(doh[1]<<16)|(doh[2]<<8)|doh[3]`. The commit links godbolt output showing a single instruction on gcc and clang.
 
-### curl-102 — Call the platform's modern primitive for CPU-heavy work
-Lens: cpu-microopt · Source: curl
-Principle: For hashing and crypto, use the current OS API, which can be orders of magnitude faster than legacy ones, instead of an old API or a portable fallback.
-Why it is faster: Modern OS crypto APIs use hardware instructions (SHA extensions, AES-NI) and have leaner call paths. Legacy APIs may route through provider layers and per-call context setup. The difference showed up as tens to hundreds of times.
-Applies elsewhere: Web / backend: WebCrypto or `node:crypto` instead of pure-JS hash polyfills. • Native / systems: CNG, CommonCrypto or OpenSSL EVP instead of hand-rolled hashes. • Embedded: The MCU's hardware hash or AES engine through the vendor HAL.
-Watch out: Newer APIs set a minimum OS version, and emulation layers may behave differently. Keep the minimum-version policy explicit.
-Seen in curl: dd0b6809e8 2026-11-17 MD5/SHA-256 on Windows moved from WinCrypt to bcrypt: about 50 times faster on Windows 11 and about 750 times under WINE. It also drops the `advapi32.dll` dependency.
-
 ### curl-105 — Do check, modify and clean-up in one critical section
 Lens: concurrency · Source: curl · Also: jemalloc, Tokio
 Principle: When an operation needs several steps on shared state (look up, check staleness, take a reference, enforce limits, prune), do them in one lock acquisition instead of several lock/unlock pairs.
@@ -450,14 +442,6 @@ Applies elsewhere: Web / backend: Use `Intl` instead of bundling locale data, an
 Watch out: Behaviour can differ between platform implementations. curl's own fnmatch stays as a fallback. Removing a fallback makes the dependency mandatory.
 Seen in curl: a115c6bbe7 2018-05-31 Uses the system `fnmatch()` when configure finds it, "to reduce our footprint". • 4e2c45110c 2024-05-29 Secure Transport: the large cipher table was removed. curl now intersects the user's list with `SSLGetSupportedCiphers()` using a small allow-list (-529/+151 lines). • ff18b2469c 2026-10-19 Dropped curl's own MD5/SHA-256 implementations in favour of the TLS and OS back-ends (152 files, -870/+575 lines). SHA-512/256 followed (d2c8d32b7b).
 
-### curl-115 — Keep debug instrumentation opt-in and cheap even in debug builds
-Lens: cpu-microopt · Source: curl
-Principle: Expensive diagnostics (memory fill patterns, synchronous log flushing, per-call recursion checks) belong behind explicit compile-time switches. Even when enabled, they should batch their output.
-Why it is faster: Debug builds run the test suite, and slow instrumentation slows every developer iteration and CI run. Line-buffered or per-line log writes turn into a syscall per event. Buffering and one write per message, or per batch, keep the instrumentation affordable enough to stay switched on.
-Applies elsewhere: Native / systems: Enable sanitizer-style poisoning only under a flag, and buffer trace output. • Web / backend: Async or batched log appenders in development as well as production. • Embedded: Trace to a RAM ring buffer and dump it on demand instead of over UART per event.
-Watch out: Buffered debug logs can be lost on a crash, which is exactly when you want them. Flush on abort or signal handlers, or keep a sync switch as curl does.
-Seen in curl: 3fef839f75 2007-05-15 Line-buffered memdebug logging via `setvbuf` is guarded by `MEMDEBUG_LOG_SYNC`, "disabled by default for speed". • ccfe279117 2010-01-18 Each memdebug log message is formatted into one buffer and written with a single `fwrite` (`curl_memlog`). • 31a1af5ebb 2011-08-17 Malloc and free fill patterns apply only when `CURL_MT_MALLOC_FILL` or `CURL_MT_FREE_FILL` is defined. • 06e16167d6 2025-11-28 Memdebug logs are buffered in memory instead of written line by line, "to make it run faster and write to file less often". • fd33638fe2 2026-09-30 Stopped running a debug-only recursion check on every API callback.
-
 ### curl-116 — Compress or compact large embedded text, and keep it out of builds that don't need it
 Lens: cpu-microopt · Source: curl
 Principle: Embed big static text (help pages, manuals) compressed, or at least compacted with simple transforms. Exclude it from library and test builds that never display it.
@@ -481,14 +465,6 @@ Why it is faster: Dynamic lookup costs startup time, code for loading, fallback 
 Applies elsewhere: Native / systems: Drop dlopen shims for libc and OS features older than your minimum target. • Web / backend: Static imports instead of run-time `require` lookups in Node addons.
 Watch out: A hard import makes the binary fail to load on older systems, instead of degrading gracefully. Raise the minimum OS version deliberately.
 Seen in curl: 0d71b18153 2025-05-21 Windows: `InitSecurityInterface()` is bound early by linking secur32, and `if_nametoindex()` comes from iphlpapi. This replaced the dynamic calls and a "pre-load optimization" across 16 files. • Also seen in libuv (libuv-067): 13e8b15eb7 2018-05-28 The emulated Windows condvar was removed (-259 lines), and a7493d8a1d 2018-05-30 removed dynamic kernel32 imports (-95 lines). fd8d212a80 2018-05-30 dropped the one-packet GetQueuedCompletionStatus poller in favour of GQCSEx. 6af08fb527 2022-11-30 calls `GetQueuedCompletionStatusEx` directly and deleted the Wine fallback. • 9208df0c93 2018-09-01 Raw epoll syscall wrappers removed (-193 lines) in favour of `epoll_create1`/`epoll_ctl`/`epoll_pwait`. f43c663433 2018-09-01 dropped the path for kernels without epoll_pwait (partly reverted in 3bff0d3878). • 1f63e287b6 2019-09-06 `uv__open_cloexec()` drops the `no_cloexec` probe. 067473ed5c 2020-02-04 `uv__accept()` always uses `accept4` on Linux/FreeBSD, with 233490819c `pipe2`, 0574343b31 `dup3`, 24d73d065f `inotify_init1` and 13e5b0cf49 `SOCK_CLOEXEC` unconditionally. dfd64933d5 2020-02-04 eventfd unconditional. • 03a698b9c6 2022-04-27 `MSG_CMSG_CLOEXEC` used directly, dropping the per-fd cloexec loop and the EINVAL probe. 0c8eccc3fc 2023-03-28 `epoll_pwait` always. c0a61c3bb3 2024-04-14 macOS hrtime drops a `dlsym` fallback and calls `mach_continuous_time()` directly.
-
-### curl-119 — Choose the optimization level per deployment target
-Lens: cpu-microopt · Source: curl
-Principle: `-Os` trades speed for bytes. Make speed (`-O2`) the default for general-purpose builds and keep size optimization as an explicit choice for constrained targets.
-Why it is faster: Size-optimized code skips inlining, unrolling and alignment that hot loops benefit from. On desktop and server CPUs the speed difference usually outweighs a modest size increase. On flash-limited devices the reverse holds.
-Applies elsewhere: Embedded: Keep `-Os`/`-Oz` for flash, with `__attribute__((optimize("O2")))` or a hot section for the few critical loops. • Native / systems: Separate size and speed build profiles in CI for mobile and server artifacts.
-Watch out: Measure both size and speed. On small-cache cores, larger code can be slower.
-Seen in curl: 51083a197c 2022-09-06 `curl-compilers.m4`: "use -O2 as default optimize for clang. Not -Os".
 
 ### curl-121 — Profile and fix the test harness like production code
 Lens: cpu-microopt · Source: curl

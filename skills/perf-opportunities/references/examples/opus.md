@@ -111,6 +111,47 @@ s=-_i;
 
 ## opus-002 — Choose the enumeration order that indexes data in its natural form
 
+### Generic form
+Before:
+```text
+function number_of(v, k):                // v: whole numbers whose sizes add up to k
+    places = []                          // first another form: the sorted places of the pulses
+    for i in 0..length(v):
+        for j in 0..abs(v[i]):
+            append(places, i)
+    signs = 0
+    for i in 0..length(v):
+        if v[i] != 0:
+            signs = signs * 2
+            if v[i] < 0:
+                signs += 1
+    return rank_of_places(places, length(v)) + signs * count_of_places(length(v), k)
+```
+After:
+```text
+function count(n, k):                    // vectors of n numbers with sizes that add up to k; keep these
+    if k == 0:                           // values in a table
+        return 1
+    if n == 0:
+        return 0
+    return count(n - 1, k) + count(n, k - 1) + count(n - 1, k - 1)
+function number_of(v, k):                // walks the vector as it is stored
+    r = 0
+    left = k
+    for i in 0..length(v):
+        rest = length(v) - i - 1
+        for j in 0..abs(v[i]):           // skip the vectors with a smaller size here, both signs
+            r += count(rest, left - j)
+            if j > 0:
+                r += count(rest, left - j)
+        left -= abs(v[i])
+        if v[i] < 0:
+            r += count(rest, left)       // the negative one follows the positive one
+    return r
+// timed with the counts in a table: 1.3 to 2.5x faster
+// differs on purpose: another order of the numbers, so old files need the old function
+```
+
 ### Opus d910274f 2008-09-19 · `libcelt/cwrs.c` · `encode_pulses`
 Signal: A codec that converts its natural vector into an intermediate sorted list of positions and signs only to feed an indexing routine, then converts back on decode.
 Source: https://github.com/xiph/opus/commit/d910274f (BSD-3-Clause)
@@ -398,6 +439,40 @@ for (k=0;k<recombine;k++)
 ```
 
 ## opus-008 — Route duplicate inner loops through one optimised shared kernel
+
+### Generic form
+Before:
+```text
+function correlations(x, y, lags):
+    out = []
+    for l in 0..lags:                    // each caller has such a loop, one lag after the other
+        s = 0
+        for i in 0..length(x):
+            s += x[i] * y[i + l]
+        append(out, s)
+    return out
+```
+After:
+```text
+function correlate(x, y, lags):          // the one tuned kernel: four lags in each pass
+    out = zeros(lags)
+    for l in 0..lags - lags % 4 step 4:
+        a, b, c, d = 0, 0, 0, 0
+        for i in 0..length(x):
+            a += x[i] * y[i + l]
+            b += x[i] * y[i + l + 1]
+            c += x[i] * y[i + l + 2]
+            d += x[i] * y[i + l + 3]
+        out[l..l + 4] = [a, b, c, d]
+    for l in lags - lags % 4..lags:
+        for i in 0..length(x):
+            out[l] += x[i] * y[i + l]
+    return out
+function correlations(x, y, lags):       // other callers use the kernel as well
+    return correlate(x, y, lags)
+// timed: 1.5 to 4x faster than one lag at a time
+// sums in the same order give the same result; a caller with its own rounding needs its own kernel
+```
 
 ### Opus 02fed471 2013-08-29 · `silk/LPC_analysis_filter.c` · `silk_LPC_analysis_filter`
 Signal: a per-output-sample FIR loop with an explicitly unrolled tap sequence that duplicates the arithmetic of a faster FIR routine already present in the codebase.
@@ -3808,6 +3883,29 @@ for (;i<N;i++)
 ```
 
 ## opus-085 — Route transforms to size-specialised SIMD kernels with a portable fallback
+
+### Generic form
+Before:
+```text
+function spectrum(x):
+    p = make_plan(length(x))             // one general routine for every size
+    return run_plan(p, x)
+```
+After:
+```text
+KERNELS = {}                             // size: a function with lanes, or none on this processor
+PLANS = {}
+function spectrum(x):
+    n = length(x)
+    if KERNELS[n] != none:
+        return KERNELS[n](x)
+    if PLANS[n] == none:
+        PLANS[n] = make_plan(n)          // every other size and processor
+    return run_plan(PLANS[n], x)
+// timed: a kernel in lanes was 2.5 to 2.8x faster than plans with small kernels (240 and 1,024 points)
+// and 12 to 25x faster than two general stages
+// the results differ in the last bits; it pays for the few sizes that take most of the time
+```
 
 ### Opus f48abe83 2015-05-15 · `celt/arm/celt_ne10_fft.c` · `opus_fft_float_neon`
 Signal: a transform-heavy encoder that always calls its own portable scalar FFT even on CPUs where an optimized vector FFT library is available.

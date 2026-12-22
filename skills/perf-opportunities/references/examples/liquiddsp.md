@@ -5,6 +5,23 @@ awk '/^## liquiddsp-NNN /{p=1;print;next} /^## /{p=0} p' liquiddsp.md
 
 ## liquiddsp-001 — Remove processing stages that do not change the outcome enough
 
+### Generic form
+Before:
+```text
+function interleave(packet, width):      // spreads a burst of errors over many code words
+    a = permute(packet, width)
+    b = permute(a, width)                // a second pass over the packet
+    return b
+```
+After:
+```text
+function interleave(packet, width):      // width near the square root of the length
+    return permute(packet, width)        // differs on purpose: another order of the bytes, so change
+                                         // sender and receiver together
+// timed: 1.7 to 2x faster; one pass spread bursts as well as two in the simulation
+// a pass without a permutation (swapping the halves of bytes) cost almost nothing: measure first
+```
+
 ### liquid-dsp 82778f43d 2009-11-23 · `src/multicarrier/src/ofdmoqamframe64sync.c` · `ofdmoqamframe64sync_execute_plcpshort`
 Signal: a per-sample detector that runs two autocorrelators at different lags and thresholds both, where one lag alone is sufficient.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/82778f43d (MIT)
@@ -693,6 +710,51 @@ void FFT(_execute_rader)(FFT(plan) _q)
 
 ## liquiddsp-012 — Let composite transforms recursively plan their sub-problems
 
+### Generic form
+Before:
+```text
+function transform(x, p, q):             // discrete Fourier transform of p * q numbers {re, im}
+    out = []
+    rows = []
+    for r in 0..p:
+        append(rows, slow_transform(every(x, r, p)))    // q * q steps in each row
+    for k in 0..p * q:
+        s = {re: 0, im: 0}
+        for r in 0..p:
+            s = c_add(s, c_mul(rows[r][k % q], twiddle(r * k, p * q)))
+        append(out, s)                   // p steps for each of the p * q results
+    return out
+```
+After:
+```text
+function plan(n):                        // made once for each size and kept
+    if n == 1 or n == 2 or n == 4 or is_prime(n):
+        return {n: n, small: small_kernel(n)}    // written out for 2 and 4
+    p = 2
+    if n % 4 == 0:
+        p = 4                            // prefer the factor with the fastest kernel
+    while n % p != 0:
+        p += 1
+    return {n: n, p: p, q: floor(n / p), inner: plan(floor(n / p)), outer: plan(p)}
+function run_plan(t, x):
+    if t.small != none:
+        return t.small(x)
+    rows = []
+    for r in 0..t.p:
+        append(rows, run_plan(t.inner, every(x, r, t.p)))
+    out = zeros(t.n)
+    for k in 0..t.q:
+        column = []
+        for r in 0..t.p:
+            append(column, c_mul(rows[r][k], twiddle(r * k, t.n)))    // from a table in the plan
+        column = run_plan(t.outer, column)
+        for r in 0..t.p:
+            out[k + r * t.q] = column[r]
+    return out
+// timed: 4.7x faster for 240 numbers, 8.7x for 1,024
+// the results differ in the last bits; a plan costs time and memory, so keep it for repeated sizes
+```
+
 ### liquid-dsp db432b0cc 2012-04-17 · `src/fft/src/fft_mixed_radix.c` · `FFT(_execute_mixed_radix)`
 Signal: an FFT stage loop that, for a radix p, computes each p-point butterfly as an explicit O(p^2) sum with twiddle indices computed modulo N and a temporary buffer allocated per call.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/db432b0cc (MIT)
@@ -1007,6 +1069,38 @@ return FIRINTERP(_create)(_M, hc, h_len-1);
 ```
 
 ## liquiddsp-018 — Prefer closed-form coefficient design over iterative optimal design in constructors
+
+### Generic form
+Before:
+```text
+function new_halver(m, stop_db):
+    h = optimal_design(4 * m + 1, 0.25)  // iterates until the error is equal at all its peaks
+    return {taps: h, state: zeros(4 * m + 1)}
+```
+After:
+```text
+function bessel(x):                      // I0, the sum of its series
+    s, t = 1, 1
+    for k in 1..60:
+        t = t * (x / (2 * k)) * (x / (2 * k))
+        s += t
+    return s
+function new_halver(m, stop_db):         // stop_db: at least 50
+    n = 4 * m + 1
+    beta = 0.1102 * (stop_db - 8.7)
+    h = zeros(n)
+    for i in 0..n:
+        t = i - 2 * m
+        w = bessel(beta * sqrt(1 - (t / (2 * m)) * (t / (2 * m)))) / bessel(beta)
+        if t == 0:
+            h[i] = 0.5
+        else:
+            h[i] = sin(PI * t / 2) / (PI * t) * w
+    return {taps: h, state: zeros(n)}
+// timed: 1 to 5 us instead of 29 to 550 us for 29 to 121 taps
+// differs on purpose: about 4 dB less damping, or 4 to 12 more taps for the same; not for a filter that
+// is designed once and then runs for hours
+```
 
 ### liquid-dsp cf84ff082 2026-08-21 · `src/filter/src/resamp2.proto.c` · `resamp2_create`
 Signal: a constructor that runs an iterative optimal filter-design routine every time an object is created, where a closed-form windowed design would meet the specification.
@@ -1766,6 +1860,47 @@ for (i=0;i<N2;i++)
 ```
 
 ## liquiddsp-031 — Store precomputed syndromes of candidate error patterns in a table
+
+### Generic form
+Before:
+```text
+function parity_bits(word, rows):        // rows: for each check bit the data bits that it covers
+    s = 0
+    for k in 0..length(rows):
+        s = s | ((count_ones(word & rows[k]) & 1) << k)
+    return s
+function correct(word, check, rows):     // at most one of the 32 data bits is wrong
+    s = parity_bits(word, rows) ^ check
+    if s == 0:
+        return word
+    for i in 0..32:
+        if parity_bits(1 << i, rows) == s:
+            return u32(word ^ (1 << i))
+    return none                          // a check bit or several bits are wrong
+```
+After:
+```text
+function parity_bits(word, rows):
+    s = 0
+    for k in 0..length(rows):
+        s = s | ((count_ones(word & rows[k]) & 1) << k)
+    return s
+function make_table(rows):               // once for each code
+    t = zeros(32)
+    for i in 0..32:
+        t[i] = parity_bits(1 << i, rows)
+    return t
+function correct(word, check, rows, t):
+    s = parity_bits(word, rows) ^ check
+    if s == 0:
+        return word
+    for i in 0..32:
+        if t[i] == s:
+            return u32(word ^ (1 << i))
+    return none
+// timed: up to 8x faster, no gain where the compiler already moved the work out of the loop
+// with up to about 16 check bits a table from s to i is best, 1.3 to 14x faster than this search
+```
 
 ### liquid-dsp c10b99f49 2011-11-01 · `src/fec/src/fec_secded2216.c` · `fec_secded2216_decode_symbol`
 Signal: a loop over candidate error positions that constructs each single-bit error vector and calls a syndrome function on it, all inputs being constant.

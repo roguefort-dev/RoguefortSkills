@@ -1,4 +1,4 @@
-# Before/after examples for kafka cards (101 cards)
+# Before/after examples for kafka cards (104 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## kafka-NNN /{p=1;print;next} /^## /{p=0} p' kafka.md
@@ -1309,6 +1309,47 @@ function valid(name):
 // a regex engine that compiles the pattern ahead narrows this; keep the pattern in the tests
 ```
 
+## kafka-091 — Let the compiler inline deep abstraction stacks
+
+### Generic form
+Before:
+```text
+function read_number(s):                 // s: a buffered reader around a counting reader around bytes
+    return s.next() | (s.next() << 8) | (s.next() << 16)    // each call goes through three objects
+```
+After:
+```text
+function read_number(s):
+    b = s.bytes                          // the bytes themselves; the layers are asked once
+    i = s.at
+    s.at = i + 3
+    s.counted += 3
+    return b[i] | (b[i + 1] << 8) | (b[i + 2] << 16)
+// timed: 7.5x faster than calls through pointers, 40x where the loop then runs in lanes
+// a compiler does the same when it knows the types: final classes, generic code instead of interfaces
+```
+
+## kafka-092 — Shorten runtime startup: load optional code lazily, archive class metadata, compile ahead of time
+
+### Generic form
+Before:
+```text
+CODECS = {gzip: load("gzip"), lz4: load("lz4"), zstd: load("zstd")}    // at every start
+function codec(name):
+    return CODECS[name]
+```
+After:
+```text
+CODECS = {}
+function codec(name):
+    if CODECS[name] == none:
+        CODECS[name] = load(name)        // loaded, checked and compiled at the first use
+    return CODECS[name]
+// timed with node, 1 of 12 modules used: start after 43 instead of 137 ms (an empty program: 29 ms)
+// a compile cache kept from the last run gave 84 ms without a change of the code
+// the first use is slow now, and a missing module is noticed only then
+```
+
 ## kafka-093 — Release OS resources deterministically instead of leaving them to the garbage collector
 
 ### Generic form
@@ -1351,6 +1392,22 @@ function total(costs, kinds):                // one array element per value of t
     for k in kinds: s += costs[k]
     return s
 // 38x for 12 values against a general map with a strong hash
+```
+
+## kafka-096 — Parallelize the compiler backend up to the measured plateau
+
+### Generic form
+Before:
+```text
+function build(modules):
+    return generate_code(modules, 1)     // one thread turns all modules into machine code
+```
+After:
+```text
+function build(modules, processors):
+    return generate_code(modules, min(8, processors))    // no gain beyond 8 here; measure yours
+// timed, 80 modules on 12 cores: 10.2 s with 1 part, 6.4 with 2, 4.8 with 4, 3.3 with 8, 3.5 with 32
+// parts are optimised on their own: the program grew by 5%, so release with fewer parts if speed counts
 ```
 
 ## kafka-103 — Choose the concurrent structure by measured read/write ratio and contention, not by default

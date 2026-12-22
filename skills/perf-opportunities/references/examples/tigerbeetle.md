@@ -1,4 +1,4 @@
-# Before/after examples for tigerbeetle cards (97 cards)
+# Before/after examples for tigerbeetle cards (99 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## tigerbeetle-NNN /{p=1;print;next} /^## /{p=0} p' tigerbeetle.md
@@ -635,6 +635,26 @@ function insert_many(a, at, xs, starts, node):    // room for len(xs), at most h
     for (i, x) in indexed(xs): a[at + i] = x
     for n in node + 1..len(starts): starts[n] += k                // one update of the index
 // into the middle of 1,024: 32x for 64 elements, 2.5x for 4
+```
+
+## tigerbeetle-037 — Make hot records fixed-size and sized to whole cache lines
+
+### Generic form
+Before:
+```text
+function record_size():                  // id 8, two amounts of 16, account 8, time 8, text 16
+    return 8 + 2 * 16 + 8 + 8 + 16       // 72 bytes: most records lie on two lines
+```
+After:
+```text
+function record_size():                  // the text moves to a table of its own; an 8-byte id finds it
+    n = 8 + 2 * 16 + 8 + 8 + 8
+    if n % 64 != 0:
+        fail("a record must fill whole cache lines")    // checked when the program is built
+    return n
+// timed: 1.0 to 1.6x faster with 5,000 records of 64 instead of 72 bytes, 1.1 to 1.2x with 1 million
+// both sizes were equal while everything fitted in the first cache
+// growing a record to the next multiple of 64 instead made 1 million records slower (0.8x)
 ```
 
 ## tigerbeetle-038 — Make the wire and disk format identical to the in-memory layout
@@ -1306,6 +1326,29 @@ function find(set, key):             // set.tags[i] = top byte of keys[i], 16 by
     return none
 // 1.9-3x, half the lookups being misses
 // comparing the tags in a scalar loop was slower than comparing the keys (0.6-0.8x)
+```
+
+## tigerbeetle-088 — Ship lean release binaries: strip symbols and unwind tables, avoid embedded initializer images
+
+### Generic form
+Before:
+```text
+ENTRY = {kind: 1, size: 7, body: filled(1048576, 0)}    // stored in the program, all of it
+function first_entry():
+    return ENTRY
+```
+After:
+```text
+ENTRY = {kind: 0, size: 0, body: none}   // all zero: takes no room in the program file
+function first_entry():
+    if ENTRY.kind == 0:
+        ENTRY.kind = 1
+        ENTRY.size = 7
+        ENTRY.body = zeros(1048576)      // the system hands out zeroed memory
+    return ENTRY
+// counted: a program of 137 KB instead of 1,160 KB
+// leaving out unwinding and symbols saved 1% of a small program, optimising all of it for size 16%
+// keep the symbol file, or reports of crashes cannot be read
 ```
 
 ## tigerbeetle-089 — Software-pipeline read → compute → write with double buffers

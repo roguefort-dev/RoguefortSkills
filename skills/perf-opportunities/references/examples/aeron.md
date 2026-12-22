@@ -1,4 +1,4 @@
-# Before/after examples for aeron cards (73 cards)
+# Before/after examples for aeron cards (76 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## aeron-NNN /{p=1;print;next} /^## /{p=0} p' aeron.md
@@ -628,6 +628,53 @@ function mark_dirty():
 // written before this call needs the store (or a fence)
 ```
 
+## aeron-039 — Design shared-memory control blocks line by line
+
+### Generic form
+Before:
+```text
+function new_ring(size):                 // one block of memory that a writer and a reader share
+    return {tail: 0, head: 0, data: zeros(size)}    // both counters in one cache line
+function offer(r, x):
+    if load(r, "tail") - load(r, "head") == length(r.data):    // fetches the line that the reader
+        return false                                           // has just changed
+    r.data[load(r, "tail") & (length(r.data) - 1)] = x
+    store(r, "tail", load(r, "tail") + 1)
+    return true
+function poll(r):
+    if load(r, "head") == load(r, "tail"):
+        return none
+    x = r.data[load(r, "head") & (length(r.data) - 1)]
+    store(r, "head", load(r, "head") + 1)
+    return x
+```
+After:
+```text
+function new_ring(size):                 // size: a power of two
+    r = {tail: 0, seen_head: 0, pad_1: zeros(14), data: zeros(size)}    // written by the writer only
+    r.head, r.seen_tail, r.pad_2 = 0, 0, zeros(14)    // 128 bytes further on: by the reader only
+    return r
+function offer(r, x):
+    if r.tail - r.seen_head == length(r.data):
+        r.seen_head = load(r, "head")    // the other side's line, only when the ring looks full
+        if r.tail - r.seen_head == length(r.data):
+            return false
+    r.data[r.tail & (length(r.data) - 1)] = x
+    store(r, "tail", r.tail + 1)         // makes the item visible
+    return true
+function poll(r):
+    if r.head == r.seen_tail:
+        r.seen_tail = load(r, "tail")
+        if r.head == r.seen_tail:
+            return none
+    x = r.data[r.head & (length(r.data) - 1)]
+    store(r, "head", r.head + 1)
+    return x
+// timed between two fixed cores: 1.6 to 2.3x faster for each item
+// padding while both sides still read both counters each time gave only 1 to 1.35x
+// one writer and one reader; a line pair for each writer costs 256 bytes in each block
+```
+
 ## aeron-040 — Flatten pointer chains on hot paths
 
 ### Generic form
@@ -694,6 +741,31 @@ function put_text(out, at, text):        // length, text, then up to 3 bytes of 
     return at + 4 + round_up(len(text), 4)       // the next length is aligned again
 // counted, random fields: none misaligned instead of 38%, for 22% more bytes at the end of the
 // record
+```
+
+## aeron-043 — Align buffers and records to cache lines, and size allocations to allocator bins
+
+### Generic form
+Before:
+```text
+function make_buffer(records, size):     // size: for example 72 bytes
+    return {memory: allocate(records * size), start: 0, step: size}
+function place_of(b, i):
+    return address_of(b.memory) + b.start + i * b.step
+```
+After:
+```text
+function round_up(x, unit):              // unit: a power of two
+    return (x + unit - 1) & -unit
+function make_buffer(records, size):
+    step = round_up(size, 64)
+    m = allocate(records * step + 63)    // 63 bytes more, so an aligned start always fits
+    return {memory: m, start: round_up(address_of(m), 64) - address_of(m), step: step}
+function place_of(b, i):
+    return address_of(b.memory) + b.start + i * b.step
+// timed, records of 64 bytes read in random order: 1 to 1.35x faster when aligned, no gain while
+// all fit in the first cache; copies of 64 bytes 3.6x, of 1,500 bytes and more 1.0x
+// padding 72 to 128 bytes was slower than leaving them packed with 1 million records (0.8x)
 ```
 
 ## aeron-047 — Reserve space in the destination and encode in place (claim, write, commit)
@@ -1081,6 +1153,34 @@ function stamp(record):
     return record
 // 7x per read (about 3 ns instead of 20 ns)
 // differs: the value lags by up to one tick (1-16 ms), so never use it to measure short intervals
+```
+
+## aeron-086 — Treat compiler flags as a performance and correctness policy
+
+### Generic form
+Before:
+```text
+function build_options():
+    return ["-O3", "-ffast-math"]        // fast-math: "not a number" is assumed never to occur
+function count_bad(values):
+    n = 0
+    for x in values:
+        if x != x:                       // the compiler removes this test, so n stays 0
+            n += 1
+    return n
+```
+After:
+```text
+function build_options():
+    return ["-O2", "-fno-omit-frame-pointer"]    // a profiler can follow the calls everywhere
+function count_bad(values):
+    n = 0
+    for x in values:
+        if x != x:                       // true only for "not a number"
+            n += 1
+    return n
+// timed: frame pointers cost 6% in tiny recursive calls, 0 to 7% in ordinary loops
+// tried with one compiler: with fast-math the count was 0 of 1; allow it for single files that need it
 ```
 
 ## aeron-087 — Give every mutable value exactly one writer, then drop the atomics

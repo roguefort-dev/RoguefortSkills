@@ -1,4 +1,4 @@
-# Before/after examples for pebble cards (85 cards)
+# Before/after examples for pebble cards (87 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pebble-NNN /{p=1;print;next} /^## /{p=0} p' pebble.md
@@ -1440,6 +1440,32 @@ function open_scan(store):
 // the scan reads one file per level at a time, so a few places for each are enough
 ```
 
+## pebble-098 — Hand-inline small hot helpers the compiler refuses to inline
+
+### Generic form
+Before:
+```text
+function smallest(items, n):
+    m = 0
+    for i in 1..n:
+        if less(items[i], items[m]):     // too large for the compiler to inline here
+            m = i
+    return m
+```
+After:
+```text
+function smallest(items, n):
+    m = 0
+    for i in 1..n:
+        a, b = items[i], items[m]
+        if a.key < b.key or (a.key == b.key and a.seq > b.seq):    // the body of less()
+            m = i
+    return m
+// timed: 2.6 to 3.1x faster
+// look at the machine code first: most compilers inline such a function or take a hint; two copies of a
+// rule must be changed together
+```
+
 ## pebble-099 — Replace callback-driven generic search with a specialized typed loop
 
 ### Generic form
@@ -1575,6 +1601,36 @@ function pack_block(s, b):               // s.gain: bytes that the strong one sa
     return fast(b)
 // measured with zstd levels 1 and 19, 300 blocks of noise and then 300 of text: 240 instead of
 // 600 runs of the strong one, 0.9% more bytes than strong for all (fast for all: 3.1%)
+```
+
+## pebble-111 — Keep hot accessors under the inliner budget and assert codegen in CI
+
+### Generic form
+Before:
+```text
+function read_length(b, at):             // 7 bits in each byte; the loop makes it too large to inline
+    x, shift = 0, 0
+    while b[at] >= 128:
+        x += (b[at] - 128) * (1 << shift)
+        shift += 7
+        at += 1
+    return x + b[at] * (1 << shift), at + 1
+```
+After:
+```text
+function read_long(b, at):               // never inlined
+    x, shift = 0, 0
+    while b[at] >= 128:
+        x += (b[at] - 128) * (1 << shift)
+        shift += 7
+        at += 1
+    return x + b[at] * (1 << shift), at + 1
+function read_length(b, at):             // small enough to be inlined everywhere
+    if b[at] < 128:
+        return b[at], at + 1
+    return read_long(b, at)
+// timed: 3.3 to 3.9x faster when all lengths take one byte, 1.7x with 30% longer ones
+// let a test fail when the compiler no longer inlines it: one more line can push it over the limit
 ```
 
 ## pebble-112 — Make debug checks free in release builds and bounded in debug builds

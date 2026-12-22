@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (84 cards)
+# Before/after examples for mesen2 cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -443,6 +443,26 @@ class Ram implements Device:
     read_block(addr, out): copy(self.bytes[addr..addr + len(out)], out)
 device.read_block(start, out)
 // 8-12x for 16 bytes, 64-112x for 256, 78-109x for 64 KB
+```
+
+## mesen2-034 — Snapshot source data once, then compute from the copy
+
+### Generic form
+Before:
+```text
+function draw_tiles(chip, out):          // while the chip may go on running on another thread
+    for i in 0..length(out):
+        out[i] = colour_of(chip.palette()[chip.tiles()[i]])    // two calls for each pixel
+```
+After:
+```text
+function draw_tiles(chip, out):
+    p = copy_of(chip.palette())          // one moment for both, so the picture fits together
+    t = copy_of(chip.tiles())
+    for i in 0..length(out):
+        out[i] = colour_of(p[t[i]])
+// timed: 1.7 to 2x faster; with two references taken once and no copy 2.4 to 2.6x
+// so copy only if the source can change meanwhile; stop the chip or take its lock for the two copies
 ```
 
 ## mesen2-035 — Make incremental caches stop at the first valid entry
@@ -1558,6 +1578,33 @@ function build_palette(base, contrast, gamma):
     return out
 // 90-140x for 512 colours (5 us -> 40 ns), but it runs only when settings change
 // the exact result is the better reason
+```
+
+## mesen2-120 — Release window graphs on close: named handlers, disposed view models
+
+### Generic form
+Before:
+```text
+function open_window(app):
+    w = {data: load_data(), open: true}
+    add(app.on_change, make_handler(w))    // the application keeps the handler, the handler keeps w
+    return w
+function close_window(app, w):
+    w.open = false
+```
+After:
+```text
+function open_window(app):
+    w = {data: load_data(), open: true}
+    w.handler = make_handler(w)
+    add(app.on_change, w.handler)
+    return w
+function close_window(app, w):
+    w.open = false
+    remove(app.on_change, w.handler)     // nothing that lives longer points to the window now
+    w.data = none                        // even if somebody still holds the empty window
+// counted in JavaScript: 0 instead of 15.7 MB held after 100 windows with 160 KB each
+// closing twice must do no harm
 ```
 
 ## mesen2-123 — Cache "is this hook overridden?" as a plain flag

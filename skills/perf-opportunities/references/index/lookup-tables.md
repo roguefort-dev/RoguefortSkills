@@ -1,4 +1,4 @@
-# Lens: lookup-tables (146 techniques)
+# Lens: lookup-tables (145 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -84,7 +84,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array. (also: PCSX2, SQLite, Pebble)
 - mesen2-049 | Coarse presence table in front of an expensive lookup | When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits.
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
-- mesen2-074 | Precompute reflection metadata once per type | Reflection lookups such as reading custom attributes off enum values are slow and allocate. (also: Pebble)
 - mesen2-119 | Skip identity transforms when building lookup tables | When user settings are at their neutral values, the color-adjustment math is a no-op that can still introduce rounding errors.
 - mesen2-156 | Precompute per-region access costs into a small table | If a cost depends on a handful of address bits plus a mode, compute it for every combination once, and again only when a configuration register changes.
 - mesen2-166 | Replace number-to-text conversion with a 256-entry string table | Formatting bytes as hex in a hot loop with general-purpose formatting is slow.

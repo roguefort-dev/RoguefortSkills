@@ -1,4 +1,4 @@
-# ares — technique cards (85)
+# ares — technique cards (83)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
 
@@ -130,14 +130,6 @@ Applies elsewhere: audio EQ in DAWs and embedded DSP, sensor smoothing on MCUs, 
 Watch out: —
 Seen in ares: The audio path replaced a Blackman-windowed sinc FIR plus Hermite resampler with a sixth-order Butterworth built from `struct Biquad { double a0, a1, a2, b1, b2; double z1, z2; }` sections in transposed direct form II. The changelog calls it "faster, no need for decimation, less code". Earlier, the sinc filter had dropped the frame rate from about 240 to 150 fps. 839813d0f 2016-06 “Update to v098r13 release.”
 
-### ares-035 — Keep coroutine stacks small for cache locality
-Lens: memory-layout · Source: ares
-Principle: Every context switch touches the top of another stack. Oversized stacks spread those hot regions over more memory and cache sets, so size stacks to what the code needs.
-Why it is faster: —
-Applies elsewhere: goroutine/fiber stack sizing, thread-pool stack limits, green-thread runtimes.
-Watch out: —
-Seen in ares: When `co_create` stacks were raised from `65536 * sizeof(void*)` to `262'144 * sizeof(void*)` to chase a driver crash, the changelog noted "a slight speed penalty due to cache locality going down between threads". The later `Thread::create` uses `64 * 1024 * sizeof(void*)`. 55e507d5d 2016-04 “Update to v098r05 release.” · ca277cd5e 2016-07 “Update to v100r14 release.”
-
 ### ares-036 — Spend precision only where you need it
 Lens: algorithms · Source: ares
 Principle: Accept a few units of jitter in a rare event's timing when exact handling would force fine-grained stepping everywhere. Then check whether the jitter is actually harmless, and back out where it isn't.
@@ -249,14 +241,6 @@ Why it is faster: —
 Applies elsewhere: cost-model simulators that estimate cache misses without moving data, cache-hit predictors in query planners, approximate LRU bookkeeping in a CDN simulator.
 Watch out: —
 Seen in ares: The N64 `InstructionCache` has two paths. `step(address)`, "used by the recompiler to simulate instruction cache fetch timing", sets `valid` and `tag` and charges 48 or 2 cycles. `fetch()`, used by the interpreter, calls `line.fill()`, which performs eight bus reads. 81e15695c 2022-08 “n64: a little more performance tuning”
-
-### ares-064 — Reuse one SIMD implementation across ISAs with a translation header
-Lens: simd · Source: ares
-Principle: Rewriting a large set of SSE intrinsics for NEON doubles the maintenance, and a scalar fallback is far slower. A header that maps `_mm_*` intrinsics onto NEON equivalents (sse2neon) lets the same vector code compile natively on ARM64. Remove the `#if` guards that restricted it to x86.
-Why it is faster: —
-Applies elsewhere: porting x86 SIMD codecs, hashing or JSON parsers to Apple silicon or Graviton. SIMDe or Highway as portable SIMD layers.
-Watch out: —
-Seen in ares: RSP vector-unit emulation used SIMD only on amd64 (`SISD = … | !Architecture::amd64`). After vendoring `sse2neon.h`, `n64.hpp` defines `using v128 = __m128i` on ARM64 too. The `#if defined(ARCHITECTURE_AMD64)` wrappers around `VABS`, `VADD`, the `_mm_shuffle_epi8` element-select tables and others were removed. ffa7040b6 2022-08 “n64: use sse2neon to emulate RSP with SIMD instructions on ARM64”
 
 ### ares-065 — Gate SIMD per feature at compile time, with a scalar fallback
 Lens: simd · Source: ares

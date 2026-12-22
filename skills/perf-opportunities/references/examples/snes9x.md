@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (74 cards)
+# Before/after examples for snes9x cards (79 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -103,6 +103,30 @@ write(row, col, v):
         row_touched[row] = true;  zero(table[row])
     table[row][col] = v
 // when most cells get written, the plain full clear is as fast or faster
+```
+
+## snes9x-013 — Match rates exactly to skip the resampling stage
+
+### Generic form
+Before:
+```text
+function describe():
+    return {rate: 32040.5}               // the player only takes whole rates, so it resamples
+function play(player, samples):
+    ratio = describe().rate / player.rate
+    return resample(samples, ratio)      // interpolates every sample
+```
+After:
+```text
+RATE = 32040                             // the one constant that every part uses
+function describe():
+    return {rate: RATE}
+function play(player, samples):
+    if player.rate == RATE:
+        return samples                   // differs on purpose: 16 ppm slower, nothing interpolated
+    return resample(samples, RATE / player.rate)
+// timed: 6 to 46x faster than interpolating each sample
+// only where the receiver really accepts this rate; compare whole numbers, not almost equal ones
 ```
 
 ## snes9x-014 — Shape per-sample DSP code so the compiler can vectorize it
@@ -375,6 +399,27 @@ After:
 ```text
 render(scene, target = pyramid.level0)
 buildLevels(pyramid)
+```
+
+## snes9x-051 — Wrap an existing buffer instead of copying into a library object
+
+### Generic form
+Before:
+```text
+function show(window, frame):            // frame: {pixels, w, h, stride} of the emulator
+    image = new_image(frame.w, frame.h)
+    for y in 0..frame.h:
+        for x in 0..frame.w:
+            image.pixels[y * frame.w + x] = expand(frame.pixels[y * frame.stride + x])
+    draw(window, image)
+```
+After:
+```text
+function show(window, frame):            // the toolkit knows this format and the distance of the lines
+    image = image_over(frame.pixels, frame.w, frame.h, frame.stride)    // no copy
+    draw(window, image)                  // must be finished before the frame changes or goes away
+// timed: 5 to 19x faster than converting, 2x faster than copying into a kept image
+// if the window may draw later by itself, copy into a kept image instead
 ```
 
 ## snes9x-054 — Fuse a follow-up pass into the producing loop
@@ -692,6 +737,63 @@ After:
 ```text
 submit(commands,
        wait = imageReady at FRAGMENT_STAGE)
+```
+
+## snes9x-089 — Copy into a persistent output image instead of wrapping foreign memory
+
+### Generic form
+Before:
+```text
+function show(window, frame):
+    window.image = image_over(frame.pixels, frame.w, frame.h, frame.stride)
+    request_drawing(window)              // draws later, when the frame may have changed or be freed
+```
+After:
+```text
+function show(window, frame):
+    i = window.image
+    if i == none or i.w != frame.w or i.h != frame.h:    // made once for each size
+        window.image = new_image(frame.w, frame.h)
+        i = window.image
+    for y in 0..frame.h:
+        from = y * frame.stride
+        i.pixels[y * frame.w..(y + 1) * frame.w] = frame.pixels[from..from + frame.w]
+    request_drawing(window)
+// timed: 1.2 to 3.9x faster than copying into a new image for each frame, 2.5 to 8x than converting
+// but 2x slower than drawing the frame itself: use that where drawing ends before the next frame
+```
+
+## snes9x-090 — Use a vectorised library for pixel-format conversion
+
+### Generic form
+Before:
+```text
+function to_planes(p, w, h, y, u, v):    // 5, 6 and 5 bits for red, green and blue
+    for j in 0..h:
+        for i in 0..w:
+            r, g, b = split_pixel(p[j * w + i])
+            y[j * w + i] = ((66 * r + 129 * g + 25 * b + 128) >> 8) + 16
+            if j % 2 == 0 and i % 2 == 0:
+                at = (j >> 1) * (w >> 1) + (i >> 1)
+                u[at] = ((112 * b - 38 * r - 74 * g + 128) >> 8) + 128
+                v[at] = ((112 * r - 94 * g - 18 * b + 128) >> 8) + 128
+```
+After:
+```text
+function to_planes(p, w, h, y, u, v):
+    if HAS_LIBRARY:                      // found when the program is built
+        library_convert(p, w, h, y, u, v)    // works on 8 or more pixels at once
+        return
+    for j in 0..h:
+        for i in 0..w:
+            r, g, b = split_pixel(p[j * w + i])
+            y[j * w + i] = ((66 * r + 129 * g + 25 * b + 128) >> 8) + 16
+            if j % 2 == 0 and i % 2 == 0:
+                at = (j >> 1) * (w >> 1) + (i >> 1)
+                u[at] = ((112 * b - 38 * r - 74 * g + 128) >> 8) + 128
+                v[at] = ((112 * r - 94 * g - 18 * b + 128) >> 8) + 128
+// timed with 8 pixels at a time in place of the library: 8x faster, same bytes for all 65,536 colours
+// check that the library uses the same rounding and takes the same pixel for the colour planes
 ```
 
 ## snes9x-093 — Precompute filter weights per output phase in fixed point
@@ -1177,6 +1279,37 @@ function draw(pixels, palette, blank):
     return out
 // 1.2-1.4x with the normal palette, 0.86x while blank: the test was cheaper than a load of zero
 // with a call per pixel 1.2x, but 0.83x in a build for the newest instructions: measure your own
+```
+
+## snes9x-131 — Whole-value lookup tables for awkward per-channel ops
+
+### Generic form
+Before:
+```text
+function dim(pixels, level):             // level 0 to 15; 5, 6 and 5 bits for red, green and blue
+    for i in 0..length(pixels):
+        p = pixels[i]
+        r = floor((p >> 11) * level / 15)
+        g = floor(((p >> 5) & 63) * level / 15)
+        b = floor((p & 31) * level / 15)
+        pixels[i] = (r << 11) | (g << 5) | b
+```
+After:
+```text
+DIMMED = zeros(65536)
+MADE_FOR = -1
+function dim(pixels, level):
+    if level != MADE_FOR:                // the level changes rarely, the pixels always
+        for p in 0..65536:
+            r = floor((p >> 11) * level / 15)
+            g = floor(((p >> 5) & 63) * level / 15)
+            DIMMED[p] = (r << 11) | (g << 5) | floor((p & 31) * level / 15)
+        MADE_FOR = level
+    for i in 0..length(pixels):
+        pixels[i] = DIMMED[pixels[i]]
+// timed, table ready: 2.3x faster in a build for any processor, but 0.6x with wide lanes; a level that
+// changes every 65,536 pixels loses (0.7x)
+// for simple sums of two pixels the arithmetic was 8 to 14x faster than tables
 ```
 
 ## snes9x-137 — Start in the cheap representation, upgrade retroactively

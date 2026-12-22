@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (162 cards)
+# Before/after examples for dolphin cards (163 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1517,6 +1517,37 @@ function fill(g, data):                  // g.buffers: 3 of them; g.next starts 
     draw_from(b)
 // simulated, the GPU takes as long as the CPU for each frame: 2.0x more frames in the same time
 // one frame more memory for each buffer; many small pieces: one ring (duckstation-007)
+```
+
+## dolphin-134 — Switch a pipeline to float so library SIMD paths turn on
+
+### Generic form
+Before:
+```text
+function mix(samples, voice):            // samples: whole numbers of 16 bits
+    for i in 0..length(samples):
+        samples[i] = to_16(samples[i] / 32768 * voice.gain * 32768)
+    for i in 0..length(samples):         // each stage converts, multiplies and converts back
+        voice.last += (samples[i] / 32768 - voice.last) * voice.cutoff
+        samples[i] = to_16(voice.last * 32768)
+    return samples
+```
+After:
+```text
+function mix(samples, voice):
+    f = zeros(length(samples))
+    for i in 0..length(samples):
+        f[i] = samples[i] / 32768        // once, at the start
+    for i in 0..length(f):
+        f[i] = f[i] * voice.gain
+    for i in 0..length(f):
+        voice.last += (f[i] - voice.last) * voice.cutoff
+        f[i] = voice.last
+    for i in 0..length(f):
+        samples[i] = to_16(f[i] * 32768)    // once, at the end; clamps only here
+    return samples
+// timed with three stages: 1.3 to 1.6x faster, 1.9 to 2.1x with wide lanes
+// differs on purpose: by 1 in the last place, and loud parts between two stages are no longer cut off
 ```
 
 ## dolphin-140 — Move containers through queues instead of copying them

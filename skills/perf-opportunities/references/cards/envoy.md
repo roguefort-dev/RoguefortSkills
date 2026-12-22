@@ -1,4 +1,4 @@
-# Envoy — technique cards (112)
+# Envoy — technique cards (111)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### envoy-NNN " envoy.md
 
@@ -459,12 +459,12 @@ Watch out: cross-multiplication can overflow; check operand ranges. A counter is
 Seen in Envoy: 39aef08ef0 2016-11-02 Stream IDs come from a `static std::atomic<uint64_t>` counter instead of `random_generator_.random()`. • 0eedadf7e3 2016-11-29 The fast counter is used for routing unless the route table uses runtime fractions; only then is a real random number drawn. • b8e9a35995 2020-06-21 The health-check filter compares `100UL * (healthy + degraded) < total * min_healthy_percentage` with integers instead of a floating-point division. • 186057efb0 2026-04-14 Maglev permutation generation replaced `(offset + skip*j) % n` with an incrementally maintained value (add skip, subtract n on overflow): table build about 15% faster (2.68 ms to 2.22 ms at 100 hosts).
 
 ### envoy-102 — Swap hand-rolled or generic primitives for tuned libraries
-Lens: cpu-microopt · Source: Envoy
+Lens: cpu-microopt · Source: Envoy · Also: DuckStation, curl
 Principle: Core primitives such as hashing, base64 and parsers have tuned implementations that are often several times faster. Adopt them, or pin a dependency version that carries a perf fix, after differential testing.
 Why it is faster: Tuned libraries process a word or vector at a time and use carefully built tables. A fast non-cryptographic hash such as xxHash is quicker than an implementation-defined `std::hash` and is deterministic across platforms, which consistent hashing needs; a seed gives independent hash functions.
 Applies elsewhere: Web / backend: `simdjson`, `simdutf`, browser-native `TextEncoder`; wyhash or xxHash for in-memory hash tables. • Embedded: Hardware CRC32C instructions instead of table CRC loops. • Data / databases: Track allocator and compression library releases; LZ4 or zstd instead of homegrown codecs.
-Watch out: non-cryptographic hashes are not safe against hash-flooding when keys come from attackers unless seeded per process. Library swaps can change edge-case output, hence the differential tests.
-Seen in Envoy: 8a09d86383 2017-09-12 Added `HashUtil::xxHash64` and moved header, JSON and protobuf hashing to it; db793ca15c 2018-10-29 made xxHash the ring-hash default. • 00fb410a5f 2018-06-04 Pinned http-parser to a snapshot "to pick up a performance fix". • 6f7f7f7534 2026-05-21 Moved base64 to Abseil's implementation, 2x faster at 8 bytes and 8-10x at 512 bytes and above, with a differential corpus test.
+Watch out: non-cryptographic hashes are not safe against hash-flooding when keys come from attackers unless seeded per process. Library swaps can change edge-case output, hence the differential tests. Single-header libraries often let you plug in another inflate or number parser. The current interface of the operating system counts as such a library; it sets a minimum version of the system.
+Seen in Envoy: 8a09d86383 2017-09-12 Added `HashUtil::xxHash64` and moved header, JSON and protobuf hashing to it; db793ca15c 2018-10-29 made xxHash the ring-hash default. • 00fb410a5f 2018-06-04 Pinned http-parser to a snapshot "to pick up a performance fix". • 6f7f7f7534 2026-05-21 Moved base64 to Abseil's implementation, 2x faster at 8 bytes and 8-10x at 512 bytes and above, with a differential corpus test. • Also seen in DuckStation (duckstation-124): tb_image_write's built-in deflate was replaced via `#define STBIW_ZLIB_COMPRESS compress_for_stbiw`, which calls `compress2()` from zlib. This is used for screenshots and save-state previews. `StringUtil::FromChars` for floats used `std::istringstream` on non-MSVC toolchains and now uses `fast_float::from_chars`, and the integer versions use `std::from_chars`. 673f9927a 2021-07 “dep/stb: Use zlib for png compression” · 01270bac3 2023-01 “StringUtil: Add ToChars/fast_float FromChars” • Also seen in curl (curl-102): dd0b6809e8 2026-11-17 MD5/SHA-256 on Windows moved from WinCrypt to bcrypt: about 50 times faster on Windows 11 and about 750 times under WINE. It also drops the `advapi32.dll` dependency.
 
 ### envoy-103 — Use SIMD lanes and hardware engines, and dispatch to the best instruction set at runtime
 Lens: cpu-microopt · Source: Envoy
@@ -479,7 +479,7 @@ Lens: cpu-microopt · Source: Envoy
 Principle: For plugin runtimes, prefer JIT or ahead-of-time compilation over interpretation, and let reserved virtual memory with guard pages catch out-of-bounds accesses instead of checking every access.
 Why it is faster: An interpreter pays a dispatch loop per instruction; native code does not. Explicit bounds checks add a compare and branch to every memory access; with a large reserved region and guard pages, the hardware faults on violations and the common case costs nothing. The price is virtual address space and a signal handler.
 Applies elsewhere: Web / backend: LuaJIT instead of PUC Lua for scripting; Wasmtime with guard-page memories. • Data / databases: JIT-compiled query expressions (LLVM in PostgreSQL). • Native / systems: Implicit null checks via page faults in JITs.
-Watch out: guard-page schemes need a lot of virtual address space per instance and interact with other signal handlers. JITs increase attack surface and warm-up time.
+Watch out: guard-page schemes need a lot of virtual address space per instance and interact with other signal handlers. JITs increase attack surface and warm-up time. Measured in V8 with a loop that adds numbers: guard pages in place of a compare at each access gained 1.0 to 1.4x, and most runs tied. Not tested: the step from an interpreter to compiled code.
 Seen in Envoy: c7d070616d 2021-04-05 Raised V8's address-space limit from 4 TiB to 64 TiB so Wasm uses trap-handler bounds checking: up to 36% faster microbenchmarks (`json_deserialize` -26%). • 2b14b885b7 2021-07-07 Switched the WAMR runtime from interpreter to JIT and AOT builds.
 
 ### envoy-105 — Treat binary size as a budget: optimize for size, strip, hide symbols, compile out features
@@ -497,14 +497,6 @@ Why it is faster: These bugs do not fail functionally; they show up as intermitt
 Applies elsewhere: Web / backend: Watch `setTimeout(fn, Math.floor(ms/1000)*1000)` and Go `time.Until` truncation. • Native / systems: Use `compare_exchange` forms that update the expected value; add a spin counter metric in debug builds.
 Watch out: keep timer resolution consistent end to end; mixing millisecond deadlines with second-granularity timers reintroduces the bug.
 Seen in Envoy: 01ae32ba5c 2023-10-20 The gRPC client cache eviction timer computed a sub-second remainder cast to zero seconds and fired repeatedly; it now evicts when the remaining time is `<= 0`, fixing intermittent CPU spikes. • 430564f82b 2023-10-10 A file-system cache eviction CAS loop now reloads `size_count_` each iteration, fixing a potential infinite spin.
-
-### envoy-107 — Cut repeated compiler work with precompiled headers
-Lens: cpu-microopt · Source: Envoy
-Principle: Large headers included by many translation units are parsed again for every one; precompile them once.
-Why it is faster: A precompiled header serializes the parsed AST, so each dependent compile loads it instead of re-lexing and re-parsing thousands of lines. Faster builds mean faster iteration on performance work itself.
-Applies elsewhere: Native / systems: CMake `target_precompile_headers`; C++ or Clang modules. • Web / backend: TypeScript project references with incremental build info.
-Watch out: PCHs are compiler-specific and invalidate on any change to an included header, so put only stable headers in them.
-Seen in Envoy: 1d488f1aed 2021-06-17 Added a Bazel rule producing clang PCHs, injected with `-include-pch`, "to reduce significant duplication in some larger headers".
 
 ### envoy-109 — Build shared state once on a coordinator, publish immutable snapshots to per-thread slots
 Lens: concurrency · Source: Envoy · Also: memcached

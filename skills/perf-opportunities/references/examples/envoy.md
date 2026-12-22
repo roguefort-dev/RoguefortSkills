@@ -1,7 +1,57 @@
-# Before/after examples for envoy cards (86 cards)
+# Before/after examples for envoy cards (93 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
+
+## envoy-001 — Prefer contiguous and open-addressed containers to node-based ones
+
+### Generic form
+Before:
+```text
+function new_table():
+    return {bucket: filled(1024, none)}
+function put_item(t, key, x):
+    e = t.bucket[key & 1023]
+    while e != none:
+        if e.key == key:
+            e.x = x
+            return
+        e = e.next                       // a cache miss for each node
+    t.bucket[key & 1023] = {key: key, x: x, next: t.bucket[key & 1023]}
+function find_item(t, key):
+    e = t.bucket[key & 1023]
+    while e != none and e.key != key:
+        e = e.next
+    if e == none:
+        return none
+    return e.x
+```
+After:
+```text
+function new_table():                    // keys are not negative; -1 marks a free place
+    return {key: filled(16, -1), x: filled(16, none), used: 0}
+function place_for(t, key):
+    i = u32(mul32(key, 2654435769)) & (length(t.key) - 1)
+    while t.key[i] != -1 and t.key[i] != key:
+        i = (i + 1) & (length(t.key) - 1)
+    return i
+function put_item(t, key, x):
+    i = place_for(t, key)
+    if t.key[i] == -1:
+        t.used += 1
+    t.key[i], t.x[i] = key, x
+    if t.used * 4 > length(t.key) * 3:   // so a search always meets a free place
+        old = {key: t.key, x: t.x}
+        t.key, t.x = filled(length(old.key) * 2, -1), filled(length(old.key) * 2, none)
+        for k in 0..length(old.key):
+            if old.key[k] != -1:
+                j = place_for(t, old.key[k])
+                t.key[j], t.x[j] = old.key[k], old.x[k]
+function find_item(t, key):
+    return t.x[place_for(t, key)]
+// timed: 2 to 4.6x faster than a map of nodes at 4 to 500,000 entries
+// growing moves every entry, so nobody may keep a pointer to one
+```
 
 ## envoy-004 — Give well-known keys fixed integer slots; keep a map only for the rest
 
@@ -156,6 +206,30 @@ function longest(t, s):                // t.node, t.edge, t.child: three flat ar
     return best
 // build once from the sorted keys; an insert would have to split nodes
 // 3-5x over a node per byte and about 200x smaller, with path-like keys
+```
+
+## envoy-015 — Use a fast, seeded, deterministic non-cryptographic hash
+
+### Generic form
+Before:
+```text
+function bucket_of(text, buckets):
+    return default_hash(text) % buckets    // strong and slow, and different in each process
+```
+After:
+```text
+PRIME = 2654435769
+function bucket_of(text, buckets, seed):    // the same seed gives the same place on every machine
+    h = seed ^ length(text)
+    for i in 0..length(text) step 4:
+        w = 0
+        for k in i..min(i + 4, length(text)):
+            w = w | (text[k] << (8 * (k - i)))    // one load of 4 bytes, except at the end
+        h = mul32(h ^ w, PRIME)
+        h = h ^ (h >>> 15)
+    return u32(h) % buckets
+// timed with 8 bytes a step: 4.5 to 5.9x faster than the standard hash for texts of 4 to 1,000 bytes
+// a seed does not make it safe: for keys that an attacker may choose keep the strong hash
 ```
 
 ## envoy-016 — Answer point queries directly; don't materialize a collection to test or find one item
@@ -491,6 +565,26 @@ function get(o, i):                  // o.vals holds only the values that are se
 // loses when most options are set: reads 0.36-0.76x, building 0.45-0.99x
 ```
 
+## envoy-039 — Keep only the fields you read, not the whole parsed source
+
+### Generic form
+Before:
+```text
+function new_route(config):
+    return {config: copy_of_all(config)}    // text, headers and notes for two numbers
+function timeout_of(route):
+    return route.config.timeout * route.config.weight
+```
+After:
+```text
+function new_route(config):              // only what is read later
+    return {timeout: config.timeout, weight: config.weight}
+function timeout_of(route):
+    return route.timeout * route.weight
+// timed: made 290 to 380x faster, read 1.0 to 2x faster; 12 instead of about 760 bytes for each object
+// if someone needs the source now and then (a dump of the settings), keep it once, not in each object
+```
+
 ## envoy-040 — Use a variant of small, type-specific classes instead of one class with fields for every kind
 
 ### Generic form
@@ -521,6 +615,28 @@ function matches(m, req):
         return (req.addr & m.mask) == m.addr
     return req.name == m.name
 // 3.4-6.7x for walking 200,000 matchers, 0.9-1.0x for 200, which fit in the cache either way
+```
+
+## envoy-042 — One owner, many references: never copy a parent's data into each child
+
+### Generic form
+Before:
+```text
+function new_host(cluster, address):
+    return {address: address, name: copy_of(cluster.name), limits: copy_of(cluster.limits)}
+function limit_of(host, k):
+    return host.limits[k]
+```
+After:
+```text
+function new_host(cluster, address):     // the cluster must live as long as its last host: count its
+    cluster.users += 1                   // users, or remove the hosts first
+    return {address: address, cluster: cluster}
+function limit_of(host, k):
+    return host.cluster.limits[k]
+// timed: made 75 to 80x faster, 16 instead of about 760 bytes; reading 0.9 to 1.4x of before: one more
+// pointer to follow
+// differs on purpose: a change of the cluster is seen by all of its hosts
 ```
 
 ## envoy-043 — Store elements by value and flatten class hierarchies
@@ -628,6 +744,42 @@ function same_name(a, b):
 // 9.5x fewer bytes for 5,000 names of 5 tokens out of 200; hashing a name 1.7-2x faster
 // plain equality ran at 0.24x: strings of different length are told apart without reading them
 // turning a name back into text needs the table, often under a lock
+```
+
+## envoy-047 — Pick a bit-packed index representation when a cost model says it is smaller
+
+### Generic form
+Before:
+```text
+function build(picks, hosts):            // picks: for each slot the number of a host
+    t = []
+    for p in picks:
+        append(t, hosts[p])              // a pointer of 8 bytes for each slot
+    return t
+function choose(t, slot):
+    return t[slot]
+```
+After:
+```text
+function build(picks, hosts):
+    bits = max(1, 32 - leading_zeros(length(hosts) - 1))
+    words = zeros(floor((length(picks) * bits + 31) / 32) + 1)    // a spare word: reads take two
+    for i in 0..length(picks):
+        at = i * bits
+        w = at >> 5
+        words[w] = words[w] | (picks[i] << (at & 31))
+        if (at & 31) + bits > 32:
+            words[w + 1] = words[w + 1] | (picks[i] >>> (32 - (at & 31)))
+    return {bits: bits, words: words, hosts: hosts}
+function choose(t, slot):                // at most 2^25 slots with 32-bit positions and 6 bits
+    at = slot * t.bits
+    w, sh = at >> 5, at & 31
+    x = t.words[w] >>> sh
+    if sh + t.bits > 32:
+        x = x | (t.words[w + 1] << (32 - sh))
+    return t.hosts[x & ((1 << t.bits) - 1)]
+// counted: 10 bits instead of 64 for each slot with 1,000 hosts
+// timed: 1.4 to 3x faster with 32M slots, but 0.5 to 0.7x while the plain table fits in the cache
 ```
 
 ## envoy-048 — Strip names and metadata from per-entity counters at high cardinality
@@ -1399,6 +1551,109 @@ function less(a, b, c, d):
 // 2-2.2x
 // exact, where the divided form can call two different ratios equal
 // signed values: only while b and d are positive
+```
+
+## envoy-102 — Swap hand-rolled or generic primitives for tuned libraries
+
+### Generic form
+Before:
+```text
+function digest(data):
+    s = first_state()
+    for block in blocks_of(data):
+        for round in 0..64:
+            s = mix_round(s, block, round)    // written by hand, plain instructions
+    return s
+```
+After:
+```text
+function digest(data):
+    return library_digest(data)          // tuned, uses the processor's own instructions
+function test_digest(samples, old_digest):    // before the change, with many lengths
+    for d in samples:
+        if old_digest(d) != digest(d):
+            fail("the library gives another result")
+// timed: the digest instructions were 3.3 to 6x faster than a good loop
+// not for one tiny call: loading a library costs more than it saves
+```
+
+### curl dd0b6809e8 2026-11-17 · `lib/md5.c` · `my_md5_init`
+Signal: hashing implemented through a legacy, deprecated operating-system crypto API that requires acquiring a provider context per hash and querying the digest length before fetching it
+Source: https://github.com/curl/curl/commit/dd0b6809e8 (curl)
+Before:
+```c
+#include <wincrypt.h>
+struct md5_ctx {
+  HCRYPTPROV hCryptProv;
+  HCRYPTHASH hHash;
+};
+
+static CURLcode my_md5_init(void *pctx)
+{
+  struct md5_ctx *ctx = pctx;
+  if(!CryptAcquireContext(&ctx->hCryptProv, NULL, NULL, PROV_RSA_FULL,
+                          CRYPT_VERIFYCONTEXT | CRYPT_SILENT))
+    return CURLE_OUT_OF_MEMORY;
+  if(!CryptCreateHash(ctx->hCryptProv, CALG_MD5, 0, 0, &ctx->hHash)) {
+    /* ... */
+  }
+  return CURLE_OK;
+}
+/* update: CryptHashData(ctx->hHash, bytes, ilen, 0) */
+/* final:  CryptGetHashParam(... HP_HASHVAL, NULL, &length ...) then
+           CryptGetHashParam(... HP_HASHVAL, digest, &length ...) */
+```
+After:
+```c
+#include <bcrypt.h>
+struct md5_ctx {
+  BCRYPT_ALG_HANDLE hAlg;
+  BCRYPT_HASH_HANDLE hHash;
+};
+
+static CURLcode my_md5_init(void *pctx)
+{
+  struct md5_ctx *ctx = pctx;
+  ctx->hAlg = ctx->hHash = NULL;
+  if(!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&ctx->hAlg,
+                                                 BCRYPT_MD5_ALGORITHM,
+                                                 NULL, 0)))
+    return CURLE_FAILED_INIT;
+  if(!BCRYPT_SUCCESS(BCryptCreateHash(ctx->hAlg, &ctx->hHash,
+                                      NULL, 0, NULL, 0, 0))) {
+    /* ... */
+  }
+  return CURLE_OK;
+}
+/* update: BCryptHashData(ctx->hHash, bytes, ilen, 0) */
+/* final:  BCryptFinishHash(ctx->hHash, digest, CURL_MD5_DIGEST_LEN, 0) */
+```
+
+## envoy-103 — Use SIMD lanes and hardware engines, and dispatch to the best instruction set at runtime
+
+### Generic form
+Before:
+```text
+function digest_all(messages):
+    out = []
+    for m in messages:                   // each step waits for the one before
+        append(out, digest(m))
+    return out
+```
+After:
+```text
+function digest_all(messages):           // all of the same length
+    out = []
+    i = 0
+    while DIGEST_8 != none and i + 8 <= length(messages):    // chosen once at the start by asking the
+        append_all(out, DIGEST_8(messages[i..i + 8]))        // processor; lane k works on message k
+        i += 8
+    while i < length(messages):
+        append(out, digest(messages[i]))
+        i += 1
+    return out
+// timed with a simple mixer: 4.1 to 5.3x faster with AVX2; no gain with fewer than 8 messages
+// the same code without AVX2 lost 10 to 20%, so keep the simple loop there
 ```
 
 ## envoy-105 — Treat binary size as a budget: optimize for size, strip, hide symbols, compile out features

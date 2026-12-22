@@ -1,4 +1,4 @@
-# Before/after examples for postgresql cards (112 cards)
+# Before/after examples for postgresql cards (118 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## postgresql-NNN /{p=1;print;next} /^## /{p=0} p' postgresql.md
@@ -1128,6 +1128,37 @@ function read_part(table, i, at, n):
 // reading a whole value costs a lookup per chunk
 ```
 
+## postgresql-081 — Compress adaptively, and avoid compression work when possible
+
+### Generic form
+Before:
+```text
+function store_text(text):
+    return {packed: true, data: compress(text)}    // also if it does not get smaller
+function first_part(v, n):
+    return decompress(v.data)[0..n]      // all of it for the first characters
+```
+After:
+```text
+function store_text(text):
+    if length(text) < 64:                // too short to gain anything
+        return {packed: false, data: text}
+    if length(text) >= 8192:             // a large one has to show with 4 KB that it shrinks
+        if length(compress(text[0..4096])) > 3686:
+            return {packed: false, data: text}
+    p = compress(text)
+    if length(p) >= length(text):
+        return {packed: false, data: text}
+    return {packed: true, data: p}
+function first_part(v, n):
+    if not v.packed:
+        return v.data[0..n]
+    return decompress_until(v.data, n)   // stops after n bytes
+// timed: the first 100 of 65,536 bytes 13x faster; 64 KB of random bytes 22x faster (40 instead of
+// 880 us) and never larger; the trial adds 4% for data that does shrink
+// differs on purpose: a text that shrinks only after its first 4 KB is stored as it is
+```
+
 ## postgresql-082 — Bit-pack small per-item states into a dedicated dense store
 
 ### Generic form
@@ -1852,6 +1883,43 @@ function find(keys, key):            // 32-bit keys
 // from 256 keys a hash table was 5-65x faster still
 ```
 
+## postgresql-127 — Write SIMD once behind a tiny portable vector API, with a scalar fallback
+
+### Generic form
+Before:
+```text
+function has_control(text):              // any byte below 32?
+    for c in text:
+        if c < 32:
+            return true
+    return false
+```
+After:
+```text
+// lanes16.h: the only file with instructions of a processor; the plain version returns the same
+function load16(text, i):
+    return text[i..i + 16]
+function any_below(v, limit):
+    for k in 0..16:                      // SSE2: _mm_min_epu8, _mm_cmpeq_epi8, _mm_movemask_epi8
+        if v[k] < limit:
+            return true
+    return false
+// the search itself is written once
+function has_control(text):
+    i = 0
+    while i + 16 <= length(text):
+        if any_below(load16(text, i), 32):
+            return true
+        i += 16
+    while i < length(text):
+        if text[i] < 32:
+            return true
+        i += 1
+    return false
+// timed: 3.4x faster for 16 bytes, 7 to 10x from 256; 8 bytes in a plain 64-bit number gave 2.3 to 4x
+// no gain where the first bytes usually decide
+```
+
 ## postgresql-129 — Inline the small case before dispatch, and delete micro-optimizations that no longer pay
 
 ### Generic form
@@ -1930,6 +1998,38 @@ function f(xs, d):                   // test d once, outside the loop
 // unsigned 32-bit: 2.8-14x for 1000, 8-34x for 1024; no gain for a divisor not listed
 ```
 
+## postgresql-135 — Tight lexers: no backtracking, process runs not characters, bulk-decode common shapes
+
+### Generic form
+Before:
+```text
+function write_quoted(out, text):
+    for c in text:
+        if c == QUOTE or c == BACKSLASH or c < 32:
+            write_escape(out, c)
+        else:
+            append(out, c)               // room is checked for each character
+```
+After:
+```text
+PLAIN = filled(256, true)
+for c in 0..32:
+    PLAIN[c] = false
+PLAIN[QUOTE] = false
+PLAIN[BACKSLASH] = false
+function write_quoted(out, text):
+    from = 0
+    for i in 0..length(text):
+        if not PLAIN[text[i]]:
+            append_all(out, text[from..i])    // one copy for the whole run, which may be empty
+            write_escape(out, text[i])
+            from = i + 1
+    append_all(out, text[from..])
+// timed: 1.1 to 2.7x faster with an escape in 30 characters or fewer, 0.4 to 0.8x with one in 4 or
+// with texts of 12 characters
+// faster in every case (1.5 to 19x): copy 16 characters at once while testing them for escapes
+```
+
 ## postgresql-136 — Initialize only what is read, and make size checks fold at compile time
 
 ### Generic form
@@ -1992,6 +2092,36 @@ invoke(self, a, b, c):
 type of target: (a, b, c, storage)      # small values by value
 ```
 
+## postgresql-139 — JIT-compile hot expressions, specialized to runtime constants, but gate it on cost
+
+### Generic form
+Before:
+```text
+function count_matching(filter, rows):
+    n = 0
+    for r in rows:
+        if run_steps(filter, r):         // a jump for each step, the same steps for each row
+            n += 1
+    return n
+```
+After:
+```text
+function count_matching(filter, rows):   // filter.code: none until it is compiled
+    if filter.code == none and length(rows) > 5000:    // the planner's estimate of the work
+        filter.code = compile_steps(filter)    // columns and constants are written into the code
+    n = 0
+    for r in rows:
+        if filter.code != none:
+            if filter.code(r):
+                n += 1
+        else if run_steps(filter, r):
+            n += 1
+    return n
+// timed in JavaScript: 1.8 instead of 56 ns for each row; compiling took as long as about 200 rows,
+// and the new code was slow at first: 0.5x with 1,000 rows, 8x with 100,000
+// a wrong estimate makes short queries much slower, so set the limit high and keep the compiled code
+```
+
 ## postgresql-140 — Make per-statement bookkeeping cheap: fast clocks, armed timers, lean OS calls
 
 ### Generic form
@@ -2026,6 +2156,53 @@ function on_timer(p):
         set_timer(p.fires - read_counter())
 // counted, 5,000 short statements with a time limit: 36 instead of 20,000 calls to the system;
 // the same statements are stopped, at the same time
+```
+
+## postgresql-141 — Shrink generated code and constant tables
+
+### Generic form
+Before:
+```text
+function convert(text, to_middle, from_middle):    // through a common third code
+    out = []
+    for c in text:
+        append(out, from_middle[to_middle[c]])
+    return out
+```
+After:
+```text
+function make_direct(to_middle, from_middle):    // once; for pairs that are used often
+    t = zeros(256)
+    for c in 0..256:
+        t[c] = from_middle[to_middle[c]]
+    return t
+function convert(text, direct):
+    out = []
+    for c in text:
+        append(out, direct[c])
+    return out
+// timed: 4.6 to 7x faster, 25x for a text of 1 MB whose middle form did not fit in the cache
+// n codes need up to n * n direct tables, but only 2 * n tables through the middle; keep both ways
+```
+
+## postgresql-142 — Treat build time as a performance target
+
+### Generic form
+Before:
+```text
+function build(files):                   // each file starts with the same six large headers
+    for f in files:
+        compile(f, {headers: "read"})    // most of the time goes into reading them again
+```
+After:
+```text
+function build(files):
+    precompile("common.h")               // only headers that rarely change
+    for f in files:
+        compile(f, {headers: "common.pch"})
+// timed with cl, 12 small files: 0.76 instead of 3.36 s; only the needed headers in each file: 2.12 s
+// 12 compilers side by side without the common file: 0.46 s
+// build now and then without it: it hides headers that a file forgot to name
 ```
 
 ## postgresql-149 — Use memory barriers, not locks, when only ordering is needed

@@ -1,4 +1,4 @@
-# Lens: algorithms (862 techniques)
+# Lens: algorithms (860 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -116,7 +116,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL, melonDS, dav1d, x264, RE2, Tantivy)
 - dolphin-210 | Answer "which interval contains x" with an ordered map | Key a sorted map by interval end (or start) and use `upper_bound`/`lower_bound` to find the single candidate, then check one boundary.
 - dolphin-211 | Walk a hierarchy by path components instead of flattening it | Looking up "a/b/c" by building the full path of every node and comparing strings is O(n) string work.
-- dolphin-218 | Compare POD keys with memcmp | A member-wise `operator<` built with `std::tie` compiles into a long, branchy chain, and it runs on every map lookup.
 - dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing. (also: simdjson, memchr)
 - dolphin-245 | Simplify operations whose operands are the same | When both inputs of a binary operation are the same value, many operations reduce to a constant or to a copy: `x ^ x = 0`, `x & x = x`, `~(x | x) = ~x`.
 - dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,… (also: LuaJIT)
@@ -149,7 +148,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-023 | Use known-better algorithms for big-number arithmetic and conversion | Replace digit-by-digit or byte-at-a-time big-number code with the textbook algorithms and full machine words. (also: PostgreSQL)
 - duckstation-060 | Keep a sorted linked list when reschedules move items only a little | A binary heap pays O(log n) and a re-heapify on every change.
 - duckstation-062 | Compute the exact next wake-up instead of polling on a short interval | An event scheduler is only as cheap as its estimate of when something will next happen. (also: Flycast)
-- duckstation-124 | Replace a bundled reference implementation with an optimized library | Single-header libraries often ship a minimal but slow implementation of standard algorithms (deflate, float parsing).
 - duckstation-157 | Strength-reduce and short-circuit identity operations | Replace division by a power of two with a shift where the rounding difference doesn't matter.
 - duckstation-201 | Cache derived resources by a hash of their source content | If an expensive derived object (decoded texture, compiled artifact) depends only on some input bytes, key it by a fast hash of those bytes. (also: PCSX2)
 - duckstation-229 | Validate once at the boundary, not again in every consumer | When a check is already enforced before data enters a pipeline, repeating it downstream adds branches and arithmetic per item for no benefit. (also: mGBA, simdjson)

@@ -1,4 +1,4 @@
-# Before/after examples for sqlite cards (148 cards)
+# Before/after examples for sqlite cards (151 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## sqlite-NNN /{p=1;print;next} /^## /{p=0} p' sqlite.md
@@ -3090,6 +3090,37 @@ function exponent(x):                // normal numbers only: zero and subnormals
 // for "is it NaN", x != x was as fast or up to 2x faster than masking the bits
 ```
 
+## sqlite-126 — Convert between binary floats and decimal with integer arithmetic
+
+### Generic form
+Before:
+```text
+function to_double(digits, e):           // digits * 10^e, digits below 2^64
+    r = pair_of(digits)                  // a double and the part that did not fit in it
+    while e > 0:
+        r = pair_mul(r, TEN)             // about ten operations for each step
+        e -= 1
+    while e < 0:
+        r = pair_mul(r, TENTH)
+        e += 1
+    return r.high + r.low
+```
+After:
+```text
+function to_double(digits, e):
+    if is_zero(digits):
+        return 0
+    if e < -290 or e > 270:
+        return slow_to_double(digits, e)    // tiny and huge results need their own rounding
+    p = POWERS[e + 290]                  // {bits: the upper 64 bits of 10^e, place: of the lowest one}
+    shift = leading_zeros_64(digits)
+    product = mul_64x64(shift_left(digits, shift), p.bits)    // 128 bits, one instruction
+    return round_to_53_bits(product, p.place - shift)    // half goes to the even neighbour
+// timed: 2 to 4.4x faster; the table has a few KB
+// 1 of 4,000 random numbers with 17 digits was one step away from the nearest double: if that matters,
+// test for doubtful cases or use a library that does (it was about as fast)
+```
+
 ## sqlite-127 — Prefer a register-based virtual machine over a stack machine
 
 ### Generic form
@@ -3464,6 +3495,57 @@ After:
 cc -O3 -DFEATURES="a,b" -c library.c
 # or generate a single file with just those parts
 make-single-file --with-a --with-b
+```
+
+## sqlite-151 — Keep constant data read-only and shared, and encode tables compactly
+
+### Generic form
+Before:
+```text
+function open_connection():
+    c = {functions: new_map()}
+    for f in BUILT_IN:                   // 200 names copied for each connection
+        set(c.functions, f.name, f)
+    return c
+function find_function(c, name):
+    return get(c.functions, name)
+```
+After:
+```text
+SHARED = new_map()                       // filled once, or laid out by the compiler; never changed
+for f in BUILT_IN:
+    set(SHARED, f.name, f)
+function open_connection():
+    return {own: none}                   // a table of its own only after add_function()
+function add_function(c, f):
+    if c.own == none:
+        c.own = new_map()
+    set(c.own, f.name, f)
+function find_function(c, name):
+    if c.own != none and has(c.own, name):
+        return get(c.own, name)
+    return get(SHARED, name)
+// timed: a connection with one look-up takes 16 ns instead of 8.8 us, with 100 of them 5x less
+// about 10 KB less memory for each connection
+```
+
+## sqlite-152 — Shape internal APIs for small call sites
+
+### Generic form
+Before:
+```text
+function code_insert(p, table, row):     // such pairs of calls stand at 3,000 places
+    at = add_step(p, OP_INSERT, table, row)
+    set_text(p, at, "insert")            // the result of set_text is never used
+```
+After:
+```text
+function add_step_with_text(p, op, a, b, text):    // plain integers, no result
+    set_text(p, add_step(p, op, a, b), text)
+function code_insert(p, table, row):
+    add_step_with_text(p, OP_INSERT, table, row, "insert")
+// counted: 54 instead of 145 bytes of object code for each place, with narrow argument types before
+// no result means that nobody hears of an error: keep it in p and look at the end
 ```
 
 ## sqlite-155 — Never write or log data whose content does not matter

@@ -56,6 +56,35 @@ _matvec_block(cache_, matrix_, vector_, cache_start_, cache_count_, ...);
 
 ## cmsisdsp-002 — Compute fixed-point square roots with normalize, table lookup and one Newton step
 
+### Generic form
+Before:
+```text
+function root(x):                        // whole part of the square root, x: 32 bits without sign
+    r = 0
+    for b in 15..=0 step -1:
+        if (r + (1 << b)) * (r + (1 << b)) <= x:
+            r += 1 << b
+    return r
+```
+After:
+```text
+ESTIMATE = zeros(256)
+for i in 64..256:                        // for numbers whose upper 8 bits are i
+    ESTIMATE[i] = floor(sqrt((i + 0.5) * 16777216))
+function root(x):
+    if x == 0:
+        return 0
+    half = leading_zeros(x) >> 1
+    n = x * (1 << half) * (1 << half)    // now 2^30 <= n < 2^32
+    r = ESTIMATE[floor(n / 16777216)]
+    r = floor((r + n / r) / 2)           // one Newton step leaves an error of at most 1
+    if r * r > n:
+        r -= 1
+    return r >> half
+// timed on arrays of 32-bit numbers: 1.3x faster than bit by bit, 7.5x with wide lanes
+// where the processor has a square root for doubles, floor(sqrt(x)) is 1.6 to 4x faster still
+```
+
 ### CMSIS-DSP dcf079cb 2019-10-03 · `Source/ComplexMathFunctions/arm_cmplx_mag_q15.c` · `arm_cmplx_mag_q15`
 Signal: a fixed-point loop that calls a scalar square-root routine once per element on a computed magnitude.
 Source: https://github.com/ARM-software/CMSIS-DSP/commit/dcf079cb (Apache-2.0)
@@ -875,6 +904,35 @@ while (localTaps > 8) {
 ```
 
 ## cmsisdsp-009 — Choose where to predicate based on the target's loop hardware
+
+### Generic form
+Before:
+```text
+function dot(x, y, n):                   // four lanes
+    s = [0, 0, 0, 0]
+    i = 0
+    while i < n:                         // a mask in every step, though only the last one needs it
+        m = lanes_below(n - i)
+        s = add4(s, mul4(load_masked(x, i, m), load_masked(y, i, m)))
+        i += 4
+    return s[0] + s[1] + s[2] + s[3]
+```
+After:
+```text
+function dot(x, y, n):
+    s = [0, 0, 0, 0]
+    i = 0
+    while i + 4 <= n:                    // whole steps without a mask
+        s = add4(s, mul4(load4(x, i), load4(y, i)))
+        i += 4
+    if i < n:                            // one step for the rest
+        m = lanes_below(n - i)
+        s = add4(s, mul4(load_masked(x, i, m), load_masked(y, i, m)))
+    return s[0] + s[1] + s[2] + s[3]
+// timed on x86: 0.9 to 1.8x faster from 16 to 1,000 items, equal below and above
+// against a plain loop for the rest: 0.8 to 1.35x with 23 or 100 items, 0.75 to 0.85x with 3
+// processors with loops made for masks (Helium, SVE) may prefer the first form: measure there
+```
 
 ### CMSIS-DSP 56a54033 2019-10-01 · `Source/BasicMathFunctions/arm_dot_prod_f32.c` · `arm_dot_prod_f32`
 Signal: a vector loop that computes a remaining-count mask and uses masked loads/arithmetic on every iteration even though only the last iteration can be partial.

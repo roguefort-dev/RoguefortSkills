@@ -127,7 +127,7 @@ Lens: lookup-tables · Source: Snes9x
 Principle: When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup. A 16 M-entry float table indexed by the packed per-channel difference replaces the maths with one load. The xBRZ authors measured 30% faster.
 Why it is faster: —
 Applies elsewhere: gamma and tone-curve LUTs in image pipelines, precomputed CRC tables, sine tables on microcontrollers, colour-distance tables in palette quantizers.
-Watch out: Measured: the 64 MB table ran at 0.15-0.64x of computing the square root in a vectorised loop.
+Watch out: Measured: the 64 MB table ran at 0.15-0.64x of computing the square root in a vectorised loop. Measured: the 16-million-entry table lost to computing the square root in lanes everywhere (2.6 to 15x slower); comparing squared distances without a root was fastest. The table is exact only for even channel differences, because its index drops the lowest bit.
 Seen in Snes9x: The vendored xBRZ filter (updated to 1.2) added `struct DistYCbCrBuffer`. It is filled with `sqrt(y² + cb² + cr²)` for all 256³ channel-difference combinations, and the comment notes “30% perf boost compared to distYCbCr()”. It also notes that an early `pix1 == pix2` test was 8% slower. 1d140638 2015-01 “Win32: update xbrz to 1.2”
 
 ### snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer

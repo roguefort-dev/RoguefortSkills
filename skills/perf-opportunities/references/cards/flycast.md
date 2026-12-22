@@ -1,4 +1,4 @@
-# Flycast — technique cards (122)
+# Flycast — technique cards (120)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
 
@@ -770,14 +770,6 @@ Applies elsewhere: compositors that skip unchanged layers, UI toolkits that drop
 Watch out: —
 Seen in Flycast: The ImGui OpenGL backend had its own `ImGui_ImplOpenGL3_DrawBackground()` that cleared the screen and called `RenderLastFrame()` again, so each rendered frame was blitted twice. That function was removed and VMU and crosshair drawing were unified. Crosshair loops in the GL, DX9 and DX11 overlays are now wrapped in `if (crosshairsNeeded())`. 4f834610b 2024-05 “gl: refactor vmu and xhair drawing. Blit rendered frame only once” · ec82c7b9e 2024-05 “gl: only display crosshairs when needed” · 552e5b7d7 2024-01 “dx9,dx11: only draw lightgun crosshair when necessary”
 
-### flycast-177 — Port the virtual-memory fast path to a constrained OS
-Lens: memory-layout · Source: Flycast
-Principle: Mapping guest memory into one reserved host range lets generated code access it with a single base+offset load. When a platform can't map every alias, map only the writable mirror. Then route the protect/unprotect and pointer-to-offset helpers around the missing aliases, rather than giving up the fast path entirely.
-Why it is faster: —
-Applies elsewhere: database buffer pools on `mmap`, ring buffers that map the same pages twice, sandboxes that reserve a guard-paged heap.
-Watch out: —
-Seen in Flycast: The Nintendo Switch build got a real fastmem implementation in `libnx_vmem.cpp` (reservations plus per-page `svcSetMemoryPermission`). Because the Switch can only map the first writable mirror, `protectVram`, `getVramOffset`, `bm_Reset` and `bm_getRamOffset` take their non-vmem branch under `#ifndef __SWITCH__`. A comment in `initMappings` now pins the buffers to “the first r/w mirror”. 70a69cf48 2024-01 “switch: fastmem/vmem implementation”
-
 ### flycast-179 — Hash the payload and skip uploads that would change nothing
 Lens: gpu-rendering · Source: Flycast
 Principle: Re-uploading identical data every frame costs bus bandwidth and driver synchronisation. Keep a cheap hash of what was last sent and return early when the new data hashes the same.
@@ -937,14 +929,6 @@ Why it is faster: —
 Applies elsewhere: resumable protocol decoders (coroutine-style), simdjson's stage-2 state, specialised deserialisers generated per schema.
 Watch out: —
 Seen in Flycast: `template <u32 poly_type, u32 poly_size> ta_poly_data` loops `ta_handle_poly<poly_type,0>`. For a 64-byte vertex split across the buffer end, it parses the first half and sets `TaCmd=ta_handle_poly<poly_type,2>`. `TaTypeLut::table[256]` maps `obj_ctrl` to a type id, which indexes `ta_poly_data_lut[15]`. current code: core/hw/pvr/ta_vtx.cpp, core/hw/pvr/ta.h, core/hw/pvr/ta_const_df.h
-
-### flycast-217 — Invalidate cached conversions by page write faults, and evict by age
-Lens: memory-layout · Source: Flycast
-Principle: Re-hashing every texture each frame is too slow. Write-protect the VRAM pages a cached texture came from, and mark the texture dirty only when the guest writes there. Palettes are checked with a cheap hash comparison, and textures untouched for N frames are evicted.
-Why it is faster: —
-Applies elsewhere: incremental backup through dirty-page tracking, GPU drivers tracking CPU writes to mapped buffers, browsers invalidating cached layout.
-Watch out: —
-Seen in Flycast: `VramLocks` is an array of per-page `std::vector<vram_block*>`. `VramLockedWriteOffset` invalidates every texture on the faulting page and unprotects it. `NeedsUpdate()` returns true if `dirty` is set or `palette_hash != pal_hash_16[tcw.PalSelect]`. `CollectCleanup` evicts textures that have been dirty for more than 120 frames. current code: core/rend/TexCache.cpp, core/rend/TexCache.h
 
 ### flycast-221 — Recompile a small program only when it changes, and skip it when empty
 Lens: jit-interpreters · Source: Flycast

@@ -1,4 +1,4 @@
-# Before/after examples for melonds cards (82 cards)
+# Before/after examples for melonds cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## melonds-NNN /{p=1;print;next} /^## /{p=0} p' melonds.md
@@ -238,6 +238,31 @@ function visible(v, threshold):
     return v > threshold
 // 1.5-2.7x per call
 // no gain in a loop where the compiler can hoist the test on "enabled"
+```
+
+## melonds-022 — Give reduced-requirement variants their own stripped-down path
+
+### Generic form
+Before:
+```text
+function draw_mask(line, p):             // a shadow mask changes only the stencil bit
+    for x in p.left..p.right:
+        z = p.z + (x - p.left) * p.dz
+        colour = shade(p, x)             // colour and texture that nobody uses
+        if p.alpha > p.alpha_ref and z >= line.depth[x]:    // hidden pixels only
+            line.stencil[x] = 1
+```
+After:
+```text
+function draw_mask(line, p):
+    if p.alpha <= p.alpha_ref:           // the same for the whole mask
+        return
+    for x in p.left..p.right:
+        z = p.z + (x - p.left) * p.dz
+        if z >= line.depth[x]:
+            line.stencil[x] = 1
+// timed: 2.7 to 3.3x faster
+// two functions must now change together when the rule for the depth changes
 ```
 
 ## melonds-023 — Pad buffers with a sentinel border to remove edge cases
@@ -1078,6 +1103,41 @@ if branch is taken and now < next_event:
     now += passes * loop_cost            // nothing can change before the event
 ```
 
+## melonds-088 — Let the MMU do address translation, and back-patch on fault
+
+### Generic form
+Before:
+```text
+function read_word(m, address):
+    page = m.pages[address >> 12]        // for every access of the running program
+    if page == none:
+        return read_device(m, address)
+    return page[address & 4095]
+```
+After:
+```text
+function start(m):
+    m.window = reserve(4294967296)       // 4 GB of addresses, no memory
+    for r in m.regions:                  // the same memory may appear at several places
+        map_into(m.window, r.address, r.memory)
+function read_slow(m, address):
+    page = m.pages[address >> 12]
+    if page == none:
+        return read_device(m, address)
+    return page[address & 4095]
+function read_word(m, site, address):    // site: the place in the generated code
+    if m.slow_sites[site]:
+        return read_slow(m, address)     // it may read plain memory the next time
+    x = load_or_fault(m.window, address)    // one load at window + address; the processor translates
+    if x == none:                        // not in the code: the handler of the fault does this
+        m.slow_sites[site] = true        // it writes a call over the load, so it happens once
+        return read_slow(m, address)
+    return x
+// timed: 3.6x faster for reads in the cache, 1.5 to 2x over 16 MB of mirrored memory
+// a fault takes 1.2 to 1.8 us, as much as some 2,000 fast reads save: without rewriting the code this
+// loses where devices are read often
+```
+
 ## melonds-089 — Use page protection as a write barrier for cached derived data
 
 ### Generic form
@@ -1863,6 +1923,28 @@ function mix(src):                           // the caller checks for room; cap 
     head += len(src)                         // with a reader on another thread: store with release order
 // 1.5-2.7x for blocks of 32 samples, 1.0-1.2x for 735
 // samples can be read as soon as they are mixed, not a block later
+```
+
+## melonds-149 — Replace interpretation of known programs with native implementations, identified by hash
+
+### Generic form
+Before:
+```text
+function start_program(chip, image):
+    chip.run = interpreter(image)        // decodes every instruction of the sound program
+```
+After:
+```text
+KNOWN = new_map()                        // checksum of the image: native function
+function start_program(chip, image):
+    native = get(KNOWN, checksum(image))    // once, when the program is loaded
+    if native != none:
+        chip.run = native
+    else:
+        chip.run = interpreter(image)    // everything unknown still works
+// timed: 8 to 10x faster while it runs; the checksum of 32 KB costs as much as interpreting about 500
+// samples, so never compute it for each run
+// the native version must give the same results as the known program, including its limits
 ```
 
 ## melonds-150 — Share memory through the owner's mapping table instead of a mirrored flat copy

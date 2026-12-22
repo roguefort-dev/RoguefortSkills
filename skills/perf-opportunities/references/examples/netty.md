@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (70 cards)
+# Before/after examples for netty cards (73 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -955,6 +955,38 @@ function read_event(handlers, x):            // h.mask: worked out once, when th
 // about 1x, once 1.5x, when all of them do work
 ```
 
+## netty-091 — Keep reflection off hot paths: direct type tests, cached lookups, method handles, compile-time stubs
+
+### Generic form
+Before:
+```text
+function total(o):
+    s = 0
+    for name in field_names(type_of(o)):    // asks the runtime again for every object
+        x = field_value(o, name)
+        if is_number(x):
+            s += x
+    return s
+```
+After:
+```text
+READERS = new_map()                      // type: the names of its number fields
+function total(o):
+    names = get(READERS, type_of(o))
+    if names == none:
+        names = []
+        for name in field_names(type_of(o)):
+            if field_is_number(type_of(o), name):    // must depend on the type alone
+                append(names, name)
+        set(READERS, type_of(o), names)
+    s = 0
+    for name in names:
+        s += field_value(o, name)
+    return s
+// timed in JavaScript: 2x faster; a test for the one common type and direct access to its fields 10x
+// the map keeps types alive that are loaded and dropped at run time: use weak keys there
+```
+
 ## netty-092 — Access memory by raw address with wide loads, and keep a safe fallback chain
 
 ### Generic form
@@ -1093,6 +1125,48 @@ function method(buf, p):             // p + 4 <= length(buf)
     return none                      // other methods and other letter case: general path
 // 1.4-3.3x with 7 tokens; when one token dominates, a chain of 4-byte compares
 // in order of frequency was 1.4-2x faster than the switch
+```
+
+## netty-100 — Do not rely on escape analysis on hot paths: hoist captured callbacks and avoid temporary views
+
+### Generic form
+Before:
+```text
+function on_readable(c, n):
+    submit(c.queue, make_callback(c), n)    // a new object that remembers c, for every event
+```
+After:
+```text
+function open_connection(queue):
+    c = {queue: queue, received: 0}
+    c.done = make_callback(c)            // one object for the life of the connection
+    return c
+function on_readable(c, n):
+    submit(c.queue, c.done, n)           // what differs between events is passed along
+// timed in JavaScript: 1.8x faster, 60 to 100 instead of 133 to 163 bytes of garbage for each event
+// only if the callback holds nothing that belongs to a single event
+```
+
+## netty-101 — Make configuration and singletons compile-time constants
+
+### Generic form
+Before:
+```text
+function lookup(x):
+    if setting("check_bounds"):          // read and tested at each call, though it never changes
+        verify(x)
+    return shared_table()[x & 15]        // tests each time whether the table was made
+```
+After:
+```text
+CHECK_BOUNDS = setting("check_bounds")   // fixed when the program is built or started
+TABLE = shared_table()
+function lookup(x):
+    if CHECK_BOUNDS:                     // a constant false removes the test and the call
+        verify(x)
+    return TABLE[x & 15]
+// timed: 1.7 to 2.3x faster, up to 13x where the loop then runs in lanes
+// loading both once in front of the loop gives the same, and the switch can still change at run time
 ```
 
 ## netty-102 — Remove divides, multiplies and data-dependent branches from the critical path

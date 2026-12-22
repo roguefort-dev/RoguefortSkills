@@ -1,4 +1,4 @@
-# Before/after examples for ares cards (57 cards)
+# Before/after examples for ares cards (59 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ares-NNN /{p=1;print;next} /^## /{p=0} p' ares.md
@@ -254,6 +254,30 @@ function low_pass(x, sections):              // three of [b0, b1, b2, a1, a2], a
 // 0.8x against 8 taps. The phase changes with frequency, and the state carries over: not for random access
 ```
 
+## ares-036 — Spend precision only where you need it
+
+### Generic form
+Before:
+```text
+function run_line(m):                    // the light gun reports the exact dot of the beam
+    while m.dot < m.dots:
+        step_instruction(m)              // one dot at a time inside, to see the gun's dot
+        for d in m.old_dot..m.dot:
+            if d == m.gun_dot:
+                m.latched = d
+```
+After:
+```text
+function run_line(m):
+    while m.dot < m.dots:
+        step_instruction(m)              // may pass several dots
+        if m.latched == none and m.old_dot <= m.gun_dot and m.gun_dot < m.dot:
+            m.latched = m.old_dot        // differs on purpose: early by less than one instruction
+// timed: 16 to 22x faster than looking at every dot
+// check that the user of the value accepts the error; "run until the next event" was exact and just as
+// fast (17 to 21x) where the time of the event is known beforehand
+```
+
 ## ares-037 — Pre-decode a run of instructions into a chain of direct calls
 
 ### Generic form
@@ -476,6 +500,29 @@ function load_cost(addr):
     return memory[addr]                      // the value comes from memory itself
 // 1.5-2.4x for sequential reads, 2.1-2.2x for random ones
 // differs when memory changes behind the cache: programs that rely on stale lines need the full model
+```
+
+## ares-065 — Gate SIMD per feature at compile time, with a scalar fallback
+
+### Generic form
+Before:
+```text
+function run(program, op):
+    if HAS_AVX2:                         // the whole vector part needs the newest processor
+        return vector_op(program, op)
+    return plain_op(op)
+```
+After:
+```text
+// set by the compiler's options, one switch for each feature: HAS_BMI2, HAS_SSSE3, HAS_AVX2
+function run(program, op):
+    if op.kind == "deposit" and HAS_BMI2:    // the compiler removes tests that are always false
+        return deposit_instruction(op)
+    if op.kind == "shuffle" and HAS_SSSE3:
+        return shuffle_instruction(op)
+    return plain_op(op)
+// timed for "deposit": 2.1 to 9.2x faster in a build for the processor, 1.0x in a build for any
+// so ship several builds, or choose once at the start of a long loop, which gave 1.6 to 9.2x in both
 ```
 
 ## ares-069 — Keep a decoded shadow copy, updated on write

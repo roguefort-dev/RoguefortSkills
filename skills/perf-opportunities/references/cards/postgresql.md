@@ -667,12 +667,12 @@ Watch out: generated code must be regenerated when its source data (Unicode vers
 Seen in PostgreSQL: a5ff502fce 2013-03-14 a UESCAPE lexer rule moved into an exclusive state "shrinks the postgres binary by about 220kB". • 8d32717b6b 2015-11-28 direct `local2local` single-byte conversion tables replace conversion through MULE_INTERNAL: faster, and the .so files "actually end up smaller". • 719b342d36 2023-12-07 unassigned code points omitted from the Unicode category table (about 700 lines removed). • 27bdec0684 2025-03-15 Unicode case mapping uses a generated nested-range function returning 16-bit offsets into one shared table, chosen over radix trees and perfect hashing as faster and smaller; 9acae56ce0 2024-03-20 and ec4997a9d7 2025-11-26 inline the basic UTF-8 and ASCII case helpers.
 
 ### postgresql-142 — Treat build time as a performance target
-Lens: cpu-microopt · Source: PostgreSQL
+Lens: cpu-microopt · Source: PostgreSQL · Also: Envoy
 Principle: Compile time is dominated by heavy headers and the largest translation unit. Precompiled headers, splitting giant files and trimming include footprints shorten the edit-build-benchmark loop that all other tuning depends on.
 Why it is faster: Each translation unit re-parses its transitive headers. PCH parses them once, and splitting the slowest file lets parallel builds finish sooner. Faster builds mean more profiling iterations for the same engineering time.
 Applies elsewhere: Native / systems: PCH, unity/jumbo builds and include-what-you-use in C++. • Web / backend: split huge TypeScript modules for incremental compilation; project references.
-Watch out: PCH and unity builds can hide missing includes, so keep a CI job that builds without them.
-Seen in PostgreSQL: e5555657ba 2022-10-06 meson precompiled headers cut a mingw cross build from 31.6 s to 14.4 s elapsed. • 0a20ff54f5 2022-09-13 `guc.c` split into three files because it was a compile bottleneck; 9c0de04242 2022-10-12 and c929b2745f 2022-10-12 reduce header inclusion.
+Watch out: PCH and unity builds can hide missing includes, so keep a CI job that builds without them. Put only stable headers in the precompiled one: any change rebuilds everything.
+Seen in PostgreSQL: e5555657ba 2022-10-06 meson precompiled headers cut a mingw cross build from 31.6 s to 14.4 s elapsed. • 0a20ff54f5 2022-09-13 `guc.c` split into three files because it was a compile bottleneck; 9c0de04242 2022-10-12 and c929b2745f 2022-10-12 reduce header inclusion. • Also seen in Envoy (envoy-107): 1d488f1aed 2021-06-17 Added a Bazel rule producing clang PCHs, injected with `-include-pch`, "to reduce significant duplication in some larger headers".
 
 ### postgresql-149 — Use memory barriers, not locks, when only ordering is needed
 Lens: concurrency · Source: PostgreSQL

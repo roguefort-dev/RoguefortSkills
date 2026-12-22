@@ -1,4 +1,4 @@
-# Lens: simd (315 techniques)
+# Lens: simd (313 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -11,7 +11,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-085 | Use the checksum instruction as a cheap mixer and break its linearity | The hardware CRC step takes a word per cycle and spreads its bits well.
 - abseil-086 | Hash long inputs with cipher rounds in independent lanes | One AES round mixes 16 bytes thoroughly in a single instruction.
 - abseil-087 | Hash arrays of plain values as one block of bytes | If equality of a type is the same as equality of its bytes, an array of such values can be hashed as a single byte range, and a segmented sequence can be fed in fixed-size pieces that give the same result as…
-- ares-064 | Reuse one SIMD implementation across ISAs with a translation header | Rewriting a large set of SSE intrinsics for NEON doubles the maintenance, and a scalar fallback is far slower.
 - ares-065 | Gate SIMD per feature at compile time, with a scalar fallback | Forcing `-msse4.2` on the whole build lets the compiler emit those instructions everywhere, so the program crashes at startup on older CPUs.
 - ares-107 | Use a single-instruction rounding intrinsic, guarded by feature macros | Rounding a float in a given mode can be one SSE4.1 `roundss`/`roundsd` or one NEON `vrndn` instead of a library call or a mode switch.
 - ares-156 | Build an exact three-operand saturating add from SIMD min/max | A saturated `a + b + carry` cannot be done with two saturating adds in arbitrary order.
@@ -71,7 +70,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-097 | Widen packed data with unpack instructions, not per-element broadcasts | To expand narrow elements into wider ones (for example 8-bit intensity into 32-bit RGBA), load a whole run of source bytes into one vector register and interleave it with itself using unpack.
 - dolphin-134 | Switch a pipeline to float so library SIMD paths turn on | Many DSP libraries vectorize only their float path.
 - dolphin-154 | Avoid false dependencies and domain-crossing penalties | Some instructions merge into the destination register, such as `MOVSD reg,reg`, which keeps the upper half. (also: PCSX2, PPSSPP)
-- dolphin-160 | Use combined load-and-transform instructions when the CPU has them | Detect optional ISA extensions at startup, and when present emit the single instruction that replaces a common pair: `MOVBE` for load+byteswap, `PDEP`/`ANDN` for bit scatter, `BLENDPD` for a lane merge.
 - dolphin-162 | Table-driven byte shuffles for byte-swap and widening in one step | A single `PSHUFB` with a precomputed control mask can byte-swap, reorder, and place narrow fields in the high bytes of 32-bit lanes all at once. (also: ares)
 - dolphin-203 | Hardware CRC32 as a fast hash, with independent lanes | When a hash only needs to detect changes rather than resist attackers, the CPU's CRC32 instruction is much cheaper than a general hash.
 - dolphin-204 | Fill memory with wide stores of a repeating pattern | A byte-at-a-time fill loop with a parity test does one store and one branch per byte.
@@ -208,7 +206,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-046 | Evaluate transcendentals with SIMD polynomials instead of x87 | Switching between legacy x87 and SIMD state is costly, and x87 instructions are slow.
 - pcsx2-054 | Stream large one-shot writes past the cache, then fence once | When you write a large buffer that this core won't read again soon, non-temporal stores avoid evicting useful cache lines and skip the read-for-ownership. (also: x264, Abseil)
 - pcsx2-067 | Compare fixed-layout keys as a few wide words | Comparing a key byte by byte, field by field, or with a general `memcmp` costs many branches and length handling.
-- pcsx2-070 | Use newer ISA instructions when the CPU has them, with fallbacks | Newer instruction sets often replace a shuffle-then-store sequence, or a blend built from AND/ANDN/OR, with one instruction.
+- pcsx2-070 | Use newer ISA instructions when the CPU has them, with fallbacks | Newer instruction sets often replace a shuffle-then-store sequence, or a blend built from AND/ANDN/OR, with one instruction. (also: Dolphin)
 - pcsx2-087 | Move 128-bit data with 128-bit loads and stores | Copying 16-byte records as four 32-bit words, or as two 64-bit halves, costs four (or two) times the instructions of one SSE move, and can cause partial-register stalls. (also: Flycast)
 - pcsx2-088 | Fold a scalar fix-up pass into the SIMD pass | If a vectorized kernel is followed by a scalar loop that sets a default value in every element, the data is walked twice and the second walk is slow.
 - pcsx2-097 | Compare floats as integers when the ordering matches | IEEE floats of the same sign order the same way as their bit patterns read as signed integers.
@@ -277,7 +275,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-038 | Group sliding offsets by alignment and load each group once | A correlation over many lags reads the same data at every offset.
 - speexdsp-039 | Round a free length up to the vector width | If you choose the length of a kernel, such as a filter or a feature vector, round it up to a multiple of the vector width when you create it.
 - uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
-- volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header.
+- volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header. (also: ares)
 - volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp)
 - volk-020 | Accumulate sum and sum of squares in one vector pass | Compute mean and variance (or energy) in a single pass that keeps a vector sum accumulator and a vector sum-of-squares accumulator.
 - volk-021 | Use plain contiguous loads when lane order does not matter | When data is consumed in its original order, or when lane order is irrelevant to the result such as in a sum, load it with plain contiguous vector loads and split halves as needed.

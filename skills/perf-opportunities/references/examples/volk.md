@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (36 cards)
+# Before/after examples for volk cards (37 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -241,6 +241,36 @@ function count_loud(samples, gain, limit):
     return n
 // 2.6x, 12x with wide vectors
 // keep volatile for device registers; for other threads it is wrong anyway: use an atomic
+```
+
+## volk-017 — Reach new architectures through a portable SIMD layer, then go native for hot kernels
+
+### Generic form
+Before:
+```text
+function find_byte(text, c):             // vector code for x86; elsewhere one byte at a time
+    for i in 0..length(text):
+        if text[i] == c:
+            return i
+    return -1
+```
+After:
+```text
+function find_byte(text, c):             // written for the new processor with its own instructions
+    i = 0
+    while i + 16 <= length(text):
+        hit = equal_lanes(text[i..i + 16], c)
+        if largest(hit) != 0:            // cheap here; a mask of 16 bits has to be put together
+            return i + first_set(hit)    // so only once, at the end
+        i += 16
+    while i < length(text):
+        if text[i] == c:
+            return i
+        i += 1
+    return -1
+// timed on x86 without its mask instruction: translating it by several others gave 5 to 11x over plain
+// code, the version above 4 to 16x (better from 256 bytes)
+// so translate with a header first, then rewrite only the loops that the profile shows
 ```
 
 ## volk-018 — Map elementwise array operations onto full-width vector instructions with a scalar tail

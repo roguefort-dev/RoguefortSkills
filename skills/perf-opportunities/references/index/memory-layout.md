@@ -1,4 +1,4 @@
-# Lens: memory-layout (562 techniques)
+# Lens: memory-layout (554 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -21,9 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-041 | Read and write messages in place with flyweights over raw bytes | Do not decode messages into objects. Overlay a reusable accessor (a flyweight) or a set of static (buffer, offset) functions on the bytes, and read or write fields directly at fixed offsets. (also: Cap'n Proto)
 - aeron-042 | Order fields by size and pad variable-length data so every field is naturally aligned | In wire formats and structs, order fields largest to smallest (or group by size), and align the end of variable-length fields to the next field's size.
 - aeron-043 | Align buffers and records to cache lines, and size allocations to allocator bins | Start I/O buffers and message slots on cache-line (or line-pair) boundaries, make record alignment a power of two that keeps headers inside one line, and request sizes and alignments the allocator can satisfy…
-- aeron-045 | Use the narrowest natural field width, and derive instead of storing | Store identifiers and offsets in the smallest width the domain needs, and keep one exact value from which cheap bit tricks derive the others, rather than storing redundant fields.
 - ares-023 | Index registers by array instead of switching on the number | Put same-typed fields in an array so selection by index is one addressed load or store.
-- ares-035 | Keep coroutine stacks small for cache locality | Every context switch touches the top of another stack.
 - ares-069 | Keep a decoded shadow copy, updated on write | If data is stored packed (for example 4-bit pixels in 16-bit words) but read far more often than written, maintain a second, unpacked array.
 - ares-071 | Make huge bitmaps sparse: hash table of 64-bit words | A dense bitmap over a 64-bit key space can't be allocated.
 - ares-081 | Frequency-counted front cache before a linear search | If a linear search over N entries keeps hitting the same few, put a tiny cache of pointers to the hottest entries in front of it.
@@ -63,7 +61,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-065 | Do not store array entries whose value is implied | If every table ends in the same constant, leave it out and let another field act as the terminator or supply the value.
 - dav1d-066 | Combine two-dimensional offsets into one precomputed linear offset | If neighbour positions come from a table of (dy, dx) pairs and the buffer stride is fixed, store dy * stride + dx.
 - dolphin-006 | Unpack bitfields into one byte per field | When code mostly reads and writes individual 4-bit fields of a packed register, each update costs a load, AND-mask, shift, OR and store.
-- dolphin-030 | Align buffers and strides for the consumer | Aligned SIMD stores are cheaper than unaligned ones, and GPUs fetch vertex attributes fastest when each attribute and the stride are 4-byte multiples.
 - dolphin-036 | Translate an address once, then walk a raw pointer | Going through a general accessor for every byte means repeating the whole address decode (region checks, masking, table lookup) for adjacent bytes. (also: PPSSPP)
 - dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer. (also: PPSSPP, PostgreSQL, speexdsp, meshoptimizer)
 - dolphin-093 | Small set-associative cache in front of a slow translation | Address translation that walks page tables or hash tables is expensive, but accesses cluster on a few pages.
@@ -101,7 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
 - duckstation-234 | Guarantee alignment so vector loads can be aligned | If a buffer's size is padded to a multiple of the vector width and its start is aligned, you can drop the unaligned-load variants, the prologue and epilogue loops, and any split-cache-line accesses. (also: FFmpeg, liquid-dsp, melonDS, ares, Dolphin, TigerBeetle, PostgreSQL)
 - duckstation-237 | Drop packed structs on hot data | `#pragma pack(1)` takes away natural alignment. (also: TigerBeetle)
-- duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end.
+- duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end. (also: PPSSPP)
 - duckstation-276 | Keep snapshots in the cheaper memory tier | When frequent snapshots of state would use up a scarce resource (VRAM, device memory), keep an equivalent snapshot in a cheaper tier.
 - duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct. (also: melonDS)
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size.
@@ -176,9 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-139 | Don't zero buffers you'll overwrite, and swap instead of copy | Value-initializing a large array (for example `std::array<u8, 4096>` inside a map) writes every byte, even when the next line `memcpy`s over it.
 - flycast-140 | Track dirty pages with memory protection; switch it off when unused | Write-protect memory and use the first fault on each page to record that it changed.
 - flycast-141 | Don't guard memory you already know will be rewritten | Page-protection invalidation works well when writes are rare.
-- flycast-177 | Port the virtual-memory fast path to a constrained OS | Mapping guest memory into one reserved host range lets generated code access it with a single base+offset load.
 - flycast-208 | Tag the page table's pointer bits with a handler id or mirror shift | Base pointers aligned to 256 bytes leave their low bits free.
-- flycast-217 | Invalidate cached conversions by page write faults, and evict by age | Re-hashing every texture each frame is too slow.
 - fmt-082 | Leave the gap while writing instead of shifting afterwards | If a separator has to go inside a sequence, produce the part behind it, then the separator, then the part before it.
 - fmt-084 | Pack the type tags of a short list into one integer | If a list has few elements and each tag needs only a few bits, store all tags in a single integer constant.
 - fmt-085 | Keep rare metadata in a hidden slot before the array | If only a few arrays need extra data, reserve one element in front of the first one and set a flag.
@@ -339,9 +334,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
 - netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse)
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
-- netty-041 | Size defaults and metadata from the common case and the exact bound | Choose initial capacities, per-connection buffer sizes and allocator metadata from what the typical workload actually uses and from the protocol's exact limits, not from a generous worst case.
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
-- nginx-036 | Embed owned sub-objects and co-locate parts in one block sized to the allocator's classes | If an object always owns exactly one sub-object, embed it instead of pointing to a separate allocation.
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
 - nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly, LuaJIT, uWebSockets)
 - nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies.
@@ -414,7 +407,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
 - ppsspp-134 | Use the widest load/store the data allows | Moving a 12-byte record as three 32-bit moves, or a 16-bit field as two byte loads plus an OR, costs extra instructions and ports. (also: mGBA)
 - ppsspp-139 | Keep container entries small and stable | Large values stored inline in a map make rehashing, node allocation and iteration move more bytes, and their addresses can't be held safely.
-- ppsspp-148 | Group hot globals by how often they are used together | Variables that are declared next to each other usually sit next to each other in memory.
 - ppsspp-210 | Pad or convert during the final copy, not in stored data | If a consumer needs data in a padded or converted layout, keep the compact original in memory and apply the transform while copying into the destination buffer.
 - ppsspp-225 | Flat layouts for compiler bookkeeping: arenas and flag arrays | Put variable-length records into one contiguous arena and refer to them by offset.
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
@@ -464,7 +456,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-061 | Don't store what the reader can predict | When a field follows from the previous entry (the offset of a block that starts where the last one ended), store only the unpredictable part (its size), with a full value at each restart point.
 - rocksdb-062 | Erase metadata no reader can tell apart, then exploit the constant | When a field no longer affects any reader (a version older than every snapshot), overwrite it with a constant. (also: Pebble)
 - rocksdb-063 | Compress only where the gain beats the CPU, and learn when it doesn't | Spend compression CPU only on data that is cold, long-lived and actually compressible: store raw when the ratio is poor, skip short-lived or latency-critical data, and track the observed payoff to stop trying…
-- rocksdb-064 | Treat the codec, its speed level and its API as tunable costs | Pick the compressor and its speed/ratio setting per workload, expose acceleration knobs, call the cheapest entry point for fast codecs, and give the compressor a fixed-size output buffer so poor results are…
+- rocksdb-064 | Treat the codec, its speed level and its API as tunable costs | Pick the compressor and its speed/ratio setting per workload, expose acceleration knobs, call the cheapest entry point for fast codecs, and give the compressor a fixed-size output buffer so poor results are… (also: Kafka)
 - rocksdb-065 | Prime small-block compression with a dictionary sampled from the data | Small blocks compress poorly on their own because the compressor starts with no history.
 - rocksdb-066 | Write down the sizes a reader would otherwise have to guess | Record lengths that the consumer needs (decompressed size, size of trailing metadata) at write time, so it can allocate once and read once instead of guessing and growing.
 - rocksdb-067 | Partition large metadata behind a small top level | Split a large per-file index into fixed-size partitions plus a tiny top-level index, keep the top level pinned, and cut each kind of metadata at its own target size. (also: Pebble)
@@ -474,7 +466,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
 - seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown)
 - seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT, Polars)
-- seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object.
+- seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object. (also: ares)
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop.
 - simdjson-022 | Store a tree as one flat array of tagged fixed-width words in document order | Represent a nested structure as a single preallocated array of 64-bit words, each with a small type tag in the top bits and a payload (value, offset or index) below, written and read sequentially. (also: Tantivy)
 - simdjson-023 | Record the matching end of every container so subtrees can be skipped in O(1) | When building a flattened tree, store in each container's opening entry the index just past its matching close (and in the close, the index of the open), plus a saturated child count. (also: yyjson)
@@ -529,11 +521,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-037 | Make hot records fixed-size and sized to whole cache lines | Give the records you touch most a fixed size that is a small whole number of cache lines (64 or 128 bytes).
 - tigerbeetle-038 | Make the wire and disk format identical to the in-memory layout | If the bytes on the network or disk are laid out exactly like the in-memory struct (fixed size, little-endian, explicit padding), then deserialization is a pointer cast and serialization is a memcpy, or… (also: CRoaring)
 - tigerbeetle-041 | Store each fact once: derive counts, project keys, reference by index | Do not store data that can be derived cheaply from data you already keep.
-- tigerbeetle-042 | Right-size identifiers and fields, and spend the saved bytes deliberately | Size each field to its real range, not to a default width. (also: PPSSPP)
+- tigerbeetle-042 | Right-size identifiers and fields, and spend the saved bytes deliberately | Size each field to its real range, not to a default width. (also: PPSSPP, Aeron)
 - tigerbeetle-043 | Separate hot and cold data, and measure whether the split pays | Keep frequently touched control state dense and push bulky, rarely touched data behind a pointer or into a separate store.
 - tigerbeetle-046 | Run-length compress mostly uniform bitmaps before persisting them | Allocation and dirty bitmaps are mostly long runs of 0s or 1s. (also: Pebble)
 - tigerbeetle-047 | Solve block layouts at compile time from record sizes | Derive how many values, index entries and checksums fit in a block from the record and block sizes when the program is compiled.
-- tokio-031 | One allocation per object, hot fields first, cold fields last | Put everything an object needs into one contiguous block.
+- tokio-031 | One allocation per object, hot fields first, cold fields last | Put everything an object needs into one contiguous block. (also: nginx)
 - tokio-034 | Shrink the handle users embed; keep data in the shared node | Handles that users store in their own structs or futures are multiplied by every instance.
 - tokio-037 | Keep big values off the stack: heap-allocate early and construct in place | Large values passed by value through several call frames multiply stack use and memcpy cost.
 - tokio-038 | Coalesce per-thread state into one constant-initialized context | Group all per-thread runtime state into one struct in one thread-local slot, and give it (and other globals) a compile-time constant initializer instead of lazy init.

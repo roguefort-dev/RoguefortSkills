@@ -1,4 +1,4 @@
-# Before/after examples for nginx cards (111 cards)
+# Before/after examples for nginx cards (113 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## nginx-NNN /{p=1;print;next} /^## /{p=0} p' nginx.md
@@ -803,6 +803,43 @@ function set(list, key, value):              // at most one live entry per key
 // the entry keeps its old place in the order, and a reader that holds the entry sees the new value
 ```
 
+## nginx-034 — Shrink the objects you allocate per request or connection
+
+### Generic form
+Before:
+```text
+function new_request(id):                // 376 bytes, cleared for each request
+    return {id: id, keep_alive: 0, chunked: 0, closing: 0, port_text: "", ranges: zeros(24)}
+function set_flag(r, name):
+    r[name] = 1
+function has_flag(r, name):
+    return r[name] != 0
+function add_range(r, k, x):
+    r.ranges[k] = x
+function range_at(r, k):
+    return r.ranges[k]
+```
+After:
+```text
+BIT = {keep_alive: 1, chunked: 2, closing: 4}
+function new_request(id):                // 24 bytes; the port is worked out where it is printed
+    return {id: id, flags: 0, ranges: none}
+function set_flag(r, name):
+    r.flags = r.flags | BIT[name]
+function has_flag(r, name):
+    return (r.flags & BIT[name]) != 0
+function add_range(r, k, x):
+    if r.ranges == none:                 // few requests ask for ranges
+        r.ranges = zeros(24)
+    r.ranges[k] = x
+function range_at(r, k):
+    if r.ranges == none:
+        return 0
+    return r.ranges[k]
+// timed with 2% that use ranges: made 3.2x faster and read 1.2 to 1.3x faster with 100,000 of them
+// 100 requests: made 1.2 to 1.3x faster, read 0.9 to 1.05x, ranges 0.5 to 0.85x
+```
+
 ## nginx-038 — Key on compact binary forms, not text, and store only what the index does not already hold
 
 ### Generic form
@@ -968,6 +1005,29 @@ function add_rule(rules, pattern, headers):
     append(rules, {pattern: pattern, headers: intern(headers)})
 // one list per distinct content; making the key costs time once, at start
 // not worth it if nearly all lists differ
+```
+
+## nginx-045 — Audit the per-connection memory of library defaults
+
+### Generic form
+Before:
+```text
+function open_connection(c):
+    c.packer = new_deflater({})          // window of 32 KB, level 8: 256 KB for each connection
+function write_packed(c, text):
+    return deflate(c.packer, text)
+```
+After:
+```text
+function open_connection(c):
+    c.packer = none                      // most connections never pack anything
+function write_packed(c, text):
+    if c.packer == none:
+        c.packer = new_deflater({window_bits: 12, memory_level: 5})    // 32 KB
+    return deflate(c.packer, text)
+// counted by zlib's formula: 256 KB with the defaults, 32 KB with these settings, 3 KB with the least
+// counted on 20,000 bytes of text: 10% more output with these settings, 85% more with the least
+// measure what your library really holds, and check that no client needs what you turn off
 ```
 
 ## nginx-047 — Keep a cursor past exhausted arena blocks
@@ -3127,6 +3187,92 @@ test_triangle(t):
 test_mesh(m):
     scoped_timer("test_mesh")          // one timer for the whole loop
     for t in m: test_triangle(t)
+```
+
+### curl 31a1af5ebb 2011-08-17 · `lib/memdebug.c` · `curl_domalloc`
+Signal: a debug allocation wrapper that unconditionally fills every allocated and every freed block with a byte pattern via memset
+Source: https://github.com/curl/curl/commit/31a1af5ebb (curl)
+Before:
+```c
+mem = (Curl_cmalloc)(size);
+if(mem) {
+  /* fill memory with junk */
+  memset(mem->mem, 0xA5, wantedsize);
+  mem->size = wantedsize;
+}
+/* ... in curl_dofree ... */
+memset(mem->mem, 0x13, mem->size);
+(Curl_cfree)(mem);
+```
+After:
+```c
+#ifdef CURL_MT_MALLOC_FILL
+#  define mt_malloc_fill(buf,len) memset((buf), CURL_MT_MALLOC_FILL, (len))
+#else
+#  define mt_malloc_fill(buf,len)
+#endif
+#ifdef CURL_MT_FREE_FILL
+#  define mt_free_fill(buf,len) memset((buf), CURL_MT_FREE_FILL, (len))
+#else
+#  define mt_free_fill(buf,len)
+#endif
+
+mem = (Curl_cmalloc)(size);
+if(mem) {
+  mt_malloc_fill(mem->mem, wantedsize);
+  mem->size = wantedsize;
+}
+/* ... in curl_dofree ... */
+mt_free_fill(mem->mem, mem->size);
+(Curl_cfree)(mem);
+```
+
+### curl 06e16167d6 2025-11-28 · `lib/memdebug.c` · `curl_dbg_log`
+Signal: a trace logger that formats each line into a local buffer and writes it to a file immediately, one write call per logged event
+Source: https://github.com/curl/curl/commit/06e16167d6 (curl)
+Before:
+```c
+void curl_dbg_log(const char *format, ...)
+{
+  char buf[1024];
+  int nchars;
+  va_list ap;
+  /* ... */
+  va_start(ap, format);
+  nchars = curl_mvsnprintf(buf, sizeof(buf), format, ap);
+  va_end(ap);
+  /* ... clamp ... */
+  if(nchars > 0)
+    fwrite(buf, 1, (size_t)nchars, curl_dbg_logfile);
+}
+```
+After:
+```c
+#define KEEPSIZE 10000
+static char membuf[KEEPSIZE];
+static size_t memwidx = 0; /* write index */
+
+void curl_dbg_log(const char *format, ...)
+{
+  char buf[1024];
+  size_t nchars;
+  va_list ap;
+  /* ... */
+  va_start(ap, format);
+  nchars = curl_mvsnprintf(buf, sizeof(buf), format, ap);
+  va_end(ap);
+  /* ... clamp ... */
+  if(nchars > 0) {
+    if(KEEPSIZE - nchars < memwidx) {
+      fwrite(membuf, 1, memwidx, curl_dbg_logfile);
+      fflush(curl_dbg_logfile);
+      memwidx = 0;
+    }
+    memcpy(&membuf[memwidx], buf, nchars);
+    memwidx += nchars;
+  }
+}
+/* at exit: if(memwidx) fwrite(membuf, 1, memwidx, curl_dbg_logfile); */
 ```
 
 ## nginx-150 — Shed load from a cheap, sampled resource metric

@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (148 cards)
+# Before/after examples for duckstation cards (151 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -1949,6 +1949,29 @@ function add_all(V, a, b, out, n):       // V: {lanes, load, add, store}, chosen
 
 ## duckstation-192 — Emulate missing SIMD instructions so one code path serves older CPUs
 
+### Generic form
+Before:
+```text
+function least(a, b):                    // 16 signed bytes; SSE2 has no instruction for it
+    if HAS_SSE41:
+        return min_signed(a, b)
+    out = []
+    for k in 0..16:                      // older processors take a second path, one byte at a time
+        append(out, min(a[k], b[k]))
+    return out
+```
+After:
+```text
+function least(a, b):
+    if HAS_SSE41:
+        return min_signed(a, b)
+    m = greater(a, b)                    // all ones where a is larger
+    return or16(and16(m, b), and_not16(m, a))    // three cheap instructions, same path as above
+// timed on SSE2: 8x faster than byte by byte for 16 bytes, more than 40x for longer arrays; 1.4 to 5.6x
+// slower than the real instruction once the array is long
+// a missing instruction that needs ten others may lose to plain code: measure each one
+```
+
 ### Opus 4710bdf7 2023-07-21 · `dnn/vec_avx.h` · `mm_dpbusds_epi32`
 Signal: A quantized-inference path that is enabled only for newer instruction sets, so baseline builds silently fall back to a slower float or scalar implementation.
 Source: https://github.com/xiph/opus/commit/4710bdf7 (BSD-3-Clause)
@@ -2089,6 +2112,32 @@ After:
 struct Buffer:
     inline: byte[500]
     no_storage_if_empty allocator: DefaultAllocator
+```
+
+## duckstation-200 — Store data in the format the consumer can use as-is
+
+### Generic form
+Before:
+```text
+function show(display, pixels):          // 5, 5 and 5 bits and one bit for the mask
+    out = zeros(length(pixels))
+    for i in 0..length(pixels):
+        p = pixels[i]
+        r, g, b = p & 31, (p >> 5) & 31, (p >> 10) & 31
+        out[i] = u32((r << 19) | (g << 11) | (b << 3) | ((p >> 15) * 0xff000000))
+    upload(display, "RGBA8", out)
+```
+After:
+```text
+function show(display, pixels):
+    for format in ["A1BGR5", "RGBA8"]:   // the source's own order of bits first
+        if supports(display, format):
+            if format == "RGBA8":
+                pixels = expand(pixels)  // only where nothing else works
+            upload(display, format, pixels)
+            return
+// timed: a copy instead of a conversion is 5 to 27x faster, 1.6 to 6.5x against wide lanes
+// and the display gets half the bytes; swapping red and blue in place would cost 1 to 5x of the copy
 ```
 
 ## duckstation-201 — Cache derived resources by a hash of their source content
@@ -2397,6 +2446,37 @@ static void stereo_split(celt_norm * OPUS_RESTRICT X, celt_norm * OPUS_RESTRICT 
       Y[j] = EXTRACT16(SHR32(SUB32(r, l), 15));
    }
 }
+```
+
+## duckstation-229 — Validate once at the boundary, not again in every consumer
+
+### Generic form
+Before:
+```text
+function front_end(q, t):
+    if too_large(t):
+        return
+    append(q, t)
+function draw_all(q):
+    n = 0
+    for t in q:
+        if not too_large(t):             // six comparisons for something that cannot be
+            n += area(t)
+    return n
+```
+After:
+```text
+function front_end(q, t):                // promise: no triangle in q is too large
+    if too_large(t):
+        return
+    append(q, t)
+function draw_all(q):
+    n = 0
+    for t in q:
+        n += area(t)                     // a debug build may still assert it here
+    return n
+// timed: 1.6 to 2x faster set-up; spans that were cut before and not cut again 1.2x
+// only while every way into q goes through the test
 ```
 
 ## duckstation-230 — Encode hex by arithmetic into a presized buffer
@@ -3128,6 +3208,40 @@ function pop(q):
 // every object carries the full capacity: only for small, known maxima
 ```
 
+## duckstation-285 — Keep optional-value flags in a shared bitmask
+
+### Generic form
+Before:
+```text
+function new_settings():
+    s = {}
+    for f in 0..24:
+        s[f] = {set: false, value: 0}    // the flag takes 4 bytes, because the value is aligned
+    return s
+function change(s, f, x):
+    s[f].set = true
+    s[f].value = x
+function value_of(s, f, standard):
+    if s[f].set:
+        return s[f].value
+    return standard
+```
+After:
+```text
+function new_settings():
+    return {set: 0, value: zeros(24)}    // one bit for each field, up to 32 fields
+function change(s, f, x):
+    s.set = s.set | (1 << f)
+    s.value[f] = x
+function value_of(s, f, standard):
+    if ((s.set >>> f) & 1) != 0:
+        return s.value[f]
+    return standard
+// timed: 100 instead of 192 bytes, one read 0.9 to 1.5x; going through the fields that are set 6x
+// faster or more while few are set, 0.5x when all are
+// if every field is set anyway, plain values without flags are best
+```
+
 ## duckstation-291 — Invalidate only the affected cache entries instead of flushing everything
 
 ### Generic form
@@ -3489,6 +3603,24 @@ function run(c, end):
 ```
 
 ## duckstation-315 — Place co-accessed fields adjacently and load them as a pair
+
+### Generic form
+Before:
+```text
+function new_state():                    // 800 bytes lie between the two fields
+    return {ticks: 0, registers: zeros(200), limit: 0}
+function must_stop(s):                   // after every block of code
+    return s.ticks >= s.limit
+```
+After:
+```text
+function new_state():                    // together, on an address that is a multiple of 8
+    return {ticks: 0, limit: 0, registers: zeros(200)}
+function must_stop(s):
+    return s.ticks >= s.limit            // both come with one line, or as a pair with one load
+// timed: 1.25x faster with 100,000 states in random order, no gain for one that stays in the cache
+// one load of 8 bytes for both was no faster on x86 than two loads (0.9 to 1.0x)
+```
 
 ### Opus 8cf872a1 2022-09-13 · `celt/kiss_fft.h`
 Signal: a hot lookup table of structs made of two 16-bit fields, declared without explicit alignment, read on a 32-bit target.

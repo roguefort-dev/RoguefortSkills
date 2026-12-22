@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (82 cards)
+# Before/after examples for varnish cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -469,6 +469,32 @@ function expired(handles, order, now):         // 16-byte handles {expires, obje
 // each use of the object through its handle costs one more load
 ```
 
+## varnish-041 — Keep phase-specific state out of long-lived structs
+
+### Generic form
+Before:
+```text
+function new_connection(id):             // 240 bytes, kept for as long as the client stays
+    return {id: id, idle_since: 0, hash: zeros(24), fetch: zeros(16)}
+function hash_request(c, text):
+    for i in 0..24:
+        c.hash[i] = 0
+    hash_into(c.hash, text)
+    return hash_end(c.hash)
+```
+After:
+```text
+function new_connection(id):             // 16 bytes
+    return {id: id, idle_since: 0, fetch: none}    // fetch is made when a fetch starts
+function hash_request(c, text):
+    h = zeros(24)                        // lives on the stack, only during this phase
+    hash_into(h, text)
+    return hash_end(h)
+// timed: hashing 3.9 to 6.2x faster, going through 100,000 connections 2.6 to 9.3x; with 100 of them
+// 0.9 to 4.4x
+// not for state that must survive a wait for more input
+```
+
 ## varnish-043 — Pack booleans into bit-fields, and partition flag words by the lock that guards them
 
 ### Generic form
@@ -511,6 +537,38 @@ function set_attr(o, k, v):
 function has_attr(o, k): return ((o.present >> k) & 1) != 0
 // 5-14x; the body is not touched at all
 // every path that adds or removes an attribute must update the bitmap
+```
+
+## varnish-046 — Store optional fields as small offsets into the owner's arena
+
+### Generic form
+Before:
+```text
+function new_session(arena):             // arena: the session's own block of memory
+    return {arena: arena, client: none, remote: none, server: none}    // 8 bytes for each pointer
+function set_address(s, name, address):
+    s[name] = arena_add(s.arena, address)
+function address_of(s, name):
+    return s[name]
+```
+After:
+```text
+function new_session(arena):
+    return {arena: arena, client: 0, remote: 0, server: 0}    // 2 bytes each, 0 means absent
+function set_address(s, name, address):
+    place = arena_place(s.arena, address)    // starts at 1
+    if place > 65535:
+        fail("the block of a session must stay below 64 KB")
+    s[name] = place
+function share_address(s, name, other):      // equal until something changes one of them
+    s[name] = s[other]
+function address_of(s, name):
+    if s[name] == 0:
+        return none
+    return arena_at(s.arena, s[name])
+// timed: an object with 24 optional fields shrinks from 192 to 52-99 bytes while at most half are set;
+// one read is 1.1 to 1.6x faster with few fields set, 0.6 to 0.9x with many
+// when all are set the places only add to the values: 147 bytes and slower
 ```
 
 ## varnish-047 — Serialize stored records into one flat blob and read fields straight from it
@@ -1299,6 +1357,65 @@ function handle(t, r):
         return DEFAULT
     return v
 // timed in JavaScript, 20 rules: 4x faster for each request
+```
+
+## varnish-091 — Generate only the code a program actually needs, and convert types at the point of use
+
+### Generic form
+Before:
+```text
+function count_hits(rules, rows, log):
+    n = 0
+    for r in rows:
+        hit = matches(rules, r)
+        text = "row " + number_text(r.id) + " gives " + number_text(hit)    // made for every row
+        if log != none:
+            write(log, text)
+        n += hit
+    return n
+```
+After:
+```text
+function count_hits(rules, rows, log):
+    n = 0
+    for r in rows:
+        hit = matches(rules, r)
+        if log != none:                  // text is made only where it is used
+            write(log, "row " + number_text(r.id) + " gives " + number_text(hit))
+        n += hit
+    return n
+// timed in JavaScript with logging off: 4.3 instead of 34 ns for each row
+// leaving the test out of the generated code as well gained nothing more
+```
+
+## varnish-092 — Budget the compiler's own time: data tables for huge inputs, no optimization for run-once code
+
+### Generic form
+Before:
+```text
+function make_matcher(rules):            // rules: sorted numbers
+    code = nested_tests(rules)           // one test in the source for every rule
+    return compile(code)                 // the compiler's time grows with each of them
+```
+After:
+```text
+function find_rule(rules, x):
+    a, b = 0, length(rules)
+    while a < b:
+        m = (a + b) >> 1
+        if rules[m] < x:
+            a = m + 1
+        else:
+            b = m
+    if a < length(rules) and rules[a] == x:
+        return a
+    return -1
+function make_matcher(rules):
+    if length(rules) <= 50:              // few rules, used often: code is worth its time
+        return compile(nested_tests(rules))
+    return make_search(find_rule, rules)    // data and one small function
+// timed in JavaScript: ready after 1 to 15 us instead of 0.13 to 17 ms for 100 to 10,000 rules
+// one look-up took 6 to 22 instead of 4.5 to 12 ns up to 1,000 rules, but was 5x faster with 10,000
 ```
 
 ## varnish-093 — Compile regular expressions once, natively, and only for the answer you need

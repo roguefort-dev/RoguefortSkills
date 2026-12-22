@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (139 cards)
+# Before/after examples for rocksdb cards (142 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -1417,6 +1417,27 @@ function store_block(s, data):               // s.poor and s.skip start at 0
 // a stream that turns compressible is noticed up to 32 blocks late
 ```
 
+## rocksdb-064 — Treat the codec, its speed level and its API as tunable costs
+
+### Generic form
+Before:
+```text
+function pack_block(block):
+    return compress(block, "deflate", 6)    // one codec for all, into a buffer that grows
+```
+After:
+```text
+function pack_block(block, s, scratch):    // s: {codec, level, share}, chosen for this table's use
+    room = floor(length(block) * s.share)    // for example 0.9: a smaller gain is not worth it
+    n = compress_into(scratch, room, block, s.codec, s.level)    // stops when the room is used up
+    if n == none:
+        return {codec: "none", data: block}
+    return {codec: s.codec, data: copy_of(scratch[0..n])}    // the reader must see the codec
+// timed, 64 KB of text: zstd 1 took 215 us, zstd 3 380, deflate 1 410, deflate 6 1,010, zstd 19 13,500
+// at 33, 32, 35, 33 and 30% of the size
+// so the choice of codec and level mattered most here; stopping early was not timed
+```
+
 ## rocksdb-065 — Prime small-block compression with a dictionary sampled from the data
 
 ### Generic form
@@ -1567,6 +1588,74 @@ function first_at_or_after(files, key):      // index entries hold the first key
     return best
 // counted, up to 5 files of random keys: 430 block reads instead of 601; most for short ranges
 // long keys make the index bigger: a shortened key below the first one is enough for the test
+```
+
+## rocksdb-071 — Encode a sorted key set as a succinct trie
+
+### Generic form
+Before:
+```text
+function find_key(index, key):           // sorted keys, 24 bytes each
+    a, b = 0, length(index.keys)
+    while a < b:
+        m = (a + b) >> 1
+        if index.keys[m] < key:
+            a = m + 1
+        else:
+            b = m
+    if a < length(index.keys) and index.keys[a] == key:
+        return a
+    return -1
+```
+After:
+```text
+function find_key(t, key):               // a tree of characters, written level by level:
+    p = 0                                // t.label: the character of each branch, 0 ends a key
+    for d in 0..=length(key):            // t.more: one bit, does the branch go on
+        c = character(key, d)            // t.first: one bit, is it the first branch of its node
+        while t.label[p] != c:           // 0 behind the end of the key
+            p += 1
+            if p == length(t.label) or bit(t.first, p):
+                return -1
+        if not bit(t.more, p):
+            return t.value[p - ones_before(t.more, p)]
+        p = place_of_one(t.first, ones_before(t.more, p) + 1)    // the node that it leads to
+    return -1
+// counted: 4 instead of 24 to 25 bytes for each key, with paths that share their beginnings
+// timed: look-ups are 2 to 6x slower than the search in the sorted keys while both are in memory
+// so only where the smaller index stays in memory and the other one would not; the tree cannot change
+```
+
+## rocksdb-072 — Use a separate, flat format for data that lives entirely in memory
+
+### Generic form
+Before:
+```text
+function get_record(table, key):         // made for disks: blocks, keys without their common part
+    b = last_block_not_after(table.index, key)
+    if b == none:
+        return none
+    previous = ""
+    for e in entries_of(b):              // unpacks every key on the way
+        k = previous[0..e.shared] + e.rest
+        if k == key:
+            return e.value
+        previous = k
+    return none
+```
+After:
+```text
+function get_record(table, key):         // table.data: whole records one after the other, in memory
+    i = hash_of(key) & table.mask
+    while table.slot[i] != 0:            // 32-bit place in the data, 0 is free; at most half are used
+        r = record_at(table.data, table.slot[i])
+        if r.key == key:
+            return r.value               // points into the data, nothing is copied
+        i = (i + 1) & table.mask
+    return none
+// timed: single reads 7x faster with 2,000 records, 16x with 300,000; reading all in order 4 to 5x
+// counted: 55 to 61 instead of 35 bytes for each record, so only for tables that stay in memory
+// ranges need sorted records or a second index
 ```
 
 ## rocksdb-073 — Keep the common small case on the stack or inline

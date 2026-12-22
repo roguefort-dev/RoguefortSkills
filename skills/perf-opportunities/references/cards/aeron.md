@@ -1,4 +1,4 @@
-# Aeron — technique cards (95)
+# Aeron — technique cards (94)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### aeron-NNN " aeron.md
 
@@ -241,14 +241,6 @@ Why it is faster: Aligned buffers never split a header across two lines. They ke
 Applies elsewhere: Native / systems: Use `posix_memalign(…, 64 or 128)` for packet buffers, 4 KB alignment for `O_DIRECT` and io_uring fixed buffers, and 2 MB for hugepages. • Data / databases: Align column vectors to 64 bytes for AVX-512 loads. Size page arenas to jemalloc or mimalloc classes. • Web / backend: Carve WebAssembly SIMD buffers at 64-byte offsets in linear memory. In Netty, choose pooled buffer sizes that match arena chunks. • Embedded: Line-align DMA buffers so cache maintenance (clean or invalidate) never touches neighbouring data.
 Watch out: Over-alignment wastes memory and can push requests into a larger allocator class. Larger record alignment wastes bytes per small message, so 32-byte frames cost space for tiny payloads.
 Seen in Aeron: 694746507d 2016-04-18 Grew the data header to 32 bytes and `FRAME_ALIGNMENT` from 8 to 32, in Java and C++ (8017639044 2016-04-18). • 8129d62dc8 2016-05-10 Aligned the receive buffer to `CACHE_LINE_LENGTH * 2` "to enable better copy performance and avoid false sharing including the MLC prefetcher". Outbound control buffers (fab4cef32a 2016-05-09) and the driver proxy buffer (656f92889b 2016-12-19) were aligned too. • eab3f93051 2017-06-22 Added C `aeron_alloc_aligned()` for sender receive buffers. a8c6b94b70 2017-06-27 aligned the shared descriptor buffer. • 3a84cb6ef2 2018-12-16 Allocated the replay buffer 128-byte aligned. 107fe99340 2018-11-27 aligned the benchmark offer buffer to a cache line instead of the frame alignment. • c07ac5d89b 2019-10-23 Network buffers became only cache-line aligned, no longer padded by two lines. • 181d86acab 2020-04-23 Dropped `allocateDirectAligned` for a 2 MB catalog buffer because "allocating more than 2MB is likely to fall outside standard bin size and be much larger". e619bc5b82 2020-10-03 switched C aligned allocation to `posix_memalign` instead of over-allocating and offsetting. 24753af96f 2020-08-24 aligned an embedded receive buffer within its array. • ae21ee9d89 2026-01-10 Reworked the aligned allocator around `aligned_alloc`/`_aligned_malloc`, with a `posix_memalign` fallback (479d3b8ce1 2026-01-11). Receiver buffers are 64 KB, cache-line aligned, with their iovec and `mmsghdr` arrays adjacent.
-
-### aeron-045 — Use the narrowest natural field width, and derive instead of storing
-Lens: memory-layout · Source: Aeron
-Principle: Store identifiers and offsets in the smallest width the domain needs, and keep one exact value from which cheap bit tricks derive the others, rather than storing redundant fields.
-Why it is faster: Narrower fields halve memory traffic, header size and cache footprint, and map directly to wire formats. Storing the unaligned message length and computing the aligned skip with `(v + a-1) & ~(a-1)` costs one add and one and, and saves a header field in every record.
-Applies elsewhere: Native / systems: Use `u32` indices into arenas instead of 64-bit pointers in graphs and trees. • Data / databases: Use dictionary-encoded or narrow integer ids in columnar stores. Store the exact length in TLV records and derive the padding. • Web / backend: Use varints or small integer codes instead of string ids in binary APIs.
-Watch out: Narrow ids wrap sooner. Aeron handles 32-bit term-id wrap with relative arithmetic, and any narrowed counter needs the same care.
-Seen in Aeron: abe7437118 2014-07-25 "Migrate channelId, sessionId and termOffset from long to int". The consistent hash became 32-bit (52899009b2 2014-07-25). • 103f0750b9 2014-05-24 "store unaligned frame length in frame header to preserve message length and then calculate aligned frame length when needed for log buffer".
 
 ### aeron-047 — Reserve space in the destination and encode in place (claim, write, commit)
 Lens: allocation · Source: Aeron · Also: SoundTouch, LMDB, uWebSockets

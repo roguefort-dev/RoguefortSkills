@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (101 cards)
+# Before/after examples for zstd cards (106 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -168,6 +168,27 @@ function relax(cost, from, to, c, choice):
 // very long matches: take them at once and skip the positions inside
 ```
 
+## zstd-007 — Fix the cost model instead of compensating with heuristics
+
+### Generic form
+Before:
+```text
+function parse(text, matches, code_bits):    // finds the cheapest mix of single characters and matches
+    literal_price = filled(256, 8)       // wrong: characters are written with their code
+    fudge = 2                            // a constant that hides it
+    return cheapest_path(text, matches, literal_price, 20 - fudge)
+```
+After:
+```text
+function parse(text, matches, code_bits):    // code_bits[c]: none if characters are stored raw
+    literal_price = filled(256, 8)
+    if code_bits != none:
+        literal_price = code_bits        // what the writer will really use
+    return cheapest_path(text, matches, literal_price, 20)
+// counted on 20,000 bytes of text: 7% smaller with coded characters, 12% with raw ones
+// prices are estimates, so compare the sizes on several kinds of data before the constant goes
+```
+
 ## zstd-008 — Bias the producer toward output that is cheap to consume
 
 ### Generic form
@@ -203,6 +224,37 @@ for e in elements
 for option in options
     for e in elements
         total[option] += cost[option][e] * factor[e]
+```
+
+## zstd-010 — Start adaptive statistics from good priors, or from a throwaway first pass
+
+### Generic form
+Before:
+```text
+function new_model():
+    return {count: filled(256, 1), total: 256}    // every byte is as likely as any other
+function bits_for(m, c):
+    b = 0 - log2(m.count[c] / m.total)
+    m.count[c] += 2
+    m.total += 2
+    return b
+```
+After:
+```text
+function new_model(typical):             // typical: how often each byte occurs in such data
+    s = sum(typical)
+    m = {count: zeros(256), total: 0}
+    for c in 0..256:
+        m.count[c] = typical[c] / s * 64 + 0.05    // a small weight, so real data soon wins
+        m.total += m.count[c]            // never 0: unknown bytes must stay possible
+    return m
+function bits_for(m, c):
+    b = 0 - log2(m.count[c] / m.total)
+    m.count[c] += 2
+    m.total += 2
+    return b
+// counted: 100 bytes of text take 52 instead of 74 bytes, 1,000 take 11% less, 20,000 only 1% less
+// reader and writer must start from the same counts
 ```
 
 ## zstd-011 — Bound search effort with data-driven parameter tables
@@ -358,6 +410,65 @@ function longest(d, i, head, kid, W):          // kid: 2W links; position p owns
     kid[less] = kid[more] = none
     return best if best >= 4 else 0
 // search and insert in one descent; 3-18x over a hash chain on text, records, runs; 0.7x on random data
+```
+
+## zstd-018 — Predict this step's outcome from the previous position
+
+### Generic form
+Before:
+```text
+function text_smaller(text, c, p):       // the text ends with a value that occurs nowhere else
+    n = 0
+    while text[c + n] == text[p + n]:
+        n += 1
+    return text[c + n] < text[p + n]
+function insert(t, p):                   // p becomes the root of the tree for its first two bytes
+    c = take_root(t, p)                  // the old root; sets p as the new one
+    low, high = [p, 0], [p, 1]           // where the next smaller and the next larger part is hung in
+    while c != none:
+        if text_smaller(t.text, c, p):
+            t.child[low[0]][low[1]] = c
+            low = [c, 1]
+            c = t.child[c][1]
+        else:
+            t.child[high[0]][high[1]] = c
+            high = [c, 0]
+            c = t.child[c][0]
+    t.child[low[0]][low[1]] = none
+    t.child[high[0]][high[1]] = none
+```
+After:
+```text
+function text_smaller(text, c, p):
+    n = 0
+    while text[c + n] == text[p + n]:
+        n += 1
+    return text[c + n] < text[p + n]
+function one_further(x):
+    if x == none:
+        return none
+    return x + 1
+function insert(t, p):                   // positions come in order: p - 1 was the last one
+    c = take_root(t, p)
+    low, high = [p, 0], [p, 1]
+    guess = none                         // smaller than p - 1 with the same first byte, so one byte
+    if p > 0:                            // further on it is smaller than p
+        guess = one_further(t.child[p - 1][0])
+    while c != none:
+        if c == guess or text_smaller(t.text, c, p):
+            if c == guess:
+                guess = one_further(t.child[c - 1][1])
+            t.child[low[0]][low[1]] = c
+            low = [c, 1]
+            c = t.child[c][1]
+        else:
+            t.child[high[0]][high[1]] = c
+            high = [c, 0]
+            c = t.child[c][0]
+    t.child[low[0]][low[1]] = none
+    t.child[high[0]][high[1]] = none
+// timed with a guess for the larger side as well: 1.2x faster on text with long repeats
+// no gain on words or random letters (0.97 to 1.01x)
 ```
 
 ## zstd-019 — Content-defined sampling with a cheap rolling hash for long-range repeats
@@ -1744,6 +1855,29 @@ function run(items, window):
 // slower (0.85-0.9x) when the window fits in cache: choose by window size
 ```
 
+## zstd-108 — Detect cold shared state and warm only what the next work will touch
+
+### Generic form
+Before:
+```text
+function decode_job(d, job):             // d.last: the dictionary of the job before
+    return decode(job, job.dictionary)   // the first reads of a new dictionary all miss the cache
+```
+After:
+```text
+function decode_job(d, job):
+    if job.dictionary != d.last:
+        d.last = job.dictionary
+        if job.steps > 16:               // a short job reads too little of the table
+            prefetch(job.dictionary.table, 0, length(job.dictionary.table))
+        near = min(length(job.dictionary.body), job.steps * 64)
+        prefetch(job.dictionary.body, length(job.dictionary.body) - near, near)
+    return decode(job, job.dictionary)
+// timed, 2,000 dictionaries in random order: 1.35 to 1.4x faster for jobs of 40 and 1,000 steps, but
+// 0.9x for jobs of 4 steps
+// without the test a dictionary that stays in use costs 1.1 to 1.4x
+```
+
 ## zstd-109 — Prefetch per cache line, at the right cache level, and far enough ahead
 
 ### Generic form
@@ -2441,6 +2575,31 @@ function insert_all(t, items):
     check_whole_table(t)
 // counted, 1,000 items into a table of 4,096: 500x fewer entries read
 // an error is found later: switch the check inside the loop on again to find the place
+```
+
+## zstd-153 — Provide compile-time switches that keep exactly one implementation of each multi-variant function
+
+### Generic form
+Before:
+```text
+function decode(b):
+    if length(b) < 64:                   // all variants and their tables are in the program
+        return decode_small(b)
+    if length(b) < 4096:
+        return decode_medium(b)
+    return decode_large(b)
+```
+After:
+```text
+FORCED = build_option("DECODER")         // a constant: "small", "medium", "large" or none
+function decode(b):                      // the compiler drops the variants that cannot be reached
+    if FORCED == "small" or (FORCED == none and length(b) < 64):
+        return decode_small(b)
+    if FORCED == "medium" or (FORCED == none and length(b) < 4096):
+        return decode_medium(b)
+    return decode_large(b)
+// counted: 17 KB less for two variants with tables of 8 KB each
+// every variant must be able to handle every input; test each setting of the switch
 ```
 
 ## zstd-154 — Bundle every size-reducing knob into one minimal-size build profile

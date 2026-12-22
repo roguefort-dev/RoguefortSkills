@@ -387,12 +387,12 @@ Watch out: —
 Seen in PCSX2: PADDSW's saturation went from a PSRLD/PCMPEQD/PANDN sequence to PXOR sign tests plus `PSRAD 31`, and QFSRV was compacted ("Big difference in the opening fatal frame fmv … probably cache related"). SLT replaced an `xSmartJump` with `xForwardJump8`. MFIR lost an instruction. The VPU unpack recompiler switched to "displaced memory offsets (1-2% speedup)". e27208035 2010-05 “R5900 recompiler: more compact code generation for QFSRV and PADDSW…” · 5a7508d43 2010-07 “* Removed a completely unnecessary use of xSmartJump in the SLT instruction generation…” · 9b896dda0 2010-07 “microVU: … one less x86 instruction for MFIR.” · b27b89b16 2009-12 “newVif: … Optimized codegen of the VPU recompiler using displaced memory offsets…”
 
 ### pcsx2-070 — Use newer ISA instructions when the CPU has them, with fallbacks
-Lens: simd · Source: PCSX2
+Lens: simd · Source: PCSX2 · Also: Dolphin
 Principle: Newer instruction sets often replace a shuffle-then-store sequence, or a blend built from AND/ANDN/OR, with one instruction. Check CPU features once at startup, emit or call the better path where it exists, and keep the baseline path for older hardware.
 Why it is faster: —
 Applies elsewhere: glibc's ifunc-selected `memcpy`/`strlen`; image libraries with AVX2/NEON kernels; database scans that use popcount/BMI2 when present.
-Watch out: —
-Seen in PCSX2: microVU's partial-vector store `mVUsaveReg` uses `SSE4_EXTRACTPS_XMM_to_M32` to store a single lane directly when `x86caps.hasStreamingSIMD4Extensions` is set, and otherwise falls back to `PSHUFD` + `MOVSS`. The VIF unpack recompiler and interpreter also gained "a lot of sse4.1 optimizations". 1d338c3a6 2010-06 “microVU: untested sse4 optimizations…” · a5272f8dc 2009-12 “Wrote a vif 'unpack' packet recompiler…”
+Watch out: Examples: load with byte swap (MOVBE), bit scatter (PDEP), and-not (ANDN).
+Seen in PCSX2: microVU's partial-vector store `mVUsaveReg` uses `SSE4_EXTRACTPS_XMM_to_M32` to store a single lane directly when `x86caps.hasStreamingSIMD4Extensions` is set, and otherwise falls back to `PSHUFD` + `MOVSS`. The VIF unpack recompiler and interpreter also gained "a lot of sse4.1 optimizations". 1d338c3a6 2010-06 “microVU: untested sse4 optimizations…” · a5272f8dc 2009-12 “Wrote a vif 'unpack' packet recompiler…” • Also seen in Dolphin (dolphin-160): `EmuCodeBlock::LoadAndSwap`/`SwapAndStore` emit `MOVBE` if `cpu_info.bMOVBE` is set, otherwise `MOV`+`BSWAP`. They replaced the hand-written swaps in `JitAsmCommon`. The x64 vertex loader converts RGB565 and RGBA4444 colors with `PDEP` into immediate masks on BMI1+BMI2 CPUs, which replaced a shift/AND/OR chain. `ps_sum1` uses `BLENDPD` on SSE4.1. fcbe265adc 2014-03 “Jit_Util: Provide two util functions to load/store and swap values, using MOVBE internally when possible.” · 6cb42859d4 2014-03 “JitAsmCommon: Use MOVBE everywhere it matters (!x86 only code, !old CPU support code).” · bc5cf10ad5 2015-01 “VertexLoaderX64: optimize color conversions” · 05a55de08f 2015-05 “Jit64: optimize ps_sum”
 
 ### pcsx2-072 — Skip preserving state that is almost never read again
 Lens: jit-interpreters · Source: PCSX2
@@ -1039,7 +1039,7 @@ Lens: simd · Source: PCSX2
 Principle: Some vector operations cost nothing extra and others are expensive on particular cores. Store a 128-bit constant once and broadcast-load it, since that is free on AVX2. Build a 256-bit register from two 128-bit loads rather than one load plus a cross-lane permute, which is very slow on early Zen. Fold mask-and-shift into the order that needs one constant, and drop the alignment special cases once unaligned loads cost the same as aligned ones.
 Why it is faster: —
 Applies elsewhere: image-processing and codec kernels tuned per core, JSON parsers avoiding cross-lane shuffles, and SIMD string search that drops its alignment prologue on modern CPUs.
-Watch out: —
+Watch out: Measured on a Ryzen 9 (Zen 4): four half loads in place of two loads and two shuffles ran at 0.55x in the cache and at 0.94x from memory. The costs that favoured them belong to older processors: measure on yours.
 Seen in PCSX2: `GSBlock`: `m_r16mask` shrank from a `GSVector8i` to a `GSVector4i`, used through `GSVector8i::broadcast128`. A new `LoadSW128` replaces `load; load; sw128` (`vperm2i128`) with two half loads. `Expand16to32` became `(c << 3) & rmask` with dedicated L/H variants. `WriteColumn32` lost its 32/16/8-byte alignment branches behind `FAST_UNALIGNED`. 1f6b2e629 2021-04 “GS: Use broadcast loads on AVX2” · cbf4a83b3 2021-04 “GS: Minor Zen optimizations” · 244a4da28 2021-04 “GS: ReadBlock16 performance improvements” · 4139da82b 2021-04 “GS: Remove special casing alignment on AVX+”
 
 ### pcsx2-196 — Vectorize short loops that decode fields one at a time

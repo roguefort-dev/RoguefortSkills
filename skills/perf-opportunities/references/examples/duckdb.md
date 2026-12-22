@@ -1,4 +1,4 @@
-# Before/after examples for duckdb cards (127 cards)
+# Before/after examples for duckdb cards (129 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckdb-NNN /{p=1;print;next} /^## /{p=0} p' duckdb.md
@@ -160,6 +160,46 @@ function bucket(color):
     x ^= x >> 15; x *= ODD_CONST_2
     x ^= x >> 16
     return x & (TABLE_SIZE - 1)
+```
+
+## duckdb-009 — Probe a batch of keys at once with match and no-match lists
+
+### Generic form
+Before:
+```text
+function find_all(t, keys):              // keys[c][row]: column c; the types are known only at run time
+    out = []
+    for row in 0..length(keys[0]):
+        slot = hash_row(keys, row) & t.mask
+        while t.entry[slot] >= 0 and not row_equal(t, t.entry[slot], keys, row):
+            slot = (slot + 1) & t.mask   // row_equal looks up each column's type again
+        append(out, t.entry[slot])       // -1: not found
+    return out
+```
+After:
+```text
+function find_all(t, keys):
+    n = length(keys[0])
+    out = filled(n, -1)
+    slot = hash_rows(keys, n)            // one loop for each column
+    todo = rows_from(0, n)
+    while length(todo) > 0:
+        same = []
+        for row in todo:
+            slot[row] = slot[row] & t.mask
+            if t.entry[slot[row]] >= 0:
+                append(same, row)        // the others hit an empty slot: not found
+        next = []
+        for c in 0..length(keys):        // one comparison routine for each column type
+            same = keep_equal(t, c, keys[c], slot, same, next)    // the others go to next
+        for row in same:
+            out[row] = t.entry[slot[row]]
+        for row in next:
+            slot[row] += 1
+        todo = next
+    return out
+// timed: up to 2.3x faster than comparing row by row through the types, never slower
+// keys known at compile time: fetching the slots of 12 rows ahead was the fastest (up to 3.1x)
 ```
 
 ## duckdb-010 — Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help
@@ -2540,6 +2580,30 @@ function next_set(words, start):      // unsigned 64-bit words; start < 64 * len
         w += 1
     return none
 // 95-270x when the next bit is far; the unrolled part gave 1.5-4x of that, nothing if it is near
+```
+
+## duckdb-107 — Let the compiler and linker work for you: ISA baseline, LTO, release flags, binary size
+
+### Generic form
+Before:
+```text
+function build(files):
+    for f in files:
+        compile(f, ["-O2"])              // calls between files stay calls; checks stay in
+    return link(files, [])
+```
+After:
+```text
+function build(files, checks_wanted):
+    options = ["-O2", "-flto"]
+    if not checks_wanted:
+        append(options, "-DNDEBUG")      // assertions only in builds for tests
+    for f in files:
+        compile(f, options)
+    return link(files, ["-O2", "-flto"])    // small functions of other files are inlined here
+// timed: small functions from another file 3.9 to 7x faster, a loop over numbers 1.1x; with newer
+// instructions (AVX2) as well that loop gained 2.1x, but such a build stops on older processors
+// builds take longer, so keep a quick one for daily work
 ```
 
 ## duckdb-108 — Process data a cache-sized batch at a time, and keep batches full

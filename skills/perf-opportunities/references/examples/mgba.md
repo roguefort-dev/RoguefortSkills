@@ -1,4 +1,4 @@
-# Before/after examples for mgba cards (116 cards)
+# Before/after examples for mgba cards (120 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mgba-NNN /{p=1;print;next} /^## /{p=0} p' mgba.md
@@ -1422,6 +1422,24 @@ After:
 word[i] = a | (b << 5) | (c << 11)        // one store, no load
 ```
 
+## mgba-112 — Prove a term redundant and delete it
+
+### Generic form
+Before:
+```text
+function overflow_of_add(a, b):          // did the sum of two signed numbers leave 32 bits?
+    s = u32(a + b)
+    return ((~(a ^ b) & (a ^ s) & (b ^ s)) >>> 31) != 0
+```
+After:
+```text
+function overflow_of_add(a, b):          // equal signs of a and b, and another sign of the sum:
+    s = u32(a + b)                       // then b and s differ as well, so one term is enough
+    return ((~(a ^ b) & (a ^ s)) >>> 31) != 0
+// timed: 1.1 to 1.2x faster; reading the processor's overflow flag 1.15 to 1.7x
+// all 65,536 pairs of 8-bit numbers were compared
+```
+
 ## mgba-113 — Prefer loops the compiler can vectorize over hand-written SIMD assembly
 
 ### Generic form
@@ -1574,6 +1592,32 @@ function post_process(src, n):
     return out
 // counted: one image written and one read less
 // only when the second pass reads just its own pixel: a blur reads neighbours and needs the image
+```
+
+## mgba-125 — Store data at the rate it varies, in its natural type, and skip clears of overwritten buffers
+
+### Generic form
+Before:
+```text
+function draw(lines, w, pixels, out):    // lines: settings that hold for a whole line
+    flags = zeros(length(pixels) * 4)    // cleared, then written completely
+    for i in 0..length(pixels):
+        l = lines[floor(i / w)]
+        flags[i * 4..i * 4 + 3] = [l.shift / 255, l.on / 255, l.add / 255]    // as fractions
+    for i in 0..length(pixels):
+        s = round(flags[i * 4] * 255)
+        out[i] = (pixels[i] >> s) + round(flags[i * 4 + 1] * 255) * round(flags[i * 4 + 2] * 255)
+```
+After:
+```text
+function draw(lines, w, pixels, out):
+    for y in 0..length(lines):
+        l = lines[y]                     // one record of 4 bytes for each line
+        for i in y * w..min((y + 1) * w, length(pixels)):
+            out[i] = (pixels[i] >> l.shift) + l.on * l.add
+// timed on the processor: 56 to 79x faster; whole numbers for each pixel without clearing 1.7 to 2.1x
+// counted at 1920 x 1080: 4 KB instead of 32 MB of flags
+// clearing may be left out only for a buffer that is then written completely
 ```
 
 ## mgba-128 — Size buffers to the actual data and copy only the live region
@@ -2263,6 +2307,38 @@ function start(c, now):
 // call advance before any read of an idle channel
 ```
 
+## mgba-186 — Producer writes native-rate data into a ring; consumer resamples on pull with a precomputed kernel
+
+### Generic form
+Before:
+```text
+function on_sample(s, x):                // on the thread that makes the sound, for every sample
+    s.position += s.out_rate / s.in_rate
+    add_filtered(s.out, s.position, x - s.last)    // spreads 16 weighted values into the output
+    s.last = x
+```
+After:
+```text
+function on_sample(s, x):                // s.ring: a power of two; s.written, s.at: never reset
+    if s.written - floor(s.at) >= length(s.ring) - 16:
+        return                           // the listener is too slow: drop the sample
+    s.ring[s.written & (length(s.ring) - 1)] = x
+    s.written += 1
+function read_sound(s, n):               // on the listener's thread, only for what is played
+    out = []
+    while length(out) < n and floor(s.at) + 8 < s.written:
+        i = floor(s.at)
+        phase = floor((s.at - i) * 256)
+        y = 0
+        for k in 0..16:                  // samples before the first one are 0
+            y += s.ring[(i + k - 7) & (length(s.ring) - 1)] * KERNEL[phase * 16 + k]
+        append(out, y)
+        s.at += s.in_rate / s.out_rate
+    return out
+// timed: 0.4 instead of 20 ns on the producer's thread, 1.2 to 2.65x less work in total
+// KERNEL must be a table: computing sines for each sample made it 8 to 16x slower than before
+```
+
 ## mgba-187 — Hand over a whole block when your layout already matches the sink
 
 ### Generic form
@@ -2612,6 +2688,29 @@ function on_speed_change(p, speed):
     signal(p.has_room)                   // a producer may be waiting for room
 // simulated, 1,500 random schedules: a waiting producer always goes on; the sound follows a
 // change of speed at once instead of after the 1 s in the queue
+```
+
+## mgba-216 — Add an index together with every new lookup key
+
+### Generic form
+Before:
+```text
+function find_by_md5(db, md5):           // db.rows; only db.by_crc has an index
+    for i in 0..length(db.rows):
+        if db.rows[i].md5 == md5:
+            return db.rows[i]
+    return none
+```
+After:
+```text
+function add_row(db, row):
+    append(db.rows, row)
+    if not has(db.by_md5, row.md5):      // the first one wins, as in the scan
+        set(db.by_md5, row.md5, row)     // the same change that adds the lookup adds its index
+function find_by_md5(db, md5):
+    return get(db.by_md5, md5)
+// timed: 19x faster with 1,000 rows, 650x with 30,000; building costs about 30 ns for each row
+// with 16 rows the scan was 3x faster; every index also costs time when a row is added
 ```
 
 ## mgba-227 — Track dirty output units and snapshot their inputs

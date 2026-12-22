@@ -1,4 +1,4 @@
-# PPSSPP — technique cards (208)
+# PPSSPP — technique cards (207)
 
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
 
@@ -833,14 +833,6 @@ Why it is faster: —
 Applies elsewhere: a bytecode VM that fuses the 5 most frequent opcodes into a fast loop; an HTTP parser with a fast path for plain ASCII headers; a log ingester that special-cases its most common line shape.
 Watch out: Measured: 1.15-1.24x at 95% hot commands, 0.72-0.89x at 50% in random order.
 Seen in PPSSPP: In `GPUCommon`'s PRIM handling, the "inner interpreter" that keeps consuming draw commands now also handles `OFFSETADDR`, `TEXSCALEU/V`, `TEXOFFSETU/V`, `CULL`, `BONEMATRIXNUMBER`, and a `CALL` that is detected as a 12-word bone-matrix upload (`FastLoadBoneMatrix`). Redundant `VERTEXTYPE` writes are now detected with `data ^ vertexType`, masking off the bits that don't matter. The commit reports about 4% faster in God of War. 50de13d3d7 2018-03 “Optimize the "inner interpreter" for God of War character drawing” · cfc353ee81 2018-04 “handle cull mode by indices, improve performance for GVGNP”
-
-### ppsspp-148 — Group hot globals by how often they are used together
-Lens: memory-layout · Source: PPSSPP
-Principle: Variables that are declared next to each other usually sit next to each other in memory. Order globals and function-pointer tables by how often they are used, so the hot entries share a few cache lines. Where possible, call the resolved target directly rather than going through a trampoline.
-Why it is faster: —
-Applies elsewhere: put a struct's hot fields first and its rarely used fields at the end; in a plugin system, resolve function pointers once at load time instead of looking them up on every call.
-Watch out: —
-Seen in PPSSPP: `VulkanLoader.cpp` re-sorted its `PFN_vk*` globals into "used frequently", "every frame" and "rare" groups. A later commit loads queue, memory, fence and command functions with `vkGetDeviceProcAddr` instead of instance-level pointers. That skips the loader's dispatch bounce on every command. cd75c46d47 2018-03 “Sort Vulkan function pointers by use. Might save us a cacheline or two during command submission..” · f4d348ca0c 2019-08 “Micro-optimize the Vulkan loader: Load more device-specific function pointers to avoid a bounce in the device loader”
 
 ### ppsspp-149 — Cache recipes, not outputs, and warm the cache in the background
 Lens: io · Source: PPSSPP

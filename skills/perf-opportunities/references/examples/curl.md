@@ -1,4 +1,4 @@
-# Before/after examples for curl cards (84 cards)
+# Before/after examples for curl cards (82 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## curl-NNN /{p=1;print;next} /^## /{p=0} p' curl.md
@@ -4459,60 +4459,6 @@ static unsigned int get32bit(unsigned char *doh, int index)
 }
 ```
 
-## curl-102 — Call the platform's modern primitive for CPU-heavy work
-
-### curl dd0b6809e8 2026-11-17 · `lib/md5.c` · `my_md5_init`
-Signal: hashing implemented through a legacy, deprecated operating-system crypto API that requires acquiring a provider context per hash and querying the digest length before fetching it
-Source: https://github.com/curl/curl/commit/dd0b6809e8 (curl)
-Before:
-```c
-#include <wincrypt.h>
-struct md5_ctx {
-  HCRYPTPROV hCryptProv;
-  HCRYPTHASH hHash;
-};
-
-static CURLcode my_md5_init(void *pctx)
-{
-  struct md5_ctx *ctx = pctx;
-  if(!CryptAcquireContext(&ctx->hCryptProv, NULL, NULL, PROV_RSA_FULL,
-                          CRYPT_VERIFYCONTEXT | CRYPT_SILENT))
-    return CURLE_OUT_OF_MEMORY;
-  if(!CryptCreateHash(ctx->hCryptProv, CALG_MD5, 0, 0, &ctx->hHash)) {
-    /* ... */
-  }
-  return CURLE_OK;
-}
-/* update: CryptHashData(ctx->hHash, bytes, ilen, 0) */
-/* final:  CryptGetHashParam(... HP_HASHVAL, NULL, &length ...) then
-           CryptGetHashParam(... HP_HASHVAL, digest, &length ...) */
-```
-After:
-```c
-#include <bcrypt.h>
-struct md5_ctx {
-  BCRYPT_ALG_HANDLE hAlg;
-  BCRYPT_HASH_HANDLE hHash;
-};
-
-static CURLcode my_md5_init(void *pctx)
-{
-  struct md5_ctx *ctx = pctx;
-  ctx->hAlg = ctx->hHash = NULL;
-  if(!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&ctx->hAlg,
-                                                 BCRYPT_MD5_ALGORITHM,
-                                                 NULL, 0)))
-    return CURLE_FAILED_INIT;
-  if(!BCRYPT_SUCCESS(BCryptCreateHash(ctx->hAlg, &ctx->hHash,
-                                      NULL, 0, NULL, 0, 0))) {
-    /* ... */
-  }
-  return CURLE_OK;
-}
-/* update: BCryptHashData(ctx->hHash, bytes, ilen, 0) */
-/* final:  BCryptFinishHash(ctx->hHash, digest, CURL_MD5_DIGEST_LEN, 0) */
-```
-
 ## curl-105 — Do check, modify and clean-up in one critical section
 
 ### Generic form
@@ -4557,6 +4503,26 @@ function acquire(pool, key, now):
     return c
 // 1.7-1.9x with one thread, 2.8x with four; it also closes the gaps between the three locks
 // differs: with the gaps, two threads could both find c stale and close it twice
+```
+
+## curl-108 — Put each function in its own section and let the linker drop the unreferenced ones
+
+### Generic form
+Before:
+```text
+function build(files):
+    for f in files:
+        compile(f, [])                   // all functions of a file are one piece for the linker
+    return link(files, [])
+```
+After:
+```text
+function build(files):
+    for f in files:
+        compile(f, ["-ffunction-sections", "-fdata-sections"])    // with cl: /Gy
+    return link(files, ["--gc-sections"])    // with cl: /OPT:REF; drops what no entry point reaches
+// counted: a program that used 1 of 600 functions of a file shrank from 521 to 137 KB
+// the object files grow (49 to 90 KB); mark functions that are found only by name as used
 ```
 
 ## curl-109 — Export only the public API and give internals internal linkage
@@ -4784,95 +4750,24 @@ for(ptr = ciphers; ptr[0] != '\0' && count < supported_len; ptr = end) {
 }
 ```
 
-## curl-115 — Keep debug instrumentation opt-in and cheap even in debug builds
-
-### curl 31a1af5ebb 2011-08-17 · `lib/memdebug.c` · `curl_domalloc`
-Signal: a debug allocation wrapper that unconditionally fills every allocated and every freed block with a byte pattern via memset
-Source: https://github.com/curl/curl/commit/31a1af5ebb (curl)
-Before:
-```c
-mem = (Curl_cmalloc)(size);
-if(mem) {
-  /* fill memory with junk */
-  memset(mem->mem, 0xA5, wantedsize);
-  mem->size = wantedsize;
-}
-/* ... in curl_dofree ... */
-memset(mem->mem, 0x13, mem->size);
-(Curl_cfree)(mem);
-```
-After:
-```c
-#ifdef CURL_MT_MALLOC_FILL
-#  define mt_malloc_fill(buf,len) memset((buf), CURL_MT_MALLOC_FILL, (len))
-#else
-#  define mt_malloc_fill(buf,len)
-#endif
-#ifdef CURL_MT_FREE_FILL
-#  define mt_free_fill(buf,len) memset((buf), CURL_MT_FREE_FILL, (len))
-#else
-#  define mt_free_fill(buf,len)
-#endif
-
-mem = (Curl_cmalloc)(size);
-if(mem) {
-  mt_malloc_fill(mem->mem, wantedsize);
-  mem->size = wantedsize;
-}
-/* ... in curl_dofree ... */
-mt_free_fill(mem->mem, mem->size);
-(Curl_cfree)(mem);
-```
-
-### curl 06e16167d6 2025-11-28 · `lib/memdebug.c` · `curl_dbg_log`
-Signal: a trace logger that formats each line into a local buffer and writes it to a file immediately, one write call per logged event
-Source: https://github.com/curl/curl/commit/06e16167d6 (curl)
-Before:
-```c
-void curl_dbg_log(const char *format, ...)
-{
-  char buf[1024];
-  int nchars;
-  va_list ap;
-  /* ... */
-  va_start(ap, format);
-  nchars = curl_mvsnprintf(buf, sizeof(buf), format, ap);
-  va_end(ap);
-  /* ... clamp ... */
-  if(nchars > 0)
-    fwrite(buf, 1, (size_t)nchars, curl_dbg_logfile);
-}
-```
-After:
-```c
-#define KEEPSIZE 10000
-static char membuf[KEEPSIZE];
-static size_t memwidx = 0; /* write index */
-
-void curl_dbg_log(const char *format, ...)
-{
-  char buf[1024];
-  size_t nchars;
-  va_list ap;
-  /* ... */
-  va_start(ap, format);
-  nchars = curl_mvsnprintf(buf, sizeof(buf), format, ap);
-  va_end(ap);
-  /* ... clamp ... */
-  if(nchars > 0) {
-    if(KEEPSIZE - nchars < memwidx) {
-      fwrite(membuf, 1, memwidx, curl_dbg_logfile);
-      fflush(curl_dbg_logfile);
-      memwidx = 0;
-    }
-    memcpy(&membuf[memwidx], buf, nchars);
-    memwidx += nchars;
-  }
-}
-/* at exit: if(memwidx) fwrite(membuf, 1, memwidx, curl_dbg_logfile); */
-```
-
 ## curl-116 — Compress or compact large embedded text, and keep it out of builds that don't need it
+
+### Generic form
+Before:
+```text
+MANUAL = read_file("manual.txt")         // the text as it is, inside the program
+function show_manual(out):
+    write(out, MANUAL)
+```
+After:
+```text
+MANUAL = gzip(read_file("manual.txt"), 9)    // packed by the build, not by the program
+function show_manual(out):
+    write(out, gunzip(MANUAL))
+// counted: 136 KB of manual became 39 KB; tabs for 8 spaces alone saved 10%
+// timed: 0.16 ms to unpack, once for each call of the manual
+// only if the program contains the unpacker anyway; leave the text out of libraries and test builds
+```
 
 ### curl 96843f4ef7 2025-01-21 · `src/tool_operate.c` · `operate`
 Signal: a large generated embedded-text source (manual pages, certificate bundle) compiled and referenced in every build variant, including test-only libraries that never display it
@@ -4966,6 +4861,23 @@ CURLcode Curl_ssl_set_engine(struct Curl_easy *data, const char *engine)
 
 ## curl-118 — Link system libraries directly once every supported OS has them
 
+### Generic form
+Before:
+```text
+function thread_number():
+    f = find_function("kernel32.dll", "GetCurrentThreadId")    // for systems that lack it
+    if f == none:
+        return 0
+    return f()
+```
+After:
+```text
+function thread_number():
+    return GetCurrentThreadId()          // linked directly: every supported system has it
+// timed: 1 instead of 1,100 ns for each call; a pointer found once and kept is as fast as the link
+// so the gain is the search, and less code; a program linked so does not start on an older system
+```
+
 ### curl 0d71b18153 2025-05-21 · `lib/curl_sspi.c` · `Curl_sspi_global_init`
 Signal: at startup the code loads a system library by name at run time, looks up an entry point by string and calls it through a function pointer, even though every supported OS version ships that symbol and it could be linked directly
 Source: https://github.com/curl/curl/commit/0d71b18153 (curl)
@@ -5012,26 +4924,6 @@ CURLcode Curl_sspi_global_init(void)
   return CURLE_OK;
 }
 /* cleanup: Curl_pSecFn = NULL; */
-```
-
-## curl-119 — Choose the optimization level per deployment target
-
-### curl 51083a197c 2022-09-06 · `m4/curl-compilers.m4` · `CURL_CHECK_COMPILER_CLANG`
-Signal: the build configuration picks a size-oriented optimization level as the default for a general-purpose compiler target, trading run-time speed for smaller binaries
-Source: https://github.com/curl/curl/commit/51083a197c (curl)
-Before:
-```m4
-    flags_dbg_yes="-g"
-    flags_opt_all="-O -O0 -O1 -O2 -Os -O3 -O4"
-    flags_opt_yes="-Os"
-    flags_opt_off="-O0"
-```
-After:
-```m4
-    flags_dbg_yes="-g"
-    flags_opt_all="-O -O0 -O1 -O2 -Os -O3 -O4"
-    flags_opt_yes="-O2"
-    flags_opt_off="-O0"
 ```
 
 ## curl-121 — Profile and fix the test harness like production code

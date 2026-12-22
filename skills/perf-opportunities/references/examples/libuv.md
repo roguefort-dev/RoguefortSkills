@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (36 cards)
+# Before/after examples for libuv cards (38 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -53,6 +53,60 @@ function find(root, key):                    // a balanced tree; the links are f
     return node
 // 6.7x for 64 objects, 61-71x for 1,024, measured with a library B-tree map
 // 0.73x for 8 objects
+```
+
+## libuv-004 — Hash with chunked buckets whose first chunk is static, and size it to what is touched
+
+### Generic form
+Before:
+```text
+function new_table():
+    return new_map()                     // a node on the heap for each file number
+function add_file(t, id, file):          // ids are small numbers, mostly in sequence; not present yet
+    set(t, id, file)
+function file_of(t, id):
+    return get(t, id)
+function drop_file(t, id):
+    remove(t, id)
+```
+After:
+```text
+function new_chunk():
+    return {id: filled(16, -1), file: filled(16, none), next: none}
+function new_table():
+    t = []
+    for b in 0..256:
+        append(t, new_chunk())           // the first chunk of every bucket is static: no allocation
+    return t
+function add_file(t, id, file):
+    c = t[id & 255]
+    repeat:
+        for k in 0..16:
+            if c.id[k] == -1:
+                c.id[k], c.file[k] = id, file
+                return
+        if c.next == none:
+            c.next = new_chunk()
+        c = c.next
+function place_of(t, id):
+    c = t[id & 255]
+    while c != none:
+        for k in 0..16:
+            if c.id[k] == id:
+                return c, k
+        c = c.next
+    return none, 0
+function file_of(t, id):
+    c, k = place_of(t, id)
+    if c == none:
+        return none
+    return c.file[k]
+function drop_file(t, id):
+    c, k = place_of(t, id)
+    if c != none:
+        c.id[k], c.file[k] = -1, none
+// timed: 2.2 to 5.7x faster than a hash map with 4 to 200 entries, 0.7 to 1.4x with 5,000
+// an array indexed by the low bits of the id, grown when two ids meet, was faster still (3.5 to 6x)
 ```
 
 ## libuv-005 — Keep a counter instead of a container when only the size is asked
@@ -231,6 +285,28 @@ function set_reading(h, on):
     if on != 0: h.flags = h.flags | READING
 // testing three states: 3.3-14x over arrays of handles
 // setting one flag becomes a read-modify-write, unsafe if another thread writes a different flag
+```
+
+## libuv-024 — Lay out your public buffer type to be binary-identical to the OS structure
+
+### Generic form
+Before:
+```text
+function send_all(socket, buffers):      // buffers: {base, length} of the library
+    list = []                            // on the heap when there are many
+    for b in buffers:
+        append(list, system_buffer(b.length, b.base))
+    return system_send(socket, list)
+```
+After:
+```text
+function make_buffer(base, n):           // the public type has the fields of the system's own type,
+    return system_buffer(n, base)        // in its order; a test at build time compares sizes and places
+function send_all(socket, buffers):
+    return system_send(socket, buffers)
+// timed without the system call: 1 instead of 4 to 7.5 ns for up to 16 buffers, 1 instead of 410 ns
+// for 1,024; next to a call that takes microseconds small lists gain little
+// the public type now differs between systems
 ```
 
 ## libuv-025 — Remove an index table whose mapping is always the identity

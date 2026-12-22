@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (134 cards)
+# Before/after examples for haproxy cards (138 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -1197,6 +1197,27 @@ function pop_record(ring):
 // the producer must not touch the record after the push
 ```
 
+## haproxy-057 — Align buffers and pooled objects at the allocator, not in the type
+
+### Generic form
+Before:
+```text
+function size_of_connection():           // the type itself asks for lines of 64 bytes
+    return round_up(72, 64)              // so every array and every object that contains it grows
+function new_connection():
+    return allocate_aligned(size_of_connection(), 64)
+```
+After:
+```text
+function size_of_connection():
+    return 72                            // the type stays small
+function new_connection():               // only separate objects start on a line of their own
+    return allocate_aligned(size_of_connection(), 64)
+// counted: an array of 1,000 takes 72,000 instead of 128,000 bytes
+// timed: random reads from an array of 1 million were 1.2x faster with 72 than with 128 bytes
+// code that needs aligned access must now get its memory from this function
+```
+
 ## haproxy-058 — Store bookkeeping inside the free space it describes
 
 ### Generic form
@@ -2294,6 +2315,31 @@ function run(ops, handlers, x):              // op 0, "add one", is by far the m
 // still 1.4x when four kinds are equally frequent; larger bodies gain less
 ```
 
+## haproxy-095 — Remove branches and dependency steps with arithmetic
+
+### Generic form
+Before:
+```text
+function sum_window(ring, start, n):     // n <= length(ring)
+    size = length(ring)
+    s = 0
+    for k in 0..n:
+        s += ring[(start + k) % size]    // a division for each item
+    return s
+```
+After:
+```text
+function sum_window(ring, start, n):     // 0 <= start < size, size below 2^30
+    size = length(ring)
+    s = 0
+    for k in 0..n:
+        i = start + k - size
+        s += ring[i + ((i >> 31) & size)]    // the sign is all ones while i is negative
+    return s
+// timed: 1.5 to 2x faster than the remainder, about the same as "add 1, reset at the end"
+// faster still: a size that is a power of two (up to 4.7x), or two straight loops (up to 35x)
+```
+
 ## haproxy-096 — Use native-width, unsigned types in hot arithmetic
 
 ### Generic form
@@ -2415,6 +2461,69 @@ function f(data, batch):
         if full: ends.append(p)      // total and bytes left follow from p
     return (c, ends)
 // 2x with batches of 256
+```
+
+## haproxy-101 — Shrink the binary: cold diagnostics, optional subsystems, lean headers
+
+### Generic form
+Before:
+```text
+function check(ok, value, line):         // inlined at thousands of places
+    if not ok:
+        text = "FATAL: bug condition, value "
+        text = text + number_text(value) + " in " + FILE + ":" + number_text(line)
+        report(text)
+        stop()
+```
+After:
+```text
+function die(place, value):              // never inlined, marked as cold
+    text = "FATAL: bug condition, value " + number_text(value)
+    report(text + " in " + place.file + ":" + number_text(place.line))
+    stop()
+function check(ok, value, place):        // place: a constant record {file, line}
+    if not ok:
+        die(place, value)                // only a test and a jump remain at each place
+// timed with 1,000 checks: the code that contains them ran 1.3x faster, the program was 60 KB smaller
+```
+
+## haproxy-102 — Benchmark optimisation flags; higher is not always faster
+
+### Generic form
+Before:
+```text
+function release_options():
+    return ["-O3"]                       // the highest level must be the fastest
+```
+After:
+```text
+function release_options(candidates, run_time):
+    best = candidates[0]                 // start with the usual one, for example "-O2"
+    for c in candidates:
+        if run_time(c) < run_time(best) * 0.98:    // the median of several runs of your own load
+            best = c
+    return [best]
+// timed: levels 1, 2 and 3 differed by 2 to 12% in a parser and in loops over 0 to 6 items; long loops
+// were 1.5x slower at level 1 and 6x slower when optimised for size
+// measure again after each change of the compiler
+```
+
+### curl 51083a197c 2022-09-06 · `m4/curl-compilers.m4` · `CURL_CHECK_COMPILER_CLANG`
+Signal: the build configuration picks a size-oriented optimization level as the default for a general-purpose compiler target, trading run-time speed for smaller binaries
+Source: https://github.com/curl/curl/commit/51083a197c (curl)
+Before:
+```m4
+    flags_dbg_yes="-g"
+    flags_opt_all="-O -O0 -O1 -O2 -Os -O3 -O4"
+    flags_opt_yes="-Os"
+    flags_opt_off="-O0"
+```
+After:
+```m4
+    flags_dbg_yes="-g"
+    flags_opt_all="-O -O0 -O1 -O2 -Os -O3 -O4"
+    flags_opt_yes="-O2"
+    flags_opt_off="-O0"
 ```
 
 ## haproxy-103 — Give each thread its own copy; combine only on the rare read
