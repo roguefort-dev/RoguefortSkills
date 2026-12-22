@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (619 techniques)
+# Lens: cpu-microopt (623 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -160,7 +160,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-055 | Prefetch the line that most hits will use, not the middle one | When a bucket spans several cache lines, choose the prefetch by where items usually sit.
 - folly-058 | Walk several linked lists at the same time | If data is already split over several lists, advance all of them in one loop rather than one after the other.
 - folly-060 | Compare short keys with two overlapping loads | For a length between n and 2n bytes, load the first n and the last n bytes of both keys and combine the differences.
-- folly-061 | Derive bucket and tag from different, uncorrelated bits of one hash | One hash must yield a bucket number and a tag.
+- folly-061 | Derive bucket and tag from different, uncorrelated bits of one hash | One hash must yield a bucket number and a tag. (also: hashbrown)
 - folly-066 | Stay in the internal form between steps | If several stages work in the same transformed representation, convert once at the entry and once at the exit.
 - folly-068 | Turn random bits into a double by scaling | Take 53 random bits, convert them to floating point and multiply by 2^-53.
 - h2o-070 | Hoist bounds checks out of fixed-width fields and unroll the parse | When a field has a fixed size, check once that enough input is available.
@@ -189,6 +189,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-100 | Replace several running counters with one pointer and a precomputed limit | When many counters track the same position in different units, keep only the moving pointer and compare it against the nearest point where something needs attention.
 - haproxy-101 | Shrink the binary: cold diagnostics, optional subsystems, lean headers | Move repeated diagnostic text assembly into one cold, data-driven function, make unused subsystems compile out, and keep inline-heavy headers out of files that only need type definitions.
 - haproxy-102 | Benchmark optimisation flags; higher is not always faster | Measure compiler optimisation levels and cost models on your own code and compiler versions instead of assuming that -O3 or aggressive vectorisation helps.
+- hashbrown-028 | Tell the compiler that a scanned word is not zero | Counting trailing zeros is undefined or special for zero on some instructions.
+- hashbrown-031 | Turn a flag bit per byte into full byte patterns with one shift and one add | To rewrite every byte of a word according to its top bit, isolate the flags, invert them and add the flags shifted down to the lowest bit.
+- hashbrown-032 | Count down one budget instead of recomputing the load | Keep the number of fresh slots that may still be used.
+- hashbrown-033 | Compute the table size from the wanted capacity in closed form | Pick a load limit that is a simple fraction, such as 7/8, and a power-of-two size.
 - highway-034 | Probe a hash table in batches: hash all, prefetch all, then collect misses without branching | Process lookups in groups. Compute every bucket address first and prefetch it, then test all first choices. Append the index of each miss to a list by always writing and only advancing on a miss. Visit second…
 - highway-035 | Run independent streams in separate passes if together they do not fit in the registers | If an algorithm keeps several independent states, choose between one pass holding all of them and one pass per state according to the register count.
 - highway-036 | Pad unused slots with a sentinel so the hot path never reads the element count | If empty slots can never match, the search result needs no clamping to the number of valid entries.
@@ -509,7 +513,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-032 | Add a group at full precision, then shift once | In integer dot products, do not scale each product before adding.
 - speexdsp-033 | Merge a scale factor into the shift that already follows | If a value is divided by a power of two and then goes through a fixed-point multiply that ends in a rounding shift, leave out the first step and shift further at the end.
 - speexdsp-034 | Use the wider accumulator only in the modes that can show the difference | Long sums of small floats gather rounding error in single precision.
-- sqlite-092 | Split hot and cold paths: tiny inline fast path, out-of-line slow path | When a function usually finishes trivially, keep only that check in a small function and move the rare, heavy work into a separate function that is never inlined. (also: Aeron, Envoy, H2O, jemalloc, libuv, simdjson, zstd, Netty, Seastar, HAProxy, RocksDB, Tokio, Mesen2, PPSSPP, FFmpeg, xxHash, zlib-ng, RE2, Folly, yyjson, fmt)
+- sqlite-092 | Split hot and cold paths: tiny inline fast path, out-of-line slow path | When a function usually finishes trivially, keep only that check in a small function and move the rare, heavy work into a separate function that is never inlined. (also: Aeron, Envoy, H2O, jemalloc, libuv, simdjson, zstd, Netty, Seastar, HAProxy, RocksDB, Tokio, Mesen2, PPSSPP, FFmpeg, xxHash, zlib-ng, RE2, Folly, yyjson, fmt, hashbrown)
 - sqlite-093 | Control inlining deliberately: force it where it pays, block it where it hurts | Do not leave inlining entirely to compiler heuristics. (also: PostgreSQL, Seastar, FFmpeg, dav1d)
 - sqlite-095 | Keep the critical path minimal: move rare work, checks and stores to the branches that need them | Any computation, validation or store that only some branches need belongs inside those branches, not at the top of the function or loop body. (also: meshoptimizer, simdutf)
 - sqlite-096 | Test the usually-false precondition at the call site | If a callee usually returns immediately (no triggers, no listeners, NULL argument, feature disabled), put that one-flag test in front of the call so the call never happens in the common case. (also: Dolphin, Mesen2, PPSSPP, x264)
@@ -517,7 +521,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-099 | Run a cheap test before an expensive comparison | Before a string compare, case-folding compare or exact computation, test something that rejects most candidates for almost nothing: pointer identity, the first byte, a stored hash byte, or a conservative bound. (also: zstd, Netty)
 - sqlite-100 | Classify characters with lookup tables, and switch on the class | Map each byte to a class or a set of property bits with one indexed load, instead of a chain of range comparisons or a locale-aware library call. (also: Envoy, curl, nginx, mold, LuaJIT)
 - sqlite-102 | Choose constant values so tests become one comparison and switches become dense | Number enums, opcodes and tokens deliberately: put related values in contiguous ranges, start at zero, put the hot case at one end or at zero, and align values that map onto each other. (also: yyjson, LuaJIT)
-- sqlite-103 | Use sentinels and always-valid objects so loops and fast paths need no extra tests | Arrange data so the end of a search, the empty state or the disabled state fails a test the code already makes: a terminator element, a dummy object instead of NULL, or a size threshold of zero. (also: TigerBeetle, simdjson, zstd, Seastar, Opus, mimalloc, libjpeg-turbo, LuaJIT)
+- sqlite-103 | Use sentinels and always-valid objects so loops and fast paths need no extra tests | Arrange data so the end of a search, the empty state or the disabled state fails a test the code already makes: a terminator element, a dummy object instead of NULL, or a size threshold of zero. (also: TigerBeetle, simdjson, zstd, Seastar, Opus, mimalloc, libjpeg-turbo, LuaJIT, hashbrown)
 - sqlite-104 | Offer unchecked internal variants: non-NULL, pre-validated, internal API | Keep defensive checks at the public boundary and give internal callers that already guarantee the precondition a variant without the check. (also: Netty, Folly, Dolphin, LuaJIT)
 - sqlite-105 | Turn checks that can no longer fire into debug-only assertions | Once invariants, upstream validation or the data's structure make a run-time condition impossible, replace the release-build check with an assertion. (also: FastNoiseLite)
 - sqlite-106 | Hand bulk copying and scanning to optimized library primitives | Use `memmove`, `memcpy`, `memcmp`, `memset`, `strchr` and `strcspn` instead of hand-written byte loops. (also: liquid-dsp, Opus, Abseil, LuaJIT)

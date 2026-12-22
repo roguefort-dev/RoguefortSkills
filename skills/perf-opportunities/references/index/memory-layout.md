@@ -1,10 +1,10 @@
-# Lens: memory-layout (513 techniques)
+# Lens: memory-layout (515 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split.
+- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown)
 - abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
 - abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly)
@@ -172,6 +172,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-056 | Keep queue and ring entries small: pass pointers, trim per-message metadata | In high-volume queues and rings, enqueue a pointer or descriptor rather than a copy of the record, and keep the metadata that travels with each message to the minimum.
 - haproxy-057 | Align buffers and pooled objects at the allocator, not in the type | Have the allocator or pool return cache-line-aligned memory for hot objects and I/O buffers, while leaving the struct types themselves unpadded.
 - haproxy-058 | Store bookkeeping inside the free space it describes | When a buffer contains gaps (for example out-of-order data with holes), write each gap's size into the gap itself instead of keeping a side table.
+- hashbrown-047 | Put two arrays in one block and grow them in opposite directions from one pointer | Place the element array directly before the metadata array and keep a pointer to the border.
+- hashbrown-048 | Keep in a handle only what later steps cannot get back cheaply | A handle returned by a search often carries the inputs of the search.
 - highway-087 | Hash with a bijection so that the bucket number already verifies part of the key | If the hash is a bijection, equal hashes mean equal keys.
 - highway-089 | Store sorted keys as offsets from a per-node base in the narrowest width that fits | Keys that are neighbours in sorted order are usually close in value.
 - highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets.
@@ -435,7 +437,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-069 | Store a per-block summary in the index so data can be read later, or never | Keep enough about each data block in the index (its first key) that merges and range checks can be decided without loading the block.
 - rocksdb-071 | Encode a sorted key set as a succinct trie | Represent index keys as a level-ordered bitmap trie with rank/select support, dense bitmaps near the root and sparse label arrays below, so seeks work directly on the compact encoding.
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
-- seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio)
+- seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown)
 - seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT)
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object.
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop.

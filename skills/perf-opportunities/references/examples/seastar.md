@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (25 cards)
+# Before/after examples for seastar cards (26 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -181,6 +181,23 @@ function drop_front(q, n):
     q.head += n
 // 33-100x; the cost follows the number of chunks
 // items that need a destructor must still be visited one by one
+```
+
+## seastar-039 — Pack the discriminant into values the payload can never take
+
+### Generic form
+Before:
+```text
+result = { present: flag, position: word }
+if result.present:
+    use(result.position)
+```
+After:
+```text
+// stored = position + 1, so 0 is free to mean "absent"
+result = stored word
+if result != 0:
+    use(result - 1)
 ```
 
 ## seastar-040 — Link metadata with 32-bit indices instead of pointers

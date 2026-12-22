@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (226 techniques)
+# Lens: branching-fast-paths (228 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -83,6 +83,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
 - folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser.
 - folly-051 | Encode states as single bits to test for groups of states | Give each state its own bit instead of a running number.
+- hashbrown-022 | Let padding lanes match, and repair the result in the rare small case | If the structure can be smaller than the vector, padding lanes may look like valid hits.
+- hashbrown-027 | Express branch likelihood with an empty cold function | Where a language has no likely or unlikely marker, call an empty function marked as cold on the rare side.
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
@@ -111,7 +113,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
 - lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
 - lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng)
-- lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule.
+- lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule. (also: hashbrown)
 - lz4-032 | Order the tests so that the predictable, selective one comes first | When a candidate must pass several independent tests, start with the one that settles nearly every case the same way, even if it looks more expensive, and leave the coin-flip test for the few survivors.
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
 - melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW, LZ4)

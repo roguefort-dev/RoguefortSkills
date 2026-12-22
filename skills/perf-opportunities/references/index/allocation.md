@@ -1,4 +1,4 @@
-# Lens: allocation (406 techniques)
+# Lens: allocation (408 techniques)
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
@@ -57,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-212 | Reuse pooled GPU objects whenever the hazard doesn't apply | Creating a GPU texture costs a driver call and memory.
 - duckstation-231 | Borrow views into retained data instead of copying strings | If you parse a large document and keep the source buffer alive, every string field can be a `string_view` into it. (also: Varnish, NATS)
 - duckstation-242 | Store many small strings in one bump-allocated pool and refer to them by offset | Thousands of separate `std::string` objects mean thousands of heap allocations and pointer-chasing. (also: Pebble, memcached)
-- duckstation-244 | Look up string keys by view so no temporary string is built | If a map's key is `std::string`, a lookup with a `string_view` or a literal builds a temporary `std::string`, which may allocate, just to hash and compare it. (also: NATS, Folly)
+- duckstation-244 | Look up string keys by view so no temporary string is built | If a map's key is `std::string`, a lookup with a `string_view` or a literal builds a temporary `std::string`, which may allocate, just to hash and compare it. (also: NATS, Folly, hashbrown)
 - duckstation-269 | Use a plain function pointer and inline payload for queued commands | A `std::function` holding a capturing lambda can allocate, needs a destructor call, and calls through two levels of indirection. (also: Filament)
 - duckstation-317 | Size lookup tables to the active configuration, in one allocation | Tables sized for the largest possible configuration waste memory and cache.
 - duckstation-347 | Stack-buffered strings and fixed-capacity containers for hot temporaries | Most formatted strings and queues in a hot path are small and short-lived. (also: PCSX2)
@@ -121,6 +121,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-075 | Give allocations under memory pressure priority classes and a reserve | When buffers are scarce, classify requests by criticality, serve waiters from per-class queues, refuse less critical requests while more critical ones wait, and keep a small emergency reserve so the most…
 - haproxy-076 | Create hot-path resources at startup instead of lazily under a lock | For resources that the hot path always needs, create them at boot so the fast path needs neither an "initialised yet?" check nor a lock, and cannot fail at runtime. (also: Opus)
 - haproxy-077 | Grow buffers in rounded steps, not by the exact few bytes needed | When growing a buffer, round the requested size up to the allocator's granularity (or grow geometrically) instead of reallocating for each small increment.
+- hashbrown-050 | Raise the smallest size until the elements fill the alignment padding | When small allocations must be padded to an alignment, work out what the smallest sizes really cost.
+- hashbrown-052 | Refill an existing copy instead of building a new one | Offer an assign operation beside clone. If the destination already has storage of the right size, clear its elements and reuse it. If not, replace the storage only.
 - highway-097 | Pass a callback as a plain function pointer plus the address of the caller's closure | If the call returns only after all work is done, the closure lives on the caller's stack for the entire time. (also: Abseil)
 - jemalloc-044 | Space size classes geometrically with a fixed number of steps per doubling | Use N classes per power of two (jemalloc uses 4).
 - jemalloc-047 | Represent a free-object cache as a dense pointer stack with boundary pointers | Store cached free objects as a contiguous array of pointers rather than a linked list threaded through the objects, and track it with a current pointer plus precomputed boundary pointers so that empty, full…
@@ -311,7 +313,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-090 | Update in place when the value is uniquely owned or keeps its encoded size | If a refcounted value has a single owner, mutate it instead of allocating a replacement; if a replacement in a packed array encodes to the same byte length, overwrite the bytes instead of delete+insert. (also: memcached, PostgreSQL, FFmpeg)
 - redis-092 | Pick a fragmentation-resistant allocator and tune it for your workload | Long-running services with mixed object sizes should use a size-class allocator (jemalloc, tcmalloc, mimalloc) and tune its options (quantum, thread-cache sizes, cache-oblivious padding) to the workload, per…
 - redis-093 | Fit objects exactly into the allocator's size classes | Allocators round requests up to size classes; choose inline limits and struct sizes so whole objects land exactly on a class boundary, and where you control the allocator, add classes that match your dominant… (also: Envoy, Pebble, Varnish, SQLite, Highway)
-- redis-094 | Claim the allocator's slack as capacity, and skip reallocs that would not change the size class | After allocating, ask for the real usable size (or use an API that returns it) and treat it as the buffer's capacity; before a shrink or grow, check whether the size class would actually change and skip the… (also: jemalloc, Folly)
+- redis-094 | Claim the allocator's slack as capacity, and skip reallocs that would not change the size class | After allocating, ask for the real usable size (or use an API that returns it) and treat it as the buffer's capacity; before a shrink or grow, check whether the size class would actually change and skip the… (also: jemalloc, Folly, hashbrown)
 - redis-095 | Let the allocator track sizes instead of storing your own header, and avoid size queries on hot paths | Memory accounting usually prefixes each allocation with its size; if the allocator can report usable size, drop the prefix.
 - redis-098 | Delete custom object pools and caches once the allocator is good, and re-measure later | Application-level freelists and sharing pools pin memory, need locks once threads appear, and duplicate what a modern allocator already does; measure and remove them if they do not pay.
 - redis-099 | Accumulate unbounded data in a list of fixed blocks, not one huge realloc'd buffer | When appending potentially gigabytes, use a linked list of fixed-size blocks so append is O(1) with no copying. (also: Pebble)

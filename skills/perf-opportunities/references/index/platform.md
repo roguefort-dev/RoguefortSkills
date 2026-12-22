@@ -1,4 +1,4 @@
-# Lens: platform (122 techniques)
+# Lens: platform (124 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -41,6 +41,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
 - fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have.
 - folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds.
+- hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.
+- hashbrown-058 | Convert byte order at the last step where it matters | Operations that treat all bytes alike give the same result in any byte order.
 - highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written.
 - highway-111 | Do the work in a register and store it plainly when the memory form of an instruction is slow | An instruction that combines computation with a partial or irregular store may be implemented in microcode on some CPUs. (also: simdutf)
 - highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input.

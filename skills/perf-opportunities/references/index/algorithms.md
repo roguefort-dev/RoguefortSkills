@@ -1,14 +1,14 @@
-# Lens: algorithms (737 techniques)
+# Lens: algorithms (741 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-001 | Avoid tombstones by proving that no probe ever passed over the slot | In open addressing, an erased slot must stay marked only if some search may have continued past it.
+- abseil-001 | Avoid tombstones by proving that no probe ever passed over the slot | In open addressing, an erased slot must stay marked only if some search may have continued past it. (also: hashbrown)
 - abseil-002 | Grow a one-group table by copying it shifted, not by rehashing | While the whole table fits in one probe group, the position of an element inside it carries no meaning: a lookup scans the entire group anyway.
 - abseil-003 | When doubling, place unprobed elements directly in one of two known positions | Doubling a power-of-two table adds one hash bit to the position.
 - abseil-004 | Make triangular probing complete for sizes that are not powers of two | Adding steps of 1, 2, 3... groups visits every group only when the group count is a power of two. Stop growing the step at n minus one group: that step is equal to going back one group modulo n, so from there…
-- abseil-006 | Visit occupied slots by group mask and stop when the count is used up | To process all elements of a sparse array, fetch the "occupied" mask of a whole group and loop over its set bits, counting down from the known number of elements.
+- abseil-006 | Visit occupied slots by group mask and stop when the count is used up | To process all elements of a sparse array, fetch the "occupied" mask of a whole group and loop over its set bits, counting down from the known number of elements. (also: hashbrown)
 - abseil-007 | Start with the simplest search and switch algorithm when it wastes too much work | Substring search is fastest with "find the first byte, check the last byte, compare the middle", but this is quadratic on repetitive input.
 - abseil-008 | Let the shift table itself signal a candidate and unroll the skip loop | In a skip-table search store shift zero for the last pattern byte.
 - abseil-009 | Do the rounding with one wide multiply and recognize the rare unsafe cases | To convert decimal text to binary floating point, multiply the digits by a 64-bit approximation of the power of ten. (also: yyjson)
@@ -82,7 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-261 | Use a hash map of sets for a reverse index with frequent deletes | A `multimap` (a red-black tree) makes "remove this one value under key K" an O(n) scan over K's range, plus tree rebalancing.
 - dolphin-286 | Replace hash sets of addresses with a flat bitmap and word-wide range ops | For integer keys from a dense, bounded domain, a bitmap indexed by key makes membership a shift and an AND, with no hashing, no node allocation and no pointer chasing.
 - dolphin-288 | After a local change, re-check locally instead of rescanning from the start | If swapping two adjacent elements can only create a new opportunity involving one of them, step back one position after each swap rather than starting another full pass.
-- dolphin-302 | Iterate the small collection and probe the large one | To remove N keys from a container of M entries, where N is much smaller than M, look up each of the N keys in the large container. (also: NATS)
+- dolphin-302 | Iterate the small collection and probe the large one | To remove N keys from a container of M entries, where N is much smaller than M, look up each of the N keys in the large container. (also: NATS, hashbrown)
 - dolphin-303 | Store contiguous runs as intervals, not individual elements | If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals.
 - dolphin-323 | Classify by decoded fields, not by comparing names | If a classification can be made from integer fields, test those fields directly instead of comparing strings such as mnemonics or type names, which costs a call and a byte loop per check.
 - dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares)
@@ -195,7 +195,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-010 | Collect all needed results in a single pass | When several properties of the same data are needed, compute them in one traversal.
 - fnl-001 | Replace chained random-table reads by one multiply-and-mix hash | A seeded hash of integer coordinates can come from combining pre-multiplied coordinates and applying a multiplication, rather than from nested reads of a shuffled byte table.
 - folly-001 | Count displaced keys per bucket instead of leaving tombstones | In an open-addressed table, keep in each bucket group a small saturating count of the keys that wanted it but were placed further along.
-- folly-002 | Skip the duplicate check when the caller already knows the key is new | Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup.
+- folly-002 | Skip the duplicate check when the caller already knows the key is new | Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup. (also: hashbrown)
 - folly-003 | Remember the lowest and highest non-empty shard | A sharded container spends most of its iteration and teardown time on shards that were never used.
 - folly-004 | Move a hole through the heap instead of swapping | When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end.
 - folly-006 | Merge sorted runs into the consumer instead of a temporary array | When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer.
@@ -224,6 +224,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-014 | Use the O(1) operation your list allows: splice with known tails, append instead of reverse | When a chain's head and tail are known, move it between lists in constant time; when a list has a tail pointer, append directly instead of prepending and reversing. (also: curl)
 - haproxy-015 | Replace an iterated update with a closed-form approximation | When applying the same incremental update N times (a moving average, a decay), derive a single formula for N steps at once and accept a small, measured error.
 - haproxy-016 | Mark the end in-band and let the iterator skip structural filler | Put an "end of message" flag on the last element so scans stop without peeking ahead, and make the iterator itself skip unused or placeholder entries so callers do not test for them.
+- hashbrown-004 | Step between groups by growing strides that still visit every group once | After a full group, jump by one group width, then two more, then three more.
+- hashbrown-006 | Copy a hash table by copying its layout, not by inserting again | A copy with the same size and the same hash function can take over the metadata array byte for byte and put each element at the same index.
+- hashbrown-010 | Take an entry out, transform it, and put it back in the same slot | To replace an entry with a value computed from the old one, remember its metadata, take it out, compute, and restore the metadata if there is a result.
+- hashbrown-011 | Correct a running scan by one bit instead of starting it again | If a scan keeps a cached block mask and a count of remaining items, a removal can be passed on to it.
 - highway-001 | Sample whole cache lines at random positions instead of single elements | When a decision depends on a random sample, draw a few aligned, cache-line-sized chunks and use every element in them.
 - highway-002 | Switch to a cheaper estimator when the subproblem is small | In a divide-and-conquer algorithm, the setup for a good split is worth its price only if the subproblem is large.
 - highway-003 | Reuse the sample you already drew to detect easy inputs, then verify in one linear pass | An algorithm that samples its input can test the sample for structure at almost no extra cost: all equal, two values, or already sorted.
@@ -558,7 +562,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-030 | Turn a predicate into a key range so an index can skip most rows | Work out the smallest and largest key that could possibly satisfy a predicate, scan only that range of the sorted data, and apply the predicate there.
 - re2-031 | Refine a partition through range boundaries instead of per-element labels | To find which values are treated alike by a set of ranges, keep only the ends of intervals and one colour per interval.
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
-- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil)
+- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2)
 - redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
@@ -696,7 +700,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-006 | Validate only the newly appended suffix | When a buffer grows by appending to a prefix already known to be valid, check only the new bytes.
 - tokio-007 | Use a cheap sampled heuristic instead of full validation on a hot path | When a property only steers behaviour (it doesn't gate correctness), estimate it from a small prefix or a bounded tail scan instead of examining the whole input.
 - varnish-002 | Crit-bit (radix) tree over fixed-length keys for read-mostly lookup | Index fixed-length binary keys with a crit-bit tree: each inner node tests one bit, so lookup costs O(key bits) regardless of how many entries exist, and readers can walk it optimistically without a global…
-- varnish-004 | Match the hash function to the threat model and the table | For in-memory tables where adversarial collisions are not the concern, use a fast non-cryptographic hash, and pick the table size or index mapping so the hash's weak bits do not decide the bucket.
+- varnish-004 | Match the hash function to the threat model and the table | For in-memory tables where adversarial collisions are not the concern, use a fast non-cryptographic hash, and pick the table size or index mapping so the hash's weak bits do not decide the bucket. (also: hashbrown)
 - varnish-005 | Indexed binary heap for deadlines, with in-place re-keying | Keep deadlines in a binary min-heap and store each element's heap index inside the element, so peek is O(1) and insert, delete and re-key of an arbitrary element are O(log n) without searching.
 - varnish-006 | Lay out an implicit tree so each walk touches few pages | A classic implicit heap puts children at 2i and 2i+1, so every level of a sift lands on a new memory page.
 - varnish-012 | Normalize large rule sets, then match by binary search over a sorted table | Before compiling a rule list, drop rules contained in broader ones and merge adjacent ones; for very large sets, emit non-overlapping entries as a sorted table searched by binary search instead of generating… (also: fmt)

@@ -123,12 +123,12 @@ Watch out: When the outcome is predictable, the branch is better: the same commi
 Seen in LZ4: 62659684a5 2026-10-27 Candidates alternate between dictionary and current block; with gcc the branch missed 0.26 times per byte at 16 KB against 0.11 without a dictionary. Selecting the pointer: 300 to 387 MB/s at 4 KB, 292 to 395 at 16 KB, 377 to 421 at 64 KB. • badbee0019 2026-12-15 Same selection in the decoder's 18-byte copy, rejecting only the few positions that straddle the boundary. • Also seen in zlib-ng (zlibng-020): dd9789fc 2026-11-27 Rewrote the distance-code lookup this way: conditional move for the index, then one load.
 
 ### lz4-030 — Skip a validity check on the path whose own condition already implies it
-Lens: branching-fast-paths · Source: LZ4
+Lens: branching-fast-paths · Source: LZ4 · Also: hashbrown
 Principle: A fast path often tests something stricter than the general validity rule. Test it first and run the validity check only on what falls through, instead of validating every item up front.
 Why it is faster: A check that never fails is well predicted but still costs its instructions, a branch-predictor slot and a live bound on every item. Moved behind the fast path, it runs only for the minority of items that need it, with the same guarantees.
 Applies elsewhere: Web / backend: Validate a request fully only when the cached, already-validated form does not match. • Native / systems: Pointer or handle checks: a hit in the current arena proves validity, only misses need the registry. • Audio / DSP / graphics: A buffer index inside the current block needs no wrap or range test. • Embedded: A value inside the normal band needs no separate sensor-fault test.
-Watch out: Write the implication down as an assertion: a later relaxation of the fast condition silently removes the check. Nothing derived from an unchecked value may be used before one of the two tests.
-Seen in LZ4: 64b5917736 2019-05-31 The first version of the fast loop checked every offset: 1,055,885 checks on dickens against 34,959 in the previous release. The check is moved after the fast path, and before the length extension that also depends on it.
+Watch out: Write the implication down as an assertion: a later relaxation of the fast condition silently removes the check. Nothing derived from an unchecked value may be used before one of the two tests. In a hash probe, a group without any reusable slot has no empty slot either, so nest the stop test.
+Seen in LZ4: 64b5917736 2019-05-31 The first version of the fast loop checked every offset: 1,055,885 checks on dickens against 34,959 in the previous release. The check is moved after the fast path, and before the length extension that also depends on it. • Also seen in hashbrown (hashbrown-025): d021052c11 2025-02-27 "Skip match_empty after failed to find a insert slot in group": the change log lists it as an optimised insertion path.
 
 ### lz4-032 — Order the tests so that the predictable, selective one comes first
 Lens: branching-fast-paths · Source: LZ4

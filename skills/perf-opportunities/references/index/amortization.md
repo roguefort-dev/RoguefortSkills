@@ -1,10 +1,10 @@
-# Lens: amortization (150 techniques)
+# Lens: amortization (154 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each…
+- abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each… (also: hashbrown)
 - aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more.
 - aeron-029 | Batch naturally: drain what is available, then publish progress or flush once | Consume everything that is ready up to a limit, then do the per-batch cost once: one head update, one write call.
 - aeron-030 | Bound the work per cycle, and tune the bound per path | Cap the items, bytes or scans processed per loop iteration so one source cannot starve the others or stall the loop.
@@ -47,6 +47,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-046 | Do expensive bookkeeping once per interval or per batch | Throttle housekeeping that would run on every access to at most once per time interval, and share one expensive measurement (a timestamp) across all the work in a scheduling pass. (also: curl, PostgreSQL, H2O)
 - haproxy-047 | Process a batch in one context and flush only at the end | When a stateful transformation (compression, encoding) has a per-flush cost, feed it everything available and flush once per batch instead of once per chunk.
 - haproxy-048 | Coalesce small pieces whenever you copy them anyway | If a message made of many tiny blocks is being copied or defragmented anyway, merge adjacent blocks during that copy so every later pass pays per-block overhead fewer times.
+- hashbrown-017 | When a rebuild is needed near the limit, grow a full step instead of refitting | A structure that fills with dead entries needs a rebuild now and then.
+- hashbrown-018 | Find the slot first, and grow only if that slot would use up a free one | A full budget does not always mean that there is no room.
+- hashbrown-019 | Reserve half the expected count when many keys may already exist | Before a bulk insert the source tells how many items will come, but not how many are new.
+- hashbrown-020 | Move entries to a new table with a reduced insert, and set the counters once | During a rebuild the target has no deleted markers, has enough room, and all keys are distinct.
 - jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock. (also: Folly)
 - jemalloc-022 | Give every layer a batch interface, and verify the batch path is actually wired up | When an upper layer moves many items through a lower one, add `alloc_batch`/`dalloc_batch` at each interface so the lower layer locks once per batch and does per-batch bookkeeping once; public batch APIs let…
 - jemalloc-023 | Process several items per lock hold and per container visit, keeping invariants in registers | Once you hold a lock and have a container's metadata in cache, take as many items as are cheap (at least min, up to max), keep loop-invariant inputs in locals, and write shared counters once at the end.

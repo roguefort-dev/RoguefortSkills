@@ -11,12 +11,12 @@ Watch out: The counter must saturate and then stay put. Wrapping or decrementing
 Seen in Folly: 93d49bcf9a 2018-03-13 F14 keeps one overflow count per 14-way chunk; `F14.md` describes it as a reference-counted tombstone that is cleaned up by erase, and says fewer than 1% of keys are missing from the first three chunks. • ede4525abe 2026-11-23 Rehash now writes the overflow byte only when a chunk really overflows. With chunk address and mask kept in locals, growth became 5% faster on average and up to 17%.
 
 ### folly-002 — Skip the duplicate check when the caller already knows the key is new
-Lens: algorithms · Source: Folly
+Lens: algorithms · Source: Folly · Also: hashbrown
 Principle: Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup. Keep the check in debug builds.
 Why it is faster: A generic insert first probes for the key. In a rebuild every such probe misses and walks to an empty slot, repeating work done by the placement itself. The variant performs only the placement.
 Applies elsewhere: Web / backend: Loading a unique-key snapshot into a map does not need upsert. • Native / systems: Use it for rehash, clone and bulk load in every container. • Audio / DSP / graphics: Rebuild lookup tables from a deduplicated asset list this way. • Embedded: Avoids scanning flash twice when appending known-new records.
 Watch out: A wrong caller silently creates duplicates that later erases will not remove fully. Restrict the variant to internal callers. Measured for this catalogue on a Ryzen 9 7900X: when doubling a table, putting unprobed items straight into one of their two possible groups was 1.2x to 3.7x faster than this variant.
-Seen in Folly: 4d5ff163a6 2026-07-28 Added a known-absent mode to the single-writer fixed hash map, used for rebuilding and for inserts into request-context tables after a check.
+Seen in Folly: 4d5ff163a6 2026-07-28 Added a known-absent mode to the single-writer fixed hash map, used for rebuilding and for inserts into request-context tables after a check. • Also seen in hashbrown (hashbrown-008): 8d6c278366 2021-09-12 Adds insert_unique_unchecked; the message says a simple benchmark shows it about 30% faster than insert. • fb57217749 2024-09-12 Marks the function unsafe, because breaking the contract can upset other code that relies on the map.
 
 ### folly-003 — Remember the lowest and highest non-empty shard
 Lens: algorithms · Source: Folly
@@ -283,12 +283,12 @@ Watch out: Lengths must be equal before the call. Do not use the early-out versi
 Seen in Folly: 3b346104dc 2026-11-25 Inlined such a compare for keys of up to 32 bytes in F14 string lookups: 18–35% faster across four CPU types for keys of 1 to 16 bytes.
 
 ### folly-061 — Derive bucket and tag from different, uncorrelated bits of one hash
-Lens: cpu-microopt · Source: Folly
+Lens: cpu-microopt · Source: Folly · Also: hashbrown
 Principle: One hash must yield a bucket number and a tag. Take them from bits that do not determine each other, and account for inputs, such as pointers, whose low bits are always zero.
 Why it is faster: If the tag repeats the bucket bits, all items in a bucket share a tag and the filter is useless. A cheap combine of the hash with the original key costs one or two instructions. Weak mixing is paid back in extra key compares, so it has to be measured on structured keys.
 Applies elsewhere: Web / backend: Shard id, bucket and Bloom bits should not reuse the same bits. • Native / systems: Pointer-keyed maps should discard alignment zeros first. • Audio / DSP / graphics: Hash grid coordinates so neighbouring cells differ in tag. • Embedded: A single multiply-shift gives enough independent bits for small tables.
-Watch out: Test with sequential integers, aligned pointers and multiples of the table size. Random keys hide the problem.
-Seen in Folly: 81a3baec21 2026-03-06 First version: chunk from a CRC of the key, tag from CRC plus key; 2.41% faster finds on average on one AMD part. • 582ad216b1 2026-03-25 Second version, three weeks later: also shifts for the zero low bits of pointers and shifts the CRC to avoid correlation.
+Watch out: Test with sequential integers, aligned pointers and multiples of the table size. Random keys hide the problem. Compute the tag shift from the width the hash really fills, or on 32-bit targets every tag may be zero.
+Seen in Folly: 81a3baec21 2026-03-06 First version: chunk from a CRC of the key, tag from CRC plus key; 2.41% faster finds on average on one AMD part. • 582ad216b1 2026-03-25 Second version, three weeks later: also shifts for the zero low bits of pointers and shifts the CRC to avoid correlation. • Also seen in hashbrown (hashbrown-001): 2e2e827538 2018-10-29 First import: the position uses the low bits and the tag the top 7. It allows for hash functions that return a pointer-sized value, whose upper 32 bits are zero on 32-bit machines. • f3fa26650b 2022-10-11 Turns the width used for the tag shift into a compile-time constant.
 
 ### folly-066 — Stay in the internal form between steps
 Lens: cpu-microopt · Source: Folly

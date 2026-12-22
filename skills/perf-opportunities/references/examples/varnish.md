@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (32 cards)
+# Before/after examples for varnish cards (33 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -25,6 +25,22 @@ function find(e, key):                 // e: root, not none; inner nodes: bit nu
 // on the path that tests a later bit
 // 2.2-3x over a randomly built binary tree, 1.0-2.8x over a B-tree
 // keeps key order; for exact lookups only, a hash table was 2-12x faster from 100 keys
+```
+
+## varnish-004 — Match the hash function to the threat model and the table
+
+### Generic form
+Before:
+```text
+// low bits of the product depend only on low bits of the key
+hash(key) = wrapping_mul(key, ODD_CONSTANT)
+```
+After:
+```text
+// different hash values by design; lookups give the same result
+hash(key):
+    p = full_width_product(key xor SEED, ODD_CONSTANT)
+    return high_half(p) xor low_half(p)
 ```
 
 ## varnish-005 — Indexed binary heap for deadlines, with in-place re-keying

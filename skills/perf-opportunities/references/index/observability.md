@@ -1,4 +1,4 @@
-# Lens: observability (175 techniques)
+# Lens: observability (176 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -57,6 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-177 | Measure lock contention directly and make it visible at its source | Count lock acquisitions and time spent waiting per lock, and when back-off or spinning hides the culprit, switch it off for diagnosis so the contending caller appears in the profile.
 - haproxy-178 | Sweep tuning parameters, choose the knee, and re-derive when the architecture changes | Pick batch sizes, shard counts, back-off curves and similar constants by sweeping them on representative hardware, judging throughput and tail latency together, and redo the sweep when the design or target… (also: Kafka, zstd, SQLite, PostgreSQL)
 - haproxy-179 | Microbenchmark primitives in isolation, in units that transfer | Measure hot primitives (scanners, lookups, generators, hashes) alone with realistic inputs, and report cycles per byte, nanoseconds per operation or misses per lookup, so results compare across machines and… (also: liquid-dsp)
+- hashbrown-059 | Benchmark at sizes just below the thresholds, with constant-size churn | Structures with load limits behave differently just before a limit than just after it.
 - highway-115 | Estimate cost by clamping outliers to moving limits, not by minimum or plain mean | Collect a small first sample and remove extreme values through the median absolute deviation.
 - highway-116 | Compute self time by adding each duration to the parent, without branches | Keep a stack of start times and a parallel array of child totals that is shifted by one position.
 - highway-117 | Benchmark short functions with shuffled inputs, fences and subtraction of the overhead | Put the variation of inputs inside the timed region: time a shuffled list of inputs drawn from the real distribution. (also: simdutf)

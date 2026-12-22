@@ -1,12 +1,12 @@
-# Lens: simd (291 techniques)
+# Lens: simd (292 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly)
-- abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter.
-- abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND.
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown)
+- abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter. (also: hashbrown)
+- abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND. (also: hashbrown)
 - abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true.
 - abseil-085 | Use the checksum instruction as a cheap mixer and break its linearity | The hardware CRC step takes a word per cycle and spreads its bits well.
 - abseil-086 | Hash long inputs with cipher rounds in independent lanes | One AES round mixes 16 bytes thoroughly in a single instruction.
@@ -121,6 +121,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-079 | Format three small fields with one multiplication | Place several small numbers in separate lanes of one wide integer.
 - fmt-080 | Jump to the next delimiter with a vectorised search | When special bytes are rare in long text, use the platform's byte search to find the next one and handle everything before it as one block.
 - folly-077 | Split text by turning each vector compare into a bitmask | Compare a whole register of characters with the delimiter, convert the result to a bitmask and emit one field for each set bit.
+- hashbrown-044 | Use the wide compare result as the mask instead of packing it | Not every vector unit can turn a compare into one bit per lane cheaply.
 - highway-068 | Partition in place with vectors by parking the ends in registers and always reading the fuller side | To partition an array in place with whole-vector stores, first hold a few blocks from both ends in registers.
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.
 - highway-070 | Sort small arrays as a matrix: sort the columns with a network, then merge the rows | Treat a short array as rows of vector width.

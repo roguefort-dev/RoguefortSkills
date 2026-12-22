@@ -1526,5 +1526,17 @@
  "libuv-018": {
   "before": "while it.has_value:\n    consume(it.value)\n    it.next()                  // dispatch and save per value",
   "after": "loop:\n    got = it.read(buffer, BUFFER_SIZE)\n    for i in 0..got: consume(buffer[i])\n    if got < BUFFER_SIZE: break\n// read(): per block, one dispatch and one tight copy loop"
+ },
+ "varnish-004": {
+  "before": "// low bits of the product depend only on low bits of the key\nhash(key) = wrapping_mul(key, ODD_CONSTANT)",
+  "after": "// different hash values by design; lookups give the same result\nhash(key):\n    p = full_width_product(key xor SEED, ODD_CONSTANT)\n    return high_half(p) xor low_half(p)"
+ },
+ "dolphin-294": {
+  "before": "c = vector filled with 0\ns = less_than(x, c)\nd = vector filled with 0x80\nr = s | d",
+  "after": "s = less_than_immediate(x, 0)\nr = or_immediate(s, 0x80)"
+ },
+ "seastar-039": {
+  "before": "result = { present: flag, position: word }\nif result.present:\n    use(result.position)",
+  "after": "// stored = position + 1, so 0 is free to mean \"absent\"\nresult = stored word\nif result != 0:\n    use(result - 1)"
  }
 }

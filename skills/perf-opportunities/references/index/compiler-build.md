@@ -1,10 +1,10 @@
-# Lens: compiler-build (252 techniques)
+# Lens: compiler-build (259 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type.
+- abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type. (also: hashbrown)
 - abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing. (also: fmt)
 - abseil-071 | Pick the mask type whose width has the instruction you want | A 16-lane compare yields 16 bits, but storing it in a 16-bit integer can cost extra conversions, and useful instructions such as "clear lowest set bit" exist only for 32 and 64 bits.
 - abseil-073 | Check that outlining a slow path does not cost the fast path | Moving rare code out of an inlined function helps when the call can be the last action.
@@ -41,7 +41,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
 - dolphin-250 | Make the callable or flag a template parameter instead of a runtime value | Type-erased callables (`std::function`) and runtime bool flags block inlining and add indirect calls or branches. (also: Flycast)
-- dolphin-294 | Encode small constants in the instruction instead of materialising them | Many ISAs can encode a small immediate, or a hard-wired zero register, directly in the instruction. (also: PPSSPP)
+- dolphin-294 | Encode small constants in the instruction instead of materialising them | Many ISAs can encode a small immediate, or a hard-wired zero register, directly in the instruction. (also: PPSSPP, hashbrown)
 - dolphin-299 | Track known constants separately from where values live | Keep "value is a known constant" as its own fact, apart from "value is in a host register" and "value is in memory".
 - dolphin-316 | Reuse values already in registers instead of rematerialising or allocating temporaries | A code generator should check whether a needed value is already in some register, and whether the destination can double as scratch.
 - dolphin-330 | Spill choice by a cheap cost score with bounded lookahead | When a register must be freed, score each candidate: a dirty value costs a writeback, and a value needed soon costs a reload.
@@ -105,6 +105,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-075 | Merge call sites that differ only in data | If several branches end in the same expensive generic call with different arguments, compute the arguments in the branches and call once at the end.
 - fmt-076 | Keep the names of generic instantiations short | Full type names, including all template parameters, end up in the symbol table.
 - fnl-014 | Mark tiny hot helpers for inlining and heavy bodies for full optimisation | In a runtime that compiles on the fly, hints tell the compiler to inline small leaf functions and to skip the quick low-quality tier for long numeric ones.
+- hashbrown-034 | Give containers a loop of their own instead of only a next() step | An iterator that is asked for one item at a time must save and restore its state for each.
+- hashbrown-036 | Keep element size a compile-time constant in small hot loops | When you split generic code to save size, leave iteration and element access specialised.
+- hashbrown-037 | Build callbacks in one shared function so that generic code is compiled once | In languages where every lambda has its own type, each call site that writes the same lambda creates a new copy of the generic function it calls.
+- hashbrown-038 | Write thin wrappers in hot libraries as plain branches | Small functional helpers and extra wrapper layers in heavily instantiated code all have to be generated and then optimised away again.
+- hashbrown-039 | Choose inlining by measurement, and let users pick speed or build time | Blanket inline hints make code fast to run and slow to compile.
+- hashbrown-040 | Turn facts about the element type into named compile-time constants | Size, alignment, "needs a destructor" and similar facts never change for a type.
+- hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators.
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
 - highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant.

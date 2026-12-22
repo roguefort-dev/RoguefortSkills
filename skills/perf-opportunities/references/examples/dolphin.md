@@ -1,4 +1,4 @@
-# Before/after examples for dolphin cards (98 cards)
+# Before/after examples for dolphin cards (99 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dolphin-NNN /{p=1;print;next} /^## /{p=0} p' dolphin.md
@@ -1928,6 +1928,22 @@ function settle(ops):
         else: i += 1
 // 1.1-1.35x with 32 or 1,000 entries and few swaps
 // should_swap must depend only on the two neighbours and must never undo a swap
+```
+
+## dolphin-294 — Encode small constants in the instruction instead of materialising them
+
+### Generic form
+Before:
+```text
+c = vector filled with 0
+s = less_than(x, c)
+d = vector filled with 0x80
+r = s | d
+```
+After:
+```text
+s = less_than_immediate(x, 0)
+r = or_immediate(s, 0x80)
 ```
 
 ## dolphin-297 — Use a spinlock for tiny, almost never contended critical sections

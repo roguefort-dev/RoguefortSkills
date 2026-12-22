@@ -1,4 +1,4 @@
-# Lens: concurrency (475 techniques)
+# Lens: concurrency (476 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -186,6 +186,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-140 | Expose memory-level parallelism: preload, prefetch both candidates, separate load and store passes | In pointer-chasing loops, issue the loads (or prefetches) for every address you might need next as soon as it is known, choose between them with a conditional select, and in bulk operations do all the reads…
 - haproxy-141 | Place threads by CPU capacity and shared-cache domain | By default, run one thread per usable CPU, prefer the high-capacity cores on hybrid CPUs, and group threads by shared L3 so connection balancing and shared data stay within one cache domain.
 - haproxy-142 | Place memory with NUMA first-touch from pinned threads | Allocate large per-group tables with lazily faulted `mmap`, pad each group's slice to a page, and make the first write to each slice from a thread bound to that group's CPUs, so the kernel places the pages on…
+- hashbrown-056 | Hand out several mutable entries at once after one overlap check | When code needs to change several entries together, look them all up first, check that they are distinct, and return all references.
 - highway-099 | Compress independent chunks in private, huge-page-aligned workspaces and concatenate afterwards | Divide the input into fixed-size chunks that do not refer to each other.
 - highway-100 | Give each worker its own task range and let idle workers claim from the others | If all tasks are known in advance, no queues are needed.
 - highway-101 | Signal with an increasing epoch number so that no flag needs to be reset | Main thread and workers each count rounds.
@@ -212,7 +213,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-110 | Never block a single-threaded loop on a slow API; probe with zero timeout and retry next iteration | A thread that multiplexes many duties must not call an API that can wait for a default timeout.
 - kafka-111 | Close completion races cheaply: check, register, check; tryLock plus a pending flag | For an operation that may become completable concurrently, try once, register on all keys, try once more.
 - kafka-112 | Split a coarse lock by actual conflict, and drop cross-process locks already guaranteed elsewhere | If a rare operation conflicts only with one specific hot operation, give that pair a dedicated lock instead of the coarse lock unrelated slow operations hold.
-- kfr-049 | Divide parallel work into aligned chunks with a minimum size | Element-wise work can be split by index range among workers. (also: Filament)
+- kfr-049 | Divide parallel work into aligned chunks with a minimum size | Element-wise work can be split by index range among workers. (also: Filament, hashbrown)
 - libuv-052 | One wakeup channel per loop, built on the cheapest kernel doorbell available | Give each consumer one wakeup object shared by all its producers and handles, and implement it with the lightest primitive the OS offers: a counter fd, a user event filter or a completion post rather than a…
 - libuv-055 | A small fixed worker pool with intrusive work items, instead of a general-purpose or per-item OS facility | For blocking work, use a few long-lived threads, one mutex+condvar-protected queue whose nodes are embedded in the caller's request, and one coalesced notification back to the event loop.
 - libuv-056 | Size worker pools from the deployment: a clamped knob, and CPU counts from affinity and quota | Let operators set pool size at runtime within sane bounds.
@@ -387,7 +388,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-166 | Use the weakest atomic operation that is still correct | Counters need atomicity, not ordering, so use relaxed operations. (also: ripgrep, mold)
 - rocksdb-167 | Cut shared refcount traffic: borrow, share one owner, or replicate per core | Every `shared_ptr` copy or cache Ref/Release is an atomic on a shared line. (also: Envoy, Folly)
 - rocksdb-168 | Try the cheap unsynchronized path first; take the lock only when the check fails | Do the operation optimistically (atomic flag check, naive pass, lock-free grab), validate, and fall back to the careful or locked algorithm only on the rare miss. (also: Kafka, jemalloc, H2O)
-- rocksdb-169 | Let writers insert into a shared structure in parallel, or buffer privately and merge once | Instead of serializing all inserts behind one writer, use a CAS-based structure with per-core allocation.
+- rocksdb-169 | Let writers insert into a shared structure in parallel, or buffer privately and merge once | Instead of serializing all inserts behind one writer, use a CAS-based structure with per-core allocation. (also: hashbrown)
 - rocksdb-170 | Pipeline the stages of a serialized write path | Split one leader doing "log, then apply" for a whole group into separate queues per stage. (also: Pebble)
 - rocksdb-171 | Offer weaker ordering guarantees when the caller can accept them | If writers don't need to become visible in strict order, or the caller can guarantee there are no conflicts, let each writer proceed independently and skip the coordination phase.
 - rocksdb-172 | Accumulate shared updates privately and publish them in bulk | Collect per-item deltas to shared counters or budgets in thread-private state, and publish once per batch or only when a threshold is crossed. (also: HAProxy, NATS, jemalloc, mimalloc, Seastar, memcached, Varnish)
