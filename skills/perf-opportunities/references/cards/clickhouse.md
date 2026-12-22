@@ -67,12 +67,12 @@ Watch out: Prefetch distances and unrolling depend on the processor. Pick the va
 Seen in ClickHouse: 34eb533842 2020-05-23 Removes redundant data moves by writing directly to the destination on the last pass. • 9386d32847 2025-09-04 Unrolls the scatter loop for vector code, and prefetches in software only on Intel processors, where measurements showed a gain; on AMD x86 and ARM it did not help or slowed the sort.
 
 ### clickhouse-015 — Accept a whole index range once it cannot fail the filter
-Lens: algorithms · Source: ClickHouse
+Lens: algorithms · Source: ClickHouse · Also: DataFusion
 Principle: While searching a tree or sparse index by recursive splitting, evaluate two answers per range: "can be true" and "can be false". Discard if it cannot be true, and accept it unsplit if it cannot be false.
 Why it is faster: Without the second answer a query that selects a large consecutive piece descends to every single block of it. With it, only the ranges at the edges are split.
 Applies elsewhere: Web / backend: Permission trees: an allowed folder needs no checks below it. • Native / systems: Bounding volume queries: a node fully inside is reported whole. • Audio / DSP / graphics: Fully visible subtrees skip further frustum tests.
 Watch out: "Can be false" must be conservative: when unknown, say yes. NULLs often make a range that looks complete contain rows that fail.
-Seen in ClickHouse: 937f841054 2026-05-30 Generic exclusion search no longer splits ranges that are always true. The fix of the mask merge matters: "can be false" of a union is the OR of its parts. • e57415595b 2026-07-08 Adds a step limit: the largest remaining ranges are split first, and what is left is read whole.
+Seen in ClickHouse: 937f841054 2026-05-30 Generic exclusion search no longer splits ranges that are always true. The fix of the mask merge matters: "can be false" of a union is the OR of its parts. • e57415595b 2026-07-08 Adds a step limit: the largest remaining ranges are split first, and what is left is read whole. • Also seen in DataFusion (datafusion-076): 3f501f4b9e 2026-05-15 Row groups that are known to match fully skip the row filter and page pruning in the Parquet scan. • 1fd29c9391 2026-06-20 The page index is not loaded if the statistics of the row groups already settle all of them. • 3ace5a0ede 2026-08-25 The decoder turns the row filter off for runs of such row groups and on again after them. • f427fb788f 2026-09-30 Bloom filters are not read for them either.
 
 ### clickhouse-016 — Do not index terms that match a large part of the data
 Lens: algorithms · Source: ClickHouse

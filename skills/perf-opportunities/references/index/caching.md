@@ -1,4 +1,4 @@
-# Lens: caching (289 techniques)
+# Lens: caching (290 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -27,12 +27,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-079 | On a cache hit, skip every step the cached object already embodies | When reusing a connection or other cached object, short-circuit the setup it already completed: name resolution, address choice, per-connection info, protocol handler selection.
 - curl-083 | Seed the cache and hard-wire well-known answers | Let callers pre-populate cache entries and answer fixed names locally, so no lookup happens at all.
 - curl-085 | Cache the iterator position so sequential enumeration is linear | An API that returns "the next item after X" should remember where the previous call ended instead of walking from the head again. (also: LuaJIT)
+- datafusion-059 | Expand a constant into an array once and pass views of it | If an interface accepts only arrays, a constant argument has to be expanded.
 - dolphin-083 | Record a command stream once, replay the compiled result | If the same command list is submitted over and over, interpret it once and record the expensive outputs, such as decoded vertex data and register writes.
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
 - dragonfly-032 | Use the position in a bucket as the age of an entry | Keep the slots of each bucket in order of use.
 - dragonfly-039 | Copy to disk early but keep the memory until it is needed | Write cold entries to disk before memory is short.
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
-- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy)
+- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy, DataFusion)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars, VictoriaMetrics)
 - eigen-032 | Notice when the prepared inner block never changes and keep it | Nested block loops prepare one side again for every outer step.
 - eigen-035 | Separate the analysis of the structure from the work on the values | Many computations depend partly on structure and partly on values.
@@ -180,13 +181,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-037 | Hash short strings as one fixed-size word | When a short key is stored inline in canonical form, with zeroed padding and its length, hash the whole fixed-size block instead of a variable-length byte range.
 - polars-038 | Put a small bounded cache in front of an expensive parse | When a column repeats the same strings, cache parsed results in a small fixed-size table sized near the square root of the input length.
 - polars-044 | Prefetch only into memory you can spare | Read ahead spilled or remote data while free memory is above a margin, with separate limits for the prefetched share and the number of prefetch tasks.
-- polars-046 | Compare trees by a wide hash instead of walking them | Compute a hash of each subtree from its own fields and its children's hashes.
+- polars-046 | Compare trees by a wide hash instead of walking them | Compute a hash of each subtree from its own fields and its children's hashes. (also: DataFusion)
 - postgresql-102 | Cache derived metadata on the long-lived descriptor | Information that is stable per object, such as resolved support functions, index lists, constraint info or metapage contents, should be computed once and stored on that object's cached descriptor, then reused… (also: Pebble)
 - postgresql-103 | Resolve once per query or call site, reuse for every row | Lookups that are the same for every row of a statement (output functions, operator info, parsed constant arguments, per-statement index descriptors) should be done once and kept in a slot owned by the query…
 - postgresql-105 | Memoize expensive pure resolutions in a lookaside cache | Deterministic resolutions that repeat (operator lookup through a search path, proof-operator search, timezone file parsing, namespace resolution) should be cached by their inputs in a side table and flushed…
 - postgresql-108 | Cache plans, with a one-shot path and cheap revalidation | Reuse prepared plans across executions, but bypass the cache machinery for statements that run once, and skip revalidation for statements whose plans cannot change.
 - postgresql-109 | Memoize repeated parameterized subcomputations under a memory budget | When an inner computation runs repeatedly with the same parameters, cache its results per parameter value in a bounded LRU and estimate the payoff from the expected hit ratio.
-- postgresql-111 | Memoize derived values on shared nodes, and intern for pointer equality | When one node (a clause, a key descriptor) is examined by many alternatives during a search, cache expensive derived values such as cost, selectivity or canonical form on the node.
+- postgresql-111 | Memoize derived values on shared nodes, and intern for pointer equality | When one node (a clause, a key descriptor) is examined by many alternatives during a search, cache expensive derived values such as cost, selectivity or canonical form on the node. (also: DataFusion)
 - postgresql-112 | Pay for LRU bookkeeping only when it earns its keep | Exact LRU ordering means a list update on every hit.
 - postgresql-113 | Engineer the hot cache's lookup path | For a cache hit millions of times, specialize the lookup: arity-specific inline variants, keys stored ready to compare, an out-of-line miss path, hash functions that keep all key bits, the cheapest correct…
 - postgresql-114 | Accept bounded staleness, and refresh only when stale data says to act | Use cached data for a short, bounded time, and make decisions against it first.
@@ -247,7 +248,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-084 | Keep a small bounded cache of parsed or compiled objects, keyed by input identity | When the same input is parsed, compiled or opened repeatedly, keep the last few results in a tiny cache with LRU replacement.
 - sqlite-085 | Cache large reassembled values, with invalidation scoped as narrowly as possible | When an expensive-to-build value (a large blob gathered from many pages) is often read more than once, cache the last one keyed by its location, only above a size threshold, and restrict the cache to cases…
 - sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots. (also: LuaJIT, EnTT)
-- sqlite-087 | Validate a cache with a cheap version stamp instead of discarding it | Attach a change counter or generation number to cached data. (also: PostgreSQL, mGBA, QuestDB)
+- sqlite-087 | Validate a cache with a cheap version stamp instead of discarding it | Attach a change counter or generation number to cached data. (also: PostgreSQL, mGBA, QuestDB, DataFusion)
 - sqlite-088 | Invalidate narrowly, and not at all when nothing relevant changed | Scope invalidation to the data actually affected, and skip it when an update provably leaves cached results valid (the value is unchanged, or the change cannot affect the cached result). (also: PostgreSQL)
 - sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg, esbuild)
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.

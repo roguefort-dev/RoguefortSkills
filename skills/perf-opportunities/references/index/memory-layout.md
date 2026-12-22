@@ -1,4 +1,4 @@
-# Lens: memory-layout (576 techniques)
+# Lens: memory-layout (581 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -54,6 +54,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-048 | Drop per-node pointers no operation needs; store small indices or tags instead | Audit every pointer in a frequently instantiated node: remove back-links that are never followed, and replace pointers with narrower IDs or enum tags where possible. (also: jemalloc)
 - curl-049 | Store timestamps as a base plus small integer offsets, or as one absolute deadline | Keep one full-precision base time and represent other instants as integer deltas from it; store a single absolute expiry instead of a start time plus a lifetime. (also: memcached)
 - curl-050 | Use fixed slot arrays for small closed key spaces | When an object holds at most one entry per member of a small enum (timer kinds, phases), store an array indexed by that enum instead of dynamically allocated list nodes. (also: Tokio)
+- datafusion-088 | Evaluate a cross product row by batch and keep only what passes | A nested loop over two sets does not need all pairs in memory at once.
+- datafusion-090 | Describe pending output as runs and copy each value once | When the output consists of ranges of one input and repeated values of another, record start, length and value.
+- datafusion-091 | Let the merge produce positions and gather the columns afterwards | While merging, write only the batch number and the row number of each output row.
+- datafusion-093 | Compact the dictionary when a slice refers to only a few of its values | A slice of a dictionary column keeps the full list of values.
+- datafusion-096 | Reorder all rows with one gather and give each target a slice | To split a batch over many targets, join the row lists of all targets to one permutation.
 - dav1d-058 | Pad row strides that are multiples of a large power of two | When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets. (also: x264, Eigen)
 - dav1d-059 | Pass data between passes as a compact stream in consumption order | When one pass produces records and a later pass reads them exactly once in the same order, do not index a sparse array of wide structs. (also: esbuild)
 - dav1d-061 | Interleave separable passes over a ring of a few rows | A two-pass filter does not need the complete intermediate image.
@@ -77,10 +82,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-062 | Do not store an allocator pointer in every small container | If all containers of a thread use the same allocator, get it from a thread-local variable.
 - dragonfly-066 | Separate the links of a graph from its large vectors | Store the neighbour lists together with a pointer to the vector.
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions. (also: Polars)
-- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse, Dragonfly, QuestDB)
-- duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse)
+- duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse, Dragonfly, QuestDB, DataFusion)
+- duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse, DataFusion)
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time.
-- duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly, Dragonfly, VictoriaMetrics)
+- duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly, Dragonfly, VictoriaMetrics, DataFusion)
 - duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil)
 - duckdb-065 | Align and pad record fields, but only when something needs alignment | Pad fixed-width records so fields that need natural alignment (aggregate states, SIMD-loaded values) start on aligned addresses, and leave the padding out when nothing in the record needs it.
 - duckdb-066 | Co-locate on disk what is read together | If storage blocks mix columns, reading one column drags in the others.
@@ -307,7 +312,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-155 | Map address pages with a pointer table | Split the address space into fixed-size pages and keep an array of pointers to the backing memory of each page, or to a handler for it. (also: Snes9x)
 - mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times. (also: libjpeg-turbo)
 - meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to. (also: Polars)
-- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold, Eigen)
+- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold, Eigen, DataFusion)
 - meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry. (also: Box2D)
 - meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
 - meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
@@ -392,7 +397,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
-- pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly, ScyllaDB)
+- pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly, ScyllaDB, DataFusion)
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
 - polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid. (also: ClickHouse)
@@ -418,7 +423,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen)
 - ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264, LuaJIT)
-- ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB)
+- ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB, DataFusion)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch.
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
 - ppsspp-134 | Use the widest load/store the data allows | Moving a 12-byte record as three 32-bit moves, or a 16-bit field as two byte loads plus an OR, costs extra instructions and ports. (also: mGBA)
@@ -437,7 +442,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-060 | Record only the head of a contiguous group and expand it when used | If items always enter a set as whole contiguous groups, store the first id of each group.
 - re2-061 | Pack a transition's target, conditions and side effects into one word | Give each table entry a fixed bit layout holding the next state, the conditions to check and the effects to apply.
 - re2-062 | Merge consecutive stack entries that differ only by a step | A loop that pushes one alternative per input element fills a stack with entries of the same kind at successive positions.
-- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record. (also: CRoaring)
+- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record. (also: CRoaring, DataFusion)
 - re2-066 | Keep a field narrow and move rare large values to a side table | If a counter or length almost always fits in a small field, use the small field and reserve its maximum as "look in the side table".
 - re2-067 | Flatten chains of branch nodes into one contiguous list | Binary "try this, else that" nodes that only lead to other nodes carry no work.
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
@@ -453,7 +458,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-068 | Store data once and point to it; drop fields an invariant already implies | When two indexes hold the same data, keep one copy and reference it from both; drop wrapper objects that add no information and fields whose value is fixed by an invariant. (also: Envoy, Valkey)
 - redis-069 | Store small scalars inline in the container slot instead of boxing them | Give hash entries (or similar slots) a union so an integer or double lives in the slot itself rather than in a separately allocated object.
 - redis-071 | Pack small metadata into bitfields and spare header bits | Counts, flags, encodings and coarse timestamps rarely need full words; pack them into bitfields or bits left unused in an existing header, and leave spare bits for future features. (also: H2O, TigerBeetle, PCSX2, x264)
-- redis-072 | Pick the representation by fill level: sparse run-length that promotes to dense | Mostly-empty structures use a run-length or opcode encoding that costs a few bytes; once they cross a size threshold, convert one way to a fixed-size dense array that is fast to access.
+- redis-072 | Pick the representation by fill level: sparse run-length that promotes to dense | Mostly-empty structures use a run-length or opcode encoding that costs a few bytes; once they cross a size threshold, convert one way to a fixed-size dense array that is fast to access. (also: DataFusion)
 - redis-073 | Factor out what neighbouring records share: base values, deltas and schema templates | Successive records in a block often share field names and have close keys; store a per-block master (base ID, field list) once, encode records as deltas, and flag records whose fields match the master.
 - redis-074 | Compress cold interior data and keep the hot ends raw | In deque-like workloads only the head and tail are touched often; compress interior chunks and leave the N chunks at each end uncompressed.
 - redis-075 | Decode compact inputs once into a simple working format before combining them | When an operation merges or aggregates many compactly encoded inputs, unpack each into a byte-aligned scratch array first, then run the merge over that.
@@ -530,9 +535,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-068 | Hold short lists fully decoded instead of giving each a block cursor | A streaming cursor over a compressed list carries decode buffers of a fixed size.
 - tantivy-069 | Choose the counting structure from the known key range | When the largest key is known before the scan, choose the container by it: replicated counters for a handful of keys, a flat array for thousands, a paged array for millions, and a hash map beyond that.
 - tantivy-070 | Allocate a direct-index table page by page | Split a large key range into pages of a fixed power-of-two size, and keep a directory of page pointers. (also: EnTT, QuestDB)
-- tantivy-071 | Use one collector with group numbers instead of an object per group | Nested grouping often clones a tree of collector objects for every group.
+- tantivy-071 | Use one collector with group numbers instead of an object per group | Nested grouping often clones a tree of collector objects for every group. (also: DataFusion)
 - tantivy-072 | Buffer pairs by partition before touching per-group state | When rows hit many groups in random order, do not update the group state at once.
-- tantivy-073 | Start with a hash set and switch to a bitmap once it is dense | For a set of small integers with a known maximum, begin with a hash set.
+- tantivy-073 | Start with a hash set and switch to a bitmap once it is dense | For a set of small integers with a known maximum, begin with a hash set. (also: DataFusion)
 - tantivy-077 | Append to many lists through linked blocks of doubling size | When millions of lists grow at the same time and most stay tiny, give each a chain of blocks in a shared arena.
 - tantivy-078 | Replace a repeated long key part by a small id | When keys consist of a long repeated part, such as a path, and a short variable part, assign an integer to each distinct path and build the key from that integer.
 - tantivy-082 | Open only the inputs of the group being merged | When many named parts are merged from several sources and their names are sorted, walk all name lists together.

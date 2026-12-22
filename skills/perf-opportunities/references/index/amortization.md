@@ -1,4 +1,4 @@
-# Lens: amortization (185 techniques)
+# Lens: amortization (186 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -24,9 +24,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
 - curl-040 | Move maintenance sweeps out of the per-item path | Do not run an O(n) cleanup (expiry pruning, deduplication) on every lookup or every insert.
 - curl-044 | Batch tool invocations and detection work in the build and test pipeline | Spawning a process per file, compiling a probe per guess, or re-parsing the same test file per query all pay a fixed start-up cost many times.
+- datafusion-053 | Change a reservation by the difference and not by release and acquire | When the need for memory changes from step to step, adjust the reservation by the difference.
 - dragonfly-026 | Grow a table by splitting one segment, not by copying the table | Cut the table into segments of fixed size and reach them through a small directory that is indexed by the top hash bits.
 - dragonfly-031 | Walk over a range once and delete it in one step | To take the first k entries of an ordered structure, find the start once.
-- duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls.
+- duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls. (also: DataFusion)
 - duckdb-056 | Replace many small sorts with one large sort keyed by group | Instead of sorting each group's buffer separately, prefix every row with its group id, run one sort on (group, keys), and hand each contiguous run to its consumer.
 - duckdb-057 | Keep setup alive across iterations of an iterative computation | In loops of query-like work (recursive CTEs, fixed-point solvers), reset and reuse operators, hash tables and filters instead of rebuilding them each round.
 - eigen-031 | Update a norm by the part that was removed, and recompute when precision is lost | When one item leaves a vector, its norm changes by a known amount.
@@ -166,7 +167,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy, Cap'n Proto, ScyllaDB)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
 - sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss, Brotli)
-- sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil)
+- sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil, DataFusion)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
 - tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item. (also: EnTT)

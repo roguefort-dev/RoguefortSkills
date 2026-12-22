@@ -1,4 +1,4 @@
-# Lens: scheduling (197 techniques)
+# Lens: scheduling (201 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -22,6 +22,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-028 | When there is nothing to wait on, sleep sensibly instead of spinning | A wait call with no descriptors returns immediately, so naive loops spin. (also: Folly)
 - curl-030 | Mark tasks dirty instead of faking timers or events | When one component needs another to run as soon as possible, set its bit in a dirty set.
 - curl-031 | When capacity frees up, wake one waiter, not all | On an event that frees one slot, move one pending task to runnable.
+- datafusion-111 | Read blocks in the order of their statistics, best first | If only the best k rows are needed and each block stores its minimum and maximum, sort the blocks by the bound that matters.
+- datafusion-112 | Take rows with equal keys from the inputs in turn | When several inputs of a merge show the same key, any of them may go first.
+- datafusion-116 | Drop files that cannot match before you divide the work | If statistics or paths already exclude files, remove them first and then divide the rest over the workers.
+- datafusion-117 | Start each round-robin sender at another target | If several senders deal out batches in turn, let sender i begin at a position that is spread evenly over the targets.
 - dav1d-077 | Replace nested thread pools with one pool that takes any ready task | When a program parallelises at several levels (whole items, regions of an item, post-processing rows), give all levels one set of workers and one ordered task list.
 - dav1d-078 | Run the tasks that unblock other work first | In a queue of ready tasks, rank kinds of task by how much later work they release, not by arrival.
 - dav1d-079 | Split a task at the first point where it needs someone else's result | If only the tail of a setup task depends on another job, make the independent head its own task.
@@ -171,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it. (also: PCSX2)
 - seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics, Valkey)
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
-- tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages.
+- tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages. (also: DataFusion)
 - tantivy-093 | Warm caches for a new version before anyone can see it | When a new snapshot is ready, run the registered warm-up steps on it first.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains. (also: HAProxy)
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.

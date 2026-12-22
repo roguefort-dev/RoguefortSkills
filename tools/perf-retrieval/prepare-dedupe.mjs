@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'VictoriaMetrics', prefix: 'victoriametrics', name: 'VictoriaMetrics', url: 'https://github.com/VictoriaMetrics/VictoriaMetrics', license: 'Apache-2.0' },
+  { repo: 'DataFusion', prefix: 'datafusion', name: 'DataFusion', url: 'https://github.com/apache/datafusion', license: 'Apache-2.0' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

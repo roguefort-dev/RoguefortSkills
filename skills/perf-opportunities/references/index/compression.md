@@ -1,4 +1,4 @@
-# Lens: compression (113 techniques)
+# Lens: compression (116 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -8,6 +8,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-081 | Keep the next unread bit at bit zero of the accumulator | Consume bits by shifting the accumulator down rather than advancing a separate bit offset that every peek must apply.
 - brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there.
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
+- datafusion-125 | Turn a short string into one wide integer that sorts in the same order | A string of at most 12 bytes and its length fit into 128 bits.
+- datafusion-127 | Cut a part out of a packed short string with a shift and a mask | If a short string is stored inside a machine word, a part of it is the word shifted right by the start and masked to the length.
+- datafusion-129 | Store lengths and not offsets when the data will be compressed | Offsets into a text buffer rise all the time, so a general compressor finds hardly any repetition.
 - dav1d-087 | Convert input once when it enters the window, not at every use | If each decode step inverts, swaps or biases the same buffered state, store the state in the converted form.
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
 - dragonfly-116 | Store ASCII text with seven bits per character | The top bit of each ASCII byte is zero. Remove it and store eight characters in seven bytes. Keep a mark that says whether the text is packed, because other text must stay as it is.
@@ -69,7 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-097 | Encode clustered positions as a base plus bitmaps | Sorted, aligned positions that come in dense runs need far less than one word each.
 - mold-098 | Give the shortest codes to the most frequent entries | In a format with variable-length integers, the numbering of a table is free to choose.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
-- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey)
+- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey, DataFusion)
 - polars-117 | Combine a mask of a mask with a bit-deposit, not through index lists | When a second mask describes only the items that passed a first mask, expand it into the positions of the first mask's ones, a word at a time.
 - scylladb-107 | Read a variable-length number with one wide load | When the first byte tells how many bytes follow, load eight bytes at once and shift away those that do not belong to the number.
 - scylladb-108 | Write the usual short number and its padding with one store | When a number nearly always fits in two bytes and is followed by padding, compute both bytes with a few bit operations and write them together with the zero padding in one wide store.
@@ -96,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
-- x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end.
+- x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end. (also: DataFusion)
 - yyjson-063 | Validate a multi-byte sequence with one word load, a mask and a pattern | Load the whole candidate sequence as one integer.
 - zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate)
 - zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group. (also: libjpeg-turbo)

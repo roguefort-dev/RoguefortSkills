@@ -1,4 +1,4 @@
-# Lens: simd (328 techniques)
+# Lens: simd (330 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -57,6 +57,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-066 | Decode bits to indices with a compress and a store of exactly the valid lanes | Keep a vector holding 0 to 63, pack the entries whose bit is set in the word, widen, add a running base and store them.
 - croaring-067 | Get neighbour values with an overlapping load instead of a carry | If each element needs the one before it, load a second vector from an address one element earlier.
 - croaring-070 | Decode with the fast narrow kernel into scratch, then widen | If a well-tuned kernel produces 32-bit output and 64-bit output is needed, decode into a small scratch buffer with it and widen in a second loop.
+- datafusion-081 | Replace a hash lookup by comparisons with all candidates when there are few | For up to about a cache line or two of constants, compare each value with all of them and select the matching index without a branch.
+- datafusion-085 | Compute the edit distance a column at a time in machine words | Neighbouring cells of the distance table differ by at most one.
 - dav1d-046 | Test several small neighbours with one wide integer load | If a decision needs "are all n adjacent bytes equal to X" or "is any bit set", load them as one 16, 32 or 64-bit integer and compare with a repeated constant.
 - dav1d-048 | Fill small runs with one store chosen by size class | When a value must be written over 1, 2, 4, 8, 16 or 32 adjacent bytes in many parallel arrays, multiply it into a repeated word and store that. (also: x264)
 - dav1d-049 | Build one element template and copy it, rather than writing fields per element | When a rectangle of an array of structs gets the same value, assemble the struct once in a local variable or a vector register.
@@ -238,7 +240,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pffft-021 | Use wider registers by pairing two rows, keeping the narrow layout | To benefit from registers twice as wide without changing the data format, load two consecutive narrow vectors, or a real and imaginary pair, into one register and run the same kernel on both. (also: BLAKE3, OpenBLAS)
 - pffft-022 | Move register halves through load and store ports, not the shuffle port | Rearranging data between vectors can often be done by loading or storing half-registers at the right addresses.
 - polars-070 | Widen small integers inside the loop and select zero for missing values | Sum 8- and 16-bit values straight into a wide accumulator, and turn a missing value into the neutral element with a select. (also: QuestDB)
-- polars-071 | Compute values and the validity mask in two separate loops | Instead of producing optional results one at a time, write all plain values in one loop and build the validity bits in another, using what you know about their shape.
+- polars-071 | Compute values and the validity mask in two separate loops | Instead of producing optional results one at a time, write all plain values in one loop and build the validity bits in another, using what you know about their shape. (also: DataFusion)
 - polars-072 | Count UTF-8 characters by counting non-continuation bytes | The number of code points equals the number of bytes that are not of the form 10xxxxxx. (also: QuestDB)
 - ppsspp-015 | SWAR: process several small values in one machine word | When data elements are 8 or 16 bits wide, load two or four of them into a 32-bit register and apply shifts and masks that act on every lane at once.
 - ppsspp-057 | Keep short vectors in SIMD registers and move them whole | Programs that work on 2–4-wide vectors should hold each vector in one SIMD register and load or store it with one wide or multi-register transfer.

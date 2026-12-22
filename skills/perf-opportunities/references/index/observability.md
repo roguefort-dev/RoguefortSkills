@@ -1,4 +1,4 @@
-# Lens: observability (156 techniques)
+# Lens: observability (157 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -23,6 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
 - curl-165 | Measure with a high-resolution monotonic clock in integer units | Time intervals with a monotonic, high-resolution counter, and store them as integer microseconds (or as offsets from one base time) rather than floating-point seconds.
 - curl-166 | Decouple progress reporting from state updates and rate-limit it | Update counters on every event, but render progress or emit statistics at a fixed low rate, and only when the displayed value changes.
+- datafusion-130 | Count shared buffers once, and keep the set of known ones inline while it is small | Slices of the same buffer must not each be charged for all of it.
 - duckdb-150 | Profile first, then attack the top line with the right counter | Before optimizing, measure where the cost actually goes, and choose the metric that matches the suspected bottleneck: CPU share per function, instructions retired, allocation count, lock-wait time, page… (also: curl, Netty, PostgreSQL, RocksDB, Redis, nginx)
 - duckdb-153 | Measure at runtime and adapt (explore / exploit) | Where the best choice depends on the data or the environment (predicate order, compression level, whether a filter pays off), time or count the alternatives while running, keep the winner, and keep exploring… (also: Highway, Faiss, ClickHouse, VictoriaMetrics)
 - duckdb-154 | Keep instrumentation always available but free when off; expose engine decisions | Build profiler names, debug strings and loggers only when profiling or logging is enabled.

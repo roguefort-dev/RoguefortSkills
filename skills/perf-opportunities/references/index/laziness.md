@@ -1,4 +1,4 @@
-# Lens: laziness (437 techniques)
+# Lens: laziness (442 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -11,7 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka)
 - aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc)
 - aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured.
-- aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first.
+- aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first. (also: DataFusion)
 - aeron-026 | Skip intermediate hops: round trips, re-parses and cross-thread messages | Act directly when you can. Close an object on its own state change instead of messaging another thread to do it. Concatenate a constant prefix instead of parse, modify and re-serialise. Answer two dependent…
 - aeron-027 | Reorder steps so expensive follow-up work never sits in front of the next hot operation | Publish the state others need first, then request housekeeping. (also: crossbeam)
 - ares-004 | Poll idle waits at a coarse interval | While a component waits for a wake-up condition, check the condition every N units instead of every unit.
@@ -41,6 +41,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
 - crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT)
+- datafusion-039 | Cut the batch to the part that can survive before you convert and append it | If only the last n rows matter, at most the last n rows of a batch can be in the result.
+- datafusion-040 | Apply a selection only to the columns that the next expression reads | Before you evaluate an expression on some of the rows, find out which columns it reads.
+- datafusion-044 | Walk the text only as far as the wanted character | To turn a character position into a byte position, step through the characters and stop at the wanted one.
+- datafusion-045 | Compute a window once if its frame is the same for every row | If both ends of a window are unbounded, each row sees the full partition.
+- datafusion-049 | Create error text inside the failure branch | Arguments are evaluated before a call. If a function takes a finished message or error object, the text is built even when nothing fails. Pass a function that builds it, or offer a lookup that returns "not…
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
 - dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
@@ -68,7 +73,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
 - dragonfly-020 | Register a lock only when another task could see it | Work that starts at once and ends without a pause needs no entry in the lock table.
 - dragonfly-025 | Skip expensive storage for entries that expire soon | Before you move, compress or replicate an entry, look at its remaining life.
-- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB, VictoriaMetrics)
+- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB, VictoriaMetrics, DataFusion)
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when… (also: Seastar)
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
 - duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction". (also: Dragonfly, VictoriaMetrics)
@@ -332,7 +337,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - questdb-027 | Scan backward when only the last rows are wanted | A request for the last N matching rows can read from the end, stop after N matches, and then turn the result around.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
-- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey)
+- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey, DataFusion)
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do… (also: Valkey)
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
 - redis-041 | Stream results straight to the output; skip intermediate collections | "Collect into a temp list or dict, then iterate it to emit" doubles the passes and allocates per element. (also: Netty, Valkey)
@@ -382,7 +387,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice.
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
-- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips)
+- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
@@ -427,7 +432,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-009 | Derive error details from the position only after a failure | During parsing, keep nothing but the current position.
 - zlibng-008 | Zero only the part of a buffer that a read could reach, and remember how far you got | If a scan may read slightly beyond the valid data, those bytes must be defined, though their value is irrelevant.
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4, Brotli)
-- zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the…
+- zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the… (also: DataFusion)
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.
 - zstd-024 | Don't index what a long or repetitive match covers | After a very long match, or inside a short repeating pattern, indexing every covered position costs work proportional to the match while adding almost nothing. (also: zlib-ng, Brotli)
 - zstd-025 | Insert only a few representative positions after a hit | After a successful match in a fast single-probe scheme, don't backfill every skipped position.

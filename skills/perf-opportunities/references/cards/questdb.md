@@ -27,12 +27,12 @@ Watch out: The version shown gives up at the first short run. Data with one long
 Seen in QuestDB: 68939d7bdc 2026-03-13 The sort for encoded keys looks for ascending and descending runs by jumps of `n / log2(n)` entries and leaves sorted input alone. • 5cc1777f0e 2026-11-26 Merges the found runs: entries that are in place stay there, runs that do not overlap are rotated, and only the shorter run is copied to the side buffer.
 
 ### questdb-010 — Aggregate ordered keys as a stream, without a hash table
-Lens: algorithms · Source: QuestDB
+Lens: algorithms · Source: QuestDB · Also: DataFusion
 Principle: When rows arrive ordered by the group key, or by a function that never decreases such as a time bucket, equal keys are neighbours. Keep one running group and send it out when the key changes.
 Why it is faster: A hash table costs a hash, a probe and memory for all groups. A stream needs one comparison with the current key and memory for one group. The end of the group can also be computed as a time, so rows inside a bucket are compared with a bound and the bucket function is not called.
 Applies elsewhere: Web / backend: Totals for each day over a list already sorted by date. • Native / systems: Aggregation after a merge join or an index scan. • Audio / DSP / graphics: RMS or peak for each block of a sample stream. • Embedded: Averages for each minute from a time-ordered log with constant RAM.
 Watch out: It is only correct when the order is guaranteed. A bucket in local time can go backward at a clock change, so check that the key function never decreases.
-Seen in QuestDB: 17e3fe2e97 2019-11-16 An early form: `SAMPLE BY` without key columns walks the time-ordered rows and keeps one group; the message says it runs a little faster than the general way. • 5cc1777f0e 2026-11-26 Added a stream `GROUP BY` for input that is ordered by its time bucket, with a parallel variant, in place of the hash table.
+Seen in QuestDB: 17e3fe2e97 2019-11-16 An early form: `SAMPLE BY` without key columns walks the time-ordered rows and keeps one group; the message says it runs a little faster than the general way. • 5cc1777f0e 2026-11-26 Added a stream `GROUP BY` for input that is ordered by its time bucket, with a parallel variant, in place of the hash table. • Also seen in DataFusion (datafusion-017): aec34205e9 2023-04-27 Aggregation on ordered input no longer waits for the end of the input before it gives results. • 5635e5c196 2026-10-01 For inputs ordered by all of several grouping columns, a variant finds the runs with the partition kernel and compares only the border key between batches. By its message, the earlier way still hashed each row and kept a table.
 
 ### questdb-012 — Search forward in leaps sized by the expected distance
 Lens: algorithms · Source: QuestDB

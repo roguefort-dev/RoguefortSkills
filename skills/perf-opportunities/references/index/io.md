@@ -1,4 +1,4 @@
-# Lens: io (286 techniques)
+# Lens: io (288 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -39,6 +39,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-136 | Block on readiness with a real timeout, never sleep-poll or zero-poll | When waiting for input or writability, block in `poll`/`select` with a meaningful timeout. (also: mGBA, DuckStation)
 - curl-138 | Keep exactly one buffering layer on file output | If the data already arrives in large blocks, write it with raw `write()` and skip stdio's buffer. (also: PostgreSQL)
 - curl-139 | Read and compute only what you will use | Bound reads from sources that might be huge or endless. (also: HAProxy)
+- datafusion-120 | Merge only as many files early as the last pass needs | When there are more sorted files than one merge can take, some must be merged first.
+- datafusion-121 | Store the largest batch size of each spill file and derive the merge width from it | A merge holds a batch of every input. Record the size of the largest batch when a file is written. Before the merge, add up these sizes and open only as many files as the budget covers. Repeat with…
 - dolphin-060 | Trigger a transfer once, when its final parameter is written | When a command is configured through several register or field writes, don't re-check readiness after each write.
 - dolphin-105 | Let the consumer read straight into its own buffer | A reader that loads each record into a temporary buffer and then hands it to a callback costs one allocation and one copy per record.
 - dolphin-109 | Turn many tiny readbacks into one block read plus a cache | Every synchronous read from a device (GPU, disk, remote service) pays a large fixed round-trip cost no matter how small it is.
@@ -57,12 +59,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-124 | Turn random point accesses into computed seeks or sorted batches | Do not reach item k by scanning items 0..k-1, and do not fetch rows one at a time in random order. (also: PostgreSQL, VictoriaMetrics)
 - duckdb-125 | Open lazily: read metadata only when it is first touched | On open, read only top-level pointers. Deserialize per-table, per-column and per-segment metadata, delete info, indexes and logs on first use, and skip payloads that a pass does not need. (also: Pebble, Polars, ClickHouse, ScyllaDB, QuestDB)
 - duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working. (also: zstd, ScyllaDB)
-- duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together.
+- duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together. (also: DataFusion)
 - duckdb-130 | Ingest in bulk: parse raw, convert by column, never seek backwards, bound detection | Read input in large sequential buffers, split it into raw fields with a tight state machine, then convert whole columns in bulk. (also: Polars)
 - duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant.
 - duckdb-132 | Decouple logical work units from physical I/O block size | Keep work partitions large for algorithmic efficiency, but read and write in small physical blocks so several threads can do I/O concurrently.
 - duckstation-037 | Coalesce and debounce persistent writes | Writing a file on every small change multiplies syscalls, fsyncs and SSD wear. (also: NATS, melonDS, mGBA, Snes9x)
-- duckstation-038 | Cache derived metadata keyed by file path, size and mtime | Re-parsing many files to rebuild an index on every launch is slow. (also: esbuild)
+- duckstation-038 | Cache derived metadata keyed by file path, size and mtime | Re-parsing many files to rebuild an index on every launch is slow. (also: esbuild, DataFusion)
 - duckstation-085 | Rate-limit synchronous device writes to changes plus a heartbeat | If a device call blocks (Bluetooth, USB HID, a serial port), sending it every frame lets I/O latency cap your frame rate. (also: Dolphin)
 - duckstation-119 | Read ahead into a ring buffer on a background thread | For mostly sequential reads, a background thread can fetch the next N blocks into a ring buffer while the consumer handles the current one. (also: PCSX2)
 - duckstation-120 | Preload the whole working set into RAM when it fits | If the data set is smaller than available RAM, decompressing and loading all of it up front removes disk latency and decompression cost from the runtime path entirely. (also: mGBA)
@@ -190,7 +192,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-155 | Let the log writer's queue absorb device hiccups, bounded only by a natural limit | Between producers and the thread that writes and syncs, allow enough queued buffers that a brief device slowdown does not block every producer.
 - pebble-156 | Fail writes over to a secondary device when the primary stalls | When the log device's latency spikes, switch new log writes to a secondary directory or device.
 - pebble-158 | Copy compressed blocks verbatim instead of decoding and re-encoding | When copying a subset of a block-structured file, copy the intersecting blocks byte for byte and reuse the existing filter and metadata. (also: Tantivy)
-- pebble-159 | Treat each remote request as expensive: open once, coalesce reads, never serialize them | With object storage, separate the "open" metadata lookup from reads so it is paid once.
+- pebble-159 | Treat each remote request as expensive: open once, coalesce reads, never serialize them | With object storage, separate the "open" metadata lookup from reads so it is paid once. (also: DataFusion)
 - pebble-162 | Count buffered, not-yet-written data when deciding where to cut output files | A rolling writer that decides when to start a new file should include the blocks it is still buffering (index, value and range-deletion blocks) in its size estimate.
 - pebble-163 | Keep hot and cold copies side by side, and summarize data by age with compact sketches | For tiered storage, record both the hot and the cold location of a value, so reads use the fast copy while the slow copy is retained.
 - postgresql-177 | Look ahead and keep many I/Os in flight | If you know which blocks come next, request them before you need them, either as a hint to the OS or as real asynchronous reads. (also: Faiss, QuestDB)

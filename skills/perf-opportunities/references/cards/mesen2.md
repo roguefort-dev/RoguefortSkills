@@ -819,12 +819,12 @@ Watch out: —
 Seen in Mesen2: `BreakpointManager::CheckBreakpoint` is `__forceinline` and starts with `if(!_hasBreakpointType[(int)operationInfo.Type]) return -1;`. Breakpoint conditions are turned into `ExpressionData` RPN lists with `GetRpnList` when breakpoints are set, and `ExpressionEvaluator` keeps an `unordered_map<string, ExpressionData> _cache` of parsed expressions. current code: Core/Debugger/BreakpointManager.h, Core/Debugger/BreakpointManager.cpp, Core/Debugger/ExpressionEvaluator.h
 
 ### mesen2-166 — Replace number-to-text conversion with a 256-entry string table
-Lens: lookup-tables · Source: Mesen2
+Lens: lookup-tables · Source: Mesen2 · Also: DataFusion
 Principle: Formatting bytes as hex in a hot loop with general-purpose formatting is slow. A table of the 256 two-character strings turns each byte into one index plus a short copy. Build output in a fixed stack buffer instead of a growing heap string.
 Why it is faster: —
 Applies elsewhere: hex dump tools, UUID formatting, and fast integer-to-string routines that use two-digit tables.
 Watch out: Measured: arithmetic nibble-to-hex in a vectorisable loop was 2.5-9x faster than the 256-entry pair table.
-Seen in Mesen2: `HexUtilities` holds `_hexCache`, a `vector<string>` of "00" through "FF", and `constexpr const char* _hexCharCache[256]`. `FastString` writes into a `char _buffer[1000]` with `memcpy`, and is used by the disassembler and trace text output. current code: Utilities/HexUtilities.cpp, Utilities/FastString.h
+Seen in Mesen2: `HexUtilities` holds `_hexCache`, a `vector<string>` of "00" through "FF", and `constexpr const char* _hexCharCache[256]`. `FastString` writes into a `char _buffer[1000]` with `memcpy`, and is used by the disassembler and trace text output. current code: Utilities/HexUtilities.cpp, Utilities/FastString.h • Also seen in DataFusion (datafusion-069): 54a551583b 2026-04-28 The Spark-compatible `hex` uses constant tables with 256 pairs, one per letter case. • d4160119db 2026-07-17 It writes into one value buffer and no longer copies each row from a scratch vector. • e5ca510dcf 2025-12-27 `to_hex` first reuses a buffer and then drops the string builder. The table of the message shows 55 to 62% less time.
 
 ### mesen2-167 — Precompute a full color-space conversion table
 Lens: lookup-tables · Source: Mesen2
