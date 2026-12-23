@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### yyjson-NNN " yyjson.md
 
 ### yyjson-001 — Detect a uniform layout from stored sizes and switch to direct indexing
-Lens: algorithms · Source: yyjson
+Lens: algorithms · Source: yyjson · Also: Lucene
 Principle: If all elements happen to have the fixed size, the position of element k is a multiplication. Test this in constant time by comparing the recorded total size with the size that uniform elements would give.
 Why it is faster: Indexed access drops from O(k) steps to one address computation for the common case of flat arrays. The test uses two numbers that are already in the header.
 Applies elsewhere: Web / backend: JSON arrays of numbers or strings, rows without optional columns. • Native / systems: Variable-length record files where all records have the same length; strings with one byte per character. • Audio / DSP / graphics: Streams with a constant frame size: seek by multiplication, not by scanning. • Embedded: Packet logs with equal-sized entries.
 Watch out: A loop over get(index) stays quadratic when the layout is not uniform. Offer an iterator and recommend it.
-Seen in yyjson: e6a8caae2b 2020-10-08 unsafe_yyjson_arr_is_flat compares length and offset; yyjson_arr_get and yyjson_arr_get_last index directly when it holds.
+Seen in yyjson: e6a8caae2b 2020-10-08 unsafe_yyjson_arr_is_flat compares length and offset; yyjson_arr_get and yyjson_arr_get_last index directly when it holds. • Also seen in Lucene (lucene-016): bf074502df 2024-04-01 Leaf blocks of the term dictionary whose suffixes all have the same length are searched by binary search. The flag for equal lengths was already in the format.
 
 ### yyjson-003 — Point at the tail of a circular list to reach both ends
 Lens: algorithms · Source: yyjson

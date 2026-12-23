@@ -1,4 +1,4 @@
-# Lens: compression (116 techniques)
+# Lens: compression (119 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -15,9 +15,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
 - dragonfly-116 | Store ASCII text with seven bits per character | The top bit of each ASCII byte is zero. Remove it and store eight characters in seven bytes. Keep a mark that says whether the text is packed, because other text must stay as it is.
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse, QuestDB)
-- duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics)
+- duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics, Lucene)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
-- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB)
+- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB, Lucene)
 - duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes.
 - duckdb-072 | Encode runs, constants and sparse bitmaps compactly | Store repetitive data as (value, run length) pairs. (also: VictoriaMetrics)
 - duckdb-073 | Push filters and row selections into the decoder | Give each codec two operations: "which rows match this predicate" (evaluated on encoded data where possible) and "decode only these rows". (also: QuestDB)
@@ -28,8 +28,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-123 | Count matching lanes with a mask and a population count | Compare all lanes at once, move one bit per lane to an integer, and count its bits.
 - eigen-125 | Compare packed floats through their bit patterns | Floats are stored as sign and magnitude, and larger magnitudes have larger bit patterns.
 - faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. (also: Valkey)
-- faiss-104 | Store small integers as bit planes and multiply with AND and popcount | To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element.
-- faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order.
+- faiss-104 | Store small integers as bit planes and multiply with AND and popcount | To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element. (also: Lucene)
+- faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order. (also: Lucene)
 - faiss-107 | Number a constrained set of vectors by counting instead of listing | When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number.
 - faiss-108 | Compute the position in a packed layout once per record | Accessor functions for interleaved layouts often derive block, lane and byte from the record number on every field.
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position. (also: libvips)
@@ -52,10 +52,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.
 - folly-154 | Encode variable-length integers without a loop | Spread the value into 7-bit groups with a bit-deposit instruction, compute the length from the bit width, set the continuation bits by mask and store eight bytes at once.
 - folly-155 | Find the k-th set bit with bit deposit | To locate the k-th one in a word, deposit a single bit at position k through the word as mask, and count trailing zeros.
-- folly-156 | Put the lengths of four integers in one control byte | Encode four 32-bit integers with a control byte of four 2-bit lengths, followed by their bytes.
+- folly-156 | Put the lengths of four integers in one control byte | Encode four 32-bit integers with a control byte of four 2-bit lengths, followed by their bytes. (also: Lucene)
 - folly-157 | Store sorted integers as fixed low bits and unary high bits | For a sorted list, store the low bits of each value in a packed array.
 - highway-107 | Split an entropy-coded stream into interleaved lanes so that decoding can run in parallel | An entropy decoder is serial, because the next symbol depends on the updated state.
-- highway-108 | Pack bits vertically: combine whole vectors with shifts so that no field crosses a lane | Instead of appending values to one bit stream, let each lane form its own stream.
+- highway-108 | Pack bits vertically: combine whole vectors with shifts so that no field crosses a lane | Instead of appending values to one bit stream, let each lane form its own stream. (also: Lucene)
 - jolt-081 | Do not store address bits that are always zero | Offsets of aligned objects have low bits that are always zero.
 - jolt-082 | Drop the largest component of a unit vector and rebuild it from the others | The squares of a unit vector sum to one, so one component follows from the rest.
 - jpegturbo-076 | Accumulate variable-length codes in the widest register and drain several bytes at once | Collect output bits in the largest integer the machine holds in one register, and only move data to memory when a good part of that register is full.
@@ -65,6 +65,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-080 | Limit the largest item so more items fit in one batch | Choose format parameters so that several worst-case items fit in one machine word.
 - luajit-122 | Test or gather a property of all bytes with one multiplication | Pick one bit from each byte with a mask, then use a multiplication to spread or collect those bits.
 - luajit-123 | Encode small numbers in one byte and dispatch on the first byte | Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field.
+- lucene-145 | Pack a block for its common values and patch the few large ones afterwards | A few outliers should not set the width of a whole block.
+- lucene-152 | Write numbers with the high bits first where a later step shares prefixes | Neighbouring entries often have similar numbers, such as offsets in a file.
+- lucene-153 | Pack text with a small alphabet into six bits per character with plain loops | Lower-case letters, digits and a few signs fit into 64 codes.
 - lz4-069 | Pack two usually small fields into one byte, with an escape for large values | When two numbers are nearly always small, give each half a byte and reserve the top value to mean "more bytes follow".
 - meshopt-095 | Pack small groups at a fixed bit width and escape outliers with a sentinel | Split a byte stream into small fixed groups and give each group the narrowest width that suits most of its values.
 - meshopt-099 | Encode references against a short ring of recent items and an expected next value | If references mostly repeat something recent or continue an increasing sequence, spend a few bits on "next in sequence" or "k steps back in a small ring".
@@ -88,8 +91,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-100 | Write short decoded strings straight into the destination's inline buffer | When the target string type has small-buffer optimisation, fill its inline storage directly for short, escape-free strings; otherwise decode into scratch space and roll the scratch pointer back afterwards.
 - simdutf-061 | Turn a per-element state machine into bit masks shifted against each other | Produce one bit per element for each class in a block of 64, then express "must be followed by" rules as shifts of those masks, with the bits that fall off the top carried into the next block.
 - tantivy-103 | Extract several packed values from each word load | When a run of consecutive bit-packed values is wanted, one eight-byte load often holds two, four or eight of them.
-- tantivy-104 | Store distances from a fitted line instead of the values | Offsets, timestamps and counters grow almost linearly. (also: QuestDB)
-- tantivy-105 | Remove the minimum and the common divisor before packing | Subtract the minimum and divide by the greatest common divisor of the differences before choosing a bit width.
+- tantivy-104 | Store distances from a fitted line instead of the values | Offsets, timestamps and counters grow almost linearly. (also: QuestDB, Lucene)
+- tantivy-105 | Remove the minimum and the common divisor before packing | Subtract the minimum and divide by the greatest common divisor of the differences before choosing a bit width. (also: Lucene)
 - tantivy-106 | Cut the large empty ranges out of a sparse value domain | Values from a huge domain, such as 128-bit addresses, usually sit in a few dense clusters.
 - tantivy-107 | Subtract one from quantities that are never zero | Gaps between distinct sorted ids and occurrence counts are at least one.
 - tantivy-108 | Build a variable-length integer in a register and write it once | Spread the 7-bit groups into the bytes of a 64-bit word with masks and shifts, set the end marker, and determine the length by comparing the value with the class limits.

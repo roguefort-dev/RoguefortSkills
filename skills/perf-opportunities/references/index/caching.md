@@ -1,4 +1,4 @@
-# Lens: caching (290 techniques)
+# Lens: caching (291 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -81,7 +81,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
-- highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index.
+- highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index. (also: Lucene)
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree)
 - jolt-024 | Reuse last step’s result for a pair, validate cheapest test first, and cache negatives too | Store the result of an expensive pairwise computation with the relative inputs it was computed from. (also: Box2D)
 - jpegturbo-017 | Cache processor detection per instance and give the unset state a safe meaning | Feature detection can be slow, so do it once and store the result. (also: BLAKE3)
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-073 | Answer from an in-memory mirror of the authoritative store, and checkpoint it so restarts skip the rebuild | If a component already holds, or can maintain, a copy of state that lives in a slow store (a coordination service, checkpoint files, an internal topic), serve reads and compute transitions from the copy.
 - kafka-074 | Cache slow-changing routing answers and recent failures on the client, and repair the cache on error | Do not look up routing metadata before every operation.
 - kafka-075 | Index append-only data sparsely: one small entry per N bytes, binary search, then a short forward scan | Do not index every record. Add an entry only after every N bytes of data, store it compactly in a preallocated, memory-mapped file, binary-search it, then scan forward a bounded distance. For a secondary key…
-- kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value.
+- kafka-076 | Carry the resolved physical position alongside a logical position, so later checks skip the lookup | Once you have translated a logical position (an offset, a line number) into a physical one (segment and byte position), keep them together in one value. (also: Lucene)
 - kafka-077 | Keep file-derived and listing-derived metadata in memory and update it on write | Values that are expensive to read back from a file or a remote listing, such as the last index entry, the file length or "all segments validated", should be held in memory, updated by the code that changes…
 - kafka-078 | Make binary search cache-friendly when lookups cluster at the tail | When most lookups target recent entries of a large sorted array, as in an append-only index, first check whether the target falls in a small fixed-size tail region and binary-search only that region.
 - kfr-012 | Run every pass over one cache-sized slice before starting the next slice | When several passes sweep the same wide array and the columns are independent, swap the loops: take a slice of columns that fits the first-level cache and push it through all passes. (also: Polars, ClickHouse, Eigen, OpenBLAS)
@@ -115,6 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-031 | Recompute a cheap value instead of saving and reloading it | When storage runs short, prefer to drop values that can be recreated from constants with one or two instructions.
 - luajit-032 | Widen the specialisation key when variants multiply | Specialise on the exact object at first.
 - luajit-033 | Remember recent results of a recursive analysis in a few slots | When a recursive function visits a graph in which parts are shared, store recent answers in a small fixed array that is overwritten in turn.
+- lucene-067 | Remember the bucket of each entry between counting and moving | A distribution sort needs the bucket of an entry twice: once to count and once to move it.
 - lz4-022 | Record resume points at a minimum spacing while reading, to make backward seeks cheap | A stream that can only be decoded forwards still has places where decoding can restart.
 - memcached-056 | Use a segmented LRU with lazy, flag-based promotion | Split the recency list into segments (hot, warm, cold).
 - memcached-058 | Keep one eviction list per size class | When memory is partitioned by size class, evicting the global LRU victim may free a chunk of the wrong size.
@@ -147,7 +148,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl)
 - nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
 - nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish, Polars, uWebSockets, ScyllaDB)
-- nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times.
+- nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times. (also: Lucene)
 - nginx-075 | Cache open descriptors and file metadata | Cache fds and stat results by path, in a tree plus LRU queue. (also: libvips)
 - nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload. (also: DuckDB, curl)
 - nginx-077 | Run cache maintenance in a background process with watermarks and a time budget | Expiry and size enforcement belong in a separate helper, not the request path.
@@ -195,7 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-116 | Precompute at build or plan time what execution keeps asking | Turn repeated questions into precomputed answers: membership bitmaps, flags discovered by an earlier pass, and invariant output prefixes, computed once before the hot phase.
 - postgresql-117 | Persist a snapshot of hot cache entries for warm starts | Save a file with the cache entries every new process needs, and load it at startup instead of rebuilding them from source tables.
 - postgresql-118 | Carry hot reference data with the object that needs it | Embed small, frequently consulted data in the object that is checked against it, such as a snapshot holding its live subtransaction IDs, so checks don't reach into a shared or on-disk structure.
-- questdb-041 | Join dictionary columns by translating the codes, not by comparing text | Two tables can hold the same text under different codes.
+- questdb-041 | Join dictionary columns by translating the codes, not by comparing text | Two tables can hold the same text under different codes. (also: Lucene)
 - questdb-042 | Keep the bounds of the last time bucket and test them first | When rows come nearly in time order, the next one usually falls in the same day, month or hour as the last.
 - re2-038 | When a rebuildable cache fills up, drop all of it and keep only the live entries | If every entry can be recomputed and the working set shifts over time, skip per-entry recency tracking.
 - re2-040 | Cache the set-up result per small context, not per call | If the initial state of a computation depends only on a handful of context bits, index a small table by those bits and fill each slot on first use.
@@ -242,7 +243,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-041 | Move constant work to compile time: paths, keys and fixed output fragments | When part of the input to an operation is known at build time (a query path, a key, a fixed string to emit), parse, validate, escape and fuse it at compile time so runtime only touches the variable data. (also: fmt)
 - simdutf-013 | Learn a repeating layout once, then verify instead of searching | If the input seems to follow a fixed period (lines of equal length, records of equal size), measure it on the first unit, precompute positions and masks for one full cycle, and process each block by the plan.
 - simdutf-014 | Precompute position masks for each small period | To insert a separator every L elements for small L, the positions in a block depend only on L and the current offset.
-- sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when…
+- sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when… (also: Lucene)
 - sqlite-082 | Compute an expensive per-item value on first use and cache it behind a sentinel | Mark a derived value "unknown" (0 or -1) when the object is created, compute it the first time someone asks, and store it. (also: Netty, EnTT)
 - sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP)
 - sqlite-084 | Keep a small bounded cache of parsed or compiled objects, keyed by input identity | When the same input is parsed, compiled or opened repeatedly, keep the last few results in a tiny cache with LRU replacement.
@@ -254,7 +255,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.
 - sqlite-091 | Store data in the form readers need: normalize once at write time | Do conversions (case folding, binary encoding, sort order) once when data is stored or registered, rather than on every read or lookup. (also: Seastar)
 - tantivy-039 | Fetch adjacent offsets with one shared lookup | Variable-length records are described by offsets, and every read needs offset i and offset i + 1.
-- tantivy-041 | Keep the automaton states of the shared prefix | When an automaton runs over sorted, prefix-compressed keys, keep the state after each byte in a stack.
+- tantivy-041 | Keep the automaton states of the shared prefix | When an automaton runs over sorted, prefix-compressed keys, keep the state after each byte in a stack. (also: Lucene)
 - tigerbeetle-065 | Cache only data that gets re-read, and allow zero-size caches | Rank data types by temporal locality and expected hit rate.
 - tigerbeetle-066 | Store both fence keys and checksums for every child in the index block | Make one index block list, for each data block, its address, checksum, minimum key and maximum key.
 - tigerbeetle-067 | Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it | If you need a Bloom filter, use a split-block design (all bits for a key in one 256-bit block, tested with one vector op). (also: ClickHouse, QuestDB)
@@ -279,7 +280,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-084 | Cache a direct pointer and validate it with a generation number | Instead of searching for a handle's target on every access, store a direct pointer plus the target's serial number at lookup time.
 - varnish-085 | Back the cache with a large mmap'd file and steer the kernel's paging | Put the object store in a big memory-mapped file and let the OS virtual-memory system decide what is resident, instead of running a user-space buffer cache with explicit reads and writes. (also: LMDB)
 - varnish-087 | Keep each object in one store, and spread objects across stores without a central lock | Allocate all of an object's segments from the backend that holds its header.
-- victoriametrics-039 | Rotate two caches instead of tracking the age of each entry | Keep a current and a previous cache. Look into the current one first, then into the previous one, and copy hits forward. After a fixed time, the previous cache is dropped and the current one takes its place.
+- victoriametrics-039 | Rotate two caches instead of tracking the age of each entry | Keep a current and a previous cache. Look into the current one first, then into the previous one, and copy hits forward. After a fixed time, the previous cache is dropped and the current one takes its place. (also: Lucene)
 - victoriametrics-044 | Keep old points of a time series result and compute only the new ones | A dashboard asks for the same query with a window that moves forward.
 - x264-026 | Precompute interpolated planes instead of filtering per request | When many overlapping requests need the same filtered samples, filter the whole plane once and store the variants.
 - x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b.

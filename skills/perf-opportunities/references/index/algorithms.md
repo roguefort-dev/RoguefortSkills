@@ -1,4 +1,4 @@
-# Lens: algorithms (952 techniques)
+# Lens: algorithms (973 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -74,16 +74,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-010 | Take as many rows as stay ahead of the runner-up | In a k-way merge, find how many rows of the front input precede the second input's current row, and copy them as one range. (also: VictoriaMetrics)
 - clickhouse-011 | Remember where each key prefix's run ends | For data sorted by several columns, search the end of the run of column one, then of column two inside it, and so on.
 - clickhouse-013 | Let the last radix pass write the final form | Least-significant-digit radix sort moves records back and forth between two buffers.
-- clickhouse-015 | Accept a whole index range once it cannot fail the filter | While searching a tree or sparse index by recursive splitting, evaluate two answers per range: "can be true" and "can be false". (also: DataFusion)
+- clickhouse-015 | Accept a whole index range once it cannot fail the filter | While searching a tree or sparse index by recursive splitting, evaluate two answers per range: "can be true" and "can be false". (also: DataFusion, Lucene)
 - clickhouse-016 | Do not index terms that match a large part of the data | A posting list that names most rows does not help to skip anything.
 - clickhouse-017 | Run the expensive merge only where key ranges overlap | Before deduplicating or merging sorted files, sweep over the start and end keys of their ranges.
-- croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds. (also: Tantivy, VictoriaMetrics)
+- croaring-001 | Split a big set into chunks and give each chunk the cheapest representation | Partition the key space into fixed-size chunks and store each chunk as a sorted list, a bitmap or a list of runs, whichever is smallest for the values it holds. (also: Tantivy, VictoriaMetrics, Lucene)
 - croaring-002 | Compute the result size first, then build the output once in its final form | If the best output format depends on the size of the result, run a count-only pass first and then write straight into the right container with the exact capacity. (also: Dragonfly)
-- croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy, Polars, Dragonfly)
+- croaring-003 | Gallop through the longer sorted list when the lengths are very different | To combine a short sorted list with a long one, search for each short element in the long list, starting where the last search ended. (also: Tantivy, Polars, Dragonfly, Lucene)
 - croaring-004 | Set the switch-over ratio separately for each kernel, and gate on both sizes | When several algorithms compete by input shape, the crossover point belongs to a pair of implementations, not to the problem.
 - croaring-005 | Use what the value itself says about its position to shrink the search | In a sorted array of distinct non-negative integers, element i is at least i, so a value x can only sit at index x or lower.
 - croaring-007 | Count the complement when it is the shorter part of the range | If the total is stored, the count inside a range equals the total minus the count outside it. (also: Polars)
-- croaring-008 | Derive union, difference and similarity counts from one intersection count | When only the size of a combined set is needed, compute the intersection size and derive the rest from the two stored totals.
+- croaring-008 | Derive union, difference and similarity counts from one intersection count | When only the size of a combined set is needed, compute the intersection size and derive the rest from the two stored totals. (also: Lucene)
 - croaring-009 | Insert a few keys into a large array with one backward block move | When a small sorted set goes into a big sorted array, first count how many keys are new, grow once by that amount, then walk the new keys from the last to the first and shift each block between two insertion…
 - croaring-012 | Group many sorted inputs by key with one heap of cursors | To combine many sorted key-to-value maps, keep a cursor per map in a min-heap ordered by next key.
 - croaring-013 | Move an accumulator to its dense form before it strictly needs it | In a long aggregation, switch the running result to the representation that makes the next steps cheap, even when it is not yet the smallest.
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left.
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
 - dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length.
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order. (also: Valkey, QuestDB, DataFusion)
@@ -208,7 +208,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-006 | Keep the stack of a halving search in one integer | A search that halves an interval again and again visits its pieces from left to right.
 - embree-007 | Reject with a cheap enclosing shape before the exact solver | Before an expensive exact test, enclose the object in a simple shape that can be tested in a few operations.
 - embree-009 | When filling a wide node, always split the largest child next | A node with many children is built by repeated two-way splits.
-- embree-010 | Try the expensive method only when the cheap one leaves something to gain | Compute the cheap candidate first and judge it by a number you already have.
+- embree-010 | Try the expensive method only when the cheap one leaves something to gain | Compute the cheap candidate first and judge it by a number you already have. (also: Lucene)
 - embree-012 | Move the items that cannot qualify aside before sorting | If only items above a cutoff will be used, partition them out first and sort only those.
 - embree-013 | Write the output as if nothing were filtered, and redo it only if something was | Compacting valid items in parallel normally needs a counting pass before the writing pass.
 - embree-014 | Split a sorted run of codes at the highest differing bit | In a sorted run of integer codes, the first and last code tell which bit changes first.
@@ -259,10 +259,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-015 | Compute the change of a move, not the whole objective | In local search or annealing over permutations, a swap touches only the terms that involve the two swapped elements.
 - faiss-016 | Turn all-pairs distances into a matrix product plus norms | The squared distance equals the two squared norms minus twice the dot product.
 - faiss-017 | Split a formula by what each part depends on | Expand a score into terms that depend only on the query, only on stored data, or on both.
-- faiss-018 | Skip pairs that were already compared in an earlier round | Iterative refinement often compares the same pairs again.
+- faiss-018 | Skip pairs that were already compared in an earlier round | Iterative refinement often compares the same pairs again. (also: Lucene)
 - faiss-019 | Process distinct items and attach copies to a representative | Real data often contains exact duplicates.
 - faiss-020 | Repeat only the items that failed the last check | If a repair loop alternates between testing a sample and fixing problems, do not test the entire sample again in each round.
-- faiss-021 | Choose between a mark array and a hash set by universe size | A mark array is fastest while it fits in cache.
+- faiss-021 | Choose between a mark array and a hash set by universe size | A mark array is fastest while it fits in cache. (also: Lucene)
 - faiss-022 | Sort small keys by parallel counting and in-place cycles | For keys in a limited range, count per thread, combine the counts into start positions and write each item to its place.
 - ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step. (also: dav1d)
 - ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum.
@@ -326,7 +326,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-002 | Skip the duplicate check when the caller already knows the key is new | Offer an insert variant for callers that have proved the key absent, such as when copying a table or right after a failed lookup. (also: hashbrown)
 - folly-003 | Remember the lowest and highest non-empty shard | A sharded container spends most of its iteration and teardown time on shards that were never used. (also: ClickHouse)
 - folly-004 | Move a hole through the heap instead of swapping | When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end. (also: Faiss)
-- folly-006 | Merge sorted runs into the consumer instead of a temporary array | When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. (also: Tantivy)
+- folly-006 | Merge sorted runs into the consumer instead of a temporary array | When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. (also: Tantivy, Lucene)
 - folly-007 | Repair nearly sorted output while writing it | If a process emits values that are sorted except for rare small inversions, insert each value into place as it is written.
 - folly-008 | Use a digest that is precise in the tails and coarse in the middle | Represent a distribution by weighted centroids whose allowed weight shrinks near quantiles 0 and 1.
 - folly-010 | Choose the set test by the size of set and text | To find the first character from a set, pick a method by input size: direct compares for tiny cases, vector set matching for small sets, and a table for large ones.
@@ -460,6 +460,27 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-011 | Assume the common case and redo the pass when it fails | If a pass rarely needs extra space or a different layout, run it without provision for that.
 - luajit-012 | Use simple facts to prove that two accesses are independent | Before you treat an earlier write as a conflict, test cheap facts: different constant keys, different field sizes at fixed offsets, or a freshly created object that has not been stored anywhere.
 - luajit-013 | Look up before you insert if the insert may be redirected | If a write might end up elsewhere, for example in a handler or a parent container, search for an existing entry first without changing anything.
+- lucene-001 | Find the best bit width with a histogram of widths and not with the largest values | The question "how many values need more than `b` bits" depends only on the bit length of each value, and there are at most 33 lengths.
+- lucene-008 | Start with all rows and remove the misses when most rows match | If each row has exactly one value, the rows outside a range are the complement of those inside.
+- lucene-010 | Tighten inherited bounds with an exact pass every few levels | When a tree splits a cell, the children can inherit the bounds of the parent, cut at the split.
+- lucene-018 | After a mismatch, compute the smallest key that could match and jump to it | A deterministic pattern knows at which character a key fails.
+- lucene-019 | Translate the pattern into bytes once and match the encoded text directly | Stored text is mostly UTF-8 while patterns are written in characters.
+- lucene-020 | Turn a bounded edit distance into an automaton and remember its steps | When one word is compared with many, a row of the distance table depends only on the row before and on where the current character occurs in the word.
+- lucene-023 | Start a merged index from the largest existing one and insert only the rest | If an index is costly to build and allows insertions, do not build it from nothing when several parts are merged.
+- lucene-024 | Insert a small covering set first and place the other nodes next to it | When a graph is merged into another, choose a small set of its nodes so that every other node has neighbours in the set.
+- lucene-025 | Ask each part for its likely share of the results, then go on where it was too little | For the best k items over several parts, ask a part with a tenth of the data for about a tenth of k plus a safety margin.
+- lucene-026 | With a filter, score only allowed nodes and step over the others to their neighbours | In a graph search with a filter, do not compute distances for nodes that the filter rejects.
+- lucene-027 | Give an approximate search a budget and change to the exact scan when it is spent | The exact answer costs one distance per allowed item.
+- lucene-028 | Start a search from results that another method has already found | If a cheap method, such as a keyword search or the last query, gives items that are probably near the goal, use them as the starting points of the graph search.
+- lucene-029 | Store per block the few inputs that could give the best score | The score rises with the frequency and falls with the length of a text.
+- lucene-030 | Skip all candidates whose best possible sum cannot reach the list of the best | Keep the score of the k-th best result as a bar.
+- lucene-031 | Let only the strong terms produce candidates and look up the weak ones | Sort the terms by their maximum score. The weak ones at the front, whose maxima together stay below the bar, cannot lift a document into the list alone. Take candidates from the other terms only, and look up…
+- lucene-036 | Ask how far the current run of matches goes and take it in one step | Give the iterator a method that returns the end of the run of consecutive matches at the current position.
+- lucene-038 | Treat an optional part as required once the rest alone cannot reach the bar | A query has a required part and an optional one that only adds score.
+- lucene-041 | Merge the short lists into a bit set and keep the few long ones as they are | For a union of many lists, keep the 16 longest apart in a small heap of iterators.
+- lucene-043 | Find a nearly largest entry through the number of leading zeros | Keep 64 slots and a word that marks the used ones.
+- lucene-046 | Give similar records neighbouring numbers by repeated halving | Split the records into two halves. For each record, estimate how many bits its terms would save in the other half. Exchange the records with the largest gains until nothing improves. Repeat this inside each…
+- lucene-047 | Find the best completions by following the cheapest path first | Store in each node of a prefix tree the lowest cost below it.
 - lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time. (also: Brotli)
 - lz4-002 | Hash a little more than the minimum key length when wide registers make it free | An index keyed on the shortest acceptable match returns many poor candidates.
 - lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng)
@@ -580,7 +601,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-001 | Use linear-time search algorithms for delimiters and substrings | Naive substring or multi-delimiter search is O(n·m), and degrades further if it restarts on every read.
 - netty-003 | Design multimaps for their real access pattern (insert, look up a few, iterate once) | Small string-keyed multimaps such as protocol headers are filled once, queried a few times, then iterated in insertion order.
 - netty-004 | Match the queue to the producer/consumer topology, and avoid O(n) queue queries | Choose the queue whose guarantees match exactly what the code needs: MPSC for many producers feeding one event loop, SPSC for a pipe between two threads, MPMC only when several consumers really exist.
-- netty-008 | Sorted arrays with binary search, plus a locality cursor where access is sequential | To map an offset or key onto ranges (buffer segments, subnet rules, attribute ids), keep the boundaries in a sorted array and binary-search it.
+- netty-008 | Sorted arrays with binary search, plus a locality cursor where access is sequential | To map an offset or key onto ranges (buffer segments, subnet rules, attribute ids), keep the boundaries in a sorted array and binary-search it. (also: Lucene)
 - netty-010 | Allocate identifiers from a free structure, not by probing | When ids must be unique among live entries (query ids, channel ids), keep an explicit pool of free ids, or renumber once on wraparound.
 - netty-011 | Detect cycles with O(1) memory instead of a visited set | To detect a loop in a chain of lookups (aliases, redirects, linked nodes), advance a second pointer at half speed and check whether the two meet (Floyd's tortoise and hare), instead of recording every visited…
 - nginx-001 | Freeze known key sets into a read-only hash built once at startup | When the set of keys is fixed before traffic starts (header names, MIME types, server names, variables, filter type lists), build a lookup table once, tuned for lookups only, and never mutate it afterwards.
@@ -641,7 +662,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-003 | Share unchanged structure between versions (copy-on-write, persistent trees) | When you build a new version of a large collection from a small edit, reuse the parts that did not change and copy only the modified path. (also: ScyllaDB)
 - pebble-006 | Normalize overlapping intervals into a sorted, disjoint array | Turn a set of overlapping ranges into non-overlapping fragments sorted by start, computed once. (also: ScyllaDB)
 - pebble-007 | Pack overlapping items into non-overlapping layers (interval layering), built by line sweep | When many sorted runs overlap, assign them to the fewest possible "layers" in which runs do not overlap. (also: DataFusion)
-- pebble-008 | Binary-search sorted metadata and return sub-slices instead of scanning | When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original. (also: Faiss, Polars)
+- pebble-008 | Binary-search sorted metadata and return sub-slices instead of scanning | When a list is sorted and its entries do not overlap, find the matching range with two binary searches and return a view (sub-slice) of the original. (also: Faiss, Polars, Lucene)
 - pebble-009 | Pick the hash table design for the real table size; re-measure as designs improve | General-purpose maps leave speed on the table.
 - pebble-010 | Design the ordered in-memory index for its workload: arena offsets, truncated towers, single-writer variant | An ordered in-memory index should store nodes contiguously and link them by small integer offsets.
 - pebble-011 | Track many thresholds with a min-heap "frontier" instead of checking each one per item | When many observers each need a callback once a sorted stream passes their key, keep their thresholds in a min-heap.
@@ -696,8 +717,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-275 | Work in machine words, and defer expensive inversions | Big-number code that works byte by byte wastes most of the ALU.
 - ppsspp-278 | Limit incremental work to what actually changed | When new input arrives, redo analysis only for the affected range instead of rebuilding global indexes.
 - ppsspp-288 | Hand-specialized decoders for the most common formats | A generic decoder built from per-attribute step functions pays an indirect call per attribute per element.
-- questdb-001 | Run only the radix passes that the range of the values needs | Subtract the smallest key first, then sort only the bytes that the largest difference can use.
-- questdb-005 | Partition by the top byte in place, and skip bytes that are all equal | A radix sort that starts at the most significant byte can move the entries into their buckets by swap cycles, without a second buffer.
+- questdb-001 | Run only the radix passes that the range of the values needs | Subtract the smallest key first, then sort only the bytes that the largest difference can use. (also: Lucene)
+- questdb-005 | Partition by the top byte in place, and skip bytes that are all equal | A radix sort that starts at the most significant byte can move the entries into their buckets by swap cycles, without a second buffer. (also: Lucene)
 - questdb-007 | Look for sorted runs with a few probes before you sort | Jump through the array in large steps and grow a run only around each probe.
 - questdb-010 | Aggregate ordered keys as a stream, without a hash table | When rows arrive ordered by the group key, or by a function that never decreases such as a time bucket, equal keys are neighbours. (also: DataFusion)
 - questdb-012 | Search forward in leaps sized by the expected distance | When many ascending keys are looked up in one ascending list, start each search at the last hit and leap by the average distance between hits.
@@ -716,11 +737,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-008 | Apply a sort permutation in place by following already moved slots | Given, for each final position, the index its element came from, reorder the array with swaps only.
 - rayon-009 | Merge two sorted runs in parallel by cutting the longer one in half | Take the middle element of the longer run and find its place in the shorter run by binary search.
 - rayon-010 | Detect runs that are already in order and leave them alone | Before merging two neighbouring sorted runs, compare the last element of the left with the first of the right. (also: Tantivy)
-- rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range. (also: oneTBB)
+- rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range. (also: oneTBB, Lucene)
 - rayon-013 | Try a few cheap repairs before redoing the whole job | If signs suggest that the data is almost in the wanted state, scan for violations and fix up to a small fixed number of them locally.
-- rayon-014 | Share the best result so far and prune every branch against it | In a parallel exhaustive search, keep the cost of the best complete solution in one shared variable.
+- rayon-014 | Share the best result so far and prune every branch against it | In a parallel exhaustive search, keep the cost of the best complete solution in one shared variable. (also: Lucene)
 - re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class.
-- re2-002 | Stop reading as soon as the answer can no longer change | Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached. (also: Tantivy, QuestDB)
+- re2-002 | Stop reading as soon as the answer can no longer change | Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached. (also: Tantivy, QuestDB, Lucene)
 - re2-003 | Read a property off the high-level description instead of probing the compiled form | Facts such as "every match starts with this literal" are plain in the original tree and buried in the lowered machine.
 - re2-005 | Find where the answer is with a cheap pass, then run the expensive pass only there | If a fast algorithm can decide whether and where a result exists but not its full detail, run it first.
 - re2-006 | Run a mirrored scan backwards to find the end you are missing | A forward scan that keeps only a state can tell where a match ends but not where it began.
@@ -732,7 +753,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-013 | After a hit, jump to the next candidate that could also hit | In an ordered list of ranges tested against one value, a hit on one range rules out all ranges that do not overlap it.
 - re2-014 | Use a sparse/dense pair of arrays for a set you clear constantly | For a set of small integers, keep the members in insertion order in a dense array and, for each integer, its position there.
 - re2-015 | Detect duplicates by looking only at the last element | If equal items always arrive one after another, a new item is a duplicate exactly when it equals the last one stored.
-- re2-016 | Build sequences from the end and reuse identical tails | When generating many short sequences that end alike, construct each from last to first and look up (element, next) before creating a node.
+- re2-016 | Build sequences from the end and reuse identical tails | When generating many short sequences that end alike, construct each from last to first and look up (element, next) before creating a node. (also: Lucene)
 - re2-017 | Special-case the common input and allow a harmless superset | If the exact description of a set is complex but a slightly larger set behaves the same for all valid input, use the simpler, larger one.
 - re2-018 | Put the variant flag on one entry rather than list every variant | If several alternatives differ in a regular way, such as letter case, use one entry with a flag telling the comparison to normalise first.
 - re2-019 | Nest optional steps so that failing one skips the rest | "Up to k more" can be written as k independent optional steps or as one optional step containing the next.
@@ -741,7 +762,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT)
 - re2-023 | Combine many patterns into one machine and scan the input once | Instead of running each of k matchers over the same input, merge them into one automaton whose final states carry the ids of the patterns that match. (also: mold)
 - re2-024 | Record a result where it occurs instead of carrying a marker along | If a marker is passed from state to state only so that it can be read at the end, store the information in the one state in which it arises.
-- re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring. (also: Tantivy, VictoriaMetrics)
+- re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring. (also: Tantivy, VictoriaMetrics, Lucene)
 - re2-026 | Evaluate many AND/OR conditions by counting satisfied inputs upwards | Share equal sub-conditions in one graph.
 - re2-027 | Drop filter terms that fire often and add little precision | An AND condition stays safe if some of its terms are removed, since it only lets more candidates through.
 - re2-028 | Remove implied terms by processing the strongest first | If finding one term makes another redundant, as a substring does for any longer string containing it, sort so that the implying terms come first.
@@ -785,11 +806,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-013 | Scan only the window that the longest key can reach | For anchored prefix or suffix rules, a match lies within the first or last L bytes, L being the longest key.
 - ripgrep-014 | Produce sorted output by ordering siblings during traversal | For a hierarchical key, visiting each node's children in order yields a globally ordered stream.
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS, mold)
-- rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite, LMDB, Eigen, ScyllaDB, VictoriaMetrics)
+- rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite, LMDB, Eigen, ScyllaDB, VictoriaMetrics, Lucene)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs. (also: crossbeam, ScyllaDB, QuestDB)
 - rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil, LMDB)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
-- rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble, VictoriaMetrics, DataFusion)
+- rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble, VictoriaMetrics, DataFusion, Lucene)
 - rocksdb-007 | Skip comparisons the search, or the data's metadata, already settled | Each comparison in a search either learns something new or repeats what is already known.
 - rocksdb-008 | Push query bounds down and check them per container, not per item | If the caller gave a range limit, test it against coarse summaries (a block's index key, a file's key range or properties) and stop or skip whole containers.
 - rocksdb-010 | Check only the candidates, not the whole universe | To decide whether K candidates are garbage, check each one against the live set directly.
@@ -802,7 +823,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - scylladb-007 | Put a table of offsets after entries of variable length | Entries of different length can only be searched one after the other.
 - scylladb-010 | Build a filter again if its size estimate was wrong | A Bloom filter is sized before the number of keys is known.
 - scylladb-012 | Put the result of a large merge at the level that fits its size | In a tiered layout each level has a size.
-- scylladb-014 | After a few wins in a row, compare the winner with the runner-up only | In a merge of several sorted inputs, runs of items often come from the same one.
+- scylladb-014 | After a few wins in a row, compare the winner with the runner-up only | In a merge of several sorted inputs, runs of items often come from the same one. (also: Lucene)
 - scylladb-015 | Limit the rate of each key with a small table and a random test | Count recent requests per key in a table of fixed size and let the counts decay.
 - seastar-001 | Use a power-of-two ring buffer as the default queue | A growable circular array with power-of-two capacity, indexed with `i & (cap-1)`, gives O(1) push/pop at both ends with contiguous storage and no per-element allocation.
 - seastar-002 | Segment big containers into fixed-size chunks to bound contiguous allocation | When a container can grow large, store it as a linked list of fixed-size arrays (chunked FIFO, deque, unrolled list). (also: Varnish, VictoriaMetrics)
@@ -860,7 +881,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB, Dragonfly)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL, DataFusion)
-- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss)
+- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
@@ -872,8 +893,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
 - sqlite-018 | Use logarithmic and exact-integer numeric algorithms | Compute powers by squaring, not by repeated multiplication.
 - tantivy-004 | Ask an iterator whether it contains a value instead of moving it to the next match | An intersection needs a yes or no for its candidate, but a regular seek must also find the next match after a miss.
-- tantivy-006 | Combine dense sorted streams through small bitmap windows | Process the id space in windows of a few thousand ids.
-- tantivy-008 | Abandon a candidate when the remaining parts cannot save it | If a score is a sum of parts that become available one by one, precompute the sum of upper bounds of all later parts.
+- tantivy-006 | Combine dense sorted streams through small bitmap windows | Process the id space in windows of a few thousand ids. (also: Lucene)
+- tantivy-008 | Abandon a candidate when the remaining parts cannot save it | If a score is a sum of parts that become available one by one, precompute the sum of upper bounds of all later parts. (also: Lucene)
 - tantivy-009 | Invert the loops: let each source mark a bitmap | To find the rows that appear in at least one of many sources, do not ask every source about every row.
 - tantivy-010 | Keep the top K in a buffer of 2K and cut it at the median | Append candidates to a buffer of twice the wanted size. (also: Faiss, QuestDB)
 - tantivy-013 | Fuse a small nested grouping into one flat grid | If items are grouped by A and then by B, and the product of both ranges is small, count into a flat array indexed by a times width plus b in a single pass.
@@ -917,7 +938,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-005 | Predict the next window edge from the size of the previous step | When a window slides over sorted times, each edge moves forward by about as many samples as last time.
 - victoriametrics-011 | Store the key reversed as well to answer suffix searches by prefix | A sorted index finds keys by their beginning.
 - victoriametrics-019 | Reduce a list by local merges without sorting it again | To cut a list of buckets to a limit, compute the weight of each bucket once.
-- victoriametrics-020 | Pick the group of files whose merge rewrites the least per gained row | Sort the files by size and look at each run of neighbours.
+- victoriametrics-020 | Pick the group of files whose merge rewrites the least per gained row | Sort the files by size and look at each run of neighbours. (also: Lucene)
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table. (also: zlib-ng)
 - volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen)
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
@@ -932,7 +953,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-011 | Compute a parameter guess from statistics and search only next to it | The gain and offset that map one signal to another can be estimated from mean and variance.
 - x264-012 | Probe the far end of a range first and keep the result for the loop | If the current setting gives an empty result, nearby settings probably do so too.
 - xxhash-001 | Find duplicates by filtering first and storing only the suspects | When unique items vastly outnumber duplicates and the sequence can be generated again, run it twice.
-- yyjson-001 | Detect a uniform layout from stored sizes and switch to direct indexing | If all elements happen to have the fixed size, the position of element k is a multiplication.
+- yyjson-001 | Detect a uniform layout from stored sizes and switch to direct indexing | If all elements happen to have the fixed size, the position of element k is a multiplication. (also: Lucene)
 - yyjson-003 | Point at the tail of a circular list to reach both ends | Link the elements in a ring and let the owner keep only the last one.
 - yyjson-004 | Copy a packed tree as one array and compute the links from positions | If the source nodes are contiguous and the copy keeps their order, every distance between nodes stays the same.
 - zlibng-004 | Replace a heap by sorted input plus a queue when new items appear in rising order | In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves. (also: libdeflate, Brotli)

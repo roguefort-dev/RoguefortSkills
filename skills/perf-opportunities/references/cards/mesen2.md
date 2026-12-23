@@ -131,12 +131,12 @@ Watch out: This includes doubled lines: write each line once and let the present
 Seen in Mesen2: The SNES PPU always wrote a 512×478 buffer. It now emits 256×239 unless a hi-res mode is in use. `DefaultVideoFilter::ApplyFilter`, `NtscFilter`, `DrawCommand` and Lua screen access use `width`/`overscanMultiplier` instead of hard-coded `512` and `*2`. f16970a2 2019-07 “Video: Output standard resolution frames in 256x239 instead of always doubling resolution” • Also seen in ares (ares-112): The Mega Drive VDP's `pixels()` and `frame()` used to write rows at `y * 2 * 1415` and set the screen to `visibleHeight() * 2` even for progressive content. They now use `yScale = latch.interlace ? 2 : 1`, with `setScale(0.25, 1.0 / yScale)`. 2d714d1a9 2025-01 “md: don't line-double non-interlaced content”
 
 ### mesen2-033 — Bulk-copy blocks instead of per-element virtual calls
-Lens: memory-layout · Source: Mesen2
+Lens: memory-layout · Source: Mesen2 · Also: Lucene
 Principle: Dumping memory one byte at a time through a virtual accessor makes one indirect call per byte. Add a block-level interface that each backend implements with `memcpy`, or with a masked loop when it must. The cost then becomes memory bandwidth instead of call overhead.
 Why it is faster: —
 Applies elsewhere: `readv`/`pread` of whole pages instead of byte reads, `ReadOnlySpan` copy APIs, DMA transfers instead of CPU loops in embedded systems.
-Watch out: —
-Seen in Mesen2: `MemoryDumper::GetMemoryState` called `_memoryManager->Peek(i)` for all 16 MB of CPU address space. It now calls `PeekBlock(i, buffer+i)` once per 4 KB page. `RamHandler::PeekBlock` does `memcpy` when the page isn't mirrored, and register handlers return zeros so the dump has no side effects. 41ee29d6 2019-03 “Debugger: Improved memory tools performance”
+Watch out: Keep a default method that loops over the block, so that simple receivers need no change.
+Seen in Mesen2: `MemoryDumper::GetMemoryState` called `_memoryManager->Peek(i)` for all 16 MB of CPU address space. It now calls `PeekBlock(i, buffer+i)` once per 4 KB page. `RamHandler::PeekBlock` does `memcpy` when the page isn't mirrored, and register handlers return zeros so the dump has no side effects. 41ee29d6 2019-03 “Debugger: Improved memory tools performance” • Also seen in Lucene (lucene-083): 4eeb3a792d 2024-04-02 Two decoders of ids fill an integer array and call the visitor once. The message reports faster sorting and range queries and assumes fewer virtual calls as the reason. • fe50684d65 2025-02-10 The decoder for 24-bit ids, which called the visitor for each id, changes to the same way.
 
 ### mesen2-034 — Snapshot source data once, then compute from the copy
 Lens: memory-layout · Source: Mesen2

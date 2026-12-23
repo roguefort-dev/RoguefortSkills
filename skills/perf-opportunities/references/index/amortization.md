@@ -1,4 +1,4 @@
-# Lens: amortization (186 techniques)
+# Lens: amortization (187 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -98,6 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-013 | When a buffer is full, evict a fraction of it and keep what is in use | On overflow, write out only a part of the dirty blocks, for example an eighth.
 - luajit-020 | Swap the meaning of a mark instead of clearing all marks | Use two values for "not visited in this round" and alternate between them.
 - luajit-021 | Record the changed container once, not each stored value | When an incremental scan must notice later changes, mark the whole container as "scan again" at its first write.
+- lucene-063 | Widen the window until the cost of setting it up is spread over enough work | If each window needs some setup, count the windows and the useful items.
 - lz4-018 | Choose between clearing and reusing a table from the job size | Reusing a dirty table is free up front and costs something per lookup; clearing has a fixed cost and makes each lookup cheaper.
 - lz4-020 | Pack several small results into one buffer before handing it to the next stage | If each item passed between threads or to the system costs the same whatever its size, let small results share a buffer up to a limit, with a short list that describes the slices inside.
 - memcached-014 | Collect work from all ready sources in one loop pass, then submit once per destination | Don't flush after each client or request.
@@ -144,7 +145,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots. (also: ScyllaDB)
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash. (also: crossbeam, Valkey)
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them. (also: Dragonfly)
-- redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold. (also: mold, VictoriaMetrics)
+- redis-032 | Amortize expensive checks: test every N iterations or after a threshold delta | If a check (read the clock, compute global memory, update a peak) costs more than the loop body, run it every N iterations, or only once a cheap local counter has moved past a threshold. (also: mold, VictoriaMetrics, Lucene)
 - redis-033 | Process a rotating slice of a large population per tick | Do not touch every client or database on each timer tick (O(N) per tick). (also: mimalloc)
 - redis-034 | Expire lazily on access plus an adaptive background sweep | Check TTLs when a key is read, which costs nothing for keys nobody reads. (also: Dragonfly)
 - redis-035 | Spread large catch-up work across commands and a timer continuation | When a limit is suddenly far exceeded (memory over maxmemory after a big rehash allocation or a lowered limit), do not fix it all in the current request.

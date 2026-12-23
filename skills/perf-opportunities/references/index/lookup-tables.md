@@ -1,4 +1,4 @@
-# Lens: lookup-tables (149 techniques)
+# Lens: lookup-tables (150 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.
 - dav1d-015 | Shift, negate or halve table values so they fit the narrowest type | Look at the range of a constant table. Subtracting from a constant, changing the sign convention or indexing by i/2 often makes the values fit in 8 bits. Undo the mapping in the arithmetic, where it is often…
 - dav1d-018 | Precompute the answers for a fixed recursive structure | If a recursive traversal always follows the same shape and each node needs facts derived from its position, build a static tree of answers once.
-- dav1d-019 | Tabulate a small-domain function when its parameters change | If a function of a value with few possible levels also depends on settings that change rarely, compute it for all levels when the settings change. (also: Tantivy, libvips)
+- dav1d-019 | Tabulate a small-domain function when its parameters change | If a function of a value with few possible levels also depends on settings that change rarely, compute it for all levels when the settings change. (also: Tantivy, libvips, Lucene)
 - dolphin-002 | Store the cache index in the source slot itself | If every lookup key is a location you control, write a tag plus the entry's index into that location when the entry is created.
 - dolphin-029 | Fold constant offsets into the lookup table | If every use of a table entry adds the same constant, add it once when building the table.
 - dolphin-031 | Compute small conversions with shifts instead of tables | A tiny lookup table still costs a memory load and cache space.
@@ -38,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-036 | Look up the low and high bytes separately and recombine per segment | When 8-bit table entries are too coarse, store 16-bit entries as two byte tables.
 - faiss-037 | Build a table of subset sums from smaller subsets | A 16-entry table holding the sum of every subset of four values does not need a loop over the bits of each index.
 - ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate)
-- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse)
+- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse, Lucene)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup.
 - ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR)
@@ -79,6 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-031 | Store precomputed syndromes of candidate error patterns in a table | When a decoder tests each single-bit error position by building the error pattern and computing its syndrome, store all those syndromes in a constant table and compare the received syndrome against it,…
 - liquiddsp-032 | Map small alphabets through a precomputed output table behind the dispatcher | For an encoder or modulator with a small fixed alphabet, compute every output point once at construction and have the generic entry point return the table entry when a flag says a table exists, bypassing the…
 - luajit-036 | Match rewrite rules through a hash table computed at build time | Encode the pattern of each rule (operation and operand kinds) as an integer key.
+- lucene-077 | Classify the cells of a grid once and test points through a table | Lay a grid over the bounding box of a shape.
 - melonds-034 | Tabulate small periodic waveforms | If a signal's value is a simple function of a small phase index and a small parameter, store every combination in a table.
 - melonds-070 | Put a small lossy cache in front of an authoritative map | A flat array indexed by every possible key is fast but huge.
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.
@@ -123,7 +124,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
 - ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
-- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes.
+- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene)
 - re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
 - simdutf-015 | Look up what each element contributes from its top few bits | When an element's contribution to a total depends only on its leading bits, a 16- or 32-entry table held in a vector register turns several range comparisons into one lookup and one add.
 - simdutf-016 | Look up the whole rearrangement of a window by its boundary mask | For a small window of variable-length elements, the mask of element ends determines how all bytes must move and how much is consumed.

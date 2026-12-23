@@ -1,4 +1,4 @@
-# Lens: io (288 techniques)
+# Lens: io (293 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -82,13 +82,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-140 | Take cached timestamps at the right point in the loop | If the event loop caches an approximate "now", refresh it after the poll returns and before events are dispatched, and stamp received packets after the read completes.
 - envoy-141 | Bypass the network stack for same-host hops | For TCP between processes on the same host, redirect payloads socket-to-socket in the kernel with eBPF instead of traversing the full TCP/IP stack twice, with transparent fallback for anything ineligible.
 - esbuild-068 | Send large payloads through a temporary file and small ones through the pipe | Choose the transport by size. Below a measured threshold send data inline; above it write a temporary file and send only the path. Fall back to the pipe if the file cannot be written.
-- faiss-095 | Let a container either own its memory or view a mapped file | Give array members a type that either owns a buffer or refers to external memory.
+- faiss-095 | Let a container either own its memory or view a mapped file | Give array members a type that either owns a buffer or refers to external memory. (also: Lucene)
 - faiss-096 | Keep a small filter in memory and full records on disk | If the data exceeds memory, keep a compact code per record in RAM that yields a lower bound.
 - faiss-097 | Wait for a completion instead of polling | In an asynchronous I/O loop, poll without waiting only while other useful work exists.
 - faiss-099 | Copy through a pooled ring of pinned buffers | Direct transfers from ordinary memory make the driver stage the data itself or pin the caller's pages for each copy.
 - ffmpeg-231 | Remember what seeking has already discovered, and order reads to avoid seeks | Every timestamp/position pair found while scanning is a reusable index entry.
 - ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
-- ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly.
+- ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly. (also: Lucene)
 - ffmpeg-237 | Do not rewrite a growing index after every append when nobody reads it until the end | Regenerating the full manifest each time a segment is added makes total work quadratic in the number of segments.
 - flycast-039 | Cache remote assets on local storage | Before fetching an asset over the network, look for a local copy keyed by its name. (also: esbuild)
 - flycast-040 | Pass settings through a direct call, not a file round-trip | If two components in the same process exchange settings by writing a config file and having the other side parse it, every change costs file I/O and string parsing.
@@ -143,6 +143,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-054 | Join neighbouring dirty blocks into one gathered, positioned write | Walk the dirty blocks in file order and collect them while each begins where the last one ended. (also: libuv)
 - lmdb-055 | Let trusted writers modify the mapping itself and drop private copies | Normally a writer keeps changed pages in heap buffers and writes them at commit.
 - lmdb-059 | Stamp each block with its version and back up only the newer ones | Write the version of the committing transaction into every block header.
+- lucene-132 | Put the entry that allows a skip directly in front of the block it describes | A skip structure over a long list tells the last key and the length of each block.
+- lucene-135 | Write merged data once and build the index from the finished file | Split a merge into two steps. First write the merged data for all fields and close the file. Then open that file and build the index by reading from it. Do not write a temporary copy for the build.
+- lucene-137 | Keep small new files in memory until they must be durable | Decide at the creation of a file, from its expected size, whether it stays in memory.
+- lucene-141 | Ask for prefetching less often when the data was in memory each time | Count consecutive hits: calls that found the data already loaded.
+- lucene-142 | Order the sections of a file by size, smallest first | When several files are packed into one, sort them by length and write the small ones first.
 - lz4-067 | Keep buffer addresses and file positions equal modulo the page size | After reading a small header, the following large reads start at an odd file position.
 - lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264)
 - melonds-129 | Serialise into a memory buffer, then write once | Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. (also: libjpeg-turbo)
@@ -191,7 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-153 | Reference data by logical ID so files can be rewritten without touching referrers | A pointer into another file should hold a stable logical ID (block, ordinal), not a physical byte offset.
 - pebble-155 | Let the log writer's queue absorb device hiccups, bounded only by a natural limit | Between producers and the thread that writes and syncs, allow enough queued buffers that a brief device slowdown does not block every producer.
 - pebble-156 | Fail writes over to a secondary device when the primary stalls | When the log device's latency spikes, switch new log writes to a secondary directory or device.
-- pebble-158 | Copy compressed blocks verbatim instead of decoding and re-encoding | When copying a subset of a block-structured file, copy the intersecting blocks byte for byte and reuse the existing filter and metadata. (also: Tantivy)
+- pebble-158 | Copy compressed blocks verbatim instead of decoding and re-encoding | When copying a subset of a block-structured file, copy the intersecting blocks byte for byte and reuse the existing filter and metadata. (also: Tantivy, Lucene)
 - pebble-159 | Treat each remote request as expensive: open once, coalesce reads, never serialize them | With object storage, separate the "open" metadata lookup from reads so it is paid once. (also: DataFusion)
 - pebble-162 | Count buffered, not-yet-written data when deciding where to cut output files | A rolling writer that decides when to start a new file should include the blocks it is still buffering (index, value and range-deletion blocks) in its size estimate.
 - pebble-163 | Keep hot and cold copies side by side, and summarize data by age with compact sketches | For tiered storage, record both the hot and the cold location of a value, so reads use the fast copy while the slow copy is retained.
@@ -231,7 +236,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-144 | Tell the kernel how you will access a file, through the mechanism that actually serves the reads | Declare random or sequential access, drop pages you won't reuse, and call OS readahead explicitly for known-sequential reads. (also: Pebble, HAProxy, libdeflate, LMDB, nginx, Redis, VictoriaMetrics)
 - rocksdb-145 | Fetch a file's metadata region in one read, sized exactly | When opening a file means reading several metadata structures from a known region (footer, indexes, properties), read that whole region at once.
 - rocksdb-146 | Write back incrementally behind the writer instead of one giant sync at the end | Ask the OS to start writing dirty data every N bytes, a little behind the current write offset, and cap how much unsynced data can pile up. (also: Pebble, PostgreSQL, Redis)
-- rocksdb-147 | Throttle and deprioritize background I/O to protect foreground latency | Put bulk maintenance I/O (compaction, flush, deletion, backup) behind a rate limiter and a lower I/O priority, and keep it from queue-jumping user reads in device caches. (also: PostgreSQL, TigerBeetle, Kafka)
+- rocksdb-147 | Throttle and deprioritize background I/O to protect foreground latency | Put bulk maintenance I/O (compaction, flush, deletion, backup) behind a rate limiter and a lower I/O priority, and keep it from queue-jumping user reads in device caches. (also: PostgreSQL, TigerBeetle, Kafka, Lucene)
 - rocksdb-148 | Bypass the OS page cache when you cache yourself or read data only once | Use direct I/O (or explicit eviction) for data that the application caches on its own, and for read-once bulk scans. (also: TigerBeetle, LMDB, DuckDB, Dragonfly)
 - rocksdb-149 | Read straight into the final destination, or let the storage layer lend its buffer | Skip bounce buffers whenever alignment or format already allows it. (also: memcached, LuaJIT)
 - rocksdb-150 | Preallocate and reuse file space so syncs don't update metadata | Reserve a file's expected size up front (and trim the unused tail at close), or recycle already-written files. (also: Pebble, Kafka, PostgreSQL, Varnish, H2O, mold)
@@ -265,7 +270,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-163 | Ask the storage what it guarantees and drop safeguards it makes redundant | Journaling and padding exist to survive torn or non-atomic writes.
 - sqlite-164 | Make storage access sequential: allocate adjacent and ascending, bulk-load in order | Place logically adjacent data at physically adjacent, ascending offsets, and when building a structure from sorted input, fill blocks fully in order.
 - sqlite-165 | Write back from a log in target order, newest version only, resuming from a watermark | When folding a log into the main store, sort entries by destination, keep only the latest version of each block, start after what is already applied, and choose the sorting method by input size.
-- sqlite-166 | Read without intermediate copies: memory-mapping, direct reads, borrowed pointers | Let consumers read data where it already sits, in a memory-mapped file or a cache buffer, or read large values straight into the destination instead of staging them in a cache. (also: mGBA, libvips)
+- sqlite-166 | Read without intermediate copies: memory-mapping, direct reads, borrowed pointers | Let consumers read data where it already sits, in a memory-mapped file or a cache buffer, or read large values straight into the destination instead of staging them in a cache. (also: mGBA, libvips, Lucene)
 - sqlite-167 | Track file state in memory instead of asking the kernel | If the program can know a file's size, existence or reusability from its own state, keep it in a variable and skip `stat`, `fstat`, `truncate`, `open` and similar calls. (also: mGBA, PCSX2, RocksDB, Pebble)
 - sqlite-169 | Grow files in large chunks and record the logical size separately | Extend files by preallocated chunks rather than per write, and store the logical size in a header so the physical file may be larger. (also: PostgreSQL, Seastar, QuestDB)
 - sqlite-170 | Evict what is cheap to drop, and start flushing before you must | When a cache needs a victim, prefer entries that need no write or no sync.

@@ -43,12 +43,12 @@ Watch out: If the time is also needed by a parent decision, compute it on demand
 Seen in FFTW: 2b54747f 2002-07-25 The first plan is timed only when a competing plan shows up.
 
 ### fftw-008 — Give plans a sleeping state and build tables only on activation
-Lens: laziness · Source: FFTW
+Lens: laziness · Source: FFTW · Also: Lucene
 Principle: Separate choosing an object from preparing it for use. Candidates carry only sizes and references; tables and constants are computed when the winner is activated. If timing needs a table, use a cheap stand-in.
 Why it is faster: A search creates many objects and discards nearly all. Building tables for each would cost more than the search. The two-state design makes discarded candidates almost free.
 Applies elsewhere: Web / backend: Construct service clients only for the strategy that is selected. • Native / systems: Lazy index building and lazy JIT compilation. • Audio / DSP / graphics: Allocate voices or render targets when an effect is enabled. • Embedded: Power up and calibrate a peripheral only when it is selected.
 Watch out: The first real use now takes longer. Provide an explicit activation call for latency-sensitive callers.
-Seen in FFTW: 3c4889a0 2006-01-03 Stopped generating coefficient tables while measuring; placeholder values are used instead. • 76f7c555 2011-08-26 Moved the search for a modular generator to activation, because the planner spent much time on plans it then discarded.
+Seen in FFTW: 3c4889a0 2006-01-03 Stopped generating coefficient tables while measuring; placeholder values are used instead. • 76f7c555 2011-08-26 Moved the search for a modular generator to activation, because the planner spent much time on plans it then discarded. • Also seen in Lucene (lucene-061): e7202076b9 2026-06-10 Pattern queries collect their terms only when the scorer is built. The message names a sibling clause without matches as the case that gains; queries with a known number of terms still collect them early.
 
 ### fftw-009 — Memoise the search over subproblems by a hash of the problem
 Lens: caching · Source: FFTW

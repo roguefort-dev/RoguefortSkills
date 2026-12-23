@@ -35,12 +35,12 @@ Watch out: If comparison or move can throw, restore the held element before leav
 Seen in Folly: 5c8a61928d 2025-08-12 Marked the heap comparison as unpredictable, so the compiler prefers conditional moves. • beb34fd14d 2026-06-11 Rewrote the heap sift in the digest merge this way. • Also seen in Faiss (faiss-002): 908812266c 2021-01-20 Added a replace-top operation to the heap utilities and used it in place of the pop and push pairs across the search code.
 
 ### folly-006 — Merge sorted runs into the consumer instead of a temporary array
-Lens: algorithms · Source: Folly · Also: Tantivy
+Lens: algorithms · Source: Folly · Also: Tantivy, Lucene
 Principle: When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. Use a two-way special case for two runs and a heap for more.
 Why it is faster: Concatenating and sorting costs more compares and a buffer that is written and read again. A k-way merge costs log k compares per element and works from the inputs directly. The two-way case needs a single compare and no heap.
 Applies elsewhere: Web / backend: Combine sorted pages from shards while streaming the response. • Native / systems: Compaction can write output while merging. • Audio / DSP / graphics: Mix sorted event lists straight into the render loop. • Embedded: Avoids a buffer as large as all inputs together.
 Watch out: With floating-point accumulation, a different order of equal keys can change the last bits. Measured for this catalogue on a Ryzen 9 7900X: with 100 runs the heap merge ran at 0.48x to 1.02x of concatenating and sorting; a loser tree gained 1.6x to 2.9x. If ids are remapped on the way, verify that each input stays ascending, or the output is unsorted without an error.
-Seen in Folly: 9f646cf00f 2018-04-23 Used pairwise in-place merges of sorted digests rather than a sort, going from O(km log km) to O(km log k). • 607bcab248 2025-05-29 Replaced those with a heap merge that feeds compression directly, without an intermediate buffer. • d429e73bc1 2025-05-29 Added a two-way special case. • Also seen in Tantivy (tantivy-020): d5e2842575 2026-09-29 Sorted segment merges had copied the positions of every document of a term into a vector before sorting. Memory grew with documents times positions, outside the configured budget. They now stream through a min-heap with one cursor per segment and one reusable buffer.
+Seen in Folly: 9f646cf00f 2018-04-23 Used pairwise in-place merges of sorted digests rather than a sort, going from O(km log km) to O(km log k). • 607bcab248 2025-05-29 Replaced those with a heap merge that feeds compression directly, without an intermediate buffer. • d429e73bc1 2025-05-29 Added a two-way special case. • Also seen in Tantivy (tantivy-020): d5e2842575 2026-09-29 Sorted segment merges had copied the positions of every document of a term into a vector before sorting. Memory grew with documents times positions, outside the configured budget. They now stream through a min-heap with one cursor per segment and one reusable buffer. • Also seen in Lucene (lucene-012): 50a1a78be5 2015-11-24 Merging fields with one dimension reads the sorted points of each segment in order through a priority queue. Before, all points were indexed again from scratch.
 
 ### folly-007 — Repair nearly sorted output while writing it
 Lens: algorithms · Source: Folly
@@ -539,12 +539,12 @@ Watch out: Some older CPUs run bit deposit in slow microcode. k must be smaller 
 Seen in Folly: 3c1306e1e2 2014-11-04 Used the clear-lowest-bit instruction for stepping through upper bits. • c2c47da2bc 2015-02-12 Used a broadword select for long skips in Elias–Fano lists; about 17% faster. • b281862471 2016-01-20 Added the bit-deposit version for newer CPUs.
 
 ### folly-156 — Put the lengths of four integers in one control byte
-Lens: compression · Source: Folly
+Lens: compression · Source: Folly · Also: Lucene
 Principle: Encode four 32-bit integers with a control byte of four 2-bit lengths, followed by their bytes. Decode with a table indexed by the control byte.
 Why it is faster: Classic variable-length coding tests a bit in every byte, which mispredicts. The control byte gives all offsets at once, and a byte shuffle places four values in one step. It takes slightly more space for very small values.
 Applies elsewhere: Web / backend: Compact id lists in caches and messages. • Native / systems: Posting lists, column stores and delta logs. • Audio / DSP / graphics: Store event times and controller values. • Embedded: Without a shuffle, use masks and unaligned loads for each value.
 Watch out: Reads go past the end of the data, so the last groups need a safe path. Counts that are not multiples of four need one too. Measured for this catalogue on a Ryzen 9 7900X: in a baseline build, values that all fit one byte decoded at 0.77x to 0.80x of the plain loop.
-Seen in Folly: 27494a2039 2012-06-02 The initial import contains `GroupVarint.h` with table-driven vector decoding. • 5a1dec3a2f 2018-01-31 Generated its tables at compile time rather than in a build step.
+Seen in Folly: 27494a2039 2012-06-02 The initial import contains `GroupVarint.h` with table-driven vector decoding. • 5a1dec3a2f 2018-01-31 Generated its tables at compile time rather than in a build step. • Also seen in Lucene (lucene-146): d0f63ec530 2023-11-20 The tail of a postings list, which is shorter than a block, is stored in groups of four with a shared control byte. • ebfd863ac7 2025-08-25 The fast reader is rewritten in one place: four masked loads at absolute positions if enough bytes follow, else a read by length. Lambdas and code in subclasses go away.
 
 ### folly-157 — Store sorted integers as fixed low bits and unary high bits
 Lens: compression · Source: Folly

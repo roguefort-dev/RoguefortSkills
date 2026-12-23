@@ -67,12 +67,12 @@ Watch out: Prefetch distances and unrolling depend on the processor. Pick the va
 Seen in ClickHouse: 34eb533842 2020-05-23 Removes redundant data moves by writing directly to the destination on the last pass. • 9386d32847 2025-09-04 Unrolls the scatter loop for vector code, and prefetches in software only on Intel processors, where measurements showed a gain; on AMD x86 and ARM it did not help or slowed the sort.
 
 ### clickhouse-015 — Accept a whole index range once it cannot fail the filter
-Lens: algorithms · Source: ClickHouse · Also: DataFusion
+Lens: algorithms · Source: ClickHouse · Also: DataFusion, Lucene
 Principle: While searching a tree or sparse index by recursive splitting, evaluate two answers per range: "can be true" and "can be false". Discard if it cannot be true, and accept it unsplit if it cannot be false.
 Why it is faster: Without the second answer a query that selects a large consecutive piece descends to every single block of it. With it, only the ranges at the edges are split.
 Applies elsewhere: Web / backend: Permission trees: an allowed folder needs no checks below it. • Native / systems: Bounding volume queries: a node fully inside is reported whole. • Audio / DSP / graphics: Fully visible subtrees skip further frustum tests.
 Watch out: "Can be false" must be conservative: when unknown, say yes. NULLs often make a range that looks complete contain rows that fail.
-Seen in ClickHouse: 937f841054 2026-05-30 Generic exclusion search no longer splits ranges that are always true. The fix of the mask merge matters: "can be false" of a union is the OR of its parts. • e57415595b 2026-07-08 Adds a step limit: the largest remaining ranges are split first, and what is left is read whole. • Also seen in DataFusion (datafusion-076): 3f501f4b9e 2026-05-15 Row groups that are known to match fully skip the row filter and page pruning in the Parquet scan. • 1fd29c9391 2026-06-20 The page index is not loaded if the statistics of the row groups already settle all of them. • 3ace5a0ede 2026-08-25 The decoder turns the row filter off for runs of such row groups and on again after them. • f427fb788f 2026-09-30 Bloom filters are not read for them either.
+Seen in ClickHouse: 937f841054 2026-05-30 Generic exclusion search no longer splits ranges that are always true. The fix of the mask merge matters: "can be false" of a union is the OR of its parts. • e57415595b 2026-07-08 Adds a step limit: the largest remaining ranges are split first, and what is left is read whole. • Also seen in DataFusion (datafusion-076): 3f501f4b9e 2026-05-15 Row groups that are known to match fully skip the row filter and page pruning in the Parquet scan. • 1fd29c9391 2026-06-20 The page index is not loaded if the statistics of the row groups already settle all of them. • 3ace5a0ede 2026-08-25 The decoder turns the row filter off for runs of such row groups and on again after them. • f427fb788f 2026-09-30 Bloom filters are not read for them either. • Also seen in Lucene (lucene-009): 0311e20f81 2015-06-03 A block tree over latitude and longitude answers box and polygon queries. It uses recursive splits, with ids in blocks on disk and split values in memory.
 
 ### clickhouse-016 — Do not index terms that match a large part of the data
 Lens: algorithms · Source: ClickHouse
@@ -259,12 +259,12 @@ Watch out: The search result may include one more block per boundary. Code that 
 Seen in ClickHouse: bdc884dfa5 2024-03-12 Cuts the suffix columns if a column changes in at least 0.9 of the steps. Range analysis then leaves columns that were not loaded out of consideration. • 4ad33b8667 2026-06-22 Key analysis for long primary keys: the time depends on the columns a filter uses, not on the length of the key; missing columns count as unlimited ranges.
 
 ### clickhouse-076 — Store a table of equal numbers as one number and a count
-Lens: memory-layout · Source: ClickHouse
+Lens: memory-layout · Source: ClickHouse · Also: Lucene
 Principle: When per-block row counts or offsets are all the same except the last, keep the constant, the number of blocks and the last value. Replace the array lookup with a multiplication.
 Why it is faster: Metadata kept for every block of every file adds up when there are very many files. The constant form has a fixed size, and a position needs no memory access.
 Applies elsewhere: Web / backend: Fixed page sizes make offsets computable; keep a list for exceptions only. • Native / systems: Strided index buffers, uniform sample tables in media containers. • Audio / DSP / graphics: Constant frame durations stored as a run. • Embedded: Sector tables with a common size.
-Watch out: Verify uniformity while writing, with the short last entry as the only exception. Keep the general form behind the same interface for old or irregular data.
-Seen in ClickHouse: 208fd6efe1 2024-11-16 Converts the index granularity of a part to a constant form when possible and adds a setting to always choose a constant granularity. • 827b4f0e14 2026-09-20 Pages of row numbers that are consecutive are stored as first value and count, with nothing bit-packed or decoded.
+Watch out: Verify uniformity while writing, with the short last entry as the only exception. Keep the general form behind the same interface for old or irregular data. If no row has more than one value, the offsets vanish and readers can use the loop for plain single-value columns.
+Seen in ClickHouse: 208fd6efe1 2024-11-16 Converts the index granularity of a part to a constant form when possible and adds a setting to always choose a constant granularity. • 827b4f0e14 2026-09-20 Pages of row numbers that are consecutive are stored as first value and count, with nothing bit-packed or decoded. • Also seen in Lucene (lucene-082): 276147ca0d 2013-10-24 The writer of multi-valued string fields checks whether every document has at most one value. If so, it stores the field in the form for single values.
 
 ### clickhouse-078 — Move an argument into a call and back rather than sharing it
 Lens: memory-layout · Source: ClickHouse

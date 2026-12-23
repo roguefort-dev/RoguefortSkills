@@ -35,12 +35,12 @@ Watch out: The target level must have no overlapping data, or it must take part 
 Seen in ScyllaDB: 736c96cc6f 2022-04-28 Chose the ideal level for the output of a major compaction. It had used the highest level of the inputs. The message says that this saves needless work afterwards.
 
 ### scylladb-014 — After a few wins in a row, compare the winner with the runner-up only
-Lens: algorithms · Source: ScyllaDB
+Lens: algorithms · Source: ScyllaDB · Also: Lucene
 Principle: In a merge of several sorted inputs, runs of items often come from the same one. After some wins keep that input out of the heap and compare it with the top of the heap alone.
 Why it is faster: A heap needs several compares for each item to take out the smallest and put the next one in. With a favourite it is one compare for each item of a run. Waiting for a few wins avoids the extra moves when inputs alternate.
 Applies elsewhere: Web / backend: Merge sorted pages of several shards. • Native / systems: Merge sorted runs in an external sort. • Audio / DSP / graphics: Merge event lists of many tracks. • Embedded: Merge logs of several devices by time.
 Watch out: Decide who wins for equal keys, or the order of equal items changes. When the favourite ends, it must not return to the heap. With inputs that alternate strictly the mode never starts and costs a counter. Measured for this catalogue on a Ryzen 9 7900X: with mixed rows it ran at 0.79-1.10x of a plain heap; if rows further on can be read, whole batches from the winner gave 1.28-12.8x in runs
-Seen in ScyllaDB: 2b4ca0c562 2019-10-30 Added this mode to the reader that combines files. It begins after three fragments from the same reader and ends at the first loss or at the end of a partition.
+Seen in ScyllaDB: 2b4ca0c562 2019-10-30 Added this mode to the reader that combines files. It begins after three fragments from the same reader and ends at the first loss or at the end of a partition. • Also seen in Lucene (lucene-045): 21735161dc 2016-11-22 If the segments turn out to follow each other in the sort order, no merge by rows is done. • aaab028266 2023-01-12 The merge of sorted segments compares the next document with the smallest one in the queue before it touches the queue.
 
 ### scylladb-015 — Limit the rate of each key with a small table and a random test
 Lens: algorithms · Source: ScyllaDB

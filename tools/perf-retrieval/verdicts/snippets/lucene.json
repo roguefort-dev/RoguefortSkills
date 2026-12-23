@@ -1,0 +1,6 @@
+{
+ "varnish-006": {
+  "before": "// root at 1; every step down lands far away in the array\nfn parent(i) { return i >> 1 }\nfn children(i) { return [2 * i, 2 * i + 1] }",
+  "after": "// PAGE: entries in a page, a power of two >= 8; the array starts at a page; root at 1, 0 unused\nfn parent(i) {\n  let at = i & (PAGE - 1), page = i - at\n  if i < PAGE || at > 3 { return page + (at >> 1) } // in the same page\n  if at > 1 { return i - 2 } // each later page begins with two pairs in line\n  let v = (i >> LOG_PAGE) - 1 // page above: one of its lower half of places\n  return (v + (v & ~((PAGE >> 1) - 1))) | (PAGE >> 1)\n}\nfn children(i) { // one child for the first two places of a later page\n  let at = i & (PAGE - 1), page = i - at\n  if i >= PAGE && at < 2 { return [i + 2] }\n  if at < (PAGE >> 1) { return [i + at, i + at + 1] }\n  let first = (((page >> 1) | (at & ((PAGE >> 1) - 1))) + 1) << LOG_PAGE\n  return [first, first + 1]\n}"
+ }
+}

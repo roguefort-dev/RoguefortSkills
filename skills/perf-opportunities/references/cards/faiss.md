@@ -107,12 +107,12 @@ Watch out: Cap the table size and fall back to direct computation. The expansion
 Seen in Faiss: c670118a4e 2017-02-22 The initial import documents this expansion in IndexIVFPQ.cpp and offers the per-list table as an option. It notes that the table needs lists times sub-quantisers times centroids of storage.
 
 ### faiss-018 — Skip pairs that were already compared in an earlier round
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: Lucene
 Principle: Iterative refinement often compares the same pairs again. Mark each entry as new or old, and in every round combine only pairs with at least one new member. Mark the entries as old afterwards.
 Why it is faster: Pairs of old entries gave their result in a previous round, so repeating them cannot change anything. As the process converges, few entries are new and rounds become cheap. Sampling the new entries limits the cost of the first rounds.
 Applies elsewhere: Web / backend: Recompute recommendations only for changed users or items. • Native / systems: Use semi-naive evaluation in recursive queries and rule engines. • Audio / DSP / graphics: Test collisions only for pairs in which one object moved. • Embedded: Process only sensors that changed since the last scan.
 Watch out: The pair results must not depend on state that changes between rounds. If they do, a changed entry must become new again.
-Seen in Faiss: d6535a3d87 2021-02-25 Added NN-descent graph construction with a new flag per neighbour, joins that involve at least one new neighbour, and samples of forward and reverse neighbours.
+Seen in Faiss: d6535a3d87 2021-02-25 Added NN-descent graph construction with a new flag per neighbour, joins that involve at least one new neighbour, and samples of forward and reverse neighbours. • Also seen in Lucene (lucene-071): 8af305892d 2023-05-15 While building the graph, each neighbour list remembers how many entries are sorted and checked. New neighbours are appended without order; when the list is full, they are sorted in and only pairs with them are compared.
 
 ### faiss-019 — Process distinct items and attach copies to a representative
 Lens: algorithms · Source: Faiss
@@ -131,12 +131,12 @@ Watch out: Confirm that repairs seldom harm finished items, or run a full test a
 Seen in Faiss: 840aa1f4af 2026-10-19 Added extra graph links for nodes at which searches wrongly end, found by searching with a sample. • c2d27c620f 2026-10-30 In later rounds, searched again only with the sample vectors that had ended at such nodes. The message reports the link step 1.6 to 2.3 times faster, for example 79.0 to 34.7 s.
 
 ### faiss-021 — Choose between a mark array and a hash set by universe size
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: Lucene
 Principle: A mark array is fastest while it fits in cache. If the universe is large and only a few entries are touched, a hash set reserved for the expected number of visits is better. Decide by the size of the universe, and measure the crossover.
 Why it is faster: The array needs a cache miss, and often a page-table miss, per random entry in a large index, plus memory for each thread. The hash set touches memory in proportion to the visits. It costs more per operation, so it loses for small universes.
 Applies elsewhere: Web / backend: Use bitmaps for small id ranges and hash sets for sparse ones. • Native / systems: Choose between dense and sparse sets in compilers' data-flow passes. • Audio / DSP / graphics: Hold dense grids for small scenes and hashed grids for large ones. • Embedded: Prefer a small open-addressing table when RAM is short.
-Watch out: The crossover depends on batch size and cache size, so make it configurable. Reusing the mark array moves it upwards.
-Seen in Faiss: a3a7627009 2026-02-13 Used a hash set for graph search on large indexes; the message places the crossover near 2 million entries without batching. • 379ee758b1 2026-06-08 Reserved capacity for the set to avoid rehashes during the search. • 4d1657471f 2026-07-21 Raised the threshold from 500 thousand to 10 million after new measurements.
+Watch out: The crossover depends on batch size and cache size, so make it configurable. Reusing the mark array moves it upwards. Estimate the visits of a graph search as about k times the logarithm of the graph size.
+Seen in Faiss: a3a7627009 2026-02-13 Used a hash set for graph search on large indexes; the message places the crossover near 2 million entries without batching. • 379ee758b1 2026-06-08 Reserved capacity for the set to avoid rehashes during the search. • 4d1657471f 2026-07-21 Raised the threshold from 500 thousand to 10 million after new measurements. • Also seen in Lucene (lucene-107): 685049ffb6 2025-06-23 Searches use a plain bit set and not a sparse one if the expected visits reach 1/128 of the graph. • 2e21f30ef6 2026-11-02 For large graphs, a hash set of integers takes the place of the bits, both in building and in searching. The message says that clearing the bits dominated merges into large segments.
 
 ### faiss-022 — Sort small keys by parallel counting and in-place cycles
 Lens: algorithms · Source: Faiss
@@ -475,12 +475,12 @@ Watch out: If the expensive items come first, a large first chunk can be the bot
 Seen in Faiss: f276c47c76 2023-05-04 Changed the query loop of the HNSW search to guided scheduling; the message calls it a minor speed-up.
 
 ### faiss-095 — Let a container either own its memory or view a mapped file
-Lens: io · Source: Faiss
+Lens: io · Source: Faiss · Also: Lucene
 Principle: Give array members a type that either owns a buffer or refers to external memory. A loader can then point them into a memory-mapped file or a received buffer. Readers use the same interface in both cases.
 Why it is faster: Loading becomes a matter of parsing headers, and pages are read on first access. Several processes share the same physical pages. Data on disk must have the layout and alignment used in memory.
 Applies elsewhere: Web / backend: Map large read-only dictionaries shared by workers. • Native / systems: Use formats that can be read in place for caches. • Audio / DSP / graphics: Map sample libraries and textures. • Embedded: Read constant tables directly from flash.
 Watch out: The mapping must outlive all views. Random access to a cold file causes page faults in the middle of requests, so warm it up where latency matters.
-Seen in Faiss: 55a3c2aff4 2025-03-11 Introduced the owned-or-view vector together with memory-mapped and zero-copy readers. • e09c72d189 2026-12-02 Extended it to id maps and graph levels and offsets, which had still copied about 20 bytes per document. • 2bfb420af3 2026-12-11 Aligned stored batches to four bytes so that packed codes with float factors can be mapped too, and kept copied loading for old files.
+Seen in Faiss: 55a3c2aff4 2025-03-11 Introduced the owned-or-view vector together with memory-mapped and zero-copy readers. • e09c72d189 2026-12-02 Extended it to id maps and graph levels and offsets, which had still copied about 20 bytes per document. • 2bfb420af3 2026-12-11 Aligned stored batches to four bytes so that packed codes with float factors can be mapped too, and kept copied loading for old files. • Also seen in Lucene (lucene-133): ec801b4c54 2019-02-19 The transducer that serves as index of the term dictionary can be read from its file. The default format does this for memory-mapped directories, except for primary key fields.
 
 ### faiss-096 — Keep a small filter in memory and full records on disk
 Lens: io · Source: Faiss
@@ -531,20 +531,20 @@ Watch out: For short inputs the set-up and the reduction cost more than a few sc
 Seen in Faiss: 1ec0011679 2026-10-27 Replaced scalar popcounts with the nibble table at the AVX-512 level that has no vector popcount. At the level that has one, kept a single vector accumulator instead of reducing after every 64 bytes. • 3c7042f17a 2026-09-10 Let the binary index scans reach the kernels with a native vector popcount; the message reports 1.58 times at 256 bits and 1.41 times at 512 bits on Genoa. • Also seen in Valkey (valkey-067): 79d504742d 2025-02-26 BITCOUNT gets an AVX2 version that looks up 4-bit halves in a vector register. The message shows +116% throughput at 64 KB and +514% at 1 MB, and no gain at 256 bytes. • af25a5247a 2025-05-11 A NEON version uses the per-byte count instruction on blocks of 64 bytes. The message shows +706% at 1 MB.
 
 ### faiss-104 — Store small integers as bit planes and multiply with AND and popcount
-Lens: compression · Source: Faiss
+Lens: compression · Source: Faiss · Also: Lucene
 Principle: To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element. The dot product is the weighted sum of popcounts of the ANDed planes.
 Why it is faster: A popcount handles 64 or more elements per instruction, so the cost depends on the number of bits and not on the element type. Building the planes costs one pass per query and is repaid over many records. Compare-and-extract instructions build whole words of the planes at once.
 Applies elsewhere: Web / backend: Aggregate small integers under a bitmap filter with bit-sliced columns. • Native / systems: Count matching flags over many objects. • Audio / DSP / graphics: Evaluate one-bit sigma-delta streams against multi-bit coefficients. • Embedded: Run binary-weight layers on cores that have a popcount.
 Watch out: The method loses its advantage as the number of bits grows. Keep padding bits zero in both operands. Measured for this catalogue on a Ryzen 9 7900X: with 4 or more bits, bytes masked by expanded bits and summed with vector instructions were 1.6x to 6.0x faster.
-Seen in Faiss: b7f2b0f1fd 2026-07-08 Replaced the per-bit construction of the planes with vector tests that emit 32 or 64 bits of a plane per step. • b1d61c3b88 2026-07-31 Computes the ANDed plane counts and the record's own bit count in the same loop.
+Seen in Faiss: b7f2b0f1fd 2026-07-08 Replaced the per-bit construction of the planes with vector tests that emit 32 or 64 bits of a plane per step. • b1d61c3b88 2026-07-31 Computes the ANDed plane counts and the record's own bit count in the same loop. • Also seen in Lucene (lucene-154): 8856a5f4eb 2025-03-04 A format with one bit per stored value and 4 bits per query value computes this product with bit counts, with a scalar and a vectorised form. Values are centred and each vector gets its own range to keep accuracy.
 
 ### faiss-106 — Convert a float to a short unsigned key that sorts the same way
-Lens: compression · Source: Faiss
+Lens: compression · Source: Faiss · Also: Lucene
 Principle: To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order. For non-negative values set the sign bit, and for negative values invert all bits. Dropping low mantissa bits gives a 16-bit key.
 Why it is faster: Integer comparisons and radix methods replace float comparisons, and a smaller key means more records per cache line. Appending the id gives a total order, so ties break the same way on every run. The short key merges values that differ only in the dropped bits.
 Applies elsewhere: Web / backend: Create sortable byte keys for numeric columns. • Native / systems: Radix-sort floats or pack them into atomic words. • Audio / DSP / graphics: Sort draw calls by quantised depth and material id. • Embedded: Keep priorities and ids in one 32-bit word.
-Watch out: Values that share a key are ordered by id and not by distance. Re-check with full precision where the difference matters. Measured for this catalogue on a Ryzen 9 7900X: with 1,000 items, a counting sort over 65,536 keys ran at 0.49x of sorting the floats.
-Seen in Faiss: 7a057952fd 2026-10-06 Kept bounded candidate lists of a graph build as short distance keys with ids, ordered by both, so that parallel insertion in any order gives the same list.
+Watch out: Values that share a key are ordered by id and not by distance. Re-check with full precision where the difference matters. Measured for this catalogue on a Ryzen 9 7900X: with 1,000 items, a counting sort over 65,536 keys ran at 0.49x of sorting the floats. Store the largest id minus the id in the low bits if the smaller id should win among equal scores.
+Seen in Faiss: 7a057952fd 2026-10-06 Kept bounded candidate lists of a graph build as short distance keys with ids, ordered by both, so that parallel insertion in any order gives the same list. • Also seen in Lucene (lucene-109): a309bd6da9 2025-06-06 The queue of the collector for the best scores becomes a heap of 64-bit integers with this layout.
 
 ### faiss-107 — Number a constrained set of vectors by counting instead of listing
 Lens: compression · Source: Faiss

@@ -1,4 +1,4 @@
-# Before/after examples for varnish cards (97 cards)
+# Before/after examples for varnish cards (98 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## varnish-NNN /{p=1;print;next} /^## /{p=0} p' varnish.md
@@ -70,6 +70,34 @@ function put(h, i, id, hole):          // move id into slot i, record it, return
     h.at[i] = id;  h.pos[id] = i
     return hole
 // 3-10x over a tree for re-arming; a timer wheel was 2-6x faster still where a fixed tick will do
+```
+
+## varnish-006 — Lay out an implicit tree so each walk touches few pages
+
+### Generic form
+Before:
+```text
+// root at 1; every step down lands far away in the array
+fn parent(i) { return i >> 1 }
+fn children(i) { return [2 * i, 2 * i + 1] }
+```
+After:
+```text
+// PAGE: entries in a page, a power of two >= 8; the array starts at a page; root at 1, 0 unused
+fn parent(i) {
+  let at = i & (PAGE - 1), page = i - at
+  if i < PAGE || at > 3 { return page + (at >> 1) } // in the same page
+  if at > 1 { return i - 2 } // each later page begins with two pairs in line
+  let v = (i >> LOG_PAGE) - 1 // page above: one of its lower half of places
+  return (v + (v & ~((PAGE >> 1) - 1))) | (PAGE >> 1)
+}
+fn children(i) { // one child for the first two places of a later page
+  let at = i & (PAGE - 1), page = i - at
+  if i >= PAGE && at < 2 { return [i + 2] }
+  if at < (PAGE >> 1) { return [i + at, i + at + 1] }
+  let first = (((page >> 1) | (at & ((PAGE >> 1) - 1))) + 1) << LOG_PAGE
+  return [first, first + 1]
+}
 ```
 
 ## varnish-012 — Normalize large rule sets, then match by binary search over a sorted table

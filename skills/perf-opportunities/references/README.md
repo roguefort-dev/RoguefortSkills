@@ -1,31 +1,31 @@
 # Technique library
 
-6734 distinct optimization techniques mined from the commit histories of 96 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (4979 cross-project duplicates folded).
+6784 distinct optimization techniques mined from the commit histories of 97 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5086 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 952 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 442 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 186 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 290 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 149 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 251 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 677 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| algorithms | 973 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 444 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 187 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| caching | 291 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 150 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 252 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 680 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 217 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 330 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 581 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| memory-layout | 591 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 413 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 484 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 201 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 288 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| scheduling | 203 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| io | 293 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 199 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 219 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 116 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 119 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 34 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 112 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -83,6 +83,7 @@
 | liquid-dsp | liquiddsp | 52 |
 | LMDB | lmdb | 31 |
 | LuaJIT | luajit | 70 |
+| Lucene | lucene | 50 |
 | LZ4 | lz4 | 38 |
 | melonDS | melonds | 102 |
 | memcached | memcached | 82 |

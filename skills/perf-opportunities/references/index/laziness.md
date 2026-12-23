@@ -1,4 +1,4 @@
-# Lens: laziness (442 techniques)
+# Lens: laziness (444 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers.
 - clickhouse-022 | Do not search for unmatched entries when every entry matched | Outer joins, diffs and mark-and-sweep all end with a walk over everything to find entries that were never touched.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
-- croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded.
+- croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded. (also: Lucene)
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product.
 - croaring-026 | Ask "is it empty" with a cheaper test than counting | After an operation that may leave nothing behind, test for emptiness directly.
 - croaring-028 | Drop shared blocks directly instead of making them private first | Before an operation takes a private copy of shared data, check whether the data survives the operation.
@@ -118,7 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-049 | Produce the first result without filling the parallel pipeline | A frame-threaded decoder normally buffers one packet per thread before emitting anything.
 - ffmpeg-050 | Detect frames or regions whose output equals something already available and skip producing them | Before decoding or rendering, check cheap evidence that the result is a copy of the reference (all-zero motion and no residual), is fully hidden by another layer, or will be discarded.
 - fftw-007 | Do not measure until there is something to compare | When looping over candidates to find the fastest, hold back the first measurement.
-- fftw-008 | Give plans a sleeping state and build tables only on activation | Separate choosing an object from preparing it for use.
+- fftw-008 | Give plans a sleeping state and build tables only on activation | Separate choosing an object from preparing it for use. (also: Lucene)
 - ffx-009 | Update only the tiles touched by a changed rectangle | If derived data depends locally on its source, translate the changed rectangle into a tile offset and a tile count and process only that.
 - ffx-010 | Compute the full chain but store only the levels someone reads | If intermediate results are passed on in registers or local memory, writing each of them out is optional.
 - filament-010 | Mark derived values dirty and recompute them once, top-down | Updating descendants on each write repeats work when several ancestors change.
@@ -179,6 +179,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark.
 - luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed.
 - luajit-018 | Remove a guard when nobody needs what it protects | Mark guards that only protect a result, such as an overflow check, as removable.
+- lucene-052 | Stop an approximate search when its best list has not improved for a while | Count how many rounds in a row added almost nothing new to the list of the best results.
+- lucene-053 | Do not build an index for a part so small that a scan costs the same | Compute how many items a search through the index would visit.
 - lz4-014 | Cap the output of a speculative transform at the size where it stops being useful | A transform that is only kept if it shrinks the data should receive an output limit of just under the input size.
 - lz4-015 | Skip saving state for a successor that will not come | Streaming code saves its history after each unit for the benefit of the next.
 - melonds-047 | Store an index, resolve it at the last moment | If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden.
@@ -257,7 +259,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-019 | Offer a cheap summary call next to the expensive full state | Split state queries into an O(1) summary (counters, bounds) and a detailed version that builds lists.
 - nats-020 | Derive values arithmetically from invariants instead of tracking or scanning | When a quantity follows from known invariants, compute it.
 - nats-021 | Use exact lookup when the pattern has no wildcard | Check once whether a filter contains wildcards.
-- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy)
+- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy, Lucene)
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
 - nats-026 | Iterate live entries, not positions, and remember where the last pass stopped | On sparse data, use a "next live entry" primitive that skips deleted ranges inside the store instead of probing every position. (also: CRoaring)
 - netty-027 | Do not produce completion results nobody will read | If a caller does not care about the outcome of an operation (fire-and-forget writes), do not allocate a future or promise or register a listener for it.
@@ -293,7 +295,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-266 | Compute an expensive predicate once per unit of work | If a costly test is called from several places while handling one item, store its result in a `std::optional` member and reset it when the next item starts.
 - pcsx2-281 | Re-check flush conditions only when an input actually changed | If a check that decides whether to flush pending work runs on every incoming command, gate it on cheap change detection: a different primitive class, a dirty-register bit, or the first vertex that actually…
 - pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward. (also: Tantivy, VictoriaMetrics)
-- pebble-013 | Remember the last answer and turn repeated operations into no-ops | Keep the inputs and result of the last positioning or lookup call.
+- pebble-013 | Remember the last answer and turn repeated operations into no-ops | Keep the inputs and result of the last positioning or lookup call. (also: Lucene)
 - pebble-014 | Keep your current position and loaded state after a negative or same-place answer | A "not here" answer from a filter, or a seek that lands on the block already loaded, does not make the loaded state stale.
 - pebble-015 | Stop as soon as the answer cannot change (exhaustion, prefix and bound short-circuits) | Check early whether any further work could still produce a result.
 - pebble-016 | Build optional machinery only when the data actually needs it | Start with the minimal pipeline for the common case.
@@ -362,7 +364,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation)
-- rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB)
+- rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
