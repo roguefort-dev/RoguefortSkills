@@ -1,4 +1,4 @@
-# Lens: memory-layout (591 techniques)
+# Lens: memory-layout (592 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -509,6 +509,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-028 | Reserve a header slot and back-fill it once when the enclosed content is done | When writing a container or length-prefixed record, advance the cursor past a placeholder on open, and write the header once on close with the final size, count or end offset. (also: mold, CRoaring)
 - simdjson-029 | Make in-memory tag values directly usable as the public type and as comparison constants | Choose the internal tag encoding so that the public type enum is the tag itself, and test for an expected type by comparing the whole word against a precomputed constant.
 - simdutf-058 | Store too much, and let the next store cover the excess | A kernel that produces 12 or 48 useful bytes in a 16- or 64-byte register may store the full register if a later store is certain to overwrite the surplus.
+- snappy-066 | Cut the input into blocks so that positions fit in 16 bits | If work is done in blocks of at most 65,536 items, a position inside the block needs two bytes.
 - snes9x-009 | Clear large tables row by row, on first use | Zeroing a big 2-D scratch table every pass touches memory that is mostly never used. (also: Filament)
 - snes9x-027 | Store snapshots as XOR deltas in a power-of-two ring buffer | Consecutive snapshots differ in only a few words.
 - snes9x-045 | Have the producer write straight into the consumer's ring buffer | A pipeline that renders into a staging buffer and then copies into a queue touches each sample twice and needs logic for partial copies and overflow.
@@ -562,7 +563,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-034 | Shrink the handle users embed; keep data in the shared node | Handles that users store in their own structs or futures are multiplied by every instance.
 - tokio-037 | Keep big values off the stack: heap-allocate early and construct in place | Large values passed by value through several call frames multiply stack use and memcpy cost.
 - tokio-038 | Coalesce per-thread state into one constant-initialized context | Group all per-thread runtime state into one struct in one thread-local slot, and give it (and other globals) a compile-time constant initializer instead of lazy init.
-- uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer. (also: Valkey)
+- uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer. (also: Valkey, Snappy)
 - uws-021 | Share one codec state between all connections when messages stand alone | Agree with the other side that each message is compressed without reference to earlier ones.
 - uws-023 | Let one shared adapter point at the received data instead of copying it into a pipe per connection | A library that reads through a callback or stream object can be given one object for the whole loop.
 - valkey-071 | Give each hash bucket one cache line with a presence mask and a tag byte per slot | Store a small set of slots, a bit mask of used slots and one spare hash byte per slot together in one cache line.

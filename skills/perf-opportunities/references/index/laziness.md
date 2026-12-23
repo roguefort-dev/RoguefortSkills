@@ -1,4 +1,4 @@
-# Lens: laziness (444 techniques)
+# Lens: laziness (445 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -375,6 +375,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start. (also: yyjson)
 - simdjson-013 | Skip at the coarsest framing available | When a whole record can be skipped and records are framed by a delimiter, find the next delimiter with a fast byte search and locate it in the index by galloping search, instead of walking the record's…
 - simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
+- snappy-011 | Validate data by decoding into an output that only counts | To learn whether encoded data is valid, run the normal decoder with an output that stores nothing.
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely. (also: VictoriaMetrics)
 - snes9x-021 | Remember applied state so per-frame code can skip redundant updates | Per-frame code that compares wanted state with "current" state only saves work if "current" is actually updated after each change.
 - snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them. (also: esbuild, ScyllaDB)
@@ -433,11 +434,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-008 | Delay a destructive write until the byte is no longer needed | To end a token in place, a terminator must overwrite the separator, which the parser still has to read.
 - yyjson-009 | Derive error details from the position only after a failure | During parsing, keep nothing but the current position.
 - zlibng-008 | Zero only the part of a buffer that a read could reach, and remember how far you got | If a scan may read slightly beyond the valid data, those bytes must be defined, though their value is irrelevant.
-- zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4, Brotli)
+- zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4, Brotli, Snappy)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the… (also: DataFusion)
 - zstd-023 | Defer index maintenance until a query needs it | If many inserted items will never be searched, make insertion O(1) by appending them to an unsorted run, and sort them into the real structure only when a lookup touches that bucket.
 - zstd-024 | Don't index what a long or repetitive match covers | After a very long match, or inside a short repeating pattern, indexing every covered position costs work proportional to the match while adding almost nothing. (also: zlib-ng, Brotli)
-- zstd-025 | Insert only a few representative positions after a hit | After a successful match in a fast single-probe scheme, don't backfill every skipped position.
+- zstd-025 | Insert only a few representative positions after a hit | After a successful match in a fast single-probe scheme, don't backfill every skipped position. (also: Snappy)
 - zstd-026 | Index only the part of the reference data the index can hold | If reference data is much larger than the index can remember, older entries get evicted anyway.
 - zstd-027 | Reference or swap instead of copying | When data already sits in a buffer that outlives the operation, point at it rather than duplicating it.
 - zstd-028 | Skip the secondary lookup when the primary already decided | If a primary candidate existed but mismatched, or already gave an optimal result, don't consult the secondary source; move on.

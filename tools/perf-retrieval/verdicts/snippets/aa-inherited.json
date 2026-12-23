@@ -1850,5 +1850,9 @@
  "sqlite-182": {
   "before": "fn measure(operation, n) {\n  let start = clock()\n  for i in 0..n { operation(i) }\n  return { per_second: n / (clock() - start) } // moves by some percent from\n}                                              // run to run",
   "after": "fn measure(operation, n) {\n  let start = clock(), count = instructions_retired() // of this thread\n  for i in 0..n { operation(i) }\n  return {\n    per_second: n / (clock() - start),\n    // hardly changes between runs, so a change of one percent is visible;\n    // says nothing about cache misses and stalls\n    instructions: (instructions_retired() - count) / n\n  }\n}"
+ },
+ "volk-051": {
+  "before": "fn copy_items(out, input, count) { // fixed width of 16, then a tail loop\n  let pos = 0\n  while pos + 16 <= count {\n    copy(out, pos, input, pos, 16)\n    pos += 16\n  }\n  while pos < count { out[pos] = input[pos]; pos += 1 }\n}",
+  "after": "fn copy_items(out, input, count) {\n  let pos = 0\n  while pos < count {\n    let taken = vector_length(count - pos) // 1..=remaining, chosen by the hardware\n    copy(out, pos, input, pos, taken)\n    pos += taken\n  }\n}"
  }
 }

@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (252 techniques)
+# Lens: branching-fast-paths (257 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -127,9 +127,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
 - lucene-080 | Fill the queue with placeholders so that it is always full | A queue for the k best results starts with k entries that lose against everything.
 - lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
-- lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng)
+- lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng, Snappy)
 - lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule. (also: hashbrown, EnTT)
-- lz4-032 | Order the tests so that the predictable, selective one comes first | When a candidate must pass several independent tests, start with the one that settles nearly every case the same way, even if it looks more expensive, and leave the coin-flip test for the few survivors.
+- lz4-032 | Order the tests so that the predictable, selective one comes first | When a candidate must pass several independent tests, start with the one that settles nearly every case the same way, even if it looks more expensive, and leave the coin-flip test for the few survivors. (also: Snappy)
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
 - melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW, LZ4)
 - melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg, speexdsp, Brotli)
@@ -214,6 +214,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-024 | Compare only the bits a fast path consumes | If a window yields 16 or 64 mask bits but the fast path uses the first 12, mask the rest away before the comparison.
 - simdutf-025 | Special-case the removal of exactly one element | When a block contains a single unwanted element, delete it with two copies: the part before it, and the part after it shifted down by one.
 - simdutf-030 | Patch rare corrections one by one, dense ones with a whole-block select | After computing a mask of elements to correct, choose by its popcount: for a few set bits, store each correction on its own; above a threshold, blend the replacement over the entire block.
+- snappy-019 | Return what the exit path already knows | A function often leaves through different exits for different kinds of results.
+- snappy-020 | Build both short encodings from one word and select the difference | If two formats of an item share most of their fields, compute the common word first.
+- snappy-027 | Skip the fast path where the context already rules it out | A fast path has an entry fee: the checks that decide whether it applies.
+- snappy-028 | Run two rounds for each check of the limits | If each round moves the cursors by at most a known amount, reserve that amount twice and test the limits only after two rounds.
+- snappy-030 | Write a loop with few possible rounds as separate conditions | If a loop runs at least once and at most four times, write the first round without a test and each further round behind its own condition on the length.
 - snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd, fmt)
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.

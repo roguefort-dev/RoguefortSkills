@@ -1,4 +1,4 @@
-# Lens: caching (291 techniques)
+# Lens: caching (292 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -243,6 +243,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-041 | Move constant work to compile time: paths, keys and fixed output fragments | When part of the input to an operation is known at build time (a query path, a key, a fixed string to emit), parse, validate, escape and fuse it at compile time so runtime only touches the variable data. (also: fmt)
 - simdutf-013 | Learn a repeating layout once, then verify instead of searching | If the input seems to follow a fixed period (lines of equal length, records of equal size), measure it on the first unit, precompute positions and masks for one full cycle, and process each block by the plan.
 - simdutf-014 | Precompute position masks for each small period | To insert a separator every L elements for small L, the positions in a block depend only on L and the current offset.
+- snappy-012 | Prefetch both streams once a run has proved to be long | A comparison or a copy between two places usually ends early.
 - sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when… (also: Lucene)
 - sqlite-082 | Compute an expensive per-item value on first use and cache it behind a sentinel | Mark a derived value "unknown" (0 or -1) when the object is created, compute it the first time someone asks, and store it. (also: Netty, EnTT)
 - sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP)
@@ -291,7 +292,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
 - yyjson-010 | Record a property you prove while reading and use it to skip work when writing | A scan often proves something about the data as a by-product, such as "contains nothing that needs escaping".
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4, BLAKE3, PCSX2)
-- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate, Brotli)
+- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate, Brotli, Snappy)
 - zstd-069 | Ship a pre-trained shared context for small messages | Train reference content and statistics from samples offline, and preload them on both sides so the first bytes of every small message already have history and good model parameters.
 - zstd-071 | Cache only the derived data, not the whole object that produced it | A reusable prepared object should hold only the tables and state its consumers read, not an embedded working context with buffers it never uses.
 - zstd-072 | Track validity per cached component, not with one global flag | When a cache holds several independent artifacts, keep a validity state for each, so invalidating one leaves the others reusable and a copy can skip the ones that are not live. (also: Filament)

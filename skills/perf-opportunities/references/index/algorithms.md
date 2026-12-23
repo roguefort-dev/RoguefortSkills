@@ -1,4 +1,4 @@
-# Lens: algorithms (973 techniques)
+# Lens: algorithms (976 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -387,7 +387,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
 - jolt-009 | Divide points spatially until all-pairs comparison is cheap | To merge points within a distance, split the set recursively and copy points near the split into both halves.
 - jolt-010 | Offer a faster, lower-quality build for indexes used briefly | Index construction can trade build time against query speed.
-- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto)
+- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto, Snappy)
 - jpegturbo-002 | Compact the live items and find the two smallest in a single pass | Greedy merging repeatedly needs the two smallest entries.
 - jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically.
 - jpegturbo-006 | Perform the operation on the encoded representation instead of decoding and re-encoding | Look for operations that have a direct equivalent in the transformed or encoded domain.
@@ -835,7 +835,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-001 | Split the work into a wide indexing pass and a narrow building pass | First run a cheap, uniform pass over every byte that records only the positions that matter.
 - simdjson-002 | Make the index mark where every item starts, not just the delimiters | If the consumer will need the start of every atom (number, literal, word), compute "starts" in the bulk pass as "not whitespace, not inside a string, and preceded by a delimiter or whitespace", so the…
 - simdjson-005 | Walk nested structure with an explicit stack and a flat state machine | Replace recursive descent with a loop over states and a small explicit stack per nesting level; store the cheapest possible continuation token on the stack (a flag, not a code address).
-- simdjson-006 | Separate traversal from building with a compile-time visitor | Write the validated structural walk once, parameterised on a builder type, so each consumer gets an inlined, specialised walk without virtual calls.
+- simdjson-006 | Separate traversal from building with a compile-time visitor | Write the validated structural walk once, parameterised on a builder type, so each consumer gets an inlined, specialised walk without virtual calls. (also: Snappy)
 - simdjson-007 | Handle leaves inline in the loop; recurse only for containers | In a tree walk where most nodes are leaves, process leaves directly inside the container loop and make a call only when descending into a nested container.
 - simdutf-001 | Rebuild carried state from the few elements before a new start point | A scan that carries state between blocks can still jump to any offset if that state depends only on a bounded number of previous elements.
 - simdutf-002 | Detect in bulk, then rescan a small region for the exact position | Let the fast loop answer only "is there an error in this chunk".
@@ -845,6 +845,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-006 | Run the unchecked kernel on chunks that fit even in the worst case | With an output buffer that may be too small, do not check the room at every element and do not compute the exact size first. (also: Brotli)
 - simdutf-007 | Find rare markers inside the main pass rather than in a pass of their own | If the main loop already classifies every element, a rare special element shows up there as "not ordinary".
 - simdutf-009 | Test competing hypotheses in one pass, drop the losers, hand over the last one | When data may be in one of several formats, check all of them block by block in a single pass.
+- snappy-006 | Extend a match backwards into bytes that were skipped | A search that skips positions, or that hashes only a few places, often finds a match after its real start.
+- snappy-007 | Split a long run so that the remainder keeps the cheap form | If a format limits the length of an item and also has a minimum, plan the split.
+- snappy-009 | Copy from a larger multiple of the period | In data that repeats with a period, any multiple of the period is a valid copy distance.
 - snes9x-002 | Account time per operation from a table, not per sub-step | If nothing outside can observe the intermediate steps of an operation, run the whole operation at once and charge its cost from a precomputed table.
 - snes9x-003 | Collapse a resumable per-step state machine into multi-step chunks | A state machine that returns after every tiny step pays a switch dispatch and a state save/restore each time.
 - snes9x-013 | Match rates exactly to skip the resampling stage | If a producer runs at a rate the consumer can accept directly, report that exact rate so the interpolation stage disappears.
@@ -959,17 +962,17 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zlibng-004 | Replace a heap by sorted input plus a queue when new items appear in rising order | In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves. (also: libdeflate, Brotli)
 - zlibng-005 | Use the order in which nodes were created instead of recording a visiting order | If every parent is created after its children, a loop over the indexes from last to first visits parents before children.
 - zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths.
-- zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot.
+- zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot. (also: Snappy)
 - zstd-002 | Try the most recently successful answers before searching | Structured data repeats at the same distance or key again and again.
 - zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer)
-- zstd-005 | Delay commitment by one step and compare estimated gain | Don't take the first acceptable candidate.
+- zstd-005 | Delay commitment by one step and compare estimated gain | Don't take the first acceptable candidate. (also: Snappy)
 - zstd-006 | Forward dynamic programming over approximate prices, pruned hard | For the highest quality tier, treat parsing as a shortest path: relax `cost[pos+len] = min(cost[pos] + price(choice))` over every candidate at every position, then backtrack.
 - zstd-007 | Fix the cost model instead of compensating with heuristics | An optimizing search is only as good as its price function.
 - zstd-008 | Bias the producer toward output that is cheap to consume | When data is produced once and consumed many times, add the consumer's cost to the producer's objective. (also: LZ4)
 - zstd-009 | Hoist invariant cost terms and price incrementally | In a scoring function called millions of times, factor out terms that don't change, compute them once per batch or outer iteration, and extend partial sums instead of recomputing them. (also: x264)
 - zstd-010 | Start adaptive statistics from good priors, or from a throwaway first pass | An adaptive model that starts flat makes poor early decisions, and on small inputs it never converges.
 - zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code. (also: zlib-ng, libdeflate)
-- zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4, libdeflate)
+- zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4, libdeflate, Snappy)
 - zstd-013 | Estimate once, then partition proportionally | Re-running a cost estimator after every added element is quadratic.
 - zstd-015 | Hash chains in a window-sized ring, inserted lazily | Keep a head table (hash to latest position) plus a `next[pos & mask]` chain array the size of the window, so old entries are overwritten for free.
 - zstd-016 | Fixed-size bucket rows filtered by small fingerprints | Instead of following a pointer chain (one dependent miss per candidate), keep each bucket's candidates in a fixed-size row with a parallel array of 1-byte fingerprints. (also: Brotli)

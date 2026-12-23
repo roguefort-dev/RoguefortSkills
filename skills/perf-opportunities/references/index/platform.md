@@ -1,4 +1,4 @@
-# Lens: platform (112 techniques)
+# Lens: platform (113 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -107,6 +107,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-082 | Make micro-choices per-ISA knobs instead of one global decision | Early-out branches, batch sizes and bit-iteration strategies that win on one core and lose on another should be per-target compile-time switches, adapted to whichever primitive is cheap on that ISA. (also: KFR)
 - simdjson-083 | Design the scalar fallback for the scalar machine, not as emulated SIMD | On targets without suitable SIMD, write a byte loop that exploits what scalar cores do well (predictable branches on rare classes, tight run-skipping loops over a classification table, SWAR on 64-bit words)…
 - simdjson-084 | Use native wide arithmetic where available, and emulate it so fast paths survive elsewhere | Feature-test for native 64x64-to-128 multiply, popcount and carry idioms; use them where present, and provide a compact emulation on 32-bit or limited targets so the same fast algorithm still runs instead of…
+- snappy-081 | Write the critical step once in the idiom of each processor | If one short step limits the speed of a loop, keep a version for each architecture that fits its cheap instructions.
 - snes9x-030 | Ask the compositor to step aside in fullscreen | A desktop compositor adds a copy and often a frame of latency to every presented image.
 - snes9x-053 | Let the compositor pace windowed output | In a composited window, driver vsync together with the compositor's own frame clock can add latency or judder because two clocks are involved.
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.

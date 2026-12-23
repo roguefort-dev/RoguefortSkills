@@ -1,4 +1,4 @@
-# Lens: compiler-build (217 techniques)
+# Lens: compiler-build (219 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -37,11 +37,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. (also: KFR, OpenBLAS)
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson, Box2D)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
-- dolphin-250 | Make the callable or flag a template parameter instead of a runtime value | Type-erased callables (`std::function`) and runtime bool flags block inlining and add indirect calls or branches. (also: Flycast, EnTT)
+- dolphin-250 | Make the callable or flag a template parameter instead of a runtime value | Type-erased callables (`std::function`) and runtime bool flags block inlining and add indirect calls or branches. (also: Flycast, EnTT, Snappy)
 - dolphin-294 | Encode small constants in the instruction instead of materialising them | Many ISAs can encode a small immediate, or a hard-wired zero register, directly in the instruction. (also: PPSSPP, hashbrown)
 - dolphin-299 | Track known constants separately from where values live | Keep "value is a known constant" as its own fact, apart from "value is in a host register" and "value is in memory".
 - dolphin-316 | Reuse values already in registers instead of rematerialising or allocating temporaries | A code generator should check whether a needed value is already in some register, and whether the destination can double as scratch.
@@ -195,6 +195,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-041 | Generate the trusting variant from the checking kernel by a compile-time flag | If callers can promise valid input, instantiate the same kernel with the checks removed at compile time. (also: yyjson)
 - simdutf-042 | Drop run-time dispatch when the build already decides the answer | If the compile target guarantees a feature level, or only one implementation is compiled in, call it directly.
 - simdutf-044 | Pass and return cursors by value so that they stay in registers | When a helper advances input and output pointers, take them by value and return the new ones.
+- snappy-055 | Load a whole block before storing any of it | If source and target may overlap, read the block into a local value and then write it.
+- snappy-059 | Decide the usual case first and give its loop a single exit test | If a loop tests both the end of the work and the end of the buffer, check before the loop which one comes first.
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares, Opus)
 - snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch, x264, libvips)
 - snes9x-039 | Split heavy template instantiations across translation units | One source file that instantiates hundreds of template specializations is compiled serially and becomes the critical path of a parallel build. (also: mold)

@@ -1,0 +1,6 @@
+{
+ "volk-051": {
+  "before": "fn scale(out, x, k) {                    // fixed width of 8, then a loop for the rest\n    let i = 0\n    while i + 8 <= x.length {\n        store(out, i, mul(load(x, i, 8), k))\n        i += 8\n    }\n    while i < x.length { out[i] = x[i] * k; i += 1 }\n}",
+  "after": "fn scale(out, x, k) {                    // needs a vector unit with variable length\n    let i = 0\n    while i < x.length {\n        let n = vector_length(x.length - i)  // 1..=rest, chosen by the hardware\n        store(out, i, mul(load(x, i, n), k)) // k stays a scalar operand, no broadcast\n        i += n\n    }\n}"
+ }
+}

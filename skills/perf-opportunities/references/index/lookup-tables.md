@@ -1,4 +1,4 @@
-# Lens: lookup-tables (150 techniques)
+# Lens: lookup-tables (151 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-002 | Store the cache index in the source slot itself | If every lookup key is a location you control, write a tag plus the entry's index into that location when the entry is created.
 - dolphin-029 | Fold constant offsets into the lookup table | If every use of a table entry adds the same constant, add it once when building the table.
 - dolphin-031 | Compute small conversions with shifts instead of tables | A tiny lookup table still costs a memory load and cache space.
-- dolphin-065 | Replace per-call reciprocal math with a constant table | A value that depends on a small integer, such as `1.0f / (1 << n)`, costs an int-to-float conversion and a divide each time it is computed.
+- dolphin-065 | Replace per-call reciprocal math with a constant table | A value that depends on a small integer, such as `1.0f / (1 << n)`, costs an int-to-float conversion and a divide each time it is computed. (also: Snappy)
 - dolphin-080 | Precompute per-address analysis flags and test them in the hot loop | Facts about static code or data, such as "a loop ends here", "this is an idle loop" or "this uses the FPU", can be computed once in an analysis pass and stored as flags.
 - dolphin-275 | Build dispatch and size tables at compile time, and inline the lookups | A table built by an init function costs startup time, needs ordering care, and stops the compiler from treating its entries as constants. (also: Box2D)
 - dolphin-284 | Direct-mapped table over a sparse key space, backed by lazily committed memory | If keys are bounded integers, a table indexed by the whole key needs no tag compare, no masking and no collision handling: a hit is one load.
@@ -57,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
 - fmt-018 | Fold a threshold comparison into one addition with carry | To compute a base value plus one when a number reaches a threshold, store `(base << 32) - threshold` style constants.
 - fmt-020 | Precompute complete encoded pieces for a small domain | When a value has only a few hundred possible outcomes, store the final bytes for each one, padded to a register width.
-- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli)
+- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli, Snappy)
 - fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson)
@@ -131,6 +131,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-017 | Halve the window and store the output length next to the pattern | Instead of one table for a full vector, use a table for half of it, apply it twice, and advance the output by the length stored in the same entry.
 - simdutf-018 | Widen the table index so that one lookup yields several outputs | If each output symbol comes from a table indexed by a few bits, a table indexed by twice the bits returns two symbols at once.
 - simdutf-019 | Compress an irregular mapping into a tiny table with a cheap hash | If a character map consists of a few ranges, each shifted by a constant, find a cheap function that gives every range its own small index, and look up the offset (and a validity bound) with that.
+- snappy-014 | Take the simple case out of the lookup table | If one kind of item can be decoded by a single shift, test for it first and compute it.
 - snes9x-026 | Precompute a function over the full input range of a quantized difference | When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup.
 - snes9x-032 | Fold a clamp into a small lookup table | If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result.
 - snes9x-093 | Precompute filter weights per output phase in fixed point | For integer-ratio upscaling, each output pixel lands at one of only scale² fractional positions.

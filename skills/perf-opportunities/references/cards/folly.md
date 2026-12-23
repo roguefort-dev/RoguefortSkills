@@ -507,12 +507,12 @@ Watch out: Anyone who reads the queue directly must flush the window first. Two 
 Seen in Folly: bae9c76c2a 2013-08-27 An earlier step added a path for sizes known at compile time. • 64072ab5f7 2017-12-04 Cached the writable tail range in the queue: `write` of one byte went from about 167 to 30 bytes of code and lost four indirections. • 02af0cbdb6 2026-11-12 Kept the destination in a local, so the stored payload no longer forces a reload of the pointer. • b0f40b1da7 2026-12-10 Added a direct path for appends that fit in the tail: 1.59x faster for 16-byte pieces and 1.10x for 1024-byte ones.
 
 ### folly-151 — Read from chained buffers through a flat current-segment window
-Lens: io · Source: Folly
+Lens: io · Source: Folly · Also: Snappy
 Principle: A cursor over chained buffers should hold only the current segment's position and end. If the value fits in that segment, load it directly; otherwise use the general routine.
 Why it is faster: Most values do not cross a border, so one comparison decides nearly every read. The cursor no longer touches buffer descriptors. A fixed-size load replaces a copy loop with variable length.
 Applies elsewhere: Web / backend: Parse request bodies that arrive in several chunks. • Native / systems: Protocol decoders over scatter lists. • Audio / DSP / graphics: Read from a ring buffer until its wrap point. • Embedded: Parse from a DMA ring by contiguous spans.
-Watch out: Test every value position across a segment border. The rare path hides most of the bugs.
-Seen in Folly: 923576ab38 2014-11-13 Gave `skip` the same short path to support a faster variable-length integer decoder; its big-integer test went from 67.8 to 36.8 ns. • 173356a35a 2014-12-06 Replaced a copy loop, which the compiler had not unrolled, by plain loads for small sizes: 50% better in one deserialisation benchmark. • 2c730d6fe7 2018-01-15 Reduced a one-byte cursor read from over 35 to 8 instructions.
+Watch out: Test every value position across a segment border. The rare path hides most of the bugs. The same window serves writing: keep the write pointer and the room left, and look at the list only between segments.
+Seen in Folly: 923576ab38 2014-11-13 Gave `skip` the same short path to support a faster variable-length integer decoder; its big-integer test went from 67.8 to 36.8 ns. • 173356a35a 2014-12-06 Replaced a copy loop, which the compiler had not unrolled, by plain loads for small sizes: 50% better in one deserialisation benchmark. • 2c730d6fe7 2018-01-15 Reduced a one-byte cursor read from over 35 to 8 instructions. • Also seen in Snappy (snappy-067): 27ff0af12a 2018-08-07 The writer for scattered output replaces index and offset by a pointer to the segment, a write pointer and the bytes that remain. Together with a faster pattern copy and a check that is skipped, the message says decompression into such buffers improves by up to almost 50%. The rows for such buffers range from +1.22% to +49.91%. A few rows of other benchmarks fall by up to 3.97%, two of which were run again because of high variance.
 
 ### folly-152 — Give decoders the size they need and stop when it is exceeded
 Lens: io · Source: Folly

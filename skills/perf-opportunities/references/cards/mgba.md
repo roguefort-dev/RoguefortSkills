@@ -531,12 +531,12 @@ Watch out: —
 Seen in mGBA: 3DS: each batch flushed the whole vertex buffer with `GSPGPU_FlushDataCache`. It now flushes only `ctrVertexBuffer[ctrVertStart..+ctrNumVerts]`, and `C3D_TexBind` moved to texture activation. Wii: textures and the output buffer shrank from 256×256 to 256×160 (and 512×512 to 512×320), so `DCFlushRange` touches less memory. f25a7f777 2016-07 “3DS: Improve menu performance”; e159029e4 2016-09 “Wii: Reduce texture sizes”
 
 ### mgba-101 — Give buffers advance-without-copy operations for zero-copy use
-Lens: allocation · Source: mGBA
+Lens: allocation · Source: mGBA · Also: Snappy
 Principle: Let producers and consumers reserve or commit, or peek and consume, in place, rather than forcing a memcpy through the API. Large records can then be written or skipped without an extra copy.
 Why it is faster: —
 Applies elsewhere: Disruptor claim/publish; `io_uring` rings; zero-copy buffer slicing in stream APIs.
-Watch out: —
-Seen in mGBA: `RingFIFOWrite` and `RingFIFORead` now accept `NULL` to just advance the pointer: `if (value) memcpy(...)`. 067d4c583 2016-08 “Util: RingFIFO should be able to advance without memcpy”
+Watch out: An empty piece must mean the end and nothing else, and a consumer may advance by less than it was shown.
+Seen in mGBA: `RingFIFOWrite` and `RingFIFORead` now accept `NULL` to just advance the pointer: `if (value) memcpy(...)`. 067d4c583 2016-08 “Util: RingFIFO should be able to advance without memcpy” • Also seen in Snappy (snappy-073): 28a6440239 2011-03-18 The source interface of the first import has a call that returns the next flat region without moving, and one that skips bytes. • 9758c9dfd7 2022-09-29 Adds a source over an array of separate buffers, which lends each of them and skips empty ones. Compression can then read scattered input.
 
 ### mgba-102 — Diff in machine words and tune the block size to your change density
 Lens: algorithms · Source: mGBA

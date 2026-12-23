@@ -100,7 +100,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-094 | Use an unsynchronised, larger buffer for output with one owner | Standard streams lock on every call and use small buffers.
 - fmt-097 | Give a stream interface your own buffer rather than a string stream | When a library insists on writing to its stream type, supply a minimal sink that appends to the buffer you already have.
 - folly-150 | Cache the writable range instead of walking to it | A writer that appends small values should hold the current position and end of the writable tail itself.
-- folly-151 | Read from chained buffers through a flat current-segment window | A cursor over chained buffers should hold only the current segment's position and end.
+- folly-151 | Read from chained buffers through a flat current-segment window | A cursor over chained buffers should hold only the current segment's position and end. (also: Snappy)
 - folly-152 | Give decoders the size they need and stop when it is exceeded | If the output size is known, decode in one call into a buffer of that size.
 - h2o-123 | Hand symmetric TLS record encryption to the kernel (kTLS) | Do the TLS handshake in user space, then install the traffic keys in the kernel so it encrypts records itself.
 - h2o-132 | Release kernel resources at the last byte, but close only after the final flush | Free file descriptors and per-stream state as soon as the data they serve has been fully consumed, not when the response or connection ends.

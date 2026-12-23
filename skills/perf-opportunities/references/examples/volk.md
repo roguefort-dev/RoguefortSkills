@@ -1,4 +1,4 @@
-# Before/after examples for volk cards (42 cards)
+# Before/after examples for volk cards (43 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## volk-NNN /{p=1;print;next} /^## /{p=0} p' volk.md
@@ -1213,6 +1213,32 @@ p = select(x < 0, -p, p)
 y = PI / 2 - p
 # absolute error below 0.00001 with these rounded constants;
 # with 10-digit constants it was 3e-7 in 32-bit floats
+```
+
+## volk-051 — Use vector-length-agnostic strip-mined loops so one loop covers the tail
+
+### Generic form
+Before:
+```text
+fn scale(out, x, k) {                    // fixed width of 8, then a loop for the rest
+    let i = 0
+    while i + 8 <= x.length {
+        store(out, i, mul(load(x, i, 8), k))
+        i += 8
+    }
+    while i < x.length { out[i] = x[i] * k; i += 1 }
+}
+```
+After:
+```text
+fn scale(out, x, k) {                    // needs a vector unit with variable length
+    let i = 0
+    while i < x.length {
+        let n = vector_length(x.length - i)  // 1..=rest, chosen by the hardware
+        store(out, i, mul(load(x, i, n), k)) // k stays a scalar operand, no broadcast
+        i += n
+    }
+}
 ```
 
 ## volk-052 — Provide unaligned-load twins so misaligned buffers keep the widest vector path
