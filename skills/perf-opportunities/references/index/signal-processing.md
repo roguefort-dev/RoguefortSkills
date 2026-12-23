@@ -1,4 +1,4 @@
-# Lens: signal-processing (40 techniques)
+# Lens: signal-processing (41 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
@@ -6,7 +6,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - astcenc-101 | Clamp a vertical filter once per row, not per pixel | For the vertical pass, the number of rows cut off at the top or bottom is the same for all pixels of a row.
 - faiss-109 | Replace a dense random matrix with sign flips and butterflies | A random rotation spreads energy evenly over the dimensions.
-- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo, Embree, astc-encoder)
+- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo, Embree, astc-encoder, libjxl)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results. (also: speexdsp)
 - ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264, SVT-AV1)
@@ -31,6 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-055 | Change the sample rate by using different forward and inverse transform sizes | For ratios that are powers of two and long filters, transform a block, shape the spectrum, then invert at a different size.
 - kfr-056 | Compute only the outputs you keep and only the inputs that are non-zero | Rate conversion by L/M is defined as inserting zeros, filtering and discarding.
 - kfr-057 | Compute only the wanted frequency bins with a two-term recurrence | If just a few spectral bins are needed, run a second-order recurrence per bin instead of a full transform.
+- libjxl-115 | Blur with a recursive filter whose cost does not grow with the radius | A bell shaped kernel can be written as a sum of a few cosines cut off at a point where they are zero.
 - libvips-084 | Approximate a large filter by a few boxes with running sums | Cut the shape of a filter kernel into horizontal layers.
 - libvips-086 | Shrink by a whole factor with boxes, then finish with the good filter | For a strong reduction, average whole blocks first until a factor of about two or three is left.
 - pffft-029 | Use a cheaper product when one operand is known to be real | A symmetric, zero-phase filter has a purely real frequency response.

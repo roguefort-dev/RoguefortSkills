@@ -1866,5 +1866,9 @@
  "seastar-104": {
   "before": "fn build_user_file() {                    // needs only the names of the options\n  let api = include(\"engine\")            // options, function classes, kernels, registry\n  return api.sort_options\n}",
   "after": "fn build_user_file() {\n  let api = include(\"options\")           // plain settings, no other includes\n  return api.sort_options\n}"
+ },
+ "simdjson-107": {
+  "before": "fn test_fast(inputs, expected) {\n  for i in 0..length(inputs) {\n    assert_equal(fast(inputs[i]), expected[i])      // a few stored results\n  }\n}",
+  "after": "fn test_fast(tries) {\n  for k in 0..tries {\n    let input = random_input(k)                     // sizes 0, 1, odd, large\n    assert_equal(fast(input), simple(input))\n  }\n}"
  }
 }

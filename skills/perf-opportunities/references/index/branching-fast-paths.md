@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (270 techniques)
+# Lens: branching-fast-paths (271 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -34,7 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
 - dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it. (also: Embree)
 - dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero. (also: astc-encoder, SVT-AV1)
-- dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests. (also: Skia)
+- dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests. (also: Skia, libjxl)
 - dav1d-027 | Base a branch on the earliest value that decides it | If a condition can be computed from the input as well as from a derived result, use the input.
 - dav1d-028 | Stop a minimum or maximum search when the limit is reached | If the smallest possible value is known, end the search as soon as it appears. (also: libvips)
 - dolphin-034 | Move per-item branches to setup time | A branch on a value that is constant for a whole batch, such as a component count or a format flag, still runs once per item. (also: KFR)
@@ -126,6 +126,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-033 | Test for the minimum useful run with one word compare | If only runs of at least four count, compare four bytes at once with a word filled with the first byte.
 - libdeflate-035 | Write separate loops for finding the first hit and for improving it | A search has two phases with different tests: get any hit, then beat it.
 - libdeflate-036 | Skip alignment and set-up work for short input | Preparation such as aligning a pointer costs the same for every call but pays back per byte. (also: OpenBLAS)
+- libjxl-037 | Store two candidates in one table row and pick with a mask | When a lookup ends in a choice between two results, put both results in the same small row, together with the XOR of the two values.
 - libvips-039 | Test for opaque and empty pixels before undoing premultiplication | If alpha is 255 the colour is already right, and if it is 0 there is no colour.
 - lmdb-021 | Mark idle entries with the value that can never win the comparison | When scanning entries for a minimum, let inactive ones hold the largest possible number.
 - luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.

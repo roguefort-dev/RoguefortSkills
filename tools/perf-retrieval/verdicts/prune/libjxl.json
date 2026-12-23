@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "libjxl-059",
+  "winner": "meshopt-072",
+  "start": "move a symbol to the front of a 256-entry list",
+  "result": "the first 16 places turned in a register 2.23-9.20x over moving item by item, overlapping blocks of 16 0.94-2.46x; the register form was faster in every case, 1.56-9.72x over the blocks (five runs, base and native, benchmark newest-symbol-to-the-front)"
+ }
+]

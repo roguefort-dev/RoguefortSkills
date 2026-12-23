@@ -835,12 +835,12 @@ Watch out: content-defined jobs vary in size, which hurts load balance. Clamp mi
 Seen in zstd: b9693d3a49 2018-11-14 `--rsyncable`: `findSynchronizationPoint()` rolls `ZSTD_rollingHash_rotate` over 32 bytes and flushes the job when `(hash & hitMask) == hitMask`. After inserting 5 lines into 500 MB, rsync sent 4.6 MB instead of 252 MB ("speedup is 53.60"). • Also seen in Apache Arrow (arrow-005): dd94c90706 2025-05-13 Added such page borders to the Parquet writer as an option marked experimental. For revisions of one data set stored with ZSTD, the message lists 15.0 GiB of distinct chunks without and 5.6 GiB with it. A cut needs eight matches in a row with different hash tables, which brings page sizes closer to the average. • 222220a130 2026-10-29 Rolls a local copy of the hash state, so that it stays in registers. The message lists 49.6 ms to 36.9 ms for a single column.
 
 ### zstd-142 — Run independent parameter trials on a pool, and prune the grid to the ranges that win
-Lens: concurrency · Source: zstd
+Lens: concurrency · Source: zstd · Also: libjxl
 Principle: Grid searches are embarrassingly parallel. Evaluate candidates on a thread pool with a mutex-protected best result, and shrink the grid to the ranges that empirically win.
 Why it is faster: Each trial is independent, so wall time divides by core count, and only the "best so far" record needs synchronisation. Pruning ranges that never win cuts total work multiplicatively, which often beats adding cores.
 Applies elsewhere: Native / systems: FFTW-style autotuning with pruned search spaces. • Web / backend: hyperparameter sweeps on a worker pool. • Data / databases: plan or index-advisor exploration bounded by learned ranges.
-Watch out: each trial's memory multiplies by thread count, and pruned ranges can exclude the optimum for unusual inputs. Keep a flag for the full search.
-Seen in zstd: 2fe9126591 2017-01-27 "Add multithread support to COVER": `COVER_optimizeTrainFromBuffer` runs candidates on the pool with a `COVER_best_t` mutex and condvar. • 020b960e13 2017-05-01 "Make optimization faster": `kMaxD` from 16 to 8 and `kMinK` to `40 + kMaxD`.
+Watch out: each trial's memory multiplies by thread count, and pruned ranges can exclude the optimum for unusual inputs. Keep a flag for the full search. Collect all results and pick the winner afterwards in the order of the list, so that ties do not depend on thread timing.
+Seen in zstd: 2fe9126591 2017-01-27 "Add multithread support to COVER": `COVER_optimizeTrainFromBuffer` runs candidates on the pool with a `COVER_best_t` mutex and condvar. • 020b960e13 2017-05-01 "Make optimization faster": `kMaxD` from 16 to 8 and `kMinK` to `40 + kMaxD`. • Also seen in libjxl (libjxl-089): 03422ffd41 2023-01-05 The slowest encoder setting ran its trials one after another with threads inside each. It now collects all parameter sets in a list and runs them as tasks in the pool.
 
 ### zstd-143 — Benchmark the exact scenario, phase by phase, with timing that fits its scale
 Lens: observability · Source: zstd · Also: xxHash

@@ -1,4 +1,4 @@
-# Lens: scheduling (211 techniques)
+# Lens: scheduling (213 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -56,7 +56,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
-- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each.
+- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl)
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
@@ -102,6 +102,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-074 | Cut a connected problem into dense clusters and leave only the border sequential | Grow fixed-size clusters by adding the vertex with the most links into the current cluster.
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libdeflate-074 | Give look-ahead work a fraction of the normal effort | When you already hold a good result and only check whether waiting would be better, reduce the search budget for that check.
+- libjxl-093 | Do the step that enlarges the data last | If independent steps can run in any order and one of them makes the data larger, run it after the others.
+- libjxl-096 | Replace a statistic of the whole input by a constant to allow streaming | A formula that uses the maximum or the mean of all data forces a full pass before the first output.
 - libuv-010 | Report synchronous completions through a pending phase, not on the caller's stack | When an async operation finishes immediately, queue its completion for a dedicated "pending" phase of the loop instead of invoking the callback inline.
 - libuv-012 | Expose the loop's wait handle and timeout so another loop can drive it | Hand out the single kernel object the loop waits on (epoll/kqueue/port fd) plus the computed next timeout.
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.

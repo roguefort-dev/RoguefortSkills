@@ -307,12 +307,12 @@ Watch out: The fractions are heuristics. Tune them against the quality metric, b
 Seen in libdeflate: 6a982b7ac7 2014-12-27 The first import (deflate_compress.c) already halved the maximum search depth for the search one position ahead. • 1b3eaf2f13 2021-12-31 Added a variant that also looks two positions ahead, with a quarter of the depth and a larger improvement required.
 
 ### libdeflate-077 — Read virtual zeros past the end and check for overread once
-Lens: compression · Source: libdeflate
+Lens: compression · Source: libdeflate · Also: libjxl
 Principle: A decoder with lookahead often asks for more bits than remain, even in valid input. Supply zero bits, count how many bytes were invented, and compare that count with what is left in the buffer at the end. Stop early if the count passes the buffer size.
 Why it is faster: It removes the need to tell real truncation from harmless lookahead on every symbol. The refill keeps one simple shape and the error test runs once per stream. Capping the count keeps truncated input from decoding zeros for a long time.
 Applies elsewhere: Web / backend: Parsers over a byte array with a sentinel terminator, so the scanner needs no length test per character. • Native / systems: Tokenisers and bit readers on memory-mapped or network buffers. • Audio / DSP / graphics: Filters that read zero samples past the end of a clip. • Embedded: Serial protocol decoders that validate length once per frame.
 Watch out: Output written before the final check is untrusted, so do not act on it early. Without the cap, truncated input can produce a lot of output from nothing.
-Seen in libdeflate: 6a982b7ac7 2014-12-27 The first import (deflate_decompress.c) marked missing bytes as filled with zeros and counted them, so that lookahead needs no special case. • 3f21ec9d61 2022-01-14 Added the cap: decoding stops once more bytes have been invented than the bit buffer can hold, instead of relying on the output filling up.
+Seen in libdeflate: 6a982b7ac7 2014-12-27 The first import (deflate_decompress.c) marked missing bytes as filled with zeros and counted them, so that lookahead needs no special case. • 3f21ec9d61 2022-01-14 Added the cap: decoding stops once more bytes have been invented than the bit buffer can hold, instead of relying on the output filling up. • Also seen in libjxl (libjxl-106): ff09371267 2019-12-27 In the import, `jxl/dec_bit_reader.h` counts the bytes that a refill takes past the end in `overread_bytes_`, and `Close()` reports whether all reads were within bounds. • fcab7df756 2024-12-03 Moved the bounds checked refill out of the header into a source file, so that the rare path is no longer part of every inlined read.
 
 ### libdeflate-079 — Compute the exact output size first, then write without checks
 Lens: compression · Source: libdeflate

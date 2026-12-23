@@ -1,4 +1,4 @@
-# Lens: io (296 techniques)
+# Lens: io (297 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-121 | Choose sparse or fully allocated files per use, and size buffers to their traffic | Sparse files make creation fast and footprint track actual use; fully allocated files move block allocation off the write path.
 - aeron-122 | Map one contiguous, page-aligned file instead of many small mappings | Put all buffers and metadata for one resource in a single file, map it once, and align the whole length and each section to the file page size (including huge pages).
 - aeron-123 | Share one reference-counted mapping per file across all users in a process | Keep mapped files in a cache keyed by id with a reference count, so every publication, subscription or reader of the same file shares one mapping, and unmap only when the last user leaves. (also: Tantivy, QuestDB)
-- aeron-124 | Read large bounded chunks into a reusable buffer for sequential scans | For one-pass or streaming reads of big files, `pread` large chunks into an aligned, reused buffer and parse in place, rather than mapping the file and touching it record by record; cap the chunk so one…
+- aeron-124 | Read large bounded chunks into a reusable buffer for sequential scans | For one-pass or streaming reads of big files, `pread` large chunks into an aligned, reused buffer and parse in place, rather than mapping the file and touching it record by record; cap the chunk so one… (also: libjxl)
 - aeron-129 | Do not dirty mapped pages you only need to read | Map files read-only in tools that only observe them, and never write into a mapped file as a convenience on a read path; copy into the outgoing buffer instead.
 - aeron-131 | Size kernel socket buffers against the window and MTU, and verify what the OS granted | Set socket send and receive buffers explicitly, read back the size the kernel actually granted, and refuse impossible configurations at startup. (also: H2O, curl, libuv)
 - aeron-132 | Grow memory-mapped index files geometrically | When a mapped file fills up, grow it by a constant factor (up to a cap) and remap, so remap cost is amortised to O(1) per insert.
@@ -62,7 +62,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working. (also: zstd, ScyllaDB, Apache Arrow)
 - duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together. (also: DataFusion)
 - duckdb-130 | Ingest in bulk: parse raw, convert by column, never seek backwards, bound detection | Read input in large sequential buffers, split it into raw fields with a tight state machine, then convert whole columns in bulk. (also: Polars, Apache Arrow)
-- duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant. (also: Bevy)
+- duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant. (also: Bevy, libjxl)
 - duckdb-132 | Decouple logical work units from physical I/O block size | Keep work partitions large for algorithmic efficiency, but read and write in small physical blocks so several threads can do I/O concurrently.
 - duckstation-037 | Coalesce and debounce persistent writes | Writing a file on every small change multiplies syscalls, fsyncs and SSD wear. (also: NATS, melonDS, mGBA, Snes9x)
 - duckstation-038 | Cache derived metadata keyed by file path, size and mtime | Re-parsing many files to rebuild an index on every launch is slow. (also: esbuild, DataFusion)
@@ -129,6 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-136 | Back large sparse structures with demand-zero virtual memory | Allocate big, mostly empty index nodes from fresh anonymous mappings so only the pages actually written become resident, and skip memset because they read as zero.
 - jemalloc-137 | Randomize periodic deadlines so instances do not act in lockstep | Place each periodic deadline uniformly at random inside its interval instead of on a fixed grid. (also: HAProxy, NATS, VictoriaMetrics)
 - jemalloc-138 | Amortize mprotect-style protections by caching protected regions | When regions need guard pages or other protection syscalls, reuse already-protected regions through a cache, and carve frequently reused ones from one large pre-protected reservation.
+- libjxl-103 | Number the parts and write them in the order they are ready | If the container allows numbered parts, write each finished part at once with its number.
 - libuv-084 | Harvest many events per wait, and keep polling while the buffer comes back full | Use the multi-result form of the wait call with a large result array.
 - libuv-088 | Copy file data inside the kernel, with an ordered downgrade chain | Move bytes between files or from file to socket with in-kernel primitives (reflink clone, `copy_file_range`, `sendfile`) and fall back step by step to a user-space read/write loop only when each is unavailable.
 - libuv-089 | Mask delivered events by current interest and fold error/hang-up into read/write | Before dispatching, intersect the kernel's event bits with what the watcher currently wants, and translate bare ERR/HUP into the read or write bits the watcher handles.
@@ -150,7 +151,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lucene-141 | Ask for prefetching less often when the data was in memory each time | Count consecutive hits: calls that found the data already loaded.
 - lucene-142 | Order the sections of a file by size, smallest first | When several files are packed into one, sort them by length and write the small ones first.
 - lz4-067 | Keep buffer addresses and file positions equal modulo the page size | After reading a small header, the following large reads start at an odd file position.
-- lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264, SVT-AV1)
+- lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264, SVT-AV1, libjxl)
 - melonds-129 | Serialise into a memory buffer, then write once | Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. (also: libjpeg-turbo)
 - melonds-139 | Cache compiled program binaries keyed by source hash, and compile incrementally | Shader compilation can take seconds. Hash the final source string and store the driver's program binary under that hash on disk. On the next run, load the binary instead of compiling. Programs that are… (also: Dolphin, DuckStation, x264)
 - memcached-117 | Suspend a request on slow I/O, batch the submissions, resume on completion | When a request needs slow I/O (flash, an upstream server), reserve its response slot, queue the I/O, take the connection off the event loop and keep serving others. (also: QuestDB)

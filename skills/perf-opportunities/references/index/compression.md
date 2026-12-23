@@ -1,4 +1,4 @@
-# Lens: compression (125 techniques)
+# Lens: compression (127 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -65,9 +65,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-082 | Drop the largest component of a unit vector and rebuild it from the others | The squares of a unit vector sum to one, so one component follows from the rest.
 - jpegturbo-076 | Accumulate variable-length codes in the widest register and drain several bytes at once | Collect output bits in the largest integer the machine holds in one register, and only move data to memory when a good part of that register is full.
 - jpegturbo-079 | Build a bitmap of non-zero elements and jump between them with a trailing-zero count | For a small, mostly empty array, first compute one bit per element that says whether it is non-zero.
-- libdeflate-077 | Read virtual zeros past the end and check for overread once | A decoder with lookahead often asks for more bits than remain, even in valid input.
+- libdeflate-077 | Read virtual zeros past the end and check for overread once | A decoder with lookahead often asks for more bits than remain, even in valid input. (also: libjxl)
 - libdeflate-079 | Compute the exact output size first, then write without checks | The size of an encoded block follows from symbol counts and code lengths, before any byte is written.
 - libdeflate-080 | Limit the largest item so more items fit in one batch | Choose format parameters so that several worst-case items fit in one machine word.
+- libjxl-110 | Append one bit stream to another by whole shifted words | To put a finished stream after another one that ends in the middle of a byte, read whole words and shift each by the fixed bit offset.
+- libjxl-112 | Give every independent part its own statistics | When data is written in parts, build the code for each part from that part only.
 - luajit-122 | Test or gather a property of all bytes with one multiplication | Pick one bit from each byte with a mask, then use a multiplication to spread or collect those bits.
 - luajit-123 | Encode small numbers in one byte and dispatch on the first byte | Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field.
 - lucene-145 | Pack a block for its common values and patch the few large ones afterwards | A few outliers should not set the width of a whole block.
@@ -110,9 +112,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end. (also: DataFusion)
 - yyjson-063 | Validate a multi-byte sequence with one word load, a mask and a pattern | Load the whole candidate sequence as one integer.
-- zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate)
+- zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate, libjxl)
 - zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group. (also: libjpeg-turbo)
-- zlibng-060 | Refill a bit reader with one unaligned word load and no "do I need more" loop | Load 64 bits at the current byte position, OR them above the bits still held, and advance the pointer by the number of bytes that really became valid. (also: libdeflate)
+- zlibng-060 | Refill a bit reader with one unaligned word load and no "do I need more" loop | Load 64 bits at the current byte position, OR them above the bits still held, and advance the pointer by the number of bytes that really became valid. (also: libdeflate, libjxl)
 - zstd-110 | Split a mixed token stream into homogeneous sub-streams, each with its own model | When one output interleaves fields with different statistics, store each field kind in its own array and code it with its own table. (also: Filament, meshoptimizer)
 - zstd-112 | Reuse the previous unit's coding table when it is still valid and still cheap | Keep the last table. Before building a new one, check that the old one can encode every symbol present and that its estimated size is no worse than a new table plus its header. Track this per table.
 - zstd-113 | Encode one long serial bitstream as several independently decodable streams | Split the payload into 2 to 4 independent bitstreams with a small table of stream sizes, and decode one symbol from each in turn inside a single loop.

@@ -1,4 +1,4 @@
-# Lens: algorithms (1057 techniques)
+# Lens: algorithms (1066 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -40,7 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-152 | Fixed-capacity binary heap with wraparound-safe compares | Keep timed events in a min-heap stored in a fixed-size array.
 - arrow-001 | Take the count from the finished bitmap, not inside the loop that makes it | If a loop both writes flag bits and counts them, drop the counter and count the ones of the finished bitmap with popcount.
 - arrow-002 | When looking for the n-th hit, scan in strides of the hits still missing | To find where the `n`-th marked element is, note that `k` slots can hold at most `k` marks.
-- arrow-007 | Find good encoder settings on a sample, then try only the winners per block | First level: run the full search over all settings on a few values of a few blocks, and count which settings win.
+- arrow-007 | Find good encoder settings on a sample, then try only the winners per block | First level: run the full search over all settings on a few values of a few blocks, and count which settings win. (also: libjxl)
 - arrow-011 | Count distinct values by sorting a copy and measuring runs | Sort the values and walk over runs of equal neighbours.
 - arrow-017 | Sort by the first key and visit the next key only inside ties | Sort all rows by column one. Then find ranges of equal values and sort only these ranges by column two, and so on.
 - arrow-018 | Compare nested columns by ranges and not element by element | If the offsets of two list columns differ by a constant, all lists have equal lengths.
@@ -88,11 +88,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-002 | Thread items into per-key lists as they arrive instead of sorting them later | When keys come from a small range, keep one linked list per key and append each item as it is produced. (also: Polars, DataFusion, HarfBuzz)
 - brotli-006 | Start a follow-up search with the smallest result that could still win | When a second search matters only if it beats an existing score, invert the scoring function under its most favourable assumption.
 - brotli-011 | Index base forms only and derive the variants from how far the match reaches | If stored items can appear in many affixed or truncated forms, do not index each form.
-- brotli-012 | Decide from a sparse sample of the data | When a decision only needs approximate statistics, count every n-th item with a stride that is unrelated to typical record sizes.
+- brotli-012 | Decide from a sparse sample of the data | When a decision only needs approximate statistics, count every n-th item with a stride that is unrelated to typical record sizes. (also: libjxl)
 - brotli-013 | Merge pairwise within small batches first, and only then across the survivors | Greedy pairwise merging looks at all pairs, which is quadratic.
 - brotli-014 | Segment a stream greedily by comparing each new block with the last two kinds | Collect items in blocks of a minimum size.
 - brotli-016 | Use a tiny inlined sort for small arrays: insertion below about a dozen, fixed-gap Shell above | A general library sort takes a comparison callback and is tuned for large inputs.
-- brotli-017 | Turn repeated range sums into one subtraction with prefix sums | If a search asks many times for the total over arbitrary ranges, accumulate once from the start. (also: Bevy)
+- brotli-017 | Turn repeated range sums into one subtraction with prefix sums | If a search asks many times for the total over arbitrary ranges, accumulate once from the start. (also: Bevy, libjxl)
 - brotli-018 | In a shortest-path search, extend only the few best start points and skip lengths that cannot win | Rather than trying every earlier node as a start, keep a small sorted ring of the most promising ones.
 - brotli-021 | Begin each search with the answer of the previous item | When successive items usually have the same best choice, evaluate the previous winner first and use its cost as the bound.
 - capnp-001 | Guard against cycles and overlaps with a work budget instead of a visited set | To keep hostile linked data from causing endless or amplified work, charge the size of every object visited against a budget and stop when it runs out. (also: HarfBuzz)
@@ -175,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left.
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
 - dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length.
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow, libjxl)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order. (also: Valkey, QuestDB, DataFusion, Velox)
@@ -248,7 +248,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-017 | Put very small parts straight into the top level | In a two-level structure, a part with a handful of items does not deserve a structure of its own.
 - embree-018 | Break up only those entries that are large compared with the whole | Joining ready-made trees gives better results if large ones are opened and replaced by their children.
 - embree-019 | Find neighbours by a combined key of the two ends | Two items are neighbours if they share a pair of ids.
-- embree-020 | Make tree nodes as wide as the vector unit | Replace several levels of a two-way tree by one node with as many children as the vector has lanes.
+- embree-020 | Make tree nodes as wide as the vector unit | Replace several levels of a two-way tree by one node with as many children as the vector has lanes. (also: libjxl)
 - entt-002 | Update a list and drop finished items in one backward pass | Walk from the end. When an item finishes, move the last kept item over it and shrink the kept length. The moved item has been visited already, so nothing is skipped, and one truncation at the end removes all…
 - entt-003 | Sort small keys, then move the payloads along the cycles of the permutation | Sort only the ids in place. The index still remembers where each id was, so it describes the permutation without extra memory. Follow each cycle and swap payloads into place, writing the new position into the…
 - entt-004 | Copy another list's order with swaps instead of a comparison sort | To make list A follow the order of list B, walk B and, for every member that A also contains, swap it to the next front position of A.
@@ -285,13 +285,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-009 | Abandon a candidate when a random projection makes it very unlikely | Apply a random rotation to all vectors once.
 - faiss-010 | Stop an iterative optimiser when the objective stops moving | A fixed iteration count wastes work on inputs that converge early.
 - faiss-012 | Build a large partition in two levels with sizes in proportion | Finding C clusters directly costs about n times C distance computations per iteration.
-- faiss-013 | Update the minimum with the newest centre only | Greedy selection methods need the distance of each item to its nearest chosen centre.
+- faiss-013 | Update the minimum with the newest centre only | Greedy selection methods need the distance of each item to its nearest chosen centre. (also: libjxl)
 - faiss-014 | Use sorted order and prefix sums for one-dimensional clustering | In one dimension, optimal clusters are contiguous ranges of the sorted values.
 - faiss-015 | Compute the change of a move, not the whole objective | In local search or annealing over permutations, a swap touches only the terms that involve the two swapped elements.
 - faiss-016 | Turn all-pairs distances into a matrix product plus norms | The squared distance equals the two squared norms minus twice the dot product.
 - faiss-017 | Split a formula by what each part depends on | Expand a score into terms that depend only on the query, only on stored data, or on both. (also: SVT-AV1)
 - faiss-018 | Skip pairs that were already compared in an earlier round | Iterative refinement often compares the same pairs again. (also: Lucene)
-- faiss-019 | Process distinct items and attach copies to a representative | Real data often contains exact duplicates.
+- faiss-019 | Process distinct items and attach copies to a representative | Real data often contains exact duplicates. (also: libjxl)
 - faiss-020 | Repeat only the items that failed the last check | If a repair loop alternates between testing a sample and fixing problems, do not test the entire sample again in each round.
 - faiss-021 | Choose between a mark array and a hash set by universe size | A mark array is fastest while it fits in cache. (also: Lucene)
 - faiss-022 | Sort small keys by parallel counting and in-place cycles | For keys in a limited range, count per thread, combine the counts into start positions and write each item to its place.
@@ -317,7 +317,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-026 | Assign canonical prefix codes with a counting pass instead of one pass per length | When codes are ordered by length and, within a length, by symbol, the code for each symbol follows from how many codes of each length exist.
 - ffmpeg-028 | Remove hidden full-length scans and key-value round trips from per-item paths | Library conveniences often scan the whole remaining string or build a dictionary to pass a few values.
 - ffmpeg-029 | Detect inputs that are identical and compute the result once | Before doing two expensive computations and blending them, check whether their inputs are the same.
-- ffmpeg-030 | Maintain neighbourhood sums incrementally when each element is produced | If decoding element N needs a sum over previously decoded neighbours, do not re-read the neighbours each time.
+- ffmpeg-030 | Maintain neighbourhood sums incrementally when each element is produced | If decoding element N needs a sum over previously decoded neighbours, do not re-read the neighbours each time. (also: libjxl)
 - fftw-001 | Choose the algorithm by timing candidates on the real machine | When many equivalent ways to compute a result exist and the best depends on size, layout and CPU, build candidates, time them on the actual problem shape and keep the winner as a reusable plan.
 - fftw-003 | Cut a search with cheap rules, then relax them only on failure | Mark options as "almost never best" and leave them out of the first attempt.
 - fftw-005 | Halve the longer side recursively until a tile is reached | To visit a two-dimensional range with good locality at every cache level, split the longer dimension in half and recurse, stopping at a tile size.
@@ -409,7 +409,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-002 | Switch to a cheaper estimator when the subproblem is small | In a divide-and-conquer algorithm, the setup for a good split is worth its price only if the subproblem is large.
 - highway-003 | Reuse the sample you already drew to detect easy inputs, then verify in one linear pass | An algorithm that samples its input can test the sample for structure at almost no extra cost: all equal, two values, or already sorted. (also: QuestDB, Velox)
 - highway-004 | Partition two-valued data by counting and overwriting, and undo if a third value appears | If the data seem to hold only two distinct values, sorting them is just counting.
-- highway-006 | Sort indices by packing key and index into one wide integer | To obtain the permutation that sorts an array, convert each key to unsigned bits that keep its order, place it in the upper half of a wider integer and put the index in the lower half.
+- highway-006 | Sort indices by packing key and index into one wide integer | To obtain the permutation that sorts an array, convert each key to unsigned bits that keep its order, place it in the upper half of a wider integer and put the index in the lower half. (also: libjxl)
 - highway-007 | Give each bucket of keys a one-byte seed so that lookups need a single small table read | For a fixed key set, spend effort at build time: divide the keys into small buckets and search, per bucket, for a seed that sends all its keys to free slots.
 - highway-008 | Compute once which pairs could ever conflict, and test only those for each candidate | When a search tries many candidates and checks all pairs each time, look for a part of the result that does not depend on the candidate.
 - highway-009 | Decouple a two-parameter search and stop at the first proof of failure | If a solution needs two parameters found by trial, look for the one that governs a cheap global property first.
@@ -439,7 +439,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
 - jolt-009 | Divide points spatially until all-pairs comparison is cheap | To merge points within a distance, split the set recursively and copy points near the split into both halves.
 - jolt-010 | Offer a faster, lower-quality build for indexes used briefly | Index construction can trade build time against query speed.
-- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto, Snappy)
+- jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto, Snappy, libjxl)
 - jpegturbo-002 | Compact the live items and find the two smallest in a single pass | Greedy merging repeatedly needs the two smallest entries.
 - jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically. (also: Skia)
 - jpegturbo-006 | Perform the operation on the encoded representation instead of decoding and re-encoding | Look for operations that have a direct equivalent in the transformed or encoded domain.
@@ -471,6 +471,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-009 | Sample the first few kilobytes to choose parameters | Look at a short prefix of the input, compute one simple statistic and map it to a tuning parameter through a small table.
 - libdeflate-010 | Map effort levels to different algorithms, not only different limits | An algorithm has a useful range. Beyond it, more depth gives little, and a simpler method with larger limits, or a stronger method with smaller ones, is the better deal. Measure the trade-off curve and place… (also: Brotli)
 - libdeflate-012 | Offer a whole-buffer interface with a size bound instead of a stream | If callers hold the complete input in memory, process it in one call.
+- libjxl-001 | Count down a run instead of replaying it as copies | If a stream uses its general copy command only to repeat the last value, decode it with a value and a counter.
+- libjxl-007 | Drop collision handling when a collision may mean giving up | To find out whether data has few distinct values, use a direct mapped table without probing.
+- libjxl-008 | Limit a falloff to the distance where it can still be seen | A Gaussian or similar spot never reaches zero, but past some distance it is smaller than the precision of the result.
+- libjxl-009 | Find the items that cover a row with an interval tree | Each item covers a range of rows. Put the items that cross a middle row into a node, sorted by start and by end, and the others into two subtrees. A query walks down one path and stops in each list at the…
+- libjxl-010 | Limit the total amount of work and not each part | Untrusted input with nested counts needs a limit on the sum.
+- libjxl-011 | Start with the smallest blocks and merge while it pays | To choose block sizes, find the best choice for the smallest blocks first.
+- libjxl-014 | Sweep a threshold by moving counts from one side to the other | To find the best split value, count per value once.
+- libjxl-017 | Record covered ranges as a difference array | To count how often each position is covered by ranges, add 1 at the start of a range and subtract 1 at its end.
+- libjxl-018 | Learn from the counter whether a key is new | A map that counts keys already knows which keys are new: the counter is 1 after the first increment.
 - libuv-002 | Pick the priority structure that makes the hottest query O(1) | If one query ("what is the earliest deadline?") runs every iteration and inserts and removes are rarer, choose the structure that makes that query constant time.
 - libuv-003 | Replace linear lists with intrusive balanced trees for keyed lookups | A keyed lookup on a linked list is O(n).
 - libuv-004 | Hash with chunked buckets whose first chunk is static, and size it to what is touched | For a map keyed by mostly sequential integers, hash with a cheap modulo and store each bucket as a linked list of small arrays.
@@ -792,7 +801,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range. (also: oneTBB, Lucene)
 - rayon-013 | Try a few cheap repairs before redoing the whole job | If signs suggest that the data is almost in the wanted state, scan for violations and fix up to a small fixed number of them locally.
 - rayon-014 | Share the best result so far and prune every branch against it | In a parallel exhaustive search, keep the cost of the best complete solution in one shared variable. (also: Lucene)
-- re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class.
+- re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class. (also: libjxl)
 - re2-002 | Stop reading as soon as the answer can no longer change | Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached. (also: Tantivy, QuestDB, Lucene)
 - re2-003 | Read a property off the high-level description instead of probing the compiled form | Facts such as "every match starts with this literal" are plain in the original tree and buried in the lowered machine.
 - re2-005 | Find where the answer is with a cheap pass, then run the expensive pass only there | If a fast algorithm can decide whether and where a result exists but not its full detail, run it first.
@@ -882,7 +891,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-005 | Use a good hash, store it in the node, and compute it once for every purpose | Pick a well-distributed hash function, keep the computed hash next to the key, and reuse that one value for every decision that needs it (shard selection, bucket index, equality pre-check).
 - seastar-006 | Tune the hash table's load factor and presize it | For chained hash tables that grow large, raise the maximum load factor and reserve buckets up front, so the bucket array stays small and never rehashes in bursts. (also: Skia)
 - seastar-008 | Key aggregations by one flat serialized key, and build derived objects only on first sight | When grouping by a set of fields, encode them into a single delimited string or byte key for the hash lookup.
-- seastar-012 | Stream output and input incrementally instead of materializing it whole | Produce and consume data piece by piece (per record, per metric, per line), so memory stays O(1) or O(chunk) and long jobs can yield between pieces.
+- seastar-012 | Stream output and input incrementally instead of materializing it whole | Produce and consume data piece by piece (per record, per metric, per line), so memory stays O(1) or O(chunk) and long jobs can yield between pieces. (also: libjxl)
 - seastar-013 | Make bulk operations work per chunk, not per element | When elements need no per-element cleanup, implement bulk pop, truncate and clear as operations on whole storage blocks, so the cost is proportional to the number of chunks, not elements.
 - simdjson-001 | Split the work into a wide indexing pass and a narrow building pass | First run a cheap, uniform pass over every byte that records only the positions that matter.
 - simdjson-002 | Make the index mark where every item starts, not just the delimiters | If the consumer will need the start of every atom (number, literal, word), compute "starts" in the bulk pass as "not whitespace, not inside a string, and preceded by a delimiter or whitespace", so the…
@@ -955,7 +964,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
 - sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt, SVT-AV1)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known.
-- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold)
+- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case.
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
@@ -1024,7 +1033,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-019 | Reduce a list by local merges without sorting it again | To cut a list of buckets to a limit, compute the weight of each bucket once.
 - victoriametrics-020 | Pick the group of files whose merge rewrites the least per gained row | Sort the files by size and look at each run of neighbours. (also: Lucene)
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table. (also: zlib-ng)
-- volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen)
+- volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen, libjxl)
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.

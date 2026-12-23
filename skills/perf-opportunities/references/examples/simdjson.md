@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (60 cards)
+# Before/after examples for simdjson cards (61 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -1484,6 +1484,27 @@ bench search_cached(n):
   search(m, buffer[0 .. n])            // warm up
   loop:
     search(m, buffer[0 .. n])
+```
+
+## simdjson-107 — Keep naive and alternative variants behind build switches for A/B tests and parameter sweeps
+
+### Generic form
+Before:
+```text
+fn test_fast(inputs, expected) {
+  for i in 0..length(inputs) {
+    assert_equal(fast(inputs[i]), expected[i])      // a few stored results
+  }
+}
+```
+After:
+```text
+fn test_fast(tries) {
+  for k in 0..tries {
+    let input = random_input(k)                     // sizes 0, 1, odd, large
+    assert_equal(fast(input), simple(input))
+  }
+}
 ```
 
 ## simdjson-111 — Use fuzzing timeouts to find algorithmic complexity cliffs

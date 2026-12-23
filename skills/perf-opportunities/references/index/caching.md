@@ -1,4 +1,4 @@
-# Lens: caching (308 techniques)
+# Lens: caching (309 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -111,6 +111,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-015 | Traverse subproblems depth-first so they shrink into cache | A divide-and-conquer algorithm can finish one subproblem completely before touching the next instead of sweeping level by level. (also: PFFFT)
 - libdeflate-016 | Skip rebuilding derived tables that are already loaded | If a mode uses fixed tables, build them the first time and set a flag.
 - libdeflate-018 | Reorder steps so one computed statistic serves them all | Look for steps that scan the same data for the same counts.
+- libjxl-028 | Remember dependencies so that a jump decodes only what it needs | While going through a sequence for the first time, record for each entry which earlier entries it uses.
 - libvips-022 | Answer a request from any cached area that encloses it | When cached results cover ranges or rectangles, a lookup should not ask for an equal key.
 - libvips-023 | Skip forward by reading small chunks into the cache | When a thread asks a forward-only source for something ahead of the read position, read the lines between in chunks of fixed height and let the cache keep them.
 - libvips-028 | On a cache hit, refresh the entries the result depends on as well | If cached results are built from other cached results, a hit on one is also a use of its inputs.
@@ -151,7 +152,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-082 | Prefetch the next block for sequential readers | When a reader gets close to the end of a cached block, start loading the next block in the background; check this only after the cache-hit fast path.
 - netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka, Embree, ispc)
 - netty-075 | Memoize per-type metadata and capabilities | Results that depend only on a class (reflection lookups, annotation checks, which callbacks a handler overrides, name-to-class resolution) should be computed once per class and cached, then consulted as cheap… (also: Mesen2, Pebble)
-- netty-077 | Keep one instance per thread of expensive, non-thread-safe objects | Objects that are costly to create and unsafe to share (MACs, message digests, encoders, date formats) should be created once per long-lived thread and reused, not created per call or guarded by a lock. (also: Aeron, ScyllaDB)
+- netty-077 | Keep one instance per thread of expensive, non-thread-safe objects | Objects that are costly to create and unsafe to share (MACs, message digests, encoders, date formats) should be created once per long-lived thread and reused, not created per call or guarded by a lock. (also: Aeron, ScyllaDB, libjxl)
 - netty-078 | Cache results of expensive deterministic operations, including failures and in-flight work | When the same input always yields the same expensive result (a compressed certificate, a converted cipher name, a platform probe), cache it.
 - nginx-068 | Read the clock once per tick and keep preformatted time strings | Values that change slowly but are read constantly (the time, its formatted strings, the timezone offset) should be computed once per event-loop iteration or timer tick. (also: H2O, curl, uWebSockets, Valkey)
 - nginx-069 | Compile configuration into flat executable arrays at startup | Turn declarative configuration (module pipelines, rewrite scripts, log formats, parameter templates) into flat arrays of function pointers with pre-resolved operands, once at load time.

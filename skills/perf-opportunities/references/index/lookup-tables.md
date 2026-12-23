@@ -1,4 +1,4 @@
-# Lens: lookup-tables (160 techniques)
+# Lens: lookup-tables (162 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -42,11 +42,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-035 | Shrink lookup tables until one table fits in a vector register | When a loop sums table lookups over many records, cut the digit size so each table has 16 entries of one byte.
 - faiss-036 | Look up the low and high bytes separately and recombine per segment | When 8-bit table entries are too coarse, store 16-bit entries as two byte tables.
 - faiss-037 | Build a table of subset sums from smaller subsets | A 16-entry table holding the sum of every subset of four values does not need a loop over the bits of each index. (also: SVT-AV1)
-- ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate)
+- ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate, libjxl)
 - ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse, Lucene)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup. (also: astc-encoder)
-- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder)
+- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder, libjxl)
 - fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each. (also: fmt)
 - fftw-014 | Store a few coefficients and compute the rest by multiplication | When a kernel needs many powers of one base, load a logarithmic subset and form the others by products inside the kernel.
 - fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
@@ -69,7 +69,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks.
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
-- highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough.
+- highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough. (also: libjxl)
 - ispc-008 | Rotate and shift lanes with one shuffle whose pattern comes from a table | A shuffle with run-time indexes can do any rotation.
 - jpegturbo-021 | Clamp with a padded lookup table and mask the index so it can never leave the table | Precompute the clamped result for every value that valid input can produce, including the overshoot on both sides and any constant offset.
 - jpegturbo-022 | Turn a fixed linear combination of bytes into table lookups with the rounding folded in | If each input has at most a few hundred values and is multiplied by constant weights, tabulate the products in fixed point.
@@ -77,6 +77,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-021 | Resolve two short symbols with one table lookup | If two complete codes often fit inside the index bits, store both results in the entry.
 - libdeflate-022 | Build a replicated lookup table by doubling it | A prefix-indexed table repeats short codes at a regular stride.
 - libdeflate-025 | Fold a two-range lookup into one table with a computed shift | If a mapping repeats its pattern at a coarser scale, use one small table for both ranges.
+- libjxl-030 | Resolve special codes into a table once per setup | Short codes often stand for values that depend on a setting, such as distances that depend on the row width.
+- libjxl-032 | Clamp a value to a small range and look up its class | If a chain of thresholds on one number decides the outcome, every number past the outer thresholds has the same outcome.
 - libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1)
 - libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number. (also: ispc)
 - libvips-036 | Look up an angle from a few top bits of both coordinates | When only a rough direction is needed, keep the top four bits of each signed component and join them to one 8-bit index.
@@ -107,7 +109,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-062 | Pre-render static drawables and cache them by input | Do text layout, shaping and multi-pass rendering once, and invalidate only when the inputs change.
 - mgba-084 | Invalidate many cache entries at once with version counters | Don't walk every dependent entry to clear a flag.
 - mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS, HarfBuzz)
-- mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc, dav1d, yyjson)
+- mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc, dav1d, yyjson, libjxl)
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.
 - mimalloc-020 | Index small keys directly to the object, not to the bucket | For the small range that makes up most requests, keep a table from key to the current target object.

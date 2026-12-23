@@ -1,11 +1,11 @@
-# Lens: compiler-build (227 techniques)
+# Lens: compiler-build (230 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type. (also: hashbrown, HarfBuzz, Bevy)
-- abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing. (also: fmt)
+- abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing. (also: fmt, libjxl)
 - abseil-071 | Pick the mask type whose width has the instruction you want | A 16-lane compare yields 16 bits, but storing it in a 16-bit integer can cost extra conversions, and useful instructions such as "clear lowest set bit" exist only for 32 and 64 bits.
 - abseil-073 | Check that outlining a slow path does not cost the fast path | Moving rare code out of an inlined function helps when the call can be the last action.
 - abseil-077 | Let inline assembly accept memory operands | When an instruction is wrapped in inline assembly, describe its operand as memory instead of a register holding an address.
@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-059 | Pass inputs and let the callee recompute derived values | At a call boundary, every argument costs a register move and keeps a value alive across the call.
 - duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call. (also: EnTT)
 - duckstation-067 | Force-inline hot leaf helpers and keep cold paths out of line | Inlining small helpers called per element removes call overhead and lets the compiler optimize across what were call boundaries. (also: PCSX2)
-- duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call.
+- duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call. (also: libjxl)
 - duckstation-105 | Mark leaf classes final so calls can be devirtualized | The compiler can turn a virtual call into a direct (and inlinable) call only if it can prove nothing overrides the method.
 - duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined. (also: KFR, Skia)
 - duckstation-184 | Turn off unused language runtime features | RTTI and exception support add type-info tables, unwind data and code-size overhead, and can inhibit some optimizations. (also: Jolt Physics)
@@ -114,7 +114,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant. (also: astc-encoder, Velox)
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
-- highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt)
+- highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt, libjxl)
 - ispc-032 | Resolve missing parts from the specific module, then from its parent | Variants of a module mostly share their content.
 - ispc-033 | Remove what nothing reaches before the expensive passes | Everything removed at the start is work saved in each later step.
 - jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform. (also: CRoaring)
@@ -123,6 +123,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-057 | Switch off size-saving compiler passes for hot files | A new compiler version may enable passes that share repeated instruction sequences between functions.
 - libdeflate-058 | Make sure small fixed-size copies compile to single instructions | The portable way to read an unaligned word is a fixed-size memory copy.
 - libdeflate-059 | Call a helper with constants so the compiler computes the result | If a value depends on a choice among a few constants, call the calculation inside each branch with that constant.
+- libjxl-055 | Drop build targets that rarely help | Every vector target compiles the hot code once more.
+- libjxl-057 | Link small tools to the shared library | Programs and plugins that use only the public interface of a library can load the installed shared version.
+- libjxl-058 | Build only what a slow check needs | Builds with sanitizers or other instruments take several times longer.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
 - lmdb-028 | Place rarely used functions in a separate code section | Mark setup, teardown, configuration and dump functions so that the linker puts them away from the hot ones.
@@ -222,7 +225,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-066 | One static vtable per concrete type, with thin handles to a single block | Type-erase a heterogeneous object (task, callback, request) through a header holding one `&'static` table of functions generated per concrete type.
 - tokio-067 | Prefer concrete types and enum dispatch over boxed trait objects | Return a named concrete type instead of a boxed interface. (also: libuv, Envoy, Polars, Skia)
 - tokio-068 | Allocation-free combinators: state on the stack, a bitmask for bookkeeping | Multiplexing combinators (select, join, race) can keep their child futures inline and track per-branch state in a small bitmask, paying for fairness (randomness or rotation) only when the caller wants it.
-- volk-015 | Gate each kernel on exactly the instruction-set features it uses | Guard a vector kernel by the minimal set of feature flags whose instructions appear in its body, and give code that only works on one ISA revision (such as hand-written assembly) its own flag.
+- volk-015 | Gate each kernel on exactly the instruction-set features it uses | Guard a vector kernel by the minimal set of feature flags whose instructions appear in its body, and give code that only works on one ISA revision (such as hand-written assembly) its own flag. (also: libjxl)
 - volk-016 | Compile with limited-range complex arithmetic to skip Annex G checks | Compile with a flag that lets the compiler implement complex multiply and divide with the textbook formulas, skipping the NaN and infinity recovery code required by strict C99 Annex G.
 - wgn-012 | Write derived constants as literals when the compiler may not fold them | Expressions such as -1 + 2*C or 1/41 inside a hot function are free only if the compiler folds them.
 - xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel. (also: libjpeg-turbo)

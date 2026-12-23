@@ -27,12 +27,12 @@ Watch out: Changes at the front of a word, such as capitalisation, alter the has
 Seen in Brotli: 6609883 2015-06-12 "Use a static hash table to look up dictionary words and transforms": each bucket packs count and offset in one word, and the omit-last-N forms and suffixes are derived from the match length and the bytes that follow.
 
 ### brotli-012 — Decide from a sparse sample of the data
-Lens: algorithms · Source: Brotli
+Lens: algorithms · Source: Brotli · Also: libjxl
 Principle: When a decision only needs approximate statistics, count every n-th item with a stride that is unrelated to typical record sizes. Use a prime such as 13, 29 or 43, and smooth the counts for items that were not seen.
 Why it is faster: The scan shrinks by the stride, and the decision is made before any expensive stage starts. Sampling error falls with the square root of the sample size, so a few thousand samples are enough.
 Applies elsewhere: Web / backend: Choose compression, index or plan from sampled rows. • Native / systems: Pivot selection, cache-policy tuning and profile collection. • Audio / DSP / graphics: Estimate loudness or histogram exposure from a subset of pixels. • Embedded: Fits a decision into a fixed time budget.
-Watch out: Periodic data can align with the stride, and rare but important items are missed. Codes built from a sample must still give every possible item a valid code. Measured for this catalogue on a Ryzen 9 7900X: speed always gained, but for 1,000 random bytes the sample estimated 5.97 instead of 7.78 bits per byte; from 64,000 bytes the error was below 0.04
-Seen in Brotli: 945b0d0 2015-05-07 Decides on UTF-8 modelling by looking at 64-byte strides at 4 kB intervals. • d2e857d 2015-10-23 Estimates literal entropy from every 13th byte, and skips compression if it is above 7.92 bits per byte. • 417107b 2016-01-11 Builds literal codes for large blocks from every 29th byte, and tests block similarity and compressibility at a rate of 1 in 43.
+Watch out: Periodic data can align with the stride, and rare but important items are missed. Codes built from a sample must still give every possible item a valid code. Measured for this catalogue on a Ryzen 9 7900X: speed always gained, but for 1,000 random bytes the sample estimated 5.97 instead of 7.78 bits per byte; from 64,000 bytes the error was below 0.04. When the sample is a few whole rows, spread them over the picture, and give every possible symbol a count of at least one. Draw the sample at random when the order of the data has structure, and cap its absolute size so that huge inputs cost no more.
+Seen in Brotli: 945b0d0 2015-05-07 Decides on UTF-8 modelling by looking at 64-byte strides at 4 kB intervals. • d2e857d 2015-10-23 Estimates literal entropy from every 13th byte, and skips compression if it is above 7.92 bits per byte. • 417107b 2016-01-11 Builds literal codes for large blocks from every 29th byte, and tests block similarity and compressibility at a rate of 1 in 43. • Also seen in libjxl (libjxl-006): f413c429cf 2022-01-11 The first fast lossless encoder counts residuals in pieces of rows at pseudo-random places and codes the whole image with the result. • a010c1f8ff 2024-01-02 For streaming input, rows are now taken only from the middle group of the image unless the effort is very high. The message says that this should reduce the number of input requests significantly. • Also seen in libjxl (libjxl-015): 6b5144cb8e 2020-08-24 The modular encoder decides with a xorshift generator which pixels go into the samples for tree learning. The start values are constants, so the same input gives the same file.
 
 ### brotli-013 — Merge pairwise within small batches first, and only then across the survivors
 Lens: algorithms · Source: Brotli
@@ -59,12 +59,12 @@ Watch out: Shell sort is not stable, so add the index as a tie-breaker if order 
 Seen in Brotli: 3ccbf05 2016-06-13 The C encoder sorts tree nodes with an insertion sort for fewer than 13 items and otherwise a Shell sort with gaps 132, 57, 23, 10, 4 and 1; its memory manager has one with gaps 23, 10, 4 and 1.
 
 ### brotli-017 — Turn repeated range sums into one subtraction with prefix sums
-Lens: algorithms · Source: Brotli · Also: Bevy
+Lens: algorithms · Source: Brotli · Also: Bevy, libjxl
 Principle: If a search asks many times for the total over arbitrary ranges, accumulate once from the start. The sum over a range is then the difference of two entries.
 Why it is faster: Each query falls from linear in the range length to two loads and a subtraction. That turns a cubic search over all segments into a quadratic one.
 Applies elsewhere: Web / backend: Usage totals between two dates. • Native / systems: Offset arrays, histograms with range queries and weighted sampling. • Audio / DSP / graphics: Summed-area tables for box filters; moving averages. • Embedded: Use a wrapping integer accumulator, whose differences remain correct.
 Watch out: Floating-point prefix sums lose precision as the total grows, so prefer integers or restart per block. Changing one element invalidates all later entries. Measured for this catalogue on a Ryzen 9 7900X: for 64 ranges it ran at 0.54x or less of vectorised summing, and for 4,096 ranges of up to 16 values in 65,536 at 0.24x to 0.26x. If all queries start at the same place, the stored totals are the answers; one that ends between two entries must interpolate.
-Seen in Brotli: b3d3723 2015-06-12 The shortest-path parser keeps cumulative literal costs, so the cost of any literal run is one subtraction. • Also seen in Bevy (bevy-042): 81a25bb0c7 2025-01-23 Fills the depth slices of the haze volume in one march per column, so that each pixel later reads the value for its own depth.
+Seen in Brotli: b3d3723 2015-06-12 The shortest-path parser keeps cumulative literal costs, so the cost of any literal run is one subtraction. • Also seen in Bevy (bevy-042): 81a25bb0c7 2025-01-23 Fills the depth slices of the haze volume in one march per column, so that each pixel later reads the value for its own depth. • Also seen in libjxl (libjxl-004): e9464f4099 2020-08-11 The LZ77 encoder that came with this import (`jxl/enc_ans.cc`) builds `sym_cost` as a running sum of the bit costs of all tokens and compares the difference of two entries with the cost of the copy.
 
 ### brotli-018 — In a shortest-path search, extend only the few best start points and skip lengths that cannot win
 Lens: algorithms · Source: Brotli
@@ -187,12 +187,12 @@ Watch out: Lazy filling needs a thread-safe guard whose check costs something on
 Seen in Brotli: bf6231d 2025-08-05 Introduced static initialisation modes: none, early and lazy. • 29e040b 2025-08-06 "Use static init to reduce encoder library size". • 20ed137 2025-09-04 Applied it to the decoder, whose command lookup table is computed instead of stored.
 
 ### brotli-067 — Split analysis from output with a compact buffer of packed decisions
-Lens: memory-layout · Source: Brotli
+Lens: memory-layout · Source: Brotli · Also: libjxl
 Principle: Let a first pass write each decision as one word that holds code and argument, with raw items in a separate array. Then build statistics and write the output in a second loop over these buffers.
 Why it is faster: The first loop keeps only the search state in registers and cache, the second only the output state. Both are short and predictable, and exact statistics become available before output starts.
 Applies elsewhere: Web / backend: Parse into flat typed arrays and render from these. • Native / systems: Lexer and emitter stages in assemblers or query engines. • Audio / DSP / graphics: Command lists: cull and sort first, submit in a tight loop. • Embedded: One word per event suits a queue between interrupt and main loop.
 Watch out: The buffer must be sized for the worst number of decisions, and blocks should be small enough to keep it in L2. The extra field must fit in its bits. Measured for this catalogue on a Ryzen 9 7900X: against a flat array of two-word records it ran at 0.64x to 0.70x in a baseline build; counting already in the first loop gave 1.04x to 1.25x
-Seen in Brotli: 417107b 2016-01-11 The two-pass mode stores each command as `code | extra << 8` in 32 bits and literals in their own byte buffer, then builds exact codes and writes the block.
+Seen in Brotli: 417107b 2016-01-11 The two-pass mode stores each command as `code | extra << 8` in 32 bits and literals in their own byte buffer, then builds exact codes and writes the block. • Also seen in libjxl (libjxl-111): e051c78199 2023-02-23 The sequential path of the jpegli encoder gathers tokens and then builds the histograms from them: 30.876 to 37.062 MP/s with the same file size in the message. • ac850cf961 2023-06-02 Extended this to progressive files. The message says 50% faster with 50% more memory. jpegli left the repository in 852c44e806.
 
 ### brotli-068 — Lay out a cost table so that the inner loop walks along memory
 Lens: memory-layout · Source: Brotli

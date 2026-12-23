@@ -223,7 +223,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-198 | Don't allocate, load, store or transition attachments a pass doesn't use | On tiled GPUs, every attachment in a render pass costs memory bandwidth to load and store, and every layout transition costs a barrier. (also: Filament, PCSX2, Flycast)
 - ppsspp-199 | Batch API calls into arrays, and narrow what each barrier waits for | Graphics APIs charge a fixed validation and dispatch cost on each call.
 - ppsspp-231 | Use a hardware feature to drop a software fallback path | If a device extension provides a behavior natively, such as last-vertex provoking for flat shading, enable it when available. (also: Flycast)
-- skia-119 | Align to what the hardware needs, not to a multiple of the item size | If blocks are bound by byte offset, only the hardware alignment matters.
+- skia-119 | Align to what the hardware needs, not to a multiple of the item size | If blocks are bound by byte offset, only the hardware alignment matters. (also: libjxl)
 - skia-120 | Let one batch refer to several sources | If batches break only because a bound resource changes, bind a small set of resources and store in each item which one it uses. (also: Bevy)
 - snes9x-025 | Offload scaling and colour conversion to a hardware or library path | Hand-written per-pixel scaling loops are slow. (also: melonDS)
 - snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast, Filament)

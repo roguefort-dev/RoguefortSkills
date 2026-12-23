@@ -315,12 +315,12 @@ Watch out: Signed right shifts copy the sign bit, so the rule for b holds for un
 Seen in LuaJIT: 455917fa0a 2011-10-25 Adds the rules (i & k1) shift k2 to (i shift k2) & (k1 shift k2), and the removal of a mask that a shift makes redundant. • cf8a5bea89 2017-04-30 Adds the rules for mixed AND and OR with constants.
 
 ### luajit-071 — Build a random float by filling the mantissa bits
-Lens: cpu-microopt · Source: LuaJIT · Also: ispc
+Lens: cpu-microopt · Source: LuaJIT · Also: ispc, libjxl
 Principle: Put random bits into the mantissa of a double with a fixed exponent for [1, 2), then subtract 1. All results are equally spaced in [0, 1).
 Why it is faster: It needs a mask, an OR and one subtraction, with no conversion from a 64-bit integer and no division. The conversion of unsigned 64-bit integers is a multi-instruction sequence on many machines.
 Applies elsewhere: Web / backend: Fast noise in WebAssembly, or with typed array views of the same buffer. • Native / systems: Simulation and sampling loops. • Audio / DSP / graphics: Dither and noise generators; for 32-bit floats use 23 random bits. • Embedded: Avoids a soft-float division per random number.
 Watch out: The result has 52 random bits, not 53. If the low bits of the generator are weak, use the high bits. Measured for this catalogue on a Ryzen 9 7900X: in a native build it tied with dividing the integer, 0.94x to 1.02x, and numbers drawn one by one gained nothing in either build.
-Seen in LuaJIT: 1d1fed48a0 2009-12-08 The generator step returns a double in "the range 1.0 <= d < 2.0", made from 52 random bits, and the caller subtracts 1. • a44f53acf5 2020-06-15 The step moves to a shared module and returns the raw bit pattern, for use by the interpreter and by compiled code. • Also seen in ispc (ispc-017): a2996ed5d9 2011-08-03 Builds the random float from 23 random bits this way. Before, it converted 24 bits and divided, so the resolution drops by one bit.
+Seen in LuaJIT: 1d1fed48a0 2009-12-08 The generator step returns a double in "the range 1.0 <= d < 2.0", made from 52 random bits, and the caller subtracts 1. • a44f53acf5 2020-06-15 The step moves to a shared module and returns the raw bit pattern, for use by the interpreter and by compiled code. • Also seen in ispc (ispc-017): a2996ed5d9 2011-08-03 Builds the random float from 23 random bits this way. Before, it converted 24 bits and divided, so the resolution drops by one bit. • Also seen in libjxl (libjxl-048): ff09371267 2019-12-27 `jxl/noise.cc` in the import makes its random image rows this way, a whole batch from the generator at a time.
 
 ### luajit-072 — Print integers from the front, in groups, by multiplication
 Lens: cpu-microopt · Source: LuaJIT

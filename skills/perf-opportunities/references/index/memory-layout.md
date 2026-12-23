@@ -1,10 +1,10 @@
-# Lens: memory-layout (614 techniques)
+# Lens: memory-layout (615 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics, Brotli)
+- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics, Brotli, libjxl)
 - abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
 - abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly, Cap'n Proto, Eigen)
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-074 | Sort a table so that each subset you need is a prefix | If different phases loop over different subsets of a table, and the subsets nest, store the entries in bands from the smallest subset to the rest.
 - astcenc-077 | Pack a two-dimensional table by its real row length | If the largest number of columns and the largest number of rows never occur together, a fixed two-dimensional array is mostly empty.
 - astcenc-078 | Drop a pre-joined copy if following the index is cheap | A table that stores data[index[i]] for every i saves one indirect load, but adds memory for each instance.
-- astcenc-081 | Do not overwrite the input during a trial, so nothing must be restored | If a trial writes its reconstruction over the working copy of the input, every trial must begin with a fresh copy.
+- astcenc-081 | Do not overwrite the input during a trial, so nothing must be restored | If a trial writes its reconstruction over the working copy of the input, every trial must begin with a fresh copy. (also: libjxl)
 - bevy-081 | Move a record straight from its old slot to its new one | When a value of unknown type moves between two containers, give the removal routine the destination pointer.
 - bevy-082 | Store length and capacity once for arrays that grow together | Columns of one table always have the same length.
 - bevy-083 | Split metadata that is written alone from metadata that is seldom read | Two stamps stored side by side travel through the cache together.
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-049 | Allocate the two children of a tree node side by side in one cache line | A traversal nearly always tests both children of a node, so allocate them as a pair at an even index and let the pair fill exactly one aligned line.
 - box2d-050 | Keep filter bits and payload out of traversal nodes and test them at the leaves | Store in a node only what is needed to decide where to go next.
 - box2d-053 | Move inactive records out of the arrays the hot loop walks | Keep one set of dense arrays for active items and other sets for sleeping or disabled ones.
-- brotli-067 | Split analysis from output with a compact buffer of packed decisions | Let a first pass write each decision as one word that holds code and argument, with raw items in a separate array.
+- brotli-067 | Split analysis from output with a compact buffer of packed decisions | Let a first pass write each decision as one word that holds code and argument, with raw items in a separate array. (also: libjxl)
 - brotli-068 | Lay out a cost table so that the inner loop walks along memory | If for each input symbol every model is evaluated, store the costs of one symbol for all models next to each other: `cost[symbol * models + model]` rather than one table per model.
 - brotli-069 | Keep only what the backward pass of a dynamic program needs | The forward pass often needs full costs for just the current row.
 - capnp-037 | Store each field as its difference from the default so a blank record is all zeros | Keep fields as `value XOR default`. A new record is then just zeroed memory, whatever the defaults are, and a getter costs one extra XOR with a constant known at compile time. Any reversible combination…
@@ -76,9 +76,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-091 | Let the merge produce positions and gather the columns afterwards | While merging, write only the batch number and the row number of each output row.
 - datafusion-093 | Compact the dictionary when a slice refers to only a few of its values | A slice of a dictionary column keeps the full list of values. (also: Velox)
 - datafusion-096 | Reorder all rows with one gather and give each target a slice | To split a batch over many targets, join the row lists of all targets to one permutation.
-- dav1d-058 | Pad row strides that are multiples of a large power of two | When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets. (also: x264, Eigen)
+- dav1d-058 | Pad row strides that are multiples of a large power of two | When rows are a multiple of 1024 or 4096 bytes apart, the same column of successive rows maps to the same few cache sets. (also: x264, Eigen, libjxl)
 - dav1d-059 | Pass data between passes as a compact stream in consumption order | When one pass produces records and a later pass reads them exactly once in the same order, do not index a sparse array of wide structs. (also: esbuild)
-- dav1d-061 | Interleave separable passes over a ring of a few rows | A two-pass filter does not need the complete intermediate image.
+- dav1d-061 | Interleave separable passes over a ring of a few rows | A two-pass filter does not need the complete intermediate image. (also: libjxl)
 - dav1d-062 | Pack array elements to the exact field widths they need | In arrays with one element per grid cell, check the real value range of every field and remove padding, even if the element ends at an odd size such as 12 or 5 bytes.
 - dav1d-065 | Do not store array entries whose value is implied | If every table ends in the same constant, leave it out and let another field act as the terminator or supply the value.
 - dav1d-066 | Combine two-dimensional offsets into one precomputed linear offset | If neighbour positions come from a table of (dy, dx) pairs and the buffer stride is fixed, store dy * stride + dx.
@@ -173,7 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-186 | Keep just the edge rows and columns a neighborhood filter needs, not a second frame | An in-loop filter that reads unfiltered neighbors across block boundaries seems to require a full unfiltered copy.
 - ffmpeg-187 | Fuse multiple scans into one pass and transform only the part you will read | A parser that scans for unit boundaries, then un-escapes each unit, then scans again for headers reads the data several times.
 - ffmpeg-189 | Keep one shared copy of large kernels and tables, and spend the saved footprint on specialised variants | Macro-expanded cores duplicated into every entry point, and identical tables instantiated per build variant, bloat code and data. (also: libjpeg-turbo)
-- ffmpeg-190 | Run a serial recurrence on several adjacent columns at once, or in small square tiles | A vertical IIR or column transform has a dependency along the column, so one column cannot be vectorised.
+- ffmpeg-190 | Run a serial recurrence on several adjacent columns at once, or in small square tiles | A vertical IIR or column transform has a dependency along the column, so one column cannot be vectorised. (also: libjxl)
 - ffmpeg-191 | Permute by reading through the index table, not writing through it | When data must be reordered through a permutation table, store the inverse table so the loop writes sequentially and reads at random (out[i] = in[lut[i]]) instead of reading sequentially and writing at random…
 - ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis, Faiss)
 - ffmpeg-196 | Shrink scratch arrays to the narrowest element type and the real block width | Size temporary tables for the value range they actually hold (flags and small levels as bytes, coefficients as 16-bit when they fit) and give scratch buffers a stride matching the block, not the maximum frame.
@@ -243,13 +243,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-028 | Store the value the hot path needs where its first lookup lands | If a fast path follows a chain such as key → index entry → object → descriptor just to read one small attribute, copy that attribute into the first record it touches. (also: Folly, Box2D, SVT-AV1)
 - jemalloc-033 | Eliminate per-object headers: find metadata from the address | Do not prepend a header to every object. (also: mimalloc, oneTBB)
 - jemalloc-034 | Encode a rare property in an object's alignment | Force rare, special objects to a distinctive alignment, such as page-aligned.
-- jemalloc-035 | Keep invariant metadata in one shared read-only table | Move per-class constants and layout data that every instance would compute identically out of per-instance (per-thread, per-arena) mutable structs and into one global table.
+- jemalloc-035 | Keep invariant metadata in one shared read-only table | Move per-class constants and layout data that every instance would compute identically out of per-instance (per-thread, per-arena) mutable structs and into one global table. (also: libjxl)
 - jemalloc-037 | Align shared structures to cache lines and colocate fields written together | Hand out shared metadata in cache-line-sized, aligned units so unrelated writers never share a line, and put fields that are always written together (a lock and its stats, a hint flag and its neighbours) on… (also: Abseil, Eigen)
 - jemalloc-038 | Randomize start offsets of page-aligned objects (cache colouring) | Large page-aligned objects all start at the same cache set. (also: mimalloc, Highway, oneTBB)
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
 - jolt-049 | Store bounds in a smaller format, rounded outwards | Bounds used for rejection may be larger than the data but never smaller. (also: Tantivy, Embree)
 - jolt-050 | Store references as small offsets from a base per block | If the items of a block refer to things that lie close together, store one full base per block and a byte per reference.
-- jolt-052 | Work in tiles with a small overlap to cap temporary memory | If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border. (also: astc-encoder)
+- jolt-052 | Work in tiles with a small overlap to cap temporary memory | If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border. (also: astc-encoder, libjxl)
 - jolt-053 | Keep the free list in the empty slots and mark it with the low pointer bit | An array of aligned pointers has spare low bits. (also: EnTT)
 - jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output. (also: yyjson, SVT-AV1)
 - jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller. (also: Tantivy, libvips)
@@ -271,6 +271,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-068 | Store the next few nodes in each linked-list link | When a list is walked far more often than it is changed, let each node hold the next several nodes packed in one word.
 - libdeflate-070 | Use small inline buckets instead of chains when you check few candidates | If only one or two candidates per key will ever be examined, store them directly in the hash slot.
 - libdeflate-071 | Use the start of a large table instead of a separate small one | When a small lookup table equals the first part of a bigger one, build only the bigger one and point both users at it.
+- libjxl-076 | Change one shared state on the way down and undo it on return | A tree walk that passes a set of limits to each child does not need a copy per node.
 - libuv-020 | Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive | Represent each boolean state as a bit in a shared flags integer; when the word fills up, let bits that only apply to one subtype reuse the same positions across subtypes.
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
@@ -341,7 +342,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-155 | Map address pages with a pointer table | Split the address space into fixed-size pages and keep an array of pointers to the backing memory of each page, or to a handler for it. (also: Snes9x)
 - mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times. (also: libjpeg-turbo)
 - meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to. (also: Polars)
-- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold, Eigen, DataFusion, SVT-AV1, Bevy)
+- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold, Eigen, DataFusion, SVT-AV1, Bevy, libjxl)
 - meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry. (also: Box2D)
 - meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
 - meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
@@ -447,7 +448,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-083 | Spend a few header bytes on a "is there work here?" hint | Store a tiny summary in each page header so you can tell cheaply whether expensive per-page work could do anything, and keep the hint accurate.
 - postgresql-084 | Store a fixed-size fingerprint instead of a wide key | For equality-only lookups on wide keys, index a 32-bit hash and recheck the real value only on a hash match.
 - postgresql-086 | Shrink static lookup tables: narrower element types, sparse storage | Generated tables are read constantly but rarely examined. (also: liquid-dsp, Opus, x264)
-- ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes. (also: x264)
+- ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes. (also: x264, libjxl)
 - ppsspp-014 | Replace element-wise copy loops with one bulk copy | Copying arrays field by field in a loop leaves speed on the table compared with `memcpy`, which uses the widest moves and prefetch-friendly patterns.
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen)
@@ -478,7 +479,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL, LMDB, Dragonfly)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly, crossbeam, Valkey, Skia)
-- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild, HarfBuzz)
+- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild, HarfBuzz, libjxl)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
 - redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly)
@@ -543,7 +544,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-109 | Separate read and write translation tables | Keep distinct page tables for reads and writes.
 - snes9x-112 | Merge two narrow accesses when no boundary is crossed | A multi-byte read normally goes through the byte path twice.
 - snes9x-141 | Cache resolved pointers across repeated small transfers | If a stream of small accesses walks sequentially through memory, resolve the address to a host pointer once, advance the pointer, and invalidate it only when the walk crosses a region boundary or a slow case…
-- snes9x-158 | Pad the edges so the inner loop has no boundary checks | Write a temporary sentinel past the end of a row (duplicating the edge pixel), or allocate guard rows around a buffer. (also: libjpeg-turbo)
+- snes9x-158 | Pad the edges so the inner loop has no boundary checks | Write a temporary sentinel past the end of a row (duplicating the edge pixel), or allocate guard rows around a buffer. (also: libjpeg-turbo, libjxl)
 - speexdsp-043 | Reorder steps so each temporary is used up before the next is made | If one loop writes a large set of temporaries and a later loop reads them, look for an order in which each part is consumed right after it is produced.
 - speexdsp-044 | Store overlapping triangular bands as one index and two weights | In a filterbank of overlapping triangles every input element belongs to two neighbouring bands at most.
 - speexdsp-046 | Store trained tables in the narrowest type that keeps their precision | Tables from training or measurement rarely carry more than a few significant bits.
@@ -585,7 +586,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-034 | Shrink the handle users embed; keep data in the shared node | Handles that users store in their own structs or futures are multiplied by every instance.
 - tokio-037 | Keep big values off the stack: heap-allocate early and construct in place | Large values passed by value through several call frames multiply stack use and memcpy cost. (also: Bevy)
 - tokio-038 | Coalesce per-thread state into one constant-initialized context | Group all per-thread runtime state into one struct in one thread-local slot, and give it (and other globals) a compile-time constant initializer instead of lazy init.
-- uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer. (also: Valkey, Snappy)
+- uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer. (also: Valkey, Snappy, libjxl)
 - uws-021 | Share one codec state between all connections when messages stand alone | Agree with the other side that each message is compressed without reference to earlier ones.
 - uws-023 | Let one shared adapter point at the received data instead of copying it into a pipe per connection | A library that reads through a callback or stream object can be given one object for the whole loop.
 - valkey-071 | Give each hash bucket one cache line with a presence mask and a tag byte per slot | Store a small set of slots, a bit mask of used slots and one spare hash byte per slot together in one cache line.

@@ -19,12 +19,12 @@ Watch out: Near the target the strides get short, and with rare marks this degra
 Seen in Apache Arrow: 875e4df48e 2024-05-13 Finds the end of a number of nested records this way in Parquet's record reader. The message says that the function took half of the time for nested types and that some cases, such as one long remaining record, may be a bit slower.
 
 ### arrow-007 — Find good encoder settings on a sample, then try only the winners per block
-Lens: algorithms · Source: Apache Arrow
+Lens: algorithms · Source: Apache Arrow · Also: libjxl
 Principle: First level: run the full search over all settings on a few values of a few blocks, and count which settings win. Second level: for each real block, compare only the handful that won most often.
 Why it is faster: The search costs settings times values. Sampling cuts the values and the short list cuts the settings, while each block still gets a choice.
 Applies elsewhere: Web / backend: Pick a compression level per tenant from a few responses. • Native / systems: Choose filter types for image rows from a short list. • Audio / DSP / graphics: Select a predictor or a window length per frame out of the winners of the first frames. • Embedded: Choose a baud rate or gain setting from a short training phase.
-Watch out: The result can be larger than with a full search, never wrong. Data that changes its nature after the sample needs a new one, so repeat the sampling at intervals. Measured for this catalogue on a Ryzen 9 7900X: trying the few candidates on 32 values of a block instead of all was another 2.8-4.8x faster, for output up to 5% larger
-Seen in Apache Arrow: 875cd2ed9b 2026-10-12 The encoder looks at a few values from about eight blocks in each interval and tries all pairs of exponent and factor on them. It keeps a short list, and each block then picks from this list, again on a sample.
+Watch out: The result can be larger than with a full search, never wrong. Data that changes its nature after the sample needs a new one, so repeat the sampling at intervals. Measured for this catalogue on a Ryzen 9 7900X: trying the few candidates on 32 values of a block instead of all was another 2.8-4.8x faster, for output up to 5% larger. If inputs fall into known kinds, keep a short list of winning settings for each kind, always with one general setting in it.
+Seen in Apache Arrow: 875cd2ed9b 2026-10-12 The encoder looks at a few values from about eight blocks in each interval and tries all pairs of exponent and factor on them. It keeps a short list, and each block then picks from this list, again on a sample. • Also seen in libjxl (libjxl-012): 95246e5387 2024-08-29 The slowest lossless setting first tests how well palettes work for the image and then runs trials for that kind. On 84 images the mean speed goes from 0.004543083 to 0.02237144 megapixels per second of real time, with a mean size of 3.488567 compared with 3.488910 bits per pixel before.
 
 ### arrow-011 — Count distinct values by sorting a copy and measuring runs
 Lens: algorithms · Source: Apache Arrow
@@ -155,12 +155,12 @@ Watch out: The gain depends on the compiler and on how costly the predicate is. 
 Seen in Apache Arrow: 27b869ae5d 2018-06-08 Introduced a generator that builds each byte of the bitmap in a register, eight results at a time. The message reports 2.9 times the speed of the earlier bitmap writer for the unrolled form. • 8b9f6b9d28 2020-11-19 Separated the eight evaluations from the packing. With gcc 8, comparisons of 64-bit integers gained 191% to 268% in the message's table, while string comparisons ranged from +2.3% to -12.9%; with clang 8 some integer rows lost up to 9.2% and string rows up to 43.8%. • 723fa67093 2026-12-16 Applied it to the null bitmaps made from NumPy data, with a raw pointer for contiguous input.
 
 ### arrow-100 — Validate a whole batch through its minimum and maximum
-Lens: simd · Source: Apache Arrow
+Lens: simd · Source: Apache Arrow · Also: libjxl
 Principle: To check that all values lie in a range, compute the minimum and maximum of the batch and test the two results once. The main loop can then rely on valid input and has no exit.
 Why it is faster: A loop that may leave at any element cannot be vectorized easily. Minimum and maximum are plain reductions, and the branch runs once per batch.
 Applies elsewhere: Web / backend: Check ids of a bulk request against a table size before the lookups. • Native / systems: Validate index buffers before use. • Audio / DSP / graphics: Check that samples fit the output range before a fast conversion. • Embedded: Verify a block of set points once before applying them.
 Watch out: The error no longer names the element, so search for it on the failure path. Nothing of the batch may be used before the test. Measured for this catalogue on a Ryzen 9 7900X: lost when each code is looked up in a table right after the test (0.76-0.99x)
-Seen in Apache Arrow: 5389008df0 2020-06-04 Checks the range of each batch of levels by minimum and maximum before turning it into bits; the loop before raised the error at the element. • 36f655f44c 2026-10-06 Wrote the reduction with explicit vectors for three instruction sets, since the AVX2 build of the old code was not vectorized. The message gives 513 ns without, 54.9 ns with SSE4.2 and 28.7 ns with AVX2.
+Seen in Apache Arrow: 5389008df0 2020-06-04 Checks the range of each batch of levels by minimum and maximum before turning it into bits; the loop before raised the error at the element. • 36f655f44c 2026-10-06 Wrote the reduction with explicit vectors for three instruction sets, since the AVX2 build of the old code was not vectorized. The message gives 513 ns without, 54.9 ns with SSE4.2 and 28.7 ns with AVX2. • Also seen in libjxl (libjxl-038): 59419fae9a 2023-07-16 In `DecodeContextMap` the check of each cluster number against `kMaxClusters` inside the loop became a running maximum and one check after it. The same commit made symbol reading inline and specialised, so its effect is not separated.
 
 ### arrow-114 — Choose the width of stored ids from the capacity of the table
 Lens: memory-layout · Source: Apache Arrow

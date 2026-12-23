@@ -67,12 +67,12 @@ Watch out: Points near a coarse boundary may miss their best final centre. Compa
 Seen in Faiss: 016aa04602 2023-03-28 Made sub-cluster counts in proportion to the first-level group sizes the default, instead of the same count for each group. • b8fe92dfee 2022-02-28 Added the two-level method to the Python utilities, with a function that trains an inverted index this way. At this stage every group could receive the same number of sub-clusters.
 
 ### faiss-013 — Update the minimum with the newest centre only
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: libjxl
 Principle: Greedy selection methods need the distance of each item to its nearest chosen centre. Keep that minimum in an array. When a centre is added, compute only the distance to the new one and lower the stored value.
 Why it is faster: Recomputing against all chosen centres makes round t cost n times t, which adds up to a quadratic number in the count of centres. The incremental form costs n distances per round. Each round is a simple parallel loop over the items.
 Applies elsewhere: Web / backend: Maintain nearest-replica or best-price values as options are added. • Native / systems: Apply the same idea in Prim's algorithm for spanning trees. • Audio / DSP / graphics: Place samples or stipples by farthest point. • Embedded: Track the closest obstacle as new points arrive.
 Watch out: Removing a centre breaks the invariant. The items that relied on it must be recomputed.
-Seen in Faiss: 8cd36b5ab0 2025-12-26 Added seeding methods for k-means that keep a running minimum per point. • 2688c34f94 2026-08-10 Parallelised the update of that array; the message reports about 2.7 times at four threads.
+Seen in Faiss: 8cd36b5ab0 2025-12-26 Added seeding methods for k-means that keep a running minimum per point. • 2688c34f94 2026-08-10 Parallelised the update of that array; the message reports about 2.7 times at four threads. • Also seen in libjxl (libjxl-002): 1f3389b507 2022-08-05 Rewrote the fast histogram clustering in this form, with a skip for items at distance zero, and let the slow mode start from its result and only merge more. Encode speed in the four rows of the message goes from 1.935 to 1.957, 1.915 to 1.954, 0.080 to 0.136 and 0.148 to 0.161 MP/s, the last two rows being the slow mode, and all files get slightly smaller. • 9a3fbdd404 2021-06-11 Skips empty histograms in the clustering. The message gives 16.63 to 17.01 MP/s and says that small images at the highest decoding speed setting gain most.
 
 ### faiss-014 — Use sorted order and prefix sums for one-dimensional clustering
 Lens: algorithms · Source: Faiss
@@ -115,12 +115,12 @@ Watch out: The pair results must not depend on state that changes between rounds
 Seen in Faiss: d6535a3d87 2021-02-25 Added NN-descent graph construction with a new flag per neighbour, joins that involve at least one new neighbour, and samples of forward and reverse neighbours. • Also seen in Lucene (lucene-071): 8af305892d 2023-05-15 While building the graph, each neighbour list remembers how many entries are sorted and checked. New neighbours are appended without order; when the list is full, they are sorted in and only pairs with them are compared.
 
 ### faiss-019 — Process distinct items and attach copies to a representative
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: libjxl
 Principle: Real data often contains exact duplicates. Group equal records first, run the expensive algorithm on one representative per group, and link the copies in a chain. Expand the chain only when results are reported.
 Why it is faster: Duplicates enlarge the input without adding information, and they can fill bounded lists with identical entries. Removing them makes the structure smaller and leaves room for useful links. Grouping costs one sort or hash pass.
 Applies elsewhere: Web / backend: Deduplicate requests or documents before embedding, indexing or rendering. • Native / systems: Intern equal strings or shapes and process each once. • Audio / DSP / graphics: Weld identical vertices before mesh processing. • Embedded: Store repeated records as a count and one copy.
-Watch out: Equal codes are not always equal originals after lossy compression. Deleting a representative needs care, because its copies depend on it.
-Seen in Faiss: 9e1630901a 2026-10-23 Grouped identical codes before building a graph over distinct ones and followed the chain of copies when filling results. In the message's test, recall@10 rose from 0.68 to at least 0.95.
+Watch out: Equal codes are not always equal originals after lossy compression. Deleting a representative needs care, because its copies depend on it. For training or counting work, give the representative the number of its copies as a weight, and respect it in every sum and limit.
+Seen in Faiss: 9e1630901a 2026-10-23 Grouped identical codes before building a graph over distinct ones and followed the chain of copies when filling results. In the message's test, recall@10 rose from 0.68 to at least 0.95. • Also seen in libjxl (libjxl-013): f91e005063 2020-12-01 The learner for the modular trees adds each sample through a hash table with two possible places. If an equal sample is there, its count goes up and the new one is dropped. Counts have 16 bits, and a full entry is removed from the table so that a new one starts. If both places are taken, the sample is simply stored again.
 
 ### faiss-020 — Repeat only the items that failed the last check
 Lens: algorithms · Source: Faiss
@@ -467,12 +467,12 @@ Watch out: A benchmark across parameter values shows such gaps: a cheaper reques
 Seen in Faiss: 061b68b43a 2021-04-30 Restored multithreading in the result handler of the flat index after a regression report. • 2322afd2d8 2026-05-06 Parallelised three loops after the matrix product, among them the final heap sort, with a minimum size. • 9fcb73f287 2026-12-03 Did the same for the single-result handler; the message notes that asking for one result had been 2.5 to 2.7 times slower than asking for two.
 
 ### faiss-094 — Use shrinking chunks when task costs vary
-Lens: scheduling · Source: Faiss
+Lens: scheduling · Source: Faiss · Also: libjxl
 Principle: If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. Guided scheduling starts with large chunks and makes them smaller toward the end.
 Why it is faster: Large first chunks keep the number of scheduling operations low. Small last chunks even out the differences. The benefit depends on the spread of the task times.
 Applies elsewhere: Web / backend: Split large work lists into decreasing batches for workers. • Native / systems: Combine with work stealing for irregular recursion. • Audio / DSP / graphics: Schedule tiles of uneven complexity. • Embedded: Hand out large jobs first on dual-core parts.
 Watch out: If the expensive items come first, a large first chunk can be the bottleneck. Shuffle or use dynamic scheduling there.
-Seen in Faiss: f276c47c76 2023-05-04 Changed the query loop of the HNSW search to guided scheduling; the message calls it a minor speed-up.
+Seen in Faiss: f276c47c76 2023-05-04 Changed the query loop of the HNSW search to guided scheduling; the message calls it a minor speed-up. • Also seen in libjxl (libjxl-097): ff09371267 2019-12-27 `jxl/threads/thread_parallel_runner.cc` in the first import works this way with relaxed atomics. A comment compares the schedules: one fixed piece per thread is slower, fixed small pieces are competitive with a well chosen size, and this form was preferred because it has no parameter.
 
 ### faiss-095 — Let a container either own its memory or view a mapped file
 Lens: io · Source: Faiss · Also: Lucene

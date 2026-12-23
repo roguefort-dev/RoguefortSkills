@@ -259,12 +259,12 @@ Watch out: This is the reverse of merging two lookups into one table; which one 
 Seen in astc-encoder: d5aff7f6b9 2023-01-02 Removes such joined arrays. The message says that the plain form is marginally slower on perfect memory, but that better caching offsets the loss, and that set-up time and memory fall, most of all for large blocks.
 
 ### astcenc-081 — Do not overwrite the input during a trial, so nothing must be restored
-Lens: memory-layout · Source: astc-encoder
+Lens: memory-layout · Source: astc-encoder · Also: libjxl
 Principle: If a trial writes its reconstruction over the working copy of the input, every trial must begin with a fresh copy. Compute the comparison value by value and leave the input alone.
 Why it is faster: The copy before each trial and the write of the output both vanish. The error is computed while the reconstructed value is still in a register.
 Applies elsewhere: Web / backend: Validate a change set against the state without cloning the state for each attempt. • Native / systems: Evaluate moves in a solver without applying and undoing them. • Audio / DSP / graphics: Compute the distortion of a mode in the reconstruction loop. • Embedded: Saves a whole buffer where memory is short.
-Watch out: If later code reads the working copy in its converted form, it must now read the source or convert back. Such round trips are where the small changes come from. Measured for this catalogue on a Ryzen 9 7900X: no restore while the decoded block still went through memory gave 1.09-1.56x; leaving a trial as soon as it has lost gave 2.43-3.71x, whole trials 1.47-1.88x
-Seen in astc-encoder: 6369d2ddf7 2020-10-30 Removes the second copy of the block and computes the error of a trial directly. The message puts the overhead at 10-15% for the fast searches; the measured quality is identical for normal images, with minor changes for HDR images.
+Watch out: If later code reads the working copy in its converted form, it must now read the source or convert back. Such round trips are where the small changes come from. Measured for this catalogue on a Ryzen 9 7900X: no restore while the decoded block still went through memory gave 1.09-1.56x; leaving a trial as soon as it has lost gave 2.43-3.71x, whole trials 1.47-1.88x. If a trial has to write, give it a second buffer and swap the buffers when it wins; measuring without writing is faster still.
+Seen in astc-encoder: 6369d2ddf7 2020-10-30 Removes the second copy of the block and computes the error of a trial directly. The message puts the overhead at 10-15% for the fast searches; the measured quality is identical for normal images, with minor changes for HDR images. • Also seen in libjxl (libjxl-029): 0c2500dbe7 2025-07-14 The search for the best reversible colour transform applied each one in place and then inverted it. It now keeps the three original channels aside and writes the candidates into the image. `CHANGELOG.md` lists it with other work as up to 4x faster for forward colour transforms and upsampling.
 
 ### astcenc-087 — Seed the history of each work item from samples of its own data
 Lens: concurrency · Source: astc-encoder

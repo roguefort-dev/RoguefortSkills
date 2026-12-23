@@ -1,4 +1,4 @@
-# Head-to-head results (60)
+# Head-to-head results (61)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -28,6 +28,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat harfbuzz-103 | for each signed 32-bit number, find whether 1, 2 or 4 bytes hold it, by comparing with the limits of the types | converting and back ran at 0.87-1.11x (median 1.00x) of the two comparisons, for 50 to 1,000,000 numbers, summed, stored or cut into runs, base and native
 - snes9x-006 beat harfbuzz-107 | a curve of six 32-bit floats is accepted only if each of them is finite, tested one after the other | the sum in 64 bits gave 0.91-1.65x over six tests in turn, but ran at 0.64-0.94x of the six tests joined without a jump in every case, counted or then transformed, for 30 to 100,000 curves
 - the plain original beat ispc-044 | all-items-of-a-group-equal | comparing the lanes and reducing once was 1.12-1.31x faster than comparing packed masks (base 1.20-1.31x, native 1.12-1.19x; 5, 50 and 95 of 100 pairs equal, 4 runs)
+- meshopt-072 beat libjxl-059 | move a symbol to the front of a 256-entry list | the first 16 places turned in a register 2.23-9.20x over moving item by item, overlapping blocks of 16 0.94-2.46x; the register form was faster in every case, 1.56-9.72x over the blocks (five runs, base and native, benchmark newest-symbol-to-the-front)
 - cmsisdsp-031 beat libvips-053 | turn a float into a table index that must stay inside the table | 1.05x to 4.75x over library minimum and maximum, against 1.81x to 7.50x for processor minimum and maximum: 1.23x to 1.77x behind in all 6 cases (4,000 values to 96 MB; inside, 30% outside, NaN), both builds, six runs; a seventh, noisy run had it 1.14x ahead in one case
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds

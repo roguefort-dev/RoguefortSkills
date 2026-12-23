@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### re2-NNN " re2.md
 
 ### re2-001 — Evaluate one representative per equivalence class and share the answer
-Lens: algorithms · Source: RE2
+Lens: algorithms · Source: RE2 · Also: libjxl
 Principle: When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class. Find a representative of each class first, then loop over representatives.
 Why it is faster: Work drops from the size of the domain to the number of distinct behaviours. The function being skipped is usually the expensive part, while finding representatives is one cheap pass.
 Applies elsewhere: Web / backend: Evaluate a feature flag or price rule once per segment, not per user. • Native / systems: Exhaustive testing and table generation: enumerate classes, not raw values. • Audio / DSP / graphics: Compute a gain or colour transform once per palette entry and map pixels. • Embedded: Generate calibration tables only at the distinct ADC steps in use.
 Watch out: The classes must be at least as fine as what the function observes. If a new rule looks at more detail than the class map does, results go silently wrong.
-Seen in RE2: 8e007b1 2017-06-20 Building every DFA state now tries one input byte per class rather than all 257 inputs for each state.
+Seen in RE2: 8e007b1 2017-06-20 Building every DFA state now tries one input byte per class rather than all 257 inputs for each state. • Also seen in libjxl (libjxl-035): 52aaea503e 2025-05-12 The search for the filter sharpness evaluated a logarithm for each 8x8 block. It now fills a table for 3x3x3 combinations of neighbour and own value. The message puts it as 27 logarithms and not one for every 64 pixels.
 
 ### re2-002 — Stop reading as soon as the answer can no longer change
 Lens: algorithms · Source: RE2 · Also: Tantivy, QuestDB, Lucene

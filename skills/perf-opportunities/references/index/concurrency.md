@@ -146,7 +146,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-221 | Split per-frame analysis into row slices with integer partial sums, and do not split tiny work | Analysis filters that reduce a frame to a few counters parallelise trivially by rows if each job returns integer partial sums that are added at the end.
 - fftw-033 | Keep finished threads waiting for the next job | Creating a thread per parallel section is slow.
 - fftw-034 | Let the host application run your parallel loops | A library should accept a callback of the form "run these n jobs and return".
-- ffx-031 | Let the last worker to finish carry on with the next stage | Workers that complete a stage increment an atomic counter.
+- ffx-031 | Let the last worker to finish carry on with the next stage | Workers that complete a stage increment an atomic counter. (also: libjxl)
 - ffx-033 | Update a global statistic from a subset of threads and rescale it | A global average for control purposes does not need every element.
 - filament-055 | Give parallel writers their output slots with a prefix sum | When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results. (also: mold, Embree)
 - filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon, Eigen)
@@ -221,7 +221,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-101 | Signal with an increasing epoch number so that no flag needs to be reset | Main thread and workers each count rounds.
 - highway-102 | Let each thread poll its own cache line and update all of them from one side | If N threads spin on the same variable, a store invalidates N copies and all threads request the line at once.
 - highway-103 | Make the wait mode an agreed state so that waking needs no system call when all threads spin | Waking a sleeping thread needs a kernel call; a spinning one sees a store.
-- highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool. (also: astc-encoder, Bevy)
+- highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool. (also: astc-encoder, Bevy, libjxl)
 - highway-105 | Pass the worker index as an argument rather than reading thread-local storage | The scheduler already knows on which worker a task runs. (also: Bevy)
 - jemalloc-089 | Pick a shard once per thread, by load, and cache the choice | Choose a shard on a thread's first use, preferring the one with the fewest current members, store the choice (including any per-class sub-shard) in thread-local storage, and skip selection on later calls. (also: Abseil)
 - jemalloc-090 | Split coarse locks by data domain and lock only where shared state is touched | Replace one big lock with one per independent structure (per size class, per pool, per list, per stats block), and take locks inside the handlers that mutate shared state rather than in a generic dispatcher. (also: RocksDB)
@@ -438,7 +438,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-164 | Data-parallel post-processing by horizontal bands | Split an image filter into horizontal bands and run them on a persistent thread pool. (also: ares)
 - soundtouch-018 | Recompute carried state when that makes iterations independent | A running value saves arithmetic but forces iterations into order.
 - sqlite-173 | Skip synchronization entirely when the configuration rules out sharing | Decide once, at open or configure time, whether an object can be reached by more than one thread or connection. (also: Aeron, PPSSPP, PCSX2, memcached)
-- sqlite-176 | One lock per independent object, not one global lock | When a global lock protects many objects that are independent of each other, give each object its own lock so threads working on different objects stop serializing.
+- sqlite-176 | One lock per independent object, not one global lock | When a global lock protects many objects that are independent of each other, give each object its own lock so threads working on different objects stop serializing. (also: libjxl)
 - sqlite-178 | Keep per-slot holder counts instead of scanning all lock holders | Decide lock compatibility from a counter on the shared object (number of shared holders, or -1 for exclusive) rather than by walking every participant.
 - sqlite-179 | Let readers ignore entries past their snapshot instead of locking an append-only index | For an append-only shared structure, give each reader a high-water mark captured at start, and have it ignore entries beyond that mark. (also: Valkey)
 - sqlite-180 | Parallelize independent bulk work and stream the final merge | Split large sorts into memory-sized runs sorted on worker threads, merge incrementally, and feed the final merge directly to the consumer instead of materializing it.
@@ -491,4 +491,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-138 | Start sooner and publish results as they become ready | Dispatch the first job once a target section plus a small margin is buffered.
 - zstd-140 | Adapt work intensity to pipeline back-pressure, with hysteresis | Watch which stage waits on which. When input or output is the bottleneck, spend idle CPU on higher effort. When compute is the bottleneck, lower it. Filter spikes and add a cooldown so the controller does not…
 - zstd-141 | Cut parallel jobs at content-defined boundaries so output stays synchronisable | End a job where a rolling hash of the last N bytes matches a mask, instead of at a fixed offset. (also: Apache Arrow)
-- zstd-142 | Run independent parameter trials on a pool, and prune the grid to the ranges that win | Grid searches are embarrassingly parallel.
+- zstd-142 | Run independent parameter trials on a pool, and prune the grid to the ranges that win | Grid searches are embarrassingly parallel. (also: libjxl)

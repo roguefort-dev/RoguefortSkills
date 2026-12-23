@@ -1,4 +1,4 @@
-# Lens: amortization (190 techniques)
+# Lens: amortization (191 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-012 | Convert input formats before a multi-tap filter, not inside its loader | If a filter reads each pixel from several neighbours, a conversion in the loader runs taps x channels times per output.
 - filament-013 | Restore a good memory order in small steps | Hierarchies stay fast to walk if parents precede children in memory.
 - fnl-004 | Apply linear coordinate transforms once, before the loop that rescales the input | A skew or rotation is linear, so transforming and then scaling equals scaling and then transforming.
-- folly-019 | Honour exact reserve requests only when they are far from the current size | Give a one-time reserve the exact capacity it asked for, but keep geometric growth when the request is just above the present capacity. (also: Cap'n Proto)
+- folly-019 | Honour exact reserve requests only when they are far from the current size | Give a one-time reserve the exact capacity it asked for, but keep geometric growth when the request is just above the present capacity. (also: Cap'n Proto, libjxl)
 - folly-021 | Sweep dead entries only when a fixed fraction may be dead | When members of a list expire independently, do not scan the list at each expiry.
 - folly-022 | Buffer samples per thread or core and digest them in batches | When folding one sample into a summary is expensive, append raw samples to a small local buffer.
 - folly-023 | Hold samples for the common divisor of all bucket widths | A multi-resolution time series only has to place a sample in the right bucket.
@@ -91,6 +91,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-042 | Lease blocks of identifiers from a central allocator | Have workers request a block of ids in one round trip and hand them out locally, prefetching the next block asynchronously before the current one runs out. (also: Varnish)
 - kafka-043 | Debounce bursts of triggers into one expensive reaction | When many events each trigger the same costly recomputation (rebalance, propagation, assignment), coalesce them: set a flag, wait for a quiet period or a maximum interval, and react once. (also: Snes9x)
 - kfr-011 | Maintain sorted order on insert instead of sorting for each query | If queries need order statistics after nearly every insertion, insert each value in its place by binary search. (also: HarfBuzz)
+- libjxl-026 | Cut a decision tree down by what is known for the whole block | Some inputs of a decision tree are fixed for a row or block, such as the channel or the row number.
 - libvips-019 | Ask the stage before you for a block of lines, not for single lines | A stage that reads its input line by line should request several lines at once, up to a bounded block.
 - libvips-020 | Compute everything in one run and cut it into pages as it arrives | If an output has many pages or frames, do not start the pipeline once for each.
 - liquiddsp-021 | Precompute per-element correction factors that depend only on configuration | When every block multiplies element i by a factor that depends only on i and setup-time parameters (a phase rotation, a ratio of two calibration arrays, a normalization constant), compute that factor once…
