@@ -115,12 +115,12 @@ Watch out: The hash values differ from the byte-wise ones by design, so every pr
 Seen in Polars: 2d9c89f574 2026-10-09 Views of up to 12 bytes are hashed directly from their 16 bytes; longer ones hash the external bytes.
 
 ### polars-038 — Put a small bounded cache in front of an expensive parse
-Lens: caching · Source: Polars
+Lens: caching · Source: Polars · Also: Skia
 Principle: When a column repeats the same strings, cache parsed results in a small fixed-size table sized near the square root of the input length. A collision overwrites the old entry.
 Why it is faster: Repeated values cost one hash and one compare instead of a full parse. The size bound keeps the cache in the CPU caches and limits waste if every value is distinct, where an unbounded map would grow as large as the data.
 Applies elsewhere: Web / backend: Parse date headers, user agents or decimal prices in bulk imports. • Native / systems: Direct-mapped memo tables for path resolution or symbol demangling. • Audio / DSP / graphics: Cache filter coefficients by quantised cutoff during modulation. • Embedded: A handful of slots for repeated unit conversions or lookups.
-Watch out: On mostly distinct input it only adds a hash and compare, so allow turning it off. The parse must depend on nothing but its key. Measured for this catalogue on a Ryzen 9 7900X: on all-different texts it ran at 0.57x to 1.04x of plain parsing; with thousands of recurring values in random order a full map was up to 3.4x faster.
-Seen in Polars: a1afbc4b78 2022-11-25 Date and time parsing got a cache of already converted strings, on by default. • ef69d139d7 2024-04-22 The cache became a fixed-size one with about sqrt(n) entries instead of an unbounded map.
+Watch out: On mostly distinct input it only adds a hash and compare, so allow turning it off. The parse must depend on nothing but its key. Measured for this catalogue on a Ryzen 9 7900X: on all-different texts it ran at 0.57x to 1.04x of plain parsing; with thousands of recurring values in random order a full map was up to 3.4x faster. With few different keys, clearing the whole small table when it is full is simpler than choosing an entry to drop.
+Seen in Polars: a1afbc4b78 2022-11-25 Date and time parsing got a cache of already converted strings, on by default. • ef69d139d7 2024-04-22 The cache became a fixed-size one with about sqrt(n) entries instead of an unbounded map. • Also seen in Skia (skia-044): b07e9a8826 2019-04-19 Puts a character-to-glyph cache before the FreeType calls and resets it when it holds more than 512 entries. The message says most of the time went into creating and destroying FreeType objects.
 
 ### polars-044 — Prefetch only into memory you can spare
 Lens: caching · Source: Polars

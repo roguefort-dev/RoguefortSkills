@@ -1,4 +1,4 @@
-# Lens: lookup-tables (155 techniques)
+# Lens: lookup-tables (157 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -89,7 +89,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.
 - melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares, Mesen2, libvips)
 - melonds-125 | Convert a small palette once, then index it per pixel | If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table.
-- melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2, speexdsp)
+- melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2, speexdsp, Skia)
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array. (also: PCSX2, SQLite, Pebble, SVT-AV1)
 - mesen2-049 | Coarse presence table in front of an expensive lookup | When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits.
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
@@ -135,6 +135,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-017 | Halve the window and store the output length next to the pattern | Instead of one table for a full vector, use a table for half of it, apply it twice, and advance the output by the length stored in the same entry.
 - simdutf-018 | Widen the table index so that one lookup yields several outputs | If each output symbol comes from a table indexed by a few bits, a table indexed by twice the bits returns two symbols at once.
 - simdutf-019 | Compress an irregular mapping into a tiny table with a cheap hash | If a character map consists of a few ranges, each shifted by a constant, find a cheap function that gives every range its own small index, and look up the offset (and a validity bound) with that.
+- skia-056 | Keep a bitmap of values for which the expensive rule never applies | A complicated rule engine often has a large set of inputs for which the answer is trivial.
+- skia-057 | Transpose a sparse table and store few-valued rows with 2-bit codes | State tables are full of zeros and repeats.
 - snappy-014 | Take the simple case out of the lookup table | If one kind of item can be decoded by a single shift, test for it first and compute it.
 - snes9x-026 | Precompute a function over the full input range of a quantized difference | When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup.
 - snes9x-032 | Fold a clamp into a small lookup table | If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result.

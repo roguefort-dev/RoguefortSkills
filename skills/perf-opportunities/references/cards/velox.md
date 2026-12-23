@@ -67,12 +67,12 @@ Watch out: Popular entries in a cold region are lost with it. The rate of fading
 Seen in Velox: 1ecf036601 2021-12-23 The file of the disk cache consists of regions; a region is the unit for eviction, pins and access counts, and older counts decay. • 5c4903fe2c 2024-05-08 A fix: with large scores the sum for the average overflowed, no region qualified and nothing could be written any more.
 
 ### velox-080 — Copy a fixed number of bytes and mask off what is too much
-Lens: branching-fast-paths · Source: Velox
+Lens: branching-fast-paths · Source: Velox · Also: Skia
 Principle: For short strings, always load the largest inline size and clear the bytes past the real length. Do this for a group of strings after one test that all of them are short.
 Why it is faster: A copy with a variable length is a call with several branches that are hard to predict, since the lengths vary. A fixed-size load and a mask have none.
 Applies elsewhere: Web / backend: Fixed-width records in binary protocols. • Native / systems: String columns, varints, small tuples. • Audio / DSP / graphics: Copy a full vector of samples and fade the rest. • Embedded: Load a whole word and mask it instead of single bytes.
 Watch out: Reading past the end needs padding behind the buffer. The masked bytes must really be zero if handles are compared as integers. Measured for this catalogue on a Ryzen 9 7900X: only 1.99-4.8x when half of the texts are longer than 12 bytes, against 4.93-10.6x for short ones
-Seen in Velox: 3355f492ab 2023-10-17 The direct string reader handles eight consecutive short strings together with copies of fixed size and bit operations. Together with a second change in the same commit it saves 30 % CPU time on a typical query. A first landing on the same day was reverted.
+Seen in Velox: 3355f492ab 2023-10-17 The direct string reader handles eight consecutive short strings together with copies of fixed size and bit operations. Together with a second change in the same commit it saves 30 % CPU time on a typical query. A first landing on the same day was reverted. • Also seen in Skia (skia-069): fb3beb0591 2018-06-18 Loads 8 characters and masks them for short JSON strings that are not at the end of the input; about 19% faster on a workstation and 5% on a Pixel C. • 0edad3e46d 2018-08-13 Inlines the string comparison in JSON lookups; around 5% of the loading time of animation files.
 
 ### velox-092 — Visit one source column at a time, even if the output is ordered by row
 Lens: cpu-microopt · Source: Velox

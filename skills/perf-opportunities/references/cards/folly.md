@@ -235,12 +235,12 @@ Watch out: Do not use it if special characters are common in short inputs. Keep 
 Seen in Folly: ca2c342dd3 2026-05-04 Added this path to JSON escaping, after profiles showed about 54% of JSON CPU in escaping short identifiers.
 
 ### folly-048 — Try a simple strict parser first and fall back to the general one
-Lens: branching-fast-paths · Source: Folly
+Lens: branching-fast-paths · Source: Folly · Also: Skia
 Principle: Handle the usual syntax with a small, direct parser. If it rejects the input, pass it to the full routine, which decides about rare forms and errors.
 Why it is faster: General routines support options, locales or name lookup that most inputs never use. The strict parser succeeds nearly always, so its failed attempts hardly count. Behaviour stays the same because the old routine still decides on everything else.
 Applies elsewhere: Web / backend: Dates, numbers and URLs in one dominant format. • Native / systems: Configuration values and numeric columns. • Audio / DSP / graphics: File headers with a common layout. • Embedded: Short command forms before the full parser.
 Watch out: The strict parser must never accept an input with a different meaning. Rejected inputs now pay for both.
-Seen in Folly: 99bacb374a 2026-10-01 Parsed ordinary IPv6 literals directly and kept the general path for scoped addresses: 1.17 µs to 320 ns.
+Seen in Folly: 99bacb374a 2026-10-01 Parsed ordinary IPv6 literals directly and kept the general path for scoped addresses: 1.17 µs to 320 ns. • Also seen in Skia (skia-064): 9a43169d5c 2025-10-21 Added a test for the plain five-command rectangle in front of the general one. The median for that case went from 13 to 3.33 ns; a complex path that is a rectangle stayed at about 20 ns and an empty path went from 2.01 to 2.25 ns.
 
 ### folly-051 — Encode states as single bits to test for groups of states
 Lens: branching-fast-paths · Source: Folly

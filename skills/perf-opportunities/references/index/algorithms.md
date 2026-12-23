@@ -1,4 +1,4 @@
-# Lens: algorithms (1021 techniques)
+# Lens: algorithms (1034 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects. (also: mGBA)
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
-- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics, EnTT, QuestDB, HarfBuzz)
+- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics, EnTT, QuestDB, HarfBuzz, Skia)
 - aeron-007 | Bound every scan by what can actually contain a match | Stop a scan as soon as structure guarantees nothing further can match: at the first never-used slot in an append-only table, when the live-entry count hits zero, at the last position where a pattern can still…
 - aeron-009 | Pick the timer mechanism for the timer count: deadline fields, wheel or heap | With a few timers, store a precomputed deadline per object and compare it to the loop's `now`. (also: crossbeam, Valkey)
 - aeron-010 | Fan out with a single-writer overwriting broadcast buffer | For one-to-many notification, let a single transmitter overwrite a ring without waiting for receivers.
@@ -106,7 +106,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-010 | Scan once, search with `memchr`, and anchor matches where they must be | Merge scattered validation passes into one up-front scan, locate special bytes with `memchr` rather than per-byte loops, search forward when any hit will do, and compare at the fixed offset when a token can…
 - curl-012 | Sort read-only lookup tables and binary-search them | A table of names that grows over time should be kept sorted and searched with binary search, or indexed directly when keys are single characters.
 - curl-014 | Exit as soon as the answer is known, and try the likely answer first | Return on the first mismatch, stop searching when an invariant says no further match can exist, stop formatting once the sink refuses output, and test the cheap exact-match case before the expensive general… (also: HarfBuzz)
-- curl-015 | Small integer IDs, ID-indexed tables and bitsets instead of pointer lists | Give each object a dense integer ID, store objects in an array indexed by ID, and track membership in sets (pending, dirty, done, attached to this connection) as bitsets over those IDs. (also: Highway, Folly, Dragonfly)
+- curl-015 | Small integer IDs, ID-indexed tables and bitsets instead of pointer lists | Give each object a dense integer ID, store objects in an array indexed by ID, and track membership in sets (pending, dirty, done, attached to this connection) as bitsets over those IDs. (also: Highway, Folly, Dragonfly, Skia)
 - curl-016 | Timer bookkeeping: one global node per owner, fixed slots per timer kind | Keep the global "next deadline" structure small: each owner contributes only its earliest deadline, and each owner keeps its other deadlines in a fixed, enum-indexed slot array so a timer of the same kind…
 - curl-017 | Lean hash layouts: singly linked chains, then open addressing | A chained hash whose chains are only walked forward does not need doubly linked nodes; for small integer keys, open addressing in one structure-of-arrays block removes per-entry nodes entirely.
 - curl-018 | Sliding-window rates from a ring of timestamped samples | Compute a "current rate" from a small circular array of (amount, time) samples, using the real elapsed time between the oldest and newest sample.
@@ -147,7 +147,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-003 | Search a fixed window and do not stop at empty slots | Let every key live anywhere in a window of W slots after its home slot.
 - dragonfly-004 | Keep the hash bits that a resize will need | The new bucket of an entry depends on one or a few hash bits.
 - dragonfly-005 | Make the scan cursor a prefix of the hash | Choose the bucket by the high bits of the hash and visit the buckets in order.
-- dragonfly-006 | Use a plain list instead of a map for a few keys | For up to a few dozen keys, store keys and values in one array and compare them one after another.
+- dragonfly-006 | Use a plain list instead of a map for a few keys | For up to a few dozen keys, store keys and values in one array and compare them one after another. (also: Skia)
 - dragonfly-008 | Count distinct short pieces to guess if data will compress | Data compresses well when short byte sequences repeat.
 - dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left.
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
@@ -163,7 +163,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-010 | Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help | In two-phase aggregation, size each thread-local table to its share of cache. (also: Polars, ClickHouse, DataFusion, Velox)
 - duckdb-011 | Size hash tables from known counts and store hashes so growth never rehashes keys | Collect build rows first and allocate the slot array once the exact count is known. (also: Polars, DataFusion)
 - duckdb-012 | Exploit key uniqueness and existence-only semantics in joins | If a join only needs to know whether a key exists, store each key once. (also: ClickHouse, DataFusion, Velox)
-- duckdb-013 | Join on inequalities by sorting and sweeping, not by nested loops | For range or inequality predicates, sort both sides and sweep with pointers (piecewise merge join, IEJoin), using monotonicity so that earlier matches carry forward.
+- duckdb-013 | Join on inequalities by sorting and sweeping, not by nested loops | For range or inequality predicates, sort both sides and sweep with pointers (piecewise merge join, IEJoin), using monotonicity so that earlier matches carry forward. (also: Skia)
 - duckdb-014 | Update state incrementally as a window slides instead of recomputing it | For moving or running aggregates, add the entering values to the previous frame's state and remove the leaving ones. (also: liquid-dsp, Opus, VictoriaMetrics, Velox)
 - duckdb-015 | Answer arbitrary range queries with precomputed trees | Pre-aggregate the input into a segment tree (aggregates), a merge-sort tree (order statistics, distinct counts) or a skip list (ordered insert and delete).
 - duckdb-017 | Use small probabilistic sketches for counts and heavy hitters | When an estimate is good enough, a fixed-size sketch replaces exact state: HyperLogLog for distinct counts, Space-Saving with a counting filter for top-k. (also: Valkey, ScyllaDB)
@@ -418,7 +418,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-010 | Offer a faster, lower-quality build for indexes used briefly | Index construction can trade build time against query speed.
 - jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto, Snappy)
 - jpegturbo-002 | Compact the live items and find the two smallest in a single pass | Greedy merging repeatedly needs the two smallest entries.
-- jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically.
+- jpegturbo-005 | Slide a separable filter by keeping the partial sums of neighbouring columns | In a two-dimensional weighted average, first combine the samples of each column vertically. (also: Skia)
 - jpegturbo-006 | Perform the operation on the encoded representation instead of decoding and re-encoding | Look for operations that have a direct equivalent in the transformed or encoded domain.
 - jpegturbo-008 | Discard candidates for a whole box by comparing minimum and maximum distances | For all points of a box together, compute for each candidate its smallest and largest possible distance.
 - jpegturbo-009 | Record the few changes made and undo those, instead of saving the whole block | If an operation may have to be abandoned and repeated, note the positions it changes.
@@ -560,7 +560,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-002 | Score many candidates on a bitwise-OR summary of each group | When a group cost depends only on which bits are ever set, OR the group together once and evaluate every candidate on that one word.
 - meshopt-003 | Sort records along a space-filling curve before delta coding them | If record order carries no meaning, sort multi-dimensional records by an interleaved-bit (Morton) key.
 - meshopt-004 | Aggregate with the simplest statistic that gives the same decision | Check what the accumulated structure is finally used for.
-- meshopt-005 | Test a precomputed conservative bound before touching the members of a group | Summarise a group by a bound that guarantees the answer for all members, for instance a sphere of positions plus a cone of directions. (also: Dragonfly)
+- meshopt-005 | Test a precomputed conservative bound before touching the members of a group | Summarise a group by a bound that guarantees the answer for all members, for instance a sphere of positions plus a cone of directions. (also: Dragonfly, Skia)
 - meshopt-006 | Move entropy to the low bits before a cheap multiplicative hash | A hash that only multiplies and XORs keeps low zero bits low.
 - meshopt-007 | Compare hashes, and only look for duplicates that can exist | To remove duplicate large objects, compute a content hash per object once and compare hashes instead of bodies. (also: Velox)
 - meshopt-009 | Clear and visit only the entries a small subset uses | When a call works on a small subset of a large indexed domain, replace whole-domain loops and clears with loops over the subset's indices. (also: Box2D, Brotli, EnTT, DataFusion)
@@ -590,7 +590,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-019 | Step linear functions by their delta (strength reduction) | A linear function evaluated at evenly spaced points can be updated by adding a constant each step instead of recomputing products, so additions replace multiplications in the inner loop. (also: Mesen2, Snes9x, PPSSPP)
 - mgba-077 | One absolute-time priority queue instead of polling every component | If every subsystem is polled for its next deadline, each one gets touched on every event. (also: DuckStation, Flycast)
 - mgba-078 | Store deadlines as absolute timestamps, not countdowns | Countdowns have to be decremented on every tick or event. (also: DuckStation, melonDS, uWebSockets)
-- mgba-085 | Solve for the valid interval analytically instead of testing every point | When an iteration walks along a linear parametrization, compute where it enters the valid region and jump there.
+- mgba-085 | Solve for the valid interval analytically instead of testing every point | When an iteration walks along a linear parametrization, compute where it enters the valid region and jump there. (also: Skia)
 - mgba-102 | Diff in machine words and tune the block size to your change density | Compare XORed words several at a time to find changed runs cheaply.
 - mgba-112 | Prove a term redundant and delete it | In very hot code, look for boolean or algebraic identities that make some sub-terms redundant.
 - mgba-114 | Use the most specialized math routine | General routines like `pow` handle many edge cases.
@@ -638,7 +638,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-003 | Keep all deadlines ordered and sleep exactly until the earliest one | Store every timeout in a min-ordered structure; the event loop's wait timeout is "earliest deadline minus now", and expiry pops from the minimum end. (also: NATS, Redis, HAProxy, H2O, curl)
 - nginx-004 | Order a tree by a machine-word hash and compare the full key only on ties | When keys are long strings or digests, put a fixed-width hash (or the first word of a cryptographic digest) in the node as the integer key, and fall back to comparing the full key only when two hashes are…
 - nginx-005 | Embed list links in the object so one node can sit in several structures | Put the link fields inside the object, recover the object with offset arithmetic, and let a single node be in a search tree and an LRU queue at the same time. (also: Netty, Seastar, Tokio, H2O, Varnish, PostgreSQL, curl, Box2D)
-- nginx-006 | Parse with an explicit state machine over the receive buffer, recording tokens as pointers | Write protocol parsers as a byte-driven `switch(state)` whose state is saved between calls, record token boundaries as pointers into the input instead of copying, and hand the parser whole buffers rather than… (also: Seastar)
+- nginx-006 | Parse with an explicit state machine over the receive buffer, recording tokens as pointers | Write protocol parsers as a byte-driven `switch(state)` whose state is saved between calls, record token boundaries as pointers into the input instead of copying, and hand the parser whole buffers rather than… (also: Seastar, Skia)
 - nginx-007 | Audit "startup only" code for quadratic algorithms: sort once, merge-sort lists | Configuration and table-building paths scale with user input.
 - nginx-008 | Compile prefix-matching rules into a search tree at configuration time | Instead of testing a URI against every prefix rule in turn, sort the rules once and build a balanced tree in which longer prefixes nest under the shorter prefixes they extend. (also: Valkey)
 - nginx-009 | Longest-prefix match: radix tree, or a direct-index first level plus short range lists | For IP or CIDR lookups, use a bitwise radix tree (cost bounded by key bits, not entry count), or index directly by the top bits into a table whose slots hold a few ranges over the low bits. (also: Envoy)
@@ -804,7 +804,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
 - redis-005 | Augment ordered indexes with counts for O(log N) rank, count and offset | Store at each link or inner node how many elements it skips (span or subtree count). (also: Dragonfly, Valkey)
-- redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2)
+- redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2, Skia)
 - redis-007 | Partition the index along the dimension you query by | If a workload constantly asks "all items in partition P" (count, iterate, drop), give each partition its own structure instead of keeping one global index plus a secondary index by partition. (also: Jolt Physics)
 - redis-009 | Accumulate unordered, then order once | When merging many keyed inputs into an ordered result, aggregate into a hash map first and build the ordered structure once at the end, pre-sized.
 - redis-010 | Walk the big space once and group by key so expensive work runs once per key | "For each owner, scan every slot" or "for each subscriber, match its pattern" repeats work. (also: PostgreSQL, mold, SVT-AV1)
@@ -845,7 +845,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-010 | Check only the candidates, not the whole universe | To decide whether K candidates are garbage, check each one against the live set directly.
 - rocksdb-012 | Approximate when exactness isn't needed, using the structure's own shape | For estimates (sizes, counts), sum cheap coarse units first and skip refinement when the possible error is negligible. (also: Cap'n Proto)
 - rocksdb-013 | Choose the in-memory index by workload: hash buckets that adapt, or hash with a lazily sorted view | An ordered structure is not always required for the hot path.
-- rocksdb-014 | Interpolation search, chosen per block from statistics gathered at write time | For roughly uniform keys, guess the target position from key values rather than always halving, falling back to binary search when the guess stops shrinking the range.
+- rocksdb-014 | Interpolation search, chosen per block from statistics gathered at write time | For roughly uniform keys, guess the target position from key values rather than always halving, falling back to binary search when the guess stops shrinking the range. (also: Skia)
 - rocksdb-015 | Cuckoo hashing with cache-local neighborhoods for fixed lookup tables | For read-mostly tables, cuckoo hashing gives worst-case O(1) lookups.
 - rocksdb-016 | Apply cancelling operations as they arrive when replaying a log | When replaying an add/delete log, apply deletes immediately instead of collecting every add and resolving at the end; most early adds are later cancelled.
 - scylladb-002 | Let the search tell whether it met an equal key | If the comparison has three results, the search already knows whether some key was equal.
@@ -857,7 +857,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-001 | Use a power-of-two ring buffer as the default queue | A growable circular array with power-of-two capacity, indexed with `i & (cap-1)`, gives O(1) push/pop at both ends with contiguous storage and no per-element allocation.
 - seastar-002 | Segment big containers into fixed-size chunks to bound contiguous allocation | When a container can grow large, store it as a linked list of fixed-size arrays (chunked FIFO, deque, unrolled list). (also: Varnish, VictoriaMetrics)
 - seastar-005 | Use a good hash, store it in the node, and compute it once for every purpose | Pick a well-distributed hash function, keep the computed hash next to the key, and reuse that one value for every decision that needs it (shard selection, bucket index, equality pre-check).
-- seastar-006 | Tune the hash table's load factor and presize it | For chained hash tables that grow large, raise the maximum load factor and reserve buckets up front, so the bucket array stays small and never rehashes in bursts.
+- seastar-006 | Tune the hash table's load factor and presize it | For chained hash tables that grow large, raise the maximum load factor and reserve buckets up front, so the bucket array stays small and never rehashes in bursts. (also: Skia)
 - seastar-008 | Key aggregations by one flat serialized key, and build derived objects only on first sight | When grouping by a set of fields, encode them into a single delimited string or byte key for the hash lookup.
 - seastar-012 | Stream output and input incrementally instead of materializing it whole | Produce and consume data piece by piece (per record, per metric, per line), so memory stays O(1) or O(chunk) and long jobs can yield between pieces.
 - seastar-013 | Make bulk operations work per chunk, not per element | When elements need no per-element cleanup, implement bulk pop, truncate and clear as operations on whole storage blocks, so the cost is proportional to the number of chunks, not elements.
@@ -874,6 +874,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-006 | Run the unchecked kernel on chunks that fit even in the worst case | With an output buffer that may be too small, do not check the room at every element and do not compute the exact size first. (also: Brotli)
 - simdutf-007 | Find rare markers inside the main pass rather than in a pass of their own | If the main loop already classifies every element, a rare special element shows up there as "not ordinary".
 - simdutf-009 | Test competing hypotheses in one pass, drop the losers, hand over the last one | When data may be in one of several formats, check all of them block by block in a single pass.
+- skia-001 | Walk a convex shape with one left edge and one right edge | A general filler keeps a sorted list of all edges that cross the current row and pairs them up.
+- skia-002 | Join or cancel vertical edges as they are added | Clipping and axis-aligned outlines produce many vertical edges on the same x that touch or overlap.
+- skia-003 | Drop items that lie wholly past the side that cannot affect the result | In a left-to-right sweep, an item to the right of the visible area can never change a visible pixel, because state only flows from left to right.
+- skia-006 | Give rectangles their own entry point through every layer | When an inner layer only accepts single rows, a caller that knows it has a rectangle must split it and the next layer must find the repetition again.
+- skia-007 | Write sorted input straight into the result instead of merging pieces | Adding n pieces one at a time with a general union costs a pass over the growing result for each piece.
+- skia-009 | Recognise a simple shape before converting it to the general form | The outline of a rectangle is the area between two rectangles.
+- skia-011 | Limit the number of grid cells, not only their size | A uniform grid with fixed cell size grows with the area it covers, so large surfaces make every query touch more cells.
+- skia-012 | Shrink the data before a very wide filter | A wide low-pass filter removes all fine detail, so full resolution is wasted on it.
+- skia-013 | Evaluate the inner sum once per column and reuse it | A 2D weighted sum with a separable kernel can be split into a value per column and a sum over columns.
+- skia-016 | Use a cheaper test that may say no too often | If the answer only permits an optimisation, an occasional false "no" costs a little time but never correctness.
+- skia-017 | Track the dense low ids in a bit array before the hash table | Ids often cluster in a small low range. Answer membership for that range from a small array of bits and use the hash table only for the others.
+- skia-019 | Let the first pass record where the second pass must look | Some algorithms find a value in a first pass and then act on all places that hold it.
+- skia-028 | Emit simple steps and let the consumer combine them | If the output format can apply an operation repeatedly, write each operand as its own step instead of computing the combined operand first.
 - snappy-006 | Extend a match backwards into bytes that were skipped | A search that skips positions, or that hashes only a few places, often finds a match after its real start.
 - snappy-007 | Split a long run so that the remainder keeps the cheap form | If a format limits the length of an item and also has a minimum, plan the split.
 - snappy-009 | Copy from a larger multiple of the period | In data that repeats with a period, any multiple of the period is a valid copy distance.
@@ -909,8 +922,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-011 | Let the inner loop grow with the known non-zero part | When small factors are multiplied together one by one, the partial product starts short and grows by a fixed amount per stage.
 - sqlite-001 | Hunt down hidden quadratic work | Look for per-item work whose cost grows with the total size: rescans from the start, nested searches, re-validating the whole batch on every append. (also: H2O, TigerBeetle, HAProxy, curl, Netty, Seastar, NATS, Velox)
 - sqlite-002 | Choose the container by size, density and key type | No single container is best at every size. (also: Aeron, DataFusion)
-- sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish, Cap'n Proto)
-- sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB, Dragonfly)
+- sqlite-003 | Make key lookups cheap: compare a hash or identity before the key, and order by frequency | Store a hash with each entry and compare it before the expensive key comparison. (also: Varnish, Cap'n Proto, Skia)
+- sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB, Dragonfly, Skia)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL, DataFusion)
 - sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene)

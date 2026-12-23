@@ -147,12 +147,12 @@ Watch out: The combined test must cover every special case. If the special cases
 Seen in fmt: 6f3536f974 2020-09-29 Moved the check for zero into the branch for subnormal numbers. • 028a422eef 2026-11-16 Took over zmij, which tests once whether the exponent is ordinary and marks the other side as unlikely. • Also seen in ispc (ispc-013): 7f2bcf72ba 2026-04-16 The new logarithm tests its input once like this and enters a slower path for special values only if some lane needs it. In the fast variant special values are not supported.
 
 ### fmt-032 — Test membership in a small set with a shift and a mask
-Lens: branching-fast-paths · Source: fmt
+Lens: branching-fast-paths · Source: fmt · Also: Skia
 Principle: If the candidates are small integers below the word size, represent the set as a constant bit mask. Membership is one shift and one AND. Unions of sets become an OR at compile time.
 Why it is faster: A chain of comparisons or a jump table becomes two register operations without a branch per member. The cost does not depend on the size of the set.
 Applies elsewhere: Web / backend: Checking methods, roles or feature flags against a permitted set. • Native / systems: Character classes in lexers, split over two 64-bit words for ASCII. • Audio / DSP / graphics: Testing whether a note belongs to a scale with a 12-bit mask. • Embedded: Valid state transitions as one mask per state.
-Watch out: A shift by the word size or more is undefined or wraps, so bound t first. For more members than bits use a small table. Measured for this catalogue on a Ryzen 9 7900X: when only counting members in a native build it tied with the comparison chain, 1.00x to 1.06x, because the compiler had vectorised both.
-Seen in fmt: a73a9b6a84 2022-12-30 Built named bit sets of argument types and validated format specifiers with one test each.
+Watch out: A shift by the word size or more is undefined or wraps, so bound t first. For more members than bits use a small table. Measured for this catalogue on a Ryzen 9 7900X: when only counting members in a native build it tied with the comparison chain, 1.00x to 1.06x, because the compiler had vectorised both. Scattered constants need one mask for each group of 64 values that has members; a switch that the compiler lowers was slower than hand-written masks.
+Seen in fmt: a73a9b6a84 2022-12-30 Built named bit sets of argument types and validated format specifiers with one test each. • Also seen in Skia (skia-080): 4f722fa5e6 2026-11-30 Replaced a linear search over 29 and 25 code points by a switch: 1.3x to 6.5x faster on every tested input by the message. It also measured binary search, which lost to the linear one on mixed text on x86-64, and range rejection plus linear search, which beat the switch in some x86-64 cases.
 
 ### fmt-033 — Call the grow routine only after an inline comparison
 Lens: branching-fast-paths · Source: fmt · Also: LuaJIT

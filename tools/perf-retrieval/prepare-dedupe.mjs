@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'velox', prefix: 'velox', name: 'Velox', url: 'https://github.com/facebookincubator/velox', license: 'Apache-2.0' },
+  { repo: 'skia', prefix: 'skia', name: 'Skia', url: 'https://github.com/google/skia', license: 'BSD-3-Clause' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

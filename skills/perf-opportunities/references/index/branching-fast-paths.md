@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (265 techniques)
+# Lens: branching-fast-paths (267 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -18,12 +18,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-034 | Compute the new value with selects and branch once on "changed" | Replace a chain of branches that each apply their own update by two small conditional assignments of the new value.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
-- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc)
+- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia)
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
 - clickhouse-041 | Compare the field that differed last time first | When you only need to know whether two records differ, the order of the fields is free.
-- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape. (also: Eigen)
+- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape. (also: Eigen, Skia)
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left. (also: QuestDB)
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
@@ -31,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
 - dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it. (also: Embree)
 - dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero. (also: astc-encoder, SVT-AV1)
-- dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests.
+- dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests. (also: Skia)
 - dav1d-027 | Base a branch on the earliest value that decides it | If a condition can be computed from the input as well as from a derived result, use the input.
 - dav1d-028 | Stop a minimum or maximum search when the limit is reached | If the smallest possible value is known, end the search as soon as it appears. (also: libvips)
 - dolphin-034 | Move per-item branches to setup time | A branch on a value that is constant for a whole batch, such as a component count or a format flag, still runs once per item. (also: KFR)
@@ -83,7 +83,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-026 | Test several fields for their defaults with one comparison | When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR. (also: HarfBuzz)
 - fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
 - fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path. (also: ispc)
-- fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask.
+- fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask. (also: Skia)
 - fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small. (also: LuaJIT)
 - fmt-036 | Peek one token ahead for the usual short form | Within a parser, check whether the next characters form the most frequent complete construct, and finish it on the spot.
 - fmt-037 | Decode variable-length items with tables of masks and shifts | Read the maximum length at once, look the actual length up from the first byte, and use it to index masks and shifts.
@@ -94,10 +94,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison. (also: QuestDB)
 - folly-045 | Merge several validity checks into one compare | If a fast path has to verify initialisation, presence and bounds, keep one cached value whose default fails every check.
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
-- folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser.
+- folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser. (also: Skia)
 - folly-051 | Encode states as single bits to test for groups of states | Give each state its own bit instead of a running number.
 - harfbuzz-096 | Compute a record size without building its parts | To step to the next record, code built views of all optional parts and added their sizes.
-- harfbuzz-098 | Handle fully clear and fully opaque pixels first | In a mask, most values are the minimum or the maximum.
+- harfbuzz-098 | Handle fully clear and fully opaque pixels first | In a mask, most values are the minimum or the maximum. (also: Skia)
 - hashbrown-022 | Let padding lanes match, and repair the result in the rare small case | If the structure can be smaller than the vector, padding lanes may look like valid hits.
 - hashbrown-027 | Express branch likelihood with an empty cold function | Where a language has no likely or unlikely marker, call an empty function marked as cold on the rare side.
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
@@ -191,7 +191,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end.
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
-- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1)
+- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1, Skia)
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.
@@ -219,6 +219,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-024 | Compare only the bits a fast path consumes | If a window yields 16 or 64 mask bits but the fast path uses the first 12, mask the rest away before the comparison.
 - simdutf-025 | Special-case the removal of exactly one element | When a block contains a single unwanted element, delete it with two copies: the part before it, and the part after it shifted down by one.
 - simdutf-030 | Patch rare corrections one by one, dense ones with a whole-block select | After computing a mask of elements to correct, choose by its popcount: for a few set bits, store each correction on its own; above a threshold, blend the replacement over the entire block.
+- skia-058 | Snap almost-full and almost-empty values to the fast case | If later code has shortcuts for exactly 0 and exactly full, values a few steps away from them miss the shortcut for a difference nobody can see.
+- skia-060 | Check a batch for NaN and infinity with one accumulated product | Zero times a finite number is zero; zero times infinity or NaN is NaN.
 - snappy-019 | Return what the exit path already knows | A function often leaves through different exits for different kinds of results.
 - snappy-020 | Build both short encodings from one word and select the difference | If two formats of an item share most of their fields, compute the common word first.
 - snappy-027 | Skip the fast path where the context already rules it out | A fast path has an entry fee: the checks that decide whether it applies.
@@ -245,7 +247,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.
 - uws-012 | Count the terminator into the remaining length instead of giving it states | When every block ends in a terminator of fixed length, add that length to the number of bytes to skip.
 - valkey-043 | Repeat a safety lookup only for back ends that can call back into you | After a call that might free the current object, code often looks the object up again by id.
-- velox-080 | Copy a fixed number of bytes and mask off what is too much | For short strings, always load the largest inline size and clear the bytes past the real length.
+- velox-080 | Copy a fixed number of bytes and mask off what is too much | For short strings, always load the largest inline size and clear the bytes past the real length. (also: Skia)
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation, SVT-AV1)
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)

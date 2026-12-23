@@ -1,4 +1,4 @@
-# Lens: laziness (451 techniques)
+# Lens: laziness (452 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -63,7 +63,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-126 | Diff settings and invalidate only what each change affects | Throwing away a whole cache whenever a settings dialog opens, or on any state reload, discards data that is still valid. (also: Flycast)
 - dolphin-127 | Reuse a cached resource that is a superset of the request | Requiring an exact match on every attribute causes needless re-creation when an existing entry can already serve the request.
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault.
-- dolphin-170 | Cache derived objects next to the cache entry that produces them | If every cache hit is followed by a second lookup for a derived object, store the derived object in the same entry.
+- dolphin-170 | Cache derived objects next to the cache entry that produces them | If every cache hit is followed by a second lookup for a derived object, store the derived object in the same entry. (also: Skia)
 - dolphin-188 | Schedule events instead of polling every time slice | If a subsystem checks a "something changed?" condition on every scheduler tick, put that work on the scheduler's event queue at the moment the change happens.
 - dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP, Mesen2)
 - dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. (also: Snes9x)
@@ -81,7 +81,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction". (also: Dragonfly, VictoriaMetrics)
 - duckdb-053 | Bound exploratory work: sample by block, and draw only what you need | Detection, inference and sampling should look at a bounded amount of input. (also: Faiss)
 - duckdb-054 | Hand out results that materialize on access | When converting results into a host language is expensive, return a proxy that wraps the native buffers and converts each value only when it is read.
-- duckstation-006 | Track a dirty rectangle instead of invalidating everything | When a cached copy of a large 2D resource goes stale, record the bounding box of what was written.
+- duckstation-006 | Track a dirty rectangle instead of invalidating everything | When a cached copy of a large 2D resource goes stale, record the bounding box of what was written. (also: Skia)
 - duckstation-018 | Revalidate cached artefacts by content before throwing them away | A write to an area marked as cached does not always change the data.
 - duckstation-063 | Use coarse time slices by default and fine ones only when needed | Interleaving two simulations at fine granularity is accurate but costs a context switch each time.
 - duckstation-078 | Defer destroying GPU objects until the frame's fence passes | Destroying a resource that in-flight GPU work may still use requires waiting for the GPU to go idle. (also: Flycast)
@@ -142,7 +142,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc, ClickHouse, Valkey)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
 - haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics, Dolphin, DuckStation, Valkey, ScyllaDB)
-- haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT)
+- haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT, Skia)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest. (also: ScyllaDB)
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
@@ -160,7 +160,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-017 | Sample an expensive query every few steps and extrapolate in between | Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between.
 - jpegturbo-010 | Serve a pending run from a counter before touching any decoder state | If a single code can announce that many following units are empty, remember the count.
 - jpegturbo-011 | Give the parser a discard mode that advances the stream but computes and stores nothing | When later data depends on the stream position but the current values are not needed, run the same symbol decoder with value extraction, reconstruction and stores removed.
-- jpegturbo-013 | Restrict reconstruction to the requested region and advance only the state elsewhere | For a crop, separate what is needed for correct progress (parsing, predictors) from what produces pixels.
+- jpegturbo-013 | Restrict reconstruction to the requested region and advance only the state elsewhere | For a crop, separate what is needed for correct progress (parsing, predictors) from what produces pixels. (also: Skia)
 - jpegturbo-014 | Install a no-op stage while discarding, instead of writing to a dummy buffer | If a pipeline must keep running to maintain its state but its result is not wanted, replace the final stage temporarily by a function that does nothing.
 - jpegturbo-015 | Zero a large array section by section when it is first accessed | Keep a mark for how far the array has been initialised.
 - kafka-023 | Stream, don't materialize, and stop as soon as the answer is known | Decompress, convert and iterate one record at a time through a streaming iterator, and close it once the search, budget or limit is satisfied instead of building the full result first.
@@ -321,7 +321,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-009 | Key caches by content hash, not by location | When data is often rewritten in place with identical contents, or the same contents show up at several addresses, a location-keyed cache misses all the time. (also: Dolphin)
 - ppsspp-010 | Back off revalidation for items that keep proving stable | Checking a cached item against its source on every use can cost as much as recomputing it.
 - ppsspp-012 | Compute derived values lazily, and only once | Data is often loaded far more often than it is consumed. (also: Aeron, H2O, esbuild, HarfBuzz, Velox)
-- ppsspp-022 | Keep a pending-work counter to skip empty scans | If a check runs constantly but rarely finds anything (every scheduler tick scanning all threads for callbacks), keep a global count of pending items, updated on enqueue and dequeue. (also: mimalloc)
+- ppsspp-022 | Keep a pending-work counter to skip empty scans | If a check runs constantly but rarely finds anything (every scheduler tick scanning all threads for callbacks), keep a global count of pending items, updated on enqueue and dequeue. (also: mimalloc, Skia)
 - ppsspp-029 | Throttle periodic housekeeping | Scanning a cache for stale entries every frame costs more than the memory it frees.
 - ppsspp-034 | Accumulate invalidations and apply them on switch, not by broadcast | Propagating every change to all consumers right away costs O(consumers) per change.
 - ppsspp-061 | Don't throw away caches when they are still valid | Derived caches (compiled code, uploaded textures, shaders) are expensive to rebuild. (also: melonDS, Flycast)
@@ -331,18 +331,18 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input. (also: esbuild)
 - ppsspp-111 | Load tree nodes on demand | Walking a whole hierarchical structure at open time costs I/O proportional to its total size.
 - ppsspp-116 | Defer a decision until the information that settles it exists | Doing an expensive step early, before you know whether it is needed, means sometimes doing it for nothing.
-- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation)
+- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation, Skia)
 - ppsspp-168 | Don't verify what you already know | Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it.
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation, Polars)
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
-- ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd, HarfBuzz)
+- ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd, HarfBuzz, Skia)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - questdb-026 | Read minimum, maximum, first and last of a sorted column from its ends | If a column is stored in order, its minimum is the first value and its maximum the last one. (also: HarfBuzz)
 - questdb-027 | Scan backward when only the last rows are wanted | A request for the last N matching rows can read from the end, stop after N matches, and then turn the result around.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
-- re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access.
+- re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access. (also: Skia)
 - redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey, DataFusion)
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do… (also: Valkey)
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
@@ -379,6 +379,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start. (also: yyjson)
 - simdjson-013 | Skip at the coarsest framing available | When a whole record can be skipped and records are framed by a delimiter, find the next delimiter with a fast byte search and locate it in the index by galloping search, instead of walking the record's…
 - simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
+- skia-030 | Decide which steps are needed from the inside out | A conversion is often a sandwich: decode, change, encode.
 - snappy-011 | Validate data by decoding into an output that only counts | To learn whether encoded data is valid, run the normal decoder with an output that stores nothing.
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely. (also: VictoriaMetrics)
 - snes9x-021 | Remember applied state so per-frame code can skip redundant updates | Per-frame code that compares wanted state with "current" state only saves work if "current" is actually updated after each change.
@@ -414,7 +415,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
 - tigerbeetle-025 | Short-circuit trivial, degenerate and already-optimal cases | Test for empty input, a candidate that is already optimal, a feature with nothing to do, or a resource that cannot be used, and exit before the expensive path.
 - tigerbeetle-027 | Drop lookups and dedup that the caller or upstream already guarantees | If the caller already holds the old value, make the API take it instead of looking it up again.
-- tigerbeetle-028 | Hash a key once and carry the fingerprint through every stage | When several stages (prefetch enqueue, cache probe, filter probes at each level, disk lookup) need the same key's hash, compute it at the first stage and pass it along. (also: Folly, mold, hashbrown, Dragonfly, ScyllaDB, VictoriaMetrics)
+- tigerbeetle-028 | Hash a key once and carry the fingerprint through every stage | When several stages (prefetch enqueue, cache probe, filter probes at each level, disk lookup) need the same key's hash, compute it at the first stage and pass it along. (also: Folly, mold, hashbrown, Dragonfly, ScyllaDB, VictoriaMetrics, Skia)
 - tigerbeetle-031 | Keep the common path O(1); compute rarely needed facts on demand | When a fact is needed only on a rare path (reclaiming a connection slot), store a cheap per-item stamp and compute the fact when needed, instead of maintaining a structure that must be updated on every…
 - tigerbeetle-032 | Respond as soon as the essential work is durable; fan out side effects later | Acknowledge the caller right after the work it depends on completes, and do non-essential follow-ups (notifications, webhooks) asynchronously.
 - tokio-027 | Re-run work only when it was signalled, and drop signals that cannot matter | Guard expensive re-polls with a "woken/dirty" flag that the notifier sets and the consumer swaps back.
@@ -433,7 +434,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.
 - x264-016 | Order the tests of an all-clear check from cheapest to strictest | To prove that nothing needs to be done, start with a total that is cheap and conservative. (also: SVT-AV1)
-- x264-017 | Leave a filter early when its thresholds make it a no-op | Filters controlled by strength parameters often do nothing for a whole edge or block.
+- x264-017 | Leave a filter early when its thresholds make it a no-op | Filters controlled by strength parameters often do nothing for a whole edge or block. (also: Skia)
 - x264-018 | Accept hints about unchanged regions and return what changed | The caller may already know which regions are identical to the previous frame.
 - x264-020 | Read past unwanted items without converting them | A stream that cannot seek must be read in order.
 - yyjson-007 | Delay a copy until something needs it, then share it | If an operation copies its argument only for use on a match, make the copy at the first match and reuse it for the later ones.

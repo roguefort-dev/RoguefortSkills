@@ -251,12 +251,12 @@ Watch out: Unbounded input can visit unbounded states, so pair it with a memory 
 Seen in RE2: 0a38cba 2010-03-02 The first release (re2/dfa.cc) builds DFA states during the search. Each state holds a next-pointer per input class, NULL means not computed, and the slow path simulates one step of the nondeterministic program and interns the result.
 
 ### re2-036 — Drop laziness for facts that are cheap or always needed
-Lens: laziness · Source: RE2
+Lens: laziness · Source: RE2 · Also: Skia
 Principle: A lazy field costs a guard and a check at every access. If nearly all users need the value, or computing it is trivial next to construction, compute it in the constructor and store it as a plain field.
 Why it is faster: The access becomes an ordinary load, the object loses the guard storage, and the compiler can reason about an immutable value.
 Applies elsewhere: Web / backend: Precompute sizes and flags when an object is parsed, not at each template render. • Native / systems: Store lengths and hashes next to immutable strings. • Audio / DSP / graphics: Compute block size and gain factors at stream open. • Embedded: Fold values known at build time into constants.
 Watch out: This is the opposite of lazy construction, so decide by measured use rate and cost. An eager error may now fail construction where a lazy one never surfaced.
-Seen in RE2: 2cf86e5 2018-12-24 Computes the number of capturing groups during initialisation, because every match uses it, and drops its once-flag. • 209319c 2020-04-23 Does the same for the required first byte of a program.
+Seen in RE2: 2cf86e5 2018-12-24 Computes the number of capturing groups during initialisation, because every match uses it, and drops its once-flag. • 209319c 2020-04-23 Does the same for the required first byte of a program. • Also seen in Skia (skia-037): 3072db56bc 2026-11-09 Finds soft hyphens once in the constructor of a text cluster and makes the getter inline. The message says it is asked up to three times per cluster while lines are justified, and that the out-of-line call had left one benchmark 6.0% slower in builds without link-time optimisation.
 
 ### re2-037 — Append in place and grow by doubling, using the length itself as the trigger
 Lens: amortization · Source: RE2

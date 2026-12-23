@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "skia-032",
+  "winner": "jpegturbo-009",
+  "start": "a save and a restore stand around every item, although few items change the state",
+  "result": "against a copy at each save, with 2 to 100% of the items changing one or two fields: old values kept (jpegturbo-009) 0.65-4.31x with 64 bytes and 2.26-8.79x with 400; saves counted (skia-032) 0.82-3.94x and 0.92-6.20x; with ten changes for each item both lose to the plain copy or tie (0.61-1.16x and 0.55-1.43x)"
+ },
+ {
+  "drop": "skia-035",
+  "winner": "original",
+  "start": "the first write to an object that shares the one empty instance copies all its fields",
+  "result": "against clone, then reserve: a test for the empty instance 0.99-1.28x; the plain copy with room for the new items 0.83-1.25x and copying only lists that are not empty 1.04-1.27x tie without a special case; shared filled object 1.45-1.81x against 1.62-1.86x"
+ },
+ {
+  "drop": "skia-093",
+  "winner": "libvips-059",
+  "start": "blur a picture along rows and along columns",
+  "result": "against columns walked with limits for each input, 40 x 40 to 2000 x 1500, 5 to 25 weights: rows written turned 2.54-21.2x, 16 rows at a time 2.70-20.1x; whole rows added up (libvips-059) 4.63-40.8x and faster in every case"
+ }
+]

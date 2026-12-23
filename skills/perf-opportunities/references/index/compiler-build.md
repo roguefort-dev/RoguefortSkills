@@ -1,4 +1,4 @@
-# Lens: compiler-build (223 techniques)
+# Lens: compiler-build (225 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-067 | Force-inline hot leaf helpers and keep cold paths out of line | Inlining small helpers called per element removes call overhead and lets the compiler optimize across what were call boundaries. (also: PCSX2)
 - duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call.
 - duckstation-105 | Mark leaf classes final so calls can be devirtualized | The compiler can turn a virtual call into a direct (and inlinable) call only if it can prove nothing overrides the method.
-- duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined. (also: KFR)
+- duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined. (also: KFR, Skia)
 - duckstation-184 | Turn off unused language runtime features | RTTI and exception support add type-info tables, unwind data and code-size overhead, and can inhibit some optimizations. (also: Jolt Physics)
 - duckstation-197 | Stop specializing on a flag when code size costs more than the branch | Each bool template parameter doubles the number of instantiations. (also: TigerBeetle, zstd, PCSX2, Seastar, Tokio)
 - duckstation-225 | Use overflow-checking builtins instead of hand-written sign tricks | `__builtin_add_overflow` and `__builtin_sub_overflow` compile to the add plus a jump on the CPU's overflow flag. (also: Folly)
@@ -198,6 +198,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-041 | Generate the trusting variant from the checking kernel by a compile-time flag | If callers can promise valid input, instantiate the same kernel with the checks removed at compile time. (also: yyjson)
 - simdutf-042 | Drop run-time dispatch when the build already decides the answer | If the compile target guarantees a feature level, or only one implementation is compiled in, call it directly. (also: SVT-AV1)
 - simdutf-044 | Pass and return cursors by value so that they stay in registers | When a helper advances input and output pointers, take them by value and return the new ones.
+- skia-081 | Remove empty brackets and one-item layers from a recorded list | A recorded command list can be improved once and is then played many times.
+- skia-082 | Judge inlining by body size times number of calls | Copying a function body into its callers costs the size of the body for every call.
 - snappy-055 | Load a whole block before storing any of it | If source and target may overlap, read the block into a local value and then write it.
 - snappy-059 | Decide the usual case first and give its loop a single exit test | If a loop tests both the end of the work and the end of the buffer, check before the loop which one comes first.
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares, Opus)
@@ -216,7 +218,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-064 | Lend a borrowed handle during a call; refcount only when it escapes | While a task is being polled, give it a non-owning waker that points at the task header and whose drop does nothing.
 - tokio-065 | Make every wake carry new information | Consume a stored waker when firing it, don't wake a task you are about to return Ready to, don't poll a handle that hasn't finished, and release stored wakers as soon as nobody can be interested.
 - tokio-066 | One static vtable per concrete type, with thin handles to a single block | Type-erase a heterogeneous object (task, callback, request) through a header holding one `&'static` table of functions generated per concrete type.
-- tokio-067 | Prefer concrete types and enum dispatch over boxed trait objects | Return a named concrete type instead of a boxed interface. (also: libuv, Envoy, Polars)
+- tokio-067 | Prefer concrete types and enum dispatch over boxed trait objects | Return a named concrete type instead of a boxed interface. (also: libuv, Envoy, Polars, Skia)
 - tokio-068 | Allocation-free combinators: state on the stack, a bitmask for bookkeeping | Multiplexing combinators (select, join, race) can keep their child futures inline and track per-branch state in a small bitmask, paying for fairness (randomness or rotation) only when the caller wants it.
 - volk-015 | Gate each kernel on exactly the instruction-set features it uses | Guard a vector kernel by the minimal set of feature flags whose instructions appear in its body, and give code that only works on one ISA revision (such as hand-written assembly) its own flag.
 - volk-016 | Compile with limited-range complex arithmetic to skip Annex G checks | Compile with a flag that lets the compiler implement complex multiply and divide with the textbook formulas, skipping the NaN and infinity recovery code required by strict C99 Annex G.

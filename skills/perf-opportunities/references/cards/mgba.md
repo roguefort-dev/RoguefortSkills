@@ -131,12 +131,12 @@ Watch out: Measured: 1.2-1.7x for a 33 MB frame, 0.58-0.91x for one of 192 KB th
 Seen in mGBA: Layers used to composite directly into the framebuffer row. They now composite into an embedded `uint32_t row[240]` inside the renderer struct, followed by one `memcpy` per line. 85e1c2d57 2013-08 “Exploit cache locality for slightly faster drawing”
 
 ### mgba-021 — SWAR: one multiply blends several packed fields
-Lens: simd · Source: mGBA
+Lens: simd · Source: mGBA · Also: Skia
 Principle: Spread small fields across a wide integer with guard bits between them, so one multiply-add processes every field at once. Use native-width types for temporaries to avoid extra truncation and extension instructions.
 Why it is faster: —
 Applies elsewhere: blending RGBA8888 with `c & 0x00FF00FF` and `(c>>8) & 0x00FF00FF`, packed counters.
-Watch out: —
-Seen in mGBA: In 5-6-5 alpha blending, green is moved to bit 16 and above (`a |= (colorA&0x7C0)<<16`) so a single `(a*wA+b*wB)/16` blends R, G and B together, replacing three separate multiply sequences. Earlier, bitfield-union color math became mask arithmetic, and `color_t` became `unsigned`. 6c2f7b3b7 2013-04 “Use 32-bit color internally”; 7d688ceb5 2013-11 “Use unsigned instead of color_t where size is irrelevant”; a2a306bb0 2013-11 “Significantly optimize 16-bit color mixing”
+Watch out: One 64-bit word holds all four channels with room for 16-bit products.
+Seen in mGBA: In 5-6-5 alpha blending, green is moved to bit 16 and above (`a |= (colorA&0x7C0)<<16`) so a single `(a*wA+b*wB)/16` blends R, G and B together, replacing three separate multiply sequences. Earlier, bitfield-union color math became mask arithmetic, and `color_t` became `unsigned`. 6c2f7b3b7 2013-04 “Use 32-bit color internally”; 7d688ceb5 2013-11 “Use unsigned instead of color_t where size is irrelevant”; a2a306bb0 2013-11 “Significantly optimize 16-bit color mixing” • Also seen in Skia (skia-091): 55ca8244cc 2013-12-03 Added a version that spreads all four channels in one 64-bit register: about 10% faster (9.9% and 11.0%) than the version with two 32-bit registers on a 64-bit desktop. A comment in the source says it is about 40% slower on 32-bit machines, where the old one is kept.
 
 ### mgba-022 — Own your bit layout: mask instead of extract, and shrink bulk records
 Lens: memory-layout · Source: mGBA
@@ -459,12 +459,12 @@ Watch out: —
 Seen in mGBA: The tile cache stores decoded tiles per tile and per palette. A palette write just does `++globalPaletteVersion[...]`. A lookup regenerates only if `!vramClean || paletteVersion != global`. The stored cache also became optional. 2f3c4982b 2016-07 “GBA: Tile cache improvements”
 
 ### mgba-085 — Solve for the valid interval analytically instead of testing every point
-Lens: algorithms · Source: mGBA
+Lens: algorithms · Source: mGBA · Also: Skia
 Principle: When an iteration walks along a linear parametrization, compute where it enters the valid region and jump there. Once it leaves, it can't come back, so break out of the loop instead of continuing.
 Why it is faster: —
 Applies elsewhere: Liang–Barsky or Cohen–Sutherland line clipping; ray–box slab intersection before marching.
-Watch out: —
-Seen in mGBA: Affine sprites used to `continue` through every out-of-range pixel of their double-size bounding box. The leading invalid pixels are now skipped in closed form with `x = diffX / mat.a`, and the in-loop out-of-bounds test does `break`. 740137101 2016-08 “GBA Video: Optimize sprite drawing”
+Watch out: Jump by whole periods, so that the visible marks keep their places.
+Seen in mGBA: Affine sprites used to `continue` through every out-of-range pixel of their double-size bounding box. The leading invalid pixels are now skipped in closed form with `x = diffX / mat.a`, and the in-loop out-of-bounds test does `break`. 740137101 2016-08 “GBA Video: Optimize sprite drawing” • Also seen in Skia (skia-015): 3ec68f047a 2012-05-29 Dashes a single line segment directly, applying the stroke while going along. • 9f2251c73e 2014-11-04 Trims horizontal and vertical dashed lines to the cull rectangle in phase with the pattern. The CPU medians of one test scene went from 13.6 to 1.54 ms without and from 13.9 to 1.7 ms with antialiasing; the GPU rows stayed about the same.
 
 ### mgba-086 — Don't draw what an opaque layer will cover
 Lens: laziness · Source: mGBA

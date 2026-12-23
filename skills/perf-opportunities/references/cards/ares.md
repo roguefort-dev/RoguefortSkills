@@ -507,12 +507,12 @@ Watch out: —
 Seen in ares: `lineResamplingData` stores, per output pixel, `firstSamplePosX`, `lastSamplePosX`, a `sampleWeightX` vector and a `conversionFactor`, all filled on first use. The scanline loop then accumulates `pixel * weight` for all three channels in one pass, where it used to loop per plane. 5cc3a8118 2025-09 “ld: Added frame prefetch and video resampling coefficient precalculation”
 
 ### ares-141 — Use fixed-point instead of float for normalized blending
-Lens: cpu-microopt · Source: ares
+Lens: cpu-microopt · Source: ares · Also: Skia
 Principle: Blending 8-bit channels with float normalization means int-to-float conversion, divides and float-to-int conversion for every pixel. In 16.16 fixed-point, normalization is shifts and ORs and a multiply is one 64-bit integer multiply and shift. The commit reports this was 3x faster.
 Why it is faster: —
 Applies elsewhere: alpha compositing in software rasterizers; DSP on chips without an FPU; Q-format audio mixing.
-Watch out: —
-Seen in ares: MegaLD composition now uses `mul1616FixedPoint = (u64)a*b >> 16`. An 8-bit value is expanded to 16.16 by bit replication, `(v<<8)|v`, and a result is converted back with a rounding shift. 77c0718df 2025-08 “ld: Convert video composition to use 16.16 fixed point for a 3x speedup”
+Watch out: With signed 15-bit fractions, one rounding high multiply per lane does the work.
+Seen in ares: MegaLD composition now uses `mul1616FixedPoint = (u64)a*b >> 16`. An 8-bit value is expanded to 16.16 by bit replication, `(v<<8)|v`, and a result is converted back with a rounding shift. 77c0718df 2025-08 “ld: Convert video composition to use 16.16 fixed point for a 3x speedup” • Also seen in Skia (skia-088): e3d1e5d768 2017-08-31 Added 8-bit stages for 565 pixels; about 2.5x on arm64 by the message. • 86eb628f56 2021-08-27 Bilinear sampling for 8888 images in the low-precision pipeline with the scaling multiply of SSSE3 and NEON: 756 to 590 us on Intel and 1180 to 897 us on ARM by the message. It relands ef96fa9e83 with a compatibility flag.
 
 ### ares-142 — Reject invisible items before doing per-item work
 Lens: algorithms · Source: ares

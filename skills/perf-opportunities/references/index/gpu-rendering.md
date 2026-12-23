@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (221 techniques)
+# Lens: gpu-rendering (223 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-070 | Convert every primitive type to triangles so draws batch together | Each primitive topology (lines, points, triangles) needs its own pipeline or draw call.
 - duckstation-072 | Specialize shaders and vertex formats to the features actually enabled | Generic shaders that clamp, filter or carry extra attributes "just in case" pay in bandwidth and ALU on every vertex and fragment. (also: PPSSPP, Flycast, melonDS)
 - duckstation-077 | Allocate immutable texture storage | If you declare a texture's size, format and mip count once with immutable storage, the driver can lay it out up front and skip per-use completeness and validation checks. (also: PCSX2)
-- duckstation-108 | Use clear commands for solid fills instead of drawing | Filling a rectangle with one color by drawing a quad means binding a pipeline and running shaders. (also: mGBA)
+- duckstation-108 | Use clear commands for solid fills instead of drawing | Filling a rectangle with one color by drawing a quad means binding a pipeline and running shaders. (also: mGBA, Skia)
 - duckstation-109 | Handle edge cases on the GPU instead of reading data back to the CPU | A GPU-to-CPU readback stalls the pipeline and moves the whole surface across the bus twice.
 - duckstation-111 | Give the shader compiler what it needs to know | Shader compilers optimize better when they know buffers don't alias (`readonly restrict`), when loops have a fixed count (`[unroll]`), and when a variant contains no unconditional `discard`.
 - duckstation-115 | Shorten the presentation queue to cut latency | Each extra swap-chain buffer or queued frame adds up to one frame of input-to-display latency.
@@ -89,7 +89,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-075 | Average a 2x2 pixel block with screen-space derivatives before writing it | Pixel shaders run in 2x2 blocks and the derivative instructions expose the difference to the neighbour in the block.
 - filament-077 | Let the fixed-function depth test skip pixels a full-screen pass does not need | When a full-screen effect is meaningless on background pixels, do not test for them in the shader.
 - filament-078 | Compute smooth effects at reduced resolution and rebuild edges when upsampling | Effects that vary slowly can be evaluated at half width and height, then expanded with weights that compare low-resolution depth against full-resolution depth.
-- filament-079 | Fetch two kernel taps with one bilinear read placed between the texels | A bilinear read returns a weighted mean of adjacent texels. (also: FidelityFX)
+- filament-079 | Fetch two kernel taps with one bilinear read placed between the texels | A bilinear read returns a weighted mean of adjacent texels. (also: FidelityFX, Skia)
 - filament-080 | Use one small fixed kernel per pyramid level and map strength to level | To offer blur of any strength, do not grow the kernel.
 - filament-081 | Fold position-dependent cubic and shadow filters into few bilinear fetches | Filters whose weights depend on the sub-pixel position can also be merged: compute the weights analytically from the fractional coordinate, group adjacent texels with same-sign weights, and place one bilinear…
 - filament-082 | Downsample by picking one texel per block in a rotating pattern | If a consumer already averages many samples of a reduced image, the reduction does not need to average.
@@ -216,6 +216,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-198 | Don't allocate, load, store or transition attachments a pass doesn't use | On tiled GPUs, every attachment in a render pass costs memory bandwidth to load and store, and every layout transition costs a barrier. (also: Filament, PCSX2, Flycast)
 - ppsspp-199 | Batch API calls into arrays, and narrow what each barrier waits for | Graphics APIs charge a fixed validation and dispatch cost on each call.
 - ppsspp-231 | Use a hardware feature to drop a software fallback path | If a device extension provides a behavior natively, such as last-vertex provoking for flat shading, enable it when available. (also: Flycast)
+- skia-119 | Align to what the hardware needs, not to a multiple of the item size | If blocks are bound by byte offset, only the hardware alignment matters.
+- skia-120 | Let one batch refer to several sources | If batches break only because a bound resource changes, bind a small set of resources and store in each item which one it uses.
 - snes9x-025 | Offload scaling and colour conversion to a hardware or library path | Hand-written per-pixel scaling loops are slow. (also: melonDS)
 - snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast, Filament)
 - snes9x-049 | Stream uploads through write-only, invalidated pixel buffers | Write each frame into a mapped pixel-unpack buffer and upload from it asynchronously instead of passing a CPU pointer to `glTexSubImage2D`.

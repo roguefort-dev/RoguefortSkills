@@ -43,12 +43,12 @@ Watch out: After a shrink the cursor can point into the middle of a bucket. Then
 Seen in Dragonfly: b8d791961e 2022-09-14 The scan of the string set turns the cursor into a bucket by its high bits, and gives the start of the next bucket back as the new cursor.
 
 ### dragonfly-006 — Use a plain list instead of a map for a few keys
-Lens: algorithms · Source: Dragonfly
+Lens: algorithms · Source: Dragonfly · Also: Skia
 Principle: For up to a few dozen keys, store keys and values in one array and compare them one after another. Compare the length first if keys are strings.
 Why it is faster: A hash map must hash the key, allocate its table and jump to a bucket. A short array is one allocation, or none, and lies in one or two cache lines. The cost grows linearly, so set a limit.
 Applies elsewhere: Web / backend: HTTP headers, query parameters and small option objects. • Native / systems: Local variable tables in an interpreter, attributes of a node. • Audio / DSP / graphics: Uniforms and vertex attributes of one shader. • Embedded: Command tables with a few entries.
 Watch out: Input from outside can make the list long. Switch to a map after a fixed number of keys. Measured for this catalogue on a Ryzen 9 7900X: from 3 names, comparing only hashes (haproxy-008) was faster, 12-27x against 11-19x over a map; at 128 names the list gained only 1.8-2.5x
-Seen in Dragonfly: 4b3d03c87b 2025-08-01 Added a map that searches linearly, meant for fewer than 32 keys. • 5bbaa0dec6 2025-10-16 Added a serialized form of a small map for storage on disk. A field is found by walking the stored lengths and comparing.
+Seen in Dragonfly: 4b3d03c87b 2025-08-01 Added a map that searches linearly, meant for fewer than 32 keys. • 5bbaa0dec6 2025-10-16 Added a serialized form of a small map for storage on disk. A field is found by walking the stored lengths and comparing. • Also seen in Skia (skia-022): b16b29a9fe 2020-10-05 Added a small map as a plain vector with linear search for the shader compiler; the message says it doubled the speed of one compile benchmark. • 0c5c3498bc 2021-01-19 Task clustering checks dependencies by a direct scan; a code comment says the time complexity is high but making a hash set is a lot worse.
 
 ### dragonfly-008 — Count distinct short pieces to guess if data will compress
 Lens: algorithms · Source: Dragonfly
