@@ -131,12 +131,12 @@ Watch out: With a run-time offset the conditions stay and it gets slower. The ba
 Seen in FidelityFX: ea97a11 2022-09-05 v2.1 introduced this helper for the software bicubic and bilinear fetches; the comment gives the preconditions. • e812d9e 2023-02-16 v2.2 changed the general neighbour-load helper from a two-sided clamp to the same form.
 
 ### ffx-019 — Approximate reciprocal and roots through the float's bit pattern, by required precision
-Lens: cpu-microopt · Source: FidelityFX
+Lens: cpu-microopt · Source: FidelityFX · Also: ispc
 Principle: The bits of a positive float, read as an integer, are roughly its logarithm. So a subtraction or a shift with a tuned constant approximates 1/x, sqrt(x) and 1/sqrt(x). Offer a crude version and one refined by a Newton step, and pick per use according to visible error.
 Why it is faster: One integer operation, or about three with refinement, replaces a transcendental instruction that many GPUs run at a lower rate. Values that only steer a decision rarely need full precision.
 Applies elsewhere: Web / backend: Rarely worthwhile in scripts; useful in shader code. • Native / systems: Vector code without fast reciprocal instructions. • Audio / DSP / graphics: Sharpening, normalisation in lighting and dynamics processing of audio. • Embedded: Cores that have float add and multiply but slow division.
-Watch out: Zero, negative and infinite inputs give nonsense. The header comments note that the benefit shrinks where transcendentals execute alongside other instructions. Check the maximum relative error over the used range.
-Seen in FidelityFX: 8370800 2020-03-06 The shared header ffx_a.h carries these approximations in 32-bit and 16-bit form, for positive inputs only. • d70012e 2020-03-09 ffx_cas.h uses them for its amplitude and weights by default, with an option for exact math. • a3b53ee 2021-07-13 ffx_fsr1.h grades them: low precision for edge direction, medium for the final resolve to avoid visible tonal changes, exact reciprocals for the limiters.
+Watch out: Zero, negative and infinite inputs give nonsense. The header comments note that the benefit shrinks where transcendentals execute alongside other instructions. Check the maximum relative error over the used range. For a cube root guess bits/3 + 709921077 and refine twice with a(a^3+2x)/(2a^3+x), which gives about 3 units in the last place.
+Seen in FidelityFX: 8370800 2020-03-06 The shared header ffx_a.h carries these approximations in 32-bit and 16-bit form, for positive inputs only. • d70012e 2020-03-09 ffx_cas.h uses them for its amplitude and weights by default, with an option for exact math. • a3b53ee 2021-07-13 ffx_fsr1.h grades them: low precision for edge direction, medium for the final resolve to avoid visible tonal changes, exact reciprocals for the limiters. • Also seen in ispc (ispc-023): a43b80428f 2024-08-18 Adds the cube root to the library this way: a first guess from the bits, with the division by 3 as a multiplication, then two steps of Halley’s method (error stated as <5 ULP) or, in the fast library, two of Newton’s (<30 ULP). Very large and very small inputs are scaled first.
 
 ### ffx-020 — Approximate fourth and eighth roots by shifting the exponent
 Lens: cpu-microopt · Source: FidelityFX
@@ -291,12 +291,12 @@ Watch out: Check that the hardware's lanes are really assigned in order of threa
 Seen in FidelityFX: 8370800 2020-03-06 The downsampler maps lanes to positions with a remap function so that wave operations can reduce 2x2 blocks. • a3b53ee 2021-07-13 ffx_a.h contains both a simple remap for 2D blocks and one that keeps the order needed for 2D wave reductions. • 16ea8e3 2020-11-24 Classification remaps lanes so that four neighbouring lanes are one pixel quad.
 
 ### ffx-045 — Append from a whole wave with one atomic operation
-Lens: gpu-rendering · Source: FidelityFX
+Lens: gpu-rendering · Source: FidelityFX · Also: ispc
 Principle: When some lanes want to append to a shared list, count them across the wave, let one lane reserve that many slots, and give each lane its own slot from a prefix count. The order within the list must not matter beyond the wave.
 Why it is faster: Contention on the counter falls from one atomic per item to one per wave of 32 or 64 lanes, and the entries of a wave are contiguous.
 Applies elsewhere: Web / backend: Reserve an id range per batch from the database rather than one id per row. • Native / systems: Per-thread buffers that claim a block of a shared queue with one atomic. • Audio / DSP / graphics: Ray lists, visible-instance lists and particle emission. • Embedded: One index update per burst in a shared ring buffer.
-Watch out: Items appear in a different order from run to run. Handle a wave with zero items and the list's capacity limit.
-Seen in FidelityFX: 0b1c05b 2019-07-22 The initial tile classification shader compacts the rays of a wave with a prefix count and adds the total once. • 34dcacd 2021-12-07 v1.3 has the first lane of each wave add its ray count to the global counter directly.
+Watch out: Items appear in a different order from run to run. Handle a wave with zero items and the list's capacity limit. It also works for sums of any values, minimum, maximum and bit operations; each lane derives its own old value from the prefix.
+Seen in FidelityFX: 0b1c05b 2019-07-22 The initial tile classification shader compacts the rays of a wave with a prefix count and adds the total once. • 34dcacd 2021-12-07 v1.3 has the first lane of each wave add its ray count to the global counter directly. • Also seen in ispc (ispc-065): e144724979 2011-08-31 For add, and, or and xor: reduces the active lanes locally, issues one hardware atomic, and derives each lane’s return value from the old value. • 606cbab0d4 2011-08-26 For minimum and maximum: a local reduction followed by one atomic operation. • 1bba9d4307 2012-01-20 For swap: one hardware swap, and exchanges among the lanes, so that the result equals some order of single swaps.
 
 ### ffx-046 — Classify first, then dispatch work only for the items that need it
 Lens: gpu-rendering · Source: FidelityFX

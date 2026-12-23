@@ -81,7 +81,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-042 | Process two distant tiles together, one in each half of packed 16-bit registers | If results tolerate 16-bit floats and the hardware does two 16-bit operations per instruction, let one thread handle two pixels.
 - ffx-043 | Let one thread group filter several tiles in a row | When a thread's setup is significant relative to a small filter, cover more pixels per thread by repeating the body for a few fixed tile offsets.
 - ffx-044 | Map linear lane numbers to positions in nested 2x2 order | Lane indices run linearly, but 2D algorithms need lanes 0 to 3 to form a 2x2 block, 0 to 15 a 4x4 block and so on.
-- ffx-045 | Append from a whole wave with one atomic operation | When some lanes want to append to a shared list, count them across the wave, let one lane reserve that many slots, and give each lane its own slot from a prefix count.
+- ffx-045 | Append from a whole wave with one atomic operation | When some lanes want to append to a shared list, count them across the wave, let one lane reserve that many slots, and give each lane its own slot from a prefix count. (also: ispc)
 - ffx-046 | Classify first, then dispatch work only for the items that need it | A cheap pass writes a list of the pixels or tiles that need an expensive one, and also the arguments for an indirect dispatch.
 - ffx-047 | End a loop early when only a few lanes are still working | A wave runs until its slowest lane finishes.
 - ffx-048 | Run several filter iterations in one group with a shrinking border | Load a tile plus a border as wide as the number of iterations into shared memory.

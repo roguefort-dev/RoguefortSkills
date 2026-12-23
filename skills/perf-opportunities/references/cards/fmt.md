@@ -139,12 +139,12 @@ Watch out: If one shape dominates, a predicted branch is faster and the table a 
 Seen in fmt: 028a422eef 2026-11-16 Took over zmij with a layout entry per decimal exponent; a comment on the related clamped index says that predicting the shape costs more than emitting it.
 
 ### fmt-029 — Collect all rare cases behind a single test
-Lens: branching-fast-paths · Source: fmt
+Lens: branching-fast-paths · Source: fmt · Also: ispc
 Principle: Find one condition that is true for all ordinary inputs, and test only that on the hot path. The special cases are then told apart inside the unlikely block. A range check on one field can often cover several of them.
 Why it is faster: The common path has one well-predicted branch instead of one per special case. The rare code can be placed away from the hot instructions, which saves instruction cache.
 Applies elsewhere: Web / backend: One check for a plain request before handling upgrades, trailers and ranges. • Native / systems: Interpreter fast paths guarded by one type-tag mask. • Audio / DSP / graphics: One flag for any parameter change, instead of a test per parameter. • Embedded: One status-register mask for all error bits in an interrupt handler.
-Watch out: The combined test must cover every special case. If the special cases are common in your data, the nested tests add latency for them. Measured for this catalogue on a Ryzen 9 7900X: it gained at most 1.10x in a native build and ran at 0.75x to 0.98x of the nested tests in a baseline build, because the compiler had already merged them.
-Seen in fmt: 6f3536f974 2020-09-29 Moved the check for zero into the branch for subnormal numbers. • 028a422eef 2026-11-16 Took over zmij, which tests once whether the exponent is ordinary and marks the other side as unlikely.
+Watch out: The combined test must cover every special case. If the special cases are common in your data, the nested tests add latency for them. Measured for this catalogue on a Ryzen 9 7900X: it gained at most 1.10x in a native build and ran at 0.75x to 0.98x of the nested tests in a baseline build, because the compiler had already merged them. Subtracting a constant from float bits puts zero, subnormals, infinities, NaN and negative numbers into one wrapping unsigned range for a single comparison.
+Seen in fmt: 6f3536f974 2020-09-29 Moved the check for zero into the branch for subnormal numbers. • 028a422eef 2026-11-16 Took over zmij, which tests once whether the exponent is ordinary and marks the other side as unlikely. • Also seen in ispc (ispc-013): 7f2bcf72ba 2026-04-16 The new logarithm tests its input once like this and enters a slower path for special values only if some lane needs it. In the fast variant special values are not supported.
 
 ### fmt-032 — Test membership in a small set with a shift and a mask
 Lens: branching-fast-paths · Source: fmt

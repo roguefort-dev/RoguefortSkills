@@ -1,4 +1,4 @@
-# Lens: compiler-build (221 techniques)
+# Lens: compiler-build (223 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -74,7 +74,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.
 - ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
 - ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration.
-- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer)
+- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer, ispc)
 - ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc, dav1d)
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
@@ -113,6 +113,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt)
+- ispc-032 | Resolve missing parts from the specific module, then from its parent | Variants of a module mostly share their content.
+- ispc-033 | Remove what nothing reaches before the expensive passes | Everything removed at the start is work saved in each later step.
 - jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform. (also: CRoaring)
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - libdeflate-052 | Move the hot loop into its own function that is never inlined | Put the performance-critical loop in a separate function that receives only what it needs, and pass rarely used state through a small context struct.
@@ -201,7 +203,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares, Opus)
 - snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch, x264, libvips)
 - snes9x-039 | Split heavy template instantiations across translation units | One source file that instantiates hundreds of template specializations is compiled serially and becomes the critical path of a parallel build. (also: mold)
-- snes9x-040 | Enable link-time / whole-program optimization | Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. (also: ares, mGBA, Mesen2, melonDS, astc-encoder, SVT-AV1)
+- snes9x-040 | Enable link-time / whole-program optimization | Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. (also: ares, mGBA, Mesen2, melonDS, astc-encoder, SVT-AV1, ispc)
 - snes9x-065 | Make local lookup tables static const | A `const` array declared inside a function without `static` has automatic storage. (also: Highway, fmt)
 - snes9x-092 | Replace a huge unrolled switch with compact rules, then force inlining | Thousands of lines of generated case code blow out the instruction cache.
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.

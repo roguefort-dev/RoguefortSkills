@@ -1,20 +1,20 @@
 # Technique library
 
-6911 distinct optimization techniques mined from the commit histories of 101 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5408 cross-project duplicates folded).
+6933 distinct optimization techniques mined from the commit histories of 102 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5460 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1012 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 1015 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 450 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 188 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 298 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 154 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| caching | 299 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 155 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 264 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 696 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 221 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 339 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| cpu-microopt | 699 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 223 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| simd | 350 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 601 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 414 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 485 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
@@ -25,7 +25,7 @@
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 221 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 122 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 123 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 39 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 115 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -74,6 +74,7 @@
 | HarfBuzz | harfbuzz | 34 |
 | hashbrown | hashbrown | 30 |
 | Highway | highway | 88 |
+| ispc | ispc | 22 |
 | jemalloc | jemalloc | 94 |
 | Jolt Physics | jolt | 37 |
 | Kafka | kafka | 117 |

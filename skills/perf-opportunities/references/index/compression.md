@@ -1,4 +1,4 @@
-# Lens: compression (122 techniques)
+# Lens: compression (123 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -59,6 +59,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-157 | Store sorted integers as fixed low bits and unary high bits | For a sorted list, store the low bits of each value in a packed array.
 - highway-107 | Split an entropy-coded stream into interleaved lanes so that decoding can run in parallel | An entropy decoder is serial, because the next symbol depends on the updated state.
 - highway-108 | Pack bits vertically: combine whole vectors with shifts so that no field crosses a lane | Instead of appending values to one bit stream, let each lane form its own stream. (also: Lucene)
+- ispc-072 | Turn a bit gather with a constant mask into a few shifts | Collecting the bits under a mask can be done in log₂(width) steps, each moving some bits by a power of two.
 - jolt-081 | Do not store address bits that are always zero | Offsets of aligned objects have low bits that are always zero.
 - jolt-082 | Drop the largest component of a unit vector and rebuild it from the others | The squares of a unit vector sum to one, so one component follows from the rest.
 - jpegturbo-076 | Accumulate variable-length codes in the widest register and drain several bytes at once | Collect output bits in the largest integer the machine holds in one register, and only move data to memory when a good part of that register is full.

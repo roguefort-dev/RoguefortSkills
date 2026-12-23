@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "ispc-044",
+  "winner": "original",
+  "start": "all-items-of-a-group-equal",
+  "result": "comparing the lanes and reducing once was 1.12-1.31x faster than comparing packed masks (base 1.20-1.31x, native 1.12-1.19x; 5, 50 and 95 of 100 pairs equal, 4 runs)"
+ }
+]

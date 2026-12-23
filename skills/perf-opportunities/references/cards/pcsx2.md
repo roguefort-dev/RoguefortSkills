@@ -1427,12 +1427,12 @@ Watch out: Measured: 0.6x of whole bands when the triangles are spread evenly.
 Seen in PCSX2: `GSRasterizerList` keeps a `m_scanline` ownership table (`m_thread_height` rows per band) and `GSJobQueue<GSRingHeap::SharedPtr<GSRasterizerData>, 65536>` workers. `IsOneOfMyScanlines()` gates the work for each primitive. `GSRingHeap` is documented as "A ring buffer pretending to be a heap… one producer… multiple consumer threads". current code: pcsx2/GS/Renderers/SW/GSRasterizer.h, pcsx2/GS/GSRingHeap.h
 
 ### pcsx2-295 — Select vector operations from template-constant masks
-Lens: simd · Source: PCSX2
+Lens: simd · Source: PCSX2 · Also: ispc
 Principle: When a write mask is a template parameter, the blend instruction can be chosen at compile time. An all-zero mask is a no-op, an all-ones mask is a plain store, a halfword mask is a cheap 16-bit blend, and only arbitrary masks fall back to byte blends.
 Why it is faster: —
 Applies elsewhere: `if constexpr` dispatch in Eigen and xsimd, and specialization on known strides in BLAS kernels.
-Watch out: —
-Seen in PCSX2: `GSVector8i::smartblend<mask>` returns `*this` for 0 and `a` for `0xffffffff`, uses `blend16<0x55>`/`<0xaa>` for `0x0000ffff`/`0xffff0000`, and handles other masks byte by byte. `GSBlock::WriteColumn32<i, alignment, mask>` swizzles two rows with `acbd()` and `sw64()`, then stores through `smartblend<mask>`. current code: pcsx2/GS/GSVector8i.h, pcsx2/GS/GSBlock.h
+Watch out: A mask known to select only the leading lanes becomes a plain store of a narrower vector instead of a masked one.
+Seen in PCSX2: `GSVector8i::smartblend<mask>` returns `*this` for 0 and `a` for `0xffffffff`, uses `blend16<0x55>`/`<0xaa>` for `0x0000ffff`/`0xffff0000`, and handles other masks byte by byte. `GSBlock::WriteColumn32<i, alignment, mask>` swizzles two rows with `acbd()` and `sw64()`, then stores through `smartblend<mask>`. current code: pcsx2/GS/GSVector8i.h, pcsx2/GS/GSBlock.h • Also seen in ispc (ispc-026): 562d61caff 2012-01-04 Adds a pass for masked loads: a mask with all lanes on becomes a plain load, a mask with all lanes off removes it. • 66c8e1d40a 2024-03-07 Adds a pass that finds masked stores and loads whose first half is on and second half is off, and replaces them with narrow plain ones, plus a shuffle for loads. According to the message this avoids extra spills and lets the back end use narrower registers.
 
 ### pcsx2-296 — Index cached surfaces by memory page
 Lens: lookup-tables · Source: PCSX2 · Also: DuckStation

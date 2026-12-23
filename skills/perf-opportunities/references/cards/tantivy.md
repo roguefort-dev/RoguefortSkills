@@ -243,12 +243,12 @@ Watch out: A single huge group still determines the peak. Statistics that are ne
 Seen in Tantivy: 59460c767f 2023-08-21 The merge of columnar files loads the columns of the current name only. This is possible because the dictionary streams the columns in lexicographic order.
 
 ### tantivy-083 — Grow an arena by pages so that nothing ever moves
-Lens: allocation · Source: Tantivy
+Lens: allocation · Source: Tantivy · Also: ispc
 Principle: Allocate from fixed-size pages. An address is one integer whose high bits select the page and whose low bits give the offset. When a request does not fit in the current page, open a new one.
 Why it is faster: A growing array copies everything when it is full and needs old and new space at the same time. Pages are never copied, so the peak equals the data, and addresses are stable. Allocation is an addition and one comparison.
 Applies elsewhere: Web / backend: Use per-request arenas made of chunks. • Native / systems: Store nodes of a tree or graph with 32-bit addresses. • Audio / DSP / graphics: Append undo history or recorded samples in chunks without a pause for copying. • Embedded: Take pages from a fixed pool so that the memory limit is explicit.
-Watch out: Space at the end of a page is lost when a request does not fit, and an object can never be larger than a page. Handle large objects separately. Measured for this catalogue on a Ryzen 9 7900X: for 256 KiB in total, one 1 MiB page ran at 0.36x of a growing array, so start with a small page
-Seen in Tantivy: b59132966f 2018-06-04 Changed the heap from one block sized in advance to a paged memory arena, and gave the hash table a size derived from the thread budget.
+Watch out: Space at the end of a page is lost when a request does not fit, and an object can never be larger than a page. Handle large objects separately. Measured for this catalogue on a Ryzen 9 7900X: for 256 KiB in total, one 1 MiB page ran at 0.36x of a growing array, so start with a small page. For records of one size an atomic counter can hand out the numbers to several threads, though a block per thread is far faster.
+Seen in Tantivy: b59132966f 2018-06-04 Changed the heap from one block sized in advance to a paged memory arena, and gave the hash table a size derived from the thread budget. • Also seen in ispc (ispc-061): 206c851146 2011-08-17 Reworks the example task systems with less allocation and locking in the launch path. Task records come from blocks of 8,192, found through an atomic counter; a missing block is added with a compare-and-swap, and the loser frees its copy.
 
 ### tantivy-092 — Load asynchronously, then decode on a separate CPU pool in bounded batches
 Lens: scheduling · Source: Tantivy · Also: DataFusion

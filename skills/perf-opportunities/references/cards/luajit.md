@@ -315,12 +315,12 @@ Watch out: Signed right shifts copy the sign bit, so the rule for b holds for un
 Seen in LuaJIT: 455917fa0a 2011-10-25 Adds the rules (i & k1) shift k2 to (i shift k2) & (k1 shift k2), and the removal of a mask that a shift makes redundant. • cf8a5bea89 2017-04-30 Adds the rules for mixed AND and OR with constants.
 
 ### luajit-071 — Build a random float by filling the mantissa bits
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: ispc
 Principle: Put random bits into the mantissa of a double with a fixed exponent for [1, 2), then subtract 1. All results are equally spaced in [0, 1).
 Why it is faster: It needs a mask, an OR and one subtraction, with no conversion from a 64-bit integer and no division. The conversion of unsigned 64-bit integers is a multi-instruction sequence on many machines.
 Applies elsewhere: Web / backend: Fast noise in WebAssembly, or with typed array views of the same buffer. • Native / systems: Simulation and sampling loops. • Audio / DSP / graphics: Dither and noise generators; for 32-bit floats use 23 random bits. • Embedded: Avoids a soft-float division per random number.
 Watch out: The result has 52 random bits, not 53. If the low bits of the generator are weak, use the high bits. Measured for this catalogue on a Ryzen 9 7900X: in a native build it tied with dividing the integer, 0.94x to 1.02x, and numbers drawn one by one gained nothing in either build.
-Seen in LuaJIT: 1d1fed48a0 2009-12-08 The generator step returns a double in "the range 1.0 <= d < 2.0", made from 52 random bits, and the caller subtracts 1. • a44f53acf5 2020-06-15 The step moves to a shared module and returns the raw bit pattern, for use by the interpreter and by compiled code.
+Seen in LuaJIT: 1d1fed48a0 2009-12-08 The generator step returns a double in "the range 1.0 <= d < 2.0", made from 52 random bits, and the caller subtracts 1. • a44f53acf5 2020-06-15 The step moves to a shared module and returns the raw bit pattern, for use by the interpreter and by compiled code. • Also seen in ispc (ispc-017): a2996ed5d9 2011-08-03 Builds the random float from 23 random bits this way. Before, it converted 24 bits and divided, so the resolution drops by one bit.
 
 ### luajit-072 — Print integers from the front, in groups, by multiplication
 Lens: cpu-microopt · Source: LuaJIT
@@ -347,12 +347,12 @@ Watch out: The proof must cover the added offset too. An index that starts below
 Seen in LuaJIT: 1d86090926 2010-12-09 "Strength-reduce 32 to 64 bit widening using scalar evolution analysis", when the lowest value of the loop index is not negative. • 4c74f70464 2011-02-06 The same for inputs loaded from unsigned 8-bit and 16-bit fields.
 
 ### luajit-078 — Collect constant parts of an address into one offset
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: ispc
 Principle: Rewrite base + (index + k) * size + field as (base + index * size) + (k * size + field). The constant part is computed once, and the variable part is shared by neighbouring accesses.
 Why it is faster: One address computation serves several accesses, and the constant sum fits into the instruction's displacement field. Accesses to i-1, i and i+1 become comparable too, which helps to find duplicates.
 Applies elsewhere: Web / backend: Precompute the row offset once per row in image loops. • Native / systems: Stencil codes, matrix kernels, struct arrays. • Audio / DSP / graphics: Neighbour texels or samples from one base pointer. • Embedded: Machines with few address modes gain most from one shared base.
 Watch out: The rule needs wrap-around or overflow-free arithmetic. If i + k was meant to wrap at 32 bits, the result differs.
-Seen in LuaJIT: 6a04591b7b 2010-12-08 Adds the rule (base+(idx+k)*sz)+ofs to (base+idx*sz)+(ofs+k*sz) for array access to native data. • bfeb1167cd 2016-12-07 The ARM64 back end makes better use of the address forms of the machine.
+Seen in LuaJIT: 6a04591b7b 2010-12-08 Adds the rule (base+(idx+k)*sz)+ofs to (base+idx*sz)+(ofs+k*sz) for array access to native data. • bfeb1167cd 2016-12-07 The ARM64 back end makes better use of the address forms of the machine. • Also seen in ispc (ispc-029): a5b7fca7e0 2012-01-24 Extracts the constant parts of offset vectors and emits the address so that they end up inside the load or store instruction. The message gives about 15% on the stencil example and no change on other workloads. • ada66b5313 2012-06-12 Repeats the split in later passes, because simplification can expose more constants; this fixed a case where combining neighbouring reads did not happen. • 216ac4b1a4 2012-07-11 Stops the split on targets with a hardware gather, where a scale factor of the instruction is the more useful form.
 
 ### luajit-079 — Compute in integers when only an integer result is needed
 Lens: cpu-microopt · Source: LuaJIT

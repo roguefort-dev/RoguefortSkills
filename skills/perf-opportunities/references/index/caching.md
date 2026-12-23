@@ -1,4 +1,4 @@
-# Lens: caching (298 techniques)
+# Lens: caching (299 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -87,6 +87,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - harfbuzz-070 | Estimate lookup costs once and give the limited cache to the costliest | Several tables could use a cache, but only one slot, or a few, are available.
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index. (also: Lucene)
+- ispc-006 | Ship the standard library compiled and load only what is used | If every run parses and processes the same large library text, do it once when the product is built.
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree)
 - jolt-024 | Reuse last step’s result for a pair, validate cheapest test first, and cache negatives too | Store the result of an expensive pairwise computation with the relative inputs it was computed from. (also: Box2D)
 - jpegturbo-017 | Cache processor detection per instance and give the unset state a safe meaning | Feature detection can be slow, so do it once and store the result. (also: BLAKE3)
@@ -144,7 +145,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-080 | Strong while hot, weak when idle: let the GC reclaim cold caches | Hold a cache with a strong reference while it has pending writes or active readers, then downgrade to a weak reference.
 - nats-081 | Cache policy decisions per session | Cache the outcome of checking a key against allow/deny pattern sets in a small per-session map, with separate bounded caches for allow and deny, so repeated checks are one lookup.
 - nats-082 | Prefetch the next block for sequential readers | When a reader gets close to the end of a cached block, start loading the next block in the background; check this only after the cache-hit fast path.
-- netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka, Embree)
+- netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka, Embree, ispc)
 - netty-075 | Memoize per-type metadata and capabilities | Results that depend only on a class (reflection lookups, annotation checks, which callbacks a handler overrides, name-to-class resolution) should be computed once per class and cached, then consulted as cheap… (also: Mesen2, Pebble)
 - netty-077 | Keep one instance per thread of expensive, non-thread-safe objects | Objects that are costly to create and unsafe to share (MACs, message digests, encoders, date formats) should be created once per long-lived thread and reused, not created per call or guarded by a lock. (also: Aeron, ScyllaDB)
 - netty-078 | Cache results of expensive deterministic operations, including failures and in-flight work | When the same input always yields the same expensive result (a compressed certificate, a converted cipher name, a platform probe), cache it.

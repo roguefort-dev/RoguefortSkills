@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-034 | Compute the new value with selects and branch once on "changed" | Replace a chain of branches that each apply their own update by two small conditional assignments of the new value.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
-- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen)
+- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc)
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
@@ -58,13 +58,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
 - eigen-043 | End the factorization as soon as the remaining part is noise | With full pivoting, the largest remaining entry bounds everything that is left.
-- embree-028 | Walk a hit mask by its set bits, with short paths for one and two hits | A wide test gives one bit for each lane that passed.
+- embree-028 | Walk a hit mask by its set bits, with short paths for one and two hits | A wide test gives one bit for each lane that passed. (also: ispc)
 - embree-030 | Choose the near and far side once from the sign, not with a minimum in every test | When testing a direction against many ranges, its sign alone decides which end of a range comes first.
 - entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
 - entt-031 | Check one key against the smallest extent, then use unchecked lookups | When the same key is looked up in several tables, compare it with the smallest table size once.
 - faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
-- ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264)
+- ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264, ispc)
 - ffmpeg-078 | Use a conditional-select decoder where the bit is data, a branching one where the caller branches on it anyway | Provide two forms of the same primitive.
 - ffmpeg-079 | Compute with flag bits and comparison results instead of branching on them | Treat booleans as 0/1 integers: multiply or mask a constant by a condition, add comparison results into an index, OR several flag words before one test, and combine cheap side-effect-free tests with bitwise…
 - ffmpeg-081 | Test the loop's exit condition every N iterations, then back up to the exact point | When the termination test is a noticeable part of a tight iteration and overshooting is harmless and reversible, run N iterations unconditionally, test once, and on exit replay or rewind to find the exact…
@@ -82,7 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-109 | Replace if-chains with a switch on dense keys | A long chain of equality tests runs in linear time. (also: HarfBuzz)
 - fmt-026 | Test several fields for their defaults with one comparison | When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR. (also: HarfBuzz)
 - fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
-- fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path.
+- fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path. (also: ispc)
 - fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask.
 - fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small. (also: LuaJIT)
 - fmt-036 | Peek one token ahead for the usual short form | Within a parser, check whether the next characters form the most frequent complete construct, and finish it on the spot.
@@ -103,7 +103,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
-- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt, Cap'n Proto, SVT-AV1)
+- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt, Cap'n Proto, SVT-AV1, ispc)
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate, Brotli, astc-encoder)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
@@ -267,4 +267,4 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-028 | Derive alternating roles from the parity of a counter | If items alternate between two roles, such as key and value, the remaining count already tells which one is next.
 - yyjson-029 | Detect values that are really simple and send them down the cheap path | Data in a general type is often of a simple kind, such as whole numbers stored as floating point.
 - zlibng-015 | Repeat the test for the most common symbol inline while one refill still covers it | If one kind of symbol dominates, handle several of them in straight code before returning to the general loop.
-- zlibng-017 | Remove the "is there anything to do" test when doing nothing is already correct | If an operation with a zero argument has no effect, the guard in front of it adds only a branch.
+- zlibng-017 | Remove the "is there anything to do" test when doing nothing is already correct | If an operation with a zero argument has no effect, the guard in front of it adds only a branch. (also: ispc)

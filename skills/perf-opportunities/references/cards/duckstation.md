@@ -1499,12 +1499,12 @@ Watch out: —
 Seen in DuckStation: `GatherCLUT8Vector` computes byte offsets `y*2048 + x` and does `g_gpu_clut[vram[off]]` per lane. Before, the code gathered VRAM words, then did 12 extracts and 4 scalar shifts per 4 pixels on SSE4. The commit reports 13–25% faster small 8-bit textured triangles, and 40–65% for large triangles and sprites. 65c554c44 2026-10 “GPU/SW: Read 8-bit palette indices as bytes”
 
 ### duckstation-306 — Replace a gather with one contiguous load when the access pattern is sequential
-Lens: simd · Source: DuckStation
+Lens: simd · Source: DuckStation · Also: ispc
 Principle: Gathers cost roughly one load per lane. If you can prove the addresses for a vector are consecutive, for example when coordinates step by one and no wrap or remap applies, issue a single vector load. Check per vector, and fall back to the gather otherwise.
 Why it is faster: —
 Applies elsewhere: sprite blitters, texture sampling in software renderers for axis-aligned quads, and database scans that switch from index lookups to sequential reads.
-Watch out: —
-Seen in DuckStation: For sprites, texture coordinates increase by 1 per pixel. Unless the texture window rearranges them, a 16-bit texture becomes one load and a 4-bit texture becomes one load plus the palette shuffle. 8-bit textures still gather. Sampling was split out of `ShadePixel()` so it can be bypassed. Reported as 25% faster 16-bit sprites, 20–45% faster 4-bit sprites, and up to 10% slower small 8-bit sprites. 96ecf13a0 2026-10 “GPU/SW: Load sequential texels for sprites”
+Watch out: If all indexes of a vector are equal, one load and a broadcast replace the gather.
+Seen in DuckStation: For sprites, texture coordinates increase by 1 per pixel. Unless the texture window rearranges them, a 16-bit texture becomes one load and a 4-bit texture becomes one load plus the palette shuffle. 8-bit textures still gather. Sampling was split out of `ShadePixel()` so it can be bypassed. Reported as 25% faster 16-bit sprites, 20–45% faster 4-bit sprites, and up to 10% slower small 8-bit sprites. 96ecf13a0 2026-10 “GPU/SW: Load sequential texels for sprites” • Also seen in ispc (ispc-028): 2460fa5c83 2011-10-13 Follows index values through loop variables, so that an index that starts as “lane number” and grows by the lane count is known to be consecutive. The loop in the message used gathers before and vector loads after. • 1198520029 2011-10-11 Also recognises a consecutive sequence minus a value that is the same in all lanes. • a062653743 2012-03-19 Reasons about the shifts and masks that come from indexing blocked structure-of-arrays data, so more of those reads are seen as consecutive.
 
 ### duckstation-308 — Take the slow overlap-safe path only when the regions really overlap
 Lens: algorithms · Source: DuckStation

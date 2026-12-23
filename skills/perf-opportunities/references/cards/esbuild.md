@@ -11,12 +11,12 @@ Watch out: The saved counter is valid only while names are never released. If na
 Seen in esbuild: 318e8453e7 2020-05-18 The renamer keeps a count per name in place of a set. The release notes say it fixes accidental O(n^2) behaviour that did not show in the benchmarks but caused problems in certain artificial test cases.
 
 ### esbuild-003 — Mark finished nodes so cycle detection visits each edge once
-Lens: algorithms · Source: esbuild
+Lens: algorithms · Source: esbuild · Also: ispc
 Principle: In a depth-first search for cycles, keep three states per node: unseen, on the current path, and finished. A finished node has already been shown to lead to no cycle, so it is never explored again.
 Why it is faster: Following every path separately repeats shared subgraphs, and the number of paths can grow exponentially with depth. With the finished state, work is proportional to nodes plus edges, at the cost of one small state per node.
 Applies elsewhere: Web / backend: Validate workflow, permission or template include graphs in linear time. • Native / systems: Lock-order checks, build graphs and module loaders use the same marking. • Audio / DSP / graphics: Check a patch graph for feedback loops each time the user adds a cable. • Embedded: Two bits per task are enough to verify a static dependency table at start-up.
-Watch out: The marks belong to one graph version. Clear them after edges change, and use an explicit stack if depth is not bounded.
-Seen in esbuild: 9092a1ba1e 2023-04-22 The check for cycles between output chunks enumerated paths by brute force; it was replaced by a three-colour depth-first search.
+Watch out: The marks belong to one graph version. Clear them after edges change, and use an explicit stack if depth is not bounded. It holds for any check that visits each node of a graph; the key must contain everything that the result depends on.
+Seen in esbuild: 9092a1ba1e 2023-04-22 The check for cycles between output chunks enumerated paths by brute force; it was replaced by a three-colour depth-first search. • Also seen in ispc (ispc-004): daabdae9e9 2026-10-22 Records which structure types were checked or collected when functions are exported. The message gives a case with 24 levels of structures, each with two pointers to the next: 5.5 s to compile and 4.5 s more for writing the header, both exponential before.
 
 ### esbuild-004 — Convert offsets to line numbers from the last position, not from the start
 Lens: algorithms · Source: esbuild · Also: HarfBuzz

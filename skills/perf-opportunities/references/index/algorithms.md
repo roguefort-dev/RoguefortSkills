@@ -1,4 +1,4 @@
-# Lens: algorithms (1012 techniques)
+# Lens: algorithms (1015 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -134,7 +134,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-211 | Walk a hierarchy by path components instead of flattening it | Looking up "a/b/c" by building the full path of every node and comparing strings is O(n) string work.
 - dolphin-243 | Parse the query once, then scan with a prebuilt predicate | If a search re-parses its input for every element it tests, most of the work is redundant parsing. (also: simdjson, memchr)
 - dolphin-245 | Simplify operations whose operands are the same | When both inputs of a binary operation are the same value, many operations reduce to a constant or to a copy: `x ^ x = 0`, `x & x = x`, `~(x | x) = ~x`.
-- dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,… (also: LuaJIT)
+- dolphin-248 | Replace division by a constant with multiply and shift | Integer division takes tens of cycles. Dividing by a known constant d equals multiplying by a precomputed "magic" reciprocal and then shifting, with a small sign fix-up. Powers of two need only a bias,… (also: LuaJIT, ispc)
 - dolphin-261 | Use a hash map of sets for a reverse index with frequent deletes | A `multimap` (a red-black tree) makes "remove this one value under key K" an O(n) scan over K's range, plus tree rebalancing.
 - dolphin-286 | Replace hash sets of addresses with a flat bitmap and word-wide range ops | For integer keys from a dense, bounded domain, a bitmap indexed by key makes membership a shift and an AND, with no hashing, no node allocation and no pointer chasing. (also: HarfBuzz)
 - dolphin-288 | After a local change, re-check locally instead of rescanning from the start | If swapping two adjacent elements can only create a new opportunity involving one of them, step back one position after each swap rather than starting another full pass.
@@ -248,7 +248,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-020 | Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees | If users need two rules to express one intent, add a matcher that covers it in one rule.
 - envoy-021 | Bucket consumers by log2 size class for cheap approximate top-k | To find the largest consumers quickly under pressure, keep accounts in buckets indexed by `bit_width(size >> shift)`. (also: ScyllaDB)
 - esbuild-002 | Remember the last suffix tried for each colliding name | When unique names are made by adding a number, store the last number used for each base name.
-- esbuild-003 | Mark finished nodes so cycle detection visits each edge once | In a depth-first search for cycles, keep three states per node: unseen, on the current path, and finished.
+- esbuild-003 | Mark finished nodes so cycle detection visits each edge once | In a depth-first search for cycles, keep three states per node: unseen, on the current path, and finished. (also: ispc)
 - esbuild-004 | Convert offsets to line numbers from the last position, not from the start | Keep a cursor with a byte offset and its line number. (also: HarfBuzz)
 - esbuild-005 | Walk long one-sided chains with a reused explicit stack | Left-leaning trees, such as long operator chains, can be walked by looping down the left side while pushing nodes, then processing them on the way back.
 - esbuild-006 | Drop the sort when the traversal order is already deterministic | If items come from walking a graph in a fixed way from fixed roots, their order is stable from run to run.
@@ -393,6 +393,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-010 | Offer a reduced finalisation when the caller needs less than the full guarantee | Separate the guarantees of a primitive and let the caller name the one they need.
 - highway-011 | Split a full node unevenly when inserts arrive in order | If the node that overflows is the last one and the new key is the largest, leave the old node full and move only the new key to the new node. (also: Abseil, LMDB, Valkey)
 - highway-013 | Visit items in a different pseudo-random order per worker with one addition and a modulo | If a step size is coprime to n, then repeatedly adding it modulo n visits each index exactly once. (also: Eigen)
+- ispc-001 | Give each lane its own histogram and its own part of the input | Lanes that count into one table collide.
+- ispc-003 | Continue after a change instead of starting the scan again | A rewrite of one item rarely affects items already passed.
+- ispc-005 | Build a short list per tile before the work per element | If each element of a grid has to consider many objects but few reach any given tile, test the objects against the whole tile once and let its elements walk only the short list.
 - jemalloc-001 | Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima | When searches are "smallest adequate item", keep one small container per size class, mark non-empty classes in a bitmap, and cache each bucket's minimum key in a flat array, so a search is a bit-scan plus a… (also: LuaJIT)
 - jemalloc-002 | Track free slots with word-wide bit scans; add summary levels only when the bitmap is large | A bitmap plus a hardware find-first-set instruction finds the lowest free slot in one instruction per machine word; a hierarchical summary is only worth its extra writes when the bitmap spans many words. (also: TigerBeetle, ScyllaDB)
 - jemalloc-003 | Drain many free slots per bitmap word, searching and propagating once per word | When you need N free slots, find a non-empty word once, take all its set bits with popcount and clear-lowest-set-bit, and write back counters and summary state once per word rather than once per slot.
