@@ -1,4 +1,4 @@
-# Lens: algorithms (994 techniques)
+# Lens: algorithms (1002 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -38,6 +38,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created. (also: mold)
 - ares-152 | Fixed-capacity binary heap with wraparound-safe compares | Keep timed events in a min-heap stored in a fixed-size array.
+- astcenc-001 | Let the first trial's winner bound the search of the later trials | When the same option list is searched again for each more complex configuration, search it fully once with the simplest one.
+- astcenc-003 | Leave a family of variants after its first member is far off | When variants of one configuration differ only in a detail, their results are strongly related.
+- astcenc-004 | Skip refinement of a candidate that cannot catch up | Iterative refinement improves a candidate by a limited factor per round.
+- astcenc-007 | Drop options that this input cannot use | Classify the input once with cheap tests: all equal, one channel constant, grey only.
+- astcenc-009 | Bound the loops by a limit shared by all parts | When a combination of parts must fit one shared limit, such as a sum of sizes, derive loop bounds from that limit.
+- astcenc-010 | Replace data that nobody can see by one constant | Parts of the input that do not affect the result, such as the colour under full transparency, may be replaced by a fixed value.
+- astcenc-013 | Shrink the key range before a counting sort | If small integer keys have redundant values, map them to a dense range first.
+- astcenc-014 | Drop duplicate table entries by comparing a canonical form | Two entries can be the same choice under different labels.
 - blake3-001 | Fold a stream into a balanced tree with a stack driven by the bits of the count | A tree reduction over a stream of unknown length does not need all the leaves in memory.
 - blake3-002 | Consume the largest aligned power-of-two block the position allows | When work has a power-of-two hierarchy and arrives in arbitrary pieces, take at each step the biggest block that both fits in the input and starts at a multiple of its own size.
 - blake3-003 | Pay for alignment once with growing steps instead of staying misaligned for ever | A rule that accepts "almost aligned" blocks can look better for the next step and still lock the position into a bad residue.
@@ -449,7 +457,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-006 | Slide a histogram along the row instead of sorting each window | For medians and other rank filters on 8-bit data, keep a histogram of the window.
 - libvips-008 | Merge several close pairs after each full comparison | Clustering by joining the closest pair compares all pairs before each join.
 - libvips-010 | Flood fill by whole runs, not by single pixels | From a start pixel, widen left and right to the border and fill the run at once.
-- liquiddsp-001 | Remove processing stages that do not change the outcome enough | Review multi-pass pipelines and parallel detectors for stages whose contribution to the result is negligible, such as an extra scrambling pass or a second correlator at another lag, and drop them.
+- liquiddsp-001 | Remove processing stages that do not change the outcome enough | Review multi-pass pipelines and parallel detectors for stages whose contribution to the result is negligible, such as an extra scrambling pass or a second correlator at another lag, and drop them. (also: astc-encoder)
 - liquiddsp-002 | Use a minimal circular delay line when only one lagged sample is needed | If a stage needs only the sample from a fixed number of steps ago, keep a small array of that length with one read-then-write index instead of a general sliding-window object that maintains a contiguous view…
 - liquiddsp-004 | Compute the nearest point on a regular grid directly instead of searching | To find the closest of P equally spaced values (points on a ring, levels on a grid), divide the offset by the spacing and round, instead of looping over all P candidates comparing distances.
 - liquiddsp-005 | Generate partial-sum based windows with one prefix-sum pass | When each output sample is defined by a partial sum of a base sequence, compute the base sequence once and produce all outputs with a running prefix sum, instead of calling a per-sample function that…
@@ -658,7 +666,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
 - opus-010 | Work in the logit domain to avoid exp, pow and sigmoid | Raising softmax probabilities to a power and renormalising equals softmax of scaled logits, so scale the logits instead; to sample a Bernoulli from a logit, compare it against a threshold drawn from a table…
 - pcsx2-016 | Search caches in recency order and age entries in generations | When a lookup scans a cache of expensive artifacts, check recently used entries first, because hits cluster in time.
-- pcsx2-030 | Specialize the dominant format pair in a generic copy loop | A generic converter that dispatches read and write functions per pixel or element through pointers is slow for the common case where source and destination formats match. (also: meshoptimizer)
+- pcsx2-030 | Specialize the dominant format pair in a generic copy loop | A generic converter that dispatches read and write functions per pixel or element through pointers is slow for the common case where source and destination formats match. (also: meshoptimizer, astc-encoder)
 - pcsx2-042 | Append in bulk and use shifts for power-of-two radixes | Padding a string one character at a time in a loop calls append repeatedly, each time checking capacity.
 - pcsx2-044 | Skip a whole run of no-op iterations arithmetically | When a loop's iterations only advance pointers and counters unless some rare item is present, check up front that the item is absent and the data is all there.
 - pcsx2-057 | Search outward from the most likely position, and cache the answer | When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end.
@@ -889,7 +897,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-002 | Derive the next shifted candidate from the previous one | When candidate inputs are the same signal at consecutive offsets, moving by one offset shifts the input and brings in one new sample.
 - speexdsp-003 | Split a squared distance into a dot product and stored energies | The squared distance |x - c|^2 equals |x|^2 - 2 x.c + |c|^2.
 - speexdsp-004 | Store one half of a symmetric set and read the sign from the score | If the candidate set holds both c and -c, store only c.
-- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264)
+- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264, astc-encoder)
 - speexdsp-006 | Compute a smooth, costly function on coarse bands and interpolate | When the result varies slowly along an axis, evaluate it at a few representative points and interpolate to full resolution.
 - speexdsp-007 | Track a sliding minimum with two running values | To follow the minimum over roughly the last L steps, keep one minimum for the answer and one for the current block.
 - speexdsp-008 | Keep only the K most extreme samples of each sub-window | If a decision depends only on the worst few events, such as the latest arrivals, keep a short sorted list of those plus a total count.
@@ -982,18 +990,18 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths.
 - zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot. (also: Snappy)
 - zstd-002 | Try the most recently successful answers before searching | Structured data repeats at the same distance or key again and again.
-- zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer)
+- zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer, astc-encoder)
 - zstd-005 | Delay commitment by one step and compare estimated gain | Don't take the first acceptable candidate. (also: Snappy)
 - zstd-006 | Forward dynamic programming over approximate prices, pruned hard | For the highest quality tier, treat parsing as a shortest path: relax `cost[pos+len] = min(cost[pos] + price(choice))` over every candidate at every position, then backtrack.
 - zstd-007 | Fix the cost model instead of compensating with heuristics | An optimizing search is only as good as its price function.
 - zstd-008 | Bias the producer toward output that is cheap to consume | When data is produced once and consumed many times, add the consumer's cost to the producer's objective. (also: LZ4)
 - zstd-009 | Hoist invariant cost terms and price incrementally | In a scoring function called millions of times, factor out terms that don't change, compute them once per batch or outer iteration, and extend partial sums instead of recomputing them. (also: x264)
 - zstd-010 | Start adaptive statistics from good priors, or from a throwaway first pass | An adaptive model that starts flat makes poor early decisions, and on small inputs it never converges.
-- zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code. (also: zlib-ng, libdeflate)
+- zstd-011 | Bound search effort with data-driven parameter tables | Cap worst-case work explicitly (candidates per position, table sizes, window) and keep the caps in tables indexed by effort level and input size class, so tuning is data rather than code. (also: zlib-ng, libdeflate, astc-encoder)
 - zstd-012 | Use several indexes at different key lengths | A long-key index gives few, high-quality candidates; a short-key index catches what the long one misses. (also: LZ4, libdeflate, Snappy)
 - zstd-013 | Estimate once, then partition proportionally | Re-running a cost estimator after every added element is quadratic.
 - zstd-015 | Hash chains in a window-sized ring, inserted lazily | Keep a head table (hash to latest position) plus a `next[pos & mask]` chain array the size of the window, so old entries are overwritten for free.
-- zstd-016 | Fixed-size bucket rows filtered by small fingerprints | Instead of following a pointer chain (one dependent miss per candidate), keep each bucket's candidates in a fixed-size row with a parallel array of 1-byte fingerprints. (also: Brotli)
+- zstd-016 | Fixed-size bucket rows filtered by small fingerprints | Instead of following a pointer chain (one dependent miss per candidate), keep each bucket's candidates in a fixed-size row with a parallel array of 1-byte fingerprints. (also: Brotli, astc-encoder)
 - zstd-017 | Binary search tree of suffixes with tracked common-prefix lengths | Per hash bucket, keep earlier positions in a binary tree ordered by their following bytes, and insert and search in the same descent. (also: Brotli)
 - zstd-018 | Predict this step's outcome from the previous position | Adjacent positions have almost identical suffixes, so if position `p-1`'s neighbour in the tree was `c`, position `p`'s is very likely `c+1`.
 - zstd-019 | Content-defined sampling with a cheap rolling hash for long-range repeats | To find repeats far beyond the main window, roll a cheap hash over a long minimum length and index only positions whose hash bits hit a mask, about 1 in 2^k. (also: Brotli)

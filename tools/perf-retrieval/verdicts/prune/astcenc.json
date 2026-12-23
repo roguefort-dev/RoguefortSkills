@@ -1,0 +1,26 @@
+[
+ {
+  "drop": "astcenc-008",
+  "winner": "soundtouch-001",
+  "start": "find the best value of one parameter by computing the cost for each of 64 steps",
+  "result": "In 8 lanes, against all steps in lanes: every 4th step 3.93-4.19x with a mean loss of 1.21-8.44% on smooth cost; every 8th step, then 8 near the best 3.65-4.07x with 0.0347-0.181%. One by one: 3.72-3.92x with 1.26-8.53% against 2.72-3.49x without loss. With dips it lost 91.9% against 63.8%."
+ },
+ {
+  "drop": "astcenc-017",
+  "winner": "meshopt-042",
+  "start": "find the stored line that fits a block best, with a full fit for each line",
+  "result": "Against a full fit of all lines, base and native: direction compared first 0.98-3.63x with up to 1.21% loss, an exact lower bound first 8.71-19x without loss, all bounds and the smallest first (embree-004) 9.67-19.4x; also if all lines go through the middle."
+ },
+ {
+  "drop": "astcenc-049",
+  "winner": "eigen-005",
+  "start": "add up many floats with a small error",
+  "result": "Against one chain, 300 floats and more, base and native: lost digits carried 0.21-0.25x, in 8 lanes 1.85-2.17x, halves above a leaf in lanes 10.7-34.7x, with about the same error. As a prefix sum, against a running sum in double: 0.26-0.30x."
+ },
+ {
+  "drop": "astcenc-099",
+  "winner": "meshopt-044",
+  "start": "prefix sums of floats in single precision without a growing error",
+  "result": "Against a running sum in double, base and native, 64 to a million values: tree 0.65-1.33x, start from the inputs in 8 lanes 3.62-5.31x; the mean error of the tree was 0.94-1.32 times that of the winner."
+ }
+]

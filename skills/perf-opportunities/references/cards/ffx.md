@@ -179,12 +179,12 @@ Watch out: It needs shared memory for the block and a barrier. For runs that alr
 Seen in FidelityFX: 0ab7e34 2020-11-23 The scan pass states its goal as turning uncoalesced loads into coalesced loads followed by scattered loads from shared memory, and it writes results back coalesced.
 
 ### ffx-027 — Copy the one field that later passes need into its own compact array
-Lens: memory-layout · Source: FidelityFX
+Lens: memory-layout · Source: FidelityFX · Also: astc-encoder
 Principle: If several later passes read only one component of a wide record, write that component to a narrow buffer the first time the record is loaded. It needs two or more consumers, or a consumer with many reads.
 Why it is faster: Later passes transfer only the bytes they use, so caches hold more pixels. The extraction is nearly free when some pass reads the record already.
 Applies elsewhere: Web / backend: Send list views a slim projection, not the full documents. • Native / systems: Split hot fields from cold ones in arrays of records. • Audio / DSP / graphics: Depth-only, roughness-only or luma-only inputs for filters. • Embedded: Keep a compact copy of the few values the interrupt handler needs.
 Watch out: It duplicates data, which must be rewritten if the source changes. For a single consumer the additional write is a loss.
-Seen in FidelityFX: 16ea8e3 2020-11-24 v1.2: classification writes a separate roughness texture, "to avoid loading all 4 channels in the follow up passes". • e812d9e 2023-02-16 v2.2 gives the lock pass its own luma resource, so its neighbourhood test reads a single channel.
+Seen in FidelityFX: 16ea8e3 2020-11-24 v1.2: classification writes a separate roughness texture, "to avoid loading all 4 channels in the follow up passes". • e812d9e 2023-02-16 v2.2 gives the lock pass its own luma resource, so its neighbourhood test reads a single channel. • Also seen in astc-encoder (astcenc-075): 621b789c14 2022-03-10 Moves the coverage masks out of the large partition records into one contiguous array for each partition count, and replaces the dispatch per item by one loop per count.
 
 ### ffx-028 — Split an image into interleaved layers before sampling widely
 Lens: memory-layout · Source: FidelityFX

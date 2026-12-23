@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### liquiddsp-NNN " liquiddsp.md
 
 ### liquiddsp-001 — Remove processing stages that do not change the outcome enough
-Lens: algorithms · Source: liquid-dsp
+Lens: algorithms · Source: liquid-dsp · Also: astc-encoder
 Principle: Review multi-pass pipelines and parallel detectors for stages whose contribution to the result is negligible, such as an extra scrambling pass or a second correlator at another lag, and drop them.
 Why it is faster: Each whole-buffer pass or per-sample correlator adds a fixed cost on every call. If a single correlator or a single permutation already meets the requirement, the extra stage doubles work for no gain.
 Applies elsewhere: Web / backend: duplicate validation or sanitization passes on the same request • Data / databases: redundant sort or dedup steps in ETL pipelines • Audio / DSP: duplicate detection stages in a receiver
-Watch out: Confirm with tests or measurements that detection or quality metrics do not degrade; some stages exist for robustness in rare conditions. Wire-format changes break compatibility.
-Seen in liquid-dsp: 40e56a6b2 2008-11-18 In `interleaver_interleave` and `interleaver_deinterleave` (`src/interleaver/src/interleaver.c`), the `interleaver_circshift_L4` / `interleaver_circshift_R4` passes were commented out, leaving only the masked permutation. No measurement given. • 82778f43d 2009-11-23 In `ofdmoqamframe64sync_execute_plcpshort` (`src/multicarrier/src/ofdmoqamframe64sync.c`), `autocorr1` (delay `num_subcarriers/2`) was removed, keeping one `autocorr_cccf` and one `cabsf`; message: "removing unnecessary additional autocorrelator". No measurement given.
+Watch out: Confirm with tests or measurements that detection or quality metrics do not degrade; some stages exist for robustness in rare conditions. Wire-format changes break compatibility. Switch off one stage at a time, and repeat the test after larger changes, because stages interact.
+Seen in liquid-dsp: 40e56a6b2 2008-11-18 In `interleaver_interleave` and `interleaver_deinterleave` (`src/interleaver/src/interleaver.c`), the `interleaver_circshift_L4` / `interleaver_circshift_R4` passes were commented out, leaving only the masked permutation. No measurement given. • 82778f43d 2009-11-23 In `ofdmoqamframe64sync_execute_plcpshort` (`src/multicarrier/src/ofdmoqamframe64sync.c`), `autocorr1` (delay `num_subcarriers/2`) was removed, keeping one `autocorr_cccf` and one `cabsf`; message: "removing unnecessary additional autocorrelator". No measurement given. • Also seen in astc-encoder (astcenc-012): fa9f97ff3a 2020-01-12 Removes a refinement pass over the reduced weight grid. The message gives about 0.01 dB lower quality for about 15% less time. • b632281b93 2022-02-26 Removes the number of influenced texels as a factor from an error estimate, with the array that held it. The message gives 2% better speed for a very slight loss in PSNR, and expects fewer visible block artefacts.
 
 ### liquiddsp-002 — Use a minimal circular delay line when only one lagged sample is needed
 Lens: algorithms · Source: liquid-dsp

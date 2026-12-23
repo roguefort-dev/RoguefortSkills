@@ -1,10 +1,13 @@
-# Lens: compression (119 techniques)
+# Lens: compression (122 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-125 | Store the allocation size in the spare values of a one-byte type tag | If a node header has a one-byte type and only a few types exist, let all remaining values mean "data block of size class k".
+- astcenc-095 | Merge the fields of a group and write them at once | If a group of values is stored as alternating short fields, split the writer by kind of group before the loop.
+- astcenc-097 | Move the last wide load back so that it stays in the buffer | Near the end of a short buffer, load the last full word that lies inside it, and correct the shift for the bits skipped.
+- astcenc-098 | Compare parts of a packed block through a mask | If two fields of a packed block together fill it, such as "top n bits" and "the rest", build a mask from n and compare or combine blocks with bitwise operations.
 - brotli-081 | Keep the next unread bit at bit zero of the accumulator | Consume bits by shifting the accumulator down rather than advancing a separate bit offset that every peek must apply.
 - brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there.
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".

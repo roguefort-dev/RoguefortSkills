@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (95 cards)
+# Before/after examples for snes9x cards (96 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -472,6 +472,28 @@ for target in targets:                 // independent parallel jobs
   generate("passes.target.cc", "#define TARGET target",
            "#include passes.cc")
   compile("passes.target.cc", precompiled_header = "common.h")
+```
+
+## snes9x-040 — Enable link-time / whole-program optimization
+
+### Generic form
+Before:
+```text
+// config
+release:
+  compile: -O3
+  link:    (default)
+debug:
+  compile: -O0 -g
+```
+After:
+```text
+// config
+release:
+  compile: -O3 -flto
+  link:    -flto       // same compiler version for all objects
+debug:
+  compile: -O0 -g      // unchanged, for fast builds
 ```
 
 ## snes9x-043 — Return early on writes that change nothing

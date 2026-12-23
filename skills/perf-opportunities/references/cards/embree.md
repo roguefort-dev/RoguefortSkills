@@ -179,12 +179,12 @@ Watch out: Do not use it on data that several cores read often. Older processors
 Seen in Embree: b46715d8a6 2015-09-15 Added exclusive prefetching to the box update of a tree: "faster refit". • f5c4ee1477 2015-09-15 Enabled it for processors with AVX and later. • 0a81e38860 2016-09-21 Prefetched at the leaves as well, "a bit faster".
 
 ### embree-040 — Drop a normalisation whose factor cannot change the answer
-Lens: cpu-microopt · Source: Embree
+Lens: cpu-microopt · Source: Embree · Also: astc-encoder
 Principle: Before normalising a vector, check what the result is used for. A sign test, a comparison of two values with the same factor, or the place where a line crosses zero does not change when everything is scaled by a positive number. In those cases skip the square root and the division.
 Why it is faster: Normalising takes a sum of squares, an inverse square root and one multiplication for each component. If the factor cancels later, all of that work is lost.
 Applies elsewhere: Web / backend: Compare unscaled scores when every score would be divided by the same total. • Native / systems: Rank by squared distance and skip the square root. • Audio / DSP / graphics: Find the loudest bin from squared magnitudes, without a root or logarithm. • Embedded: Compare squared speed with a squared limit.
-Watch out: Very long or very short vectors can overflow or vanish without the scaling. If a threshold other than zero is used, it must be scaled as well. Rounding can flip results that lie almost exactly at zero. Measured for this catalogue on a Ryzen 9 7900X: with one axis for all items it tied, because the root is taken only once; for limits other than zero, square both sides.
-Seen in Embree: 89c7b1ff08 2018-01-26 Took normalisations of the clipping axes out of the Bézier clipping code, as "some normalizations are not required".
+Watch out: Very long or very short vectors can overflow or vanish without the scaling. If a threshold other than zero is used, it must be scaled as well. Rounding can flip results that lie almost exactly at zero. Measured for this catalogue on a Ryzen 9 7900X: with one axis for all items it tied, because the root is taken only once; for limits other than zero, square both sides. A common positive scale before a later normalisation can go as well.
+Seen in Embree: 89c7b1ff08 2018-01-26 Took normalisations of the clipping axes out of the Bézier clipping code, as "some normalizations are not required". • Also seen in astc-encoder (astcenc-047): d018571093 2022-10-19 Removes a channel weight that was the same for all channels from the computation of the dominant direction, since it changed only the length and a later step normalises the vector. • c044febf34 2023-02-12 Uses one line length for two similar error estimates in place of computing both, which is an approximation. The message gives about 1-2% better speed and about neutral quality.
 
 ### embree-042 — Shrink the bin scale slightly so that the largest value needs no clamp
 Lens: cpu-microopt · Source: Embree
@@ -227,12 +227,12 @@ Watch out: This pays off only if the lanes would otherwise be empty. If there ar
 Seen in Embree: 4bacbf2809 2014-11-20 Combined the basis functions and their derivatives in different lanes of one vector: "faster b-spline tangents".
 
 ### embree-052 — Keep a count in the block and fill spare lanes with valid ids
-Lens: simd · Source: Embree
+Lens: simd · Source: Embree · Also: astc-encoder
 Principle: Store how many lanes of a block are in use, and derive the lane mask from that number. Fill the spare lanes with a copy of the last valid entry, not with an invalid marker. Loads for these lanes then stay harmless.
 Why it is faster: Finding the count by comparing each lane with a marker costs a comparison and a bit count in every test. Markers also turn into wild addresses in vector loads, which must then be masked. A stored count costs one field and makes both problems go away.
 Applies elsewhere: Web / backend: Send the item count with a fixed-size page and not a list with null entries. • Native / systems: Store the row count in the block header and repeat the last value as filler. • Audio / DSP / graphics: Pad a channel list with a repeated valid channel and keep the true count. • Embedded: Fill unused scan slots of a converter with the last channel.
 Watch out: The filler must never be counted as a result, so apply the count before any write or callback. Empty blocks need a separate rule, since there is no valid entry to repeat. Measured for this catalogue on a Ryzen 9 7900X: if the table can hold an extra neutral element, letting spare lanes name it was up to 3.2x faster and needs no mask.
-Seen in Embree: 3ddc84d104 2019-02-06 Stored the number of points in the leaf and padded the numbers with the previous valid one; it fixed a performance problem with moving points.
+Seen in Embree: 3ddc84d104 2019-02-06 Stored the number of points in the leaf and padded the numbers with the previous valid one; it fixed a performance problem with moving points. • Also seen in astc-encoder (astcenc-060): 2882b9d784 2021-04-18 Fills the tails of the interpolation tables with the last texel and zero weight and rounds the loop up. The message says that the vector path is now also a gain on the 4-lane instruction sets. • 38f61eafd0 2026-11-23 Pads the texel lists of every partition to the full block size, because the group they will be processed with is known only at run time. This simplifies the code that reads them. • 251612ecd1 2021-06-19 Removes the test for a minimum weight from a minimum and maximum loop, since the padded texels are copies of real ones. • 605ef33f44 2022-02-26 Removes lane selects that the padding made unnecessary.
 
 ### embree-054 — Keep results that can be recomputed out of the work records
 Lens: memory-layout · Source: Embree

@@ -1,4 +1,4 @@
-# Lens: platform (113 techniques)
+# Lens: platform (115 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -8,6 +8,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-059 | Target a portable JIT IR instead of one host ISA | A JIT written straight to x86 encodings runs at interpreter speed on every other CPU.
 - ares-100 | Reference-count nested protection toggles | When code paths that each flip a global mode, such as a page's write/execute permission, can nest, keep a thread-local depth counter. (also: crossbeam)
 - ares-131 | Store emulated flags in the host's bit layout | Lay out the emulated status bits to match the host register's bit positions.
+- astcenc-104 | Fix the shape of float accumulators to get equal results on all targets | Float sums depend on the order of additions.
+- astcenc-105 | Make threads span all processor groups on big machines | Some systems put logical CPUs into groups of at most 64, and a process may start with only one group.
 - blake3-043 | When the widest kernel is missing, loop over the next best one, not the portable one | A new bulk operation often exists for one instruction set only.
 - box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version.
 - capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
@@ -24,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-044 | Raise OS timer resolution for sleep-based pacing | On Windows the default timer granularity is about 15.6 ms, so `Sleep(1)` can oversleep by a whole frame.
 - duckstation-084 | Pace frames against absolute deadlines with precise sleeps | "Sleep for the remaining time" accumulates drift, and default OS sleeps round up to whole milliseconds.
 - duckstation-117 | Hit precise deadlines by sleeping first and spinning at the end | OS sleep timers routinely wake up late by anywhere from a fraction of a millisecond to several. (also: Snes9x)
-- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips, OpenBLAS, QuestDB)
+- duckstation-156 | Compile hot kernels per ISA and pick one at startup | Build one source file several times with different `-m` flags, each into its own namespace, and export a table of function pointers from each. (also: H2O, simdjson, zstd, liquid-dsp, Opus, VOLK, KFR, PFFFT, xxHash, PCSX2, Dolphin, FFmpeg, Highway, zlib-ng, libdeflate, Box2D, libvips, OpenBLAS, QuestDB, astc-encoder)
 - duckstation-182 | Tell the scheduler your deadline, and throttle before presenting | On OSes that schedule by load heuristics, a periodic real-time workload gets inconsistent timeslices. (also: PCSX2, Snes9x)
 - duckstation-254 | Choose the fastest equivalent API per driver | Two API calls that do the same thing can differ several times in speed on a particular vendor's driver. (also: Seastar)
 - duckstation-257 | Keep expensive system handles alive, and update them in place | Driver instances, audio contexts and similar handles are slow to create and sometimes leak when destroyed. (also: Snes9x)
@@ -43,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
 - fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have. (also: Opus)
-- folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds.
+- folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds. (also: astc-encoder)
 - hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.
 - hashbrown-058 | Convert byte order at the last step where it matters | Operations that treat all bytes alike give the same result in any byte order.
 - highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written. (also: OpenBLAS)

@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (259 techniques)
+# Lens: branching-fast-paths (262 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -13,6 +13,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. (also: simdutf)
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
+- astcenc-032 | Test a running error sum at one or two points, not at each step | A sum of non-negative terms can be abandoned as soon as it passes the limit.
+- astcenc-033 | Pick the cheaper end first, then update the best once | When a range shrinks from either end, decide first which end is cheaper to drop, apply that one step, and compare with the best result once.
+- astcenc-034 | Compute the new value with selects and branch once on "changed" | Replace a chain of branches that each apply their own update by two small conditional assignments of the new value.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
 - box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen)
@@ -27,7 +30,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies.
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
 - dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it. (also: Embree)
-- dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero.
+- dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero. (also: astc-encoder)
 - dav1d-025 | Split a loop into start, middle and end so the middle has no conditions | If border handling is needed only for the first and last few iterations, run those with the general code and the rest with a loop that has no edge tests.
 - dav1d-027 | Base a branch on the earliest value that decides it | If a condition can be computed from the input as well as from a derived result, use the input.
 - dav1d-028 | Stop a minimum or maximum search when the limit is reached | If the smallest possible value is known, end the search as soon as it appears. (also: libvips)
@@ -101,7 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
 - highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt, Cap'n Proto)
-- highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate, Brotli)
+- highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate, Brotli, astc-encoder)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
 - jolt-026 | Find the lowest free slot with a bit scan and claim it with an atomic OR | Keep slot occupancy in one machine word.
@@ -155,7 +158,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-038 | Partition with an unconditional swap and a conditional boundary | To split an array around a pivot, walk it once, swap the current element with the element at the boundary every time, and advance the boundary only when the element belongs to the left side.
 - meshopt-039 | Compare a pair of values as one double-width integer | When a search tests two fields for equality together, concatenate them into one wider integer and compare once.
 - meshopt-040 | Merge switch cases into one data-driven path with a coarse fast path | If the cases of a hot switch differ only in constants (shift, mask, skip distance), load those constants from a small table and run one body for all cases.
-- meshopt-042 | Reject candidates on the cheap part of a cost before computing the rest | When a cost is a sum of non-negative terms, compute the cheap ones first and skip the candidate as soon as they exceed the best total so far. (also: x264)
+- meshopt-042 | Reject candidates on the cheap part of a cost before computing the rest | When a cost is a sum of non-negative terms, compute the cheap ones first and skip the candidate as soon as they exceed the best total so far. (also: x264, astc-encoder)
 - mgba-002 | Hard-code the dominant case and check it first | Write separate code paths per mode instead of reading mode-dependent function pointers and variables on every step, and test the most common case with a single predictable branch before any general handling.
 - mgba-004 | Inline the step and unswitch the hot loop | Inline the per-iteration function, skip work an iteration won't use, and move invariant tests out of the loop by writing one loop per case.
 - mgba-009 | Normalize switch keys into a dense range | Shift or scale sparse case constants down to small consecutive integers so the compiler emits a bounds check plus a jump table instead of a chain of comparisons.

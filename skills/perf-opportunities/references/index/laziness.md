@@ -1,4 +1,4 @@
-# Lens: laziness (447 techniques)
+# Lens: laziness (449 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -23,6 +23,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-114 | Accumulate cycle counts and flush only where they can be observed | Timing only has to be correct at points where something else can see it. (also: melonDS, HarfBuzz)
 - ares-136 | Turn per-access timing calls into a counter add | Inside compiled code, a full timing step on every bus access can trigger synchronization in the middle of a block.
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
+- astcenc-019 | Do not rank candidates when all of them will be tried | Ranking chooses which candidates to keep.
+- astcenc-021 | Skip the indexed load when the array is constant | If a flag tells that all elements of an array are equal, use the one value and skip the lookup.
 - blake3-006 | Postpone only the merge that might turn out to be the last one | When the final step of a reduction must be done differently (a flag, a different rounding, an end marker), a streaming producer cannot know whether the present merge is final.
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
@@ -106,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-029 | Draw randomness or hashes only when the outcome depends on them | If a percentage check is 0% or 100%, the answer is fixed, so don't draw a random number.
 - faiss-025 | Enumerate the smallest sums in order and sort only what is reached | To find the k smallest sums that take one term from each of several lists, start from the sum of all minima.
 - faiss-027 | Compute pairwise values when asked instead of filling the matrix | An algorithm with early exits may use only a small part of a pairwise matrix.
-- faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read.
+- faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read. (also: astc-encoder)
 - ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4)
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
@@ -154,7 +156,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-018 | Remove items from an index lazily when they tend to come back | If an item often re-enters a set soon after leaving, leave it in place with a staleness flag and clean it up when the index is next consumed.
 - jolt-013 | Clean up finished entries only when an allocation finds the pool empty | If finished objects hold pool slots, postpone their cleanup until an allocation actually fails.
 - jolt-015 | Stop processing a whole group once every member has settled | Track whether each item stayed within a tolerance for some time, and take the group out of the active set when all its connected members have. (also: Box2D)
-- jolt-016 | End an iterative solve when a pass changes nothing, and set the pass count per group | Let every step report whether it applied a correction and leave the loop after a pass without any.
+- jolt-016 | End an iterative solve when a pass changes nothing, and set the pass count per group | Let every step report whether it applied a correction and leave the loop after a pass without any. (also: astc-encoder)
 - jolt-017 | Sample an expensive query every few steps and extrapolate in between | Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between.
 - jpegturbo-010 | Serve a pending run from a counter before touching any decoder state | If a single code can announce that many following units are empty, remember the count.
 - jpegturbo-011 | Give the parser a discard mode that advances the stream but computes and stores nothing | When later data depends on the stream position but the current values are not needed, run the same symbol decoder with value extraction, reconstruction and stores removed.
@@ -168,7 +170,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kfr-007 | Touch only the range where the operation is not trivial | A gain curve or mask is often exactly 1 in one region and 0 in another.
 - kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment. (also: Eigen)
 - libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
-- libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass.
+- libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass. (also: astc-encoder)
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring)
 - libvips-015 | Carry a finished analysis along with the data | If an input already contains the result of an expensive analysis, such as a colour table, keep it as metadata.
@@ -396,7 +398,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
-- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2)
+- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)

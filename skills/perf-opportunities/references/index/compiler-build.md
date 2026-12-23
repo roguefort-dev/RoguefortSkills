@@ -1,4 +1,4 @@
-# Lens: compiler-build (219 techniques)
+# Lens: compiler-build (220 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -19,6 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-108 | Raise the ISA baseline and check it before startup | Targeting a newer, widely available instruction-set level lets the compiler use better instructions everywhere. (also: TigerBeetle, mimalloc)
 - ares-109 | Unity builds for whole-module optimization | Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. (also: mimalloc, LuaJIT, Snes9x)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
+- astcenc-052 | Turn off unneeded float guarantees one by one | Strict float results do not require every float guarantee.
 - blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant. (also: LMDB)
 - brotli-056 | Compute derivable tables at start-up or on first use instead of shipping them | If a large constant table can be produced by a few lines of code, leave it zero-initialised in the binary and fill it once.
 - capnp-029 | Bind the release function to the type instead of storing or looking it up per object | A general owning pointer carries a second word that says how to release the object, and calls it indirectly.
@@ -37,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. (also: KFR, OpenBLAS)
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy, HarfBuzz)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy, HarfBuzz, astc-encoder)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson, Box2D)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -108,7 +109,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators. (also: BLAKE3)
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
-- highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant.
+- highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant. (also: astc-encoder)
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt)
@@ -200,7 +201,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares, Opus)
 - snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch, x264, libvips)
 - snes9x-039 | Split heavy template instantiations across translation units | One source file that instantiates hundreds of template specializations is compiled serially and becomes the critical path of a parallel build. (also: mold)
-- snes9x-040 | Enable link-time / whole-program optimization | Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. (also: ares, mGBA, Mesen2, melonDS)
+- snes9x-040 | Enable link-time / whole-program optimization | Without LTO the compiler cannot inline or specialize across source files, so hot calls between modules (CPU core to memory map, renderer to PPU) remain real calls. (also: ares, mGBA, Mesen2, melonDS, astc-encoder)
 - snes9x-065 | Make local lookup tables static const | A `const` array declared inside a function without `static` has automatic storage. (also: Highway, fmt)
 - snes9x-092 | Replace a huge unrolled switch with compact rules, then force inlining | Thousands of lines of generated case code blow out the instruction cache.
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.

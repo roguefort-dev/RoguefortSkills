@@ -1,7 +1,11 @@
-# Head-to-head results (39)
+# Head-to-head results (43)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
+- soundtouch-001 beat astcenc-008 | find the best value of one parameter by computing the cost for each of 64 steps | In 8 lanes, against all steps in lanes: every 4th step 3.93-4.19x with a mean loss of 1.21-8.44% on smooth cost; every 8th step, then 8 near the best 3.65-4.07x with 0.0347-0.181%. One by one: 3.72-3.92x with 1.26-8.53% against 2.72-3.49x without loss. With dips it lost 91.9% against 63.8%.
+- meshopt-042 beat astcenc-017 | find the stored line that fits a block best, with a full fit for each line | Against a full fit of all lines, base and native: direction compared first 0.98-3.63x with up to 1.21% loss, an exact lower bound first 8.71-19x without loss, all bounds and the smallest first (embree-004) 9.67-19.4x; also if all lines go through the middle.
+- eigen-005 beat astcenc-049 | add up many floats with a small error | Against one chain, 300 floats and more, base and native: lost digits carried 0.21-0.25x, in 8 lanes 1.85-2.17x, halves above a leaf in lanes 10.7-34.7x, with about the same error. As a prefix sum, against a running sum in double: 0.26-0.30x.
+- meshopt-044 beat astcenc-099 | prefix sums of floats in single precision without a growing error | Against a running sum in double, base and native, 64 to a million values: tree 0.65-1.33x, start from the inputs in 8 lanes 3.62-5.31x; the mean error of the tree was 0.94-1.32 times that of the winner.
 - the plain original beat brotli-066 | hash four overlapping 4-byte keys at adjacent positions | one load plus shifts ran at 0.82x to 1.02x natively and 0.65x to 0.76x in the baseline build against four loads, for 1,000 to 1,000,000 bytes and tables of 2^12 and 2^17 entries
 - brotli-081 beat brotli-080 | read a million bit fields of mixed widths from a byte stream | as fast as or slower than brotli-081 or a single bit index with one wide load per field in every tested case; up to 2.3x slower than the bit index when the widths were known beforehand
 - mimalloc-028 beat capnp-023 | reduce a hash by a divisor from a short run-time list | stored reciprocal 1.35-1.6x faster per 32-bit reduction and 1.6-7x on 64-bit hashes, 1.1-3x in whole table lookups; the compiler merged the plain switch into a division; stable, run-wise and random sizes, both builds

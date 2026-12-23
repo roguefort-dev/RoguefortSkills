@@ -291,12 +291,12 @@ Watch out: Data whose cases are already predictable gets slower; benchmark long 
 Seen in meshoptimizer: ad0e66930c 2026-06-10 Merged the 8-bit case into the general vector routine by treating every value as an escape; 3-7% higher decode throughput. • 7a910342b8 2026-06-10 Computed edge-case skip distances with masked shifts instead of conditional moves; 1-2% extra. • c1671a124d 2026-06-10 Added a check for four consecutive zero groups because long runs decoded slower without branches. • d4837af0be 2026-06-18 Rewrote the SSSE3 decoder in the same branch-free style, since branch prediction was the bottleneck on real data. • 9198929609 2026-06-18 Extended the four-group fast path to raw groups and to the newer format.
 
 ### meshopt-042 — Reject candidates on the cheap part of a cost before computing the rest
-Lens: branching-fast-paths · Source: meshoptimizer · Also: x264
+Lens: branching-fast-paths · Source: meshoptimizer · Also: x264, astc-encoder
 Principle: When a cost is a sum of non-negative terms, compute the cheap ones first and skip the candidate as soon as they exceed the best total so far. For the expensive remainder, replace integer division by a repeated divisor with multiplication by a precomputed float reciprocal.
 Why it is faster: Most candidates lose, so most of the expensive work disappears. Integer division is among the slowest scalar instructions, while a float multiply and a truncating conversion are pipelined.
 Applies elsewhere: Web / backend: Search ranking: stop scoring when the upper bound cannot win. • Native / systems: Query plan costing, bin packing, scheduling heuristics. • Audio / DSP / graphics: Codebook search with partial distortion elimination. • Embedded: Avoid modulo on cores without a divide instruction.
-Watch out: The later terms must not be negative. Adding max - 1 instead of max - 0.5 fails for some divisors, since the reciprocal may round down; verify the value range used.
-Seen in meshoptimizer: f2905eaa42 2025-04-21 Skips the fill term of a split cost when the area term is already worse than the best, and computes the padding with float maths instead of integer modulo. • Also seen in x264 (x264-019): 77cc44feea 2013-10-24 Evaluated the chroma cost of combined prediction only if the luma cost was already better; about 100 cycles faster at the highest refinement levels.
+Watch out: The later terms must not be negative. Adding max - 1 instead of max - 0.5 fails for some divisors, since the reciprocal may round down; verify the value range used. When a list of the k best is kept, compare the bound with the worst entry of the full list.
+Seen in meshoptimizer: f2905eaa42 2025-04-21 Skips the fill term of a split cost when the area term is already worse than the best, and computes the padding with float maths instead of integer modulo. • Also seen in x264 (x264-019): 77cc44feea 2013-10-24 Evaluated the chroma cost of combined prediction only if the luma cost was already better; about 100 cycles faster at the highest refinement levels. • Also seen in astc-encoder (astcenc-016): 5d00dcd2b0 2026-11-17 Keeps the eight best candidates in a sorted list, and drops a candidate before the bit cost is computed if its error alone is not better than the worst of a full list.
 
 ### meshopt-043 — Compute the next input position on a separate short path
 Lens: cpu-microopt · Source: meshoptimizer
@@ -387,12 +387,12 @@ Watch out: Multiplying by a reciprocal rounds differently from dividing; do not 
 Seen in meshoptimizer: 76ba1853ce 2021-01-14 Folded the divisions of a running mean and variance into one reciprocal computed at the end of the preceding iteration; the whole clustering step became 3-4% faster.
 
 ### meshopt-060 — Store only the unique half of a symmetric form and factor its evaluation
-Lens: cpu-microopt · Source: meshoptimizer
+Lens: cpu-microopt · Source: meshoptimizer · Also: astc-encoder
 Principle: A symmetric matrix has n(n+1)/2 distinct entries; store and add only those. Evaluate the quadratic form by grouping terms per variable so that every product is formed once.
 Why it is faster: Fewer floats per element means fewer cache lines when accumulating millions of them, and factoring lowers the number of multiplies. For the 4x4 homogeneous case storage goes from 16 to 10 values.
 Applies elsewhere: Web / backend: Covariance or distance matrices held in typed arrays. • Native / systems: Kalman filters, normal equations, pairwise distance caches. • Audio / DSP / graphics: Inertia tensors, ellipsoid tests, correlation matrices. • Embedded: State estimation with tight RAM.
-Watch out: Rounding changes slightly: the project saw fewer exact zeros, which altered downstream heuristics on some large inputs.
-Seen in meshoptimizer: 74f9c9ce64 2017-06-20 Reduced the error quadric from 16 to 10 floats, which also removes some operations when adding. • 7bc87fc170 2018-09-27 Regrouped the evaluation from about 31 to about 22 floating-point operations; roughly 3% on some meshes.
+Watch out: Rounding changes slightly: the project saw fewer exact zeros, which altered downstream heuristics on some large inputs. If the full matrix is needed, mirror the other half once after the loop.
+Seen in meshoptimizer: 74f9c9ce64 2017-06-20 Reduced the error quadric from 16 to 10 floats, which also removes some operations when adding. • 7bc87fc170 2018-09-27 Regrouped the evaluation from about 31 to about 22 floating-point operations; roughly 3% on some meshes. • Also seen in astc-encoder (astcenc-048): 32795286af 2020-01-06 Computes only one triangle of the 4 by 4 covariance matrix. The message counts 6 of the 16 values as redundant.
 
 ### meshopt-061 — Compute per-item factors once and run only the channels in use
 Lens: cpu-microopt · Source: meshoptimizer

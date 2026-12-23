@@ -163,12 +163,12 @@ Watch out: If the same pair is requested many times, a small cache or the full m
 Seen in Faiss: 4c7863fe66 2026-12-14 Dropped the full matrix of candidate distances in graph construction in favour of batches of four on demand; the message reports 2.97 to 0.62 s on GIST.
 
 ### faiss-028 — Do not rebuild derived tables that the user may not need
-Lens: laziness · Source: Faiss
+Lens: laziness · Source: Faiss · Also: astc-encoder
 Principle: Precomputed tables that are derived from stored data can take longer to build than the file takes to read. Provide a load option that skips them, or build them on first use.
 Why it is faster: A process that only inspects, merges or converts the data does not use the search tables. Skipping them saves start-up time and memory. The first operation that needs them has to build them or fall back to a direct computation.
 Applies elsewhere: Web / backend: Warm caches in the background after the server accepts traffic. • Native / systems: Build secondary indexes on first query. • Audio / DSP / graphics: Generate mipmaps or wave tables when first used. • Embedded: Compute lookup tables on demand to shorten the boot.
-Watch out: Document which operations need the table. A lazy build inside concurrent calls needs synchronisation.
-Seen in Faiss: 12b92e9fa5 2024-03-01 Added a read flag that skips the precomputed distance table. • 67d87275f8 2023-09-01 Extended the skip flag to the cross-product tables of residual quantisers, to avoid running out of memory while loading.
+Watch out: Document which operations need the table. A lazy build inside concurrent calls needs synchronisation. Go through the enabled options first and create a table when one refers to it; search loops over the tables get shorter too.
+Seen in Faiss: 12b92e9fa5 2024-03-01 Added a read flag that skips the precomputed distance table. • 67d87275f8 2023-09-01 Extended the skip flag to the cross-product tables of residual quantisers, to avoid running out of memory while loading. • Also seen in astc-encoder (astcenc-023): 322577032e 2021-01-02 Creates a decimation table only when a block mode that is in use refers to it. • 2ae204131f 2020-12-31 Adds a flag for contexts that decode only their own output, so that the tables can leave out the modes the settings never produce. Such a context cannot decode arbitrary images. • 2f86d3c70c 2022-04-08 Records for each grid whether modes with one or two weight planes use it, because grids were processed for modes that were not enabled.
 
 ### faiss-031 — Keep per-item locks and work arrays between calls
 Lens: amortization · Source: Faiss
@@ -315,12 +315,12 @@ Watch out: Look for helper functions that sit in another translation unit. A pro
 Seen in Faiss: fc65960150 2026-10-27 Replaced an out-of-line bit test per dimension with a vector masked sum. The message reports 41 to 67 times on the static AVX2 build and 64 to 123 times on the AVX-512 build, with identical result ids.
 
 ### faiss-063 — Keep the running minimum in registers instead of storing all distances
-Lens: simd · Source: Faiss
+Lens: simd · Source: Faiss · Also: astc-encoder
 Principle: When only the nearest item is needed, do not write all distances to a buffer and scan them afterwards. Compare each vector of distances with a register of best values as it is produced, and blend the matching indices along with it.
 Why it is faster: The buffer costs a store and a load per distance and pushes useful data out of the cache. A compare and two blends keep everything in registers, without branches. The final reduction over the lanes happens once.
 Applies elsewhere: Web / backend: Find the cheapest route or replica in one vector pass. • Native / systems: Compute minimum and position in a single scan. • Audio / DSP / graphics: Search motion vectors or codebooks without a cost buffer. • Embedded: Track peaks while samples stream in.
 Watch out: With equal minima, different lanes can hold different positions. Reduce by value and then by smallest index if the first occurrence must win. Measured for this catalogue on a Ryzen 9 7900X: for 64 items, storing the distances and scanning them with vector instructions was faster; this version ran at 0.71x to 0.94x.
-Seen in Faiss: b32abc95c2 2022-03-29 Tracked the nearest centroid in registers while encoding product-quantised codes. • 536aa99da7 2022-04-13 Specialised the matrix-product search for a single nearest neighbour with vector compare and blend. • 0b74765cca 2022-11-14 Fused the dot products and the minimum search in one kernel, so no temporary distances are written or read; it speeds up training with small sub-vectors. • a1b6ea4607 2026-12-14 Fed register tiles of a block product directly into top-k selection; the message reports 15.60 to 8.48 s for a graph build over Deep 10M on 158 threads.
+Seen in Faiss: b32abc95c2 2022-03-29 Tracked the nearest centroid in registers while encoding product-quantised codes. • 536aa99da7 2022-04-13 Specialised the matrix-product search for a single nearest neighbour with vector compare and blend. • 0b74765cca 2022-11-14 Fused the dot products and the minimum search in one kernel, so no temporary distances are written or read; it speeds up training with small sub-vectors. • a1b6ea4607 2026-12-14 Fed register tiles of a block product directly into top-k selection; the message reports 15.60 to 8.48 s for a graph build over Deep 10M on 158 threads. • Also seen in astc-encoder (astcenc-072): f07c43108b 2020-09-11 Tracks the best partition, or the best two, while the errors are computed, and removes the arrays that were scanned afterwards. • d81f1f68c1 2021-09-28 Tracks the best entry while the error array is filled, so that the first candidate needs no scan. The array stays for the later candidates.
 
 ### faiss-066 — Interleave records in blocks as wide as the vector unit
 Lens: memory-layout · Source: Faiss

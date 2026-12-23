@@ -1858,5 +1858,9 @@
  "flycast-109": {
   "before": "fn property(code) {\n  for block in blocks {\n    if code >= block.first and code <= block.last {\n      return values[block.offset + code - block.first]\n    }\n  }\n  return DEFAULT\n}",
   "after": "// by_page[p]: the blocks that contain a code with (code >> 12) == p. Usually none or one.\nfn property(code) {\n  let page = code >> 12\n  if page >= by_page.length { return DEFAULT }\n  for block in by_page[page] {\n    if code >= block.first and code <= block.last {\n      return values[block.offset + code - block.first]\n    }\n  }\n  return DEFAULT\n}"
+ },
+ "snes9x-040": {
+  "before": "// config\nrelease:\n  compile: -O3\n  link:    (default)\ndebug:\n  compile: -O0 -g",
+  "after": "// config\nrelease:\n  compile: -O3 -flto\n  link:    -flto       // same compiler version for all objects\ndebug:\n  compile: -O0 -g      // unchanged, for fast builds"
  }
 }

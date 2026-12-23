@@ -1,4 +1,4 @@
-# Lens: caching (295 techniques)
+# Lens: caching (297 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -11,6 +11,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of… (also: crossbeam)
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly, Valkey, QuestDB)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
+- astcenc-026 | Keep a derived array and patch only what a change touches | When a loop adjusts single elements of a small grid and each step needs the values interpolated from it, compute all interpolated values once.
+- astcenc-027 | Store derived values with the entry, and reorder only indices | In a move-to-front or recently-used list, keep the entries in fixed places and move small indices.
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next.
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
 - clickhouse-034 | Index a dense cache by the combined dictionary positions of several keys | When every key column is dictionary-coded and the product of the dictionary sizes is small, the tuple of positions is itself a small integer.
@@ -158,7 +160,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-078 | Start serving cold and rebuild the index in the background from metadata only | After a restart, do not block startup on scanning millions of cache entries.
 - nginx-079 | Compile and optimize patterns once, at configuration time | Pay regex analysis ("study") and JIT compilation once when configuration loads, never per match. (also: Envoy, ScyllaDB)
 - nginx-080 | Constant-fold configuration: take a fast path when a value has no variables | Values that depend only on configuration are computed once at startup.
-- nginx-081 | Build heavyweight artifacts once and share them across scopes | If many configuration scopes reference the same expensive object (a compiled stylesheet, a TLS context), keep a registry or inherit from the parent scope, so it is built once and shared by pointer unless a… (also: Netty)
+- nginx-081 | Build heavyweight artifacts once and share them across scopes | If many configuration scopes reference the same expensive object (a compiled stylesheet, a TLS context), keep a registry or inherit from the parent scope, so it is built once and shared by pointer unless a… (also: Netty, astc-encoder)
 - nginx-082 | Reuse expensive library contexts instead of creating one per operation | Initialize crypto, cipher or codec contexts once per key or connection and reuse them for every packet. (also: H2O, Polars)
 - nginx-083 | Hoist per-connection results out of the per-request path | Lookups that depend only on connection properties (the local address's default virtual server, the SNI result) are done once per connection and cached on a connection object that keep-alive requests reuse.
 - nginx-084 | Cache a built structure as a relocatable binary snapshot | Instead of parsing a huge text source on every start, serialize the built in-memory structure to a file.
@@ -168,7 +170,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-088 | Cache huge objects as fixed-size slices | Split large objects into fixed-size ranges that are fetched and cached independently, so partial reads hit the cache and the origin sends only missing pieces.
 - onetbb-014 | Let each cache bin learn how long it should keep freed blocks | Do not cache the first freed block of a size; just note the time.
 - openblas-017 | Pack once when both operands are the same data in the same layout | If an operation combines a block with itself, compare the two layouts that the kernel expects.
-- opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as… (also: FFmpeg)
+- opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as… (also: FFmpeg, astc-encoder)
 - pcsx2-181 | Memoize expensive derived bitmaps by their input key | When the same parameters keep producing the same derived structure (such as a coverage bitmap), compute it once per distinct key and keep it in a hash map.
 - pebble-081 | Per-file membership filters, built from one hash and keyed on a prefix | Keep a filter per immutable file so point lookups skip files that cannot contain the key.
 - pebble-082 | Prefer xor or binary fuse filters for static sets | For immutable key sets, binary fuse filters store about 1.13 fingerprints per key, give a false-positive rate of 2^-bits, and read exactly 3 locations per query.
@@ -295,7 +297,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
 - yyjson-010 | Record a property you prove while reading and use it to skip work when writing | A scan often proves something about the data as a by-product, such as "contains nothing that needs escaping".
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4, BLAKE3, PCSX2)
-- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate, Brotli, Snappy)
+- zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate, Brotli, Snappy, astc-encoder)
 - zstd-069 | Ship a pre-trained shared context for small messages | Train reference content and statistics from samples offline, and preload them on both sides so the first bytes of every small message already have history and good model parameters.
 - zstd-071 | Cache only the derived data, not the whole object that produced it | A reusable prepared object should hold only the tables and state its consumers read, not an embedded working context with buffers it never uses.
 - zstd-072 | Track validity per cached component, not with one global flag | When a cache holds several independent artifacts, keep a validity state for each, so invalidating one leaves the others reusable and a copy can skip the ones that are not live. (also: Filament)

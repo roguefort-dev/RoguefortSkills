@@ -1,11 +1,12 @@
-# Lens: signal-processing (35 techniques)
+# Lens: signal-processing (36 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
+- astcenc-101 | Clamp a vertical filter once per row, not per pixel | For the vertical pass, the number of rows cut off at the top or bottom is the same for all pixels of a row.
 - faiss-109 | Replace a dense random matrix with sign flips and butterflies | A random rotation spreads energy evenly over the dimensions.
-- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo, Embree)
+- ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo, Embree, astc-encoder)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results. (also: speexdsp)
 - ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264)

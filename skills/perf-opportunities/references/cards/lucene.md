@@ -315,12 +315,12 @@ Watch out: Two forms need twice the tests. If the share of exceptions grows, cha
 Seen in Lucene: 0117034991 2025-11-25 Live documents are held as a sparse set of deleted ones if at most 1% are deleted. The title gives up to 8 times less memory. • 25c489a9ba 2026-09-10 Both forms apply their mask to a window in words. The message says that since the change before, each set bit had needed a call.
 
 ### lucene-116 — Use a plain array during the busy phase and pack it afterwards
-Lens: memory-layout · Source: Lucene
+Lens: memory-layout · Source: Lucene · Also: astc-encoder
 Principle: If a table is read at random very often during one phase and then kept for a long time, build it as a plain array of integers. Pack it to the smallest width when the phase ends.
 Why it is faster: Each access to a packed table needs shifts, masks and often a second load. During the phase this is paid for every row. Afterwards, size matters more than speed, because the table stays in memory.
 Applies elsewhere: Web / backend: Compress session data only when it becomes idle. • Native / systems: Build a block in plain form and encode it at the end. • Audio / DSP / graphics: Pack a mesh after editing. • Embedded: Pack a calibration table after the calculation.
 Watch out: For a short time, more memory is in use, in the very phase that is often short of memory. If the table is dropped right after the phase, packing is not needed at all. Measured for this catalogue on a Ryzen 9 7900X: with 16 million entries or 0.1 reads per entry it ran at 0.97-1.22x
-Seen in Lucene: de92f115a3 2026-05-15 The map from old to new document numbers stays an array of integers during a flush and is packed before it is stored with the segment.
+Seen in Lucene: de92f115a3 2026-05-15 The map from old to new document numbers stays an array of integers during a flush and is packed before it is stored with the segment. • Also seen in astc-encoder (astcenc-094): 64f16638f0 2022-05-09 Moves packing and scrambling of the weights to the step that writes the block; the encoder keeps all weights as plain numbers from 0 to 64. • 0a3269f9de 2022-11-11 Does the same for the colours. The message gives about 1% better speed at the cost of an extra set of tables. • 226a641861 2020-10-06 Returns both the plain and the packed block from one pass, so that a block is not packed and unpacked again on its way out.
 
 ### lucene-128 — Put several small parts into one task and give large parts their own
 Lens: scheduling · Source: Lucene

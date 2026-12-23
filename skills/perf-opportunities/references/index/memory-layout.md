@@ -1,4 +1,4 @@
-# Lens: memory-layout (594 techniques)
+# Lens: memory-layout (598 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -27,6 +27,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-081 | Frequency-counted front cache before a linear search | If a linear search over N entries keeps hitting the same few, put a tiny cache of pointers to the hottest entries in front of it.
 - ares-128 | Pack the valid flag into the tag word | Store a cache line's valid bit inside its tag word, so a hit test is a single compare against `tag | 1`.
 - ares-154 | Round memories up to a power of two and pre-fill the mirrors | Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time.
+- astcenc-074 | Sort a table so that each subset you need is a prefix | If different phases loop over different subsets of a table, and the subsets nest, store the entries in bands from the smallest subset to the rest.
+- astcenc-077 | Pack a two-dimensional table by its real row length | If the largest number of columns and the largest number of rows never occur together, a fixed two-dimensional array is mostly empty.
+- astcenc-078 | Drop a pre-joined copy if following the index is cheap | A table that stores data[index[i]] for every i saves one indirect load, but adds memory for each instance.
+- astcenc-081 | Do not overwrite the input during a trial, so nothing must be restored | If a trial writes its reconstruction over the working copy of the input, every trial must begin with a fresh copy.
 - blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail.
 - box2d-049 | Allocate the two children of a tree node side by side in one cache line | A traversal nearly always tests both children of a node, so allocate them as a pair at an even index and let the pair fill exactly one aligned line.
 - box2d-050 | Keep filter bits and payload out of traversal nodes and test them at the leaves | Store in a node only what is needed to decide where to go next.
@@ -118,7 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-054 | Keep results that can be recomputed out of the work records | A record that waits in a queue or on the recursion stack should hold only what identifies the work.
 - embree-060 | Allocate the last block only as long as its content | Items stored in blocks of vector size rarely fill the last block.
 - embree-062 | Offer a leaf with copied data and a leaf with item numbers | A leaf can hold copies of the coordinates or only the numbers needed to fetch them.
-- entt-049 | Pair a sparse index with a packed array so lookup and iteration are both cheap | Keep the members packed in one contiguous array and let a second array, indexed by id, say where each member sits.
+- entt-049 | Pair a sparse index with a packed array so lookup and iteration are both cheap | Keep the members packed in one contiguous array and let a second array, indexed by id, say where each member sits. (also: astc-encoder)
 - entt-051 | Grow a packed array by adding fixed-size pages instead of reallocating it | Store the elements in equally sized pages reached through a small page table.
 - entt-052 | Store membership only when the attached value carries no data | A marker that has no fields is fully described by the set of ids that carry it.
 - entt-053 | Keep hash-map entries in a packed array and chain them by index | Let the buckets hold only the position of the first entry, and store all entries contiguously, each with the position of the next one in its chain.
@@ -167,10 +171,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-030 | Reorder loops and tables together so both are read sequentially | If one loop order makes data sequential but the coefficient table strided, swap the loops and regenerate the table in the new order.
 - ffx-025 | Sort a block locally so that scattered writes come out in runs | In a radix pass, first arrange the block's items by digit in fast local memory, then write to the global destination.
 - ffx-026 | Read memory in lane order, then transpose in fast memory for a serial scan | If each thread should scan a contiguous run, direct loads make neighbouring threads read far-apart addresses.
-- ffx-027 | Copy the one field that later passes need into its own compact array | If several later passes read only one component of a wide record, write that component to a narrow buffer the first time the record is loaded.
+- ffx-027 | Copy the one field that later passes need into its own compact array | If several later passes read only one component of a wide record, write that component to a narrow buffer the first time the record is loaded. (also: astc-encoder)
 - ffx-028 | Split an image into interleaved layers before sampling widely | For a kernel with wide, sparse taps, reorder the image so that every second pixel in x and y forms its own quarter-size layer.
 - ffx-029 | Quantise side data to a few bits and pack it next to the main value | Edge weights, flags and confidence values rarely need more than a couple of bits.
-- filament-038 | Ship compact seed data and expand it into the fast form at startup | Store the smallest representation that determines a table, and derive the convenient runtime format once at load. (also: dav1d)
+- filament-038 | Ship compact seed data and expand it into the fast form at startup | Store the smallest representation that determines a table, and derive the convenient runtime format once at load. (also: dav1d, astc-encoder)
 - filament-039 | Reuse the record of the left or upper neighbour when the content is equal | Neighbouring cells of a spatial grid often hold the same set. (also: mold, VictoriaMetrics)
 - filament-040 | Keep one list with a type field when the consumer treats all types alike | If two item kinds share most of their processing, store them in one array with a small type field instead of two arrays with two counts.
 - filament-041 | Map a ring buffer twice in a row so records never split at the end | Reserve twice the address range and map the same physical pages in both halves.
@@ -203,7 +207,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-091 | Store short strings inside the string object | Reuse the bytes of pointer, length and capacity as character storage for short strings. (also: Dragonfly)
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
-- haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli)
+- haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli, astc-encoder)
 - haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation, nginx)
 - haproxy-051 | Size storage to what is actually used: unions, real bounds, no worst-case arrays | Fields that are never live at the same time should share storage. (also: jemalloc, libuv, dav1d)
 - haproxy-052 | Use small fixed-size codes in place of strings and general containers | Convert values that come from a known set to integers or enums once, represent small bounded sets as bitmasks, and keep a hash next to (or instead of) a string that is only ever compared for equality.
@@ -232,7 +236,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jemalloc-042 | Keep reporting-only and feature-only data out of hot structures | Fields that exist only for statistics, profiling or a build-time feature should live in side structures, or shrink to nothing when the feature is compiled out, rather than enlarging hot per-instance structs.
 - jolt-049 | Store bounds in a smaller format, rounded outwards | Bounds used for rejection may be larger than the data but never smaller. (also: Tantivy, Embree)
 - jolt-050 | Store references as small offsets from a base per block | If the items of a block refer to things that lie close together, store one full base per block and a byte per reference.
-- jolt-052 | Work in tiles with a small overlap to cap temporary memory | If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border.
+- jolt-052 | Work in tiles with a small overlap to cap temporary memory | If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border. (also: astc-encoder)
 - jolt-053 | Keep the free list in the empty slots and mark it with the low pointer bit | An array of aligned pointers has spare low bits. (also: EnTT)
 - jpegturbo-061 | Write straight into the destination and use a bounce buffer only when space runs short | Check once per block whether the destination has room for the worst-case output. (also: yyjson)
 - jpegturbo-064 | Let an identity stage hand on its input pointer instead of copying | Define the interface of a pipeline stage so that it returns where its output is, rather than filling a buffer given by the caller. (also: Tantivy, libvips)
@@ -276,7 +280,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lucene-111 | Count in a hash map when hits are few, and in an array when they are many | Before counting by category, compare the number of matching rows with the size of the data.
 - lucene-112 | Store children directly before their parent and join by position | Write a parent and its children as one block of neighbouring rows, with the parent last.
 - lucene-114 | Store the few exceptions and not the many normal rows | If less than about one percent of the rows are deleted, keep a sparse set of deleted rows.
-- lucene-116 | Use a plain array during the busy phase and pack it afterwards | If a table is read at random very often during one phase and then kept for a long time, build it as a plain array of integers.
+- lucene-116 | Use a plain array during the busy phase and pack it afterwards | If a table is read at random very often during one phase and then kept for a long time, build it as a plain array of integers. (also: astc-encoder)
 - lz4-048 | Use narrower table entries when the input is small enough to allow it | If every position in the input fits in 16 bits, store 16-bit entries and use the same memory for twice as many slots.
 - lz4-049 | Store links as short distances in a ring sized to the window | If only the last W items can ever be referenced, a chain needs no absolute positions: store, in a ring of W entries, how far back the previous item with the same key lies. (also: Brotli)
 - lz4-051 | Copy a small input next to its history so that one contiguous loop suffices | Working with history in one buffer and new input in another needs a two-region loop.
@@ -436,7 +440,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen)
 - ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264, LuaJIT)
 - ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB, DataFusion)
-- ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch.
+- ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch. (also: astc-encoder)
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
 - ppsspp-134 | Use the widest load/store the data allows | Moving a 12-byte record as three 32-bit moves, or a 16-bit field as two byte loads plus an OR, costs extra instructions and ports. (also: mGBA)
 - ppsspp-139 | Keep container entries small and stable | Large values stored inline in a map make rehashing, node allocation and iteration move more bytes, and their addresses can't be held safely.

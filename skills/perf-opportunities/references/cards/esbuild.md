@@ -67,12 +67,12 @@ Watch out: Never use an approximate count as a bound for unchecked writes. Cap a
 Seen in esbuild: 81ce1d593a 2020-08-08 The lexer counts newlines as it goes and the count preallocates the line offset table, which a comment calls the highest allocation in the heap profile. The comment notes that an approximate count is harmless.
 
 ### esbuild-018 — Keep one helper process alive and send it requests
-Lens: amortization · Source: esbuild
+Lens: amortization · Source: esbuild · Also: astc-encoder
 Principle: Replace a process start per call with a long-lived process that takes framed requests. For blocking callers, let a worker thread do the asynchronous communication while the caller sleeps on a shared flag.
 Why it is faster: Process start, code loading and warm-up are paid once. Small requests gain the most, because start-up dominates them.
 Applies elsewhere: Web / backend: Use warm worker pools for image, PDF or script helpers. • Native / systems: Compiler and formatter daemons avoid start-up on every edit. • Audio / DSP / graphics: Keep a scanner or render process open across plug-ins or frames. • Embedded: Keep a debug probe session open instead of reconnecting for each command.
-Watch out: State can leak between requests, and a crash needs a restart. The helper must not keep the parent process from exiting.
-Seen in esbuild: 284062c187 2020-12-11 First version of synchronous calls through a worker thread and one long-lived child process; the release notes give 1.5x to 15x, with more benefit for smaller inputs. A later release reverted it because of a problem with worker threads in one loading mode. • e5127cb19d 2021-03-20 Brought the approach back behind an environment variable. • aa8b9ce8d4 2021-06-27 Enabled it by default; the subject reads "improve sync performance of js api by ~20x".
+Watch out: State can leak between requests, and a crash needs a restart. The helper must not keep the parent process from exiting. One runner can keep threads, contexts and inputs for a whole matrix of settings, and repeat short cases up to a minimum time.
+Seen in esbuild: 284062c187 2020-12-11 First version of synchronous calls through a worker thread and one long-lived child process; the release notes give 1.5x to 15x, with more benefit for smaller inputs. A later release reverted it because of a problem with worker threads in one loading mode. • e5127cb19d 2021-03-20 Brought the approach back behind an environment variable. • aa8b9ce8d4 2021-06-27 Enabled it by default; the subject reads "improve sync performance of js api by ~20x". • Also seen in astc-encoder (astcenc-108): 6c07cc4448 2026-12-04 Adds a native test runner with one pool of threads and one of contexts, one load per image, and repeats until short cases have run for at least 500 ms. The message says that campaigns run significantly faster, and warns that single images also compress faster because caches are warm, so the figures cannot be compared with the older runner.
 
 ### esbuild-019 — Cache facts per directory, built from the parent's cached facts, misses included
 Lens: caching · Source: esbuild

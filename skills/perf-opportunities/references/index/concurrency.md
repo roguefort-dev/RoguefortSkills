@@ -1,4 +1,4 @@
-# Lens: concurrency (484 techniques)
+# Lens: concurrency (485 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -30,6 +30,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-089 | Cut a batch short when something needs attention | If a worker runs a batch of N units between checkpoints, give it a way to zero its remaining budget when an event comes up that the batch boundary would otherwise delay, such as a deferred interrupt or a…
 - ares-138 | Overlap work and wait only when its result is consumed | Hand the expensive operation to a worker thread and keep going. (also: TigerBeetle, Filament, mold, esbuild, Box2D)
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used.
+- astcenc-087 | Seed the history of each work item from samples of its own data | Algorithms with a history, such as recently used values or adaptive counts, block parallel work, because each part needs the state after the one before.
 - blake3-036 | Let workers compute partitions at their own offset and merge the small results | If the position in the input is an explicit parameter and the merge rule is fixed, separate machines or processes can each compute a complete subtree.
 - blake3-037 | Write the recursion once and pass in how two halves are joined | Divide-and-conquer code differs between serial and parallel forms in one place only: how the two halves are run.
 - box2d-063 | Expand a search breadth-first into enough seeds, then run them in parallel | A traversal starts from one root, which offers no parallelism.
@@ -175,7 +176,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-092 | Encode the owner (thread, node) in server-issued IDs for stateless forwarding | When the transport cannot pin a flow to a thread, embed the thread and node index in the identifiers you issue (encrypted).
 - h2o-093 | A small purpose-built event loop instead of a general framework | When the access patterns are known, write a minimal reactor over epoll, kqueue or poll, and do non-blocking work directly in the loop.
 - h2o-096 | Run the most recently readied work first (LIFO) for cache locality | When ordering among ready callbacks does not matter for correctness, run them newest first.
-- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss, OpenBLAS, HarfBuzz)
+- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss, OpenBLAS, HarfBuzz, astc-encoder)
 - h2o-098 | Hold stable element pointers, not indexes into a vector another thread may grow | If a shared array can be reallocated under a lock, have long-lived references hold pointers to individually allocated, never-moving elements.
 - haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy, Dragonfly)
 - haproxy-105 | Skip locks and atomics when ownership proves nobody else can touch the data | Use the information you already have (a single-thread mode, an ownership mask, the scope of an object, a "maybe shared" flag) to decide cheaply that an object is thread-confined, and then access it with plain… (also: Netty, Seastar, crossbeam)
@@ -217,7 +218,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-101 | Signal with an increasing epoch number so that no flag needs to be reset | Main thread and workers each count rounds.
 - highway-102 | Let each thread poll its own cache line and update all of them from one side | If N threads spin on the same variable, a store invalidates N copies and all threads request the line at once.
 - highway-103 | Make the wait mode an agreed state so that waking needs no system call when all threads spin | Waking a sleeping thread needs a kernel call; a spinning one sees a store.
-- highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool.
+- highway-104 | Run a single task directly, and use static assignment if there is at most one task per worker | Check the task count before involving the pool. (also: astc-encoder)
 - highway-105 | Pass the worker index as an argument rather than reading thread-local storage | The scheduler already knows on which worker a task runs.
 - jemalloc-089 | Pick a shard once per thread, by load, and cache the choice | Choose a shard on a thread's first use, preferring the one with the fewest current members, store the choice (including any per-class sub-shard) in thread-local storage, and skip selection on later calls. (also: Abseil)
 - jemalloc-090 | Split coarse locks by data domain and lock only where shared state is touched | Replace one big lock with one per independent structure (per size class, per pool, per list, per stats block), and take locks inside the handlers that mutate shared state rather than in a generic dispatcher. (also: RocksDB)

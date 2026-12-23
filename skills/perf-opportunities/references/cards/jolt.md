@@ -83,12 +83,12 @@ Watch out: Every way to modify an item has to wake its group; a missed one leave
 Seen in Jolt Physics: 686ab6ab 2021-08-12 Body.cpp tests three points of each body against small spheres, and PhysicsSystem.cpp puts an island to sleep when all its bodies can sleep. • 59d529fe 2023-02-21 Deactivation was batched per job afterwards. • Also seen in Box2D (box2d-018): ec0e21c8a3 2024-08-11 Whole islands go to sleep once each body has been still long enough, and one restless body keeps its island awake. • 90973da6d4 2012-04-04 Moving sensors no longer wake the bodies they pass. • 913a40a271 2020-04-05 Removed the wake-up that happened when a new candidate pair was created, before any touch. • 6bb9415494 2020-07-16 Static bodies are never marked awake.
 
 ### jolt-016 — End an iterative solve when a pass changes nothing, and set the pass count per group
-Lens: laziness · Source: Jolt Physics
+Lens: laziness · Source: Jolt Physics · Also: astc-encoder
 Principle: Let every step report whether it applied a correction and leave the loop after a pass without any. Allow hard groups to ask for more passes rather than raising the count for all.
 Why it is faster: The fixed iteration count is sized for the worst case, while many groups converge at once. The check is one OR per step. Per-group counts spend effort only where it is needed.
 Applies elsewhere: Web / backend: Fixed-point rule evaluation that ends when no rule fires. • Native / systems: Data-flow analysis and iterative solvers. • Audio / DSP / graphics: Relaxation filters per tile. • Embedded: Bounded control loops with an early exit.
 Watch out: Do not write changed or solve(c) with short-circuit evaluation: it would skip the remaining constraints.
-Seen in Jolt Physics: 686ab6ab 2021-08-12 The velocity and position loops in PhysicsSystem.cpp stop as soon as no constraint applied an impulse. • 0771808a 2023-12-08 Constraints and bodies can override the number of solver steps; the island uses the maximum of its members.
+Seen in Jolt Physics: 686ab6ab 2021-08-12 The velocity and position loops in PhysicsSystem.cpp stop as soon as no constraint applied an impulse. • 0771808a 2023-12-08 Constraints and bodies can override the number of solver steps; the island uses the maximum of its members. • Also seen in astc-encoder (astcenc-020): 7f772fc30d 2026-11-13 Leaves the refinement loop after the first pass when the realigned weights did not change, because scoring them again would give the same result.
 
 ### jolt-017 — Sample an expensive query every few steps and extrapolate in between
 Lens: laziness · Source: Jolt Physics
@@ -195,12 +195,12 @@ Watch out: Order the items for locality first; with random order most targets ar
 Seen in Jolt Physics: 686ab6ab 2021-08-12 TriangleCodecIndexed8BitPackSOA4Flags.h packs four triangles with flags in 16 bytes: 8-bit vertex indices relative to a start vertex per block, chosen so that even unshared vertices fit. Vertices themselves use 21 bits per component. • dfec0f22 2022-05-06 Later replaced the hash map from source vertex to written vertex by a plain array, as part of a change that made building from indexed triangles about 30% faster.
 
 ### jolt-052 — Work in tiles with a small overlap to cap temporary memory
-Lens: memory-layout · Source: Jolt Physics
+Lens: memory-layout · Source: Jolt Physics · Also: astc-encoder
 Principle: If a pass needs intermediate values for the whole input but uses only near neighbours, process tiles and compute the intermediate values for the tile plus its border.
 Why it is faster: The temporary buffer has a fixed size that fits a cache and a preallocated scratch area. Border values are computed twice, a share that falls with the tile size.
 Applies elsewhere: Web / backend: Process exports in pages with one row of overlap. • Native / systems: Blocked matrix and stencil code. • Audio / DSP / graphics: Tiled image filters. • Embedded: Line buffers instead of full frames.
-Watch out: The border must be as wide as the reach of the neighbour access, on every side that is read. Measured for this catalogue on a Ryzen 9 7900X: on a 100x100 grid, 64x64 tiles ran 0.37-0.79x as fast as the full buffer and larger grids gained 1.1-1.3x; keeping only the previous row was faster at every size
-Seen in Jolt Physics: 5bd04af8 2025-02-07 Active edge calculation for height fields works in blocks and uses at most 64K of temporary memory, at the price of duplicating a few calculations.
+Watch out: The border must be as wide as the reach of the neighbour access, on every side that is read. Measured for this catalogue on a Ryzen 9 7900X: on a 100x100 grid, 64x64 tiles ran 0.37-0.79x as fast as the full buffer and larger grids gained 1.1-1.3x; keeping only the previous row was faster at every size. Pad the row length of the temporary tile if it is a large power of two, or its columns share a few cache sets.
+Seen in Jolt Physics: 5bd04af8 2025-02-07 Active edge calculation for height fields works in blocks and uses at most 64K of temporary memory, at the price of duplicating a few calculations. • Also seen in astc-encoder (astcenc-083): 5d00dcd2b0 2026-11-17 Filters in tiles of up to 256 by 256 texels, rounded to whole blocks, with buffers that a worker allocates at its first tile. Each buffer has 128 extra entries beyond the tile size.
 
 ### jolt-053 — Keep the free list in the empty slots and mark it with the low pointer bit
 Lens: memory-layout · Source: Jolt Physics · Also: EnTT
@@ -211,12 +211,12 @@ Watch out: Every access must test the bit before using the pointer. Handles need
 Seen in Jolt Physics: 686ab6ab 2021-08-12 BodyManager.h stores the list of freed body ids in the body pointer array this way. A sequence number per slot becomes part of the body id, so an old id does not match a new body. • Also seen in EnTT (entt-060): 936db30e58 2018-02-20 "Fewer allocations, faster destroy": the vector of available entities disappeared. Its place was taken by a `next` index and links stored in the index bits of the dead entities, whose version bits stay in the same word. • d49e7ba4b2 2021-06-21 The packed array uses the same scheme for holes: a deleted position stores the previous list head next to the tombstone mark.
 
 ### jolt-056 — Run the encoder once without output to learn the exact size
-Lens: allocation · Source: Jolt Physics
+Lens: allocation · Source: Jolt Physics · Also: astc-encoder
 Principle: Let a first pass follow the same decisions as the encoder but only add up sizes. Then allocate the exact size once and write.
 Why it is faster: A growing buffer copies its contents several times and briefly needs old and new memory at once. A pessimistic estimate wastes memory. The dry run reads the input twice but writes nothing.
 Applies elsewhere: Web / backend: Compute Content-Length and serialise into one buffer. • Native / systems: Compilers and archive writers. • Audio / DSP / graphics: Lay out glyph or vertex buffers. • Embedded: Size a message before requesting a DMA buffer.
-Watch out: Both passes must stay in step. Share the size logic and assert that the results agree. Measured for this catalogue on a Ryzen 9 7900X: for cheap varint encoding it ran 0.68-1.24x as fast as writing directly into a growing buffer from 5000 items up; allocating the upper bound was as fast or faster
-Seen in Jolt Physics: c738b349 2024-11-25 The estimate for mesh trees was sometimes 4 times too high and led to out-of-memory problems. A loop that mimics the construction loop now computes the size first, along with the maximum queue sizes.
+Watch out: Both passes must stay in step. Share the size logic and assert that the results agree. Measured for this catalogue on a Ryzen 9 7900X: for cheap varint encoding it ran 0.68-1.24x as fast as writing directly into a growing buffer from 5000 items up; allocating the upper bound was as fast or faster. The counting pass can also hand out the final indices, so that the second pass only fills them in.
+Seen in Jolt Physics: c738b349 2024-11-25 The estimate for mesh trees was sometimes 4 times too high and led to out-of-memory problems. A loop that mimics the construction loop now computes the size first, along with the maximum queue sizes. • Also seen in astc-encoder (astcenc-084): d17e6b69e1 2026-11-30 Allocates grid and partition tables in two passes. The message gives 14.2 MB of tables for release 5.7, 5.8 MB for the main branch before the change, and 1.6 MB (6x6 -medium) or 2.0 MB (6x6 -thorough) after it, with a small speed gain from better locality and some repeated work at start-up.
 
 ### jolt-062 — Use the old value of an atomic flag update to pick the one thread that does the work
 Lens: concurrency · Source: Jolt Physics

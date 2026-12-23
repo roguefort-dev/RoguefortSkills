@@ -38,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-033 | Update aggregates at coarse points, not on every mutation or event | Instead of firing a callback per buffer change to keep gauges exact, or appending a record per event, update accounting after each read or write call and fold repeated events into fixed-size aggregates…
 - envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry.
 - esbuild-017 | Count during a scan you already do, and size the next table from it | If an earlier pass reads all the data anyway, have it count the items a later pass will store.
-- esbuild-018 | Keep one helper process alive and send it requests | Replace a process start per call with a long-lived process that takes framed requests.
+- esbuild-018 | Keep one helper process alive and send it requests | Replace a process start per call with a long-lived process that takes framed requests. (also: astc-encoder)
 - faiss-031 | Keep per-item locks and work arrays between calls | An operation that allocates and initialises one lock per existing item makes each small append cost as much as the whole structure.
 - ffmpeg-051 | Split a search iteration into stages and recompute only the stage that depends on the search variable | A parameter search that reruns a whole analysis per trial usually repeats work that does not depend on the trial value. (also: libdeflate)
 - ffmpeg-054 | Record what the first pass found so later passes iterate only the survivors, in processing order | When several passes run over the same block and only some elements are relevant, have the first pass write the indices of relevant elements to a compact list.
@@ -168,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
 - sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy, Cap'n Proto, ScyllaDB)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work.
-- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss, Brotli)
+- sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss, Brotli, astc-encoder)
 - sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil, DataFusion)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
