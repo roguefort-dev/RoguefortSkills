@@ -1,0 +1,32 @@
+[
+ {
+  "drop": "oxc-005",
+  "winner": "zstd-056",
+  "start": "uses of names in nested scopes are joined with their declarations",
+  "result": "Against a map for each level: oxc-005 1.22-2.81x up to 8 deep, 0.35-1.45x with 2,000 scopes or more nested up to 300; one table with undo 0.97-20.8x of oxc-005"
+ },
+ {
+  "drop": "oxc-051",
+  "winner": "original",
+  "start": "two tests decide whether an object fits into a block",
+  "result": "1.01-1.06x with sizes known to the compiler, 0.92-0.99x with sizes at run time"
+ },
+ {
+  "drop": "oxc-111",
+  "winner": "original",
+  "start": "two thread pools share few cores",
+  "result": "With two cores 2 walkers in place of 8 ran at 0.99-1.02x when folders take computing and at 0.25x when folders wait"
+ },
+ {
+  "drop": "oxc-118",
+  "winner": "mesen2-166",
+  "start": "numbers of a source map are written with three questions for each digit",
+  "result": "oxc-118 1.02-1.27x over the start; table of 1,024 texts 1.34-4.44x up to two digits and 1.04-1.08x at any size; folly-154 2.05-3.63x at any size"
+ },
+ {
+  "drop": "oxc-122",
+  "winner": "original",
+  "start": "a long text grows piece by piece in JavaScript",
+  "result": "0.62-1.12x up to 300,000 pieces; 3,000,000 plain pieces 0.98-1.34x (middle 1.32x), where a joined list is as good (0.85-1.05x of it, middle 1.02x), and 1.06-1.13x to bytes, where a growing buffer gave 1.47-2.03x"
+ }
+]

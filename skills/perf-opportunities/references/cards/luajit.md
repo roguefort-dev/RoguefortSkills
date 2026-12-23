@@ -515,12 +515,12 @@ Watch out: Object identity must not matter. If the object is stored anywhere or 
 Seen in LuaJIT: 0af3f47ba0 2012-07-02 Adds allocation sinking and store sinking to the compiler. Exits recreate the objects from the snapshot. • d1236a4caa 2023-12-10 Preallocated tables with constant sizes can be sunk too.
 
 ### luajit-116 — Undo speculative work by cutting back an append-only log
-Lens: allocation · Source: LuaJIT
+Lens: allocation · Source: LuaJIT · Also: Oxc
 Principle: If all state of an attempt is in append-only arrays, remember their lengths before you start. On failure, reset the lengths and unlink the chain heads that point beyond them.
 Why it is faster: No copy is made in advance, so a successful attempt costs only a few saved integers. The undo is proportional to the work of the failed attempt.
 Applies elsewhere: Web / backend: Optimistic updates that keep a log and revert on an error. • Native / systems: Parsers with backtracking, arenas with a reset point, transactions. • Audio / DSP / graphics: Speculative layout of glyphs or particles in a vertex buffer. • Embedded: Abandon a half-written record by moving the write position back.
 Watch out: Changes in place are not covered, so log them or forbid them. Caches filled during the attempt may refer to removed items.
-Seen in LuaJIT: 55b1695971 2009-12-08 lj_ir_rollback() removes instructions back to a given reference and restores the opcode chains. The loop optimiser uses it when unrolling fails.
+Seen in LuaJIT: 55b1695971 2009-12-08 lj_ir_rollback() removes instructions back to a given reference and restores the opcode chains. The loop optimiser uses it when unrolling fails. • Also seen in Oxc (oxc-004): 1da970fe81 2026-12-04 Looks ahead with the state of the lexer only where the state of the parser is not touched. • dd9af34d3b 2026-11-16 Makes the checkpoint of the parser a plain value by storing the number of errors instead of a copy of the list. It completes two earlier steps. • c794002134 2025-09-15 Second step, with about 1% reported. • 3ead0dd608 2025-09-02 First step. • 349d395389 2025-07-07 Adds a cheap way to look at the next token without a full checkpoint.
 
 ### luajit-118 — Raise the retry cost after a failure, add randomness, then give up
 Lens: scheduling · Source: LuaJIT

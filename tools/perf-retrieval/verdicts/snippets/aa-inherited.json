@@ -1870,5 +1870,9 @@
  "simdjson-107": {
   "before": "fn test_fast(inputs, expected) {\n  for i in 0..length(inputs) {\n    assert_equal(fast(inputs[i]), expected[i])      // a few stored results\n  }\n}",
   "after": "fn test_fast(tries) {\n  for k in 0..tries {\n    let input = random_input(k)                     // sizes 0, 1, odd, large\n    assert_equal(fast(input), simple(input))\n  }\n}"
+ },
+ "envoy-176": {
+  "before": "# allocations are looked at only when someone suspects a problem\nrun profiler program big_input",
+  "after": "counts = {}\nfor file in FIXED_INPUTS {\n  reset(counting_allocator)\n  program(file)\n  counts[file] = [counting_allocator.allocations, counting_allocator.reallocations]\n}\nwrite(\"allocations.txt\", counts)\nfail_if_changed(\"allocations.txt\")         # the difference is part of the review"
  }
 }

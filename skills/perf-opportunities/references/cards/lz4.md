@@ -267,12 +267,12 @@ Watch out: The estimate must follow the code, so test it against real usage when
 Seen in LZ4: bfd8019c02 2026-10-19 Limits the automatic number of workers by a budget (4 GB, or 1 GB on 32-bit systems) estimated from job slots, buffers and states, and by the number of jobs in the file: 3 threads for 10 MB on a 166-core machine instead of 145. • ee46a25d18 2026-11-19 Leaves one core plus a quarter of the others to the rest of the system by default.
 
 ### lz4-064 — Hand work to others before doing your own share of the bookkeeping
-Lens: scheduling · Source: LZ4
+Lens: scheduling · Source: LZ4 · Also: Oxc
 Principle: When a thread has both something to delegate and something to do itself, delegate first. The two then run at the same time instead of one after the other.
 Why it is faster: Work that waits behind the producer's own task adds that task's duration to its latency. Swapping two statements costs nothing and starts the workers earlier by exactly that amount.
 Applies elsewhere: Web / backend: Send the downstream request, then write the audit log or metrics. • Native / systems: Issue the read-ahead before processing the current page. • Audio / DSP / graphics: Submit GPU commands before CPU-side statistics. • Embedded: Start the DMA transfer, then update counters and prepare the next buffer.
-Watch out: After submission, the job belongs to the worker: the remaining task may only touch data that nobody modifies. Decide what happens if the bookkeeping fails once the work is already under way.
-Seen in LZ4: 1977272d01 2026-10-26 Submits a full job before hashing its last piece, so that the workers start while the calling thread hashes; the output is unchanged.
+Watch out: After submission, the job belongs to the worker: the remaining task may only touch data that nobody modifies. Decide what happens if the bookkeeping fails once the work is already under way. Start a slow external program before your own work, and wait for its result only at the end.
+Seen in LZ4: 1977272d01 2026-10-26 Submits a full job before hashing its last piece, so that the workers start while the calling thread hashes; the output is unchanged. • Also seen in Oxc (oxc-113): da620e64d1 2026-11-06 Starts the type-aware linter before the other rules. For one large project with 16 virtual processors the message gives 26.7 and 20.2 s. Peak memory is about the sum of both. When files are being fixed, the order stays sequential.
 
 ### lz4-065 — Process the complete items of an unfinished block as they arrive
 Lens: scheduling · Source: LZ4

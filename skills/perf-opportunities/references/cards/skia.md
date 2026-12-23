@@ -75,12 +75,12 @@ Watch out: It is only valid if the inner value does not depend on the output pos
 Seen in Skia: 82ad93c356 2016-05-20 Evaluates the vertical kernel of the circle blur profile once per column into an array, then applies the horizontal kernel to that array.
 
 ### skia-016 — Use a cheaper test that may say no too often
-Lens: algorithms · Source: Skia
+Lens: algorithms · Source: Skia · Also: Oxc
 Principle: If the answer only permits an optimisation, an occasional false "no" costs a little time but never correctness. Replace the exact test by a quick conservative one.
 Why it is faster: The exact test has to handle every form of input. The conservative one is a short loop over raw points and stops at the first counterexample.
 Applies elsewhere: Web / backend: Decide cacheability by a simple rule and treat doubtful cases as not cacheable. • Native / systems: Use Bloom filters or min and max values that only rule things out. • Audio / DSP / graphics: Quick occlusion and overlap tests on bounding boxes work this way. • Embedded: A coarse sensor check can decide whether the precise one must run.
-Watch out: Write down which direction of error is safe. A later caller that needs the exact answer must not use this function. Measured for this catalogue on a Ryzen 9 7900X: an answer kept in the object when it is made (sqlite-082) gave 4.90-159x on boxes against 1.52-3.89x; use the quick test where no field can be kept
-Seen in Skia: 0ce48858c9 2021-01-27 Replaced the axis-aligned test used by the path transform by a loop over the raw points. The message says it can give false negatives for several contours, and that together with a sibling change transforms became about 2x faster.
+Watch out: Write down which direction of error is safe. A later caller that needs the exact answer must not use this function. Measured for this catalogue on a Ryzen 9 7900X: an answer kept in the object when it is made (sqlite-082) gave 4.90-159x on boxes against 1.52-3.89x; use the quick test where no field can be kept. A block may be tested with neighbouring bytes if a false alarm only leads to the slow path.
+Seen in Skia: 0ce48858c9 2021-01-27 Replaced the axis-aligned test used by the path transform by a loop over the raw points. The message says it can give false negatives for several contours, and that together with a sibling change transforms became about 2x faster. • Also seen in Oxc (oxc-073): 420193a58d 2026-12-16 Searches a string in the middle of the source in blocks of 16 bytes and lets the last block read past its end. On files that need the test the message reports 8.2 and 11.8% less decoding time; the other five files were 0.2 to 2.8% slower. Strings outside the source keep the byte loop, because their neighbours are arbitrary data.
 
 ### skia-017 — Track the dense low ids in a bit array before the hash table
 Lens: algorithms · Source: Skia

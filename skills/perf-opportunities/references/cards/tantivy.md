@@ -75,12 +75,12 @@ Watch out: Each layer costs at least one possible cache miss or read, so choose 
 Seen in Tantivy: 7f0e61b173 2020-11-10 Rebuilt the skip index in layers with a period of 8 checkpoints. Checkpoints hold start and end offsets and are compressed in groups, which the message says gives better compression.
 
 ### tantivy-021 — Parse a common prefix once and then look ahead
-Lens: algorithms · Source: Tantivy
+Lens: algorithms · Source: Tantivy · Also: Oxc
 Principle: If two grammar alternatives start with the same construct, do not try the first, fail behind the construct and parse it again for the second. Parse it once and decide from the next token.
 Why it is faster: If the construct is recursive, each nesting level doubles the work, so the time grows exponentially with depth. With one parse and one token of look-ahead it is linear.
 Applies elsewhere: Web / backend: Check user-supplied query languages with deeply nested input. • Native / systems: Restructure parser combinator alternatives with a shared first part. • Audio / DSP / graphics: Parse nested patches or shader expressions with one token of look-ahead. • Embedded: Write command parsers without backtracking for bounded time.
 Watch out: Exponential behaviour is invisible in tests with shallow input, so add a deep nesting test. Limit the depth as well, since recursion still uses stack.
-Seen in Tantivy: 89f0cef807 2026-04-24 Fixed a query parser that needed exponential time for nested parentheses. A query nested 20 deep took 0.87 s and one nested 25 deep 28.23 s; both take less than a microsecond after the change. A plain one-word query went from 650 to 308 ns.
+Seen in Tantivy: 89f0cef807 2026-04-24 Fixed a query parser that needed exponential time for nested parentheses. A query nested 20 deep took 0.87 s and one nested 25 deep 28.23 s; both take less than a microsecond after the change. A plain one-word query went from 650 to 308 ns. • Also seen in Oxc (oxc-119): a1ed5af945 2026-11-16 Parses a parenthesised group once with cover grammars and turns it into parameters or an expression later. • 2c6ee72114 2026-11-14 A smaller step before that: skips the attempt at an arrow function if the first token rules it out, 30 to 3 and 65 to 19 failed attempts in two files, with -0.34 to +0.02% instructions.
 
 ### tantivy-025 — Thread the current candidate through construction
 Lens: laziness · Source: Tantivy

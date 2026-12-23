@@ -1,4 +1,4 @@
-# Lens: lookup-tables (163 techniques)
+# Lens: lookup-tables (164 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -118,6 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
 - opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR)
 - opus-025 | Store weights derived from a codebook entry in a table next to it | If weights derived from a codebook entry are a pure function of that entry, precompute them and ship them as a constant table indexed like the codebook, used by both encoder and decoder.
+- oxc-035 | Look up the binding strength in a table that covers every token | After each operand, an expression parser asks whether the next token is an operator that binds tightly enough.
 - pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast, Snes9x)
 - pcsx2-043 | Pad a handler table to the full index range to drop the range check | Dispatching through a small table means bounds-checking the index first.
 - pcsx2-099 | Precompute ownership instead of dividing per query | A modulo by a runtime value compiles to a hardware divide, which costs tens of cycles.

@@ -1,4 +1,4 @@
-# Lens: caching (315 techniques)
+# Lens: caching (316 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -63,7 +63,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-090 | Cache expensive-to-build clients keyed by config, bounded by LRU and one expiry timer | Keep long-lived RPC clients in a thread-local cache keyed by their config, and bound it with an LRU list plus a single timer armed for the oldest entry.
 - envoy-091 | For a handful of entries, use a linear MRU vector instead of a hash-based LRU | When a cache holds about four entries, store them in a contiguous vector, find by linear scan and rotate hits to the front. (also: H2O)
 - envoy-092 | Warm caches before serving traffic | Fetch or resolve data that is known to be needed (keys, DNS names) on the control thread at startup or config time, so the first requests hit a warm cache.
-- envoy-093 | Probe for an existing entry before doing expensive creation-time work | In get-or-create paths where most calls find an existing item, look it up first and run expensive derivation only on a miss. (also: EnTT, Velox, Bevy)
+- envoy-093 | Probe for an existing entry before doing expensive creation-time work | In get-or-create paths where most calls find an existing item, look it up first and run expensive derivation only on a miss. (also: EnTT, Velox, Bevy, Oxc)
 - esbuild-019 | Cache facts per directory, built from the parent's cached facts, misses included | When many lookups walk up the same tree, cache one record per directory.
 - esbuild-024 | Keep parsed data immutable and place changes in a small overlay | If results are shared between runs or jobs, never modify them.
 - esbuild-025 | Preprocess the constant part once and copy it only when customised | If configuration consists of a large built-in set and a few user entries, process the built-in set once.
@@ -87,7 +87,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-039 | Keep expensive lookups in a cache that outlives the call | If a function builds a cache, uses it once and drops it, move that cache to process scope.
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
-- haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB, nginx)
+- haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB, nginx, Oxc)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
 - haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring, Dragonfly, HarfBuzz, Vectorscan)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse)
@@ -170,7 +170,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload. (also: DuckDB, curl)
 - nginx-077 | Run cache maintenance in a background process with watermarks and a time budget | Expiry and size enforcement belong in a separate helper, not the request path.
 - nginx-078 | Start serving cold and rebuild the index in the background from metadata only | After a restart, do not block startup on scanning millions of cache entries.
-- nginx-079 | Compile and optimize patterns once, at configuration time | Pay regex analysis ("study") and JIT compilation once when configuration loads, never per match. (also: Envoy, ScyllaDB)
+- nginx-079 | Compile and optimize patterns once, at configuration time | Pay regex analysis ("study") and JIT compilation once when configuration loads, never per match. (also: Envoy, ScyllaDB, Oxc)
 - nginx-080 | Constant-fold configuration: take a fast path when a value has no variables | Values that depend only on configuration are computed once at startup.
 - nginx-081 | Build heavyweight artifacts once and share them across scopes | If many configuration scopes reference the same expensive object (a compiled stylesheet, a TLS context), keep a registry or inherit from the parent scope, so it is built once and shared by pointer unless a… (also: Netty, astc-encoder)
 - nginx-082 | Reuse expensive library contexts instead of creating one per operation | Initialize crypto, cipher or codec contexts once per key or connection and reuse them for every packet. (also: H2O, Polars)
@@ -183,6 +183,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-014 | Let each cache bin learn how long it should keep freed blocks | Do not cache the first freed block of a size; just note the time.
 - openblas-017 | Pack once when both operands are the same data in the same layout | If an operation combines a block with itself, compare the two layouts that the kernel expects.
 - opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as… (also: FFmpeg, astc-encoder)
+- oxc-027 | Decode the text once and cut the small strings out of it | When thousands of names are slices of one source text, decode the text once and take substrings by byte position.
 - pcsx2-181 | Memoize expensive derived bitmaps by their input key | When the same parameters keep producing the same derived structure (such as a coverage bitmap), compute it once per distinct key and keep it in a hash map.
 - pebble-081 | Per-file membership filters, built from one hash and keyed on a prefix | Keep a filter per immutable file so point lookups skip files that cannot contain the key.
 - pebble-082 | Prefer xor or binary fuse filters for static sets | For immutable key sets, binary fuse filters store about 1.13 fingerprints per key, give a false-positive rate of 2^-bits, and read exactly 3 locations per query.
@@ -267,7 +268,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snappy-012 | Prefetch both streams once a run has proved to be long | A comparison or a copy between two places usually ends early.
 - sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when… (also: Lucene)
 - sqlite-082 | Compute an expensive per-item value on first use and cache it behind a sentinel | Mark a derived value "unknown" (0 or -1) when the object is created, compute it the first time someone asks, and store it. (also: Netty, EnTT, Skia)
-- sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP)
+- sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP, Oxc)
 - sqlite-084 | Keep a small bounded cache of parsed or compiled objects, keyed by input identity | When the same input is parsed, compiled or opened repeatedly, keep the last few results in a tiny cache with LRU replacement. (also: Skia)
 - sqlite-085 | Cache large reassembled values, with invalidation scoped as narrowly as possible | When an expensive-to-build value (a large blob gathered from many pages) is often read more than once, cache the last one keyed by its location, only above a size threshold, and restrict the cache to cases…
 - sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots. (also: LuaJIT, EnTT)

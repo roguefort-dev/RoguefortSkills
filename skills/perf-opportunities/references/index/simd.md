@@ -1,4 +1,4 @@
-# Lens: simd (365 techniques)
+# Lens: simd (366 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -238,11 +238,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-093 | Compute 8-bit dot products with byte multiply-add and pairwise widening | With 8-bit weights and inputs (one side offset to unsigned), compute four-element dot products for several outputs at once using a byte multiply-add to 16 bits followed by a pairwise add to 32 bits, or…
 - opus-094 | Cascade wide, narrow and scalar blocks for vector remainders | Instead of using a SIMD kernel only when the size divides the vector width, run wide blocks while enough elements remain, then narrower blocks, then scalar. (also: CRoaring, BLAKE3, Eigen)
 - opus-095 | Split serial and vectorisable work into separate loops | Break a loop that mixes vectorisable arithmetic, nonlinear functions or divisions, and a serial step into separate passes over temporary arrays. (also: libjpeg-turbo, HarfBuzz, Apache Arrow)
+- oxc-074 | Fold upper and lower case before a range test in lanes | Letters of both cases differ in one bit.
 - pcsx2-018 | Compare fixed-size keys with aligned SIMD and order fields for early exit | For a fixed-size, aligned struct used as a lookup key, a generic `memcmp` is slower than comparing 16 bytes at a time with vector equality plus a movemask.
 - pcsx2-045 | Pack and unpack bitfields with lane-parallel shifts | Converting packed formats (5:5:5:1 to 8:8:8:8 and back) element by element in scalar code needs a dozen shifts and masks per element. (also: DuckStation)
 - pcsx2-046 | Evaluate transcendentals with SIMD polynomials instead of x87 | Switching between legacy x87 and SIMD state is costly, and x87 instructions are slow.
 - pcsx2-054 | Stream large one-shot writes past the cache, then fence once | When you write a large buffer that this core won't read again soon, non-temporal stores avoid evicting useful cache lines and skip the read-for-ownership. (also: x264, Abseil)
-- pcsx2-067 | Compare fixed-layout keys as a few wide words | Comparing a key byte by byte, field by field, or with a general `memcmp` costs many branches and length handling.
+- pcsx2-067 | Compare fixed-layout keys as a few wide words | Comparing a key byte by byte, field by field, or with a general `memcmp` costs many branches and length handling. (also: Oxc)
 - pcsx2-070 | Use newer ISA instructions when the CPU has them, with fallbacks | Newer instruction sets often replace a shuffle-then-store sequence, or a blend built from AND/ANDN/OR, with one instruction. (also: Dolphin)
 - pcsx2-087 | Move 128-bit data with 128-bit loads and stores | Copying 16-byte records as four 32-bit words, or as two 64-bit halves, costs four (or two) times the instructions of one SSE move, and can cause partial-register stalls. (also: Flycast)
 - pcsx2-088 | Fold a scalar fix-up pass into the SIMD pass | If a vectorized kernel is followed by a scalar loop that sets a default value in every element, the data is walked twice and the second walk is slow.

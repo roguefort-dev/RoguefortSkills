@@ -315,12 +315,12 @@ Watch out: The table is tied to the stride. Assert it, and rebuild the table if 
 Seen in dav1d: 3a008361a0 2018-09-23 "Speed up CDEF" by unifying the y and x offsets of the table lookup, with one table per stride of the temporary buffer. • bb178db019 2020-01-29 Replaced a pair of pointers to top edge rows by a single one, which avoids pointer chasing.
 
 ### dav1d-070 — Free and allocate instead of reallocating when the old contents are dead
-Lens: allocation · Source: dav1d
+Lens: allocation · Source: dav1d · Also: Oxc
 Principle: A resize that preserves data is only right if the data is still needed. For a scratch or refill buffer, free the old block and allocate a new one. In the same way, ask the allocator for zeroed memory rather than clearing it yourself.
 Why it is faster: Reallocation copies the old bytes and holds both blocks at its peak. A zeroing allocator can hand out pages that the OS already cleared, so no explicit pass is needed.
 Applies elsewhere: Web / backend: Create a new Buffer of the needed size instead of concatenating onto a dead one. • Native / systems: Vectors: clear before reserve, so growth has nothing to move. • Audio / DSP / graphics: Resize render targets or delay lines without copying when a full redraw or reset follows. • Embedded: With small heaps, freeing first may be the only way the larger block fits.
 Watch out: If the new allocation fails, the old buffer is gone. Set the pointer to null and the capacity to zero first.
-Seen in dav1d: f821d9ad7b 2019-03-16 The tile data array is no longer resized with reallocation when it grows, because its previous contents need not be preserved. • 0c88560789 2020-02-20 Replaced allocation plus clearing with a zeroing allocation.
+Seen in dav1d: f821d9ad7b 2019-03-16 The tile data array is no longer resized with reallocation when it grows, because its previous contents need not be preserved. • 0c88560789 2020-02-20 Replaced allocation plus clearing with a zeroing allocation. • Also seen in Oxc (oxc-108): adee51d477 2026-12-19 Then stores these buffers without a capacity, since nothing reads it. • 630a533441 2026-12-19 Frees the old buffers of the separate lexer crate before it allocates larger ones, and requests zeroed memory. An earlier change had done this only for WebAssembly.
 
 ### dav1d-071 — Save the few input lines a neighbour will overwrite so rows can run in parallel
 Lens: concurrency · Source: dav1d

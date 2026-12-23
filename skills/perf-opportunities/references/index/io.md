@@ -1,4 +1,4 @@
-# Lens: io (298 techniques)
+# Lens: io (299 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -188,6 +188,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-121 | Use the one syscall that does exactly what you need | Many operations are written as two syscalls, or as a heavier call than needed: open where stat would do, accept then fcntl, lseek then write, read-and-buffer where a peek would do. (also: Netty, Redis, H2O, libuv, curl)
 - nginx-123 | Batch many datagrams into one send, but only when the queue is deep enough | Build N equal-size packets in one contiguous buffer and pass them to the kernel in a single call that the kernel or NIC splits (UDP segmentation offload). (also: H2O, curl, Netty, Aeron, Envoy, libuv)
 - nginx-124 | Stream data through instead of store-and-forward, and skip the file when there is nothing to store | Buffering a whole request or response to memory or disk before forwarding adds latency, disk writes and storage. (also: H2O)
+- oxc-116 | Ask for the few possible file names instead of listing the folder | To find out whether a folder contains one of a few known files, ask the file system for these names.
 - pcsx2-125 | One large read instead of a read and seek per record | Reading a small header and then seeking past each fixed-size record costs one system call per record. (also: NATS)
 - pcsx2-142 | Cache decompressed chunks with a size-bounded LRU | Random reads from a compressed archive keep paying the decompression cost again. (also: Tantivy, DuckStation)
 - pcsx2-143 | Save decoder state at each visited span to resume sequential reads | Seeking inside a stream-compressed file means decompressing again from the nearest index point.

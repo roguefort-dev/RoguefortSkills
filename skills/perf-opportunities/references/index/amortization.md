@@ -17,7 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-020 | Rebuild only the stale part of an index, treating untouched subtrees as single items | After many small updates an index loses quality only along the paths that were touched.
 - box2d-021 | Improve a tree with local rotations on the ancestor walk you already do | After an insertion you must walk up to refresh bounds and heights.
 - box2d-022 | Store padded keys in an index so that small movements need no update | Index a slightly enlarged box, and touch the index only when the true box leaves the stored one.
-- box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too. (also: Bevy)
+- box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too. (also: Bevy, Oxc)
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array.
 - caffeine-022 | Age a large table a slot at a time with a cursor instead of all at once | A structure that must halve all its counters every N updates can halve one word after every few updates and move a cursor on.
 - capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries.
@@ -166,7 +166,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-016 | Process input in fixed-size blocks and carry only a few bits between them | Turn per-byte decisions into per-block word operations: consume a fixed block (64 bytes here) per iteration, make whole-block decisions with one test, and pass the minimum state (a carry bit, the last vector)…
 - simdjson-017 | Process record streams in fixed batches, cut at the last complete record | For streams of many records, parse fixed-size batches; find each batch's safe cut point by walking the token index backwards from the batch end, never by rescanning bytes. (also: Apache Arrow)
 - simdjson-018 | Build the expensive index once and rewind it for every further pass | When the same input is queried more than once, keep the derived index and reset only the cursors; do not re-run the indexing pass.
-- simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy). (also: Valkey, Skia)
+- simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy). (also: Valkey, Skia, Oxc)
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert. (also: Tantivy)
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)

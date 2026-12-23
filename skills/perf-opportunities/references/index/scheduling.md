@@ -1,4 +1,4 @@
-# Lens: scheduling (216 techniques)
+# Lens: scheduling (217 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -122,7 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lucene-128 | Put several small parts into one task and give large parts their own | Sort the parts by size. A part above a limit becomes a task of its own. Collect smaller ones into a group until the group reaches the limit or a maximum number of parts. (also: Bevy)
 - lucene-131 | Merge tiny new parts before readers open them, with a time limit | When a new view of the data is opened, choose very small parts and merge them at once.
-- lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.
+- lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first. (also: Oxc)
 - lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
 - memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it. (also: Varnish, Redis)
 - memcached-099 | Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck | Make a background thread's sleep depend on what its last pass achieved. (also: ClickHouse)
@@ -158,6 +158,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - openblas-076 | Prepare the next serial step while others finish the current one | In a loop of "serial step, then parallel update", the next serial step needs only a small part of the update.
 - openblas-078 | Split the work in two dimensions so that the pieces are nearly square | For a two-dimensional job, arrange the threads as a grid.
 - openblas-085 | Answer "one thread" when asked from inside a parallel job | Mark each thread while it runs a part of a parallel job.
+- oxc-114 | Run independent steps of an automatic build side by side | Look at which steps of a build job need the results of others.
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.

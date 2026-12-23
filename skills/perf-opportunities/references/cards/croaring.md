@@ -267,12 +267,12 @@ Watch out: The store now always happens and dirties the cache line. For shared, 
 Seen in CRoaring: 05b944cb67 2016-01-25 Introduced this form for setting and clearing bits. • 26680475da 2016-01-26 Moved these functions into the header so that they are inlined.
 
 ### croaring-054 — Compare short variable-length keys as one masked word
-Lens: cpu-microopt · Source: CRoaring
+Lens: cpu-microopt · Source: CRoaring · Also: Oxc
 Principle: Load the stored prefix and the search key as integers, XOR them and mask off the bytes past the prefix length. A zero result means a match. The loads must stay within valid memory, for example because the node is larger than the word.
 Why it is faster: A byte loop has a branch per byte, and its exit depends on the length, which varies from node to node. The masked compare is a handful of operations with one branch, whatever the length.
 Applies elsewhere: Web / backend: Compare fixed-size ids as two 32-bit reads from a `DataView` rather than byte by byte. • Native / systems: Short-string comparison, protocol magic numbers and trie nodes. • Audio / DSP / graphics: Match four-character chunk tags as one integer. • Embedded: Compare address prefixes in radio filters with one mask operation.
-Watch out: The shift by eight times the length must stay below the word width. Byte order matters if the result is used for ordering.
-Seen in CRoaring: 32edef2bd3 2026-11-03 Part of a repair of the 64-bit lookup, which had become 20-25% slower after a redesign. The node type is dispatched inline as well.
+Watch out: The shift by eight times the length must stay below the word width. Byte order matters if the result is used for ordering. A register of 16 bytes and candidates padded with zeros cover all short lengths in one comparison.
+Seen in CRoaring: 32edef2bd3 2026-11-03 Part of a repair of the 64-bit lookup, which had become 20-25% slower after a redesign. The node type is dispatched inline as well. • Also seen in Oxc (oxc-046): 6e4fcdeca4 2026-12-17 Hashes only the first 8 bytes of a word and halves the table to 4 KiB. The message gives no proven gain in speed, since both intervals include zero. • a3571bdd78 2026-11-08 Simplifies the hash that chooses the candidate; the message reports about 1%. • feee05dcdd 2026-09-29 Compares keywords this way in the separate lexer crate, after a hash has chosen the candidate.
 
 ### croaring-057 — Expose only the hot fields so accessors can be inlined
 Lens: compiler-build · Source: CRoaring

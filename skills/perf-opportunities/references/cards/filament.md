@@ -315,12 +315,12 @@ Watch out: One accidental write corrupts every user, so keep the buffer read-onl
 Seen in Filament: 4aef84342 2021-06-10 The model loader shares one dummy buffer with the largest needed size; loading a car model on a Mali device went from 85 s to 35 s.
 
 ### filament-051 — Pass an offset pointer when taking a slice, not the whole string
-Lens: allocation · Source: Filament
+Lens: allocation · Source: Filament · Also: Oxc
 Principle: Some constructors first convert the complete source into a temporary object and then cut out the slice. In a loop over lines this copies the entire remaining text for each line. Build the slice from a start pointer and a length.
 Why it is faster: The total copying falls from quadratic in the text length to linear. The two calls look nearly the same, so the defect shows up only with large inputs.
 Applies elsewhere: Web / backend: Avoid re-encoding or splitting a full body per field; use views and offsets. • Native / systems: String views, spans and slices in parsers and tokenisers. • Audio / DSP / graphics: Read chunks of a sample file through an offset, not by loading it for each chunk. • Embedded: Parse in place with pointer and length on small heaps.
-Watch out: A view must not outlive the source. Look for the same pattern in helper functions that accept whole strings.
-Seen in Filament: 820f551ee 2020-06-30 A string constructor taking position and length from a C string first built a string of the complete shader text for each line; passing the advanced pointer with the length removed that.
+Watch out: A view must not outlive the source. Look for the same pattern in helper functions that accept whole strings. Test the last part against the node itself first, because most nodes fail there.
+Seen in Filament: 820f551ee 2020-06-30 A string constructor taking position and length from a C string first built a string of the complete shader text for each line; passing the advanced pointer with the length removed that. • Also seen in Oxc (oxc-105): f43a92f247 2026-11-16 Compiles selectors into functions that read the list of ancestors by index. The message gives 59% less time for matching, 1 instead of 55 garbage collections, and 17% less time for a full run. Selectors without ancestors do not change.
 
 ### filament-055 — Give parallel writers their output slots with a prefix sum
 Lens: concurrency · Source: Filament · Also: mold, Embree
@@ -595,12 +595,12 @@ Watch out: Vertex texture fetch is slow on some older mobile GPUs. The result is
 Seen in Filament: 6805940bb 2022-01-13 Moves morphing to the GPU with position and tangent deltas in texture arrays. • 4060b558c 2022-01-25 Reads only the needed component of the weights, and stops clearing a staging buffer that is fully overwritten.
 
 ### filament-106 — Keep the common case in fixed-size attributes and flag overflow with a sign
-Lens: gpu-rendering · Source: Filament
+Lens: gpu-rendering · Source: Filament · Also: Oxc
 Principle: Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight.
 Why it is faster: The usual vertex pays one predictable comparison and no extra fetch, and no additional attribute is needed for the flag or the offset.
 Applies elsewhere: Web / backend: Small inline arrays with a pointer to overflow in documents. • Native / systems: Small-buffer optimization in strings and vectors. • Audio / DSP / graphics: Skinning, per-pixel light lists, sparse mixing matrices. • Embedded: Compact records with an escape value.
-Watch out: The sentinel must be impossible in normal data: watch for negative zero and for quantized formats without a sign.
-Seen in Filament: 5d3043562 2023-09-21 Supports more than four bones per vertex: a negative last weight points to a list in a texture. Position, normal and tangent are skinned together so the index and weight fetches are shared.
+Watch out: The sentinel must be impossible in normal data: watch for negative zero and for quantized formats without a sign. The key of the side table can be a position that the record already holds.
+Seen in Filament: 5d3043562 2023-09-21 Supports more than four bones per vertex: a negative last weight points to a list in a texture. Position, normal and tangent are skinned together so the index and weight fetches are shared. • Also seen in Oxc (oxc-084): 8dd76e4780 2024-08-06 Uses the same idea for lines with Unicode characters in source maps: the column table lies apart and the line itself holds only a reference. • 1886a5b838 2024-01-13 Takes the decoded text of strings with escapes out of the token and stores it in a map keyed by the start of the token, 16 to 12 bytes per token.
 
 ### filament-107 — Jitter sample positions per pixel and let a later filter remove the noise
 Lens: gpu-rendering · Source: Filament

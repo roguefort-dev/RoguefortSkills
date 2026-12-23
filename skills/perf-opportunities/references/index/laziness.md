@@ -1,4 +1,4 @@
-# Lens: laziness (466 techniques)
+# Lens: laziness (468 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -9,7 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-022 | Do expensive bookkeeping only when it can matter | Lock-order checking needs graph nodes only for locks that are ever held together.
 - abseil-023 | Record "unchanged" instead of copying unmodified state | A save and restore of a large set of settings can skip each entry that still has its default.
 - aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka, HarfBuzz, Caffeine)
-- aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc)
+- aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc, Oxc)
 - aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured. (also: Apache Arrow)
 - aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first. (also: DataFusion)
 - aeron-026 | Skip intermediate hops: round trips, re-parses and cross-thread messages | Act directly when you can. Close an object on its own state change instead of messaging another thread to do it. Concatenate a constant prefix instead of parse, modify and re-serialise. Answer two dependent…
@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-007 | In long loops refresh the critical section, and write only if something has changed | A long-running reader must let go of the old epoch now and then.
 - crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
 - crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
-- curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT)
+- curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT, Oxc)
 - datafusion-039 | Cut the batch to the part that can survive before you convert and append it | If only the last n rows matter, at most the last n rows of a batch can be in the result.
 - datafusion-040 | Apply a selection only to the columns that the next expression reads | Before you evaluate an expression on some of the rows, find out which columns it reads.
 - datafusion-044 | Walk the text only as far as the wanted character | To turn a character position into a byte position, step through the characters and stop at the wanted one. (also: Velox)
@@ -146,7 +146,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-018 | Do per-item system set-up at first use | When a pool reserves many items at once, delay costly set-up for each one until it is first handed out.
 - h2o-016 | Generate output only when the consumer can take it | Do not serialize, encrypt or read the next chunk until the sink is ready for it.
 - h2o-017 | Bypass layers that would pass data through unchanged | When a pipeline stage (scripting layer, output filter, transform) would forward data unmodified, detect it and wire producer to consumer directly.
-- h2o-020 | Do not rediscover what the code already knows | Pass lengths instead of rescanning for NUL.
+- h2o-020 | Do not rediscover what the code already knows | Pass lengths instead of rescanning for NUL. (also: Oxc)
 - h2o-021 | Make repeatable actions idempotent with a cheap membership check | Before performing an action that may be requested repeatedly (pushing a resource, appending a token, renewing a credential), check a small set or condition that says whether it has already been done or would…
 - haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc, ClickHouse, Valkey, Caffeine)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
@@ -217,7 +217,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-085 | Skip producing output nobody will see while keeping its side effects | When a frame will be dropped, skip computing its pixels but still run the parts with observable side effects, such as bus-timing windows or collision interrupts. (also: PCSX2)
 - mesen2-094 | Load raw bytes up front, decode on first use | Startup is slow when you decode every asset before you know which ones will be needed. (also: Filament)
 - mesen2-113 | Tell listeners what kind of reload happened so they can skip unneeded work | A generic "loaded" event makes every subscriber redo its full initialization.
-- mesen2-118 | Filter rules when they are installed, not when they are checked | If a rule property decides which events it applies to, use that property when building the per-event lookup lists.
+- mesen2-118 | Filter rules when they are installed, not when they are checked | If a rule property decides which events it applies to, use that property when building the per-event lookup lists. (also: Oxc)
 - mesen2-140 | Don't invalidate a cache that is already empty | At construction or first use, a cache has nothing to invalidate.
 - mesen2-152 | Render in batches, catching up only when state changes | Don't produce output one step at a time. (also: Snes9x)
 - mesen2-153 | Skip rendering frames that would never be displayed | When the simulation runs faster than the display, as in fast-forward, rendering every frame wastes time on pictures that will be overwritten before anyone sees them. (also: ares, DuckStation)
@@ -296,6 +296,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
+- oxc-016 | Compute the column only for the last line of a chunk | If only the position at the end of a piece of output is needed, the columns of all complete lines in it are irrelevant.
+- oxc-018 | Record problems as small codes and write the message at the end | While processing, store only a code and the positions of a problem.
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed.
 - pcsx2-103 | Detect invariants early and pick the cheaper variant | When a check made before dispatch proves a general feature has no effect, such as a value clamped to a constant, flip the selector bits so the specialised kernel without that feature runs.
 - pcsx2-106 | Memoise expensive derived maps by a packed key | If a costly structure is a pure function of a few small parameters, pack those parameters into one integer key and cache the result in a hash map. (also: Flycast)
@@ -308,7 +310,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-241 | Reschedule a periodic event only while something consumes it | A self-rescheduling event that fires whether or not its consumer is active turns into a busy loop that steals time from real work.
 - pcsx2-266 | Compute an expensive predicate once per unit of work | If a costly test is called from several places while handling one item, store its result in a `std::optional` member and reset it when the next item starts.
 - pcsx2-281 | Re-check flush conditions only when an input actually changed | If a check that decides whether to flush pending work runs on every incoming command, gate it on cheap change detection: a different primitive class, a dirty-register bit, or the first vertex that actually…
-- pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward. (also: Tantivy, VictoriaMetrics)
+- pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward. (also: Tantivy, VictoriaMetrics, Oxc)
 - pebble-013 | Remember the last answer and turn repeated operations into no-ops | Keep the inputs and result of the last positioning or lookup call. (also: Lucene)
 - pebble-014 | Keep your current position and loaded state after a negative or same-place answer | A "not here" answer from a filter, or a seek that lands on the block already loaded, does not make the loaded state stale.
 - pebble-015 | Stop as soon as the answer cannot change (exhaustion, prefix and bound short-circuits) | Check early whether any further work could still produce a result.
@@ -346,7 +348,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation, Polars)
 - ppsspp-238 | Virtualize long lists and cache their source data | In an immediate-mode UI, rebuilding a list of thousands of items every frame and submitting every row costs time for rows nobody can see.
-- ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd, HarfBuzz, Skia)
+- ppsspp-253 | Record a summary while producing data, and skip passes it rules out | If later passes each act on only a few kinds of element, have the producer OR a bitmask of the kinds it emitted. (also: FFmpeg, Mesen2, zstd, HarfBuzz, Skia, Oxc)
 - ppsspp-258 | Re-validate cached results by hash only when the invalidation is ambiguous | Store a cheap hash of the source each cached artifact was derived from.
 - ppsspp-277 | Cache expensive layout results, and look them up without allocating | Word wrapping measures every prefix, so re-running it every frame is wasteful.
 - questdb-026 | Read minimum, maximum, first and last of a sorted column from its ends | If a column is stored in order, its minimum is the first value and its maximum the last one. (also: HarfBuzz)
@@ -377,7 +379,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
-- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation)
+- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation, Oxc)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene, Velox)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it. (also: Bevy)
@@ -388,7 +390,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-010 | Skip unwanted subtrees by counting depth over the index | To discard a nested value, walk only the precomputed delimiter positions and track depth until it returns to the parent level; nothing inside is decoded.
 - simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start. (also: yyjson)
 - simdjson-013 | Skip at the coarsest framing available | When a whole record can be skipped and records are framed by a delimiter, find the next delimiter with a fast byte search and locate it in the index by galloping search, instead of walking the record's…
-- simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
+- simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament, Oxc)
 - skia-030 | Decide which steps are needed from the inside out | A conversion is often a sandwich: decode, change, encode.
 - snappy-011 | Validate data by decoding into an output that only counts | To learn whether encoded data is valid, run the normal decoder with an output that stores nothing.
 - snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely. (also: VictoriaMetrics, Bevy)

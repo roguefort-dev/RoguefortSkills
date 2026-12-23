@@ -2910,6 +2910,24 @@ function on_done(j):                     // also after an error, or it never run
 
 ## envoy-176 — Benchmarks and memory budgets enforced in CI
 
+### Generic form
+Before:
+```text
+# allocations are looked at only when someone suspects a problem
+run profiler program big_input
+```
+After:
+```text
+counts = {}
+for file in FIXED_INPUTS {
+  reset(counting_allocator)
+  program(file)
+  counts[file] = [counting_allocator.allocations, counting_allocator.reallocations]
+}
+write("allocations.txt", counts)
+fail_if_changed("allocations.txt")         # the difference is part of the review
+```
+
 ### curl 44312b4b11 2026-01-12 · `lib/urldata.h`
 Signal: a large, rarely used sub-structure embedded by value inside a frequently allocated handle struct, inflating every instance, with a size limit test that allows the bloat
 Source: https://github.com/curl/curl/commit/44312b4b11 (curl)

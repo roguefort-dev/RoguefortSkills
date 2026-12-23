@@ -1,4 +1,4 @@
-# Lens: platform (115 techniques)
+# Lens: platform (118 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -89,6 +89,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-068 | Resize large blocks in place or by moving page tables, not bytes | For a reallocation, first check whether the current block already has room. (also: Velox)
 - onetbb-070 | Tell the system where pages belong before touching them | To spread a large array over several memory nodes, set an interleave policy on the untouched address range.
 - opus-117 | Map fixed-point multiply macros onto native DSP and widening multiplies | Implement Q-format multiply, multiply-accumulate and saturate macros with the target's multiply-high, widening 32x32-to-64 or fused multiply-shift-accumulate instructions, and enable the 64-bit product path…
+- oxc-120 | Read a field of a many-shaped object once | In JavaScript engines, reading a property is fast if the place in the code has seen few object shapes.
+- oxc-121 | Give every object all of its fields from birth | JavaScript engines generate fast code for objects that share one shape.
+- oxc-123 | Keep numbers in the integer type that the engine handles best | JavaScript engines handle small signed integers directly, while an unsigned 32-bit result may need a wider representation.
 - pcsx2-038 | Leave thread placement to the OS after a pinned measurement | Pinning a thread to one core makes sense for a timing measurement, such as calibrating a cycle counter.
 - pcsx2-039 | Use compiler-native thread-local variables instead of TLS API calls | OS TLS APIs such as `TlsGetValue` and `pthread_getspecific` make a function call and an index lookup on every access.
 - pcsx2-162 | Ask the driver for less validation and more threading | Graphics drivers spend CPU time on error checks and on serial command processing.
