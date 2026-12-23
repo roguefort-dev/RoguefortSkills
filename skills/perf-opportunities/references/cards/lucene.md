@@ -171,12 +171,12 @@ Watch out: A changed cost must be carried up to the root, so the tree suits data
 Seen in Lucene: a519b630ee 2012-02-19 A suggester stores costs in an automaton and searches the cheapest paths first; its queue is limited to the number of wanted results.
 
 ### lucene-052 — Stop an approximate search when its best list has not improved for a while
-Lens: laziness · Source: Lucene
+Lens: laziness · Source: Lucene · Also: Caffeine
 Principle: Count how many rounds in a row added almost nothing new to the list of the best results. If the count passes a limit, stop.
 Why it is faster: The usual end condition continues until no candidate can beat the worst result, which spends most of the time at the end for few or no improvements. Easy queries stop early while hard ones go on.
 Applies elsewhere: Web / backend: Stop loading suggestions when the list stays the same. • Native / systems: Stop a random search when the best cost is stable. • Audio / DSP / graphics: Stop adding light paths when the pixel is stable. • Embedded: Stop calibrating when the estimate has settled.
-Watch out: This may miss results that need a long way through a poor region, so test the loss of accuracy. The project counts the accepted results per node; the sketch compares the lists. Both settings depend on k.
-Seen in Lucene: 525bf34bfd 2025-04-02 A collector for graph searches ends the search when the share of unchanged results stays above a threshold for more than a number of nodes in a row. It is used by a query class of its own.
+Watch out: This may miss results that need a long way through a poor region, so test the loss of accuracy. The project counts the accepted results per node; the sketch compares the lists. Both settings depend on k. A rare long run can go on from its saved state instead of starting again.
+Seen in Lucene: 525bf34bfd 2025-04-02 A collector for graph searches ends the search when the share of unchanged results stays above a threshold for more than a number of nodes in a row. It is used by a query class of its own. • Also seen in Caffeine (caffeine-083): f4265b5112 2026-12-07 Shortens the fuzz tests on each push from five to two minutes. The message says that edge coverage was complete within 92 s on the JDK 11 machines and that two minutes reached 93 to 99% of the features of five. A weekly run of an hour continues from saved inputs.
 
 ### lucene-053 — Do not build an index for a part so small that a scan costs the same
 Lens: laziness · Source: Lucene

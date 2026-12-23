@@ -1,4 +1,4 @@
-# Lens: caching (309 techniques)
+# Lens: caching (315 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -19,6 +19,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-051 | Keep the result of each subtree with the input it was computed for | A recursive layout or measuring pass can store its output in every node together with the constraint it received.
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next. (also: Bevy)
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
+- caffeine-024 | Let a new cache entry in only if it is used more than the one it would push out | When a cache is full, a new entry costs an old one.
+- caffeine-025 | Give new entries a short stay in a small window before they must prove their frequency | Put each new key into a small region that keeps the most recent ones.
+- caffeine-027 | Let the program find a tuning value itself by moving it and watching the result | If the best split between two regions depends on the load, measure the hit rate over a sample of requests, move the split a step, and measure again.
+- caffeine-029 | Note the first sighting of a key in a bitmap and count only from the second on | In many streams most keys appear once. Put a one-bit-per-key filter in front of the counters: the first sighting sets bits there, later ones go to the counters. An estimate is the counter plus one if the…
+- caffeine-030 | Set one bit on a hit and do the ordering work only when something is evicted | Instead of moving an entry to the front of a list on each hit, set a visited flag.
+- caffeine-032 | Reuse boxed values through an array with one slot per hash | When an interface forces you to wrap numbers in objects, keep recent wrappers in an array of a power-of-two size.
 - clickhouse-034 | Index a dense cache by the combined dictionary positions of several keys | When every key column is dictionary-coded and the product of the dictionary sizes is small, the tuple of positions is itself a small integer.
 - clickhouse-036 | Cache per filter which data blocks contained no match | While scanning with a filter, record one bit per block: "no row matched".
 - clickhouse-037 | Cache the result of a rounded, wider condition when the clock is involved | A condition such as `time >= now - 10 days` changes its constant every second.
@@ -158,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-069 | Compile configuration into flat executable arrays at startup | Turn declarative configuration (module pipelines, rewrite scripts, log formats, parameter templates) into flat arrays of function pointers with pre-resolved operands, once at load time.
 - nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl, HarfBuzz)
 - nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
-- nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish, Polars, uWebSockets, ScyllaDB)
+- nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish, Polars, uWebSockets, ScyllaDB, Caffeine)
 - nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times. (also: Lucene)
 - nginx-075 | Cache open descriptors and file metadata | Cache fds and stat results by path, in a tree plus LRU queue. (also: libvips)
 - nginx-076 | Revalidate cheaply instead of refetching or reparsing | When a cached item's validity runs out, check whether it changed with a cheap probe (a conditional request, or `stat` of mtime plus inode) before doing the expensive reload. (also: DuckDB, curl)
@@ -229,7 +235,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-090 | Cache the ready-to-use form, not just the raw bytes | Store decoded or "digested" objects (a parsed filter reader, a prepared compression dictionary, decoded entries) in the cache entry itself, as self-contained data with no back-pointers, so a hit needs no… (also: Pebble)
 - rocksdb-093 | Replace the LRU list with CLOCK and pack each slot's state into one atomic word | Instead of moving an entry to the head of a list on every hit (which needs a lock), bump a small counter and let an eviction pointer sweep. (also: Pebble)
 - rocksdb-094 | Use a preallocated open-addressing table with bounded probing | Size the cache's hash table from the expected entry size and store every handle inline in it.
-- rocksdb-095 | Make the cache scan-resistant and give metadata priority | Insert new entries into a low-priority segment and promote them only on a second hit, so one-pass scans can't flush the working set. (also: ScyllaDB)
+- rocksdb-095 | Make the cache scan-resistant and give metadata priority | Insert new entries into a low-priority segment and promote them only on a second hit, so one-pass scans can't flush the working set. (also: ScyllaDB, Caffeine)
 - rocksdb-096 | Admit to expensive tiers only on the second touch | On first sight, record only a cheap placeholder. (also: VictoriaMetrics, Velox)
 - rocksdb-097 | Keep bulk and background reads out of the shared cache | Background compaction, bulk ingestion, verification and large scans should not insert what they read into the cache that foreground requests rely on. (also: Pebble, TigerBeetle, PostgreSQL)
 - rocksdb-098 | Warm the cache with data you just wrote | Freshly written data is often read soon and is already in memory, so insert it into the cache while writing instead of reading it back from storage later. (also: TigerBeetle)
@@ -256,7 +262,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-014 | Precompute position masks for each small period | To insert a separator every L elements for small L, the positions in a block depend only on L and the current offset.
 - skia-039 | Compute a minimal version and stretch its constant middle | Blurs, borders and shadows of a box depend on its size only through a constant middle part.
 - skia-043 | Keep the limits in the space where the test is done | A visibility test needs the item and the window in one coordinate system.
-- skia-046 | Do not cache items that are too large to be reused | A cache pays off for small results that recur.
+- skia-046 | Do not cache items that are too large to be reused | A cache pays off for small results that recur. (also: Caffeine)
 - skia-049 | Mark objects that will be used only once | A cache keyed by object identity gains nothing from temporary objects; it only fills up.
 - snappy-012 | Prefetch both streams once a run has proved to be long | A comparison or a copy between two places usually ends early.
 - sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when… (also: Lucene)

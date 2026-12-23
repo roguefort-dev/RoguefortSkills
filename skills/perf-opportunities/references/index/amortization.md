@@ -1,4 +1,4 @@
-# Lens: amortization (191 techniques)
+# Lens: amortization (192 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -19,6 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-022 | Store padded keys in an index so that small movements need no update | Index a slightly enlarged box, and touch the index only when the true box leaves the stored one.
 - box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too. (also: Bevy)
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array.
+- caffeine-022 | Age a large table a slot at a time with a cursor instead of all at once | A structure that must halve all its counters every N updates can halve one word after every few updates and move a cursor on.
 - capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries.
 - capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length.
 - croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time. (also: Eigen)
@@ -38,7 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-019 | Take a queue as a batch and clear it once | To deliver queued events, fix the batch first, by its length or by swapping the queue with an empty one.
 - envoy-031 | Coalesce cross-thread posts: one scheduled publish per batch, only when something changed | Instead of posting a task to every worker per changed item, append items to a pending set and schedule a single publish when the set goes from empty to non-empty, or once per event-loop iteration.
 - envoy-033 | Update aggregates at coarse points, not on every mutation or event | Instead of firing a callback per buffer change to keep gauges exact, or appending a record per event, update accounting after each read or write call and fold repeated events into fixed-size aggregates…
-- envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry.
+- envoy-034 | Expire many entries with one timer armed for the oldest | Keep entries in access order (an LRU list) and arm a single timer for the oldest entry's expiry. (also: Caffeine)
 - esbuild-017 | Count during a scan you already do, and size the next table from it | If an earlier pass reads all the data anyway, have it count the items a later pass will store.
 - esbuild-018 | Keep one helper process alive and send it requests | Replace a process start per call with a long-lived process that takes framed requests. (also: astc-encoder)
 - faiss-031 | Keep per-item locks and work arrays between calls | An operation that allocates and initialises one lock per existing item makes each small append cost as much as the whole structure.
@@ -106,7 +107,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-018 | Choose between clearing and reusing a table from the job size | Reusing a dirty table is free up front and costs something per lookup; clearing has a fixed cost and makes each lookup cheaper.
 - lz4-020 | Pack several small results into one buffer before handing it to the next stage | If each item passed between threads or to the system costs the same whatever its size, let small results share a buffer up to a limit, with a short list that describes the slices inside.
 - memcached-014 | Collect work from all ready sources in one loop pass, then submit once per destination | Don't flush after each client or request.
-- memcached-018 | Record hot-path side effects in a lossy per-thread buffer and replay them in bulk | When a request must trigger a structural update that needs a contended lock but not right away, append a small record to a per-thread ring buffer.
+- memcached-018 | Record hot-path side effects in a lossy per-thread buffer and replay them in bulk | When a request must trigger a structural update that needs a contended lock but not right away, append a small record to a per-thread ring buffer. (also: Caffeine)
 - memcached-020 | Batch deferred actions into a periodic sweep instead of a timer per item | When many items each need an action at some later time, push them onto one list and process the list in a batch on a coarse periodic timer.
 - meshopt-034 | Remove repeated references once, before the passes that follow | If several passes walk a list with repeated entries and each filters or tolerates the repeats, make one compact list without duplicates first.
 - mimalloc-014 | Let the fast list run dry so maintenance piggybacks on the slow path | Put recycled items on a second list instead of the one you allocate from.

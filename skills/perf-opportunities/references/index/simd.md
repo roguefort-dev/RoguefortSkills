@@ -1,4 +1,4 @@
-# Lens: simd (364 techniques)
+# Lens: simd (365 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -30,6 +30,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-045 | Choose encodings in which all-zero bytes are the neutral element | Represent state so that zero means nothing happens: store changes instead of absolute values, make index zero mean null, and use inverse mass so that zero means immovable.
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss, ispc)
 - box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record. (also: Embree)
+- caffeine-039 | Pack small saturating counters into words and halve a whole word with one shift | If counters only need a small range, such as 0 to 15, store several in one machine word.
 - capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour.
 - clickhouse-057 | Compare a block with itself shifted by one to find runs, then look up once per run | Compare the keys of a 64-row window with their right neighbours in vector lanes and pack the results into one word: each set bit ends a run. (also: VictoriaMetrics)
 - clickhouse-058 | Assemble a compound key with one byte shuffle per column | Several narrow key columns form one 128-bit key.

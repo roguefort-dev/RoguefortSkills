@@ -1,24 +1,24 @@
 # Technique library
 
-7149 distinct optimization techniques mined from the commit histories of 108 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6100 cross-project duplicates folded).
+7172 distinct optimization techniques mined from the commit histories of 109 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6164 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1088 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 464 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 191 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 309 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| algorithms | 1095 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 466 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 192 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| caching | 315 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 163 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 272 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 719 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 230 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 364 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| simd | 365 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 619 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 421 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 488 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 213 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| allocation | 422 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 489 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 216 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 298 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 200 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -29,7 +29,7 @@
 | signal-processing | 41 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 115 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 160 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| observability | 161 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 40 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -45,6 +45,7 @@
 | BLAKE3 | blake3 | 28 |
 | Box2D | box2d | 39 |
 | Brotli | brotli | 30 |
+| Caffeine | caffeine | 23 |
 | Cap'n Proto | capnp | 24 |
 | ClickHouse | clickhouse | 56 |
 | CMSIS-DSP | cmsisdsp | 41 |

@@ -1,4 +1,4 @@
-# Head-to-head results (64)
+# Head-to-head results (68)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -15,6 +15,10 @@ When two techniques optimise the same starting point, both were implemented agai
 - meshopt-044 beat astcenc-099 | prefix sums of floats in single precision without a growing error | Against a running sum in double, base and native, 64 to a million values: tree 0.65-1.33x, start from the inputs in 8 lanes 3.62-5.31x; the mean error of the tree was 0.94-1.32 times that of the winner.
 - the plain original beat brotli-066 | hash four overlapping 4-byte keys at adjacent positions | one load plus shifts ran at 0.82x to 1.02x natively and 0.65x to 0.76x in the baseline build against four loads, for 1,000 to 1,000,000 bytes and tables of 2^12 and 2^17 entries
 - brotli-081 beat brotli-080 | read a million bit fields of mixed widths from a byte stream | as fast as or slower than brotli-081 or a single bit index with one wide load per field in every tested case; up to 2.3x slower than the bit index when the widths were known beforehand
+- melonds-121 beat caffeine-037 | one of 512 generated constructors is found by comparing names | Map of names 2.96-16.5x over comparing; options as an index of a table 39.6-117x, so the map had 0.053-0.28x of its speed with 1, 8 and 512 kinds in use
+- haproxy-124 beat caffeine-072 | several threads push and pop on one lock-free stack | 4 or 8 threads, meeting against growing pauses: 0.038-0.61x without pause, 0.43-1.79x (middle 1.03x) with work; separate pushers and poppers 0.091-1.33x, meeting and pauses together 0.55-1.58x
+- varnish-144 beat caffeine-074 | first slow loads into a new map run under its two locks | model without threads: 1 / 16 / 64 callers have all values after 100 / 309 / 787 ms with 16 bins, 100 / 100 / 100 ms with a placeholder; a store to another key waits 6-393 ms against 0
+- caffeine-078 beat caffeine-080 | many requests each submit the same clean-up job | Returning if somebody waits ran at 0.01-1.02x the speed of the four states; clean-up of 1 or 20 us, 1 or 4 requesting threads, with and without 2 us between requests
 - mimalloc-028 beat capnp-023 | reduce a hash by a divisor from a short run-time list | stored reciprocal 1.35-1.6x faster per 32-bit reduction and 1.6-7x on 64-bit hashes, 1.1-3x in whole table lookups; the compiler merged the plain switch into a division; stable, run-wise and random sizes, both builds
 - the plain original beat capnp-025 | check that an untrusted offset and then the size of the object behind it stay inside a block | the clamped offset ran at 0.79-1.16x of two plain tests and made the code 9-11% smaller; joining both tests or carrying a failure flag was as fast and as small or smaller; blocks of 256 bytes and 1 MB, 0, 5 and 50% bad offsets, both builds
 - duckdb-116 beat clickhouse-045 | count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead | a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for

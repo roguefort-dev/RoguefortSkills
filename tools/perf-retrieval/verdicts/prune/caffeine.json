@@ -1,0 +1,26 @@
+[
+ {
+  "drop": "caffeine-037",
+  "winner": "melonds-121",
+  "start": "one of 512 generated constructors is found by comparing names",
+  "result": "Map of names 2.96-16.5x over comparing; options as an index of a table 39.6-117x, so the map had 0.053-0.28x of its speed with 1, 8 and 512 kinds in use"
+ },
+ {
+  "drop": "caffeine-072",
+  "winner": "haproxy-124",
+  "start": "several threads push and pop on one lock-free stack",
+  "result": "4 or 8 threads, meeting against growing pauses: 0.038-0.61x without pause, 0.43-1.79x (middle 1.03x) with work; separate pushers and poppers 0.091-1.33x, meeting and pauses together 0.55-1.58x"
+ },
+ {
+  "drop": "caffeine-074",
+  "winner": "varnish-144",
+  "start": "first slow loads into a new map run under its two locks",
+  "result": "model without threads: 1 / 16 / 64 callers have all values after 100 / 309 / 787 ms with 16 bins, 100 / 100 / 100 ms with a placeholder; a store to another key waits 6-393 ms against 0"
+ },
+ {
+  "drop": "caffeine-080",
+  "winner": "caffeine-078",
+  "start": "many requests each submit the same clean-up job",
+  "result": "Returning if somebody waits ran at 0.01-1.02x the speed of the four states; clean-up of 1 or 20 us, 1 or 4 requesting threads, with and without 2 us between requests"
+ }
+]

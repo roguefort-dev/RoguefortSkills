@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-165 | Track dirty regions finely to avoid unnecessary syncs and copies | A single coarse “dirty” rectangle forces a flush or copy whenever any read overlaps it.
 - duckstation-166 | Read the framebuffer in the shader instead of splitting draws | Blend modes that fixed-function hardware can't express usually mean multiple passes, a separate depth/mask buffer, or one draw per primitive.
 - duckstation-167 | Copy within a resource instead of through a shadow copy | If the API allows copies within the same texture, do the copy directly when source and destination don't overlap.
-- duckstation-171 | Prune variant permutations that can never be used | Shader permutation counts multiply across dimensions. (also: Filament)
+- duckstation-171 | Prune variant permutations that can never be used | Shader permutation counts multiply across dimensions. (also: Filament, Caffeine)
 - duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament)
 - duckstation-173 | Use integer texel fetches for exact lookups | When a shader wants an exact texel (palette lookups, unfiltered VRAM reads), converting to normalized float coordinates and going through the sampler costs a multiply and filtering setup, and risks rounding…
 - duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once.

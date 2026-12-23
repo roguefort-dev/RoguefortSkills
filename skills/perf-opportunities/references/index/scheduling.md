@@ -1,4 +1,4 @@
-# Lens: scheduling (213 techniques)
+# Lens: scheduling (216 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -10,6 +10,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
 - bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache.
 - box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations.
+- caffeine-077 | Keep a single timer for the earliest deadline and leave it alone if it is close enough | A collection of items with deadlines needs only one real timer.
+- caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do.
+- caffeine-084 | Split a long test run over machines by a hash of each test name | Give each machine its number and the number of all machines.
 - capnp-056 | If the awaited work is next in line anyway, run it and carry on without suspending | Before a task suspends on a result, check whether the event that would resume it is already the next one to run.
 - clickhouse-099 | Merge fewer files at a time when the number of files nears the limit | Background merging trades write amplification against the number of files.
 - clickhouse-101 | Plan each job with its share of the processors, not all of them | When starting a job, divide the number of worker slots by the number of running jobs, with at least one, and create only that many streams.
@@ -74,7 +77,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-073 | Spend a fixed time budget per frame on background jobs | Without a worker thread, long queues must run on the main thread.
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
 - folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
-- folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more.
+- folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more. (also: Caffeine)
 - folly-146 | Run I/O threads on the memory node of their device | On machines with several memory nodes, bind the threads that process packets to the node where the network card delivers them.
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
 - h2o-104 | Act immediately when deferral buys nothing | Deferral exists to batch work. If nothing else is queued, or the action is already safe in the current callback, do it now instead of hopping through a zero-delay timer. (also: PCSX2)
@@ -92,7 +95,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-019 | Requeue timers lazily: treat the tree key as a lower bound | Timeouts are mostly extended and rarely fire, so leave a timer at its old, earlier position and fix it only if the expiry scan reaches it before its real deadline; never requeue on every I/O event. (also: Tokio)
 - haproxy-020 | Use a lightweight FIFO lane for callbacks that need no priority or timer | I/O completions and handoffs do not need ordering or timeouts, so push them on a plain per-thread list instead of the ordered, locked run queue; resumed work that was already ordered once can skip the queue…
 - haproxy-021 | Split runnable work into classes with CPU budgets; isolate heavy and self-requeuing work | Run urgent, normal, bulk and heavy work from separate queues with budgeted shares, demote work that keeps re-waking itself, allow at most one heavy item per loop, and let unused budget flow to the next class. (also: Valkey)
-- haproxy-023 | Give long operations a per-call budget and make them yield | Any loop whose length depends on input or configuration (rule lists, purges, peer updates, frames in a buffer, interpreted code) must process a bounded quantum, save its position and requeue itself. (also: memcached, FastNoiseLite)
+- haproxy-023 | Give long operations a per-call budget and make them yield | Any loop whose length depends on input or configuration (rule lists, purges, peer updates, frames in a buffer, interpreted code) must process a bounded quantum, save its position and requeue itself. (also: memcached, FastNoiseLite, Caffeine)
 - haproxy-024 | Run newly woken follow-up work in the same pass, right after its producer | When a task wakes another during this loop iteration, run it before polling again, and insert it right after the current task so it uses the data while it is still in cache. (also: H2O, Tokio, Cap'n Proto)
 - haproxy-025 | Summarize "who has work" in per-thread or per-queue bits | Keep one bit per thread or per queue, set on enqueue and cleared when drained, so "any work for me?" and "which queue?" are a single load and test; drop the summary if it is more expensive to maintain than to…
 - haproxy-027 | Make wakeups readiness-driven, not speculative | Instead of waking a consumer "just in case", let it subscribe: if the resource is already ready, schedule it immediately, otherwise arm the event; skip wakeups for consumers that declared they will not…
@@ -139,11 +142,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio, Dragonfly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
-- netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio)
+- netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio, Caffeine)
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input. (also: H2O, Seastar, libuv)
 - netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy, libuv)
 - netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl, Dragonfly)
-- netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly)
+- netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly, Caffeine)
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).
 - onetbb-057 | Offer a task in two queues and settle ownership with one swap | A task may have a preferred worker, yet must not wait for it.
 - onetbb-058 | Remember which worker ran each chunk and send it there again | When the same loop runs many times over the same data, record who executed each chunk and use that record as the placement hint for the next run.
@@ -182,7 +185,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-021 | Give urgent and just-readied work a front-of-queue lane | Let urgent work (memory reclaim, the continuation of a value that just became ready) jump to the head of the run queue, and give yields a forced poll so that yielding is actually fair. (also: Kafka)
 - seastar-022 | Carry the scheduling class across threads, shards and RPC automatically | Work spawned on behalf of a request (on another core, in a helper thread, on a remote server) should inherit that request's priority class without the application having to plumb it through.
 - seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it. (also: PCSX2)
-- seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics, Valkey)
+- seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics, Valkey, Caffeine)
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
 - svtav1-119 | Cut coarser when several jobs are in flight | If several pictures or requests are processed at once, parallelism comes from their number.
 - svtav1-121 | Run the whole pipeline in one thread on one core | If only one core may be used, call the stages in turn from a simple loop instead of starting a thread per stage.

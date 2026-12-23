@@ -1,4 +1,4 @@
-# Lens: observability (160 techniques)
+# Lens: observability (161 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -17,6 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-163 | Measure at powers of ten instead of many close sizes | A suite that checks for regressions needs three or four sizes per case, spread by a constant factor.
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.
 - box2d-080 | Record the inputs of a deterministic system instead of its state | If identical inputs lead to identical states, a log of calls is a complete description of a run.
+- caffeine-091 | Use the result of what you measure, or the compiler measures an empty loop | A compiler may drop a computation whose result nobody uses.
 - capnp-077 | Let the structure detect that its performance assumption is broken and say so once | A hash table is fast only while the hash function is good.
 - clickhouse-122 | Trigger a strategy change by the memory of the structure itself | A switch such as "partition the table when memory exceeds 50 MB" should look at the memory of that table.
 - cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise, Kafka, NATS)
@@ -67,7 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-118 | Estimate the typical time by repeatedly taking the densest half of the sorted samples | Sort the samples. Among all windows that contain half of them, take the one with the smallest width. Repeat within this window until one or two values remain. This is an estimate of the mode.
 - jemalloc-152 | Pay instrumentation costs only for sampled events | Create heavy per-thread profiling state, read clocks and allocate extra space only when an event is actually sampled, and keep that space proportional to the sampled object. (also: ScyllaDB, Velox)
 - jemalloc-154 | Use the cheapest stack capture, or move heavy diagnostics out of process | Capture backtraces with an unwinder that caches per thread and takes no global lock, and where possible delegate expensive diagnostics to external tools instead of carrying them in the hot code.
-- jemalloc-157 | Use the cheapest synchronization that keeps counters correct | Use relaxed atomics for counters updated on lock-free paths, plain loads and stores for counters already serialized by a lock, and atomic storage so readers can aggregate without taking that lock.
+- jemalloc-157 | Use the cheapest synchronization that keeps counters correct | Use relaxed atomics for counters updated on lock-free paths, plain loads and stores for counters already serialized by a lock, and atomic storage so readers can aggregate without taking that lock. (also: Caffeine)
 - jemalloc-158 | Place counters where the work already touches memory, and keep report-only data out of hot structs | Put counters updated under a lock in the lock's cache line, and move data used only for reporting or by optional features out of hot per-instance structures.
 - jemalloc-160 | Resolve a hierarchical name prefix once, then query many leaves | Translate the shared prefix of many dotted names into a partial numeric path once, then extend it by leaf name or index for each query.
 - jemalloc-161 | Give frequent pollers a cheap direct path to live counters | Hand applications that poll a statistic a stable pointer to the live counter, avoid global locks in read-only introspection handlers, and validate output space before computing an expensive answer.

@@ -131,12 +131,12 @@ Watch out: Mapping a box through a rotation makes it larger, so the test becomes
 Seen in Skia: fbfa258027 2016-08-12 Keeps the clip bounds in device space and maps the item forward in the quick reject, with a stored flag for scale and translate matrices; NaN and intersection are tested together. • 9ec377e999 2021-05-06 Simplified it later to one path for all matrices. The message reports no significant change for most test pages, 10% better on one, 10-20% worse on one path benchmark, perspective rectangles 1.5-2x faster and the isolated quick-reject benchmark about 2x slower.
 
 ### skia-046 — Do not cache items that are too large to be reused
-Lens: caching · Source: Skia
+Lens: caching · Source: Skia · Also: Caffeine
 Principle: A cache pays off for small results that recur. Set a size limit, and compute items over it directly in the form that does not need the cache.
 Why it is faster: One large item can push out hundreds of small ones and is rarely asked for twice. The memory it would take grows with the square of the text size, while drawing its outline costs about the same as before.
 Applies elsewhere: Web / backend: Stream large responses past the object cache. • Native / systems: Bypass the buffer pool for big sequential reads. • Audio / DSP / graphics: Draw very large text and icons as vectors and not from an atlas. • Embedded: Read big assets directly from flash and cache only small records.
-Watch out: Both ways of drawing should look alike around the limit, or a zoom shows a jump. Tie the limit to the cache size. Measured for this catalogue on a Ryzen 9 7900X: if the same few large items come back it gave only 0.11-0.27x, because each one is made again
-Seen in Skia: ed43dffbf1 2013-06-04 Added a size limit for the glyph cache; larger text is drawn as paths.
+Watch out: Both ways of drawing should look alike around the limit, or a zoom shows a jump. Tie the limit to the cache size. Measured for this catalogue on a Ryzen 9 7900X: if the same few large items come back it gave only 0.11-0.27x, because each one is made again. Without the test, making room for an item larger than the whole cache evicts all the others first.
+Seen in Skia: ed43dffbf1 2013-06-04 Added a size limit for the glyph cache; larger text is drawn as paths. • Also seen in Caffeine (caffeine-028): b0cd1a5583 2016-03-19 Evicts a candidate at once if its weight exceeds the maximum. The message says this avoids flushing the probation part, though the small window is probably still flushed. • 25b7d17b1a 2022-08-06 Also handles an entry that is heavier than the window: it goes to the end where it is examined next, so the rest of the window stays. The message gives -2% to +4% hit rate over weighted traces and calls that noise.
 
 ### skia-049 — Mark objects that will be used only once
 Lens: caching · Source: Skia
