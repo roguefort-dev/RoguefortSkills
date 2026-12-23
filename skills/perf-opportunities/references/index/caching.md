@@ -1,4 +1,4 @@
-# Lens: caching (292 techniques)
+# Lens: caching (295 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-032 | Use the position in a bucket as the age of an entry | Keep the slots of each bucket in order of use.
 - dragonfly-039 | Copy to disk early but keep the memory until it is needed | Write cold entries to disk before memory is short.
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
-- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy, DataFusion)
+- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy, DataFusion, HarfBuzz)
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars, VictoriaMetrics)
 - eigen-032 | Notice when the prepared inner block never changes and keep it | Nested block loops prepare one side again for every outer step.
 - eigen-035 | Separate the analysis of the structure from the work on the values | Many computations depend partly on structure and partly on values.
@@ -70,16 +70,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-018 | Recycle large resources and trim the pool a little at a time | Keep released textures and staging blocks for reuse, accept a somewhat larger one, and prefer the most recently released.
 - filament-020 | Store cached data relative to an origin so that moving the viewer does not invalidate it | If results are kept in camera space, every camera move changes everything.
 - folly-034 | Refresh the CPU number only once in a while | If a slightly old CPU number costs only performance, cache it in thread-local storage and refresh it after a fixed number of uses.
-- folly-037 | Cache a yes/no fact in one three-valued byte | Store unknown, yes and no in a single static byte.
+- folly-037 | Cache a yes/no fact in one three-valued byte | Store unknown, yes and no in a single static byte. (also: HarfBuzz)
 - folly-038 | Remember the result of an expensive but stable comparison | If a comparison's outcome cannot change for a pair of objects, cache it under their identities.
 - folly-039 | Keep expensive lookups in a cache that outlives the call | If a function builds a cache, uses it once and drops it, move that cache to process scope.
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
 - h2o-062 | Use one cache primitive for LRU, TTL, refcounted sharing and early refresh | A hash table whose entries sit on both an LRU list and an age list gives O(1) lookup, size-bounded eviction and expiry.
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB, nginx)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
-- haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring, Dragonfly)
+- haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring, Dragonfly, HarfBuzz)
 - haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
+- harfbuzz-066 | Pack tag and value of a cache entry into one word | Cache an int to int function in a small direct-mapped array.
+- harfbuzz-068 | Shrink cache entries to the part of the result that is used | Some callers need only the fact that a key is present and discard its index.
+- harfbuzz-070 | Estimate lookup costs once and give the limited cache to the costliest | Several tables could use a cache, but only one slot, or a few, are available.
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call.
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index. (also: Lucene)
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree)
@@ -145,7 +148,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-078 | Cache results of expensive deterministic operations, including failures and in-flight work | When the same input always yields the same expensive result (a compressed certificate, a converted cipher name, a platform probe), cache it.
 - nginx-068 | Read the clock once per tick and keep preformatted time strings | Values that change slowly but are read constantly (the time, its formatted strings, the timezone offset) should be computed once per event-loop iteration or timer tick. (also: H2O, curl, uWebSockets, Valkey)
 - nginx-069 | Compile configuration into flat executable arrays at startup | Turn declarative configuration (module pipelines, rewrite scripts, log formats, parameter templates) into flat arrays of function pointers with pre-resolved operands, once at load time.
-- nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl)
+- nginx-070 | Memoize derived values on the request object, with an explicit opt-out for volatile ones | Resolve names to integer slots at config time. (also: Envoy, Kafka, curl, HarfBuzz)
 - nginx-071 | Share a cache index across worker processes in shared memory, and serialize outside the lock | Keep cache metadata (keys, validity, size, use counts) in a shared-memory slab zone so every worker sees every hit. (also: HAProxy, curl)
 - nginx-073 | Serve stale and refresh in the background | When an entry expires or the origin fails, return the stale copy at once and refresh it off the request path, so client latency and availability do not depend on the origin. (also: Varnish, Polars, uWebSockets, ScyllaDB)
 - nginx-074 | Admit entries only after repeated use, and keep useless entries out | Track a cheap per-key counter and store or keep an object only after it has been requested N times. (also: Lucene)
@@ -186,7 +189,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-102 | Cache derived metadata on the long-lived descriptor | Information that is stable per object, such as resolved support functions, index lists, constraint info or metapage contents, should be computed once and stored on that object's cached descriptor, then reused… (also: Pebble)
 - postgresql-103 | Resolve once per query or call site, reuse for every row | Lookups that are the same for every row of a statement (output functions, operator info, parsed constant arguments, per-statement index descriptors) should be done once and kept in a slot owned by the query…
 - postgresql-105 | Memoize expensive pure resolutions in a lookaside cache | Deterministic resolutions that repeat (operator lookup through a search path, proof-operator search, timezone file parsing, namespace resolution) should be cached by their inputs in a side table and flushed…
-- postgresql-108 | Cache plans, with a one-shot path and cheap revalidation | Reuse prepared plans across executions, but bypass the cache machinery for statements that run once, and skip revalidation for statements whose plans cannot change.
+- postgresql-108 | Cache plans, with a one-shot path and cheap revalidation | Reuse prepared plans across executions, but bypass the cache machinery for statements that run once, and skip revalidation for statements whose plans cannot change. (also: HarfBuzz)
 - postgresql-109 | Memoize repeated parameterized subcomputations under a memory budget | When an inner computation runs repeatedly with the same parameters, cache its results per parameter value in a bounded LRU and estimate the payoff from the expected hit ratio.
 - postgresql-111 | Memoize derived values on shared nodes, and intern for pointer equality | When one node (a clause, a key descriptor) is examined by many alternatives during a search, cache expensive derived values such as cost, selectivity or canonical form on the node. (also: DataFusion)
 - postgresql-112 | Pay for LRU bookkeeping only when it earns its keep | Exact LRU ordering means a list update on every hit.
@@ -228,7 +231,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg, ClickHouse, ScyllaDB, VictoriaMetrics)
 - rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB, Embree, VictoriaMetrics)
-- rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2)
+- rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2, HarfBuzz)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks. (also: VictoriaMetrics)
 - rocksdb-109 | Erase entries whose backing object is gone | When the source of cached data is deleted, actively remove its entries (in the background, with tunable effort) instead of waiting for them to age out.
 - rocksdb-110 | Use fixed-size keys that are themselves well-mixed hashes | Derive a fixed-length (for example 16-byte) cache key from stable identifiers, and make it a reversible hash of the logical key, so the entry needs no separate hash field and no variable-length key compare.

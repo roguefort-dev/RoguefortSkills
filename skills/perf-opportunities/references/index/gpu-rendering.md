@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (219 techniques)
+# Lens: gpu-rendering (221 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -54,7 +54,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-249 | Skip render passes that would have no effect | An intermediate pass costs a full-screen read and write of bandwidth.
 - duckstation-252 | Keep a small dedicated buffer for per-draw constants | Streaming a handful of per-draw constants through a big shared uniform ring brings alignment padding (often 256 bytes), map and unmap bookkeeping, and descriptor rebinding with every draw.
 - duckstation-253 | Do the CPU work before blocking on a fence, when it's safe | When the CPU must wait for submitted GPU work, check whether the next per-frame resource is already free.
-- duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset. (also: PCSX2)
+- duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset. (also: PCSX2, HarfBuzz)
 - duckstation-328 | Skip redundant graphics-API state updates, and batch the ones you do make | Re-binding descriptors or setting state that hasn't changed, or isn't used, costs CPU in the driver. (also: Snes9x, Flycast, PCSX2)
 - duckstation-329 | Write GPU readback results with a compute shader directly into the destination buffer | The render-to-texture, copy-to-staging, read-back path adds a full intermediate surface and copy.
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
@@ -148,6 +148,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-179 | Hash the payload and skip uploads that would change nothing | Re-uploading identical data every frame costs bus bandwidth and driver synchronisation.
 - flycast-181 | Let the vertex fetch unit normalise integers | Declaring byte attributes as normalised (UNORM) makes the input assembler convert them to the 0–1 float range for free.
 - flycast-183 | Follow vendor best-practice hints for sampler state | Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them.
+- harfbuzz-144 | Give each pixel a short list of the curves near it | A pixel shader that evaluates an outline has to consider each curve whose extent crosses the row or column of the pixel.
+- harfbuzz-145 | Sort by extent, leave early, and walk from the shorter side | A ray to the right only meets items whose right end lies beyond the pixel.
 - jolt-079 | Simulate a few guide elements and derive the visible ones from them | Run the expensive model on a sparse set and compute the dense output as a weighted blend of a few guides.
 - jolt-080 | Replace pairwise interactions by averages in a grid, added up in fixed point | Let every element add its quantity and weight to the surrounding grid cells and read back the local average.
 - melonds-051 | Read GPU results back asynchronously through a staging buffer | A synchronous readback stalls the CPU until the GPU has finished every queued command. (also: x264)
@@ -164,7 +166,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x, DuckStation, Flycast)
 - mesen2-039 | Draw only the visible range, with a fast path for simple content | Virtualize a large view: ask the data source for just the visible rows, and bound the loop by row count rather than pixel height.
 - mesen2-071 | Keep long-lived device resources across sessions | Tearing down and rebuilding a renderer, connection or context on each new document repeats setup work that rarely changes. (also: Snes9x)
-- mesen2-107 | Track dirtiness and skip uploads and presents when nothing changed | A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time. (also: PPSSPP, Flycast, Snes9x)
+- mesen2-107 | Track dirtiness and skip uploads and presents when nothing changed | A render loop that wakes on a timer redraws and re-uploads overlays even when they are identical to last time. (also: PPSSPP, Flycast, Snes9x, HarfBuzz)
 - mesen2-112 | Batch UI notifications during bulk changes | Each "changed" event can trigger a full re-render or re-sort of every listener. (also: PPSSPP, Dolphin)
 - mesen2-115 | Bind once at the container instead of walking ancestors per item | Bindings that search the visual tree for an ancestor (`$parent[...]`) are resolved per templated item and fail noisily before the tree is attached.
 - meshopt-094 | Compute every case and select, and decode in units of whole input bytes | On wide parallel hardware, write a decoder so that every lane performs the same reads and arithmetic for every code, and choose results with selects.

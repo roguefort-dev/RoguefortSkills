@@ -1,4 +1,4 @@
-# Head-to-head results (36)
+# Head-to-head results (39)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -13,6 +13,9 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat eigen-117 | width of the panels when factoring a matrix | width from two costs 0.90-1.14x of a fixed width of 48 or 96, 12 to 1200 rows, both builds, 3 runs
 - the plain original beat eigen-118 | a length cut into blocks with a narrow last block | rest taken by the last block 1.00-1.12x in products with blocks of 32, 0.89-1.15x with 256; tie in a panel factorization; both builds, 3 runs
 - box2d-001 beat embree-056 | the nodes of a finished search tree lie where the builder put them | 2K to 1M items, points anywhere or in a corner, both builds: depth-first order 1.0-2.0x over scattered nodes; busiest 4096 nodes first 1.0-1.2x, and with the rest depth first a tie with child pairs in depth-first order, or slower (0.85-1.03x)
+- the plain original beat harfbuzz-019 | a quicksort of small records orders each small part by an insertion sort at the end of its recursion | one insertion sort at the end ran at 0.70-1.09x (median 1.00x) of an insertion sort for each part with the same limit of 32, and at 0.81-1.14x (median 1.00x) with 16, for 30 to 1,000,000 records; the library sort (xxhash-029) was 0.90-7.7x as fast except on nearly sorted keys (0.37-0.91x)
+- the plain original beat harfbuzz-103 | for each signed 32-bit number, find whether 1, 2 or 4 bytes hold it, by comparing with the limits of the types | converting and back ran at 0.87-1.11x (median 1.00x) of the two comparisons, for 50 to 1,000,000 numbers, summed, stored or cut into runs, base and native
+- snes9x-006 beat harfbuzz-107 | a curve of six 32-bit floats is accepted only if each of them is finite, tested one after the other | the sum in 64 bits gave 0.91-1.65x over six tests in turn, but ran at 0.64-0.94x of the six tests joined without a jump in every case, counted or then transformed, for 30 to 100,000 curves
 - cmsisdsp-031 beat libvips-053 | turn a float into a table index that must stay inside the table | 1.05x to 4.75x over library minimum and maximum, against 1.81x to 7.50x for processor minimum and maximum: 1.23x to 1.77x behind in all 6 cases (4,000 values to 96 MB; inside, 30% outside, NaN), both builds, six runs; a seventh, noisy run had it 1.14x ahead in one case
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds

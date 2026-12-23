@@ -155,12 +155,12 @@ Watch out: The index range is halved, so check the limit. Shared entries need re
 Seen in Polars: 89724f92e7 2026-10-19 The matched flag sits in the top bit of the first row index of the table entry and is checked before the shared bitset is touched. • e6b75eb436 2026-09-30 The new join table layout stores this mark in the slot, next to the key.
 
 ### polars-056 — Do wide arithmetic in the narrow type when the whole block fits
-Lens: cpu-microopt · Source: Polars
+Lens: cpu-microopt · Source: Polars · Also: HarfBuzz
 Principle: Data stored in a wide type often holds small values. OR together the overflow evidence of a block, and if it is clean run the arithmetic at machine width. Otherwise use the wide code.
 Why it is faster: 128-bit multiply and divide are multi-instruction sequences or library calls, while 64-bit ones are single instructions that also vectorise. The test is a few cheap operations per value, and checking per block lets one large value end the attempt early.
 Applies elsewhere: Web / backend: Money or big-integer columns where nearly all amounts fit a normal integer. • Native / systems: Big-number libraries, 64-bit division on data that fits 32 bits. • Audio / DSP / graphics: Process 24-bit audio in 16-bit lanes when the block peak allows it. • Embedded: Avoid software 64-bit math on 32-bit cores when a block stays small.
-Watch out: Results must fit too, not only inputs. Garbage in ignored or null slots also takes part in the test and can force the slow path. Measured for this catalogue on a Ryzen 9 7900X: adding a constant to 128-bit values ran at 0.6x to 1.1x, and for division a test per value was as fast; overflow-tested multiplication gained 1.2x to 1.8x.
-Seen in Polars: 74dd736d65 2026-09-29 128-bit decimal operations run in 64 bits when the values fit: the high half XORed with the sign spread of the low half is OR-ed over blocks of 1024, with an early stop and fall back to the 128-bit code.
+Watch out: Results must fit too, not only inputs. Garbage in ignored or null slots also takes part in the test and can force the slow path. Measured for this catalogue on a Ryzen 9 7900X: adding a constant to 128-bit values ran at 0.6x to 1.1x, and for division a test per value was as fast; overflow-tested multiplication gained 1.2x to 1.8x. Count the contributions first, then choose the narrow or the wide version for the whole job.
+Seen in Polars: 74dd736d65 2026-09-29 128-bit decimal operations run in 64 bits when the values fit: the high half XORed with the sign spread of the low half is OR-ed over blocks of 1024, with an early stop and fall back to the 128-bit code. • Also seen in HarfBuzz (harfbuzz-119): c87f86eff1 2026-09-21 Kept the compact accumulators for rows with at most 127 active edges and added 64-bit ones for denser rows, created on first need.
 
 ### polars-058 — Compute variance per block and merge the block summaries
 Lens: cpu-microopt · Source: Polars

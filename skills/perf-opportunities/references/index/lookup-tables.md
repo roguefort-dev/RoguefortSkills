@@ -1,4 +1,4 @@
-# Lens: lookup-tables (151 techniques)
+# Lens: lookup-tables (152 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -23,7 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-029 | Fold constant offsets into the lookup table | If every use of a table entry adds the same constant, add it once when building the table.
 - dolphin-031 | Compute small conversions with shifts instead of tables | A tiny lookup table still costs a memory load and cache space.
 - dolphin-065 | Replace per-call reciprocal math with a constant table | A value that depends on a small integer, such as `1.0f / (1 << n)`, costs an int-to-float conversion and a divide each time it is computed. (also: Snappy)
-- dolphin-080 | Precompute per-address analysis flags and test them in the hot loop | Facts about static code or data, such as "a loop ends here", "this is an idle loop" or "this uses the FPU", can be computed once in an analysis pass and stored as flags.
+- dolphin-080 | Precompute per-address analysis flags and test them in the hot loop | Facts about static code or data, such as "a loop ends here", "this is an idle loop" or "this uses the FPU", can be computed once in an analysis pass and stored as flags. (also: HarfBuzz)
 - dolphin-275 | Build dispatch and size tables at compile time, and inline the lookups | A table built by an init function costs startup time, needs ordering care, and stops the compiler from treating its entries as constants. (also: Box2D)
 - dolphin-284 | Direct-mapped table over a sparse key space, backed by lazily committed memory | If keys are bounded integers, a table indexed by the whole key needs no tag compare, no masking and no collision handling: a hit is one load.
 - duckstation-050 | Use a software page table where you can't remap memory | If the platform can't reserve or remap address space (32-bit hosts, restricted OSes), a flat table of per-page host pointers is the next best thing.
@@ -61,6 +61,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson)
+- harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks.
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
 - highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough.
@@ -89,7 +90,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array. (also: PCSX2, SQLite, Pebble)
 - mesen2-049 | Coarse presence table in front of an expensive lookup | When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits.
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
-- mesen2-119 | Skip identity transforms when building lookup tables | When user settings are at their neutral values, the color-adjustment math is a no-op that can still introduce rounding errors.
+- mesen2-119 | Skip identity transforms when building lookup tables | When user settings are at their neutral values, the color-adjustment math is a no-op that can still introduce rounding errors. (also: HarfBuzz)
 - mesen2-156 | Precompute per-region access costs into a small table | If a cost depends on a handful of address bits plus a mode, compute it for every combination once, and again only when a configuration register changes.
 - mesen2-166 | Replace number-to-text conversion with a 256-entry string table | Formatting bytes as hex in a hot loop with general-purpose formatting is slow. (also: DataFusion)
 - mesen2-167 | Precompute a full color-space conversion table | If a filter compares colors in a perceptual space for every pixel and every neighbour, convert each possible RGB value once at startup.
@@ -99,7 +100,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-016 | Transform at write time, not read time | If an input changes rarely but is read constantly, precompute its derived forms when it is written. (also: Snes9x, ares)
 - mgba-062 | Pre-render static drawables and cache them by input | Do text layout, shaping and multi-pass rendering once, and invalidate only when the inputs change.
 - mgba-084 | Invalidate many cache entries at once with version counters | Don't walk every dependent entry to clear a flag.
-- mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS)
+- mgba-138 | Truth-table bitmask instead of a switch | When a yes/no answer depends on a few bits of state, precompute the full truth table as one integer and test it with `table[key] & (1 << state)`. (also: melonDS, HarfBuzz)
 - mgba-157 | Divide by multiplying with a reciprocal, then shift | Integer division is slow on CPUs and very slow on GPUs. (also: jemalloc, dav1d, yyjson)
 - mgba-181 | Encode rarely-changing state as a bitmask; answer hot queries with mask & table[phase] | When a costly predicate depends on state that changes rarely, decode that state into a bitmask once per change.
 - mgba-183 | Advance bit-serial recurrences k bits at a time with a 2^k table | An LFSR, a CRC or a bitstream decoder stepped one bit at a time forms a long dependency chain.

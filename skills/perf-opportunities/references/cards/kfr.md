@@ -59,12 +59,12 @@ Watch out: An operand used twice is evaluated twice, so materialise expensive sh
 Seen in KFR: 7866df0 2016-06-29 First import (include/kfr/base/expression.hpp) composes lazy expressions and evaluates them in a wide loop followed by a narrow tail. • a84d826 2016-11-08 Sized the wide loop from the register file so fused expressions use the available registers. • Also seen in Eigen (eigen-029): d1a29d6319 2008-04-03 Added a cost to every kind of expression, so that the library can decide by itself when to store an operand and when to unroll. • 11f55b2979 2016-12-20 Removed empty members from these descriptions. The message gives an example whose object shrank from 48 to 16 bytes.
 
 ### kfr-011 — Maintain sorted order on insert instead of sorting for each query
-Lens: amortization · Source: KFR
+Lens: amortization · Source: KFR · Also: HarfBuzz
 Principle: If queries need order statistics after nearly every insertion, insert each value in its place by binary search. The query then indexes directly.
 Why it is faster: A sort per query costs n log n plus a temporary copy. An ordered insert costs a binary search and one contiguous move, which is a fast block operation for moderate sizes.
 Applies elsewhere: Web / backend: Leaderboards or top lists with few updates and many reads. • Native / systems: Small sorted arrays often beat trees thanks to contiguous memory. • Audio / DSP / graphics: Median filters over a sliding window. • Embedded: Works in a static array when the maximum count is known.
 Watch out: Insertion is linear in the number of elements, so long-running streams degrade. Bulk loads should append and sort once.
-Seen in KFR: 743228e 2018-11-12 The loudness-range buffer stays sorted, so a query uses a binary search for the gate and two indexed reads instead of filter, copy and sort. • 8e9ca5b 2026-11-20 Later replaced the sorted list by a fixed histogram to remove its growth.
+Seen in KFR: 743228e 2018-11-12 The loudness-range buffer stays sorted, so a query uses a binary search for the gate and two indexed reads instead of filter, copy and sort. • 8e9ca5b 2026-11-20 Later replaced the sorted list by a fixed histogram to remove its growth. • Also seen in HarfBuzz (harfbuzz-063): d52c540c7a 2026-10-30 Kept the table tags of a built face sorted at insertion. The message names a face with 65,535 tables whose repeated sorting had cost about 25 s per call.
 
 ### kfr-012 — Run every pass over one cache-sized slice before starting the next slice
 Lens: caching · Source: KFR · Also: Polars, ClickHouse, Eigen, OpenBLAS

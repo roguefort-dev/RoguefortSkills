@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (257 techniques)
+# Lens: branching-fast-paths (259 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -47,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
 - duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli)
-- duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x)
+- duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x, HarfBuzz)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
 - duckstation-148 | Tell the compiler which branches are cold or impossible | Marking error and edge paths `[[unlikely]]` makes the compiler lay them out of line, so the hot path falls straight through and stays dense in the instruction cache. (also: Seastar)
@@ -76,8 +76,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-013 | Keep expensive debug checks behind a runtime flag marked unlikely | Calls like `glGetError` can force a driver to synchronize, so checking after every call is very slow.
 - flycast-018 | Duplicate dispatch code so each indirect call site has one target | The branch target buffer predicts an indirect call by its address.
 - flycast-034 | Compare and range-check floats as integers | IEEE-754 floats that are non-negative sort the same way as their bit patterns read as signed integers.
-- flycast-109 | Replace if-chains with a switch on dense keys | A long chain of equality tests runs in linear time.
-- fmt-026 | Test several fields for their defaults with one comparison | When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR.
+- flycast-109 | Replace if-chains with a switch on dense keys | A long chain of equality tests runs in linear time. (also: HarfBuzz)
+- fmt-026 | Test several fields for their defaults with one comparison | When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR. (also: HarfBuzz)
 - fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
 - fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path.
 - fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask.
@@ -93,6 +93,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
 - folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser.
 - folly-051 | Encode states as single bits to test for groups of states | Give each state its own bit instead of a running number.
+- harfbuzz-096 | Compute a record size without building its parts | To step to the next record, code built views of all optional parts and added their sizes.
+- harfbuzz-098 | Handle fully clear and fully opaque pixels first | In a mask, most values are the minimum or the maximum.
 - hashbrown-022 | Let padding lanes match, and repair the result in the rare small case | If the structure can be smaller than the vector, padding lanes may look like valid hits.
 - hashbrown-027 | Express branch likelihood with an empty cold function | Where a language has no likely or unlikely marker, call an empty function marked as cold on the rare side.
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
@@ -178,7 +180,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
 - pcsx2-002 | Gate values with an AND mask instead of multiplying by 0 or 1 | If a per-channel on/off switch is stored as 0 or 1 and applied by multiplication, every sample pays for an integer multiply.
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.
-- pcsx2-105 | Dedicated handler for the most frequent input shape | Measure which input format dominates, and give it a straight-line handler that decodes the whole record at once instead of going through per-field generic dispatch.
+- pcsx2-105 | Dedicated handler for the most frequent input shape | Measure which input format dominates, and give it a straight-line handler that decodes the whole record at once instead of going through per-field generic dispatch. (also: HarfBuzz)
 - pcsx2-176 | Use scalar compares for short early-exit searches | A SIMD compare, movemask and test sequence has latency and blocks compare/branch fusion.
 - pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice.
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
@@ -207,7 +209,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-045 | Do not record a provisional result that the next step will certainly replace | In a loop that keeps "best so far", test whether the next step is guaranteed to produce a better one.
 - re2-046 | Continue with the last child directly instead of pushing and popping it | In a walk with an explicit stack, the item pushed last is popped at once.
 - ripgrep-030 | Use the bulk search for distant hits and a plain loop inside a run | When targets cluster, call the vectorised search only to reach the next cluster, then step byte by byte while adjacent elements also match.
-- ripgrep-031 | Reject impossible lengths with a bitmask before hashing | Record the set of key lengths, modulo the word size, in one integer at build time.
+- ripgrep-031 | Reject impossible lengths with a bitmask before hashing | Record the set of key lengths, modulo the word size, in one integer at build time. (also: HarfBuzz)
 - simdutf-021 | Switch to a wider stride once a block turns out to be plain | Simple content comes in runs. When a normal-size block contains only the trivial class, try to skip several blocks at a time with one combined test, and fall back to the normal loop at the first failure.
 - simdutf-022 | After a screen fails, skip it for the next few blocks | A cheap test that lets a block bypass the expensive work is useful only while it usually succeeds.
 - simdutf-023 | Test for the few uniform block shapes before using the general table path | When a block is described by a mask, compare the mask with the constants of the shapes that dominate real data (all one kind, all another), and handle those with fixed code.

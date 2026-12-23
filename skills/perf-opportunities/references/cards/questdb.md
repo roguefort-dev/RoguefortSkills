@@ -83,12 +83,12 @@ Watch out: Outer joins need care: a filter on the side that can be missing may b
 Seen in QuestDB: bbcc900158 2015-10-11 The early join optimiser derives constant filters for other tables from the equality conditions of the join. • 795e26321f 2026-06-13 Carries filters over to further join inputs in the current optimiser.
 
 ### questdb-026 — Read minimum, maximum, first and last of a sorted column from its ends
-Lens: laziness · Source: QuestDB
+Lens: laziness · Source: QuestDB · Also: HarfBuzz
 Principle: If a column is stored in order, its minimum is the first value and its maximum the last one. With a filter, find the first match from each end and stop.
 Why it is faster: The scan of all rows becomes one or two reads. A filtered `min` or `max` stops at the first match, because no later row can be better.
 Applies elsewhere: Web / backend: "Latest entry" from an index in descending order with a limit of one. • Native / systems: Aggregates over cluster keys in databases. • Audio / DSP / graphics: Length of a sorted event list from its last event. • Embedded: Oldest and newest record of a ring log.
-Watch out: The order must be guaranteed by the store, including rows that arrive late. A filter that matches nothing still reads all rows. Measured for this catalogue on a Ryzen 9 7900X: with no match, or one in the middle, it ran at 0.39-1.01x of a full scan; testing blocks without jumps gave 0.59-3.76x
-Seen in QuestDB: 2246e55996 2024-06-24 Rewrites a `last` aggregate on the time column so that it reads from the end of the table. • 807cd23395 2026-01-05 Speeds up `min` and `max` on the time column by the order of its rows.
+Watch out: The order must be guaranteed by the store, including rows that arrive late. A filter that matches nothing still reads all rows. Measured for this catalogue on a Ryzen 9 7900X: with no match, or one in the middle, it ran at 0.39-1.01x of a full scan; testing blocks without jumps gave 0.59-3.76x. If the order may run in either direction, the smaller of the two ends is the minimum.
+Seen in QuestDB: 2246e55996 2024-06-24 Rewrites a `last` aggregate on the time column so that it reads from the end of the table. • 807cd23395 2026-01-05 Speeds up `min` and `max` on the time column by the order of its rows. • Also seen in HarfBuzz (harfbuzz-010): 0b97ac39ac 2023-02-06 Used the two ends for the cluster levels that keep clusters monotone. • 30b84faba7 2023-02-06 Marked flags from the end that differs from the minimum cluster and stopped at the first glyph inside it. The subject gives avoiding quadratic behaviour as the reason.
 
 ### questdb-027 — Scan backward when only the last rows are wanted
 Lens: laziness · Source: QuestDB

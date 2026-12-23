@@ -123,12 +123,12 @@ Watch out: Few keys are faster with a plain scan. The hash must mix well into th
 Seen in fmt: e589a16ecb 2026-08-29 Replaced the linear scan for sparse enumerations by a constant hash table with a load factor of at most 0.5.
 
 ### fmt-026 — Test several fields for their defaults with one comparison
-Lens: branching-fast-paths · Source: fmt
+Lens: branching-fast-paths · Source: fmt · Also: HarfBuzz
 Principle: When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR. One comparison with zero then answers for all. The same applies to comparing short byte strings as one integer.
 Why it is faster: Two or three data-independent operations replace two or three branches. There are fewer predictor entries and mispredictions, and the compiler can keep the hot path as a straight line.
 Applies elsewhere: Web / backend: Checking that a set of optional request parameters is absent. • Native / systems: Validating header fields that must all be zero. • Audio / DSP / graphics: Skipping a filter whose gain, pan and send are all neutral. • Embedded: Comparing a two-byte command code in one load.
 Watch out: `precision + 1` must not overflow in the signed type. Read both bytes only after the length check. Measured for this catalogue on a Ryzen 9 7900X: when the fields always held their defaults, it gained only 1.05x to 1.11x over two predicted tests.
-Seen in fmt: cdf877d4b1 2021-03-11 Replaced the two-part test for unpadded integers with one OR, described as a missed compiler optimisation. • 2c6165a22b 2020-05-29 Compared the two characters of the default format string with one two-byte comparison.
+Seen in fmt: cdf877d4b1 2021-03-11 Replaced the two-part test for unpadded integers with one OR, described as a missed compiler optimisation. • 2c6165a22b 2020-05-29 Compared the two characters of the default format string with one two-byte comparison. • Also seen in HarfBuzz (harfbuzz-088): b98ffb1fbd 2026-10-19 Added a key range check on reads and folded overflow, tag mismatch and the empty entry into one condition. Without the range check, keys just past the range matched empty entries when the packed word left storage bits unused.
 
 ### fmt-027 — Index a table of layouts instead of branching on the shape
 Lens: branching-fast-paths · Source: fmt

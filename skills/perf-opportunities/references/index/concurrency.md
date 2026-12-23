@@ -175,7 +175,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-092 | Encode the owner (thread, node) in server-issued IDs for stateless forwarding | When the transport cannot pin a flow to a thread, embed the thread and node index in the identifiers you issue (encrypted).
 - h2o-093 | A small purpose-built event loop instead of a general framework | When the access patterns are known, write a minimal reactor over epoll, kqueue or poll, and do non-blocking work directly in the loop.
 - h2o-096 | Run the most recently readied work first (LIFO) for cache locality | When ordering among ready callbacks does not matter for correctness, run them newest first.
-- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss, OpenBLAS)
+- h2o-097 | Lazy one-time init with an acquire-load fast path | Guard lazy initialization with a flag read by an acquire load. (also: libuv, RE2, Faiss, OpenBLAS, HarfBuzz)
 - h2o-098 | Hold stable element pointers, not indexes into a vector another thread may grow | If a shared array can be reallocated under a lock, have long-lived references hold pointers to individually allocated, never-moving elements.
 - haproxy-103 | Give each thread its own copy; combine only on the rare read | Keep counters, lists and queues that every thread updates as one instance per thread. (also: H2O, memcached, Envoy, Dragonfly)
 - haproxy-105 | Skip locks and atomics when ownership proves nobody else can touch the data | Use the information you already have (a single-thread mode, an ownership mask, the scope of an object, a "maybe shared" flag) to decide cheaply that an object is thread-confined, and then access it with plain… (also: Netty, Seastar, crossbeam)
@@ -270,7 +270,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-095 | Warm lazy resources on a background thread, with a lock and a cancel flag | Lazy loading moves the cost to first use, and first use can land in the middle of a frame and cause a stutter.
 - mesen2-109 | Double-buffer frames so the producer never waits on the consumer | If the producer has to hand off a frame synchronously, it stalls until the consumer is done. (also: ares)
 - mesen2-144 | Give latency-critical polling timers a higher dispatcher priority | UI frameworks run timer callbacks by priority.
-- meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last… (also: OpenBLAS)
+- meshopt-090 | Lend each thread one scratch block from an atomic bitmask | Reserve a fixed number of equal blocks. The outermost temporary allocation of an operation takes a block by clearing one bit in an atomic word; nested allocations bump a pointer in it; the release of the last… (also: OpenBLAS, HarfBuzz)
 - mgba-038 | Wake consumers per batch, not per item | Each condition-variable signal costs a syscall and possibly a context switch. (also: Filament, Folly)
 - mgba-056 | Adaptive vsync: wait for the display only when ahead | If a frame is already late, present it immediately.
 - mgba-148 | Put yield points at output deadlines | A loop that can spin for a long time, for example while waiting on a stall, needs a way out at points where something downstream is expecting output, such as frame ends.

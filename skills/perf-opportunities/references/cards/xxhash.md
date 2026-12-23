@@ -131,12 +131,12 @@ Watch out: A wrong annotation gives silent miscompilation: calls whose result is
 Seen in xxHash: 08aff8bfd0 2021-12-11 The one-shot hash, digest and canonical conversion functions are declared pure. • 74eafa97ca 2021-12-11 The stricter form, for results that depend on the arguments alone, goes on the version function. The message says it does not affect much but is a starting point.
 
 ### xxhash-029 — Sort plain keys with a sort that inlines the comparison
-Lens: compiler-build · Source: xxHash
+Lens: compiler-build · Source: xxHash · Also: HarfBuzz
 Principle: A sort routine that takes a comparison callback makes an indirect call for each comparison. For simple keys, use a generic sort that is instantiated for the type, so the comparison becomes one inline instruction.
 Why it is faster: Sorting n items takes on the order of n log n comparisons. With integers the comparison is a single instruction and the call around it is most of the cost. An instantiated sort can also keep keys in registers.
 Applies elsewhere: Web / backend: use typed array sort for numbers rather than a comparator callback. • Native / systems: templates, monomorphized generics or macro-generated sorts for fixed key types. • Audio / DSP / graphics: sort draw keys packed into one integer. • Embedded: a small insertion sort written for the type beats the library routine on short lists.
 Watch out: Each instantiated type adds code. When comparing, never subtract wide integers and truncate the result, since overflow gives a wrong order.
-Seen in xxHash: dadcbc4a0f 2020-02-28 The collision tester links a small C++ file so that 64-bit candidates are sorted with the template sort. Comments say it is faster than the C library sort and avoids that sort's extra memory, which had led to out-of-memory crashes.
+Seen in xxHash: dadcbc4a0f 2020-02-28 The collision tester links a small C++ file so that 64-bit candidates are sorted with the template sort. Comments say it is faster than the C library sort and avoids that sort's extra memory, which had led to out-of-memory crashes. • Also seen in HarfBuzz (harfbuzz-111): 05762b2fac 2026-03-27 Turned the comparison into a template parameter of the sort, 17% on a GPU encoding benchmark with Noto Sans CJK according to the message. • df433afe6c 2026-03-27 Converted all callers to lambdas, so that they are inlined everywhere.
 
 ### xxhash-030 — Run a few lanes on scalar units next to the vector lanes
 Lens: simd · Source: xxHash · Also: Abseil

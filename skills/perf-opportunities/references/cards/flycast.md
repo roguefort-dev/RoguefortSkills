@@ -411,12 +411,12 @@ Watch out: —
 Seen in Flycast: The 4 GB `vmem32` mirroring scheme for WinCE games was removed. In its place is `u32 mmuAddressLUT[0x100000]`, filled with `mmuAddressLUT[vaddr >> 12] = paddr & ~0xfff`. The ARM64 rec keeps its base in `x27`. `mmuAddressLUTFlush(full)` can clear just slot 0 instead of the whole table. 373dffc65 2021-05 “wince: ditch vmem32. use address LUT in dynarec. finer grained flush”
 
 ### flycast-109 — Replace if-chains with a switch on dense keys
-Lens: branching-fast-paths · Source: Flycast
+Lens: branching-fast-paths · Source: Flycast · Also: HarfBuzz
 Principle: A long chain of equality tests runs in linear time. A `switch` over register offsets, or over a few high address bits, lets the compiler emit a jump table or a binary search. Branch hints on the common case help further.
 Why it is faster: —
 Applies elsewhere: opcode dispatch in bytecode VMs; HTTP method or header-name parsers; MMIO register decoders in device drivers.
-Watch out: Measured: no gain for 10 equality tests (1.00x); the compiler had already built the same switch from the if-chain.
-Seen in Flycast: `pvr_WriteReg` went from a sequence of `if (addr == X_addr)` to a single `switch (addr)`. The area-0 read handler now switches on `addr >> 21` with `expected(base, 2)` instead of cascading range checks on `addr >> 16`. 0dc4b0753 2019-10 “pvr: use a switch instead of 100 ifs” · 6af509159 2021-03 “optimize area0 mem handlers”
+Watch out: Measured: no gain for 10 equality tests (1.00x); the compiler had already built the same switch from the if-chain. An item longer than a page must be listed under every page it covers, the middle ones too.
+Seen in Flycast: `pvr_WriteReg` went from a sequence of `if (addr == X_addr)` to a single `switch (addr)`. The area-0 read handler now switches on `addr >> 21` with `expected(base, 2)` instead of cascading range checks on `addr >> 16`. 0dc4b0753 2019-10 “pvr: use a switch instead of 100 ifs” · 6af509159 2021-03 “optimize area0 mem handlers” • Also seen in HarfBuzz (harfbuzz-093): 65ac2dae4f 2014-06-20 Generated a switch on the high bits of the character around the range tests. • 0436e1d505 2014-06-20 Stopped rounding the ranges to full blocks. The message shows 4,416 to 3,816 entries and an occupancy of 60% to 69%. • 5e5c8560cc 2015-07-20 Tested two isolated characters in code instead of storing a table row for them.
 
 ### flycast-112 — Bypass translation for accesses known to be physical
 Lens: memory-layout · Source: Flycast
@@ -579,12 +579,12 @@ Watch out: —
 Seen in Flycast: The Naomi 2 Elan T&L emulation in `core/hw/pvr/elan.cpp` computed `v = projectionMatrix * curMatrix * v;` for each vertex on the CPU. The rework stores the matrices once with `taMVMatrix = ta_add_matrix(glm::value_ptr(curMatrix))`, has each `PolyParam` reference them, and adds new `naomi2.cpp` shader paths for GL and GL4 that transform and light on the GPU. cb99e7d92 2022-01 “naomi2: do T&L on the gpu. bypass TA format. env mapping.”
 
 ### flycast-149 — Hoist per-state decoding out of per-item loops
-Lens: algorithms · Source: Flycast
+Lens: algorithms · Source: Flycast · Also: HarfBuzz
 Principle: If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result. Inner loops then do a cheap add instead of repeating the decoding and branching for every item.
 Why it is faster: —
 Applies elsewhere: parse a CSS color once, not on every paint. Resolve a locale or format object once per request. Compute a shader uniform per material, not per vertex.
 Watch out: Measured: 0.67x and 0.14x with native CPU features; 3.9x and 0.77x without them.
-Seen in Flycast: `addModelColors()` runs for every Naomi 2 vertex. It tested `curGmp->paramSelect.d0/s0/d1/s1` and called `unpackColor()` each time. `State::updateGMP()` now fills static `gmpDiffuseColor0`…`gmpSpecularColor1` vectors when the model parameters change, and the per-vertex code reduces to `baseCol0 += gmpDiffuseColor0;` and so on. The commit describes it as “Cache model colors to avoid unpacking for each vtx”. 0362fd107 2022-02 “naomi2: disable elan when net rollbacking, optimizations. ggpo: RTT fix”
+Seen in Flycast: `addModelColors()` runs for every Naomi 2 vertex. It tested `curGmp->paramSelect.d0/s0/d1/s1` and called `unpackColor()` each time. `State::updateGMP()` now fills static `gmpDiffuseColor0`…`gmpSpecularColor1` vectors when the model parameters change, and the per-vertex code reduces to `baseCol0 += gmpDiffuseColor0;` and so on. The commit describes it as “Cache model colors to avoid unpacking for each vtx”. 0362fd107 2022-02 “naomi2: disable elan when net rollbacking, optimizations. ggpo: RTT fix” • Also seen in HarfBuzz (harfbuzz-061): 3e704521f6 2016-01-11 Collected the subtables of a lookup once and looped over the list. The message reports over 15% on the Amiri font and mentions a lookup with 53 subtables. • 45fd9424c7 2013-05-02 Introduced the accelerator structure per lookup that holds such derived data. • 23335deaad 2016-02-24 Kept the column pointers and lengths of a character map format in an accelerator instead of computing them for each character.
 
 ### flycast-153 — Ask the OS for the fast GPU explicitly
 Lens: platform · Source: Flycast

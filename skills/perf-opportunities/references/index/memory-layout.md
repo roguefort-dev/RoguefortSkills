@@ -1,4 +1,4 @@
-# Lens: memory-layout (592 techniques)
+# Lens: memory-layout (594 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical. (also: ScyllaDB, VictoriaMetrics)
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
 - aeron-040 | Flatten pointer chains on hot paths | Each pointer hop (object → wrapper → buffer → field) is a dependent load that cannot start until the previous one finishes.
-- aeron-041 | Read and write messages in place with flyweights over raw bytes | Do not decode messages into objects. Overlay a reusable accessor (a flyweight) or a set of static (buffer, offset) functions on the bytes, and read or write fields directly at fixed offsets. (also: Cap'n Proto)
+- aeron-041 | Read and write messages in place with flyweights over raw bytes | Do not decode messages into objects. Overlay a reusable accessor (a flyweight) or a set of static (buffer, offset) functions on the bytes, and read or write fields directly at fixed offsets. (also: Cap'n Proto, HarfBuzz)
 - aeron-042 | Order fields by size and pad variable-length data so every field is naturally aligned | In wire formats and structs, order fields largest to smallest (or group by size), and align the end of variable-length fields to the next field's size.
 - aeron-043 | Align buffers and records to cache lines, and size allocations to allocator bins | Start I/O buffers and message slots on cache-line (or line-pair) boundaries, make record alignment a power of two that keeps headers inside one line, and request sizes and alignments the allocator can satisfy…
 - ares-023 | Index registers by array instead of switching on the number | Put same-typed fields in an array so selection by index is one addressed load or store.
@@ -136,7 +136,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-046 | Dictionary-encode repetitive hierarchical names as variable-length token IDs | Split names into tokens, give each distinct token a small integer, store each name as a varint byte array of token IDs, give the most frequent tokens the shortest codes, and operate on the encoded form… (also: VictoriaMetrics)
 - envoy-047 | Pick a bit-packed index representation when a cost model says it is smaller | For a large lookup table whose entries point into a small set, store `ceil(log2(H))`-bit indexes into an array of H targets instead of fat pointers, choosing between the two layouts at build time by computing…
 - envoy-048 | Strip names and metadata from per-entity counters at high cardinality | For entities that exist in huge numbers, keep bare numeric fields and generate names and tags only when exporting.
-- envoy-049 | Split a monolithic block by update pattern so cold groups can be absent | Group fields (here metrics) by when they change (config updates, membership, load balancing, traffic) so the group that most instances never touch can be allocated on first use.
+- envoy-049 | Split a monolithic block by update pattern so cold groups can be absent | Group fields (here metrics) by when they change (config updates, membership, load balancing, traffic) so the group that most instances never touch can be allocated on first use. (also: HarfBuzz)
 - envoy-050 | Memoize into a sparse tagged map instead of a reserved field per possible value | When an object may cache many derived values but each instance asks for few, keep a small map keyed by an enum tag holding a variant, filled on demand.
 - envoy-052 | Pin the smallest piece you need, not the whole snapshot | Long-lived readers of an immutable, versioned structure should hold a reference to the element they use (plus a small shared part), not to the entire snapshot.
 - esbuild-035 | Key per-item data by (owner, index) and store it as arrays of arrays | Give each item an id with two parts: the owner that created it and a dense index within that owner.
@@ -196,7 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-088 | Write to one buffer type and adapt destinations at the edges | Let the core produce into contiguous memory only.
 - fmt-089 | Recognise a wrapped container and append in bulk | A generic element-by-element output often hides a contiguous container.
 - fnl-015 | Store small vector tables as flat number arrays indexed by a masked hash | Keep a table of 2- or 3-component vectors as one flat array with the row size rounded up to a power of two.
-- folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it. (also: Cap'n Proto)
+- folly-080 | Keep values in a dense array and hash only small indices to them | Put entries in a contiguous array and let the hash slots hold 32-bit positions in it. (also: Cap'n Proto, HarfBuzz)
 - folly-082 | Copy the whole fixed block instead of each live element | If elements can be copied as raw bytes and the storage is small or has the same capacity, copy the complete block. (also: Eigen)
 - folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning. (also: EnTT)
 - folly-088 | Embed a lock in two spare bits of an existing word | When millions of objects each need rare locking, use two bits, one for held and one for waiters, inside a byte that also stores data.
@@ -213,6 +213,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-056 | Keep queue and ring entries small: pass pointers, trim per-message metadata | In high-volume queues and rings, enqueue a pointer or descriptor rather than a copy of the record, and keep the metadata that travels with each message to the minimum.
 - haproxy-057 | Align buffers and pooled objects at the allocator, not in the type | Have the allocator or pool return cache-line-aligned memory for hot objects and I/O buffers, while leaving the struct types themselves unpadded.
 - haproxy-058 | Store bookkeeping inside the free space it describes | When a buffer contains gaps (for example out-of-order data with holes), write each gap's size into the gap itself instead of keeping a side table.
+- harfbuzz-122 | Check strided fields for real overlap before leaving the batch path | A batch routine needs input and output that do not overlap.
+- harfbuzz-131 | Keep back references as counts per parent | Each graph node lists its parents, with one entry per edge.
 - hashbrown-047 | Put two arrays in one block and grow them in opposite directions from one pointer | Place the element array directly before the metadata array and keep a pointer to the border.
 - hashbrown-048 | Keep in a handle only what later steps cannot get back cheaply | A handle returned by a search often carries the inputs of the search.
 - highway-087 | Hash with a bijection so that the bucket number already verifies part of the key | If the hash is a bijection, equal hashes mean equal keys.
@@ -280,7 +282,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-051 | Copy a small input next to its history so that one contiguous loop suffices | Working with history in one buffer and new input in another needs a two-region loop.
 - lz4-052 | Expand in place by loading the input at the end of the output buffer | Put the compact input at the end of a buffer slightly larger than the result, and expand forwards from the beginning.
 - melonds-009 | Flatten configuration into a page-granular lookup table | When attributes depend on address ranges that change rarely, such as permissions, latency or cacheability, expand the range list into one table entry per page each time the configuration changes.
-- melonds-010 | Cache a direct pointer to the current region; refresh it only on region change | Sequential accesses almost always stay in the same backing buffer. (also: ares, mGBA, Snes9x)
+- melonds-010 | Cache a direct pointer to the current region; refresh it only on region change | Sequential accesses almost always stay in the same backing buffer. (also: ares, mGBA, Snes9x, HarfBuzz)
 - melonds-023 | Pad buffers with a sentinel border to remove edge cases | Add a margin of dummy cells around a 2D buffer so that neighbourhood reads at the edges stay in bounds and return a neutral value.
 - melonds-026 | Keep a neighbour-dependent pass streaming by lagging it one row | If a post-pass on row y needs row y+1, don't fall back to a full second pass over the frame.
 - melonds-030 | Precompute a per-row mask and test bits in the inner loops | If several inner loops all need to know whether position x is enabled for them, compute a per-position bitmask once per row.
@@ -459,7 +461,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL, LMDB, Dragonfly)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly, crossbeam, Valkey)
-- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild)
+- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild, HarfBuzz)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
 - redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly)

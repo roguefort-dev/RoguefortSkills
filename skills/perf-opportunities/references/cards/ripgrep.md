@@ -211,12 +211,12 @@ Watch out: If targets are isolated, the inner loop only adds a failed comparison
 Seen in ripgrep: d9ca529356 2018-04-29 The line buffer replaces NUL bytes this way, since binary files contain long NUL runs (`line_buffer.rs`). • f7ff34fdf9 2023-10-08 Simplified the routine. The message says the rewrite was not believed to be faster, only more readable.
 
 ### ripgrep-031 — Reject impossible lengths with a bitmask before hashing
-Lens: branching-fast-paths · Source: ripgrep
+Lens: branching-fast-paths · Source: ripgrep · Also: HarfBuzz
 Principle: Record the set of key lengths, modulo the word size, in one integer at build time. At lookup, test the bit for the query's length before computing its hash.
 Why it is faster: The length is already known, so the test is a shift and an AND, while hashing touches every byte. In small tables most queries have a length that no key shares.
 Applies elsewhere: Web / backend: Skip header-name lookups whose length matches no known header. • Native / systems: Guard keyword recognition in a lexer by token length. • Audio / DSP / graphics: Reject parameter names by length before string comparison in automation lookups. • Embedded: Validate a command by length before computing its checksum.
-Watch out: With keys of many lengths the mask fills up and the test never rejects. Removing keys requires a rebuild, since bits are shared. Measured: 4.2x with few key lengths, no gain once the mask is full or all lengths are equal.
-Seen in ripgrep: 1752fb78f1 2026-10-23 Added the mask to literal glob tables: warm replay of real path sets improved 9–14% and serial walks of one tree 3.6–5.1%, while one parallel walk was 3.5% slower and building one rule went from 379 to 387 ns.
+Watch out: With keys of many lengths the mask fills up and the test never rejects. Removing keys requires a rebuild, since bits are shared. Measured: 4.2x with few key lengths, no gain once the mask is full or all lengths are equal. Generate the shortest pattern length together with the pattern list, so that one comparison rejects short input.
+Seen in ripgrep: 1752fb78f1 2026-10-23 Added the mask to literal glob tables: warm replay of real path sets improved 9–14% and serial walks of one tree 3.6–5.1%, while one parallel walk was 3.5% slower and building one rule went from 379 to 387 ns. • Also seen in HarfBuzz (harfbuzz-092): 9baccb9860 2022-05-17 Generated a length test around the matches of rare subtags. The message shows 120 to 60.5 ns for en_US and 172 to 112 ns for zh_CN.
 
 ### ripgrep-033 — Format integers backwards into a fixed stack buffer
 Lens: cpu-microopt · Source: ripgrep · Also: Folly, fmt

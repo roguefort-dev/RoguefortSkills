@@ -1,4 +1,4 @@
-# Before/after examples for flycast cards (96 cards)
+# Before/after examples for flycast cards (97 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## flycast-NNN /{p=1;print;next} /^## /{p=0} p' flycast.md
@@ -1228,6 +1228,35 @@ function unmap(first, last):              // pages; clear only what changed
     for p in first..=last: flat[p] = 0
 // 2.6-2.9x with 64 or 65,536 pages in use, the table already filled
 // 4 MB for 2^20 entries of 4 bytes: reserve address space and let the system fill it on demand
+```
+
+## flycast-109 — Replace if-chains with a switch on dense keys
+
+### Generic form
+Before:
+```text
+fn property(code) {
+  for block in blocks {
+    if code >= block.first and code <= block.last {
+      return values[block.offset + code - block.first]
+    }
+  }
+  return DEFAULT
+}
+```
+After:
+```text
+// by_page[p]: the blocks that contain a code with (code >> 12) == p. Usually none or one.
+fn property(code) {
+  let page = code >> 12
+  if page >= by_page.length { return DEFAULT }
+  for block in by_page[page] {
+    if code >= block.first and code <= block.last {
+      return values[block.offset + code - block.first]
+    }
+  }
+  return DEFAULT
+}
 ```
 
 ## flycast-112 — Bypass translation for accesses known to be physical

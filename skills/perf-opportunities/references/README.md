@@ -1,21 +1,21 @@
 # Technique library
 
-6806 distinct optimization techniques mined from the commit histories of 98 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5138 cross-project duplicates folded).
+6840 distinct optimization techniques mined from the commit histories of 99 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5249 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 976 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 445 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 187 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 292 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 151 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 257 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 686 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| algorithms | 994 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 447 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 188 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| caching | 295 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 152 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 259 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 688 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 219 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 330 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 592 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| memory-layout | 594 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 414 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 484 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 203 | Event scheduling, task queues, timers, pacing, latency and fairness. |
@@ -23,10 +23,10 @@
 | networking | 199 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
-| gpu-rendering | 219 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
+| gpu-rendering | 221 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 119 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
-| signal-processing | 34 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
+| signal-processing | 35 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 113 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
 | observability | 157 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
@@ -70,6 +70,7 @@
 | Folly | folly | 70 |
 | H2O | h2o | 78 |
 | HAProxy | haproxy | 149 |
+| HarfBuzz | harfbuzz | 34 |
 | hashbrown | hashbrown | 30 |
 | Highway | highway | 88 |
 | jemalloc | jemalloc | 94 |

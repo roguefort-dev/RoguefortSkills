@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "harfbuzz-019",
+  "winner": "original",
+  "start": "a quicksort of small records orders each small part by an insertion sort at the end of its recursion",
+  "result": "one insertion sort at the end ran at 0.70-1.09x (median 1.00x) of an insertion sort for each part with the same limit of 32, and at 0.81-1.14x (median 1.00x) with 16, for 30 to 1,000,000 records; the library sort (xxhash-029) was 0.90-7.7x as fast except on nearly sorted keys (0.37-0.91x)"
+ },
+ {
+  "drop": "harfbuzz-103",
+  "winner": "original",
+  "start": "for each signed 32-bit number, find whether 1, 2 or 4 bytes hold it, by comparing with the limits of the types",
+  "result": "converting and back ran at 0.87-1.11x (median 1.00x) of the two comparisons, for 50 to 1,000,000 numbers, summed, stored or cut into runs, base and native"
+ },
+ {
+  "drop": "harfbuzz-107",
+  "winner": "snes9x-006",
+  "start": "a curve of six 32-bit floats is accepted only if each of them is finite, tested one after the other",
+  "result": "the sum in 64 bits gave 0.91-1.65x over six tests in turn, but ran at 0.64-0.94x of the six tests joined without a jump in every case, counted or then transformed, for 30 to 100,000 curves"
+ }
+]
