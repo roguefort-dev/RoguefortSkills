@@ -59,12 +59,12 @@ Watch out: The estimate has an error of some percent and does not see repeats th
 Seen in Dragonfly: 1bd346e48b 2026-03-19 Added an estimate of the number of distinct 6-byte pieces with 1024 registers, and the training of a dictionary from the pieces.
 
 ### dragonfly-013 — Merge many sorted lists in pairs, not one after another
-Lens: algorithms · Source: Dragonfly
+Lens: algorithms · Source: Dragonfly · Also: Vectorscan
 Principle: Merge neighbours first, then the results in pairs, until one list is left. Use two buffers and swap them after each round.
 Why it is faster: If each list is added to one growing result, the early entries are copied again for every list. In rounds, each entry is copied once per round, and there are only log2 of the number of lists. Two buffers are enough for all rounds.
 Applies elsewhere: Web / backend: Join sorted results from several servers. • Native / systems: External sort, compaction and the merge of index segments. • Audio / DSP / graphics: Combine sorted draw lists of several threads. • Embedded: Merge sorted runs with two buffers in RAM.
-Watch out: With very different lengths, merge the shortest lists first. With hundreds of lists, a heap needs only one pass. Order matters if equal entries must stay stable. Measured for this catalogue on a Ryzen 9 7900X: on mixed rows a loser tree (tigerbeetle-003) was up to 1.2x faster; on runs of 100 rows, batches (clickhouse-010) were up to 34x faster
-Seen in Dragonfly: 151c5bbc76 2026-11-13 Joins the sorted tag lists of all shards in rounds of neighbour merges between two buffers. An entry takes part in at most log2 of the number of lists merges.
+Watch out: With very different lengths, merge the shortest lists first. With hundreds of lists, a heap needs only one pass. Order matters if equal entries must stay stable. Measured for this catalogue on a Ryzen 9 7900X: on mixed rows a loser tree (tigerbeetle-003) was up to 1.2x faster; on runs of 100 rows, batches (clickhouse-010) were up to 34x faster. The same holds for any merge whose order does not matter, also with more than two inputs at a time.
+Seen in Dragonfly: 151c5bbc76 2026-11-13 Joins the sorted tag lists of all shards in rounds of neighbour merges between two buffers. An entry takes part in at most log2 of the number of lists merges. • Also seen in Vectorscan (vectorscan-060): 340773481e 2017-07-20 "Batch dfa merge to reduce compile time": merges machines in batches with a default size of 20.
 
 ### dragonfly-015 — Track the most frequent keys in a small fixed table
 Lens: algorithms · Source: Dragonfly

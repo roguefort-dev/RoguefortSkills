@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "vectorscan-046",
+  "winner": "vectorscan-045",
+  "start": "reports wanted once, repeats checked in full",
+  "result": "compare with the last report 2.51-10.7x if the same report comes again and again, else 0.94-1.12x; a look at the done flag of the string before the check, as in vectorscan-045, 1.24-25.6x, which is 1.04-23.6x of it"
+ },
+ {
+  "drop": "vectorscan-078",
+  "winner": "original",
+  "start": "table machine that tests every event in one loop",
+  "result": "small inner loop 0.57-1.02x of the loop with all tests, with one compare as test for an event 0.63-1.08x, and 0.94-1.04x of the same compare without the inner loop; events every 4, 50 and 5,000 bytes"
+ },
+ {
+  "drop": "vectorscan-091",
+  "winner": "luajit-122",
+  "start": "one bit from each of 8 or 16 lanes",
+  "result": "shifts and ORs in words 0.53-1.02x, in lanes 0.20-0.99x of one multiplication, for first hit, all hits and number of hits"
+ }
+]

@@ -131,12 +131,12 @@ Watch out: Sharp features between lattice points are smoothed and can produce ba
 Seen in Filament: 62a591bc7 2020-05-19 Tone mapping reads a 3D lookup table with linear filtering; the same table later carried the whole colour-grading chain. • d15a90685 2020-07-28 When building the table, converts it to a compact 10-bit format inside the existing per-slice jobs with an 8-wide vectorised loop.
 
 ### filament-022 — Precompute per-axis terms before filling a multi-dimensional table
-Lens: lookup-tables · Source: Filament
+Lens: lookup-tables · Source: Filament · Also: Vectorscan
 Principle: In a grid over (r, g, b), each input coordinate takes only N values. Compute everything that depends on one axis in N-entry arrays, and combine linear transforms by adding three precomputed columns.
 Why it is faster: Transcendental calls fall from 3·N³ to N. The matrix product in the inner loop becomes two vector additions.
 Applies elsewhere: Web / backend: Precompute row and column factors of pivot tables. • Native / systems: Separable kernels and outer products. • Audio / DSP / graphics: Colour tables, window functions, mel filter banks. • Embedded: Precompute once in RAM and avoid repeated soft-float calls.
 Watch out: It is valid only up to the first step that mixes channels in a non-linear way. Rounding order changes results in the last bit.
-Seen in Filament: fabec83ae 2026-05-11 Precomputes log decoding, exposure and colour-space columns per axis: about 2 ms or 36% less for the default table, and 3 to 4.3 ms less for 1D tables. • 31adb1213 2021-07-12 Moves the white-balance adaptation out of the per-entry loop.
+Seen in Filament: fabec83ae 2026-05-11 Precomputes log decoding, exposure and colour-space columns per axis: about 2 ms or 36% less for the default table, and 3 to 4.3 ms less for 1D tables. • 31adb1213 2021-07-12 Moves the white-balance adaptation out of the per-entry loop. • Also seen in Vectorscan (vectorscan-064): 164e5a929f 2017-08-09 Moved the score of the bucket assignment into a class with a table for counts under 100, a table for the lengths and a hash map for other counts; a comment in the code names the power function as the expensive part.
 
 ### filament-023 — Write every candidate and cancel the unwanted ones through their sort key
 Lens: branching-fast-paths · Source: Filament

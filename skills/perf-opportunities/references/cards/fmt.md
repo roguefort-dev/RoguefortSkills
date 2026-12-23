@@ -203,12 +203,12 @@ Watch out: The sentinel must not change valid results, so it needs a bit that re
 Seen in fmt: 028a422eef 2026-11-16 Took over zmij with this scan for the last nonzero digit; its comment explains the avoided range check and the folded subtraction. • Also seen in Valkey (valkey-054): 744b13e302 2024-08-28 The HyperLogLog pattern length uses the count instruction. The guard bit was present before, to end the loop. • e3a958b501 2026-12-03 Calls the compiler builtin directly and explains that the guard keeps its argument from being zero. • Also seen in ScyllaDB (scylladb-040): d43ad8738c 2021-02-15 Added byte searches in arrays of 16 and 32 entries for the radix tree. The compare gives a mask, a bit after the last position is ORed in and the count of trailing zeros is the result.
 
 ### fmt-045 — Copy the last partial block into a padded scratch buffer
-Lens: cpu-microopt · Source: fmt
+Lens: cpu-microopt · Source: fmt · Also: Vectorscan
 Principle: If the inner loop always reads a fixed block, run it over the data as long as a full block is available. Copy the rest into a zero-filled buffer of sufficient size and run the same loop there. The input itself never needs padding.
 Why it is faster: The hot loop has no bounds check inside a block and may read ahead safely. The copy happens once per input, so its cost hardly shows on longer data.
 Applies elsewhere: Web / backend: Validators and base64 decoders written for whole blocks. • Native / systems: SIMD parsers whose input ends at a page boundary. • Audio / DSP / graphics: Running a block filter on the last short frame. • Embedded: Feeding a hardware engine that accepts only full words.
-Watch out: Zero padding must not be taken for valid data. The scratch buffer needs the longest tail plus one full block of read-ahead.
-Seen in fmt: e6b37b4aff 2019-12-21 Ran the UTF-8 decoder over full blocks and handled the remaining bytes in a padded buffer. • 1afe201ae8 2019-12-18 Introduced the split between the block loop and the copied tail.
+Watch out: Zero padding must not be taken for valid data. The scratch buffer needs the longest tail plus one full block of read-ahead. The front can be treated in the same way if the loop also reads in front of the current place.
+Seen in fmt: e6b37b4aff 2019-12-21 Ran the UTF-8 decoder over full blocks and handled the remaining bytes in a padded buffer. • 1afe201ae8 2019-12-18 Introduced the split between the block loop and the copied tail. • Also seen in Vectorscan (vectorscan-067): 598f0565cf 2016-03-24 Removed the generated code for the string matcher and introduced zones: up to three, with the first and last held in a buffer of 64 bytes for each.
 
 ### fmt-046 — Settle four outcomes by comparison before each division
 Lens: cpu-microopt · Source: fmt

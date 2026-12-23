@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (271 techniques)
+# Lens: branching-fast-paths (272 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -52,7 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-040 | Write a hint in the home bucket when an entry goes to the overflow | Keep a few fingerprints of overflowed entries in the home bucket, plus a counter for those that did not fit.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
-- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli)
+- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli, Vectorscan)
 - duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x, HarfBuzz)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
@@ -142,7 +142,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-006 | Keep an active-set bitmask to skip idle units | If a hot loop updates N units and most are usually disabled, maintain a bitmask of the active ones whenever their configuration changes.
 - melonds-017 | Split a loop by region so classification happens once per region | If a loop body begins with "which zone is this element in?" and the zones are contiguous (head, middle, tail), write one loop per zone with the zone's logic built in. (also: Opus, FFmpeg, FFTW, LZ4)
 - melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg, speexdsp, Brotli)
-- melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off.
+- melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off. (also: Vectorscan)
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
 - melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer.
 - melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it. (also: SVT-AV1)
@@ -203,7 +203,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
-- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT)
+- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
 - questdb-047 | Put the source of a merged row in the top bit of its index | A merge plan says for each output row where it comes from.
@@ -211,14 +211,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-017 | Start reductions from an identity value instead of "nothing yet" | If an operation has a neutral element, such as 0 for sums or minus infinity for maxima, start each piece with it.
 - rayon-018 | Partition in small blocks by recording offsets without branching | Split partitioning into two steps for blocks of about a hundred elements.
 - rayon-020 | Test the common bound once, then pick the child without a branch | When descending a binary heap, first check whether the left child exists.
-- re2-043 | Give special states the smallest values so one comparison catches them all | When a hot loop must notice several rare conditions carried in the same variable, number them so they all fall below one threshold.
+- re2-043 | Give special states the smallest values so one comparison catches them all | When a hot loop must notice several rare conditions carried in the same variable, number them so they all fall below one threshold. (also: Vectorscan)
 - re2-044 | Make the final state sticky and test for it once per block | If the accepting state maps to itself on every input, a match reached anywhere in a block is still visible at its end.
 - re2-045 | Do not record a provisional result that the next step will certainly replace | In a loop that keeps "best so far", test whether the next step is guaranteed to produce a better one.
 - re2-046 | Continue with the last child directly instead of pushing and popping it | In a walk with an explicit stack, the item pushed last is popped at once.
 - ripgrep-030 | Use the bulk search for distant hits and a plain loop inside a run | When targets cluster, call the vectorised search only to reach the next cluster, then step byte by byte while adjacent elements also match.
 - ripgrep-031 | Reject impossible lengths with a bitmask before hashing | Record the set of key lengths, modulo the word size, in one integer at build time. (also: HarfBuzz)
 - simdutf-021 | Switch to a wider stride once a block turns out to be plain | Simple content comes in runs. When a normal-size block contains only the trivial class, try to skip several blocks at a time with one combined test, and fall back to the normal loop at the first failure.
-- simdutf-022 | After a screen fails, skip it for the next few blocks | A cheap test that lets a block bypass the expensive work is useful only while it usually succeeds.
+- simdutf-022 | After a screen fails, skip it for the next few blocks | A cheap test that lets a block bypass the expensive work is useful only while it usually succeeds. (also: Vectorscan)
 - simdutf-023 | Test for the few uniform block shapes before using the general table path | When a block is described by a mask, compare the mask with the constants of the shapes that dominate real data (all one kind, all another), and handle those with fixed code.
 - simdutf-024 | Compare only the bits a fast path consumes | If a window yields 16 or 64 mask bits but the fast path uses the first 12, mask the rest away before the comparison.
 - simdutf-025 | Special-case the removal of exactly one element | When a block contains a single unwanted element, delete it with two copies: the part before it, and the part after it shifted down by one.
@@ -251,6 +251,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.
 - uws-012 | Count the terminator into the remaining length instead of giving it states | When every block ends in a terminator of fixed length, add that length to the number of bytes to skip.
 - valkey-043 | Repeat a safety lookup only for back ends that can call back into you | After a call that might free the current object, code often looks the object up again by id.
+- vectorscan-070 | Let bytes outside the buffer pass a word test | If part of the word lies outside the available data and the check may give the benefit of the doubt, load what exists and clear the unknown bytes from the result.
 - velox-080 | Copy a fixed number of bytes and mask off what is too much | For short strings, always load the largest inline size and clear the bytes past the real length. (also: Skia)
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation, SVT-AV1)

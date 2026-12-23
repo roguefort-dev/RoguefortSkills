@@ -1,4 +1,4 @@
-# Head-to-head results (61)
+# Head-to-head results (64)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -60,6 +60,9 @@ When two techniques optimise the same starting point, both were implemented agai
 - ffmpeg-130 beat uws-014 | remove a repeated 4-byte mask from a payload | full length of 16 KB: 9.9-18x vs 7.9-14x over bytes, other lengths up to 12.6x vs 0.9-1.1x; for a mask of 0 the zero test in front of the words (tigerbeetle-025) skips the work as well; both builds
 - uws-018 beat uws-019 | messages or heads are cut by the end of a read | 0.84-1.05x of its time with text passed on in parts, heads of 2-10 or 4 bytes; whole messages above 5 KB in small reads: 0.28-0.36x vs 1.02-1.14x of the naive speed; both builds
 - duckdb-078 beat uws-027 | decode a message of unknown length without a new list each time | list kept and decoded into its free end: 2.9-3.1x vs 2.9-3.1x at 50-200 bytes, tie to 15 KB, 1.2-1.35x vs 1.01x at 20-40 KB, 2.6-2.7x vs 0.95-1.00x at 1 MB, both builds
+- vectorscan-045 beat vectorscan-046 | reports wanted once, repeats checked in full | compare with the last report 2.51-10.7x if the same report comes again and again, else 0.94-1.12x; a look at the done flag of the string before the check, as in vectorscan-045, 1.24-25.6x, which is 1.04-23.6x of it
+- the plain original beat vectorscan-078 | table machine that tests every event in one loop | small inner loop 0.57-1.02x of the loop with all tests, with one compare as test for an event 0.63-1.08x, and 0.94-1.04x of the same compare without the inner loop; events every 4, 50 and 5,000 bytes
+- luajit-122 beat vectorscan-091 | one bit from each of 8 or 16 lanes | shifts and ORs in words 0.53-1.02x, in lanes 0.20-0.99x of one multiplication, for first hit, all hits and number of hits
 - duckdb-116 beat velox-085 | Find or add the group of each key in a hash table, one key after the other | With 128 MB of table and 0, 1, 50 and 100 percent new keys, rechecking early reads after writes ran at 0.53-0.98x of one key after the other over all tables; prefetching 64 slots first ran at 0.96-1.5x and was 1.05-1.6x faster than velox-085 in every case. In a table of 128 KB both lose.
 - haproxy-049 beat velox-086 | Rows find wide records by the key at the front, then a second loop updates a field at the far end | Records of 64 to 512 bytes, 16 KB and 256 MB of them: prefetching the far end ran at 0.81-1.1x of no prefetch (middle 0.99x); keeping the updated field beside the key ran at 0.91-1.9x of no prefetch and 0.94-1.9x of velox-086.
 - duckdb-116 beat velox-087 | Count random keys in a hash table larger than the cache with a prefetch some rows ahead | The measured distance ran at 0.91-1.1x of a fixed 16 ahead with 16 and 256 MB (middle 1.00x) and 0.97-1.12x with 256 KB. The same idea, clickhouse-045, was dropped for duckdb-116 before.

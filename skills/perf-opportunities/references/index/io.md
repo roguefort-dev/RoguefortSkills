@@ -1,4 +1,4 @@
-# Lens: io (297 techniques)
+# Lens: io (298 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -296,6 +296,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-137 | Make closing a socket never block a worker | Use lingering close only for orderly shutdowns, abort with linger 0 on timeouts, set dropped sockets non-blocking before `close()`, and half-close with `shutdown(SHUT_WR)` when another component still watches…
 - varnish-138 | Pace and shed at the front door under overload | When descriptors, sessions or threads run out, add a growing sleep to the accept loop and drop new connections past a cap, while keeping work that is already cheap to finish.
 - varnish-142 | Bound descriptor-closing loops by the real highest fd, or close them in one call | Before exec, close inherited descriptors with `close_range`/`closefrom` when available, otherwise loop only up to the highest fd actually in use, and never re-evaluate the limit inside the loop. (also: H2O)
+- vectorscan-115 | Serialise a sparse structure block by block, valid ones only | When a structure knows which of its blocks are valid, write the summary and then only those blocks, in order.
 - velox-154 | Read small files completely with the first request | If a file has at most a few megabytes, fetch all of it at once and serve header, index and data from memory.
 - velox-156 | Join only those reads that are about equally likely to be used | Track how often each column is really read after it was requested.
 - victoriametrics-097 | Read through the mapping when the page is in memory, else by a system call | Copying from a memory-mapped file is the fastest way for data in the page cache.

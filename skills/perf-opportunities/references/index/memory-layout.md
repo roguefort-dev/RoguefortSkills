@@ -1,4 +1,4 @@
-# Lens: memory-layout (615 techniques)
+# Lens: memory-layout (619 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -37,7 +37,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-081 | Move a record straight from its old slot to its new one | When a value of unknown type moves between two containers, give the removal routine the destination pointer.
 - bevy-082 | Store length and capacity once for arrays that grow together | Columns of one table always have the same length.
 - bevy-083 | Split metadata that is written alone from metadata that is seldom read | Two stamps stored side by side travel through the cache together.
-- bevy-084 | Keep the final address in the first table you must read anyway | If every lookup follows id to group to row to data, copy the end of that chain into the id table.
+- bevy-084 | Keep the final address in the first table you must read anyway | If every lookup follows id to group to row to data, copy the end of that chain into the id table. (also: Vectorscan)
 - bevy-090 | Write results into one list per class of consumer | If several consumers each scan a common result list and drop what is not theirs, sort at the source: append each element to the list of its class.
 - bevy-091 | Keep "was true last time" as a bit in the element | To find elements that were visible and no longer are, store two bits per element: now and before.
 - bevy-093 | Do not store parts of a matrix that are always the same | The last row of an affine 4×4 matrix is always 0 0 0 1.
@@ -257,7 +257,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-066 | Give the same array a second meaning when its first purpose is finished | If two phases need arrays of the same shape and the first is no longer needed when the second begins, use one array for both.
 - jpegturbo-067 | Pack all fields of a state-table entry into one word | If every step of a state machine reads several small fields of the same entry, combine them into a single integer and extract them with shifts. (also: Brotli)
 - jpegturbo-068 | Use a one-unit work buffer when a single pass is enough | If data can be passed on immediately, let the producer reuse a small buffer that is filled and consumed unit by unit.
-- kafka-044 | Renumber entities to dense integers and keep per-entity data in primitive arrays | When a computation works over a fixed set of entities, give each one a small integer id once.
+- kafka-044 | Renumber entities to dense integers and keep per-entity data in primitive arrays | When a computation works over a fixed set of entities, give each one a small integer id once. (also: Vectorscan)
 - kafka-046 | Use variable-length integers and zero-cost optional fields in serialized formats | Encode lengths and counts as varints, so small values take one byte.
 - kafka-047 | Store positions relative to a base, so inner data never changes and only a fixed header field is patched | Inside a block, store small offsets relative to the block's base and keep the absolute value in one fixed-width header field. (also: Skia)
 - kafka-049 | Order composite keys so the dominant operation touches one contiguous range | In an ordered store, the order of key components decides which operations are contiguous. (also: VictoriaMetrics)
@@ -423,7 +423,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-038 | Fixed-width offset tables for positional lookup instead of searchable key/value blocks | When lookups are always by a dense integer ID, store a fixed-width tuple array (widths sized to the maximum values) and find entry K at K × width.
 - pebble-039 | Bit-pack k-bit codes and read them with one unaligned word load | Pack k-bit values (4, 10, 12 bits) tightly. (also: Tantivy, Faiss, Velox)
 - pebble-040 | Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding | Reserve an encoding tag meaning "every value is zero / absent / constant". (also: meshoptimizer, Tantivy)
-- pebble-041 | Add small summary or rank structures to bitmaps | Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i". (also: Tantivy, Lucene, Bevy)
+- pebble-041 | Add small summary or rank structures to bitmaps | Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i". (also: Tantivy, Lucene, Bevy, Vectorscan)
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
@@ -438,7 +438,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-071 | Strip in-memory alignment padding when writing out | Alignment padding helps CPU access but is useless on disk or in an index.
 - postgresql-072 | Precompute field offsets and decode records in one pass | For records with variable-width fields, cache the constant byte offsets of the leading fixed-width columns.
 - postgresql-073 | Pack big in-memory lists: shared data, offsets, chunks | For long lists of small records, factor out shared data, store offsets or small integers instead of pointers, and pack the items into large chunks.
-- postgresql-076 | Keep a working representation separate from the stored one | Formats built for storage are compact and pointer-free, which makes them slow to update element by element.
+- postgresql-076 | Keep a working representation separate from the stored one | Formats built for storage are compact and pointer-free, which makes them slow to update element by element. (also: Vectorscan)
 - postgresql-077 | Run hot operations directly on the stored form | When a value is mostly compared, hashed or measured, implement those operations on its compact stored bytes instead of decoding it each time.
 - postgresql-078 | Design serialized formats for random access and zero-copy reads | Lay out serialized data so readers can point into the buffer: respect alignment, and allow O(1) or binary-search access to element k.
 - postgresql-079 | Pack composite values into one machine integer | Encode a multi-field value such as (block, offset) or (seconds, nanoseconds) as one 64-bit integer, so comparison, arithmetic and hashing are single instructions. (also: Kafka, ClickHouse)
@@ -553,13 +553,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
 - speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
 - sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT, nginx)
-- sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB, Valkey)
+- sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB, Valkey, Vectorscan)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation, Netty, jemalloc)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).
 - sqlite-058 | Use a flat, directly searchable representation instead of a pointer structure | Store data in a compact contiguous encoding that can be searched and edited in place, such as a sorted offset array inside a page or a binary document format, instead of building a linked or pointer-rich…
 - sqlite-059 | Choose array-of-structs or struct-of-arrays by access pattern | When an array's elements mix wide and narrow fields, split it into parallel arrays to eliminate per-element padding. (also: FFmpeg, dav1d, libdeflate, crossbeam, Lucene)
 - sqlite-060 | Derive redundant state instead of storing it | A field that can be computed from other fields has to be kept in sync on every write. (also: libuv, curl, Tokio, mGBA, simdjson)
-- sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item.
+- sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item. (also: Vectorscan)
 - sqlite-062 | Store small values inline instead of in a side allocation | If a value fits in fields the object already has, encode it there (an integer in the node's value slot, a 64-bit constant split across two 32-bit operands) instead of pointing to a separately allocated copy… (also: simdjson)
 - sqlite-064 | Use alignment padding as scratch space | Alignment holes in a struct are free storage.
 - svtav1-102 | Split ten-bit samples into an eight-bit and a two-bit plane | Store the upper 8 bits as normal bytes and the lower 2 bits packed four to a byte.
@@ -600,6 +600,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-049 | Store the length with constant strings | Give compile-time string constants (header names, keywords) a length-prefix byte, so lookups never call `strlen` and can reject candidates by length before comparing bytes. (also: LZ4)
 - varnish-051 | Point at one shared immutable descriptor instead of copying per instance | Put constant per-type data (name, function, properties) in a single static descriptor, and give each instance one pointer to it. (also: EnTT)
 - varnish-052 | Don't write statistics into read-mostly cached data | Hit counters and last-use timestamps written into otherwise read-only cached objects dirty their pages and cache lines.
+- vectorscan-095 | Store a table row as a few differences from another row | Rows that differ from a full parent row in a few entries keep only those entries.
+- vectorscan-097 | Store distances with an upper limit, not absolute positions | If only the distance to the present matters and all distances over some limit behave alike, store the distance and stop at that limit.
+- vectorscan-100 | Turn initialisation into a list of stores that is made in advance | Run the initialisation once when the rules are built, and record which words have to hold what.
+- vectorscan-105 | Reuse a table that already exists as part of another one | When constant tables are written to one block, look for the new content among what is there, whole or as a part.
 - victoriametrics-063 | Shard by a block of ids so that dense buckets stay dense | If a sharded container stores ids in bitmap buckets, choose the shard from the bits above the bucket size.
 - victoriametrics-065 | Hold state between two rare uses in its smallest form | Data that is needed once per period or only for a debug page should not stay in memory as parsed objects.
 - victoriametrics-066 | Store a column of text by the type that its values have in this block | For each block, try compact forms in order: a constant, a small dictionary, integers of 1 to 8 bytes, other fixed types, and text as the last choice.
@@ -613,7 +617,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
 - zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry. (also: Brotli)
-- zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines. (also: ClickHouse)
+- zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines. (also: ClickHouse, Vectorscan)
 - zstd-049 | Fixed-size buckets used as rings with an in-band head | Give each hash bucket a fixed number of slots and insert by moving a small head cursor, overwriting the oldest entry. (also: Brotli)
 - zstd-050 | Give read-mostly data its own lookup-optimised layout | When a structure is built once and searched many times, lay it out for lookup alone: put the first candidates inline in a cache-line bucket and store the rest of each chain contiguously, addressed by a packed…
 - zstd-051 | Group state by lifetime so it can be cloned or shared as a block | Put tables that are always copied or shared together next to each other in one sub-structure. (also: dav1d)

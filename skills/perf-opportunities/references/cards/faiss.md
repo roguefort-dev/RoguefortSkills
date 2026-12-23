@@ -547,12 +547,12 @@ Watch out: Values that share a key are ordered by id and not by distance. Re-che
 Seen in Faiss: 7a057952fd 2026-10-06 Kept bounded candidate lists of a graph build as short distance keys with ids, ordered by both, so that parallel insertion in any order gives the same list. • Also seen in Lucene (lucene-109): a309bd6da9 2025-06-06 The queue of the collector for the best scores becomes a heap of 64-bit integers with this layout.
 
 ### faiss-107 — Number a constrained set of vectors by counting instead of listing
-Lens: compression · Source: Faiss
+Lens: compression · Source: Faiss · Also: Vectorscan
 Principle: When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number. Split the vector in halves and use tables of how many halves exist for each partial sum. Encoding and decoding then walk down a small tree.
 Why it is faster: The code is as short as the number of valid vectors allows, and no list of them is stored. The tables hold only counts per level and sum. Decoding costs a search per tree level, so caching the decoded vectors for the lowest levels saves most steps.
 Applies elsewhere: Web / backend: Turn combinations or permutations into dense integer ids. • Native / systems: Rank sparse bitmaps with a fixed number of set bits. • Audio / DSP / graphics: Encode pulse vectors in audio codecs. • Embedded: Pack constrained configurations into minimal bits.
-Watch out: The counts grow quickly and can exceed 64 bits. Check the limits for the chosen dimension and norm.
-Seen in Faiss: 36ddba9196 2019-09-20 Added a lattice codec for points on a sphere with counts per level and radius, binary search in the cumulative counts for decoding, and a cache for the lowest levels.
+Watch out: The counts grow quickly and can exceed 64 bits. Check the limits for the chosen dimension and norm. For marks with a minimum distance d the count obeys count(n) = count(n - 1) + count(n - d).
+Seen in Faiss: 36ddba9196 2019-09-20 Added a lattice codec for points on a sphere with counts per level and radius, binary search in the cumulative counts for decoding, and a cache for the lowest levels. • Also seen in Vectorscan (vectorscan-116): 904e436f11 2015-10-20 Present in the import (src/nfa/repeat.c and repeatcompile.cpp) as the "sparse optimal" repeat form, with a table built by the recurrence f(r, m) = f(r - 1, m) + f(r - m, m).
 
 ### faiss-108 — Compute the position in a packed layout once per record
 Lens: compression · Source: Faiss

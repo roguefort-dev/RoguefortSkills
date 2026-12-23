@@ -323,12 +323,12 @@ Watch out: Code that always needs both values now touches two cache lines and tw
 Seen in Bevy: 55ca7fc88e 2022-11-21 Stores the "added" and "changed" ticks of a component in two vectors; the message says that this was confirmed to let dense for-each queries vectorise where possible.
 
 ### bevy-084 — Keep the final address in the first table you must read anyway
-Lens: memory-layout · Source: Bevy
+Lens: memory-layout · Source: Bevy · Also: Vectorscan
 Principle: If every lookup follows id to group to row to data, copy the end of that chain into the id table. Whoever moves a record updates the copy.
 Why it is faster: Each hop is a dependent load that cannot start before the previous one ends. Storing table and row next to the group leaves two hops, the location and the data.
 Applies elsewhere: Web / backend: Store the shard and offset in the session record rather than a tenant id that must be resolved. • Native / systems: Cache the physical block next to the logical id. • Audio / DSP / graphics: Keep the buffer pointer of a voice in the note table. • Embedded: Put the register address in the pin descriptor.
 Watch out: Every move now has one more place to update, including the record that fills the gap of a removed one. Keep the update in one function. Measured for this catalogue on a Ryzen 9 7900X: gained 1.5-2.1x; an index stored by the user of the id reached 1.9-6.6x
-Seen in Bevy: a5b1c46d5b 2023-01-02 Adds table id and table row to the entity location. The message counts four random fetches before and two after, and expects the entry to shrink from 24 to 20 bytes because the indices become 32-bit.
+Seen in Bevy: a5b1c46d5b 2023-01-02 Adds table id and table row to the entity location. The message counts four random fetches before and two after, and expects the entry to shrink from 24 to 20 bytes because the indices become 32-bit. • Also seen in Vectorscan (vectorscan-098): 8754cbbd24 2016-07-14 The table for anchored literals returns program offsets, which "removes the need to look up the program offset in a table". • 76f72b6ab4 2017-01-30 Uses program offsets as ids in the literal matchers.
 
 ### bevy-090 — Write results into one list per class of consumer
 Lens: memory-layout · Source: Bevy

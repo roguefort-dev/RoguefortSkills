@@ -19,12 +19,12 @@ Watch out: Insertions and re-parenting break the order, so either renumber or re
 Seen in zlib-ng: 534dd5e0 2026-10-03 Derived the walk order from the creation order and dropped a 2.3 KiB array from the stack. • a0d35874 2026-10-03 Moved the remaining queue buffers (2.3 KiB per tree) from the stack into the long-lived state.
 
 ### zlibng-006 — Compute the size of each output form from counts, then produce only the best one
-Lens: algorithms · Source: zlib-ng
+Lens: algorithms · Source: zlib-ng · Also: Vectorscan
 Principle: When several encodings are possible, their exact sizes often follow from a histogram and the code lengths. Compare the numbers first and encode once.
 Why it is faster: A size is a sum over a few hundred symbol classes, independent of the block length. Trial encoding costs a full pass per variant and a buffer to hold it.
 Applies elsewhere: Web / backend: Choose between compressed, delta or raw responses from known sizes. • Native / systems: Column encodings in databases (dictionary, run length, plain) chosen from statistics. • Audio / DSP / graphics: Codec tools: pick the codebook or predictor by estimated bits. • Embedded: Avoids a second output buffer.
 Watch out: The formula must include all headers and extra bits exactly, or the estimate drifts from the real output. Counting itself must be cheap; here it happens while the symbols are recorded.
-Seen in zlib-ng: bcf78a20 2011-09-09 The first import tracks the total bit length for the block's own code and for the fixed code while the tree is built, and decides between dynamic, fixed and stored blocks before writing.
+Seen in zlib-ng: bcf78a20 2011-09-09 The first import tracks the total bit length for the block's own code and for the fixed code while the tree is built, and decides between dynamic, fixed and stored blocks before writing. • Also seen in Vectorscan (vectorscan-017): 904e436f11 2015-10-20 Present in the import (src/nfa/repeatcompile.cpp): ring, range, bitmap, sparse and trailer forms, with the packed sizes of the candidates compared for some ranges of the bounds.
 
 ### zlibng-008 — Zero only the part of a buffer that a read could reach, and remember how far you got
 Lens: laziness · Source: zlib-ng

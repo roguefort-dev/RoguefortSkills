@@ -1,4 +1,4 @@
-# Lens: algorithms (1066 techniques)
+# Lens: algorithms (1088 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -102,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-004 | Use the join's own direct-index table as the filter on the other input | A pre-filter built from the join keys usually is a separate set or Bloom filter.
 - clickhouse-006 | Filter by row numbers when few survive and by mask when many do | A selection can be applied by copying listed rows or by scanning a mask. (also: Apache Arrow)
 - clickhouse-009 | Keep merge inputs in a sorted array when comparing is expensive | In a k-way merge the front cursor advances and must be reinserted.
-- clickhouse-010 | Take as many rows as stay ahead of the runner-up | In a k-way merge, find how many rows of the front input precede the second input's current row, and copy them as one range. (also: VictoriaMetrics)
+- clickhouse-010 | Take as many rows as stay ahead of the runner-up | In a k-way merge, find how many rows of the front input precede the second input's current row, and copy them as one range. (also: VictoriaMetrics, Vectorscan)
 - clickhouse-011 | Remember where each key prefix's run ends | For data sorted by several columns, search the end of the run of column one, then of column two inside it, and so on.
 - clickhouse-013 | Let the last radix pass write the final form | Least-significant-digit radix sort moves records back and forth between two buffers.
 - clickhouse-015 | Accept a whole index range once it cannot fail the filter | While searching a tree or sparse index by recursive splitting, evaluate two answers per range: "can be true" and "can be false". (also: DataFusion, Lucene)
@@ -146,7 +146,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
 - dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring)
 - dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop. (also: libvips)
-- dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
+- dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons. (also: Vectorscan)
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.
 - dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron, Polars, Bevy)
@@ -164,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-302 | Iterate the small collection and probe the large one | To remove N keys from a container of M entries, where N is much smaller than M, look up each of the N keys in the large container. (also: NATS, hashbrown, EnTT, VictoriaMetrics, HarfBuzz)
 - dolphin-303 | Store contiguous runs as intervals, not individual elements | If a set mostly consists of contiguous runs, store it as a sorted map of [from, to) intervals.
 - dolphin-323 | Classify by decoded fields, not by comparing names | If a classification can be made from integer fields, test those fields directly instead of comparing strings such as mnemonics or type names, which costs a call and a byte loop per check.
-- dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares)
+- dolphin-325 | Binary-heap event queue on a plain vector, with a countdown "slice" until the next event | Keep scheduled events in a vector managed as a min-heap: insertion and pop-min are O(log n), and the vector can still be serialised or edited arbitrarily. (also: ares, Vectorscan)
 - dragonfly-001 | Give each key two buckets and a small shared overflow | Split the table into buckets of a few slots.
 - dragonfly-002 | Choose the emptier of two buckets and push one entry aside if both are full | Allow two places for each key and insert into the less full one.
 - dragonfly-003 | Search a fixed window and do not stop at empty slots | Let every key live anywhere in a window of W slots after its home slot.
@@ -172,7 +172,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-005 | Make the scan cursor a prefix of the hash | Choose the bucket by the high bits of the hash and visit the buckets in order.
 - dragonfly-006 | Use a plain list instead of a map for a few keys | For up to a few dozen keys, store keys and values in one array and compare them one after another. (also: Skia)
 - dragonfly-008 | Count distinct short pieces to guess if data will compress | Data compresses well when short byte sequences repeat.
-- dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left.
+- dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left. (also: Vectorscan)
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
 - dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length.
 - duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow, libjxl)
@@ -247,7 +247,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-016 | Let each child return its summary and merge at the parent | If every tree node needs a summary of its range, do not scan the range again on each level. (also: DataFusion)
 - embree-017 | Put very small parts straight into the top level | In a two-level structure, a part with a handful of items does not deserve a structure of its own.
 - embree-018 | Break up only those entries that are large compared with the whole | Joining ready-made trees gives better results if large ones are opened and replaced by their children.
-- embree-019 | Find neighbours by a combined key of the two ends | Two items are neighbours if they share a pair of ids.
+- embree-019 | Find neighbours by a combined key of the two ends | Two items are neighbours if they share a pair of ids. (also: Vectorscan)
 - embree-020 | Make tree nodes as wide as the vector unit | Replace several levels of a two-way tree by one node with as many children as the vector has lanes. (also: libjxl)
 - entt-002 | Update a list and drop finished items in one backward pass | Walk from the end. When an item finishes, move the last kept item over it and shrink the kept length. The moved item has been visited already, so nothing is skipped, and one truncation at the end removes all…
 - entt-003 | Sort small keys, then move the payloads along the cycles of the permutation | Sort only the ids in place. The index still remembers where each id was, so it describes the permutation without extra memory. Follow each cycle and swap payloads into place, writing the new position into the…
@@ -547,7 +547,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng, Apache Arrow)
 - lz4-005 | Reject candidates by first checking the position that would make them better | When looking for the longest match, a candidate only helps if it also agrees just beyond the current best length. (also: zlib-ng, libdeflate, Brotli)
 - lz4-006 | Stop the search when the result can no longer improve, and test that only when it changes | If the quality of a result has a known maximum, reaching it ends the search.
-- lz4-007 | Treat a run of identical items as one candidate and jump over it | Long runs create one nearly identical candidate per position.
+- lz4-007 | Treat a run of identical items as one candidate and jump over it | Long runs create one nearly identical candidate per position. (also: Vectorscan)
 - lz4-008 | Search through the rarest feature of the target, not its first one | A match must contain every feature of the target, so any one of them can drive the enumeration. (also: zlib-ng)
 - lz4-009 | Skip the expensive step at states that a cheaper neighbour already dominates | In a forward dynamic program, an expensive expansion is only worth it from states that can lead to a better solution.
 - melonds-004 | Fixed-slot event table with an occupancy bitmask | When the set of event kinds is small and known in advance, give each kind a fixed slot and track live slots in a bitmask.
@@ -572,12 +572,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-003 | Pre-size structures when the final size is known, and switch growth off | If you can predict how many entries a structure will hold, allocate that capacity once at startup instead of growing through repeated doublings.
 - memcached-005 | Represent small option sets as a bitmask built during the scan | Design options so each maps to one bit (single-character flags in a range under 64).
 - memchr-001 | Filter candidates by testing two positions of the pattern across a whole vector | For a pattern of length 2 or more, load the text at offset p and at offset q, compare each with the corresponding pattern byte, and AND the results. (also: RE2, ClickHouse, Velox)
-- memchr-002 | Test the statistically rarest parts of the pattern first | When a cheap filter may look at only one or two parts of a pattern, choose those expected to be rarest in the data.
+- memchr-002 | Test the statistically rarest parts of the pattern first | When a cheap filter may look at only one or two parts of a pattern, choose those expected to be rarest in the data. (also: Vectorscan)
 - memchr-003 | Let the fast scan verify short patterns itself and cap the pattern length to stay linear | Verifying a candidate right inside the scan loop beats returning it to a general matcher, but the worst case grows with pattern length times text length.
 - memchr-004 | Track how much a prefilter skips and turn it off when it stops paying | A prefilter is a bet that candidates are rare. (also: Brotli, DataFusion, Velox)
 - memchr-005 | Split the pattern at a critical position to get linear search with constant memory | Compare the right part of the pattern first, then the left.
 - memchr-006 | Skip a whole window when its last element cannot be in the pattern | Summarise the pattern as a 64-bit set indexed by the low six bits of each byte.
-- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything. (also: libdeflate, fmt)
+- memchr-007 | Use the algorithm with the cheapest set-up when the input is tiny | Choose by input size before building anything. (also: libdeflate, fmt, Vectorscan)
 - memchr-008 | Compare windows by a rolling hash whose base is two | Keep a hash of the current window and update it as the window moves: remove the outgoing element, double, add the incoming one.
 - memchr-009 | Run a pattern automaton as bits in one integer | Give every pattern position one bit. A 256-entry table holds, for each byte, the positions where it does not fit. Each text byte then updates all partial matches at once with one OR and one shift.
 - mesen2-025 | Hash map lookup behind a coarse bitmap filter | A linear scan of a rule list on every memory access grows with the number of rules. (also: Faiss)
@@ -801,37 +801,37 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-011 | Split off all keys equal to the pivot when the pivot repeats | In a quicksort recursion, remember the pivot just left of the current range. (also: oneTBB, Lucene)
 - rayon-013 | Try a few cheap repairs before redoing the whole job | If signs suggest that the data is almost in the wanted state, scan for violations and fix up to a small fixed number of them locally.
 - rayon-014 | Share the best result so far and prune every branch against it | In a parallel exhaustive search, keep the cost of the best complete solution in one shared variable. (also: Lucene)
-- re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class. (also: libjxl)
-- re2-002 | Stop reading as soon as the answer can no longer change | Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached. (also: Tantivy, QuestDB, Lucene)
+- re2-001 | Evaluate one representative per equivalence class and share the answer | When a loop runs over a whole domain but the function only depends on the class of each element, compute once per class. (also: libjxl, Vectorscan)
+- re2-002 | Stop reading as soon as the answer can no longer change | Identify states from which every continuation gives the same result, such as "already failed for good" or "matches whatever follows", and leave the loop when one is reached. (also: Tantivy, QuestDB, Lucene, Vectorscan)
 - re2-003 | Read a property off the high-level description instead of probing the compiled form | Facts such as "every match starts with this literal" are plain in the original tree and buried in the lowered machine.
 - re2-005 | Find where the answer is with a cheap pass, then run the expensive pass only there | If a fast algorithm can decide whether and where a result exists but not its full detail, run it first.
 - re2-006 | Run a mirrored scan backwards to find the end you are missing | A forward scan that keeps only a state can tell where a match ends but not where it began.
-- re2-007 | Compare the fixed prefix directly and run the general machinery on the rest | When a rule begins with a constant at a known position, strip it from the rule at build time.
+- re2-007 | Compare the fixed prefix directly and run the general machinery on the rest | When a rule begins with a constant at a known position, strip it from the rule at build time. (also: Vectorscan)
 - re2-009 | Detect inputs that need no search and run them on a single track | A general solver tracks many possibilities at once.
 - re2-010 | Make backtracking linear with one visited bit per state and position | If the outcome from a (state, position) pair does not depend on how it was reached, exploring it twice is wasted.
 - re2-011 | Record visits only where paths can meet again | In a graph walk with a visited set, a node that has a single way in cannot be reached twice unless its predecessor is.
 - re2-012 | Test a candidate against the next input before queueing it | In a step-by-step simulation, most queued candidates may die at the very next element.
 - re2-013 | After a hit, jump to the next candidate that could also hit | In an ordered list of ranges tested against one value, a hit on one range rules out all ranges that do not overlap it.
 - re2-014 | Use a sparse/dense pair of arrays for a set you clear constantly | For a set of small integers, keep the members in insertion order in a dense array and, for each integer, its position there.
-- re2-015 | Detect duplicates by looking only at the last element | If equal items always arrive one after another, a new item is a duplicate exactly when it equals the last one stored.
+- re2-015 | Detect duplicates by looking only at the last element | If equal items always arrive one after another, a new item is a duplicate exactly when it equals the last one stored. (also: Vectorscan)
 - re2-016 | Build sequences from the end and reuse identical tails | When generating many short sequences that end alike, construct each from last to first and look up (element, next) before creating a node. (also: Lucene)
 - re2-017 | Special-case the common input and allow a harmless superset | If the exact description of a set is complex but a slightly larger set behaves the same for all valid input, use the simpler, larger one.
 - re2-018 | Put the variant flag on one entry rather than list every variant | If several alternatives differ in a regular way, such as letter case, use one entry with a flag telling the comparison to normalise first.
 - re2-019 | Nest optional steps so that failing one skips the rest | "Up to k more" can be written as k independent optional steps or as one optional step containing the next.
 - re2-020 | Normalise the description before compiling it | Apply cheap algebraic identities to the high-level form first: merge repeated neighbours, collapse nested operators, drop no-ops, cap repetition of steps that consume nothing.
 - re2-021 | Factor shared prefixes out of alternatives, sorting them first if order is free | When many alternatives start alike, test the common part once and branch afterwards, recursively.
-- re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT)
+- re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT, Vectorscan)
 - re2-023 | Combine many patterns into one machine and scan the input once | Instead of running each of k matchers over the same input, merge them into one automaton whose final states carry the ids of the patterns that match. (also: mold)
 - re2-024 | Record a result where it occurs instead of carrying a marker along | If a marker is passed from state to state only so that it can be read at the end, store the information in the one state in which it arises.
 - re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring. (also: Tantivy, VictoriaMetrics, Lucene)
 - re2-026 | Evaluate many AND/OR conditions by counting satisfied inputs upwards | Share equal sub-conditions in one graph.
-- re2-027 | Drop filter terms that fire often and add little precision | An AND condition stays safe if some of its terms are removed, since it only lets more candidates through.
+- re2-027 | Drop filter terms that fire often and add little precision | An AND condition stays safe if some of its terms are removed, since it only lets more candidates through. (also: Vectorscan)
 - re2-028 | Remove implied terms by processing the strongest first | If finding one term makes another redundant, as a substring does for any longer string containing it, sort so that the implying terms come first.
 - re2-029 | When uniting two sets you own, move the larger and insert the smaller | If both inputs are no longer needed afterwards, take over the larger one's storage and add only the elements of the smaller.
 - re2-030 | Turn a predicate into a key range so an index can skip most rows | Work out the smallest and largest key that could possibly satisfy a predicate, scan only that range of the sorted data, and apply the predicate there.
 - re2-031 | Refine a partition through range boundaries instead of per-element labels | To find which values are treated alike by a set of ranges, keep only the ends of intervals and one colour per interval.
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
-- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox)
+- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox, Vectorscan)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2, Valkey)
 - redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates.
@@ -869,9 +869,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS, mold)
 - rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite, LMDB, Eigen, ScyllaDB, VictoriaMetrics, Lucene)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs. (also: crossbeam, ScyllaDB, QuestDB)
-- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil, LMDB, HarfBuzz)
+- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil, LMDB, HarfBuzz, Vectorscan)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
-- rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble, VictoriaMetrics, DataFusion, Lucene)
+- rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble, VictoriaMetrics, DataFusion, Lucene, Vectorscan)
 - rocksdb-007 | Skip comparisons the search, or the data's metadata, already settled | Each comparison in a search either learns something new or repeats what is already known.
 - rocksdb-008 | Push query bounds down and check them per container, not per item | If the caller gave a range limit, test it against coarse summaries (a block's index key, a file's key range or properties) and stop or skip whole containers.
 - rocksdb-010 | Check only the candidates, not the whole universe | To decide whether K candidates are garbage, check each one against the live set directly.
@@ -898,7 +898,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-005 | Walk nested structure with an explicit stack and a flat state machine | Replace recursive descent with a loop over states and a small explicit stack per nesting level; store the cheapest possible continuation token on the stack (a flag, not a code address).
 - simdjson-006 | Separate traversal from building with a compile-time visitor | Write the validated structural walk once, parameterised on a builder type, so each consumer gets an inlined, specialised walk without virtual calls. (also: Snappy)
 - simdjson-007 | Handle leaves inline in the loop; recurse only for containers | In a tree walk where most nodes are leaves, process leaves directly inside the container loop and make a call only when descending into a nested container.
-- simdutf-001 | Rebuild carried state from the few elements before a new start point | A scan that carries state between blocks can still jump to any offset if that state depends only on a bounded number of previous elements.
+- simdutf-001 | Rebuild carried state from the few elements before a new start point | A scan that carries state between blocks can still jump to any offset if that state depends only on a bounded number of previous elements. (also: Vectorscan)
 - simdutf-002 | Detect in bulk, then rescan a small region for the exact position | Let the fast loop answer only "is there an error in this chunk".
 - simdutf-003 | Build the tolerant version from the strict kernel and patch between runs | A variant that replaces bad elements does not need its own optimized loop.
 - simdutf-004 | Bound every backward search by the longest valid element | After an error or at a chunk border, code often walks back to the start of the current element.
@@ -964,7 +964,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
 - sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt, SVT-AV1)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known.
-- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl)
+- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case.
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
@@ -1002,7 +1002,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-017 | Weighted random choice in one pass with O(1) memory (weighted reservoir sampling) | Keep a running weight sum and replace the current pick with item i with probability `w_i / sum_i`.
 - tigerbeetle-018 | Track out-of-order completions as a watermark plus coalesced disjoint ranges | Keep an "everything below N is done" prefix and a small sorted list of disjoint completed ranges, merging neighbours and advancing the prefix when the first range touches it.
 - tokio-001 | Use a fixed-capacity, power-of-two, single-producer ring instead of a general concurrent deque | When one thread owns the producer side, a bounded ring with masked indices beats a growable lock-free deque.
-- tokio-003 | Hierarchical timing wheel with per-level occupancy bitmaps instead of a heap | For large numbers of deadlines at a fixed resolution, bucket them into a few levels of 64-slot wheels. (also: Kafka, Folly)
+- tokio-003 | Hierarchical timing wheel with per-level occupancy bitmaps instead of a heap | For large numbers of deadlines at a fixed resolution, bucket them into a few levels of 64-slot wheels. (also: Kafka, Folly, Vectorscan)
 - tokio-004 | Keep an occupancy bitmap so searches skip empty candidates | Next to a set of queues, shards, workers or branches, keep one word of bits that says which are non-empty, idle or still enabled.
 - tokio-005 | Index-plus-generation handles (slabs, stacks, tokens), and know when a pointer is cheaper | Address objects by a small slot index and spend the remaining bits of the word on a generation counter. (also: Folly, Box2D, EnTT)
 - tokio-006 | Validate only the newly appended suffix | When a buffer grows by appending to a prefix already known to be valid, check only the new bytes.
@@ -1021,6 +1021,28 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-013 | Build a temporary index only for a bulk phase | If a structure is ideal for steady state but terrible for a bulk pattern (many keyed lookups into an ordered list), overlay an auxiliary index that exists only during the bulk phase and only supplies a…
 - varnish-014 | Two indexes for two access patterns | One structure keyed by a mutable value (a count) cannot also find entries by identity.
 - varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early.
+- vectorscan-001 | Search for many strings at once with one table per distance and a few buckets | Put the strings into a small number of buckets and keep one bit for each bucket.
+- vectorscan-002 | Check candidates with one hash of a masked word | Take the last bytes of the candidate as one integer, keep the bits that all patterns of the bucket define, and multiply to get a slot.
+- vectorscan-003 | Divide items among buckets by expected cost, not by number | Sort the items by the property that drives the cost, define the cost of a bucket from its worst item and its size, and find the best cuts with dynamic programming.
+- vectorscan-006 | Let the fast stage see only the last few bytes of long keys | Cut every key to a short tail that the fast stage handles well.
+- vectorscan-007 | Store a place in a known pattern in place of the raw history | When input arrives in pieces and long keys may cross the border, the saved history is almost always a prefix of a known key.
+- vectorscan-008 | Let a match report everything that it contains | If one key ends with another key, a match of the longer one proves the shorter one.
+- vectorscan-010 | Look at every second or fourth place when the patterns are long enough | If each pattern is longer than the key that the table uses, file it under several keys at neighbouring offsets.
+- vectorscan-011 | Build a special matcher when the set of patterns is small | Decide by the number and the length of the patterns which method to build.
+- vectorscan-012 | Choose the test for a set by the shape of the set | Look at the set once when it is built. One value needs one compare, two values that differ in a bit need a mask and a compare, sets with structure need small tables, and only the rest needs the general method.
+- vectorscan-014 | Replace a chain of states by one block compare | Machines for long strings contain chains in which each state has one way forward and otherwise behaves like the others.
+- vectorscan-015 | Advance all active states of a machine with a few shifts | Keep one bit for each state and number the states so that most edges go up by a small distance.
+- vectorscan-016 | Keep one timestamp where only one can matter | For "between a and b steps since some start", look at which bounds exist.
+- vectorscan-018 | Let many counters share one scan of the input | When several bounded counters wait for bytes of the same class, scan once for the first byte outside the class.
+- vectorscan-019 | Shorten the input from the end before running the machine | If every match must end with a byte from a known small set, search for that set backwards from the end.
+- vectorscan-023 | Prove that a machine is dead by counting bytes | If a certain number of bytes from a class kills the machine wherever they stand, count them in the skipped text.
+- vectorscan-031 | Combine a run-time set with a mask made at build time | If only some members are of interest for an operation, compute their mask when the data is built.
+- vectorscan-032 | When a group splits, renumber the smaller part | If members store the number of their group, let the larger part keep the old number and give the new one to the smaller part.
+- vectorscan-034 | Hash a cheap property when an exact test follows | A hash for grouping only needs equal values for equal things.
+- vectorscan-037 | Remove what is not wanted before copying, not while copying | If a region of a graph is to be replaced by several copies, find out once which edges cross its border.
+- vectorscan-039 | Send many-to-many edges through one shared node | If each of m sources connects to each of n targets and a rule for the targets can be put into one node, connect the sources to that node only.
+- vectorscan-040 | Build a machine for many strings from a prefix tree | Put all strings into a prefix tree and add, in order of depth, a link from each node to the longest suffix that is in the tree.
+- vectorscan-042 | Remove paths that are too long for the limit | If a structure is used only for inputs up to some length, compute for each node the shortest way from the start and to the end.
 - velox-002 | Fill an open-addressing table less when many lookups miss | A lookup for a key that is not there goes on until it meets a free slot.
 - velox-003 | Choose array, packed key or general hashing from the key ranges seen so far | Track the range or the distinct values of each key column.
 - velox-004 | Read short strings as integers so that number code can handle them | A string of up to seven bytes fits in a 64-bit number together with its length.
@@ -1051,7 +1073,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-004 | Copy a packed tree as one array and compute the links from positions | If the source nodes are contiguous and the copy keeps their order, every distance between nodes stays the same.
 - zlibng-004 | Replace a heap by sorted input plus a queue when new items appear in rising order | In a merge process where every new item is at least as large as the ones before it, new items form a sorted queue by themselves. (also: libdeflate, Brotli)
 - zlibng-005 | Use the order in which nodes were created instead of recording a visiting order | If every parent is created after its children, a loop over the indexes from last to first visits parents before children.
-- zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths.
+- zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths. (also: Vectorscan)
 - zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot. (also: Snappy)
 - zstd-002 | Try the most recently successful answers before searching | Structured data repeats at the same distance or key again and again.
 - zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer, astc-encoder, SVT-AV1)

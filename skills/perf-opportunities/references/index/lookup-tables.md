@@ -1,4 +1,4 @@
-# Lens: lookup-tables (162 techniques)
+# Lens: lookup-tables (163 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -52,7 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
 - ffx-015 | Bake per-frame random values once into a small tile | If each pixel draws its random numbers from a repeating tile, there are only as many distinct values per frame as texels in the tile.
 - filament-021 | Bake a chain of colour operations into one 3D table | When an output depends only on three input components, evaluate the full chain on a coarse lattice and look results up with trilinear filtering.
-- filament-022 | Precompute per-axis terms before filling a multi-dimensional table | In a grid over (r, g, b), each input coordinate takes only N values.
+- filament-022 | Precompute per-axis terms before filling a multi-dimensional table | In a grid over (r, g, b), each input coordinate takes only N values. (also: Vectorscan)
 - flycast-023 | Direct-mapped address-to-handler table | To find the compiled code for an address, index a flat array by the address itself (shifted by the instruction alignment and masked), rather than searching a map. (also: DuckStation)
 - flycast-072 | Replace a fitted approximation with a texture lookup | If a curve is defined by a table, fitting an analytic function to it on the CPU and evaluating that function per pixel is both slow and inexact. (also: FidelityFX)
 - flycast-107 | Flat page table for translation, with partial flushes | A directly indexed array (vpn → physical page) turns translation into a shift and a load that generated code can inline.
@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
 - ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
-- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene)
+- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene, Vectorscan)
 - re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
 - simdutf-015 | Look up what each element contributes from its top few bits | When an element's contribution to a total depends only on its leading bits, a 16- or 32-entry table held in a vector register turns several range comparisons into one lookup and one add.
 - simdutf-016 | Look up the whole rearrangement of a window by its boundary mask | For a small window of variable-length elements, the mask of element ends determines how all bytes must move and how much is consumed.
@@ -157,6 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-018 | Pick a full table or an interpolated one by comparing their sizes | If a parameter takes only a few distinct values, store the exact coefficients for each one.
 - speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.
 - tantivy-048 | Look up the length class of a byte in a 16-entry table | When the leading bits of a byte determine a length, index a tiny table with its high four bits.
+- vectorscan-065 | Test membership in any set of bytes with small tables | Store the 256 membership bits as two tables of 16 bytes, one for each value of the top bit.
 - x264-032 | Precompute a signed-delta cost table and shift its base by the prediction | If a cost depends only on the difference between a value and a prediction, tabulate it once for all differences.
 - x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length.
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.

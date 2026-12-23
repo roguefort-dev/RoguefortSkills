@@ -1,4 +1,4 @@
-# Lens: laziness (460 techniques)
+# Lens: laziness (464 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -36,7 +36,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
 - brotli-022 | Check once whether a selector map is constant, then use a loop that never evaluates the selector | If a table chosen per item turns out to be the same for every selector value, find that out when the map is loaded and run a loop with the table fixed.
-- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen, OpenBLAS)
+- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen, OpenBLAS, Vectorscan)
 - brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
 - capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
 - clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers. (also: Velox)
@@ -153,7 +153,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest. (also: ScyllaDB)
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
-- haproxy-041 | Carry resolved references and built objects forward instead of recomputing them | When an earlier phase already found or built something (a resolved section, a server pointer, an event payload), keep and reuse it rather than looking it up or building it again. (also: Aeron, memcached)
+- haproxy-041 | Carry resolved references and built objects forward instead of recomputing them | When an earlier phase already found or built something (a resolved section, a server pointer, an event payload), keep and reuse it rather than looking it up or building it again. (also: Aeron, memcached, Vectorscan)
 - harfbuzz-050 | Cache the count per block and recount only changed blocks | The number of members is asked often, but the set changes in few places.
 - harfbuzz-052 | Step over the unneeded part of a packed stream by runs | Only the last few values of a compressed list are needed.
 - highway-015 | Pass on a position you already know instead of searching for it again | When a caller has just located where an element belongs, hand that index to the functions that need it.
@@ -207,7 +207,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-008 | Replace timers with on-access evaluation of time-based state | Store a deadline or last-update time with the object and evaluate it only when the object is touched, instead of running a timer or background job per object.
 - memcached-009 | Invalidate everything in O(1) with a cutoff timestamp or generation number | To "delete all", record a cutoff (time or generation) and treat any object older than it as missing on access. (also: VictoriaMetrics)
 - memcached-013 | Classify a request up front and take the cheapest path that satisfies it | Scan a request's options before touching shared state to find out whether it needs the heavy path (extended locking, writes, bookkeeping).
-- mesen2-024 | Catch up secondary components lazily on access | Rather than stepping every subsystem in lockstep, let a secondary component fall behind. (also: Snes9x, mGBA)
+- mesen2-024 | Catch up secondary components lazily on access | Rather than stepping every subsystem in lockstep, let a secondary component fall behind. (also: Snes9x, mGBA, Vectorscan)
 - mesen2-035 | Make incremental caches stop at the first valid entry | When extending a cache by walking forward from a point, stop as soon as you reach an entry that is already valid.
 - mesen2-046 | Skip idle subsystems with a "needs work" flag | A component that is idle most of the time should not be stepped every tick.
 - mesen2-047 | Catch up on demand and jump straight to the next event | Don't step a simulated component every cycle.
@@ -351,11 +351,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - questdb-027 | Scan backward when only the last rows are wanted | A request for the last N matching rows can read from the end, stop after N matches, and then turn the result around.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access. (also: Skia)
-- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey, DataFusion, libjxl)
+- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey, DataFusion, libjxl, Vectorscan)
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do… (also: Valkey)
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
 - redis-041 | Stream results straight to the output; skip intermediate collections | "Collect into a temp list or dict, then iterate it to emit" doubles the passes and allocates per element. (also: Netty, Valkey)
-- redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value. (also: libjxl)
+- redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value. (also: libjxl, Vectorscan)
 - redis-043 | Make disabled features and instrumentation cost nothing | Accounting, tracing and safety hooks that matter only when a feature is enabled should be skipped behind a cheap flag, installed only around the code they guard, and run at the coarsest granularity that still… (also: RocksDB, curl, Folly, Valkey)
 - redis-044 | Remove steps the semantics do not require | Ask what each step is for in this context. (also: H2O, Valkey)
 - redis-045 | Defer initialization and representation upgrades until something needs them | Keep the cheap or compact form until an input actually forces the expensive one. (also: SVT-AV1)
@@ -436,8 +436,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc, mold, zstd, ispc)
+- vectorscan-045 | Test "is anybody waiting for this" before checking a candidate | Give each candidate a bit mask of the consumers it could serve and keep a mask of consumers that are active now.
+- vectorscan-047 | Pack and unpack only the counters that are in use | If a mask says which parts of a state are live, save and load only those.
+- vectorscan-051 | Switch off candidates whose answer is already given | Count the open consumers of each group. When the last one is done, clear the bit of the group, and let all stages test this bit first.
+- vectorscan-056 | Clear a large set by clearing one word | Let a summary bit mean "the word is valid", not "the word has members".
 - velox-049 | Look into a compressed row set per batch and do not expand it first | A set of row numbers stored as sorted arrays, runs and bitmaps can stay in this form.
-- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc)
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc, Vectorscan)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.

@@ -1,4 +1,4 @@
-# Lens: compression (127 techniques)
+# Lens: compression (128 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -34,7 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. (also: Valkey)
 - faiss-104 | Store small integers as bit planes and multiply with AND and popcount | To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element. (also: Lucene)
 - faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order. (also: Lucene)
-- faiss-107 | Number a constrained set of vectors by counting instead of listing | When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number.
+- faiss-107 | Number a constrained set of vectors by counting instead of listing | When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number. (also: Vectorscan)
 - faiss-108 | Compute the position in a packed layout once per record | Accessor functions for interleaved layouts often derive block, lane and byte from the record number on every field.
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position. (also: libvips)
 - ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length). (also: libjpeg-turbo, Brotli)
@@ -104,6 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-106 | Cut the large empty ranges out of a sparse value domain | Values from a huge domain, such as 128-bit addresses, usually sit in a few dense clusters.
 - tantivy-107 | Subtract one from quantities that are never zero | Gaps between distinct sorted ids and occurrence counts are at least one.
 - tantivy-108 | Build a variable-length integer in a register and write it once | Spread the 7-bit groups into the bytes of a 64-bit word with masks and shifts, set the end marker, and determine the length by comparing the value with the class limits.
+- vectorscan-117 | Pack state by gathering only the bits that can be set | If it is known for each word which bits can be on when it is saved, move just those bits together and write them.
 - victoriametrics-108 | Record the planned sampling time while the real one stays close to it | A periodic job fires a few milliseconds early or late.
 - victoriametrics-109 | Write length-prefixed nested messages backwards | In formats where each nested message starts with its length, fill the buffer from the end.
 - victoriametrics-110 | Limit the number of distinct keys with a bitmap of fixed size | To allow at most n distinct keys per period, set a few hashed bits per key in a bitmap.

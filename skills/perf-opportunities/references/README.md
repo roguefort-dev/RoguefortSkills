@@ -1,31 +1,31 @@
 # Technique library
 
-7108 distinct optimization techniques mined from the commit histories of 107 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6026 cross-project duplicates folded).
+7149 distinct optimization techniques mined from the commit histories of 108 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6100 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1066 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 460 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1088 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 464 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 191 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 309 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 162 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 271 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 716 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| lookup-tables | 163 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 272 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 719 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 230 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 360 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 615 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| simd | 364 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 619 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 421 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 488 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 213 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 297 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| io | 298 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 200 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 230 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 127 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 128 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 41 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 115 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -134,6 +134,7 @@
 | uWebSockets | uws | 10 |
 | Valkey | valkey | 20 |
 | Varnish | varnish | 101 |
+| Vectorscan | vectorscan | 41 |
 | Velox | velox | 16 |
 | VictoriaMetrics | victoriametrics | 18 |
 | VOLK | volk | 44 |
