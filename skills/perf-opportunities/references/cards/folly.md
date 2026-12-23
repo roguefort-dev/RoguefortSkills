@@ -51,12 +51,12 @@ Watch out: Use it only when a rule bounds the disorder. Add a debug check that c
 Seen in Folly: f3fd539473 2025-05-29 T-digest compression dropped its final sort for such an insertion fix-up, which usually costs one comparison per element.
 
 ### folly-008 — Use a digest that is precise in the tails and coarse in the middle
-Lens: algorithms · Source: Folly
+Lens: algorithms · Source: Folly · Also: Apache Arrow
 Principle: Represent a distribution by weighted centroids whose allowed weight shrinks near quantiles 0 and 1. A few hundred bytes to kilobytes then give good tail percentiles without knowing the value range.
 Why it is faster: Fixed histograms need many buckets, or prior knowledge, to resolve P99.9. The biased sketch spends its memory where error matters. Replacing an arcsine scale function by a square root removes a costly call from the inner loop.
 Applies elsewhere: Web / backend: Latency percentiles that must merge over many hosts. • Native / systems: Query planners estimating column distributions. • Audio / DSP / graphics: Track loudness or frame-time percentiles. • Embedded: Tail statistics in a small fixed memory budget.
-Watch out: Results depend on merge order in the last digits. Do not compare digests for exact equality.
-Seen in Folly: 5e1a06aee1 2018-04-13 Added the T-digest with a square-root scale function instead of the arcsine of the paper. • 33e5e6c463 2022-04-21 Added a much smaller structure for the case where only a few fixed quantiles are ever asked for.
+Watch out: Results depend on merge order in the last digits. Do not compare digests for exact equality. Keep the exact smallest and largest value beside the digest, and drop NaN before adding.
+Seen in Folly: 5e1a06aee1 2018-04-13 Added the T-digest with a square-root scale function instead of the arcsine of the paper. • 33e5e6c463 2022-04-21 Added a much smaller structure for the case where only a few fixed quantiles are ever asked for. • Also seen in Apache Arrow (arrow-014): 78b6620066 2021-01-28 Added this structure, called t-digest, for approximate quantiles. Two arrays of bins are used in turn, so a merge needs no allocation.
 
 ### folly-010 — Choose the set test by the size of set and text
 Lens: algorithms · Source: Folly
@@ -91,12 +91,12 @@ Watch out: Errors move from open to first use. Keep the not-loaded test out of t
 Seen in Folly: 6f97a09f24 2019-10-25 Elias–Fano and bit-vector readers stopped reading the first word when they are constructed. • c9c5564232 2020-06-30 They also no longer need the last value of the list, which had cost an access to its end.
 
 ### folly-017 — Return an input unchanged when a merge has nothing to add
-Lens: laziness · Source: Folly · Also: esbuild
+Lens: laziness · Source: Folly · Also: esbuild, Apache Arrow
 Principle: When combining several handles, drop empty and repeated ones first. If one is left, return it instead of creating a combined object.
 Why it is faster: A merged object costs an allocation, registrations with each source and an extra hop on every check. In layered code most layers pass the same handle or none. Comparing pointers is nearly free.
 Applies elsewhere: Web / backend: Combine abort signals, filters or header sets. • Native / systems: Union of bitmaps, ranges and dependency sets. • Audio / DSP / graphics: Skip a mixer node with a single input. • Embedded: Combine event masks only if they differ.
-Watch out: The result may be the same object as an input, so callers must not modify it or rely on a new identity.
-Seen in Folly: f87a4fa54b 2024-11-05 Merging cancellation tokens no longer allocates if tokens are empty or repeated; a merged state takes more than 350 bytes. • Also seen in esbuild (esbuild-043): 356ea17db8 2021-03-18 The joiner returns its byte slice directly when only one was added. • 28c72c0789 2021-05-15 A chunk with no references to other chunks keeps its first joiner; before, it was joined, split into pieces and joined again. • 8a602b8ca3 2021-05-15 When no path in the output can change length, the source map stays one allocation for the whole pipeline. Otherwise it is held as prefix, mappings and suffix slices of one buffer.
+Watch out: The result may be the same object as an input, so callers must not modify it or rely on a new identity. For a value rebuilt from prefix and rest this gives a view, valid only while page and previous value live.
+Seen in Folly: f87a4fa54b 2024-11-05 Merging cancellation tokens no longer allocates if tokens are empty or repeated; a merged state takes more than 350 bytes. • Also seen in esbuild (esbuild-043): 356ea17db8 2021-03-18 The joiner returns its byte slice directly when only one was added. • 28c72c0789 2021-05-15 A chunk with no references to other chunks keeps its first joiner; before, it was joined, split into pieces and joined again. • 8a602b8ca3 2021-05-15 When no path in the output can change length, the source map stays one allocation for the whole pipeline. Otherwise it is held as prefix, mappings and suffix slices of one buffer. • Also seen in Apache Arrow (arrow-121): 14a433aa65 2023-10-03 Prefix-compressed strings point into the page when the prefix is empty, and at the previous value when the suffix is empty. The message speaks of up to twice the speed. • 28ca876dc4 2023-04-09 Values of length-prefixed binary pages point into the input page; before, the bytes were copied to another buffer.
 
 ### folly-018 — Do per-item system set-up at first use
 Lens: laziness · Source: Folly

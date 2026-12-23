@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (269 techniques)
+# Lens: branching-fast-paths (270 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -13,6 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. (also: simdutf)
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
+- arrow-072 | In a binary search for the first match, do not test the neighbour | When the middle item is equal, note its position and go on searching to the left.
 - astcenc-032 | Test a running error sum at one or two points, not at each step | A sum of non-negative terms can be abandoned as soon as it passes the limit. (also: Velox)
 - astcenc-033 | Pick the cheaper end first, then update the best once | When a range shrinks from either end, decide first which end is cheaper to drop, apply that one step, and compare with the best result once.
 - astcenc-034 | Compute the new value with selects and branch once on "changed" | Replace a chain of branches that each apply their own update by two small conditional assignments of the new value.
@@ -260,11 +261,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-042 | Mark invalid entries so that a sign test detects them | Bias valid scores to stay non-negative and give impossible states a value with the top bit set.
 - x264-044 | Treat zero displacement as its own fast path | In predictive data the most common displacement is zero.
 - x264-045 | Replace mode tests by loops over small static lists | A sequence of conditions that decides which options to try can be stored as a list per situation, ended by a marker.
-- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end. (also: Abseil)
+- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end. (also: Abseil, Apache Arrow)
 - xxhash-006 | Cover a range of lengths by nesting thresholds and reading from both ends | For medium inputs, consume blocks in pairs, one from the front and one from the back, and let a few nested comparisons decide how many pairs run.
 - xxhash-007 | Finish the tail with small loops, not a fully unrolled jump table | A switch over every possible remainder replaces several loop branches by one indirect jump, but it replicates the tail code for each case.
 - xxhash-009 | Count full blocks from length minus one so the last block is never empty | Splitting a length into full blocks plus a remainder creates a special case when the remainder is zero.
-- yyjson-019 | Skip overflow checks for as many steps as can never overflow | Work out how many digits (or items) always fit the accumulator.
+- yyjson-019 | Skip overflow checks for as many steps as can never overflow | Work out how many digits (or items) always fit the accumulator. (also: Apache Arrow)
 - yyjson-022 | Sniff the layout from a few bytes and dispatch to a loop tuned for it | Data often comes in two or three layouts, such as compact and pretty-printed.
 - yyjson-023 | Encode parser state as the place in the code, not as a variable | Write each parser state as its own block with direct jumps to the next blocks.
 - yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end. (also: LuaJIT)

@@ -83,12 +83,12 @@ Watch out: Sharing couples both algorithms: changing range or precision for one 
 Seen in yyjson: be676e01c7 2020-12-13 The new float writer uses the 128-bit table of the reader. It drops two tables for powers of five (4.5 KB and 5.7 KB) and most of a 2.4 KB table of doubles; the shared table has 10.4 KB.
 
 ### yyjson-019 — Skip overflow checks for as many steps as can never overflow
-Lens: branching-fast-paths · Source: yyjson
+Lens: branching-fast-paths · Source: yyjson · Also: Apache Arrow
 Principle: Work out how many digits (or items) always fit the accumulator. Run that many steps without any overflow test and use the exact test only for the step that can overflow.
 Why it is faster: The per-step test needs a division or a wide multiply plus a branch. The bound is known in advance: 19 decimal digits always fit in 64 bits, so only a 20th digit needs care, and few inputs have one.
 Applies elsewhere: Web / backend: Parse numeric ids: 15 digits always fit a JavaScript safe integer. • Native / systems: Checksum accumulators: fold only after the number of blocks that cannot overflow, not after each one. • Audio / DSP / graphics: Sum N samples of B bits without saturation while N * 2^B fits the accumulator. • Embedded: Compute how many ADC readings fit in 32 bits and rescale only at that count.
 Watch out: Leading zeros break the digit-count bound: either forbid them, as JSON does, or skip them first. Measured for this catalogue on a Ryzen 9 7900X: for numbers of 1 to 6 digits it tied in a native build and ran at 0.81x to 0.84x in a baseline build.
-Seen in yyjson: e6a8caae2b 2020-10-08 The number reader consumes up to 19 digits with no test, and compares with U64_MAX / 10 and U64_MAX % 10 only when the integer has exactly 20 digits; longer ones go to the floating-point path. • 0567befc5e 2022-04-29 Array indexes in JSON Pointer clamp the end of the scan to the safe digit count once, so the loop needs no overflow test.
+Seen in yyjson: e6a8caae2b 2020-10-08 The number reader consumes up to 19 digits with no test, and compares with U64_MAX / 10 and U64_MAX % 10 only when the integer has exactly 20 digits; longer ones go to the floating-point path. • 0567befc5e 2022-04-29 Array indexes in JSON Pointer clamp the end of the scan to the safe digit count once, so the loop needs no overflow test. • Also seen in Apache Arrow (arrow-082): 516750216b 2018-09-25 Replaced the conversion through a C++ stream by such code, unrolled for each integer width. The table in the message shows 1388 ns down to 23 ns for signed 8 bits, 2131 to 49 ns for signed 64 bits and 1637 to 33 ns for unsigned 64 bits; most of this comes from leaving the stream. • 27f50c7ad5 2020-09-07 Leaves the unrolled code early when the input is used up.
 
 ### yyjson-022 — Sniff the layout from a few bytes and dispatch to a loop tuned for it
 Lens: branching-fast-paths · Source: yyjson
@@ -155,12 +155,12 @@ Watch out: Load the whole block before storing, since source and target overlap.
 Seen in yyjson: e6d49912d4 2024-08-10 The rewritten writer fills 32 bytes with '0', writes 16 or 17 digits at an offset, moves 16 bytes to leave space for the point and stores it. • 6d41604782 2024-08-25 The fixed-precision writer uses the same layout.
 
 ### yyjson-040 — Feed big-number arithmetic with the largest chunks a word can hold
-Lens: cpu-microopt · Source: yyjson
+Lens: cpu-microopt · Source: yyjson · Also: Apache Arrow
 Principle: When decimal digits go into a multi-word integer, collect up to 19 digits in one 64-bit word and do one multiply-add for the group. Skip zero low words, and treat powers of two as shifts.
 Why it is faster: The cost of a big-number step grows with its length and not with the size of the factor. One step per 19 digits is 19 times fewer passes than one per digit. A fixed array on the stack avoids allocation.
 Applies elsewhere: Web / backend: Parse big integers or decimals in a native module. • Native / systems: Base conversion in cryptographic or numeric libraries. • Audio / DSP / graphics: Exact rational time bases with large numerators. • Embedded: Use 9 digits per 32-bit word.
 Watch out: The array bound must cover the longest accepted input after truncation. The last, shorter chunk needs its own power.
-Seen in yyjson: e6a8caae2b 2020-10-08 bigint_set_buf collects 19 digits before it multiplies. bigint_mul_u64 skips leading zero words, and bigint_mul_pow2 moves whole words and shifts the rest.
+Seen in yyjson: e6a8caae2b 2020-10-08 bigint_set_buf collects 19 digits before it multiplies. bigint_mul_u64 skips leading zero words, and bigint_mul_pow2 moves whole words and shifts the rest. • Also seen in Apache Arrow (arrow-084): 175c53d0b1 2020-09-10 Kept groups of 18 digits, which were present before, and did the wide step directly on an array of 64-bit words and no longer with the general 128-bit class. The message reports 263 ns down to 180 ns. • 2825452dfc 2019-06-25 Removed several string copies from the same parser earlier.
 
 ### yyjson-041 — Cut off excess precision and keep one sticky digit for what was lost
 Lens: cpu-microopt · Source: yyjson · Also: LuaJIT

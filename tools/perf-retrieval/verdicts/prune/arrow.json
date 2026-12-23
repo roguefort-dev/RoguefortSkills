@@ -1,0 +1,44 @@
+[
+ {
+  "drop": "arrow-016",
+  "winner": "duckdb-096",
+  "start": "sort a column that lies in several parts",
+  "result": "sorting parts and merging was 0.91-22x over sorting row numbers of 20,000 rows in 8 or 200 parts, joining the parts once and sorting was 1.17-20.5x faster than it in every case with 8 or 200 parts, 20,000 to 4 million rows (highway-006, value and row in one number, another 2.1-3.8x at 4 million)"
+ },
+ {
+  "drop": "arrow-112",
+  "winner": "duckdb-096",
+  "start": "sort a column that lies in several parts",
+  "result": "part and row in one number made the merge of arrow-016 1.05-4.2x faster, but joining the parts once and sorting was 0.86-5.41x of it, highway-006 2x faster than either at 4 million rows; for look-ups alone a joined column needs no part at all"
+ },
+ {
+  "drop": "arrow-037",
+  "winner": "xxhash-029",
+  "start": "quicksort that takes the first item as pivot",
+  "result": "median of three and insertion 1.03-1.48x on any numbers, 50-145x on 3,000 sorted or falling ones; the library sort was 0.96-53x over it (0.96 only with nearly sorted numbers) and has no slow case"
+ },
+ {
+  "drop": "arrow-061",
+  "winner": "ppsspp-186",
+  "start": "take the bits under a mask that is known at run time",
+  "result": "five bits by a table 2.6-19.9x, eight bits by 64 KB 6.8-41.5x over bit by bit; the bit extract instruction 15-31x over the small table; without it ispc-072 worked out for each mask 3.2-7.2x over the small and 1.26-2.38x over the large table"
+ },
+ {
+  "drop": "arrow-063",
+  "winner": "original",
+  "start": "masks for a filter with one word for each key, from a table of 1,024 masks",
+  "result": "windows of one bit string were 0.72-0.97x of the table, 0.68-1.03x with a busy cache, wrong answers 2.24-2.68% against 2.15-2.68%; they save 8 KB beside filters of KB to MB"
+ },
+ {
+  "drop": "arrow-088",
+  "winner": "polars-116",
+  "start": "sum the values whose bit is set in a mask word",
+  "result": "a mask moved along was 0.99-1.68x with words of 32 and 0.04-1.30x with words of 64 over a mask made from the number of the value; only the set bits 0.97-30.9x over it"
+ },
+ {
+  "drop": "arrow-107",
+  "winner": "folly-077",
+  "start": "find delimiters and quotes in a CSV block",
+  "result": "plain bytes skipped by a filter word 0.92-1.51x over a table for each byte; masks of the special bytes 1.26-1.95x over it in every case, also with long texts and texts in quotes"
+ }
+]

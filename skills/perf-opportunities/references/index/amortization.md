@@ -1,4 +1,4 @@
-# Lens: amortization (189 techniques)
+# Lens: amortization (190 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -12,6 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-032 | Coalesce updates to shared or remote state with hysteresis and publish-once | Don't publish a position, limit, counter or acknowledgement on every advance.
 - aeron-033 | Spread bulk maintenance across cycles in proportion to throughput | Move large maintenance jobs (zeroing buffers, deleting files, freeing resources) off the producer's path onto a housekeeping loop. (also: ScyllaDB)
 - aeron-034 | Move data in contiguous blocks, not message by message | For bulk consumers (archiving, replay, bridging), hand over the whole contiguous range up to the last complete record in one call, and append blocks with a single publish.
+- arrow-053 | Gather values at full width, then choose the storage width per group | Append each value to a small array of wide integers.
 - bevy-041 | Pack many small uploads into one buffer with aligned ranges | Append all small blocks to one array, with each start rounded up to the required alignment, and upload once.
 - box2d-020 | Rebuild only the stale part of an index, treating untouched subtrees as single items | After many small updates an index loses quality only along the paths that were touched.
 - box2d-021 | Improve a tree with local rotations on the ancestor walk you already do | After an insertion you must walk up to refresh bounds and heights.
@@ -122,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-034 | Pay synchronisation once per batch: drain, swap or reserve in chunks | Instead of a lock or CAS per element, move a whole batch at once: swap the producer's buffer for an empty one, drain everything into a private list, or reserve shared capacity in fixed-size chunks. (also: Tokio, ClickHouse, Embree)
 - nginx-018 | Accumulate small work into batches, bounded by a size threshold and a deadline | Do not pay a fixed per-call cost for every small piece. (also: PostgreSQL, Kafka, Velox)
 - nginx-019 | Defer handlers to the end of the loop iteration so many triggers become one call | Instead of running a handler synchronously each time something small happens, mark the object and post one event; the loop runs it once after all of this iteration's input has been read.
-- nginx-020 | Carry progress across calls instead of restarting from the beginning | Remember where the last call stopped (scan offset, tail pointer, insertion position, already-built key) on the object itself, so repeated or re-entered operations continue in O(new work) rather than O(total). (also: PostgreSQL, memcached, Varnish, FFmpeg)
+- nginx-020 | Carry progress across calls instead of restarting from the beginning | Remember where the last call stopped (scan offset, tail pointer, insertion position, already-built key) on the object itself, so repeated or re-entered operations continue in O(new work) rather than O(total). (also: PostgreSQL, memcached, Varnish, FFmpeg, Apache Arrow)
 - nginx-022 | Amortize cleanup: expire a few entries per operation, and only when space is needed | Instead of sweeping a table, remove one or two expired entries each time an entry is released or inserted, and run that cleanup only on the path that actually needs room.
 - onetbb-011 | Reclaim holes in place before deciding to grow | A queue whose middle entries can be taken early fills up with holes.
 - onetbb-012 | Split hash buckets on first access after the table has grown | When a power-of-two hash table doubles, only publish the new mask and mark the new buckets as "not split yet".
@@ -143,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv, Abseil, fmt, ScyllaDB)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice. (also: Dragonfly, ScyllaDB)
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached)
-- redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch, uWebSockets)
+- redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch, uWebSockets, Apache Arrow)
 - redis-029 | Cap the work per incremental step, not just the useful work | Incremental algorithms (rehash, cursor scan, sampling) count useful items, but pathological data makes them visit huge numbers of useless slots. (also: ScyllaDB)
 - redis-030 | Resize with hysteresis, and pause auto-resize during bulk mutations | Grow and shrink thresholds should be far apart (grow at 100% fill, shrink at 1/8) so a structure near a boundary does not thrash. (also: crossbeam, Valkey, Skia)
 - redis-031 | Chunk long operations and service the event loop between chunks | When one operation cannot be avoided (loading a giant key, emptying a huge table), split it into bounded chunks and process events, progress callbacks or keep-alives between them. (also: Dragonfly)
@@ -154,14 +155,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-036 | Tune the tick rate: more frequent, smaller slices vs idle CPU | The frequency of periodic housekeeping is a latency/CPU dial. (also: Valkey)
 - redis-037 | Stream accumulated deltas to the background worker continuously | While a background job builds a snapshot, the foreground keeps producing changes.
 - ripgrep-022 | Retain just the history that later output can still ask for | In a sliding-window stream, separate look-back needs from look-ahead needs.
-- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars, Envoy)
+- ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars, Envoy, Apache Arrow)
 - ripgrep-024 | Derive an item's key parts once and hand the bundle to every matcher | When many matchers inspect the same item, compute normalised path, base name and extension a single time into a small struct, and let each borrow the field it needs.
 - rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure. (also: Bevy)
 - rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP, CRoaring, Box2D)
 - scylladb-024 | Reuse a recent result and return the time for which it holds | If many callers ask for the same expensive action, answer with the last result as long as it is young, and say up to which time it holds.
 - scylladb-027 | Apply decay to a counter when it is used | Store with each counter the number of the time window in which it was last brought up to date.
 - simdjson-016 | Process input in fixed-size blocks and carry only a few bits between them | Turn per-byte decisions into per-block word operations: consume a fixed block (64 bytes here) per iteration, make whole-block decisions with one test, and pass the minimum state (a carry bit, the last vector)…
-- simdjson-017 | Process record streams in fixed batches, cut at the last complete record | For streams of many records, parse fixed-size batches; find each batch's safe cut point by walking the token index backwards from the batch end, never by rescanning bytes.
+- simdjson-017 | Process record streams in fixed batches, cut at the last complete record | For streams of many records, parse fixed-size batches; find each batch's safe cut point by walking the token index backwards from the batch end, never by rescanning bytes. (also: Apache Arrow)
 - simdjson-018 | Build the expensive index once and rewind it for every further pass | When the same input is queried more than once, keep the derived index and reset only the cursors; do not re-run the indexing pass.
 - simdjson-020 | Coalesce many small appends into one checked write | Each append carries a fixed cost (capacity check, call, small copy). (also: Valkey, Skia)
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.

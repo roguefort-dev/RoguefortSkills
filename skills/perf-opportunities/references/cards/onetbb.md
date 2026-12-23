@@ -307,12 +307,12 @@ Watch out: The ring must be at least as large as the token limit, or two items s
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbb/parallel_pipeline.cpp: input_buffer::try_put_token stores a task by token number in a power-of-two array, and the finishing task spawns the parked successor. Tokens limit the items in flight.
 
 ### onetbb-065 — Take several items at a time from a source only one task can read
-Lens: scheduling · Source: oneTBB
+Lens: scheduling · Source: oneTBB · Also: Apache Arrow
 Principle: An input iterator or generator can be advanced by one task only. Let that task collect a small block of items, start the next reader and then run the block. The record for the block carries the storage for its items.
 Why it is faster: The serial part per item shrinks to advancing the iterator. One task creation and one allocation are shared by the whole block. A small block, four items here, keeps latency low and load balance good even when each item is expensive.
 Applies elsewhere: Web / backend: Reading a cursor or message queue in small batches. • Native / systems: Parallel loops over linked lists, directory walks. • Audio / DSP / graphics: Pulling tiles or voices from a generator that is not thread-safe. • Embedded: Draining a peripheral FIFO by several words per interrupt.
 Watch out: Large blocks delay the first item and hurt balance. If the source blocks while waiting for input, do not hold back items already read.
-Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/parallel_for_each.h: max_block_size = 4 for input and forward iterators, with item storage and child tasks embedded in the block task.
+Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/parallel_for_each.h: max_block_size = 4 for input and forward iterators, with item storage and child tasks embedded in the block task. • Also seen in Apache Arrow (arrow-140): 61d7cd3704 2021-03-24 Added a mapping stage of this kind to the asynchronous generators. The message says that it lets several calls of the mapping function run at once and does not pull from the source in an overlapping way.
 
 ### onetbb-067 — Run a critical section as a hardware transaction, with bounded retries
 Lens: platform · Source: oneTBB

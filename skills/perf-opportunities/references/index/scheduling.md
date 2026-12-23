@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-082 | Traverse graphs with work stealing, and recurse a few levels before creating a task | For parallel reachability, do not synchronise after every frontier.
 - mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.
 - mold-088 | Serialise memory-hungry processes with a system-wide lock | A build system starts jobs by core count and knows nothing about their memory use.
-- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild, Valkey)
+- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild, Valkey, Apache Arrow)
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio, Dragonfly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
@@ -149,7 +149,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-061 | Let idle workers linger briefly before they go to sleep | Parallel sections often follow each other within a short time.
 - onetbb-063 | Let threads that wait for a one-time initialisation join its work | When one thread runs an expensive one-time computation that is itself parallel, others that need the result should not just block.
 - onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1.
-- onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only.
+- onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only. (also: Apache Arrow)
 - openblas-076 | Prepare the next serial step while others finish the current one | In a loop of "serial step, then parallel update", the next serial step needs only a small part of the update.
 - openblas-078 | Split the work in two dimensions so that the pieces are nearly square | For a two-dimensional job, arrange the threads as a grid.
 - openblas-085 | Answer "one thread" when asked from inside a parallel job | Mark each thread while it runs a part of a parallel job.
@@ -157,7 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
 - polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating.
-- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage.
+- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage. (also: Apache Arrow)
 - questdb-087 | Let the requesting thread wait briefly before it takes tasks back | A thread that split its query into tasks can also run them.
 - questdb-089 | Give the queue slot back before you run the task | If results may arrive in any order, a worker needs the queue slot only to learn what to do.
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)

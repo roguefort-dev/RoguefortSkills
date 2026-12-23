@@ -131,12 +131,12 @@ Watch out: Signed keys must be moved to an unsigned range first. With one part t
 Seen in ScyllaDB: fceb5f8cf6 2023-04-24 Introduced tables that are divided in tablets, with a power of two as their number. The tablet of a token is computed from its top bits.
 
 ### scylladb-057 — OR all bytes together and test the result once
-Lens: simd · Source: ScyllaDB
+Lens: simd · Source: ScyllaDB · Also: Apache Arrow
 Principle: To check that no byte has a certain bit, OR the data word by word and look at the bit at the end. This fits when nearly all inputs pass.
 Why it is faster: There is no branch per byte, and a word covers eight bytes. Two independent OR chains let the processor run two loads and two ORs in the same cycle. The trade-off: an input that fails early is still read to its end, and a very short one gains nothing.
 Applies elsewhere: Web / backend: Check that a header or an identifier is plain ASCII before you take a faster path. • Native / systems: Find out whether any flag is set in a large array of status bytes. • Audio / DSP / graphics: Test a block of samples for any value over a power-of-two limit. • Embedded: Check a buffer for the erased state by AND over words.
 Watch out: If the position of the first bad byte is needed, search for it only after the test has failed. For very long inputs test once per block of some KiB, so that bad data is refused early. Measured for this catalogue on a Ryzen 9 7900X: for 1 to 16 bytes it ran at 0.84-1.04x unless the last words overlap (1.22-1.70x); 64-byte tests with exits won at 129 bytes
-Seen in ScyllaDB: 422987ab04 2018-12-24 Replaced a byte by byte test of ASCII text with an OR over eight-byte words in two streams. The table in the message shows 3,377 to 15,110 MB/s for 129 bytes and 1,691 to 1,635 MB/s for 9 bytes.
+Seen in ScyllaDB: 422987ab04 2018-12-24 Replaced a byte by byte test of ASCII text with an OR over eight-byte words in two streams. The table in the message shows 3,377 to 15,110 MB/s for 129 bytes and 1,691 to 1,635 MB/s for 9 bytes. • Also seen in Apache Arrow (arrow-067): d7dc0212a2 2020-05-24 Added an ASCII check that ORs blocks of 32 bytes. For large ASCII input on x86 the message shows 4997 ns before and 2363 ns after, for tiny input 2.39 ns before and 6.36 ns after.
 
 ### scylladb-067 — Store only what can differ, and rebuild the rest
 Lens: memory-layout · Source: ScyllaDB

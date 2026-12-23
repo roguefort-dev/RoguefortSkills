@@ -1,4 +1,4 @@
-# Lens: networking (199 techniques)
+# Lens: networking (200 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -13,10 +13,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-142 | React to socket pushback instead of retrying into it | When a send is short or returns EAGAIN, stop sending, remember where you were, and use the cycle to read control traffic; rotate the start of fan-out sends so the same destinations do not always go first.
 - aeron-143 | Encode liveness and gap-filling as the smallest possible frame | Send heartbeats as a bare header and transmit padding as a header only, never as payload bytes.
 - aeron-144 | Start congestion windows like TCP and signal window changes immediately | Use a TCP-sized initial congestion window, and send a window update as soon as the window changes rather than on the next timer.
+- arrow-161 | List a whole tree by prefix and not folder by folder | In a store with flat keys, folders are only parts of the names.
 - capnp-068 | Flush early at a small limit that doubles while the burst lasts | A fixed batch limit is either too large for modest load or too small for heavy load.
 - capnp-069 | Set the amount in flight from measured bandwidth and round-trip time | A sender needs about bandwidth times round-trip time in flight: less leaves the link idle, more only fills queues.
 - capnp-070 | Let the reply state that no clean-up message will be needed | Protocols often end an exchange with a message that releases state on the other side.
-- capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close. (also: Polars)
+- capnp-071 | Carry a small payload inside the opening message instead of opening a stream for it | A stream needs messages to open, write, acknowledge and close. (also: Polars, Apache Arrow)
 - clickhouse-114 | Give the first attempt a short timeout and later ones the normal one | When a service usually answers in milliseconds but sometimes hangs, let the first try fail fast and retry on another connection.
 - clickhouse-115 | Ask a second replica when the first is late, without dropping the first | If no data arrives within a short hedge delay, send the same request to another replica and keep both running. (also: ScyllaDB)
 - clickhouse-117 | Request exactly the bytes you will read so that the connection can be reused | Send a closed byte range even if it ends at the end of the object.

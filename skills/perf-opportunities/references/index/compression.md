@@ -1,10 +1,11 @@
-# Lens: compression (124 techniques)
+# Lens: compression (125 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-125 | Store the allocation size in the spare values of a one-byte type tag | If a node header has a one-byte type and only a few types exist, let all remaining values mean "data block of size class k".
+- arrow-169 | Decode run-length flags straight into the bitmap | If the source stores flags as runs and packed bits, and the target wants packed bits, go directly: fill a range for a run and copy bits for a packed group.
 - astcenc-095 | Merge the fields of a group and write them at once | If a group of values is stored as alternating short fields, split the writer by kind of group before the loop.
 - astcenc-097 | Move the last wide load back so that it stays in the buffer | Near the end of a short buffer, load the last full word that lies inside it, and correct the shift for the bits skipped.
 - astcenc-098 | Compare parts of a packed block through a mask | If two fields of a packed block together fill it, such as "top n bits" and "the rest", build a mask from n and compare or combine blocks with bitwise operations.
@@ -20,14 +21,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse, QuestDB, Velox)
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics, Lucene)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits.
-- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB, Lucene, Velox, Bevy)
-- duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes. (also: Velox)
+- duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB, Lucene, Velox, Bevy, Apache Arrow)
+- duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes. (also: Velox, Apache Arrow)
 - duckdb-072 | Encode runs, constants and sparse bitmaps compactly | Store repetitive data as (value, run length) pairs. (also: VictoriaMetrics)
 - duckdb-073 | Push filters and row selections into the decoder | Give each codec two operations: "which rows match this predicate" (evaluated on encoded data where possible) and "decode only these rows". (also: QuestDB)
 - duckdb-074 | Write each decoder for its common case | When scans are decode-bound, rewrite each encoding's inner loop for the dominant shape: fewer per-value branches, bulk copies for long runs, structure-of-arrays metadata unpacked up front, and table-driven…
 - duckdb-075 | Use heavyweight compression only where it pays: cold or large values, and adaptively for spill | General-purpose codecs (gzip, zstd) get great ratios but cost CPU on every access.
 - duckdb-076 | Compress strings with a per-block symbol table that keeps each string separately decodable (FSST) | Replace frequent 1-8 byte substrings with 1-byte codes from a small per-segment symbol table.
-- duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits. (also: QuestDB, VictoriaMetrics)
+- duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits. (also: QuestDB, VictoriaMetrics, Apache Arrow)
 - eigen-123 | Count matching lanes with a mask and a population count | Compare all lanes at once, move one bit per lane to an integer, and count its bits.
 - eigen-125 | Compare packed floats through their bit patterns | Floats are stored as sign and magnitude, and larger magnitudes have larger bit patterns.
 - faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. (also: Valkey)
@@ -46,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-265 | Choose lookup-table index width by measurement on each target | A multi-level decode table trades first-level size against how often a second lookup is needed.
 - ffmpeg-267 | Test for the most frequent symbol before entering the general decoder | In a variable-length decoder, one outcome (zero, "same as above", end of run) usually dominates.
 - ffmpeg-268 | Decode several variable-length symbols per table lookup | Index a table with a fixed-width chunk of the bitstream and let each entry hold every complete symbol found in that chunk plus the leftover state.
-- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264, LuaJIT, LMDB, libvips, Snappy)
+- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264, LuaJIT, LMDB, libvips, Snappy, Apache Arrow)
 - ffmpeg-270 | Search for a byte pattern a word or vector at a time, with a rare slow path | To find a marker or escape sequence, test many bytes per step for "could a match start here" using word-wide or vector comparisons, and drop to byte-exact handling only when the test fires.
 - ffmpeg-271 | Decode a run of raw arithmetic-coder bits with one division | In a binary arithmetic decoder, each equiprobable (bypass) bit doubles the offset and conditionally subtracts the range, which is one step of long division.
 - ffmpeg-272 | Refill bit and byte readers in large units and read whole values with one bounds check | A reader that fetches or checks one byte at a time pays a refill test per byte. (also: dav1d)
@@ -79,7 +80,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-097 | Encode clustered positions as a base plus bitmaps | Sorted, aligned positions that come in dense runs need far less than one word each.
 - mold-098 | Give the shortest codes to the most frequent entries | In a format with variable-length integers, the numbering of a table is free to choose.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
-- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey, DataFusion, Velox)
+- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey, DataFusion, Velox, Apache Arrow)
 - polars-117 | Combine a mask of a mask with a bit-deposit, not through index lists | When a second mask describes only the items that passed a first mask, expand it into the positions of the first mask's ones, a word at a time.
 - scylladb-107 | Read a variable-length number with one wide load | When the first byte tells how many bytes follow, load eight bytes at once and shift away those that do not belong to the number.
 - scylladb-108 | Write the usual short number and its padding with one store | When a number nearly always fits in two bytes and is followed by padding, compute both bytes with a few bit operations and write them together with the zero padding in one wide store.
@@ -120,7 +121,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-116 | Use table-driven ANS with per-symbol transforms precomputed at table build | tANS (Finite State Entropy) gets close to arithmetic-coding ratio at Huffman-like speed.
 - zstd-117 | Code wide-range integers as an entropy-coded bucket plus raw extra bits | Map each value to a small code (exact for small values, log-spaced for large ones), entropy-code the code, and append raw extra bits.
 - zstd-118 | Make headers size-dependent, imply what can be derived, and compress table descriptions | Use 1, 2 or 3-byte header forms by magnitude and use each form's full range.
-- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy, Polars)
+- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy, Polars, Apache Arrow)
 - zstd-120 | Look up all codes first, then fetch extra bits, skipping zero-length reads | When a record has several table-coded fields with extra bits, do all the independent table lookups first, then read the extra bits.
 - zstd-121 | Size the coding table to the input, and search table depth for minimum total size | Choose table size (and stream count) from the number of symbols.
 - zstd-122 | Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets | Build the optimal Huffman tree, cap code lengths, then repay the resulting Kraft-sum debt by lengthening the cheapest codes.

@@ -1,4 +1,4 @@
-# Before/after examples for seastar cards (88 cards)
+# Before/after examples for seastar cards (89 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## seastar-NNN /{p=1;print;next} /^## /{p=0} p' seastar.md
@@ -1507,6 +1507,24 @@ generic fn format_core<CHAR>(buffer, pattern, args) { ... }
 extern template format_core<char>          // do not generate here
 // library source file, compiled once
 template format_core<char>
+```
+
+## seastar-104 — Shrink dependency fan-out: header diet and no static constructors
+
+### Generic form
+Before:
+```text
+fn build_user_file() {                    // needs only the names of the options
+  let api = include("engine")            // options, function classes, kernels, registry
+  return api.sort_options
+}
+```
+After:
+```text
+fn build_user_file() {
+  let api = include("options")           // plain settings, no other includes
+  return api.sort_options
+}
 ```
 
 ## seastar-105 — Partition state per core and communicate only by explicit messages

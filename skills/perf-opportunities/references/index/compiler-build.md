@@ -1,4 +1,4 @@
-# Lens: compiler-build (225 techniques)
+# Lens: compiler-build (227 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -19,6 +19,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-108 | Raise the ISA baseline and check it before startup | Targeting a newer, widely available instruction-set level lets the compiler use better instructions everywhere. (also: TigerBeetle, mimalloc)
 - ares-109 | Unity builds for whole-module optimization | Compiling each module as a single translation unit, one file that includes all its sources, lets the compiler inline and optimize across file boundaries without depending on LTO. (also: mimalloc, LuaJIT, Snes9x)
 - ares-134 | Resolve argument moves as a parallel copy | When a generated call passes values that are already in registers, the moves into ABI argument registers can overwrite each other.
+- arrow-092 | Store "equal to the one before" in a spare bit of the sorted index | After sorting, one pass that knows the value type compares neighbours and sets the top bit of an index for each repeat.
+- arrow-097 | Check the index before the read and not the value after it | Compare the index with the length first.
 - astcenc-052 | Turn off unneeded float guarantees one by one | Strict float results do not require every float guarantee.
 - blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant. (also: LMDB)
 - brotli-056 | Compute derivable tables at start-up or on first use instead of shipping them | If a large constant table can be produced by a few lines of code, leave it zero-initialised in the binary and fill it once.
@@ -63,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-271 | Write header functions so the linker can deduplicate them | A `static` function or constant in a header gives every translation unit its own private copy. (also: SVT-AV1)
 - duckstation-272 | Return one named object so the compiler can elide the copy | Named return value optimization (NRVO) only applies when every return path returns the same local. (also: Snes9x)
 - duckstation-281 | Bake decode-time flags into specialized handlers when the caller resolves them once | If a handler is looked up once (by a JIT, or when a pipeline is built) and then called many times, return a variant with the instruction's mode bits already fixed.
-- duckstation-341 | Pre-instantiate every combination of hot flags into a function-pointer table | Template the inner loop on each boolean or enum that changes per draw, such as shading, texture mode or transparency, and instantiate all the combinations. (also: Flycast, Mesen2, OpenBLAS)
+- duckstation-341 | Pre-instantiate every combination of hot flags into a function-pointer table | Template the inner loop on each boolean or enum that changes per draw, such as shading, texture mode or transparency, and instantiate all the combinations. (also: Flycast, Mesen2, OpenBLAS, Apache Arrow)
 - entt-045 | Hash constant strings at compile time and compare integers at run time | Names that appear in source code never change, so their hash can be a constant.
 - entt-048 | Use one operation function per type instead of a set of function pointers | A type-erased wrapper needs copy, move, destroy and compare for each stored type.
 - esbuild-033 | Generate the construct that the target runtime executes fastest | A code generator can choose among constructs that give the same result for valid programs.
@@ -83,7 +85,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
 - fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite. (also: meshoptimizer, ScyllaDB)
 - filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations. (also: libdeflate, Bevy)
-- filament-034 | Forward typed functions to one implementation per size | Functions that only copy bytes behave the same for all types of equal size. (also: Polars)
+- filament-034 | Forward typed functions to one implementation per size | Functions that only copy bytes behave the same for all types of equal size. (also: Polars, Apache Arrow)
 - filament-035 | Put a hot loop in a function whose parameters promise no overlap | Compilers often honour no-alias promises only on function parameters.
 - flycast-020 | Fully unroll loops whose trip count is a compile-time constant | When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls. (also: DuckStation)
 - flycast-045 | Parallelize builds to the core count and keep per-target object directories | Set build parallelism from the machine's processor count instead of a hard-coded value.
@@ -182,11 +184,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-036 | Keep cold set-up code out of the hot function and inline only tiny accessors | Mark rare or once-per-file code as never inlined, and mark small cross-module helpers used per record as inlinable. (also: Tantivy)
 - ripgrep-037 | Give shipped binaries a separate whole-program build profile | Keep the everyday profile quick to compile and add a second one with full link-time optimisation, a single code-generation unit and no unwinding, used only for release artefacts.
 - seastar-089 | Keep the async result in one canonical slot; allocate only when something must wait | Do not heap-allocate a shared state block for every promise/future pair.
-- seastar-090 | Run continuations of ready values inline; yield only at loop and await boundaries | If the input of a continuation is already available, call it directly instead of allocating a task and queueing it. (also: Folly)
+- seastar-090 | Run continuations of ready values inline; yield only at loop and await boundaries | If the input of a continuation is already available, call it directly instead of allocating a task and queueing it. (also: Folly, Apache Arrow)
 - seastar-091 | Combinators: check readiness first, build shared state only on the slow path | Aggregators (wait for all, for each, do with) should first test whether inputs are already available, empty or singular, and return a ready result or the single pending handle directly; allocate the… (also: ScyllaDB)
 - seastar-092 | Remove async hops: fuse continuations, drop wrappers, de-futurize synchronous code | Every continuation, background fiber or future in a hot path is an allocation and a scheduler round trip.
 - seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it.
-- seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready.
+- seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready. (also: Apache Arrow)
 - seastar-095 | Wait for N operations with one continuation, starting from the last | To wait for many futures, keep one state object that waits on a single pending future at a time, starting with the last; when it wakes, sweep every future that completed meanwhile before waiting again. (also: LMDB)
 - seastar-096 | Carry errors as values through async chains; never throw to convert | Move the exception object (or error code) through the chain as data, check `failed()` before extracting values, pass exception handles by rvalue, and when a rethrow is unavoidable, inline it. (also: ScyllaDB)
 - seastar-097 | Hand results along a chain by relinking, and run the successor next | When one async result simply forwards to another promise, splice the two links together instead of adding a forwarding continuation; when a result arrives for a chained continuation, run that continuation… (also: Folly, Cap'n Proto)
@@ -194,9 +196,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-100 | Amortize producer/consumer switches: buffered generators and direct transfer | Let a generator fill a small fixed buffer and suspend only when it is full; when no preemption is pending, transfer control directly to the other coroutine instead of through the scheduler.
 - seastar-101 | Count the moves in generic plumbing | In template glue that every async call expands, construct values in their final place, return references to internal state, move the user's callable exactly once, and keep function shapes simple enough for…
 - seastar-103 | Pay for generic code only where it is used: compile-time and instantiation diet | Instantiate only what is used (`if constexpr`, class templates instead of local classes), avoid recursive metaprogramming, instantiate common specializations once, collapse unused parameters, and convert to a… (also: fmt, mGBA)
-- seastar-104 | Shrink dependency fan-out: header diet and no static constructors | Keep widely included headers small: move heavy or rarely used inline code out of line, split monolithic utility headers, drop redundant includes and avoid static initializers in library code. (also: PCSX2, simdjson)
+- seastar-104 | Shrink dependency fan-out: header diet and no static constructors | Keep widely included headers small: move heavy or rarely used inline code out of line, split monolithic utility headers, drop redundant includes and avoid static initializers in library code. (also: PCSX2, simdjson, Apache Arrow)
 - simdutf-041 | Generate the trusting variant from the checking kernel by a compile-time flag | If callers can promise valid input, instantiate the same kernel with the checks removed at compile time. (also: yyjson)
-- simdutf-042 | Drop run-time dispatch when the build already decides the answer | If the compile target guarantees a feature level, or only one implementation is compiled in, call it directly. (also: SVT-AV1)
+- simdutf-042 | Drop run-time dispatch when the build already decides the answer | If the compile target guarantees a feature level, or only one implementation is compiled in, call it directly. (also: SVT-AV1, Apache Arrow)
 - simdutf-044 | Pass and return cursors by value so that they stay in registers | When a helper advances input and output pointers, take them by value and return the new ones.
 - skia-081 | Remove empty brackets and one-item layers from a recorded list | A recorded command list can be improved once and is then played many times.
 - skia-082 | Judge inlining by body size times number of calls | Copying a function body into its callers costs the size of the body for every call.
@@ -212,7 +214,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - svtav1-067 | Serve the other axis through a transpose | If two families of kernels differ only by exchanging rows and columns, keep one and transpose its output for the other.
 - tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto)
-- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT)
+- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT, Apache Arrow)
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete. (also: mGBA)
 - tokio-063 | Skip re-registering a callback that is identical to the stored one | When interest is re-registered on every poll, compare the new waker or callback with the stored one by identity and replace it only if it would wake something different.
 - tokio-064 | Lend a borrowed handle during a call; refcount only when it escapes | While a task is being polled, give it a non-owning waker that points at the task header and whose drop does nothing.
@@ -224,7 +226,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - volk-016 | Compile with limited-range complex arithmetic to skip Annex G checks | Compile with a flag that lets the compiler implement complex multiply and divide with the textbook formulas, skipping the NaN and infinity recovery code required by strict C99 Annex G.
 - wgn-012 | Write derived constants as literals when the compiler may not fold them | Expressions such as -1 + 2*C or 1/41 inside a hot function are free only if the compiler folds them.
 - xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel. (also: libjpeg-turbo)
-- xxhash-025 | Derive every address from one counter and bound it by the raw length | Write loops with a single index, compute each pointer from it, and compare it with a value already at hand.
+- xxhash-025 | Derive every address from one counter and bound it by the raw length | Write loops with a single index, compute each pointer from it, and compare it with a value already at hand. (also: Apache Arrow)
 - xxhash-027 | Declare functions without side effects so repeated calls can be merged | If a function only reads its arguments and the memory they point to, state that in its declaration.
 - xxhash-029 | Sort plain keys with a sort that inlines the comparison | A sort routine that takes a comparison callback makes an indirect call for each comparison. (also: HarfBuzz)
 - yyjson-042 | Let the compiler run the check when the argument is a constant | If an inlined helper is often called with literals, detect that the argument is a compile-time constant and run a full check in a form that the compiler can fold.

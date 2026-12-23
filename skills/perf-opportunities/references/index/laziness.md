@@ -1,4 +1,4 @@
-# Lens: laziness (457 techniques)
+# Lens: laziness (459 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -10,7 +10,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-023 | Record "unchanged" instead of copying unmodified state | A save and restore of a large set of settings can skip each entry that still has its default.
 - aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka, HarfBuzz)
 - aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc)
-- aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured.
+- aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured. (also: Apache Arrow)
 - aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first. (also: DataFusion)
 - aeron-026 | Skip intermediate hops: round trips, re-parses and cross-thread messages | Act directly when you can. Close an object on its own state change instead of messaging another thread to do it. Concatenate a constant prefix instead of parse, modify and re-serialise. Answer two dependent…
 - aeron-027 | Reorder steps so expensive follow-up work never sits in front of the next hot operation | Publish the state others need first, then request housekeeping. (also: crossbeam)
@@ -23,6 +23,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-114 | Accumulate cycle counts and flush only where they can be observed | Timing only has to be correct at points where something else can see it. (also: melonDS, HarfBuzz)
 - ares-136 | Turn per-access timing calls into a counter add | Inside compiled code, a full timing step on every bus access can trigger synchronization in the middle of a block.
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
+- arrow-041 | Take a side result out of a shared scan if most callers do not use it | A helper that returns one more number "because it is passing by anyway" makes all callers pay for it.
+- arrow-044 | Write rows in storage format only for keys that are new | Hash and compare directly on the input columns.
 - astcenc-019 | Do not rank candidates when all of them will be tried | Ranking chooses which candidates to keep.
 - astcenc-021 | Skip the indexed load when the array is constant | If a flag tells that all elements of an array are equal, use the one value and skip the lookup.
 - bevy-026 | Compare the generation first and leave before any other work | A cached view over growing data keeps the generation it was built for.
@@ -52,7 +54,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-040 | Apply a selection only to the columns that the next expression reads | Before you evaluate an expression on some of the rows, find out which columns it reads.
 - datafusion-044 | Walk the text only as far as the wanted character | To turn a character position into a byte position, step through the characters and stop at the wanted one. (also: Velox)
 - datafusion-045 | Compute a window once if its frame is the same for every row | If both ends of a window are unbounded, each row sees the full partition.
-- datafusion-049 | Create error text inside the failure branch | Arguments are evaluated before a call. If a function takes a finished message or error object, the text is built even when nothing fails. Pass a function that builds it, or offer a lookup that returns "not… (also: Velox)
+- datafusion-049 | Create error text inside the failure branch | Arguments are evaluated before a call. If a function takes a finished message or error object, the text is built even when nothing fails. Pass a function that builds it, or offer a lookup that returns "not… (also: Velox, Apache Arrow)
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
 - dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
@@ -64,7 +66,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header. (also: HarfBuzz)
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares, HarfBuzz)
 - dolphin-101 | Revalidate a cache only after events that could change its source | Re-hashing cached data on every use is expensive. (also: PPSSPP)
-- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild)
+- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild, Apache Arrow)
 - dolphin-126 | Diff settings and invalidate only what each change affects | Throwing away a whole cache whenever a settings dialog opens, or on any state reload, discards data that is still valid. (also: Flycast)
 - dolphin-127 | Reuse a cached resource that is a superset of the request | Requiring an exact match on every attribute causes needless re-creation when an existing entry can already serve the request.
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault.
@@ -73,19 +75,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP, Mesen2, Bevy)
 - dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. (also: Snes9x)
 - dolphin-227 | Derive counters from timestamps instead of ticking them | A counter that advances at a known rate does not need a periodic event to update it. (also: Seastar, melonDS, mGBA)
-- dolphin-253 | Read settings once when they change, not on every hot-path call | A settings lookup that takes a lock, searches maps and parses a string is cheap on its own but costly inside a per-tick function. (also: Mesen2, HarfBuzz)
+- dolphin-253 | Read settings once when they change, not on every hot-path call | A settings lookup that takes a lock, searches maps and parses a string is cheap on its own but costly inside a per-tick function. (also: Mesen2, HarfBuzz, Apache Arrow)
 - dolphin-255 | Use liveness to skip computing results nobody reads | Side outputs such as carry flags, exact rounding and NaN canonicalization cost extra instructions.
 - dolphin-278 | Clear coverage bits for fully handled ranges so later calls return early | A per-line "may contain something" bitmap lets invalidation return immediately for lines that are already clean.
 - dolphin-309 | Narrow an over-broad invalidation heuristic | Defensive cache invalidation on loosely related events can cost more than it saves, causing stutter from rebuilding the cache.
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
 - dragonfly-020 | Register a lock only when another task could see it | Work that starts at once and ends without a pause needs no entry in the lock table.
 - dragonfly-025 | Skip expensive storage for entries that expire soon | Before you move, compress or replicate an entry, look at its remaining life.
-- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB, VictoriaMetrics, DataFusion)
+- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB, VictoriaMetrics, DataFusion, Apache Arrow)
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when… (also: Seastar)
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
 - duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction". (also: Dragonfly, VictoriaMetrics)
 - duckdb-053 | Bound exploratory work: sample by block, and draw only what you need | Detection, inference and sampling should look at a bounded amount of input. (also: Faiss)
-- duckdb-054 | Hand out results that materialize on access | When converting results into a host language is expensive, return a proxy that wraps the native buffers and converts each value only when it is read.
+- duckdb-054 | Hand out results that materialize on access | When converting results into a host language is expensive, return a proxy that wraps the native buffers and converts each value only when it is read. (also: Apache Arrow)
 - duckstation-006 | Track a dirty rectangle instead of invalidating everything | When a cached copy of a large 2D resource goes stale, record the bounding box of what was written. (also: Skia)
 - duckstation-018 | Revalidate cached artefacts by content before throwing them away | A write to an area marked as cached does not always change the data.
 - duckstation-063 | Use coarse time slices by default and fine ones only when needed | Interleaving two simulations at fine granularity is accurate but costs a context switch each time.
@@ -138,7 +140,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-013 | Do not build an options object for default handling | If a request carries no options, call a function that takes none.
 - folly-014 | Do not maintain state that is about to be destroyed | In destructors and overwriting paths, leave out flushes, resets and bookkeeping whose result nobody will read.
 - folly-015 | Do not read data in the constructor | Constructing a reader should set pointers only.
-- folly-017 | Return an input unchanged when a merge has nothing to add | When combining several handles, drop empty and repeated ones first. (also: esbuild)
+- folly-017 | Return an input unchanged when a merge has nothing to add | When combining several handles, drop empty and repeated ones first. (also: esbuild, Apache Arrow)
 - folly-018 | Do per-item system set-up at first use | When a pool reserves many items at once, delay costly set-up for each one until it is first handed out.
 - h2o-016 | Generate output only when the consumer can take it | Do not serialize, encrypt or read the next chunk until the sink is ready for it.
 - h2o-017 | Bypass layers that would pass data through unchanged | When a pipeline stage (scripting layer, output filter, transform) would forward data unmodified, detect it and wire producer to consumer directly.
@@ -146,7 +148,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-021 | Make repeatable actions idempotent with a cheap membership check | Before performing an action that may be requested repeatedly (pushing a resource, appending a token, renewing a credential), check a small set or condition that says whether it has already been done or would…
 - haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc, ClickHouse, Valkey)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
-- haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics, Dolphin, DuckStation, Valkey, ScyllaDB)
+- haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics, Dolphin, DuckStation, Valkey, ScyllaDB, Apache Arrow)
 - haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT, Skia)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again.
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest. (also: ScyllaDB)
@@ -164,7 +166,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-016 | End an iterative solve when a pass changes nothing, and set the pass count per group | Let every step report whether it applied a correction and leave the loop after a pass without any. (also: astc-encoder)
 - jolt-017 | Sample an expensive query every few steps and extrapolate in between | Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between.
 - jpegturbo-010 | Serve a pending run from a counter before touching any decoder state | If a single code can announce that many following units are empty, remember the count.
-- jpegturbo-011 | Give the parser a discard mode that advances the stream but computes and stores nothing | When later data depends on the stream position but the current values are not needed, run the same symbol decoder with value extraction, reconstruction and stores removed.
+- jpegturbo-011 | Give the parser a discard mode that advances the stream but computes and stores nothing | When later data depends on the stream position but the current values are not needed, run the same symbol decoder with value extraction, reconstruction and stores removed. (also: Apache Arrow)
 - jpegturbo-013 | Restrict reconstruction to the requested region and advance only the state elsewhere | For a crop, separate what is needed for correct progress (parsing, predictors) from what produces pixels. (also: Skia)
 - jpegturbo-014 | Install a no-op stage while discarding, instead of writing to a dummy buffer | If a pipeline must keep running to maintain its state but its result is not wanted, replace the final stage temporarily by a function that does nothing.
 - jpegturbo-015 | Zero a large array section by section when it is first accessed | Keep a mark for how far the array has been initialised.
@@ -177,7 +179,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
 - libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass. (also: astc-encoder)
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
-- libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring)
+- libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring, Apache Arrow)
 - libvips-015 | Carry a finished analysis along with the data | If an input already contains the result of an expensive analysis, such as a colour table, keep it as metadata. (also: SVT-AV1)
 - libvips-016 | Look at the selector first and compute only the input it picks | When a mask chooses between two inputs, compute the mask for the area first.
 - libvips-017 | Do not encode and store tiles that are blank | Compare each output tile with the background before it is encoded.
@@ -400,12 +402,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice. (also: Bevy)
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
-- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion)
+- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion, Apache Arrow)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics, Velox)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly, Velox)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder)
-- sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
+- sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back. (also: Apache Arrow)
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
 - svtav1-028 | Compare with a constant without filling a block | If a prediction is one value for the whole block, keep that value in a register and compare the source directly with it.

@@ -1,4 +1,4 @@
-# Lens: memory-layout (611 techniques)
+# Lens: memory-layout (614 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -27,6 +27,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-081 | Frequency-counted front cache before a linear search | If a linear search over N entries keeps hitting the same few, put a tiny cache of pointers to the hottest entries in front of it.
 - ares-128 | Pack the valid flag into the tag word | Store a cache line's valid bit inside its tag word, so a hit test is a single compare against `tag | 1`.
 - ares-154 | Round memories up to a power of two and pre-fill the mirrors | Allocate a power-of-two buffer and copy the mirrored contents into its padding once, at load time.
+- arrow-114 | Choose the width of stored ids from the capacity of the table | An index into a table can never be larger than the table.
+- arrow-115 | Allow a higher load in large hash tables than in small ones | Grow a table that fits the cache when it is half full.
+- arrow-116 | Put the accessors into one shared type and only the index into each row | Build an object with the accessors for all columns once per table.
 - astcenc-074 | Sort a table so that each subset you need is a prefix | If different phases loop over different subsets of a table, and the subsets nest, store the entries in bands from the smallest subset to the rest.
 - astcenc-077 | Pack a two-dimensional table by its real row length | If the largest number of columns and the largest number of rows never occur together, a fixed two-dimensional array is mostly empty.
 - astcenc-078 | Drop a pre-joined copy if following the index is cheap | A table that stores data[index[i]] for every i saves one indirect load, but adds memory for each instance.
@@ -97,7 +100,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-066 | Separate the links of a graph from its large vectors | Store the neighbour lists together with a pointer to the vector.
 - duckdb-058 | Represent a filtered subset as an index list, not a copy | After filtering, keep the original data where it is and pass along a small array of surviving positions. (also: Polars)
 - duckdb-060 | Fixed-size string headers with an inline prefix (short strings fully inline) | Store each string as a 16-byte header: length, a 4-byte prefix, then either the rest of a short string inline or a pointer to the bytes. (also: Polars, ClickHouse, Dragonfly, QuestDB, DataFusion, Velox)
-- duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse, DataFusion, Velox)
+- duckdb-061 | Keep NULLs in a separate, lazily allocated bitmap where "absent" means "all valid" | Track missing values in a side bitmap, not inside the values, and don't allocate the bitmap until the first NULL appears. (also: ClickHouse, DataFusion, Velox, Apache Arrow)
 - duckdb-062 | Use row-major layout for data accessed by key; give each row one contiguous heap area | Scans favour columns, but hash tables, sort payloads and spill buffers are accessed one key at a time. (also: Velox)
 - duckdb-063 | Store variable-length values as one byte blob plus an offsets array; derive what you can | Lay variable-length items out back to back in a single buffer, with a separate array of end offsets. (also: NATS, Folly, Dragonfly, VictoriaMetrics, DataFusion)
 - duckdb-064 | Inline small payloads into pointer slots and use spare pointer bits as tags | When most payloads are tiny (a short prefix, a single row id), store them inside the 8-byte word that would otherwise point to them, and use bits the pointer never needs to say which case applies. (also: Abseil, Lucene)
@@ -142,8 +145,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-037 | Encode absence in the representation you already have | Use a nullable pointer, not an optional-of-pointer or optional-of-reference, and use an optional rather than a container when the relationship is zero-or-one. (also: Cap'n Proto)
 - envoy-038 | Pack many mostly-unset optional scalars into a sparse struct with presence bits | Replace N separate optional fields of the same type with presence bits plus a compact array that holds only the values that are set, and allocate the group only when any of them is set. (also: Cap'n Proto)
 - envoy-039 | Keep only the fields you read, not the whole parsed source | At construction, extract the handful of scalars an object needs from its config message and drop the message itself. (also: Skia)
-- envoy-040 | Use a variant of small, type-specific classes instead of one class with fields for every kind | Model a family of matchers or predicates as separate small types held in a tagged union (or created by a typed factory), so each instance stores only what its kind needs.
-- envoy-042 | One owner, many references: never copy a parent's data into each child | Keep one copy of shared configuration in the parent (or one shared object) and give every child or consumer a reference to it.
+- envoy-040 | Use a variant of small, type-specific classes instead of one class with fields for every kind | Model a family of matchers or predicates as separate small types held in a tagged union (or created by a typed factory), so each instance stores only what its kind needs. (also: Apache Arrow)
+- envoy-042 | One owner, many references: never copy a parent's data into each child | Keep one copy of shared configuration in the parent (or one shared object) and give every child or consumer a reference to it. (also: Apache Arrow)
 - envoy-043 | Store elements by value and flatten class hierarchies | Hold elements directly in contiguous containers rather than as `vector<unique_ptr<T>>` of polymorphic objects, and fold separately allocated data blocks and multiple inheritance into a single concrete type.
 - envoy-044 | Embed bookkeeping in the object: intrusive links, intrusive refcounts, one block per object | Put list links and reference counts inside the object, and allocate the object together with its header or trailing variable-size data in one block. (also: dav1d)
 - envoy-045 | A compact tagged string: inline, borrowed or heap in one fixed-size layout | For short, often-constant values, use a string type that stores small values inline, references long-lived memory without copying, and only spills to the heap otherwise, with the mode encoded in fields it…
@@ -283,7 +286,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-104 | Carry neighbouring values across iterations in locals | If an iteration reads an element that the previous one has read or written, keep it in a local variable. (also: CRoaring)
 - lucene-101 | Collect ids in a list first and change to a bit set at a threshold | The number of matches is unknown when collecting starts.
 - lucene-102 | Fill leaves completely so that child positions need no pointers | If a static tree is built with full leaves and a fixed split rule, the number of leaves in each subtree follows from arithmetic.
-- lucene-104 | Fill a large bit filter first and fold it to the right size afterwards | If the number of keys is not known in advance, start with a large bit array whose size is a power of two and take positions with a mask.
+- lucene-104 | Fill a large bit filter first and fold it to the right size afterwards | If the number of keys is not known in advance, start with a large bit array whose size is a power of two and take positions with a mask. (also: Apache Arrow)
 - lucene-105 | Group sorted keys into blocks by shared prefix and index only the prefixes | Cut the sorted keys into blocks of some dozens of keys that share a prefix.
 - lucene-108 | Pad a file so that large arrays start at a page or cache-line border | Before writing a large block of vectors, move the file position up to the next multiple of the alignment.
 - lucene-110 | Give each heap node three children to make the heap flatter | Store a heap in an array with three or four children per node.
@@ -374,7 +377,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-051 | Size node classes to the observed distribution, with the header in one cache line | In adaptive containers, keep hot per-node metadata in one fixed-size header that fits a cache line, size inline storage to real key lengths, and add capacity classes where real fan-out clusters.
 - nats-052 | Lay out precomputed results the way the consumer iterates them | Shape a cached result for its hot loop: partition it into flat arrays by handling kind, use slices rather than maps for anything iterated per message, and sort entries so consecutive items share a destination.
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
-- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse, Valkey, ScyllaDB, Skia)
+- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse, Valkey, ScyllaDB, Skia, Apache Arrow)
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
@@ -383,7 +386,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
 - nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element. (also: Folly)
 - nginx-043 | Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows | In a large first-level index array, store only a pointer per slot and leave it NULL when the bucket is empty.
-- nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar, VictoriaMetrics)
+- nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar, VictoriaMetrics, Apache Arrow)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
 - onetbb-025 | Keep wait queues in one global table, hashed by address | A lock needs a wait queue only while somebody waits.
 - onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together. (also: Cap'n Proto, Bevy)
@@ -426,7 +429,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-047 | Keep the field each comparison needs inline in the node, already decoded | Store a fixed-size, order-preserving key prefix, or an already-decoded field the comparator always reads, directly in the node next to its links. (also: Folly, ScyllaDB, DataFusion)
 - pffft-026 | Buffer each output stream until a whole cache line can be written | When a loop scatters small vectors to several output streams, collect enough results per stream to fill a full cache line and store them back to back.
 - pffft-027 | Handle the edge cases of a row while the row is still in cache | Kernels often do the first element, the middle and the last element of every row in three separate loops over all rows.
-- polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid. (also: ClickHouse)
+- polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid. (also: ClickHouse, Apache Arrow)
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)
 - postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached, Abseil)
 - postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header. (also: ScyllaDB)
@@ -506,7 +509,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-063 | Compress only where the gain beats the CPU, and learn when it doesn't | Spend compression CPU only on data that is cold, long-lived and actually compressible: store raw when the ratio is poor, skip short-lived or latency-critical data, and track the observed payoff to stop trying… (also: VictoriaMetrics)
 - rocksdb-064 | Treat the codec, its speed level and its API as tunable costs | Pick the compressor and its speed/ratio setting per workload, expose acceleration knobs, call the cheapest entry point for fast codecs, and give the compressor a fixed-size output buffer so poor results are… (also: Kafka)
 - rocksdb-065 | Prime small-block compression with a dictionary sampled from the data | Small blocks compress poorly on their own because the compressor starts with no history. (also: Dragonfly, Lucene)
-- rocksdb-066 | Write down the sizes a reader would otherwise have to guess | Record lengths that the consumer needs (decompressed size, size of trailing metadata) at write time, so it can allocate once and read once instead of guessing and growing.
+- rocksdb-066 | Write down the sizes a reader would otherwise have to guess | Record lengths that the consumer needs (decompressed size, size of trailing metadata) at write time, so it can allocate once and read once instead of guessing and growing. (also: Apache Arrow)
 - rocksdb-067 | Partition large metadata behind a small top level | Split a large per-file index into fixed-size partitions plus a tiny top-level index, keep the top level pinned, and cut each kind of metadata at its own target size. (also: Pebble)
 - rocksdb-068 | Add a tiny hash directory to sorted blocks for point lookups | Append a compact hash table that maps keys straight to a position in a sorted block, falling back to binary search on collision.
 - rocksdb-069 | Store a per-block summary in the index so data can be read later, or never | Keep enough about each data block in the index (its first key) that merges and range checks can be decided without loading the block. (also: ClickHouse)

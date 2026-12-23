@@ -1427,12 +1427,12 @@ Watch out: —
 Seen in PPSSPP: Texture replacement used to build `ToMap()` of the `[hashes]` section. It now iterates `hashesSection->Lines()`, copying each key into a stack `char k[128]` for `sscanf`. `IconCache`'s API changed to `std::string_view key` throughout. 176edb93a5 2025-04 “IniFile: Add faster way of reading everything in a section” · 419ab46172 2026-01 “Avoid needing std::string as cache keys in IconCache”
 
 ### ppsspp-274 — Parallelize bulk copies only above a size threshold, with a thread cap
-Lens: concurrency · Source: PPSSPP
+Lens: concurrency · Source: PPSSPP · Also: Apache Arrow
 Principle: Splitting a memcpy across threads only pays when the copy is large enough to cover the dispatch cost, and memory bandwidth saturates after a few cores. Set a high minimum size and block size, and cap the thread count.
 Why it is faster: —
 Applies elsewhere: parallel buffer fills in image editors, multi-threaded checksum or compression of large files, NUMA-aware page zeroing.
 Watch out: —
-Seen in PPSSPP: `ParallelMemcpy` now copies inline below `threshold = 1024 * 1024` and uses `blocksize = 512 * 1024`, raised from 128 KB. `ParallelRangeLoop` gained a `maxThreads` argument, which the memcpy sets to 4 (“more than that is probably rarely useful”). e59aa11987 2026-08 “Raise the limits for when we use parallelism in ParallelMemcpy” · 831acb099e 2023-12 “Allow specifying a cap on the number of threads used in ParallelLoop”
+Seen in PPSSPP: `ParallelMemcpy` now copies inline below `threshold = 1024 * 1024` and uses `blocksize = 512 * 1024`, raised from 128 KB. `ParallelRangeLoop` gained a `maxThreads` argument, which the memcpy sets to 4 (“more than that is probably rarely useful”). e59aa11987 2026-08 “Raise the limits for when we use parallelism in ParallelMemcpy” · 831acb099e 2023-12 “Allow specifying a cap on the number of threads used in ParallelLoop” • Also seen in Apache Arrow (arrow-142): de54eff19a 2017-04-24 Added a copy with several threads for writes into a fixed buffer. The default is one thread, blocks of 64 bytes, and a threshold of 1 MiB; the user sets the number of threads.
 
 ### ppsspp-275 — Work in machine words, and defer expensive inversions
 Lens: algorithms · Source: PPSSPP

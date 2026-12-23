@@ -1,4 +1,4 @@
-# Lens: algorithms (1047 techniques)
+# Lens: algorithms (1057 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -38,6 +38,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created. (also: mold)
 - ares-152 | Fixed-capacity binary heap with wraparound-safe compares | Keep timed events in a min-heap stored in a fixed-size array.
+- arrow-001 | Take the count from the finished bitmap, not inside the loop that makes it | If a loop both writes flag bits and counts them, drop the counter and count the ones of the finished bitmap with popcount.
+- arrow-002 | When looking for the n-th hit, scan in strides of the hits still missing | To find where the `n`-th marked element is, note that `k` slots can hold at most `k` marks.
+- arrow-007 | Find good encoder settings on a sample, then try only the winners per block | First level: run the full search over all settings on a few values of a few blocks, and count which settings win.
+- arrow-011 | Count distinct values by sorting a copy and measuring runs | Sort the values and walk over runs of equal neighbours.
+- arrow-017 | Sort by the first key and visit the next key only inside ties | Sort all rows by column one. Then find ranges of equal values and sort only these ranges by column two, and so on.
+- arrow-018 | Compare nested columns by ranges and not element by element | If the offsets of two list columns differ by a constant, all lists have equal lengths.
+- arrow-024 | Reject a whole folder with one test | Store files and their common folders in depth-first order and note for each folder where its subtree ends.
+- arrow-026 | Keep the lookup table of a growing union and add to it | When many partial dictionaries are merged one after the other, keep the hash table of the union between the steps.
+- arrow-032 | Find the end of a document by its structure only | To cut a stream into documents it is enough to follow nesting and quotes.
+- arrow-036 | Keep the list of links on the side that has to be cleaned up | Each client keeps the set of the objects it holds.
 - astcenc-001 | Let the first trial's winner bound the search of the later trials | When the same option list is searched again for each more complex configuration, search it fully once with the simplest one.
 - astcenc-003 | Leave a family of variants after its first member is far off | When variants of one configuration differ only in a detail, their results are strongly related.
 - astcenc-004 | Skip refinement of a candidate that cannot catch up | Iterative refinement improves a candidate by a limited factor per round.
@@ -59,7 +69,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-023 | Give each output its own list of the graph nodes it needs | If many outputs evaluate one shared graph and each needs only a few sources, compute the relevant nodes per output once.
 - bevy-024 | Find neighbours through a map from shared key to owners | To find which groups touch, do not compare every pair of groups.
 - bevy-025 | Renumber a small subset before running an algorithm on it | An algorithm that prepares arrays for all vertices is wasteful if it runs on many small parts of a large mesh.
-- blake3-001 | Fold a stream into a balanced tree with a stack driven by the bits of the count | A tree reduction over a stream of unknown length does not need all the leaves in memory.
+- blake3-001 | Fold a stream into a balanced tree with a stack driven by the bits of the count | A tree reduction over a stream of unknown length does not need all the leaves in memory. (also: Apache Arrow)
 - blake3-002 | Consume the largest aligned power-of-two block the position allows | When work has a power-of-two hierarchy and arrives in arbitrary pieces, take at each step the biggest block that both fits in the input and starts at a multiple of its own size.
 - blake3-003 | Pay for alignment once with growing steps instead of staying misaligned for ever | A rule that accepts "almost aligned" blocks can look better for the next step and still lock the position into a bad residue.
 - blake3-004 | Choose a smaller independent unit so short inputs can fill the lanes | If a format splits data into independent units, the unit size sets the smallest input that can use all lanes or cores.
@@ -90,7 +100,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-002 | Presize before inserting one hash table into another in slot order | Walking table B in slot order and inserting into A sends keys to A in increasing hash order. (also: QuestDB)
 - clickhouse-003 | Merge partial counts only until no unseen group can reach the top k | Each thread holds partial counts per group.
 - clickhouse-004 | Use the join's own direct-index table as the filter on the other input | A pre-filter built from the join keys usually is a separate set or Bloom filter.
-- clickhouse-006 | Filter by row numbers when few survive and by mask when many do | A selection can be applied by copying listed rows or by scanning a mask.
+- clickhouse-006 | Filter by row numbers when few survive and by mask when many do | A selection can be applied by copying listed rows or by scanning a mask. (also: Apache Arrow)
 - clickhouse-009 | Keep merge inputs in a sorted array when comparing is expensive | In a k-way merge the front cursor advances and must be reinserted.
 - clickhouse-010 | Take as many rows as stay ahead of the runner-up | In a k-way merge, find how many rows of the front input precede the second input's current row, and copy them as one range. (also: VictoriaMetrics)
 - clickhouse-011 | Remember where each key prefix's run ends | For data sorted by several columns, search the end of the run of column one, then of column two inside it, and so on.
@@ -131,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-022 | Merge partial results with a branch number per row and a cursor per branch | If rows were split over branches and each branch computed results for its rows only, record the branch number of each row.
 - datafusion-026 | Evaluate groups that end inside a batch directly and keep state only for the open one | In a stream sorted by group, only the last group of a batch can continue in the next one.
 - datafusion-027 | Find the n-th earlier value with a small queue in one pass | To fetch the value that lies n non-null entries before each row, keep the positions of the last n such entries in a ring.
-- datafusion-028 | Test a long value list against block ranges with one binary search | To see whether a block with a minimum and maximum can contain any of many wanted values, sort the values once.
+- datafusion-028 | Test a long value list against block ranges with one binary search | To see whether a block with a minimum and maximum can contain any of many wanted values, sort the values once. (also: Apache Arrow)
 - dav1d-001 | Thread a linked list of the interesting elements through the output array itself | If a first pass finds the nonzero elements of a sparse array and a second pass must visit them, store in each such slot the value together with the index of the previously found one.
 - dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
 - dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring)
@@ -165,16 +175,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left.
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
 - dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length.
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order. (also: Valkey, QuestDB, DataFusion, Velox)
-- duckdb-006 | Keep only the best K with a bounded heap and a shared cutoff | For "ORDER BY … LIMIT K", keep a K-element heap (O(N log K) time, O(K) memory) instead of sorting everything. (also: Tantivy, VictoriaMetrics, DataFusion, Velox)
-- duckdb-007 | Probe a small array of tagged pointers; keep payloads elsewhere | Make the probed hash array compact: each slot holds a pointer (or page/offset) plus a few hash bits (a salt). (also: Tantivy, Dragonfly, QuestDB)
+- duckdb-006 | Keep only the best K with a bounded heap and a shared cutoff | For "ORDER BY … LIMIT K", keep a K-element heap (O(N log K) time, O(K) memory) instead of sorting everything. (also: Tantivy, VictoriaMetrics, DataFusion, Velox, Apache Arrow)
+- duckdb-007 | Probe a small array of tagged pointers; keep payloads elsewhere | Make the probed hash array compact: each slot holds a pointer (or page/offset) plus a few hash bits (a salt). (also: Tantivy, Dragonfly, QuestDB, Apache Arrow)
 - duckdb-008 | Spend a few cycles on hash quality to avoid long probe chains | A hash that is fast but weak (XOR combining, `h*33+c`, a single multiply) clusters structured keys. (also: FFmpeg, QuestDB)
 - duckdb-009 | Probe a batch of keys at once with match and no-match lists | Hash and locate a whole batch of keys, compare them column by column, and move colliding rows to a "no match" list that advances its probe position and repeats. (also: DataFusion)
 - duckdb-010 | Keep pre-aggregation tables cache-sized, reset them instead of growing them, and switch them off when they don't help | In two-phase aggregation, size each thread-local table to its share of cache. (also: Polars, ClickHouse, DataFusion, Velox)
-- duckdb-011 | Size hash tables from known counts and store hashes so growth never rehashes keys | Collect build rows first and allocate the slot array once the exact count is known. (also: Polars, DataFusion)
+- duckdb-011 | Size hash tables from known counts and store hashes so growth never rehashes keys | Collect build rows first and allocate the slot array once the exact count is known. (also: Polars, DataFusion, Apache Arrow)
 - duckdb-012 | Exploit key uniqueness and existence-only semantics in joins | If a join only needs to know whether a key exists, store each key once. (also: ClickHouse, DataFusion, Velox)
 - duckdb-013 | Join on inequalities by sorting and sweeping, not by nested loops | For range or inequality predicates, sort both sides and sweep with pointers (piecewise merge join, IEJoin), using monotonicity so that earlier matches carry forward. (also: Skia)
 - duckdb-014 | Update state incrementally as a window slides instead of recomputing it | For moving or running aggregates, add the entering values to the previous frame's state and remove the leaving ones. (also: liquid-dsp, Opus, VictoriaMetrics, Velox)
@@ -349,7 +359,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-004 | Move a hole through the heap instead of swapping | When replacing a heap's root, hold the new element aside, move the better child up into the hole at each level, and write the element once at the end. (also: Faiss)
 - folly-006 | Merge sorted runs into the consumer instead of a temporary array | When a merged sequence is consumed once in order, feed each element straight from the merge to the consumer. (also: Tantivy, Lucene)
 - folly-007 | Repair nearly sorted output while writing it | If a process emits values that are sorted except for rare small inversions, insert each value into place as it is written.
-- folly-008 | Use a digest that is precise in the tails and coarse in the middle | Represent a distribution by weighted centroids whose allowed weight shrinks near quantiles 0 and 1.
+- folly-008 | Use a digest that is precise in the tails and coarse in the middle | Represent a distribution by weighted centroids whose allowed weight shrinks near quantiles 0 and 1. (also: Apache Arrow)
 - folly-010 | Choose the set test by the size of set and text | To find the first character from a set, pick a method by input size: direct compares for tiny cases, vector set matching for small sets, and a table for large ones.
 - folly-012 | Generate random numbers by hashing a counter | Keep only a counter and a key, and hash the counter for each draw.
 - h2o-002 | Intern well-known strings once, then compare by identity | At the input boundary, map each known name (header, keyword, symbol) to a unique static object. (also: Netty, mold)
@@ -523,9 +533,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lucene-043 | Find a nearly largest entry through the number of leading zeros | Keep 64 slots and a word that marks the used ones.
 - lucene-046 | Give similar records neighbouring numbers by repeated halving | Split the records into two halves. For each record, estimate how many bits its terms would save in the other half. Exchange the records with the largest gains until nothing improves. Repeat this inside each…
 - lucene-047 | Find the best completions by following the cheapest path first | Store in each node of a prefix tree the lowest cost below it.
-- lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time. (also: Brotli)
+- lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time. (also: Brotli, Apache Arrow)
 - lz4-002 | Hash a little more than the minimum key length when wide registers make it free | An index keyed on the shortest acceptable match returns many poor candidates.
-- lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng)
+- lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng, Apache Arrow)
 - lz4-005 | Reject candidates by first checking the position that would make them better | When looking for the longest match, a candidate only helps if it also agrees just beyond the current best length. (also: zlib-ng, libdeflate, Brotli)
 - lz4-006 | Stop the search when the result can no longer improve, and test that only when it changes | If the quality of a result has a known maximum, reaching it ends the search.
 - lz4-007 | Treat a run of identical items as one candidate and jump over it | Long runs create one nearly identical candidate per position.
@@ -576,7 +586,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-005 | Test a precomputed conservative bound before touching the members of a group | Summarise a group by a bound that guarantees the answer for all members, for instance a sphere of positions plus a cone of directions. (also: Dragonfly, Skia)
 - meshopt-006 | Move entropy to the low bits before a cheap multiplicative hash | A hash that only multiplies and XORs keeps low zero bits low.
 - meshopt-007 | Compare hashes, and only look for duplicates that can exist | To remove duplicate large objects, compute a content hash per object once and compare hashes instead of bodies. (also: Velox)
-- meshopt-009 | Clear and visit only the entries a small subset uses | When a call works on a small subset of a large indexed domain, replace whole-domain loops and clears with loops over the subset's indices. (also: Box2D, Brotli, EnTT, DataFusion)
+- meshopt-009 | Clear and visit only the entries a small subset uses | When a call works on a small subset of a large indexed domain, replace whole-domain loops and clears with loops over the subset's indices. (also: Box2D, Brotli, EnTT, DataFusion, Apache Arrow)
 - meshopt-010 | Validate a slot against the data it points to and never clear the slot table | To find where a key was put in a short list, keep a direct-mapped array from key to position.
 - meshopt-011 | Accumulate into a scratch array, then score and reset in the same second walk | To rate every neighbour by a total over many links, do not compute each total separately. (also: Eigen)
 - meshopt-012 | Remove finished items from adjacency lists by swapping in the last one | In a greedy algorithm that emits each item once, delete an emitted item from every list that contains it: overwrite it with the last live entry and reduce the count.
@@ -643,7 +653,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-001 | Use linear-time search algorithms for delimiters and substrings | Naive substring or multi-delimiter search is O(n·m), and degrades further if it restarts on every read.
 - netty-003 | Design multimaps for their real access pattern (insert, look up a few, iterate once) | Small string-keyed multimaps such as protocol headers are filled once, queried a few times, then iterated in insertion order.
 - netty-004 | Match the queue to the producer/consumer topology, and avoid O(n) queue queries | Choose the queue whose guarantees match exactly what the code needs: MPSC for many producers feeding one event loop, SPSC for a pipe between two threads, MPMC only when several consumers really exist.
-- netty-008 | Sorted arrays with binary search, plus a locality cursor where access is sequential | To map an offset or key onto ranges (buffer segments, subnet rules, attribute ids), keep the boundaries in a sorted array and binary-search it. (also: Lucene)
+- netty-008 | Sorted arrays with binary search, plus a locality cursor where access is sequential | To map an offset or key onto ranges (buffer segments, subnet rules, attribute ids), keep the boundaries in a sorted array and binary-search it. (also: Lucene, Apache Arrow)
 - netty-010 | Allocate identifiers from a free structure, not by probing | When ids must be unique among live entries (query ids, channel ids), keep an explicit pool of free ids, or renumber once on wraparound.
 - netty-011 | Detect cycles with O(1) memory instead of a visited set | To detect a loop in a chain of lookups (aliases, redirects, linked nodes), advance a second pointer at half speed and check whether the two meet (Floyd's tortoise and hare), instead of recording every visited… (also: HarfBuzz)
 - nginx-001 | Freeze known key sets into a read-only hash built once at startup | When the set of keys is fixed before traffic starts (header names, MIME types, server names, variables, filter type lists), build a lookup table once, tuned for lookups only, and never mutate it afterwards.
@@ -939,7 +949,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB, Dragonfly, Skia)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL, DataFusion)
-- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene)
+- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene, Apache Arrow)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
@@ -970,7 +980,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-016 | Test whether a pattern can match anything between two block keys | A sparse index knows the last key of each block, so all keys of a block lie in a known interval.
 - tantivy-018 | Search a large index through layers of every eighth entry | Above the full list of block checkpoints, store a second list with the last key of each group of eight, and repeat until one group remains.
 - tantivy-021 | Parse a common prefix once and then look ahead | If two grammar alternatives start with the same construct, do not try the first, fail behind the construct and parse it again for the second.
-- tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put. (also: QuestDB)
+- tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put. (also: QuestDB, Apache Arrow)
 - tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil, Jolt Physics)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner… (also: QuestDB, DataFusion, Velox)
 - tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false. (also: ClickHouse, Velox)
