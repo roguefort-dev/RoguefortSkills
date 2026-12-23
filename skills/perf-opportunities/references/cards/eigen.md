@@ -131,12 +131,12 @@ Watch out: Sums of products cancel for nearly singular matrices; use pivoting wh
 Seen in Eigen: 2a86f052a5 2008-04-14 Special code for small determinants; the message says only 30 multiplications for size 4. • 796db94e6e 2019-02-18 A new form with six shared 2 by 2 determinants; the message calls it slightly faster and friendly to vector units. • d5d5417062 2010-01-19 Added vector code for the inverse of 4 by 4 matrices.
 
 ### eigen-020 — Sum sparse rows in a dense scratch row with a list of touched places
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: Velox
 Principle: Adding many sparse rows by merging walks the growing result again and again. Keep a dense array of sums, a flag per place, and a list of the places that were touched. Read the result from the list and reset only these flags.
 Why it is faster: Each term costs one step, whatever the size of the result. Clearing costs only as much as was used, not the full width.
 Applies elsewhere: Web / backend: Merge scores of documents from several index lists. • Native / systems: Use it for sparse products, set unions and counting of neighbours. • Audio / DSP / graphics: Accumulate sparse coefficients of blocks before writing them. • Embedded: A bit field for the flags saves RAM.
 Watch out: The scratch arrays need the full width, once per thread. If an error leaves the loop early, the flags must still be reset. Terms that cancel remain as stored zeros. Measured for this catalogue on a Ryzen 9 7900X: sorting a row with few products was as fast or faster (0.88-1.22x)
-Seen in Eigen: aec3d90ca6 2014-08-29 The product of sparse matrices works with flags, values and a list of places. This change moved all three to the stack for small sizes, and message and subject name small products as the goal.
+Seen in Eigen: aec3d90ca6 2014-08-29 The product of sparse matrices works with flags, values and a list of places. This change moved all three to the stack for small sizes, and message and subject name small products as the goal. • Also seen in Velox (velox-072): c2366f3001 2026-09-16 The planner for bit-field splits counts values of candidate segments of up to 16 bits in a table of 256 KB. On one production stream some 70 % of encoding was this planning, and 41 % of it went into the hash map that is replaced. Wider segments keep the map.
 
 ### eigen-021 — Sort the touched places or scan all flags, whichever is cheaper
 Lens: algorithms · Source: Eigen

@@ -91,12 +91,12 @@ Watch out: A range must be proved free of duplicates within its own file as well
 Seen in ClickHouse: 1b6c5f6a98 2023-12-28 `FINAL` extracts non-intersecting mark ranges with a sweep over range starts and ends. The changelog says speed is then almost the same as without `FINAL` when few keys are duplicated. • 65ac905032 2024-01-14 For the rest, a vertical `FINAL` records only the positions of surviving rows, in a cache-friendlier way than copying them.
 
 ### clickhouse-021 — Return repeated rows as an index column over the original data
-Lens: laziness · Source: ClickHouse
+Lens: laziness · Source: ClickHouse · Also: Velox
 Principle: A join or an expansion that repeats rows can output the original column plus an array of row numbers. Later steps read through the index, compute once per original row, or copy only at the end.
 Why it is faster: Wide strings and nested values are not copied for every repetition. Filters and limits further on work on small integers, and many copied rows would have been thrown away.
 Applies elsewhere: Web / backend: Send a parent record once and refer to it by id in child rows. • Native / systems: Instanced geometry, flyweight objects. • Audio / DSP / graphics: Repeat a tile or sample by reference in the display or play list.
 Watch out: Bad when few rows remain but the base is large: the whole base stays in memory and `expensive` runs for unused rows. Compact the base when the index covers little of it.
-Seen in ClickHouse: 8cb04b3438 2025-10-28 Introduces `ColumnReplicated`, an index over a nested column whose index type grows from 8 to 64 bits as needed, for join and array-join output; filtering first drops unused rows from the indexed data.
+Seen in ClickHouse: 8cb04b3438 2025-10-28 Introduces `ColumnReplicated`, an index over a nested column whose index type grows from 8 to 64 bits as needed, for join and array-join output; filtering first drops unused rows from the indexed data. • Also seen in Velox (velox-112): 7773f764e7 2024-06-01 Merge join wraps its input batches with index arrays instead of copying into new buffers; the right side is copied only if an output batch spans several right batches. The message reports about 10 times faster code and about 4 times in a real pipeline. • 5c55c637a8 2024-08-13 Cross joins with a single build batch wrap both sides in the same way; the message says this also avoids output batches that are too small. A first version was taken back and this is the one that was landed again.
 
 ### clickhouse-022 — Do not search for unmatched entries when every entry matched
 Lens: laziness · Source: ClickHouse
@@ -243,12 +243,12 @@ Watch out: A map per object is itself not free. If the numbers are always needed
 Seen in ClickHouse: 3561bc3928 2026-02-05 The cached read buffer held a full counters object of 1,144 cache-line-aligned entries, about 73 KiB. The author saw these buffers use about 90 GiB. The commit title states a size reduction of 50 times. • c5937c4fd7 2026-05-15 Removes the virtual table from setting fields, of which every settings object holds a great many.
 
 ### clickhouse-074 — Limit merged blocks by bytes as well as rows
-Lens: memory-layout · Source: ClickHouse
+Lens: memory-layout · Source: ClickHouse · Also: Velox
 Principle: Compute the average row width from the inputs and choose the number of rows per output block so that it stays near a byte target, with a small minimum.
 Why it is faster: A fixed row count means a few hundred kilobytes for a narrow table and hundreds of megabytes for a wide one. Wide blocks leave the caches and hold much memory per merge step.
 Applies elsewhere: Web / backend: Page size of exports and cursors by bytes, not by a row count. • Native / systems: Batch sizes in pipelines, message batching. • Audio / DSP / graphics: Tile sizes chosen by bytes per pixel.
 Watch out: Row widths may vary a lot; the average helps memory only on average. Very small blocks raise the overhead per block.
-Seen in ClickHouse: a5ec7e84c7 2024-05-06 Adds a byte target for blocks produced by the external merge sort, with at least 128 rows. The changelog says memory use falls and sorting tables with many columns becomes 2 times faster. • 79b420671a 2026-10-09 Computes the reservation for such blocks from the first chunk; walking over all chunks for every output block had cost up to 18.7% in one benchmark on Neoverse-V2.
+Seen in ClickHouse: a5ec7e84c7 2024-05-06 Adds a byte target for blocks produced by the external merge sort, with at least 128 rows. The changelog says memory use falls and sorting tables with many columns becomes 2 times faster. • 79b420671a 2026-10-09 Computes the reservation for such blocks from the first chunk; walking over all chunks for every output block had cost up to 18.7% in one benchmark on Neoverse-V2. • Also seen in Velox (velox-146): 45b50e52e1 2021-11-22 Scans had used 1K rows; for narrow and sparse data, timers and other costs per batch were up to 10 % of the profile. The batch now aims at up to 10 MB, based on an estimate from the reader. • 36ee087205 2023-04-15 Aggregation, sorting and window functions choose their output rows in the same way.
 
 ### clickhouse-075 — Do not keep index columns that can never decide a search
 Lens: memory-layout · Source: ClickHouse

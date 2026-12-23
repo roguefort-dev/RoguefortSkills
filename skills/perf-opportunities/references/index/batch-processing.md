@@ -4,10 +4,10 @@ Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- duckdb-108 | Process data a cache-sized batch at a time, and keep batches full | Run every operator over a fixed-size batch (around 1-2K values per column) instead of one item at a time. (also: Tantivy, LMDB, Polars, VictoriaMetrics, Lucene)
-- duckdb-109 | Specialize the inner loop per case at compile time | Turn per-element runtime questions (is the input constant? (also: mold, Jolt Physics, Eigen)
-- duckdb-110 | Check once per batch, then run a check-free loop (no-NULL and dense fast paths) | Decide per batch, or per plan from statistics, whether the slow cases can occur at all: any NULLs, a selection, an incomplete coverage.
-- duckdb-111 | Let batches carry cheap encodings, read through one zero-copy accessor | Allow a batch to be flat, constant (one value), a sequence (start plus step) or a dictionary (indices into another vector).
+- duckdb-108 | Process data a cache-sized batch at a time, and keep batches full | Run every operator over a fixed-size batch (around 1-2K values per column) instead of one item at a time. (also: Tantivy, LMDB, Polars, VictoriaMetrics, Lucene, Velox)
+- duckdb-109 | Specialize the inner loop per case at compile time | Turn per-element runtime questions (is the input constant? (also: mold, Jolt Physics, Eigen, Velox)
+- duckdb-110 | Check once per batch, then run a check-free loop (no-NULL and dense fast paths) | Decide per batch, or per plan from statistics, whether the slow cases can occur at all: any NULLs, a selection, an incomplete coverage. (also: Velox)
+- duckdb-111 | Let batches carry cheap encodings, read through one zero-copy accessor | Allow a batch to be flat, constant (one value), a sequence (start plus step) or a dictionary (indices into another vector). (also: Velox)
 - duckdb-112 | Compute once for constant inputs | If every input to a deterministic operation is constant across the batch, evaluate it once and emit a constant result. (also: Polars, Embree)
 - duckdb-113 | Keep hot paths on raw typed arrays, not boxed dynamic values | A generic tagged value object (type tag + union + owned string) per element costs allocation, type dispatch and conversion. (also: Polars)
 - duckdb-114 | Split mixed per-row work into tight single-purpose passes | Instead of one loop that hashes, branches on state kind, checks NULLs and updates structures per row, first classify rows into selection vectors or compute an intermediate array. (also: QuestDB)

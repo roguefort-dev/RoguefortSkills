@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "velox-085",
+  "winner": "duckdb-116",
+  "start": "Find or add the group of each key in a hash table, one key after the other",
+  "result": "With 128 MB of table and 0, 1, 50 and 100 percent new keys, rechecking early reads after writes ran at 0.53-0.98x of one key after the other over all tables; prefetching 64 slots first ran at 0.96-1.5x and was 1.05-1.6x faster than velox-085 in every case. In a table of 128 KB both lose."
+ },
+ {
+  "drop": "velox-086",
+  "winner": "haproxy-049",
+  "start": "Rows find wide records by the key at the front, then a second loop updates a field at the far end",
+  "result": "Records of 64 to 512 bytes, 16 KB and 256 MB of them: prefetching the far end ran at 0.81-1.1x of no prefetch (middle 0.99x); keeping the updated field beside the key ran at 0.91-1.9x of no prefetch and 0.94-1.9x of velox-086."
+ },
+ {
+  "drop": "velox-087",
+  "winner": "duckdb-116",
+  "start": "Count random keys in a hash table larger than the cache with a prefetch some rows ahead",
+  "result": "The measured distance ran at 0.91-1.1x of a fixed 16 ahead with 16 and 256 MB (middle 1.00x) and 0.97-1.12x with 256 KB. The same idea, clickhouse-045, was dropped for duckdb-116 before."
+ }
+]

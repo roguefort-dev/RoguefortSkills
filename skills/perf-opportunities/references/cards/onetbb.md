@@ -323,12 +323,12 @@ Watch out: Many processors have the feature removed or disabled, so the fallback
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbb/rtm_mutex.cpp and rtm_rw_mutex.cpp: speculative acquire with retry_threshold = 10, used only if the processor reports support.
 
 ### onetbb-068 — Resize large blocks in place or by moving page tables, not bytes
-Lens: platform · Source: oneTBB
+Lens: platform · Source: oneTBB · Also: Velox
 Principle: For a reallocation, first check whether the current block already has room. If it does not and the block consists of whole pages, ask the operating system to remap it. Copy only as a last resort. Keep a much too large block only up to a limit.
 Why it is faster: Copying reads and writes every byte and pollutes the caches. Remapping changes page table entries, so its cost is per page, and the contents do not pass through the processor. Growing in place costs one comparison.
 Applies elsewhere: Web / backend: Growing WebAssembly memory instead of allocating a second buffer. • Native / systems: Growing arrays, log buffers, hash table storage. • Audio / DSP / graphics: Long recordings that grow while being written. • Embedded: Without an MMU only the in-place part applies.
 Watch out: Remapping flushes translation entries on all cores running the process, so small blocks are better copied. Not every operating system has the call.
-Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbbmalloc/frontend.cpp, reallocAligned: stays in place when the size fits, gives up space only if a huge block shrinks below half, and then tries remap, which uses mremap on Linux, before it copies.
+Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbbmalloc/frontend.cpp, reallocAligned: stays in place when the size fits, gives up space only if a huge block shrinks below half, and then tries remap, which uses mremap on Linux, before it copies. • Also seen in Velox (velox-131): 8801a43ff7 2026-05-15 Buffers grow through realloc if the allocator is backed by malloc; copying at growth had been the largest consumer of copy time in one service. A switch, on by default, can turn it off; other allocators still copy.
 
 ### onetbb-070 — Tell the system where pages belong before touching them
 Lens: platform · Source: oneTBB

@@ -1,4 +1,4 @@
-# Lens: laziness (450 techniques)
+# Lens: laziness (451 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -32,7 +32,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen, OpenBLAS)
 - brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
 - capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
-- clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers.
+- clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers. (also: Velox)
 - clickhouse-022 | Do not search for unmatched entries when every entry matched | Outer joins, diffs and mark-and-sweep all end with a walk over everything to find entries that were never touched.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded. (also: Lucene)
@@ -45,9 +45,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT)
 - datafusion-039 | Cut the batch to the part that can survive before you convert and append it | If only the last n rows matter, at most the last n rows of a batch can be in the result.
 - datafusion-040 | Apply a selection only to the columns that the next expression reads | Before you evaluate an expression on some of the rows, find out which columns it reads.
-- datafusion-044 | Walk the text only as far as the wanted character | To turn a character position into a byte position, step through the characters and stop at the wanted one.
+- datafusion-044 | Walk the text only as far as the wanted character | To turn a character position into a byte position, step through the characters and stop at the wanted one. (also: Velox)
 - datafusion-045 | Compute a window once if its frame is the same for every row | If both ends of a window are unbounded, each row sees the full partition.
-- datafusion-049 | Create error text inside the failure branch | Arguments are evaluated before a call. If a function takes a finished message or error object, the text is built even when nothing fails. Pass a function that builds it, or offer a lookup that returns "not…
+- datafusion-049 | Create error text inside the failure branch | Arguments are evaluated before a call. If a function takes a finished message or error object, the text is built even when nothing fails. Pass a function that builds it, or offer a lookup that returns "not… (also: Velox)
 - dav1d-008 | Point at constant defaults instead of copying them for each job | If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original.
 - dav1d-009 | Decide once per frame whether a stage has any work | If the settings can switch off a stage or a colour plane entirely, compute a small mask of active parts at frame start.
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
@@ -230,7 +230,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
 - mgba-080 | Classify state as "can't affect output" and short-circuit it | Track a cheap derived flag that says whether a unit's output can change (silent, constant or active).
 - mgba-082 | Compare before storing so unchanged writes don't invalidate anything | A spurious invalidation (cache flush, notification, re-render) usually costs far more than one comparison. (also: PostgreSQL, Snes9x, PPSSPP, DuckStation)
-- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR, Redis, PPSSPP, Dolphin, Valkey)
+- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR, Redis, PPSSPP, Dolphin, Valkey, Velox)
 - mgba-086 | Don't draw what an opaque layer will cover | Before rendering a lower layer, subtract the regions an opaque upper layer will overwrite.
 - mgba-089 | Bypass generic dispatch when the target is known | A hot internal path that always hits the same sink shouldn't go through a polymorphic, decode-everything entry point.
 - mgba-104 | Coalesce UI mutations into the paint pass; remove items in bulk or from the end | Updating a widget per item triggers layout and paint per item.
@@ -257,11 +257,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-013 | Be frugal with the first resources of each new thread | Give threads their first chunks in a frugal form (commit on demand), and switch to the fast, generous form once a thread has shown that it uses more.
 - mold-026 | Do the expensive work ahead in parallel, and keep the serial loop for its semantics | Some loops must run in order because later steps depend on earlier decisions.
 - mold-027 | Test the group header instead of every member | If a property is the same for all members of a group, check it once at the group and visit only the members of matching groups. (also: Valkey, SVT-AV1)
-- mold-028 | Decode compact data while using it, without storing the expanded form | If encoded input is consumed once and in order, combine decoding and processing in one loop.
+- mold-028 | Decode compact data while using it, without storing the expanded form | If encoded input is consumed once and in order, combine decoding and processing in one loop. (also: Velox)
 - mold-030 | Decide which items survive before building their objects | If a large share of the input will be discarded, run the decision on raw identifiers first and construct full objects only for the survivors.
 - mold-031 | Collect only what the size calculation needs and compute the rest on output | Layout phases often need the count or the sort keys of records, not their contents.
 - nats-019 | Offer a cheap summary call next to the expensive full state | Split state queries into an O(1) summary (counters, bounds) and a detailed version that builds lists.
-- nats-020 | Derive values arithmetically from invariants instead of tracking or scanning | When a quantity follows from known invariants, compute it.
+- nats-020 | Derive values arithmetically from invariants instead of tracking or scanning | When a quantity follows from known invariants, compute it. (also: Velox)
 - nats-021 | Use exact lookup when the pattern has no wildcard | Check once whether a filter contains wildcards.
 - nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy, Lucene, HarfBuzz)
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
@@ -320,7 +320,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-058 | Use the cheapest check and semantics the data's provenance allows | When data comes from a trusted producer or only needs a weaker guarantee, skip full validation, use byte-order comparison instead of locale collation, and skip transcoding when encodings already match.
 - ppsspp-009 | Key caches by content hash, not by location | When data is often rewritten in place with identical contents, or the same contents show up at several addresses, a location-keyed cache misses all the time. (also: Dolphin)
 - ppsspp-010 | Back off revalidation for items that keep proving stable | Checking a cached item against its source on every use can cost as much as recomputing it.
-- ppsspp-012 | Compute derived values lazily, and only once | Data is often loaded far more often than it is consumed. (also: Aeron, H2O, esbuild, HarfBuzz)
+- ppsspp-012 | Compute derived values lazily, and only once | Data is often loaded far more often than it is consumed. (also: Aeron, H2O, esbuild, HarfBuzz, Velox)
 - ppsspp-022 | Keep a pending-work counter to skip empty scans | If a check runs constantly but rarely finds anything (every scheduler tick scanning all threads for callbacks), keep a global count of pending items, updated on enqueue and dequeue. (also: mimalloc)
 - ppsspp-029 | Throttle periodic housekeeping | Scanning a cache for stale entries every frame costs more than the memory it frees.
 - ppsspp-034 | Accumulate invalidations and apply them on switch, not by broadcast | Propagating every change to all consumers right away costs O(consumers) per change.
@@ -368,13 +368,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation)
-- rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene)
+- rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene, Velox)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
 - seastar-033 | Drop work that has already expired before doing it | Keep queued work in an explicit queue that you control, and discard items whose deadline has passed instead of sending or processing them.
 - seastar-034 | Compute only what the caller asked for | When hot callers need one field of an expensive snapshot, provide a narrow getter for that field instead of materializing the whole struct. (also: NATS)
-- simdjson-009 | Convert a value only when the caller asks for it, in the type they ask for | Index the input cheaply, then hand the caller a cursor; decode a value only when it is requested, using the requested type to pick the decoder directly.
+- simdjson-009 | Convert a value only when the caller asks for it, in the type they ask for | Index the input cheaply, then hand the caller a cursor; decode a value only when it is requested, using the requested type to pick the decoder directly. (also: Velox)
 - simdjson-010 | Skip unwanted subtrees by counting depth over the index | To discard a nested value, walk only the precomputed delimiter positions and track depth until it returns to the parent level; nothing inside is decoded.
 - simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start. (also: yyjson)
 - simdjson-013 | Skip at the coarsest framing available | When a whole record can be skipped and records are framed by a delimiter, find the next delimiter with a fast byte search and locate it in the index by galloping search, instead of walking the record's…
@@ -395,8 +395,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion)
-- sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics)
-- sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly)
+- sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics, Velox)
+- sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly, Velox)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
@@ -408,7 +408,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-031 | Offer an iteration mode that does not build unused fields | If many callers read only part of each record, provide an iterator that skips the rest, and make it a different type so that access to the missing field does not compile. (also: Valkey)
 - tigerbeetle-019 | Reject lookups with a min/max check before any search or I/O | Keep the [min, max] key of every searchable unit (a tree, a sorted run, a result window).
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
-- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild, Netty, Dragonfly, ScyllaDB)
+- tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild, Netty, Dragonfly, ScyllaDB, Velox)
 - tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object. (also: RE2)
 - tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other. (also: ScyllaDB)
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
@@ -427,6 +427,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-027 | Short-circuit once the outcome is decided | Once an error or terminal decision is reached, latch it and make every later step return immediately, instead of running the rest of a chain or method.
 - varnish-029 | Set up eagerly for the overwhelmingly likely next step | When the next step is almost certain, prepare for it unconditionally at the start and remove the check-and-setup branch from the common path.
 - varnish-030 | Delete checks, features and optimizations that no longer pay | Re-measure hot-path checks, counters, fast paths and speculative features; remove those whose cost (parsing, locking, struct size, code complexity) exceeds their benefit, especially after the platform changes. (also: jemalloc, mold, zstd, ispc)
+- velox-049 | Look into a compressed row set per batch and do not expand it first | A set of row numbers stored as sorted arrays, runs and bitmaps can stay in this form.
 - volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
@@ -451,6 +452,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-030 | Gate a speculative optimization on accumulated proof that it pays | An optimization that can make results worse should run only after a credit counter shows it has been paying.
 - zstd-031 | Read answers from data you already have | If a summary or handle already exists (a histogram, a `stat` result, an open descriptor), derive the answer from it instead of recomputing per element or re-querying the system.
 - zstd-032 | Skip derived work that low-effort modes don't benefit from | Some derived computations only improve quality at high effort. (also: Opus)
-- zstd-034 | Continue forward instead of restarting | In a random-access reader, a request slightly ahead of the current decode position should decode and discard the gap, not restart the unit from its beginning.
+- zstd-034 | Continue forward instead of restarting | In a random-access reader, a request slightly ahead of the current decode position should decode and discard the gap, not restart the unit from its beginning. (also: Velox)
 - zstd-035 | Map huge read-only inputs instead of reading them | For a reference file larger than the memory budget, map it read-only and private.
 - zstd-036 | Seek over zero runs instead of writing them | When writing output to a regular file, detect long zero runs a word at a time and seek past them, so the filesystem allocates no blocks. (also: LZ4)

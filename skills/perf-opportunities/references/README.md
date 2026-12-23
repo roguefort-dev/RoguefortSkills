@@ -1,25 +1,25 @@
 # Technique library
 
-6933 distinct optimization techniques mined from the commit histories of 102 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5460 cross-project duplicates folded).
+6949 distinct optimization techniques mined from the commit histories of 103 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (5610 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1015 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 450 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1021 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 451 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 188 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 299 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 300 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 155 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 264 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 699 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 265 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 702 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 223 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 350 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| simd | 352 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 601 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 414 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 485 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 207 | Event scheduling, task queues, timers, pacing, latency and fairness. |
-| io | 293 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
+| io | 295 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 199 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
@@ -130,6 +130,7 @@
 | uWebSockets | uws | 10 |
 | Valkey | valkey | 20 |
 | Varnish | varnish | 101 |
+| Velox | velox | 16 |
 | VictoriaMetrics | victoriametrics | 18 |
 | VOLK | volk | 44 |
 | webgl-noise | wgn | 13 |

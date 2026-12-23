@@ -219,12 +219,12 @@ Watch out: The inlined version grows code quickly with the number of arrays; the
 Seen in dav1d: e3b5d4d044 2018-11-05 Groups the context updates by block size and writes each with a wide store: the first 1000 frames of Chimera went from 12.227 s in steps to 11.842 s. • 4385e7e161 2024-08-18 Replaced the large switch macros by a table of fill functions indexed by the log2 size: 16112 bytes smaller on x86-64, up to 1.6% faster on an Odroid C4 and 0.1 to 0.2% slower on the tested Intel server. • 9433da2daa 2026-10-08 Removed the indirect call where the size is already known: 93.412 to 93.560 fps on Zen 5. • Also seen in x264 (x264-069): 4c03ec69fc 2010-03-14 Unified the rectangle functions and used function pointers for sizes only known at run time, which greatly cuts code size. • bee57e6df3 2011-05-04 Filled plane borders by words with aligned stores and small head and tail parts; about 4x faster. • 78ec787957 2008-03-01 Tested blocks for non-zero values in 64-bit steps.
 
 ### dav1d-049 — Build one element template and copy it, rather than writing fields per element
-Lens: simd · Source: dav1d
+Lens: simd · Source: dav1d · Also: Velox
 Principle: When a rectangle of an array of structs gets the same value, assemble the struct once in a local variable or a vector register. Then store it with full-width copies, row by row.
 Why it is faster: Field-by-field writes issue several narrow stores per element. A prepared vector of repeated elements writes 16 to 64 bytes per store and has no dependence on the source.
 Applies elsewhere: Web / backend: Fill typed arrays by copying a prepared slice with copyWithin or set. • Native / systems: Default-initialising object arrays, page tables and cell grids. • Audio / DSP / graphics: Clearing G-buffers or filling vertex attributes with constant data. • Embedded: Prepare one DMA pattern and let the controller repeat it.
 Watch out: Writing past the width destroys right-hand neighbours unless they are written afterwards. Handle small widths separately. Measured at 0.83 to 0.97x on 4x4 rectangles.
-Seen in dav1d: e3dbc3de97 2021-06-17 Moved the motion vector splat to a DSP function that takes one prepared block element and replicates it, so it can be vectorised. • 99444f13cb 2026-09-28 Writes pairs of levels as one 16-bit value.
+Seen in dav1d: e3dbc3de97 2021-06-17 Moved the motion vector splat to a DSP function that takes one prepared block element and replicates it, so it can be vectorised. • 99444f13cb 2026-09-28 Writes pairs of levels as one 16-bit value. • Also seen in Velox (velox-126): 58f29f847b 2026-12-02 Join build allocates the rows of an input batch together and copies one initialised row into each; before, a row took about 165 instructions. Aggregation keeps the single form, since a new group must be visible in the table at once.
 
 ### dav1d-050 — Pass a whole row and its masks to the kernel rather than one cell per call
 Lens: simd · Source: dav1d

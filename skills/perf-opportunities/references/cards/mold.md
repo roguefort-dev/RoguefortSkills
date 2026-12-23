@@ -67,12 +67,12 @@ Watch out: If duplicates can appear, the output may vary between runs. Add the o
 Seen in mold: c590bc9351 2026-09-02 Switched two parallel symbol sorts to the unstable version; one went from about 67 ms to about 43 ms. • 4ef13c9609 2026-07-15 Replaced a stable sort whose ordering was already total by a plain sort.
 
 ### mold-015 — Remove duplicates before sorting, not after
-Lens: algorithms · Source: mold
+Lens: algorithms · Source: mold · Also: Velox
 Principle: If a list consists of many copies of few values, put references into a hash set first, then clone and sort only the distinct ones. The result is the same as sorting everything and dropping neighbours that are equal.
 Why it is faster: The sort then handles hundreds of items instead of tens of thousands, and copies of duplicates are never allocated. Hashing each item once is linear.
 Applies elsewhere: Web / backend: Deduplicate tags or recipients before ordering them. • Native / systems: Applies to include paths, dependency lists and warnings. • Audio / DSP / graphics: Reduce the set of materials before sorting by state. • Embedded: Collapse repeated events before building the ordered log.
 Watch out: When most items are distinct the set only adds cost. The iteration order of the set is arbitrary, so the final sort needs a total order. Measured for this catalogue on a Ryzen 9 7900X: with all items distinct it ran at 0.59x to 0.82x; sorting references and cloning only the distinct ones still gained 1.1x to 1.6x there.
-Seen in mold: 6bed379f9b 2026-10-02 Collected linker options of all objects in a hash set of references before sorting; the old order had cost about 15 ms of a serial step.
+Seen in mold: 6bed379f9b 2026-10-02 Collected linker options of all objects in a hash set of references before sorting; the old order had cost about 15 ms of a serial step. • Also seen in Velox (velox-014): 0005a75554 2023-07-03 map_agg had stored all keys and checked for duplicates only at the end; now duplicate keys are not stored.
 
 ### mold-017 — Build a trie from a sorted list by splitting it, not by inserting
 Lens: algorithms · Source: mold
@@ -131,12 +131,12 @@ Watch out: Members must be stored contiguously per group, or an index is needed.
 Seen in mold: 32c58abf49 2026-10-03 Found 2,000 list subsections through section headers instead of testing 1.46 million subsections; the pass went from 12 ms to 4 ms on one thread. • 3d377a784b 2026-10-03 Applied the same index to selector and class references; about 20 ms became about 10 ms on one thread. • ac110785f0 2026-09-03 Recorded where external symbols start, so each pass walks only the half it needs; the measured change was within noise. • Also seen in Valkey (valkey-013): b65beca836 2025-06-25 CLUSTER INFO counts assigned, failing and healthy slots in the loop over the nodes that already existed, and drops the loop over all slots. • Also seen in SVT-AV1 (svtav1-021): 43ece23c40 2026-10-30 Reads one instead of four block records per 8×8 unit when no block is narrower or shorter than 8 samples; an odd size at the picture edge keeps the four-way test. The message gives 0.9979 times the instructions on an Apple M1.
 
 ### mold-028 — Decode compact data while using it, without storing the expanded form
-Lens: laziness · Source: mold
+Lens: laziness · Source: mold · Also: Velox
 Principle: If encoded input is consumed once and in order, combine decoding and processing in one loop. Keep the encoded bytes and decode again if a second pass needs them. Materialise only what is used several times or at random.
 Why it is faster: The expanded form can be many times larger, and it has to be allocated, faulted in, written and read back from memory. A streaming loop keeps the current element in registers.
 Applies elsewhere: Web / backend: Process JSON lines or CSV rows as they are parsed. • Native / systems: Works for relocations, varint lists and compressed postings. • Audio / DSP / graphics: Decode audio blocks into the mixer instead of whole files. • Embedded: Often the only choice when the expanded data exceeds RAM.
-Watch out: Errors surface in the middle of processing, after some items took effect. The per-item callback must be inlined, or the call overhead eats the gain. Measured for this catalogue on a Ryzen 9 7900X: with six passes over the same data it gained only 1.1x to 1.2x over expanding once, against 2.0x to 3.0x for a single pass.
-Seen in mold: fb80d619ae 2026-07-24 Applied 93.8 million debug relocations straight from their compact form; a Chromium debug link went from 2.215 s to 2.115 s and used 2.32 GiB less. • fd9252ad5b 2026-12-19 Decoded 11 million optimisation hints on demand; peak memory went from 6,668 to 5,965 MiB. • 9144b3a556 2026-09-30 Stored one small plan per symbol and expanded it to four 48-byte entries while writing; the plans had taken over 400 MB.
+Watch out: Errors surface in the middle of processing, after some items took effect. The per-item callback must be inlined, or the call overhead eats the gain. Measured for this catalogue on a Ryzen 9 7900X: with six passes over the same data it gained only 1.1x to 1.2x over expanding once, against 2.0x to 3.0x for a single pass. For run-length data a sum over a run is one multiplication, so the decoder never has to expand it.
+Seen in mold: fb80d619ae 2026-07-24 Applied 93.8 million debug relocations straight from their compact form; a Chromium debug link went from 2.215 s to 2.115 s and used 2.32 GiB less. • fd9252ad5b 2026-12-19 Decoded 11 million optimisation hints on demand; peak memory went from 6,668 to 5,965 MiB. • 9144b3a556 2026-09-30 Stored one small plan per symbol and expanded it to four 48-byte entries while writing; the plans had taken over 400 MB. • Also seen in Velox (velox-034): f2d5cd398e 2022-03-11 Aggregates such as sum and min are pushed into the scan, so values go to the accumulators while they are loaded. This commit fixes two checks that had prevented it for aggregates after the first one and behind simple projections, and adds a counter to prove that it happens.
 
 ### mold-030 — Decide which items survive before building their objects
 Lens: laziness · Source: mold

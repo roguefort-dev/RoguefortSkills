@@ -49,7 +49,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-069 | Register a remote callback only if needed, and filter on the near side | When extensions live across a process boundary, send their filters to the caller at setup.
 - ffmpeg-240 | Use a much larger read buffer for network sources than for local files | Choose the I/O buffer size by transport.
 - ffmpeg-241 | Turn short forward seeks into reads and skip no-op seeks on remote sources | Every seek on an HTTP-like source may tear down and re-issue a request.
-- ffmpeg-242 | Open the next segment before the current one ends, and never retry a failed prefetch per read | In segmented streaming, issue the request for the next segment while the current one is still being consumed, sharing the connection state. (also: DataFusion)
+- ffmpeg-242 | Open the next segment before the current one ends, and never retry a failed prefetch per read | In segmented streaming, issue the request for the next segment while the current one is still being consumed, sharing the connection state. (also: DataFusion, Velox)
 - fftw-038 | Exchange small messages through intermediates in log rounds | In an all-to-all exchange with tiny messages, send combined messages to partner groups and forward the rest in later rounds.
 - fftw-039 | Exchange data in fixed pairs with one reusable buffer | For a large all-to-all, let every process meet one partner per round in a schedule without conflicts.
 - h2o-134 | Reuse warm connections, with a cheap liveness check before reuse | Keep idle upstream connections in a shared pool keyed by everything that affects reuse (host, port, TLS context), hand them out synchronously when one is available, and check each with a one-byte non-blocking… (also: ClickHouse)
@@ -156,7 +156,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-139 | Close connections without destroying data or inviting wasted uploads | Closing a socket that still has unread input makes the kernel send RST, which can destroy a response the client has not read yet.
 - nginx-140 | Credit a peer's health at the earliest reliable signal | If a backend is marked healthy only when a session completes, a long-lived session keeps a recovered backend quarantined for a long time.
 - polars-112 | Fetch the end of a file with a suffix request instead of asking for its size first | If the metadata sits at the end, request "the last N bytes".
-- polars-113 | Let a rate limit follow demand until the first throttle response | Start with a modest limit and keep it a few times above the measured demand while the server never complains.
+- polars-113 | Let a rate limit follow demand until the first throttle response | Start with a modest limit and keep it a few times above the measured demand while the server never complains. (also: Velox)
 - redis-162 | Coalesce small output fragments into few, full buffers | Assemble a response's many small pieces into contiguous buffers: a fixed buffer embedded in the connection first, then fixed-size chunks.
 - redis-163 | Pipeline independent requests to pay one round trip, not N | When the next request does not depend on the previous reply, send them back to back and read the replies in order, or fold many items into one multi-item request. (also: Kafka, NATS)
 - redis-165 | Parse streaming input with a cursor; compact the buffer once per batch | When input arrives in pieces, remember where scanning stopped and parse forward with an offset. (also: memcached)

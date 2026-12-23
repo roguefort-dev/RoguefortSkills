@@ -403,12 +403,12 @@ Watch out: If actual threads are fewer than the maximum, the reaction gets slowe
 Seen in Faiss: 0a32a42fea 2026-10-26 Multiplied the search period of graph indexes by the thread count: training with 65,536 centroids on 316 threads went from 51.3 to 18.6 s for HNSW32.
 
 ### faiss-084 — Build one hash table in parallel by address range
-Lens: concurrency · Source: Faiss
+Lens: concurrency · Source: Faiss · Also: Velox
 Principle: Let the high bits of the slot number define a partition. Sort the keys by partition, then let each thread insert the keys of whole partitions. Probing wraps within the partition, so threads never touch the same slots.
 Why it is faster: No locks or atomic operations are needed for insertion, and each thread works in a cache-friendly range. Lookups must use the same wrap rule. An unlucky partition can fill up while the table has room elsewhere.
 Applies elsewhere: Web / backend: Load a cache snapshot with one worker per hash range. • Native / systems: Use radix partitioning in hash joins. • Audio / DSP / graphics: Build spatial hashes per frame in parallel. • Embedded: Give each core its own range of a shared table.
-Watch out: Keep the load factor moderate and define what happens when a partition is full: retry with a larger table. Measured for this catalogue on a Ryzen 9 7900X: with 20,000 keys, 8 threads ran at 0.39x to 0.50x of a serial build; at larger sizes, compare-and-swap inserts were about as fast. Choose it for entries wider than one atomic word.
-Seen in Faiss: b9ea339617 2023-05-16 Added a hash table from 64-bit ids to 64-bit positions for direct lookup, filled in parallel by buckets and probed with the same wrap rule; a full bucket raises an error.
+Watch out: Keep the load factor moderate and define what happens when a partition is full: retry with a larger table. Measured for this catalogue on a Ryzen 9 7900X: with 20,000 keys, 8 threads ran at 0.39x to 0.50x of a serial build; at larger sizes, compare-and-swap inserts were about as fast. Choose it for entries wider than one atomic word. Keys that would run past their range go to a short list that one thread inserts at the end; lookups need no extra rule.
+Seen in Faiss: b9ea339617 2023-05-16 Added a hash table from 64-bit ids to 64-bit positions for direct lookup, filled in parallel by buckets and probed with the same wrap rule; a full bucket raises an error. • Also seen in Velox (velox-134): 765cc2d793 2022-09-19 Join build: the partition of a row is a range of tag groups, stored as bytes side by side; one thread per partition; overflow rows are inserted on one thread after the parallel part. • ce9ff5a71c 2026-04-25 The hashes of overflow rows are kept from the parallel part and no longer computed a second time.
 
 ### faiss-085 — Merge two sorted runs in parallel by splitting at pivots
 Lens: concurrency · Source: Faiss · Also: Polars

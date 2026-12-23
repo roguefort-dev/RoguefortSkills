@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (264 techniques)
+# Lens: branching-fast-paths (265 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -13,7 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-020 | Range checks as a compile-time mask compare | For power-of-two aligned ranges, "lo ≤ x ≤ hi" reduces to `(x & mask) == lo`, with the mask computed at compile time. (also: simdutf)
 - ares-022 | Cumulative cases as a fall-through switch | When higher modes do everything lower modes do plus more, a chain of `if(mode >= X)` tests runs every comparison.
 - ares-082 | A pared-down fast path for lookups that were already validated | If an earlier stage has already handled the error cases for an input, a second lookup on the same input can run without exception, debug or validity checks.
-- astcenc-032 | Test a running error sum at one or two points, not at each step | A sum of non-negative terms can be abandoned as soon as it passes the limit.
+- astcenc-032 | Test a running error sum at one or two points, not at each step | A sum of non-negative terms can be abandoned as soon as it passes the limit. (also: Velox)
 - astcenc-033 | Pick the cheaper end first, then update the best once | When a range shrinks from either end, decide first which end is cheaper to drop, apply that one step, and compare with the best result once.
 - astcenc-034 | Compute the new value with selects and branch once on "changed" | Replace a chain of branches that each apply their own update by two small conditional assignments of the new value.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it. (also: SVT-AV1)
 - melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc, Folly)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work. (also: Flycast, VictoriaMetrics)
-- melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2, EnTT, PPSSPP)
+- melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2, EnTT, PPSSPP, Velox)
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
@@ -245,6 +245,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.
 - uws-012 | Count the terminator into the remaining length instead of giving it states | When every block ends in a terminator of fixed length, add that length to the number of bytes to skip.
 - valkey-043 | Repeat a safety lookup only for back ends that can call back into you | After a call that might free the current object, code often looks the object up again by id.
+- velox-080 | Copy a fixed number of bytes and mask off what is too much | For short strings, always load the largest inline size and clear the bytes past the real length.
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation, SVT-AV1)
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)

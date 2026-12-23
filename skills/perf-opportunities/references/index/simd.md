@@ -1,10 +1,10 @@
-# Lens: simd (350 techniques)
+# Lens: simd (352 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB)
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB, Velox)
 - abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter. (also: hashbrown)
 - abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND. (also: hashbrown)
 - abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true.
@@ -64,7 +64,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-085 | Compute the edit distance a column at a time in machine words | Neighbouring cells of the distance table differ by at most one.
 - dav1d-046 | Test several small neighbours with one wide integer load | If a decision needs "are all n adjacent bytes equal to X" or "is any bit set", load them as one 16, 32 or 64-bit integer and compare with a repeated constant.
 - dav1d-048 | Fill small runs with one store chosen by size class | When a value must be written over 1, 2, 4, 8, 16 or 32 adjacent bytes in many parallel arrays, multiply it into a repeated word and store that. (also: x264)
-- dav1d-049 | Build one element template and copy it, rather than writing fields per element | When a rectangle of an array of structs gets the same value, assemble the struct once in a local variable or a vector register.
+- dav1d-049 | Build one element template and copy it, rather than writing fields per element | When a rectangle of an array of structs gets the same value, assemble the struct once in a local variable or a vector register. (also: Velox)
 - dav1d-050 | Pass a whole row and its masks to the kernel rather than one cell per call | If a kernel is called per small cell through a function pointer, move the loop inside.
 - dav1d-051 | Pad missing samples with a value that all later operations ignore | Where neighbours are missing, write a sentinel into the padding and let the kernel run without edge tests.
 - dav1d-052 | Subtract a bias so intermediates fit 16-bit lanes | If the unsigned range of an intermediate just exceeds a narrow signed type, subtract a constant before storing it. (also: x264)
@@ -284,7 +284,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-130 | Test many candidates per instruction instead of branching per candidate | When a query checks several independent positions (filter probe bits, hash-table slots), compute and test them all at once with vector instructions and combine the results, instead of a loop that exits early… (also: Jolt Physics, Box2D)
 - rocksdb-131 | Work a machine word at a time (SWAR, popcount, parity) | Treat a 64-bit integer as eight bytes or 64 flags: compare, test and count many elements per ordinary integer instruction, with `ctz`, `popcount` and parity finishing the job. (also: simdutf)
 - scylladb-057 | OR all bytes together and test the result once | To check that no byte has a certain bit, OR the data word by word and look at the bit at the end.
-- simdjson-067 | Turn each block of bytes into 64-bit bitmasks with compare plus movemask | Compare a whole register of bytes against a splatted character and collapse the result to one bit per byte, so all later logic operates on 64-bit integers with a few ALU ops per block instead of a loop per…
+- simdjson-067 | Turn each block of bytes into 64-bit bitmasks with compare plus movemask | Compare a whole register of bytes against a splatted character and collapse the result to one bit per byte, so all later logic operates on 64-bit integers with a few ALU ops per block instead of a loop per… (also: Velox)
 - simdjson-068 | Fold validation into the bulk vector pass, with a whole-block ASCII fast path | Run validation on bytes already loaded in vector registers during the main scan, and test a whole block for "all ASCII" once so the full check runs only on blocks that need it; move per-token checks from… (also: Dragonfly)
 - simdjson-069 | Validate a multi-byte grammar with three nibble-table lookups ANDed together | Encode each error class as a bit, map three nibbles (high and low nibble of the previous byte, high nibble of the current byte) through 16-entry tables to bitsets of the errors they could take part in, and… (also: ScyllaDB)
 - simdjson-070 | Compact (left-pack) selected bytes with shuffle masks or a hardware compress instruction | To delete arbitrary elements from a vector without branches, compute a keep-mask, pack the kept bytes to the front with a precomputed shuffle (or a native compress), store the full vector and advance the… (also: x264, Highway, Faiss, Polars, ispc)
@@ -312,6 +312,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - svtav1-098 | Vectorise leftover columns across the positions | When the last columns of a block do not fill a vector, turn the loop: compare one source value with many positions at once.
 - uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
 - valkey-065 | Route through a tree node by comparing a few distinguishing bytes of all keys at once | In each inner node store the prefix that all separator keys share, plus the next 4 bytes of each key, laid out in columns: first bytes together, second bytes together and so on.
+- velox-107 | Process packed 4-bit values as two vectors, the even and the odd ones | Vector units have no 4-bit lanes. Load bytes that hold two values each, take the high halves with a shift and the low halves with a mask, compute on both, and join them again.
+- velox-108 | Compute whole vectors and ignore the lanes that were not selected | If writing a value for an unselected row does no harm, process every vector that has at least one selected row completely.
 - volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header. (also: ares)
 - volk-018 | Map elementwise array operations onto full-width vector instructions with a scalar tail | Loops that apply one simple operation per element (add, subtract, multiply, divide, sqrt, min, max, bitwise and/or, scale and convert) map one-to-one onto vector instructions. (also: liquid-dsp, libvips)
 - volk-020 | Accumulate sum and sum of squares in one vector pass | Compute mean and variance (or energy) in a single pass that keeps a vector sum accumulator and a vector sum-of-squares accumulator.
