@@ -99,12 +99,12 @@ Watch out: The copy must be updated wherever the position or the version changes
 Seen in EnTT: 3c4d13d8b9 2021-08-16 Sparse entries now carry the entity's version ("no more unused bits"), and `contains` became the xor and compare shown here. The message adds that multi-type views no longer need tombstone checks, because a tombstone fails the version test.
 
 ### entt-021 — Store the row positions with each cached match
-Lens: caching · Source: EnTT
+Lens: caching · Source: EnTT · Also: Bevy
 Principle: A cached join that keeps only ids still has to find each id's row in every column table. Store those positions in the match as well, so that iteration reads the payloads directly. Update the stored position when a row moves.
 Why it is faster: It removes one index lookup per column and per match. Those lookups are dependent loads that often miss the cache. The price is a wider match record and an extra update whenever a removal relocates a row.
 Applies elsewhere: Web / backend: Keep resolved row numbers in a cached query result instead of primary keys. • Native / systems: Join indices in column stores. • Audio / DSP / graphics: Resolved buffer offsets in a prepared draw list. • Embedded: A precomputed table of register or buffer addresses per active channel.
 Watch out: Any operation that reorders a table invalidates the positions. The original had to drop all cached views on sort. A missed update reads the wrong row without an error.
-Seen in EnTT: 8f9934a7f4 2018-11-12 Persistent views started to store an array of component positions per entity and to patch it when a pool moves its last element. The commit title says "boost persistent views (around 100x)"; it gives no test setting. The design was later replaced by groups.
+Seen in EnTT: 8f9934a7f4 2018-11-12 Persistent views started to store an array of component positions per entity and to patch it when a pool moves its last element. The commit title says "boost persistent views (around 100x)"; it gives no test setting. The design was later replaced by groups. • Also seen in Bevy (bevy-046): 85b366a8a2 2025-02-11 Stores the index of the input record with each entity in a render bin. The message reports 3.18 to 2.42 ms.
 
 ### entt-023 — Do not resolve again when the context is the same
 Lens: caching · Source: EnTT
@@ -163,12 +163,12 @@ Watch out: The bookkeeping for the displaced element is easy to get wrong when t
 Seen in EnTT: a6fea6727b 2023-09-12 "improve emplace(N) with non-sequential entities": the requested entity is placed first, and the entities that fill the gap are then added as released ones directly. Before, each filler was emplaced, moved to the released part and had its version restored.
 
 ### entt-043 — Do not hash a key that is already a hash
-Lens: cpu-microopt · Source: EnTT · Also: Polars
+Lens: cpu-microopt · Source: EnTT · Also: Polars, Bevy
 Principle: If keys are hash values or otherwise well distributed integers, give the map an identity function as its hasher. The bucket index comes directly from the key.
 Why it is faster: Lookup skips a mixing step, and a comparison of keys is one integer compare. The distribution stays as good as that of the first hash.
 Applies elsewhere: Web / backend: Maps keyed by content digests, or by random ids in numeric form. • Native / systems: Tables keyed by precomputed 64-bit hashes. • Audio / DSP / graphics: Pipeline caches keyed by a state hash. • Embedded: Small tables keyed by a CRC that the protocol already carries.
-Watch out: Sequential ids, aligned addresses and other structured keys are not hashes. With a mask they use the low bits only and can pile up in a few buckets. Measured for this catalogue on a Ryzen 9 7900X: with keys that are multiples of 4,096, a table that uses the low bits ran at 0.09x or less of one with mixing. A table that takes its control bits from the top of the hash needs those bits to vary too.
-Seen in EnTT: fc3de662c3 2021-10-28 The registry combines its hash maps with an identity function "when the key is a hashed string already". • 17a9cd5666 2021-11-11 The resource cache does the same for its ids. • Also seen in Polars (polars-064): 67323e7882 2021-04-26 The reverse mapping of the global string cache uses an identity hasher for its 32-bit ids. The message reports -24.6% in `bench_global_cache`, to 8.9989 ms.
+Watch out: Sequential ids, aligned addresses and other structured keys are not hashes. With a mask they use the low bits only and can pile up in a few buckets. Measured for this catalogue on a Ryzen 9 7900X: with keys that are multiples of 4,096, a table that uses the low bits ran at 0.09x or less of one with mixing. A table that takes its control bits from the top of the hash needs those bits to vary too. With composite keys, store the hash beside the key, so that only likely hits pay for the full comparison.
+Seen in EnTT: fc3de662c3 2021-10-28 The registry combines its hash maps with an identity function "when the key is a hashed string already". • 17a9cd5666 2021-11-11 The resource cache does the same for its ids. • Also seen in Polars (polars-064): 67323e7882 2021-04-26 The reverse mapping of the global string cache uses an identity hasher for its 32-bit ids. The message reports -24.6% in `bench_global_cache`, to 8.9989 ms. • Also seen in Bevy (bevy-043): 69760c78cf 2024-01-13 Maps keyed by type id use a hasher that passes the id through. The message reports 10 to 15% faster lookups. • b3a1db60f2 2022-02-18 Adds a key wrapper that carries its precomputed hash and still compares the key on equality, replacing a map that was keyed by the hash alone.
 
 ### entt-045 — Hash constant strings at compile time and compare integers at run time
 Lens: compiler-build · Source: EnTT

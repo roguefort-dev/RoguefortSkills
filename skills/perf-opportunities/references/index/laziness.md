@@ -1,4 +1,4 @@
-# Lens: laziness (452 techniques)
+# Lens: laziness (457 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -25,6 +25,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-162 | Render whole scanlines, and skip rendering frames that won't be shown | A scanline-granular renderer draws each layer in one tight loop per line, which is much cheaper than drawing per dot.
 - astcenc-019 | Do not rank candidates when all of them will be tried | Ranking chooses which candidates to keep.
 - astcenc-021 | Skip the indexed load when the array is constant | If a flag tells that all elements of an array are equal, use the one value and skip the lookup.
+- bevy-026 | Compare the generation first and leave before any other work | A cached view over growing data keeps the generation it was built for.
+- bevy-027 | Keep the newest change stamp of a block to skip the block | Besides a stamp per element, store the newest stamp of the whole block.
+- bevy-030 | Separate a field that always changes from one that rarely does | Change tracking works per record. If one field of a record is rewritten each round, the record always looks changed. Put that field in a record of its own.
+- bevy-031 | Copy a value to its history only if the history is older | Keeping last round's value next to the current one normally means copying everything each round.
+- bevy-033 | Switch to the full pass when too much has changed | Incremental updates pay for bookkeeping per change.
 - blake3-006 | Postpone only the merge that might turn out to be the last one | When the final step of a reduction must be done differently (a flag, a different rounding, an end marker), a streaming producer cannot know whether the present merge is final.
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
@@ -65,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault.
 - dolphin-170 | Cache derived objects next to the cache entry that produces them | If every cache hit is followed by a second lookup for a derived object, store the derived object in the same entry. (also: Skia)
 - dolphin-188 | Schedule events instead of polling every time slice | If a subsystem checks a "something changed?" condition on every scheduler tick, put that work on the scheduler's event queue at the moment the change happens.
-- dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP, Mesen2)
+- dolphin-213 | Defer construction until first use | Wrap expensive-to-build members in a lazy holder (value or thunk) that computes on first access. (also: Kafka, PPSSPP, Mesen2, Bevy)
 - dolphin-222 | Dirty flags to skip rescans; periodic instead of per-frame checks | When an expensive overlap search or validation only matters after a specific event, set a flag on that event and skip the search when the flag is clear. (also: Snes9x)
 - dolphin-227 | Derive counters from timestamps instead of ticking them | A counter that advances at a known rate does not need a periodic event to update it. (also: Seastar, melonDS, mGBA)
 - dolphin-253 | Read settings once when they change, not on every hot-path call | A settings lookup that takes a lock, searches maps and parses a string is cheap on its own but costly inside a per-tick function. (also: Mesen2, HarfBuzz)
@@ -189,7 +194,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-015 | Skip saving state for a successor that will not come | Streaming code saves its history after each unit for the benefit of the next.
 - melonds-047 | Store an index, resolve it at the last moment | If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden.
 - melonds-075 | Don't maintain state nobody observes; reconstruct it on demand | A fast engine doesn't have to mirror every bookkeeping field of the reference model.
-- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA)
+- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA, Bevy)
 - melonds-118 | Acquire costly resources only while they are in use | Devices such as microphones, cameras and sensors cost CPU, power and OS attention while open, even when paused.
 - melonds-140 | Decode-once texture cache invalidated by dirty-block bitmaps | Converting textures from a source format on every use wastes work when the source memory rarely changes.
 - melonds-144 | Diff a state snapshot to decide which stages to redo, and batch the unchanged spans | When state can change partway through a stream of work, XOR the current registers against the last snapshot.
@@ -370,7 +375,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene, Velox)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
-- rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it.
+- rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it. (also: Bevy)
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
 - seastar-033 | Drop work that has already expired before doing it | Keep queued work in an explicit queue that you control, and discard items whose deadline has passed instead of sending or processing them.
 - seastar-034 | Compute only what the caller asked for | When hot callers need one field of an expensive snapshot, provide a narrow getter for that field instead of materializing the whole struct. (also: NATS)
@@ -381,7 +386,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-014 | Count by skipping, rewind, then fill a pre-sized container | When the destination needs its size up front, count the children by skipping over them without decoding, reset to the start, and allocate exactly once. (also: Filament)
 - skia-030 | Decide which steps are needed from the inside out | A conversion is often a sandwich: decode, change, encode.
 - snappy-011 | Validate data by decoding into an output that only counts | To learn whether encoded data is valid, run the normal decoder with an output that stores nothing.
-- snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely. (also: VictoriaMetrics)
+- snes9x-007 | Rebuild derived data at the writer, not with a check in the reader | A "needs rebuild" flag checked inside a hot loop costs a test on every iteration, but the input changes only rarely. (also: VictoriaMetrics, Bevy)
 - snes9x-021 | Remember applied state so per-frame code can skip redundant updates | Per-frame code that compares wanted state with "current" state only saves work if "current" is actually updated after each change.
 - snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them. (also: esbuild, ScyllaDB)
 - snes9x-079 | Don't throttle when the user asked for maximum speed | A pacing step that sleeps to reach a target rate should be bypassed entirely in modes that are meant to run as fast as possible.
@@ -392,7 +397,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-143 | Chunked on-demand decoding into a power-of-two ring | For sequential reads of a compressed stream, decode a chunk only when the output ring runs empty, and size the ring as a power of two so wraparound is a mask.
 - snes9x-146 | Patch the dispatch table when configuration changes | If an operation's behaviour depends on a configuration register, install the specialized implementation into the dispatch table when the register is written.
 - snes9x-157 | Skip unchanged input with a shadow copy | Keep a copy of the previous input frame.
-- speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice.
+- speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice. (also: Bevy)
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion)

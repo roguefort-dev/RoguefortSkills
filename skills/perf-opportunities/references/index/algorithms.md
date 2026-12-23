@@ -1,4 +1,4 @@
-# Lens: algorithms (1034 techniques)
+# Lens: algorithms (1047 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -15,7 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-010 | Match wildcards with one remembered backtrack point | For patterns with `*` and `?` it is enough to remember the latest star. (also: Dragonfly)
 - abseil-011 | Represent large strings as a shallow tree of shared blocks | Store big text as blocks of up to about 4 KB in a B-tree with several children per node.
 - abseil-012 | Answer a read-only question by walking the structure instead of building a trimmed copy | A test such as "ends with" can be answered by comparing from the end of the structure.
-- abseil-014 | Count across blocks by adding block sizes instead of stepping | To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks. (also: CRoaring)
+- abseil-014 | Count across blocks by adding block sizes instead of stepping | To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks. (also: CRoaring, Bevy)
 - abseil-017 | Link runs of equivalent waiters so a scan can jump over them | In a queue whose entries have a condition and a priority, neighbours are often equal.
 - abseil-018 | Sample from a weighted list in constant time | Split total probability into n equal buckets, so that each holds at most two outcomes: its own and one alias.
 - abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area.
@@ -46,6 +46,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-010 | Replace data that nobody can see by one constant | Parts of the input that do not affect the result, such as the colour under full transparency, may be replaced by a fixed value.
 - astcenc-013 | Shrink the key range before a counting sort | If small integer keys have redundant values, map them to a dense range first.
 - astcenc-014 | Drop duplicate table entries by comparing a canonical form | Two entries can be the same choice under different labels.
+- bevy-002 | Remove many items starting from the end of the list | When a whole ordered list is taken apart one item at a time, go backwards and search from the back.
+- bevy-004 | Ask a small bit filter before comparing every pair | To verify that N sets are disjoint, keep a small bit filter of everything seen.
+- bevy-005 | Start a conjunctive search from the rarest required key | Keep an index from each key to the groups that contain it.
+- bevy-007 | Find the topmost changed nodes and update only their subtrees | When values flow from parents to children, a changed node matters only if none of its ancestors changed too.
+- bevy-009 | Bound a deforming object by its parts, not by its points | If points are weighted averages of a few rigid parts, compute one box per part once.
+- bevy-017 | Solve the inside range per row when shapes get wider | For a tiny triangle test each pixel of the bounding box.
+- bevy-019 | Test a wide hierarchy before single elements | Store elements under nodes with up to eight children, each with a bounding volume.
+- bevy-020 | End weak work at random and raise the weight of the rest | When the weight of a sum falls, continue only with probability p and divide the weight by p if you do.
+- bevy-021 | March in coarse steps, then refine the crossing by bisection | Move along the ray in few large steps until the sign of the distance changes.
+- bevy-022 | Resolve a tree bottom-up with a counter per parent | To build parents from finished children, note the parent of each node and how many children are open.
+- bevy-023 | Give each output its own list of the graph nodes it needs | If many outputs evaluate one shared graph and each needs only a few sources, compute the relevant nodes per output once.
+- bevy-024 | Find neighbours through a map from shared key to owners | To find which groups touch, do not compare every pair of groups.
+- bevy-025 | Renumber a small subset before running an algorithm on it | An algorithm that prepares arrays for all vertices is wasteful if it runs on many small parts of a large mesh.
 - blake3-001 | Fold a stream into a balanced tree with a stack driven by the bits of the count | A tree reduction over a stream of unknown length does not need all the leaves in memory.
 - blake3-002 | Consume the largest aligned power-of-two block the position allows | When work has a power-of-two hierarchy and arrives in arbitrary pieces, take at each step the biggest block that both fits in the input and starts at a multiple of its own size.
 - blake3-003 | Pay for alignment once with growing steps instead of staying misaligned for ever | A rule that accepts "almost aligned" blocks can look better for the next step and still lock the position into a bad residue.
@@ -60,7 +73,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-009 | Leave secondary terms out of the pass where they matter least | An iterative method with a main pass and a correcting pass often repeats every term in both.
 - box2d-010 | Use open addressing with a power-of-two capacity and delete by shifting back | Store keys directly in one flat array, probe linearly, and keep the load at or below one half.
 - box2d-011 | Find connected components with union-find over edge arrays instead of a graph search | Give each member a dense local index, unite the ends of every edge in a small parent array, and flatten it at the end.
-- box2d-014 | Detect begin and end events by comparing sorted snapshots, and visit only what changed | Collect current membership into a fresh list, sort it and compare it with last cycle's list.
+- box2d-014 | Detect begin and end events by comparing sorted snapshots, and visit only what changed | Collect current membership into a fresh list, sort it and compare it with last cycle's list. (also: Bevy)
 - box2d-015 | Hand consumers a list of what changed instead of letting them poll everything | The producer knows which records it changed while processing them.
 - brotli-002 | Thread items into per-key lists as they arrive instead of sorting them later | When keys come from a small range, keep one linked list per key and append each item as it is produced. (also: Polars, DataFusion, HarfBuzz)
 - brotli-006 | Start a follow-up search with the smallest result that could still win | When a second search matters only if it beats an existing score, invert the scoring function under its most favourable assumption.
@@ -69,7 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-013 | Merge pairwise within small batches first, and only then across the survivors | Greedy pairwise merging looks at all pairs, which is quadratic.
 - brotli-014 | Segment a stream greedily by comparing each new block with the last two kinds | Collect items in blocks of a minimum size.
 - brotli-016 | Use a tiny inlined sort for small arrays: insertion below about a dozen, fixed-gap Shell above | A general library sort takes a comparison callback and is tuned for large inputs.
-- brotli-017 | Turn repeated range sums into one subtraction with prefix sums | If a search asks many times for the total over arbitrary ranges, accumulate once from the start.
+- brotli-017 | Turn repeated range sums into one subtraction with prefix sums | If a search asks many times for the total over arbitrary ranges, accumulate once from the start. (also: Bevy)
 - brotli-018 | In a shortest-path search, extend only the few best start points and skip lengths that cannot win | Rather than trying every earlier node as a start, keep a small sorted ring of the most promising ones.
 - brotli-021 | Begin each search with the answer of the previous item | When successive items usually have the same best choice, evaluate the previous winner first and use its cost as the bound.
 - capnp-001 | Guard against cycles and overlaps with a work budget instead of a visited set | To keep hostile linked data from causing endless or amplified work, charge the size of every object visited against a budget and stop when it runs out. (also: HarfBuzz)
@@ -126,7 +139,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons.
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.
-- dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron, Polars)
+- dolphin-125 | Pack composite keys into one integer and use a hash map | A `std::map<std::pair<u32,u32>,V>` pays for tree pointer-chasing and two-field comparisons. (also: Aeron, Polars, Bevy)
 - dolphin-171 | Set-associative indexing instead of scanning a history | A lookup cache that scans the last N entries costs O(N) on a miss.
 - dolphin-172 | Transform the search key once, not every element | If the data is stored in a foreign encoding (byte-swapped, shifted, packed), convert the search key into that encoding once and compare raw words, rather than decoding each element. (also: simdutf, Dragonfly)
 - dolphin-173 | Bitsets with popcount and count-trailing-zeros iteration | Represent small sets as an integer bitmask. (also: PostgreSQL, melonDS, dav1d, x264, RE2, Tantivy)
@@ -214,7 +227,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-004 | Remove candidates that a new best result has already beaten | One test often yields several candidates, each with a cheap lower bound.
 - embree-005 | When comparing two trees, open the larger of the two nodes | To find all overlapping pairs between two trees, do not open both nodes at each step.
 - embree-006 | Keep the stack of a halving search in one integer | A search that halves an interval again and again visits its pieces from left to right.
-- embree-007 | Reject with a cheap enclosing shape before the exact solver | Before an expensive exact test, enclose the object in a simple shape that can be tested in a few operations. (also: HarfBuzz)
+- embree-007 | Reject with a cheap enclosing shape before the exact solver | Before an expensive exact test, enclose the object in a simple shape that can be tested in a few operations. (also: HarfBuzz, Bevy)
 - embree-009 | When filling a wide node, always split the largest child next | A node with many children is built by repeated two-way splits.
 - embree-010 | Try the expensive method only when the cheap one leaves something to gain | Compute the cheap candidate first and judge it by a number you already have. (also: Lucene)
 - embree-012 | Move the items that cannot qualify aside before sorting | If only items above a cutoff will be used, partition them out first and sort only those.
@@ -238,12 +251,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-004 | Give well-known keys fixed integer slots; keep a map only for the rest | If most accesses to a keyed collection use a small set of keys known before the collection exists, give those keys dense indexes once at startup. (also: uWebSockets, Dragonfly)
 - envoy-005 | Recognize keys from a fixed vocabulary with a precompiled decision structure | To decide whether an input string is one of a fixed set of keys (headers, commands, directives), build a dedicated matcher at startup, such as a byte trie, a length-then-discriminating-character map, or a… (also: H2O, memcached)
 - envoy-006 | Use a linear-time automaton regex engine, never a backtracking one, on configured or untrusted patterns | Backtracking engines (ECMAScript `std::regex`, PCRE without limits) are slow and have exponential worst cases.
-- envoy-011 | Compact in one pass instead of erasing inside the loop | To remove many elements from an array, partition the survivors to the front (`remove_if`) and truncate once. (also: zstd, HarfBuzz)
+- envoy-011 | Compact in one pass instead of erasing inside the loop | To remove many elements from an array, partition the survivors to the front (`remove_if`) and truncate once. (also: zstd, HarfBuzz, Bevy)
 - envoy-012 | Promote a small linear collection to a hash index lazily, above a size threshold | Store small collections as a plain list or vector. (also: Valkey, DataFusion)
 - envoy-013 | Prefix lookups: from per-byte tries to path-compressed radix trees in a flat arena | For prefix or suffix matching over many keys, use a tree keyed by characters.
 - envoy-015 | Use a fast, seeded, deterministic non-cryptographic hash | For hash tables, consistent hashing and fingerprints, use a fast portable hash such as xxHash with an explicit seed instead of the platform's default string hash.
 - envoy-016 | Answer point queries directly; don't materialize a collection to test or find one item | Provide `has()`, `exists(key)` and `get(name)` APIs on the underlying structure. (also: Polars, Velox)
-- envoy-017 | Don't sort unless the consumer needs order; sort group keys, not every entry | Sorting n items costs O(n log n) comparisons, which can be expensive in themselves.
+- envoy-017 | Don't sort unless the consumer needs order; sort group keys, not every entry | Sorting n items costs O(n log n) comparisons, which can be expensive in themselves. (also: Bevy)
 - envoy-019 | Use index-based (pointer-free) hash tables for shared or relocatable memory | When a table lives in shared memory or a mapped file, link cells by integer offsets instead of pointers.
 - envoy-020 | Shrink rule sets: express pairs as one matcher and deduplicate identical rule trees | If users need two rules to express one intent, add a matcher that covers it in one rule.
 - envoy-021 | Bucket consumers by log2 size class for cheap approximate top-k | To find the largest consumers quickly under pressure, keep accounts in buckets indexed by `bit_width(size >> shift)`. (also: ScyllaDB)
@@ -282,7 +295,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-012 | Detect that an iteration has entered a cycle instead of running it to the iteration cap | For iterated maps where some inputs never reach the exit condition, compare the current state against a saved earlier state (saved at doubling intervals).
 - ffmpeg-013 | Evaluate an expensive function on a coarse grid and fill between samples that agree | Compute the costly per-point function at every other point first.
 - ffmpeg-014 | Answer "nearest valid neighbour in each direction" with linear sweeps, not a search per item | When every cell needs the nearest good cell to its left, right, top and bottom, make one pass per direction carrying the last good value and its distance, storing them per cell.
-- ffmpeg-015 | Apply a separable 2D operation as two 1D passes | When a 2D kernel is the outer product of a vertical and a horizontal kernel, run the rows and then the columns. (also: libvips)
+- ffmpeg-015 | Apply a separable 2D operation as two 1D passes | When a 2D kernel is the outer product of a vertical and a horizontal kernel, run the rows and then the columns. (also: libvips, Bevy)
 - ffmpeg-016 | Use the cheap solver for passes that do not need the expensive one's generality | A multi-pass refinement uses a general solver every pass, but the first pass has uniform weights and only needs an initial estimate.
 - ffmpeg-017 | Build a multiplicative lookup table with a sieve instead of calling the expensive function per entry | If f(a*b) can be derived from f(a) and f(b), fill the table by walking multiples of primes the way a prime sieve does, so the slow library function runs only for the primes.
 - ffmpeg-019 | Gather all pairwise statistics in one pass, then score candidates from the table | If a greedy selection loop rescans the raw data once per chosen candidate, replace the rescans with a single pass that fills a small co-occurrence table.
@@ -311,7 +324,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-002 | Partition by category when only the grouping matters | If items must merely form contiguous groups, such as visible, both and shadow-only, apply a linear partition once per boundary.
 - filament-003 | Encode the whole ordering in one 64-bit integer, including float bits | Pack priority, pass, distance and state identifiers into bit fields from most to least significant.
 - filament-004 | Keep a bitset of members per cell instead of a list of cells per member | When a many-to-many relation is built by one side and consumed by the other, store it in the consumer's orientation as a fixed-size bitset.
-- filament-005 | Reduce a shape test by one dimension per nested loop | To rasterise a sphere into a grid, intersect it with the current slice and row and carry the smaller circle inwards.
+- filament-005 | Reduce a shape test by one dimension per nested loop | To rasterise a sphere into a grid, intersect it with the current slice and row and carry the smaller circle inwards. (also: Bevy)
 - filament-006 | Fold a mirror or flip into the next stage's lookup | A pass that only rearranges data can be absorbed by the stage that reads it, by applying the same rearrangement to the read coordinates.
 - filament-007 | Add planes from the volume’s silhouette to reject more objects | An object matters for shadows if it can cast into the visible region.
 - flycast-016 | Run work in fixed time slices and do bookkeeping between slices | Execute compiled units back-to-back while subtracting their cost from a budget.
@@ -319,7 +332,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-083 | Detect changes by content hash, not write counters | Bumping a revision counter on every write marks data dirty even when it is written back unchanged, or toggled away and back. (also: Envoy)
 - flycast-085 | Fast-path no-op instructions and decode fields only where used | In an interpreter, unpacking every field of every instruction up front wastes work on fields that most paths never read.
 - flycast-121 | Use the expensive algorithm only when the input needs it | Exact per-element ordering is costly. When metadata says the order is already defined, fall back to the cheap path. A coarser, cheaper option can also be offered as a tradeoff against accuracy.
-- flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there. (also: SVT-AV1)
+- flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there. (also: SVT-AV1, Bevy)
 - flycast-149 | Hoist per-state decoding out of per-item loops | If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result. (also: HarfBuzz)
 - fmt-002 | Replace arbitrary-precision arithmetic with a bounded fixed-point computation | Work out how many bits an exact or provably sufficient answer needs in the worst case.
 - fmt-003 | Try a cheap approximation that knows when it may be wrong | Compute with limited precision and carry an error bound. (also: LuaJIT)
@@ -569,7 +582,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-012 | Remove finished items from adjacency lists by swapping in the last one | In a greedy algorithm that emits each item once, delete an emitted item from every list that contains it: overwrite it with the last live entry and reduce the count.
 - meshopt-013 | Reset a cache or visited set by moving a counter | Store the time of the last insertion per key, and treat a key as present when the current time minus its stamp is small enough.
 - meshopt-014 | Order by the exponent and top mantissa bits with one counting sort | For non-negative floats the bit pattern grows with the value.
-- meshopt-015 | Radix sort floats by flipping bits, and drop low bits to save a pass | Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones. (also: Folly, Polars)
+- meshopt-015 | Radix sort floats by flipping bits, and drop low bits to save a pass | Map a float to an unsigned integer that sorts the same way: flip the sign bit of positive numbers and all bits of negative ones. (also: Folly, Polars, Bevy)
 - meshopt-016 | Sort once per axis and split the sorted lists by a side flag | A recursive split that needs sorted order on several axes does not have to sort at each level.
 - meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them. (also: Embree)
 - meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
@@ -578,7 +591,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-021 | Replace a priority queue by sorted passes with locks and an error limit | A greedy algorithm that always applies the cheapest operation can be run in passes: rank all candidates once, apply them in order, and skip any that touch something already changed in this pass.
 - meshopt-022 | Evaluate a symmetric candidate once and keep only the better direction | When a structure lists each pair from both sides, skip one side by an ordering rule on the ids.
 - meshopt-024 | Keep a small capped list of promising restart points | When a greedy process runs out of local candidates, a global search for the next start is expensive.
-- meshopt-025 | Make hierarchy errors monotone so that every node can decide on its own | To choose a level of detail from a hierarchy, store in each node its own error and the error of its parent, and ensure that a parent error is never smaller than a child error.
+- meshopt-025 | Make hierarchy errors monotone so that every node can decide on its own | To choose a level of detail from a hierarchy, store in each node its own error and the error of its parent, and ensure that a parent error is never smaller than a child error. (also: Bevy)
 - meshopt-027 | Carry the overlapping half of a window code to the next step | If a table index is built from a neighbourhood that moves by one cell, half of its bits were already computed in the last step.
 - meshopt-028 | Do shared per-item work in its own pass, before the branchy consumer | If a consumer loop computes a derived value for an item each time the item is referenced, move the computation to a simple loop over all items first.
 - meshopt-029 | Flood fill by whole rows with a work list | Propagate a state through a grid row by row: sweep the row in both directions, then merge the row into its four neighbour rows, and queue a neighbour only if it changed.
@@ -815,7 +828,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-015 | Use cache-sized blocks of packed elements as nodes (unrolled lists, B+ trees) | Pointer-per-element structures (linked lists, skiplists) pay an allocation, pointers and a cache miss per element. (also: TigerBeetle, Abseil, Folly, Dragonfly)
 - redis-016 | Exploit the ordering in your real access pattern | Workloads are rarely uniform. Appends usually go to "now", inserts arrive in sorted order, and the newest waiter is most likely to be satisfied. Pick structures and iteration orders that make the common order…
 - redis-017 | Seek from whichever end is closer | For a doubly linked sequence with a known length, walk from the head or the tail depending on which is closer to the target index. (also: Valkey)
-- redis-018 | Merge-join two sorted sequences instead of seeking per element | If both inputs are sorted, advance one iterator over each in a single forward pass. (also: liquid-dsp, FFmpeg, mold, CRoaring)
+- redis-018 | Merge-join two sorted sequences instead of seeking per element | If both inputs are sorted, advance one iterator over each in a single forward pass. (also: liquid-dsp, FFmpeg, mold, CRoaring, Bevy)
 - redis-020 | Encode integers big-endian so byte order equals numeric order | Serialize fixed-width integer key parts big-endian.
 - redis-021 | Prefer robust worst-case behaviour over average-case heuristics | A heuristic that helps typical input can be catastrophic on crafted or unlucky input.
 - redis-022 | Fenwick tree for weighted pick and positional seek across partitions | Keep a binary indexed tree over partition sizes.

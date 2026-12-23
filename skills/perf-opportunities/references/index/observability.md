@@ -1,4 +1,4 @@
-# Lens: observability (157 techniques)
+# Lens: observability (160 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -12,6 +12,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-152 | Build the log writer as a garbage-free, batched pipeline | Pass one reusable builder down through formatters, encode into a preallocated buffer, and flush to the file once per drain rather than per line.
 - aeron-153 | Benchmark against a raw baseline of the underlying mechanism | Alongside the system benchmark, measure the bare primitive it is built on (raw UDP ping-pong) on the same machine, so the system's own overhead is visible as the difference.
 - aeron-154 | Keep frame pointers so hot spots stay measurable | Build native code with frame pointers, including leaf functions, so sampling profilers produce reliable stack traces in production builds.
+- bevy-158 | Read slow system statistics on a background task | If a measurement needs slow system calls, start it as a background task and publish the last finished value.
+- bevy-162 | Age the allocator before a benchmark | A fresh program hands out slots in ascending order, which is the best case for caches.
+- bevy-163 | Measure at powers of ten instead of many close sizes | A suite that checks for regressions needs three or four sizes per case, spread by a constant factor.
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.
 - box2d-080 | Record the inputs of a deterministic system instead of its state | If identical inputs lead to identical states, a log of calls is a complete description of a run.
 - capnp-077 | Let the structure detect that its performance assumption is broken and say so once | A hash table is fast only while the hash function is good.
@@ -28,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-153 | Measure at runtime and adapt (explore / exploit) | Where the best choice depends on the data or the environment (predicate order, compression level, whether a filter pays off), time or count the alternatives while running, keep the winner, and keep exploring… (also: Highway, Faiss, ClickHouse, VictoriaMetrics)
 - duckdb-154 | Keep instrumentation always available but free when off; expose engine decisions | Build profiler names, debug strings and loggers only when profiling or logging is enabled.
 - duckdb-155 | Prove fast paths equal the slow path | When a specialized or closed-form implementation replaces a general one, assert in debug builds that both give the same result, or test the replacement exhaustively over its parameter space.
-- envoy-161 | Create metric objects once per long-lived owner, and look them up before deriving | Build stats structs in the factory or cluster that outlives connections and pass references down; when a stat may already exist, probe the registry before running expensive derivation such as tag extraction.
+- envoy-161 | Create metric objects once per long-lived owner, and look them up before deriving | Build stats structs in the factory or cluster that outlives connections and pass references down; when a stat may already exist, probe the registry before running expensive derivation such as tag extraction. (also: Bevy)
 - envoy-162 | Don't allocate metrics that may never be incremented | Create metric blocks only when the feature that updates them is configured, split large blocks by update pattern, and instantiate the traffic-dependent group on first use.
 - envoy-163 | Plain atomic counters with latched deltas and a used flag | Store each counter as a few atomics (value, pending increment, used), increment lock-free from any thread, and have the periodic flusher take deltas with an atomic exchange and skip stats never touched.
 - envoy-164 | Per-thread caches in front of a locked metrics store | Give each worker a thread-local cache from name to metric so only the first lookup touches the locked central store, key the cache by pointers into existing name storage, and hold references rather than… (also: mold, LMDB, Lucene)

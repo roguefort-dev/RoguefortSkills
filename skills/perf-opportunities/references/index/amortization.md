@@ -1,4 +1,4 @@
-# Lens: amortization (188 techniques)
+# Lens: amortization (189 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -12,10 +12,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-032 | Coalesce updates to shared or remote state with hysteresis and publish-once | Don't publish a position, limit, counter or acknowledgement on every advance.
 - aeron-033 | Spread bulk maintenance across cycles in proportion to throughput | Move large maintenance jobs (zeroing buffers, deleting files, freeing resources) off the producer's path onto a housekeeping loop. (also: ScyllaDB)
 - aeron-034 | Move data in contiguous blocks, not message by message | For bulk consumers (archiving, replay, bridging), hand over the whole contiguous range up to the last complete record in one call, and append blocks with a single publish.
+- bevy-041 | Pack many small uploads into one buffer with aligned ranges | Append all small blocks to one array, with each start rounded up to the required alignment, and upload once.
 - box2d-020 | Rebuild only the stale part of an index, treating untouched subtrees as single items | After many small updates an index loses quality only along the paths that were touched.
 - box2d-021 | Improve a tree with local rotations on the ancestor walk you already do | After an insertion you must walk up to refresh bounds and heights.
 - box2d-022 | Store padded keys in an index so that small movements need no update | Index a slightly enlarged box, and touch the index only when the true box leaves the stored one.
-- box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too.
+- box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too. (also: Bevy)
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array.
 - capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries.
 - capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length.
@@ -69,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-018 | Find the slot first, and grow only if that slot would use up a free one | A full budget does not always mean that there is no room.
 - hashbrown-019 | Reserve half the expected count when many keys may already exist | Before a bulk insert the source tells how many items will come, but not how many are new.
 - hashbrown-020 | Move entries to a new table with a reduced insert, and set the counters once | During a rebuild the target has no deleted markers, has enough room, and all keys are distinct.
-- jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock. (also: Folly, crossbeam)
+- jemalloc-021 | Move items between private and shared pools in batches, one lock per batch | Keep a private per-thread stash; on a miss take many items from the shared pool under one lock, on overflow return many at once, and organize the returned batch (by owner) before taking any lock. (also: Folly, crossbeam, Bevy)
 - jemalloc-022 | Give every layer a batch interface, and verify the batch path is actually wired up | When an upper layer moves many items through a lower one, add `alloc_batch`/`dalloc_batch` at each interface so the lower layer locks once per batch and does per-batch bookkeeping once; public batch APIs let… (also: HarfBuzz, Skia)
 - jemalloc-023 | Process several items per lock hold and per container visit, keeping invariants in registers | Once you hold a lock and have a container's metadata in cache, take as many items as are cheap (at least min, up to max), keep loop-invariant inputs in locals, and write shared counters once at the end.
 - jemalloc-024 | Size batches adaptively from observed demand, and accept a range instead of an exact count | Grow a refill when the cache keeps running dry, shrink it when refilled items go unused, and let a refill take anywhere in [min, max] so it can use what is already at hand.
@@ -114,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-035 | Put a floor on how often event-driven background work runs | Work triggered by events or short deadlines (expiry timers, pending scans, broadcasts, pruning) can fire far more often than needed.
 - nats-036 | Perform bulk operations under one lock acquisition, suspending per-item cache upkeep | When many items change together (a connection closing with thousands of subscriptions), take the lock once for the whole batch.
 - nats-037 | Aggregate per-item notifications into one | Accumulate deltas across a batch and fire a single callback, with a single lock release and reacquire, instead of one per item. (also: Dolphin)
-- nats-038 | Write many records into the buffer, then flush once | When an operation writes many records (tombstones during compaction or purge), append them all without flushing or signalling the flusher, then issue one flush.
+- nats-038 | Write many records into the buffer, then flush once | When an operation writes many records (tombstones during compaction or purge), append them all without flushing or signalling the flusher, then issue one flush. (also: Bevy)
 - nats-039 | Offer bulk read APIs and compute shared values once per batch | Let callers fetch N items in one request or one locked pass.
 - nats-040 | Sort work by destination so each unit is visited once | Group many point operations by the storage unit or receiver they touch, sort them, and process each unit once in order.
 - nats-042 | Multiplex many tiny entities into one container to amortize fixed overhead | When each entity gets its own heavyweight container (files, a consensus group, consumers), the fixed cost per container dominates.
@@ -155,7 +156,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-022 | Retain just the history that later output can still ask for | In a sliding-window stream, separate look-back needs from look-ahead needs.
 - ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars, Envoy)
 - ripgrep-024 | Derive an item's key parts once and hand the bundle to every matcher | When many matchers inspect the same item, compute normalised path, base name and extension a single time into a small struct, and let each borrow the field it needs.
-- rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure.
+- rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure. (also: Bevy)
 - rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP, CRoaring, Box2D)
 - scylladb-024 | Reuse a recent result and return the time for which it holds | If many callers ask for the same expensive action, answer with the last result as long as it is young, and say up to which time it holds.
 - scylladb-027 | Apply decay to a counter when it is used | Store with each counter the number of the time window in which it was last brought up to date.

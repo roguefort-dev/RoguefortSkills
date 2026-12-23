@@ -163,20 +163,20 @@ Watch out: Floating-point results change with the grouping. If the operation has
 Seen in Rayon: 963a4d3 2019-12-05 Rewrote the macros that zip up to 12 iterators, so that they take 4 or 2 items at a time and reach log2 nesting depth.
 
 ### rayon-028 — Offer a byte-level scan for the ASCII-only case
-Lens: simd · Source: Rayon
+Lens: simd · Source: Rayon · Also: Bevy
 Principle: Splitting text on Unicode whitespace has to decode characters and consult a property table. If the caller knows that only ASCII delimiters matter, compare raw bytes. In UTF-8 this is safe, because bytes below 128 never occur inside a multi-byte character.
 Why it is faster: The byte loop has no variable-length decoding and no table lookups, and can be vectorised. Every byte can also be tested on its own, so parallel splitting may start at any offset. The price is a separate function with a slightly different meaning.
 Applies elsewhere: Web / backend: Tokenising HTTP headers, log lines and most machine-written text. • Native / systems: Lexers and command-line tools with an ASCII fast path. • Audio / DSP / graphics: Text headers of image and mesh formats. • Embedded: Command parsers on a serial port.
 Watch out: Results differ for text with no-break or ideographic spaces, and vertical tab is not in this set either. Make the choice explicit in the function name.
-Seen in Rayon: 108f4e8 2024-01-02 Added par_split_ascii_whitespace next to the Unicode version. The 1.9.0 release notes call it faster than including Unicode multi-byte whitespace.
+Seen in Rayon: 108f4e8 2024-01-02 Added par_split_ascii_whitespace next to the Unicode version. The 1.9.0 release notes call it faster than including Unicode multi-byte whitespace. • Also seen in Bevy (bevy-060): 365cf3114a 2023-08-26 Keeps the state of a path parser as the remaining bytes and ignores the encoding except at the delimiters. The message reports 20% better performance and notes that UTF-8 names keep working.
 
 ### rayon-030 — Write parallel results straight into disjoint slices of the final buffer
-Lens: memory-layout · Source: Rayon
+Lens: memory-layout · Source: Rayon · Also: Bevy
 Principle: If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range. Workers write each result in place, without clearing the memory first. No lock is needed, because no two workers own the same slot.
 Why it is faster: Each value is written once, where per-worker lists followed by a join would write it twice and allocate many temporary buffers. Skipping the clear saves another pass over memory. Order is preserved for free, since position in the input decides position in the output.
 Applies elsewhere: Web / backend: Parallel transforms over a page of rows into a preallocated result array. • Native / systems: Parallel map, image filters and column decoding. • Audio / DSP / graphics: Workers render tiles or channel ranges directly into the frame or mix buffer. • Embedded: Two cores fill the halves of one DMA buffer.
-Watch out: If a worker fails midway, only part of the buffer is valid. Record what was written before exposing or freeing the elements. Slices that meet inside a cache line cause some false sharing.
-Seen in Rayon: 28c6cf4 2015-12-13 First collect into a target vector: items are written directly to its raw storage at their final index. • afc70b4 2016-01-26 Rewrote collect as a consumer that is split together with the input. • 35cfbcb 2016-11-28 Used split mutable slices for the target memory, replacing hand-written pointer arithmetic. • cd838ed 2017-04-26 Added unzip_into, which fills two preallocated vectors in one traversal.
+Watch out: If a worker fails midway, only part of the buffer is valid. Record what was written before exposing or freeing the elements. Slices that meet inside a cache line cause some false sharing. Elements without a place yet can claim one with an atomic add; reserve room for the worst case first.
+Seen in Rayon: 28c6cf4 2015-12-13 First collect into a target vector: items are written directly to its raw storage at their final index. • afc70b4 2016-01-26 Rewrote collect as a consumer that is split together with the input. • 35cfbcb 2016-11-28 Used split mutable slices for the target memory, replacing hand-written pointer arithmetic. • cd838ed 2017-04-26 Added unzip_into, which fills two preallocated vectors in one traversal. • Also seen in Bevy (bevy-121): 9bfa255f26 2026-02-23 Lets the workers update existing mesh instances directly, through tables of 32-bit atomics accessed with relaxed ordering, which the message says compiles to ordinary loads and stores on x86-64 and AArch64. Collection goes from 7.74 to 4.03 ms in bevy_city. New instances are still added on one thread afterwards; the buffer of previous transforms is preallocated and filled with an atomic counter.
 
 ### rayon-031 — Iterate over a view of the storage instead of a temporary list of references
 Lens: memory-layout · Source: Rayon

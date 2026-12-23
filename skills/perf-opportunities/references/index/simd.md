@@ -1,4 +1,4 @@
-# Lens: simd (352 techniques)
+# Lens: simd (354 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -17,6 +17,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-057 | Assign items to the nearest centre with lanes of items | Keep the coordinates in one array per axis, compute the distance from one centre to many items at once, and select the smaller distance and its index per lane.
 - astcenc-066 | Let the load widen narrow data | Store tables in the narrowest type, and use loads that extend each element to the lane width in the same instruction.
 - astcenc-071 | Interpolate byte weights with a byte lookup and a dot-product instruction | Keep grid values and tap weights as bytes.
+- bevy-079 | Give the caller whole column slices instead of single records | When data is stored in columns, let callers receive a slice per column and block.
+- bevy-080 | Reset a column in bulk without per-element change tracking | A pass that sets every element to its default before the real computation is no change that anyone should react to.
 - blake3-023 | Return a full vector of results from recursion so inner nodes are batched too | A recursive reduction normally returns one value per call, which makes every inner merge a scalar operation.
 - blake3-025 | Keep the lane layout for the whole loop and convert only at the ends | Moving between "one record per register" and "one field per register" is overhead.
 - blake3-027 | Broadcast the shared inputs and vary only the counter lane | Many jobs run one function on the same large input with a single small parameter changing: a counter, seed or index.
@@ -274,7 +276,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-276 | Shape coefficient vectors so results land in storage order | Shuffles can easily cost more than the arithmetic they feed.
 - ppsspp-293 | Pack color channels with multiply-add instead of shifts | To narrow packed channels, mask them, then use a 16-bit multiply-add whose constants shift and combine two fields in one instruction.
 - questdb-065 | Test a set of prefixes as pairs of mask and value | To ask whether a code begins with one of several prefixes, shift each prefix to its place and store it with a mask of the bits that count.
-- rayon-028 | Offer a byte-level scan for the ASCII-only case | Splitting text on Unicode whitespace has to decode characters and consult a property table.
+- rayon-028 | Offer a byte-level scan for the ASCII-only case | Splitting text on Unicode whitespace has to decode characters and consult a property table. (also: Bevy)
 - re2-056 | While in the resting state, jump to the next interesting byte with a bulk search | If only one input value can leave the initial state, there is no point stepping through the others.
 - redis-130 | Process a word at a time (SWAR) and skip uniform words | Without vector instructions, ordinary 32/64-bit registers can still process 4-8 bytes per operation ("SIMD within a register"). (also: HarfBuzz)
 - redis-131 | Ship wide-vector kernels with runtime CPU dispatch and size cutoffs | Compile vector variants of a hot kernel (POPCNT, AVX2, AVX-512, NEON) with per-function target attributes, choose one at runtime based on what the CPU supports, and keep a scalar fallback. (also: ripgrep, meshoptimizer)

@@ -243,12 +243,12 @@ Watch out: The least common multiple is right for buffers indexed by element. Ke
 Seen in Skia: 1ae4b12f3c 2026-12-17 Aligns dynamic uniform blocks to the hardware minimum instead of the least common multiple with the block size. The message lists 126 to 14 KiB for 32 blocks of 144 to 240 bytes at 256-byte alignment, and 3x and 2.1x less memory in two other cases; storage buffers keep the stride-aligned path.
 
 ### skia-120 — Let one batch refer to several sources
-Lens: gpu-rendering · Source: Skia
+Lens: gpu-rendering · Source: Skia · Also: Bevy
 Principle: If batches break only because a bound resource changes, bind a small set of resources and store in each item which one it uses.
 Why it is faster: A draw call has a high fixed cost, and an extra index per vertex is cheap. Batches now end when the set is full, not at each change.
 Applies elsewhere: Web / backend: Send one request for several resource types with a type field instead of one per type. • Native / systems: Merge queries that differ in one parameter with an IN list. • Audio / DSP / graphics: Use texture arrays, bindless tables or an atlas index in sprite batches. • Embedded: Put several device ids in one bus frame if the protocol allows it.
-Watch out: Reading from a chosen slot can cost more in the shader, so limit the set per device. Draw order inside a batch must stay the same. Measured for this catalogue on a Ryzen 9 7900X: by a model with assumed costs it loses with few large draws and with a single picture; sorting where nothing overlaps (melonds-135) wins with 12 pictures side by side
-Seen in Skia: 2e50d0f5f9 2017-09-07 Let one image operation use several textures. The message gives 50% on a Pixel XL for many small images and a little more on a workstation. Reverted the same day. • 336ce7babc 2017-09-08 Brought it back the next day.
+Watch out: Reading from a chosen slot can cost more in the shader, so limit the set per device. Draw order inside a batch must stay the same. Measured for this catalogue on a Ryzen 9 7900X: by a model with assumed costs it loses with few large draws and with a single picture; sorting where nothing overlaps (melonds-135) wins with 12 pictures side by side. With all resources in one global array that stays bound, a change of material no longer ends a batch at all.
+Seen in Skia: 2e50d0f5f9 2017-09-07 Let one image operation use several textures. The message gives 50% on a Pixel XL for many small images and a little more on a workstation. Reverted the same day. • 336ce7babc 2017-09-08 Brought it back the next day. • Also seen in Bevy (bevy-142): 5adf831b42 2024-12-03 Adds a bindless mode in which materials share arrays of resources; the message reports a mean speedup of 1.47 for its test scene. • 28441337bb 2025-02-20 Uses one global array per resource type with shared entries. • 3188e5af61 2024-12-10 Packs all joint matrices into one storage buffer and stores an index per mesh: 15.470 to 11.935 ms per frame in many_foxes. • 107cc2539f 2026-02-28 Does this for morph targets: 5.55 to 2.80 ms per frame in the example.
 
 ### skia-122 — Write relative and rounded numbers in text formats
 Lens: compression · Source: Skia

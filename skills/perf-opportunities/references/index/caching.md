@@ -1,4 +1,4 @@
-# Lens: caching (304 techniques)
+# Lens: caching (308 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -13,7 +13,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
 - astcenc-026 | Keep a derived array and patch only what a change touches | When a loop adjusts single elements of a small grid and each step needs the values interpolated from it, compute all interpolated values once. (also: SVT-AV1)
 - astcenc-027 | Store derived values with the entry, and reorder only indices | In a move-to-front or recently-used list, keep the entries in fixed places and move small indices.
-- brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next.
+- bevy-044 | Remember where a change of shape leads | Objects with the same set of fields share a layout.
+- bevy-045 | Keep a prepared query and add only what is new | Preparing a query means matching it against every group that exists.
+- bevy-050 | Cache by position in a flat hash table with a check value | Quantise position and direction to a cell, hash it to an index and store a second hash as check value.
+- bevy-051 | Keep the result of each subtree with the input it was computed for | A recursive layout or measuring pass can store its output in every node together with the constraint it received.
+- brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next. (also: Bevy)
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
 - clickhouse-034 | Index a dense cache by the combined dictionary positions of several keys | When every key column is dictionary-coded and the product of the dictionary sizes is small, the tuple of positions is itself a small integer.
 - clickhouse-036 | Cache per filter which data blocks contained no match | While scanning with a filter, record one bit per block: "no row matched".
@@ -43,7 +47,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-024 | Keep one structure per part and rebuild only the parts that changed | Give each independent part its own structure, and join them with a small top level.
 - embree-026 | Expire a shared cache segment by segment with a time stamp | Fill a shared cache like a ring that is divided into a few segments.
 - entt-020 | Copy the check value into the index so one load answers the membership test | When an index entry has spare bits, store in it the part of the target record that a lookup must compare.
-- entt-021 | Store the row positions with each cached match | A cached join that keeps only ids still has to find each id's row in every column table.
+- entt-021 | Store the row positions with each cached match | A cached join that keeps only ids still has to find each id's row in every column table. (also: Bevy)
 - entt-023 | Do not resolve again when the context is the same | A cached lookup result is valid for the context it came from.
 - envoy-079 | Intern names once up front and use handles on the hot path | Resolve every name a component will use into an interned symbol when the component is constructed, including the full set of values a library can produce, so request-path and update-path code never touches…
 - envoy-080 | Govern the intern pool: share one dictionary, keep unbounded values out, bound to the configured set | Point every store at one shared symbol table, encode request-derived (high-cardinality) segments inline instead of interning them, and pre-register only values the configuration can produce, sending the rest…
@@ -53,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-090 | Cache expensive-to-build clients keyed by config, bounded by LRU and one expiry timer | Keep long-lived RPC clients in a thread-local cache keyed by their config, and bound it with an LRU list plus a single timer armed for the oldest entry.
 - envoy-091 | For a handful of entries, use a linear MRU vector instead of a hash-based LRU | When a cache holds about four entries, store them in a contiguous vector, find by linear scan and rotate hits to the front. (also: H2O)
 - envoy-092 | Warm caches before serving traffic | Fetch or resolve data that is known to be needed (keys, DNS names) on the control thread at startup or config time, so the first requests hit a warm cache.
-- envoy-093 | Probe for an existing entry before doing expensive creation-time work | In get-or-create paths where most calls find an existing item, look it up first and run expensive derivation only on a miss. (also: EnTT, Velox)
+- envoy-093 | Probe for an existing entry before doing expensive creation-time work | In get-or-create paths where most calls find an existing item, look it up first and run expensive derivation only on a miss. (also: EnTT, Velox, Bevy)
 - esbuild-019 | Cache facts per directory, built from the parent's cached facts, misses included | When many lookups walk up the same tree, cache one record per directory.
 - esbuild-024 | Keep parsed data immutable and place changes in a small overlay | If results are shared between runs or jobs, never modify them.
 - esbuild-025 | Preprocess the constant part once and copy it only when customised | If configuration consists of a large built-in set and a few user entries, process the built-in set once.
@@ -66,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-010 | Save tuning results and tag them with the configuration | Expensive search or calibration results can be exported and loaded by later runs.
 - fftw-011 | Keep durable and temporary cache entries in separate tables | If a cache holds entries that must stay and entries that are dropped after each job, use two tables.
 - fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once.
-- ffx-013 | Read distant taps from coarser levels | When a kernel samples at varying distances, choose the source level from the logarithm of the distance plus an offset found by experiment. (also: Filament)
+- ffx-013 | Read distant taps from coarser levels | When a kernel samples at varying distances, choose the source level from the logarithm of the distance plus an offset found by experiment. (also: Filament, Bevy)
 - filament-014 | Hash and compare a compact key with no hidden bytes | Define a separate key struct for a state cache that contains only the fields that vary, packed to the smallest types, with no padding.
 - filament-015 | Cache driver objects and evict by age, with a size limit as backstop | Keep expensive objects after release and reuse them on an exact description match.
 - filament-018 | Recycle large resources and trim the pool a little at a time | Keep released textures and staging blocks for reuse, accept a somewhat larger one, and prefer the most recently released.
@@ -114,7 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-018 | Adjust other open iterators after a change instead of making them search again | Keep all iterators of a transaction on a list.
 - lmdb-019 | Read a block's state from its own version stamp instead of searching lists | Give every open transaction a work number above all committed versions, and write it into each block it makes writable.
 - lmdb-020 | Map aligned groups of pages on demand when the address space is small | If a file is larger than the address space, map it in aligned groups of pages and keep a sorted table of the mapped groups.
-- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there. (also: Dragonfly)
+- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there. (also: Dragonfly, Bevy)
 - luajit-024 | Remember that an optional entry is missing | If a lookup for an optional feature usually finds nothing, cache the absence in a bit on the object.
 - luajit-028 | Store the compiled form of a source file | Save the output of the parsing step in a compact binary format, and load that instead of parsing the source again.
 - luajit-030 | Give equal constants the same index | Look up a constant in a list of existing ones before you add it, and return the existing index.

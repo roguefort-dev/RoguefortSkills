@@ -1,4 +1,4 @@
-# Lens: lookup-tables (157 techniques)
+# Lens: lookup-tables (160 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -10,6 +10,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-140 | Precompute resampling weights once | Resampling weights depend only on the source and destination sizes, not on pixel data.
 - astcenc-029 | Solve inputs with a small value range exactly by table | If the values of an item span a small range and the format has enough precision, an exact representation may exist.
 - astcenc-031 | Compute packed sizes from a scale and a divisor in a table | The size of n values with a fractional number of bits each is ceil(n·a / b), with b depending on the kind of code.
+- bevy-054 | Index the value directly when it is no larger than the index | A sparse set maps an id to a dense position and then to the value.
+- bevy-055 | Precompute integrals over the few variables they depend on | Look for the smallest set of variables that decide an integral, for example height and angle in a round atmosphere.
+- bevy-056 | Give each target an id from its path and loop over targets | If data refers to objects by a path of names, compute a hash of the path once at load time and store it with the object.
 - blake3-010 | Compose repeated permutations ahead of time and index instead of moving data | If every round reorders the same data with a fixed permutation, the order in round r is just the permutation applied r times.
 - brotli-035 | Count upward normally and reverse the bits at the end, rather than incrementing a reversed number | Bit-reversed order can be produced by an ordinary counter followed by a bit reversal from a byte table or a CPU instruction.
 - brotli-036 | Replace a table over two keys by two small tables whose entries are OR-ed | If a function of two bytes can be written as bits from the first combined with bits from the second, store one 256-entry table for each and combine them.

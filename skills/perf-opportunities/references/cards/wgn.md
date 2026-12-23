@@ -75,12 +75,12 @@ Watch out: Directions are not perfectly even, so check for visible bias along th
 Seen in webgl-noise: 126ff00 2011-02-23 Gradients are points on a line, square or cube mapped to a diamond, an octahedron and a 4D cross polytope. A sine and cosine version exists behind a switch. • 06f51bb 2011-03-24 "Slight optimization": the fold in 2D was reduced from a sign, a floor and a multiply-add to one rounding and one subtraction.
 
 ### wgn-010 — Use a first-order fit of the inverse square root when the length range is known
-Lens: cpu-microopt · Source: webgl-noise
+Lens: cpu-microopt · Source: webgl-noise · Also: Bevy
 Principle: If the squared length of a vector is known to lie in a narrow band, 1/sqrt(r) can be replaced with a straight line c0 - c1*r fitted there. It is only for places where a small length error is acceptable.
 Why it is faster: One multiplication and one subtraction replace a square root and a division, and several lengths can be processed in one vector operation.
 Applies elsewhere: Web / backend: Renormalising nearly-unit vectors in animation or physics running in a browser. • Native / systems: Keeping quaternions and rotation matrices normalised after small incremental updates. • Audio / DSP / graphics: Correcting interpolated normals, or the slow amplitude drift of a rotating-phasor oscillator. • Embedded: Attitude filters that renormalise at every step on a core without a square root.
-Watch out: The error grows quickly outside the fitted band. Derive the coefficients from the real minimum and maximum of r, and confirm that no input can leave them.
-Seen in webgl-noise: 126ff00 2011-02-23 Introduced the linear fit for gradient normalisation. • 7acfc61 2011-08-13 The inlined 2D form is documented in the source as an approximation of multiplying by the exact inverse square root.
+Watch out: The error grows quickly outside the fitted band. Derive the coefficients from the real minimum and maximum of r, and confirm that no input can leave them. For a vector that has only drifted from length 1, 0.5 * (3 - r) is such a line and squares the small error.
+Seen in webgl-noise: 126ff00 2011-02-23 Introduced the linear fit for gradient normalisation. • 7acfc61 2011-08-13 The inlined 2D form is documented in the source as an approximation of multiplying by the exact inverse square root. • Also seen in Bevy (bevy-068): 420f7f72dc 2024-07-22 Adds this to the direction and 2D rotation types, with a test that applies 50 slightly wrong rotations.
 
 ### wgn-011 — Apply a scale factor to the scalar result instead of to every vector component
 Lens: cpu-microopt · Source: webgl-noise · Also: Eigen

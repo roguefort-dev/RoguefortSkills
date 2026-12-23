@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (706 techniques)
+# Lens: cpu-microopt (713 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -37,6 +37,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-043 | Find the extremes once if the mapping keeps the order | A mapping that never decreases sends the smallest input to the smallest output.
 - astcenc-045 | Approximate atan2 with one division and a short formula | Direction estimates often need an angle to only two or three digits.
 - astcenc-050 | Multiply probabilities and take one logarithm | The cost of several independent symbols is the sum of their logarithms, which equals the logarithm of the product of the ratios.
+- bevy-063 | Hash dense ids with one multiplication that fills the bits the table reads | Ids handed out in sequence need little mixing.
+- bevy-064 | Compare wrapping stamps by age, with a rare sweep that caps the age | A 32-bit counter saves half the space of a 64-bit one but wraps.
+- bevy-066 | Offer a version without the transform for identity callers | If many callers pass the identity transform, add a function that leaves the transform out.
+- bevy-067 | Transform one corner and add edge vectors for the other seven | A linear transform of a box corner is the transformed first corner plus a selection of three transformed edges.
+- bevy-069 | Invert a rotation by transposing it | The inverse of a rotation matrix is its transpose.
+- bevy-070 | Build a basis around a unit vector without roots or branches | Two vectors perpendicular to a unit vector can be written directly with one division.
+- bevy-071 | Replace acos by a short formula when small errors are fine | For x ≥ 0 use acos(x) ≈ (π/2 − 0.156583·x)·√(1 − x), and π minus this for negative x.
 - blake3-014 | Move the data that is ready, and leave the value just computed in place | When several operands have to be realigned relative to each other, only their relative position matters.
 - blake3-015 | Prefetch a fixed distance ahead when one loop reads many streams | A loop that reads from many places at once can go beyond what the hardware prefetcher follows.
 - blake3-016 | Align small scratch buffers so that a wide store can feed the next load | If a buffer is filled by a copy and read back at once, the load has to take its data from the store queue.
@@ -87,11 +94,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-101 | Write byte assembly in a form the compiler turns into one instruction | Assemble big-endian integers from consecutive bytes with unsigned shifts in the canonical pattern, and compilers emit a single `bswap`/`movbe` load. (also: Valkey, HarfBuzz)
 - curl-108 | Put each function in its own section and let the linker drop the unreferenced ones | Compile with per-function and per-data sections and link with section garbage collection (`-ffunction-sections -fdata-sections -Wl,--gc-sections`, `/Gy /OPT:REF`, `-dead_strip`), so anything no entry point…
 - curl-109 | Export only the public API and give internals internal linkage | Hide every symbol that isn't public API (`-fvisibility=hidden` with explicit export markers, export filters) and make single-file helpers `static`. (also: libuv, speexdsp, fmt)
-- curl-110 | Compile out diagnostic strings and the work that only feeds them | Let builds remove verbose logging entirely, both the strings and any computation whose only consumer is a log line. (also: dav1d, SVT-AV1)
+- curl-110 | Compile out diagnostic strings and the work that only feeds them | Let builds remove verbose logging entirely, both the strings and any computation whose only consumer is a log line. (also: dav1d, SVT-AV1, Bevy)
 - curl-111 | Make disabled features remove their fields, table entries and slots too | A build switch should remove a feature's struct members, enum entries, table rows and preallocated backend slots as well as its code, so every instance shrinks.
 - curl-113 | Use what the platform or a dependency already ships instead of bundling a copy | When the OS or an already-linked library provides a well-tested function or data set, use it and delete the private implementation or table.
 - curl-116 | Compress or compact large embedded text, and keep it out of builds that don't need it | Embed big static text (help pages, manuals) compressed, or at least compacted with simple transforms.
-- curl-117 | NULL function pointers instead of do-nothing stub implementations | In an operations table, leave optional slots NULL and check at the call site, instead of giving each backend an empty stub function. (also: Folly, EnTT, Skia)
+- curl-117 | NULL function pointers instead of do-nothing stub implementations | In an operations table, leave optional slots NULL and check at the call site, instead of giving each backend an empty stub function. (also: Folly, EnTT, Skia, Bevy)
 - curl-118 | Link system libraries directly once every supported OS has them | Replace run-time `LoadLibrary`/`dlopen` plus `GetProcAddress`/`dlsym` shims with ordinary linking once the minimum supported OS guarantees the symbol. (also: libuv)
 - curl-121 | Profile and fix the test harness like production code | Large test suites spend surprising time on re-parsing, linear lookups, fixed sleeps and expensive fixtures. (also: TigerBeetle)
 - dav1d-029 | Fuse a chain of calls that always follow each other into one routine | If one logical value is read with up to n calls of the same primitive on the same state, write one routine that performs the chain.
@@ -120,13 +127,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-064 | Multiply by a huge power of two in balanced factors | The factor 2^e may be out of range although the product is not.
 - eigen-065 | Keep the lost digits of a critical product in a second variable | A power is computed as 2 to the product of exponent and logarithm.
 - embree-034 | Prefetch a line for writing when you will change it | If a memory line will be read and then modified, request it in the exclusive state from the start.
-- embree-040 | Drop a normalisation whose factor cannot change the answer | Before normalising a vector, check what the result is used for. (also: astc-encoder)
+- embree-040 | Drop a normalisation whose factor cannot change the answer | Before normalising a vector, check what the result is used for. (also: astc-encoder, Bevy)
 - embree-042 | Shrink the bin scale slightly so that the largest value needs no clamp | When mapping a value range to bin numbers, use a scale one percent below the exact one.
 - entt-033 | Apply a batch table by table, not item by item | When the same set of items is applied to several independent tables, exchange the loops so that each table handles the whole batch.
 - entt-038 | Read the driving column through the cursor and look up only the others | In a join driven by one packed table, the row of the driving element is the loop position.
 - entt-039 | Overwrite with a move when the old value is about to die | A swap keeps both values. If one of them is discarded right after, a single move into place is enough. The same holds for a move constructor that default-constructs an object and then swaps with it.
 - entt-041 | Put an element in its final place instead of placing and then swapping | If the final position is known when the element is created, write it there.
-- entt-043 | Do not hash a key that is already a hash | If keys are hash values or otherwise well distributed integers, give the map an identity function as its hasher. (also: Polars)
+- entt-043 | Do not hash a key that is already a hash | If keys are hash values or otherwise well distributed integers, give the map an identity function as its hasher. (also: Polars, Bevy)
 - envoy-098 | Pick cheaper instructions: integers over floats, adds over modulo, counters over RNGs | Restate arithmetic so it uses the cheapest operations: compare by cross-multiplying integers, maintain a wrapped index incrementally, and use a counter when you need spread rather than randomness.
 - envoy-102 | Swap hand-rolled or generic primitives for tuned libraries | Core primitives such as hashing, base64 and parsers have tuned implementations that are often several times faster. (also: DuckStation, curl)
 - envoy-103 | Use SIMD lanes and hardware engines, and dispatch to the best instruction set at runtime | Batch independent operations so they fill vector lanes or specialized hardware, and build libraries with runtime CPU dispatch so one binary uses the best available instructions.
@@ -665,7 +672,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-007 | Replace modulo by a constant with a reciprocal multiply, a floor and a subtraction | For a fixed divisor m, x mod m equals x - floor(x * (1/m)) * m.
 - wgn-008 | Reduce the input range once at the entrance and drop the guards inside the hot helper | When a helper is called several times in a chain, establish its precondition a single time before the chain and prove that each step preserves it.
 - wgn-009 | Compute directions from the hash by folding a grid onto a simple solid, not from a table | To pick one of many well-spread directions, read the hash as grid coordinates on a line, square or cube, and fold that grid onto a diamond, octahedron or its higher analogue.
-- wgn-010 | Use a first-order fit of the inverse square root when the length range is known | If the squared length of a vector is known to lie in a narrow band, 1/sqrt(r) can be replaced with a straight line c0 - c1*r fitted there.
+- wgn-010 | Use a first-order fit of the inverse square root when the length range is known | If the squared length of a vector is known to lie in a narrow band, 1/sqrt(r) can be replaced with a straight line c0 - c1*r fitted there. (also: Bevy)
 - wgn-011 | Apply a scale factor to the scalar result instead of to every vector component | Dot products are linear, so dot(s*g, d) equals s*dot(g, d). (also: Eigen)
 - x264-047 | Prefetch the rows of an upcoming block while working on the current one | Blocks of a 2D array touch many rows, so each block starts on a set of new cache lines.
 - x264-049 | Build line-crossing vectors from two aligned loads | On some processors a load that straddles two cache lines is many times slower than an aligned one.

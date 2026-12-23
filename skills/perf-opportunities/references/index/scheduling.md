@@ -1,10 +1,14 @@
-# Lens: scheduling (207 techniques)
+# Lens: scheduling (211 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - astcenc-092 | Spend a smaller search budget on easy items | When an early result is already close to the target, cap the rest of the search.
+- bevy-127 | Work out job conflicts once and test one bit set at run time | If the resources a job may touch are known in advance, compare all pairs when the schedule is built and store a conflict bit set per job.
+- bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it.
+- bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
+- bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache.
 - box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations.
 - capnp-056 | If the awaited work is next in line anyway, run it and carry on without suspending | Before a task suspends on a result, check whether the event that would resume it is already the next one to run.
 - clickhouse-099 | Merge fewer files at a time when the number of files nears the limit | Background merging trades write amplification against the number of files.
@@ -111,7 +115,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-049 | Move the cleanup trigger away when a sweep finds nothing | Start sweeping a table well before it is full.
 - luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits.
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
-- lucene-128 | Put several small parts into one task and give large parts their own | Sort the parts by size. A part above a limit becomes a task of its own. Collect smaller ones into a group until the group reaches the limit or a maximum number of parts.
+- lucene-128 | Put several small parts into one task and give large parts their own | Sort the parts by size. A part above a limit becomes a task of its own. Collect smaller ones into a group until the group reaches the limit or a maximum number of parts. (also: Bevy)
 - lucene-131 | Merge tiny new parts before readers open them, with a time limit | When a new view of the data is opened, choose very small parts and merge them at once.
 - lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first.
 - lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
@@ -164,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task. (also: Faiss)
 - re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
-- ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold)
+- ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold, Bevy)
 - ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
 - scylladb-090 | Start another reader only when all present ones wait | Admit a new unit of work only if every active one is blocked on something other than the processor.
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block. (also: Tokio, libuv)

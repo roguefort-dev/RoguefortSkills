@@ -24,8 +24,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-300 | Use invariants to pick a cheaper equivalent operation | Signed division by a power of two needs a rounding fixup for negatives, but if negatives get clamped to zero afterwards, an arithmetic shift gives the same result.
 - flycast-227 | Short-circuit hot guest system calls at a magic address | When a guest OS calls a known service through a fixed entry point, the emulator can intercept it at dispatch and compute the answer natively, skipping thousands of emulated instructions.
 - melonds-007 | Update each component only as often as its precision requires | Split periodic work into tiers by how fine-grained its observable effect is.
-- melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter. (also: mGBA)
-- melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin.
+- melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter. (also: mGBA, Bevy)
+- melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin. (also: Bevy)
 - melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
 - melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2, HarfBuzz)
 - mesen2-065 | Replace a general-purpose hook with a dedicated countdown | A generic instrumentation hook can force an interpreter onto a slower dispatch path for every instruction.
@@ -40,7 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-026 | Gate diagnostics behind a cheap check | Timers, name lookups and log formatting in hot paths cost real time even when their output is discarded. (also: Tantivy)
 - ppsspp-064 | Stay in the fast loop for common control-flow events | If an inner loop exits to an outer scheduler to “recalculate” on an event you assumed was rare, measure whether it really is.
 - ppsspp-071 | Recognize an idiom and handle it in bulk | If inputs often contain the same recognizable sequence, such as a subroutine that just loads a matrix, check for that exact shape cheaply and run a specialized bulk routine.
-- ppsspp-076 | Cap expensive optional work per frame and defer the rest | In a real-time loop, spikes hurt more than throughput lost on average.
+- ppsspp-076 | Cap expensive optional work per frame and defer the rest | In a real-time loop, spikes hurt more than throughput lost on average. (also: Bevy)
 - ppsspp-113 | Hysteresis: stop optimizing data that keeps changing | An expensive enhancement step (scaling, compressing, indexing) pays off only if the result is reused.
 - ppsspp-136 | Skip per-item teardown when the whole set is discarded | When you destroy everything at once, per-item cleanup that only keeps the remaining items consistent, like unlinking neighbors or fixing references, is wasted. (also: Valkey)
 - snes9x-015 | Check output quality before replacing floating point with fixed point | Fixed point can be faster on FPU-poor hardware, but each multiply-and-shift loses precision.

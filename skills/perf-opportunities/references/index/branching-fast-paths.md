@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (267 techniques)
+# Lens: branching-fast-paths (269 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -16,6 +16,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-032 | Test a running error sum at one or two points, not at each step | A sum of non-negative terms can be abandoned as soon as it passes the limit. (also: Velox)
 - astcenc-033 | Pick the cheaper end first, then update the best once | When a range shrinks from either end, decide first which end is cheaper to drop, apply that one step, and compare with the best result once.
 - astcenc-034 | Compute the new value with selects and branch once on "changed" | Replace a chain of branches that each apply their own update by two small conditional assignments of the new value.
+- bevy-058 | Test once per block whether the indirection is the identity | Elements reached through an index list may turn out to be the whole array.
+- bevy-061 | Dispatch on the input length and decode fixed-size arrays | A short text with a few legal lengths, such as a hex colour, is best matched by length first.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
 - box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia)
@@ -156,7 +158,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-135 | Count with bit arithmetic instead of if/else | When you count elements by category, extract each flag as a 0 or 1 value and add it.
 - mesen2-164 | Pre-filter conditional checks by category, and precompile the conditions | Keep one flag per operation type that says whether any rule could apply, and bail out right away when it is false.
 - meshopt-038 | Partition with an unconditional swap and a conditional boundary | To split an array around a pivot, walk it once, swap the current element with the element at the boundary every time, and advance the boundary only when the element belongs to the left side.
-- meshopt-039 | Compare a pair of values as one double-width integer | When a search tests two fields for equality together, concatenate them into one wider integer and compare once.
+- meshopt-039 | Compare a pair of values as one double-width integer | When a search tests two fields for equality together, concatenate them into one wider integer and compare once. (also: Bevy)
 - meshopt-040 | Merge switch cases into one data-driven path with a coarse fast path | If the cases of a hot switch differ only in constants (shift, mask, skip distance), load those constants from a small table and run one body for all cases.
 - meshopt-042 | Reject candidates on the cheap part of a cost before computing the rest | When a cost is a sum of non-negative terms, compute the cheap ones first and skip the candidate as soon as they exceed the best total so far. (also: x264, astc-encoder)
 - mgba-002 | Hard-code the dominant case and check it first | Write separate code paths per mode instead of reading mode-dependent function pointers and variables on every step, and test the most common case with a single predictable branch before any general handling.

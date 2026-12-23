@@ -1,4 +1,4 @@
-# Lens: memory-layout (601 techniques)
+# Lens: memory-layout (611 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -31,6 +31,16 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-077 | Pack a two-dimensional table by its real row length | If the largest number of columns and the largest number of rows never occur together, a fixed two-dimensional array is mostly empty.
 - astcenc-078 | Drop a pre-joined copy if following the index is cheap | A table that stores data[index[i]] for every i saves one indirect load, but adds memory for each instance.
 - astcenc-081 | Do not overwrite the input during a trial, so nothing must be restored | If a trial writes its reconstruction over the working copy of the input, every trial must begin with a fresh copy.
+- bevy-081 | Move a record straight from its old slot to its new one | When a value of unknown type moves between two containers, give the removal routine the destination pointer.
+- bevy-082 | Store length and capacity once for arrays that grow together | Columns of one table always have the same length.
+- bevy-083 | Split metadata that is written alone from metadata that is seldom read | Two stamps stored side by side travel through the cache together.
+- bevy-084 | Keep the final address in the first table you must read anyway | If every lookup follows id to group to row to data, copy the end of that chain into the id table.
+- bevy-090 | Write results into one list per class of consumer | If several consumers each scan a common result list and drop what is not theirs, sort at the source: append each element to the list of its class.
+- bevy-091 | Keep "was true last time" as a bit in the element | To find elements that were visible and no longer are, store two bits per element: now and before.
+- bevy-093 | Do not store parts of a matrix that are always the same | The last row of an affine 4×4 matrix is always 0 0 0 1.
+- bevy-098 | Store unit vectors as two small numbers with the octahedral map | Project the unit vector onto an octahedron, unfold it to a square and store the two coordinates with 12 or 16 bits each.
+- bevy-099 | Pack three non-negative values with a common exponent | Take the exponent of the largest of three values and store all of them as 9-bit fractions of that power of two.
+- bevy-100 | Merge equal records and refer to them by index | Hash the bytes of each record. The first occurrence goes into the output list, and every later equal one only adds the index of the first.
 - blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail.
 - box2d-049 | Allocate the two children of a tree node side by side in one cache line | A traversal nearly always tests both children of a node, so allocate them as a pair at an even index and let the pair fill exactly one aligned line.
 - box2d-050 | Keep filter bits and payload out of traversal nodes and test them at the leaves | Store in a node only what is needed to decide where to go next.
@@ -128,7 +138,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-053 | Keep hash-map entries in a packed array and chain them by index | Let the buckets hold only the position of the first entry, and store all entries contiguously, each with the position of the next one in its chain.
 - entt-056 | Keep live items as a prefix and recycle the tail | Hold live and free items in one array with a single boundary: everything before it is live, everything after it is free and ready for reuse.
 - entt-057 | Keep matching rows in the same leading positions of several arrays | When a loop always reads the same columns together, arrange those arrays so that rows present in all of them occupy positions 0 to n in the same order.
-- envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null. (also: Folly)
+- envoy-036 | Keep rarely-set sub-objects out of line and share one immutable default | When most instances leave a large optional part unset, store a null pointer instead of an inline member, and have the accessor return a reference to one process-wide default object when it is null. (also: Folly, Bevy)
 - envoy-037 | Encode absence in the representation you already have | Use a nullable pointer, not an optional-of-pointer or optional-of-reference, and use an optional rather than a container when the relationship is zero-or-one. (also: Cap'n Proto)
 - envoy-038 | Pack many mostly-unset optional scalars into a sparse struct with presence bits | Replace N separate optional fields of the same type with presence bits plus a compact array that holds only the values that are set, and allocate the group only when any of them is set. (also: Cap'n Proto)
 - envoy-039 | Keep only the fields you read, not the whole parsed source | At construction, extract the handful of scalars an object needs from its config message and drop the message itself. (also: Skia)
@@ -181,7 +191,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-042 | Store bones as rotation, translation and scale instead of matrices | A rigid transform with scale has at most ten degrees of freedom.
 - filament-043 | Copy uncached device memory in bulk before reading elements | Memory mapped for GPU writes is often uncached on the CPU.
 - filament-044 | Build the payload inside the queue record | Reserve space in the job or command record and construct the data there.
-- flycast-011 | Evict cache entries by age, a few per frame | Store a "last dirtied" timestamp (a frame number) instead of a boolean in each cache entry.
+- flycast-011 | Evict cache entries by age, a few per frame | Store a "last dirtied" timestamp (a frame number) instead of a boolean in each cache entry. (also: Bevy)
 - flycast-031 | Pre-expand data into the layout the inner loop consumes | If every sample needs a neighbourhood, such as the 2×2 texels for bilinear filtering, store each sample with its neighbours already decoded and laid out next to each other in aligned memory.
 - flycast-036 | Swap through a scalar temporary, not a temporary array | To exchange two arrays element by element, use one register-held temporary inside the loop.
 - flycast-038 | Decode images at the size you display them, and free them promptly | Read only the image header first to learn the dimensions, then decode with a subsample factor so the full-resolution bitmap is never allocated. (also: libvips)
@@ -208,7 +218,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
 - haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli, astc-encoder)
-- haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation, nginx)
+- haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation, nginx, Bevy)
 - haproxy-051 | Size storage to what is actually used: unions, real bounds, no worst-case arrays | Fields that are never live at the same time should share storage. (also: jemalloc, libuv, dav1d, SVT-AV1)
 - haproxy-052 | Use small fixed-size codes in place of strings and general containers | Convert values that come from a known set to integers or enums once, represent small bounded sets as bitmasks, and keep a hash next to (or instead of) a string that is only ever compared for equality.
 - haproxy-053 | Represent time as one wrapping integer, not a multi-field struct | Store internal timestamps and deadlines as a single integer counter (ms or ns) rather than a {seconds, microseconds} pair. (also: Valkey)
@@ -328,7 +338,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-155 | Map address pages with a pointer table | Split the address space into fixed-size pages and keep an array of pointers to the backing memory of each page, or to a handler for it. (also: Snes9x)
 - mesen2-168 | Upscale by building one row, then copying it | For nearest-neighbour upscaling, each output row is repeated `scale` times. (also: libjpeg-turbo)
 - meshopt-077 | Keep only indices in the hash table and compare through the source array | For deduplication or lookup of items that already live in an array, store just the 32-bit index in an open-addressing table and hash and compare the item it refers to. (also: Polars)
-- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold, Eigen, DataFusion, SVT-AV1)
+- meshopt-078 | Build item lists per key with counting, a prefix sum and a single offsets array | To group items by key, count per key, turn the counts into start offsets, and scatter the items into one flat array. (also: libjpeg-turbo, mold, Eigen, DataFusion, SVT-AV1, Bevy)
 - meshopt-079 | Store the neighbour data the consumer reads, not a pointer back to it | Look at what the hot traversal does with each adjacency entry. (also: Box2D)
 - meshopt-080 | Use 8-bit wrapping counters for values that only steer a heuristic | If a counter is nearly always small and influences only which candidate is tried first, store it in one byte and allow overflow.
 - meshopt-081 | Copy the current digit to a small array before a pass with random access | In an indirect radix sort each pass reads keys in the order of the previous pass, which is random.
@@ -376,7 +386,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar, VictoriaMetrics)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
 - onetbb-025 | Keep wait queues in one global table, hashed by address | A lock needs a wait queue only while somebody waits.
-- onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together. (also: Cap'n Proto)
+- onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together. (also: Cap'n Proto, Bevy)
 - openblas-055 | Mirror the stored half while packing, so the general kernel can be used | If only half of a symmetric table is stored, let the packing step fetch the missing items from their mirror position.
 - openblas-056 | Read a few columns at a time when merging many streams | When many source streams are merged into one buffer, do not advance all of them together.
 - openblas-057 | Apply pending swaps while the data is being copied | If rows must be exchanged and then copied to a work buffer, do both in one pass.
@@ -409,7 +419,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-038 | Fixed-width offset tables for positional lookup instead of searchable key/value blocks | When lookups are always by a dense integer ID, store a fixed-width tuple array (widths sized to the maximum values) and find entry K at K × width.
 - pebble-039 | Bit-pack k-bit codes and read them with one unaligned word load | Pack k-bit values (4, 10, 12 bits) tightly. (also: Tantivy, Faiss, Velox)
 - pebble-040 | Give degenerate columns (all-zero, no-null, constant) a zero-byte encoding | Reserve an encoding tag meaning "every value is zero / absent / constant". (also: meshoptimizer, Tantivy)
-- pebble-041 | Add small summary or rank structures to bitmaps | Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i". (also: Tantivy, Lucene)
+- pebble-041 | Add small summary or rank structures to bitmaps | Pair a bitmap with a tiny auxiliary index: a summary bit per 64-bit word for "next set bit", or a running popcount (rank) interleaved with each bitmap word, for "dense index of row i". (also: Tantivy, Lucene, Bevy)
 - pebble-043 | Precompute expensive read-time facts at write time and store them as per-row bits | The writer already compares neighbours and knows things readers would pay to rediscover, such as "this row is shadowed" or "this value is stored out of line".
 - pebble-044 | Encode "same prefix as previous" bits so readers find the next distinct key without comparing | Store a bit per entry (or a "prefix changed" bitmap) saying whether its key prefix differs from the previous entry.
 - pebble-045 | Put small block-wide summaries in the header to unlock fast paths | Record facts about the whole block when writing it, such as the maximum key length or "all suffixes are of type X".
@@ -449,7 +459,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
 - ppsspp-284 | Shadow array indexed by address for block lookup | Mirror the guest address space with a parallel array of block handles, one slot per instruction.
 - questdb-068 | Use a table made for the exact key width, with zero as the empty mark | If the key fits into 2, 4 or 8 bytes, store key and value side by side in the slot and compare keys as one integer. (also: Velox)
-- rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range.
+- rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range. (also: Bevy)
 - rayon-031 | Iterate over a view of the storage instead of a temporary list of references | If a container keeps its elements in one contiguous array, expose that array read-only and split it directly.
 - rayon-032 | Swap the roles of source and scratch buffer at each merge level | Instead of merging into scratch and copying back at each level, let every level merge from one buffer into the other. (also: Lucene)
 - rayon-033 | Shift elements through a hole instead of swapping neighbours | To insert an element into a sorted run, hold it in a local variable, move larger elements one place along, and write it once at the end.
@@ -503,7 +513,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-071 | Encode a sorted key set as a succinct trie | Represent index keys as a level-ordered bitmap trie with rank/select support, dense bitmaps near the root and sparse label arrays below, so seeks work directly on the compact encoding.
 - rocksdb-072 | Use a separate, flat format for data that lives entirely in memory | Formats built for disk (compressed blocks, restart points, a block cache) waste CPU when the data is fully RAM-resident.
 - scylladb-067 | Store only what can differ, and rebuild the rest | A general type often has a field that is the same for every entry of a certain table.
-- seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown)
+- seastar-039 | Pack the discriminant into values the payload can never take | If a field's legal values leave gaps (null, small integers that are never valid pointers, low bits that alignment leaves zero, padding), store the variant tag or a flag in those gaps instead of a separate… (also: memcached, Varnish, Tokio, hashbrown, Bevy)
 - seastar-040 | Link metadata with 32-bit indices instead of pointers | Inside a single array or arena, refer to other elements by a 32-bit index rather than a 64-bit pointer. (also: mimalloc, meshoptimizer, LuaJIT, Polars, QuestDB)
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object. (also: ares)
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop. (also: Velox)
@@ -570,7 +580,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-047 | Solve block layouts at compile time from record sizes | Derive how many values, index entries and checksums fit in a block from the record and block sizes when the program is compiled.
 - tokio-031 | One allocation per object, hot fields first, cold fields last | Put everything an object needs into one contiguous block. (also: nginx)
 - tokio-034 | Shrink the handle users embed; keep data in the shared node | Handles that users store in their own structs or futures are multiplied by every instance.
-- tokio-037 | Keep big values off the stack: heap-allocate early and construct in place | Large values passed by value through several call frames multiply stack use and memcpy cost.
+- tokio-037 | Keep big values off the stack: heap-allocate early and construct in place | Large values passed by value through several call frames multiply stack use and memcpy cost. (also: Bevy)
 - tokio-038 | Coalesce per-thread state into one constant-initialized context | Group all per-thread runtime state into one struct in one thread-local slot, and give it (and other globals) a compile-time constant initializer instead of lazy init.
 - uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer. (also: Valkey, Snappy)
 - uws-021 | Share one codec state between all connections when messages stand alone | Agree with the other side that each message is compressed without reference to earlier ones.

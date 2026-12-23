@@ -35,12 +35,12 @@ Watch out: Frames rendered to a texture were at first waited for, and that wait 
 Seen in Flycast: `QueueRender` (`pvr/ta_ctx.cpp`) now returns false and calls `tactx_Recycle(ctx); fskip++` if `rqueue` is occupied. `rend_thread` calls `rend->Process()` (TA parse and texture cache), then signals `re.Set()` before the async `Render()`. `rend_end_render` waits on `re` only if a render is pending, and `FinishRender` clears the slot. A later commit added `rend_framePending()` so frontends can check the slot, and builds without threads call `rend_single_frame()` inline. 411aade5e 2014-05 “Improve async/mt rendering & sync logic.” · 057b1075b 2015-07 “ta/mt: add rend_framePending? for better mt sync from clients” · 59c6012db 2015-02 “pvr/rend_if: TARGET_NO_THREADS support” · 29906d841 2014-12 “Texkill, palette_update on correct place.” • Also seen in Flycast (flycast-076): When a frame was already queued, `QueueRender` in `core/hw/pvr/ta_ctx.cpp` used to `frame_finished.Wait()` for render-to-texture frames. It now always calls `tactx_Recycle(ctx); fskip++; return false;`, and the FIXME notes that waiting “kills performance”. b02eccd5c 2018-05 “Fix performance problem with RTT waiting”
 
 ### flycast-011 — Evict cache entries by age, a few per frame
-Lens: memory-layout · Source: Flycast
+Lens: memory-layout · Source: Flycast · Also: Bevy
 Principle: Store a "last dirtied" timestamp (a frame number) instead of a boolean in each cache entry. Then sweep periodically for entries older than a threshold. Cap the number freed per sweep so cleanup never spikes a frame. Memory stays bounded without a full LRU structure.
 Why it is faster: —
 Applies elsewhere: GPU resource caches in game engines, idle-connection reaping in connection pools, and incremental expiry of stale keys in key-value stores.
-Watch out: —
-Seen in Flycast: The `TextureCacheData::dirty` field in `rend/gles/gltex.cpp` went from `bool` to `u32` and now holds `FrameCount`. `CollectCleanup()` runs from `ProcessFrame` and deletes textures dirtied more than 120 frames ago, stopping after about 5 per call. f1ef4877b 2014-05 “Cleanup textures after they are dead for a while”
+Watch out: With an age limit of one round, an entry that is used every second round is rebuilt each time, so allow at least two.
+Seen in Flycast: The `TextureCacheData::dirty` field in `rend/gles/gltex.cpp` went from `bool` to `u32` and now holds `FrameCount`. `CollectCleanup()` runs from `ProcessFrame` and deletes textures dirtied more than 120 frames ago, stopping after about 5 per call. f1ef4877b 2014-05 “Cleanup textures after they are dead for a while” • Also seen in Bevy (bevy-052): fa51e26052 2024-09-10 Trims the cache of shaped text runs once per frame with an age of 2. The message reports 82 frames per second without the cache and 90 to 100 with it, with more variance when text is dynamic. When the text library was replaced in 48ec375a3, the call became one that trims the font source cache of the new library.
 
 ### flycast-013 — Keep expensive debug checks behind a runtime flag marked unlikely
 Lens: branching-fast-paths · Source: Flycast
@@ -491,12 +491,12 @@ Watch out: —
 Seen in Flycast: The Vulkan OIT renderer replaced its copy of the full `global_param_tr` with `trPolyParams`, two u32 per polygon (`(tsp & 0xffff00c0) | ((isp >> 16) & 0xe400) | ...`), which cut per-pixel and per-poly memory. gl4 then adopted packed pixel colors (`unpackColors(pixel.color)`) and packed poly params, sharing the GLSL with Vulkan. 4730da31d 2019-12 “vulkan: fix modvols... optimizations” · 408c65fcb 2021-05 “gl4: pack/unpack pixel colors. pack poly params. share GLSL with vk”
 
 ### flycast-129 — Cache descriptor bindings by resource identity
-Lens: gpu-rendering · Source: Flycast
+Lens: gpu-rendering · Source: Flycast · Also: Bevy
 Principle: Allocating and writing a descriptor set for every draw is expensive. Key sets by (texture, sampler state) and reuse them. Keep samplers independent of textures so a handful of sampler objects serves everything.
 Why it is faster: —
 Applies elsewhere: bind-group caches in WebGPU engines; sampler deduplication in glTF loaders.
-Watch out: —
-Seen in Flycast: A `SamplerManager` hands out samplers keyed by `tsp.full & TSP_Mask`, so samplers are no longer created per texture. Per-poly descriptor sets live in `std::map<std::pair<Texture*, u32>, vk::UniqueDescriptorSet> perPolyDescSetsInFlight`, later keyed directly by texture pointer. ebec2966d 2019-10 “vulkan: create SamplerManager...” · f9603dc11 2021-04 “vk: use texture pointers instead of u64”
+Watch out: New contents in the same part need no new bundle. Ids must never be reused, and format and offset belong to the comparison.
+Seen in Flycast: A `SamplerManager` hands out samplers keyed by `tsp.full & TSP_Mask`, so samplers are no longer created per texture. Per-poly descriptor sets live in `std::map<std::pair<Texture*, u32>, vk::UniqueDescriptorSet> perPolyDescSetsInFlight`, later keyed directly by texture pointer. ebec2966d 2019-10 “vulkan: create SamplerManager...” · f9603dc11 2021-04 “vk: use texture pointers instead of u64” • Also seen in Bevy (bevy-049): 39d480918f 2025-10-07 Keeps the bind groups of the bloom effect as long as the texture and the uniform buffer have the same ids. • 141ed27b5b 2026-08-11 Compares all GPU resources of a changed material with the old version and only updates its data if they are equal; the message reports 33.0 to 21.7 ms per frame for material preparation in its test.
 
 ### flycast-130 — Read contiguous data in one pass
 Lens: io · Source: Flycast
@@ -563,12 +563,12 @@ Watch out: —
 Seen in Flycast: `makePrimRestartIndex()` in the new `core/hw/pvr/ta_util.cpp` writes `*ctx->idx.Append() = ~0;` between merged polygons and around skipped infinite vertices. `makeIndex()` remains as the degenerate-triangle fallback for GLES, which lacks `GL_PRIMITIVE_RESTART`. The commit says it uses primitive restart “to avoid too many degenerate triangles.” f9feaa313 2022-12 “pvr: sort triangles during parse. Use primitive restart”
 
 ### flycast-146 — Do shared work once in the producer, not in every consumer
-Lens: algorithms · Source: Flycast · Also: SVT-AV1
+Lens: algorithms · Source: Flycast · Also: SVT-AV1, Bevy
 Principle: If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there. Every consumer then draws from the prepared data, and the work drops out of the time-critical draw loop.
 Why it is faster: —
 Applies elsewhere: sort or index data once at ingestion rather than in each report query, and precompute layout in a build step rather than in each client.
-Watch out: —
-Seen in Flycast: Each renderer (GL, GL4, DX9, DX11, Vulkan) used to call `SortPParams` or its own `SortTriangles` inside its draw function. Per-strip sorting moved into `ta_parse_vdrc`/`ta_parse_naomi2`. Then per-triangle sorting moved too: `sortTriangles(rend_context&, RenderPass&, ...)` fills `ctx.sortedTriangles` using the same index buffer as everything else, and the renderers only consume the result. 4c7df6c7f 2022-12 “pvr: don't merge polys in per-triangle. merge polys in per-strip” · f9feaa313 2022-12 “pvr: sort triangles during parse. Use primitive restart” • Also seen in SVT-AV1 (svtav1-122): 2fec65472a 2022-05-10 Moves the resizing of the input picture from the restoration stage, where it ran several times, to the stage before.
+Watch out: Check for hidden dependencies on the consumer, such as a detail level chosen by its distance, before sharing the result.
+Seen in Flycast: Each renderer (GL, GL4, DX9, DX11, Vulkan) used to call `SortPParams` or its own `SortTriangles` inside its draw function. Per-strip sorting moved into `ta_parse_vdrc`/`ta_parse_naomi2`. Then per-triangle sorting moved too: `sortTriangles(rend_context&, RenderPass&, ...)` fills `ctx.sortedTriangles` using the same index buffer as everything else, and the renderers only consume the result. 4c7df6c7f 2022-12 “pvr: don't merge polys in per-triangle. merge polys in per-strip” · f9feaa313 2022-12 “pvr: sort triangles during parse. Use primitive restart” • Also seen in SVT-AV1 (svtav1-122): 2fec65472a 2022-05-10 Moves the resizing of the input picture from the restoration stage, where it ran several times, to the stage before. • Also seen in Bevy (bevy-039): ef23f465ce 2024-11-11 Checks visibility and renders shadow maps of point and spot lights once for all views. The stress test in the message goes from 5.35 to 11.34 fps; directional lights stay per view because their cascades depend on the camera.
 
 ### flycast-148 — Move per-vertex transforms from CPU to GPU
 Lens: gpu-rendering · Source: Flycast

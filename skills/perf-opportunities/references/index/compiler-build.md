@@ -4,7 +4,7 @@ Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the op
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type. (also: hashbrown, HarfBuzz)
+- abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type. (also: hashbrown, HarfBuzz, Bevy)
 - abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing. (also: fmt)
 - abseil-071 | Pick the mask type whose width has the instruction you want | A 16-lane compare yields 16 bits, but storing it in a 16-bit integer can cost extra conversions, and useful instructions such as "clear lowest set bit" exist only for 32 and 64 bits.
 - abseil-073 | Check that outlining a slow path does not cost the fast path | Moving rare code out of an inlined function helps when the call can be the last action.
@@ -34,7 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy.
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity. (also: PPSSPP)
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
-- dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation. (also: Mesen2, melonDS, ares, PCSX2, Flycast, TigerBeetle, FFmpeg, Jolt Physics, DuckStation)
+- dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation. (also: Mesen2, melonDS, ares, PCSX2, Flycast, TigerBeetle, FFmpeg, Jolt Physics, DuckStation, Bevy)
 - dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. (also: KFR, OpenBLAS)
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
@@ -82,7 +82,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code.
 - fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
 - fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite. (also: meshoptimizer, ScyllaDB)
-- filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations. (also: libdeflate)
+- filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations. (also: libdeflate, Bevy)
 - filament-034 | Forward typed functions to one implementation per size | Functions that only copy bytes behave the same for all types of equal size. (also: Polars)
 - filament-035 | Put a hot loop in a function whose parameters promise no overlap | Compilers often honour no-alias promises only on function parameters.
 - flycast-020 | Fully unroll loops whose trip count is a compile-time constant | When the iteration count is a template parameter, expand the loop body with macros into a chain of guarded calls. (also: DuckStation)
@@ -100,12 +100,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-075 | Merge call sites that differ only in data | If several branches end in the same expensive generic call with different arguments, compute the arguments in the branches and call once at the end.
 - fmt-076 | Keep the names of generic instantiations short | Full type names, including all template parameters, end up in the symbol table.
 - fnl-014 | Mark tiny hot helpers for inlining and heavy bodies for full optimisation | In a runtime that compiles on the fly, hints tell the compiler to inline small leaf functions and to skip the quick low-quality tier for long numeric ones.
-- hashbrown-034 | Give containers a loop of their own instead of only a next() step | An iterator that is asked for one item at a time must save and restore its state for each.
+- hashbrown-034 | Give containers a loop of their own instead of only a next() step | An iterator that is asked for one item at a time must save and restore its state for each. (also: Bevy)
 - hashbrown-036 | Keep element size a compile-time constant in small hot loops | When you split generic code to save size, leave iteration and element access specialised.
 - hashbrown-037 | Build callbacks in one shared function so that generic code is compiled once | In languages where every lambda has its own type, each call site that writes the same lambda creates a new copy of the generic function it calls.
 - hashbrown-038 | Write thin wrappers in hot libraries as plain branches | Small functional helpers and extra wrapper layers in heavily instantiated code all have to be generated and then optimised away again.
 - hashbrown-039 | Choose inlining by measurement, and let users pick speed or build time | Blanket inline hints make code fast to run and slow to compile.
-- hashbrown-040 | Turn facts about the element type into named compile-time constants | Size, alignment, "needs a destructor" and similar facts never change for a type. (also: Tokio)
+- hashbrown-040 | Turn facts about the element type into named compile-time constants | Size, alignment, "needs a destructor" and similar facts never change for a type. (also: Tokio, Bevy)
 - hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators. (also: BLAKE3)
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
@@ -140,7 +140,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-076 | Specialize hot functions on a small compile-time parameter | If a function branches on a parameter with only a few values, such as which CPU, which mode or which pixel format, make it a template or generic parameter. (also: jemalloc, DuckStation, Mesen2, PFFFT)
 - melonds-096 | Hoist runtime-invariant choices out of hot loops with templates | A function pointer chosen once at setup time but called in an inner loop costs an indirect call per iteration, and the compiler can't inline through it.
 - memchr-020 | Return a bare result from the hot loop and do the bookkeeping in the caller | A scan loop should contain only the scan and return the smallest possible result.
-- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo)
+- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo, Bevy)
 - mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2, Folly)
 - mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264, SVT-AV1)
@@ -164,7 +164,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-137 | Prefer the platform memcpy over hand-rolled copy loops | Modern C libraries and compilers pick the best copy strategy for the CPU they run on, and they inline copies of constant size.
 - pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default. (also: Jolt Physics)
 - pffft-019 | Reshape a kernel when the compiler runs out of registers | If a kernel is much slower than its instruction count suggests, look for spills in the compiled code. (also: Eigen)
-- ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT, QuestDB)
+- ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT, QuestDB, Bevy)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds. (also: PCSX2, Dolphin, Flycast, Filament)
 - ppsspp-065 | Write code the compiler can keep in registers | Writing through a member pointer or into struct fields inside a loop makes the compiler assume aliasing and reload or store every iteration.
 - ppsspp-101 | Turn divisions into multiplies and constant divisors | Division is many times slower than multiplication. (also: libuv, LuaJIT)

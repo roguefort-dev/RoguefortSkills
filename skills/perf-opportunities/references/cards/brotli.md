@@ -59,12 +59,12 @@ Watch out: Shell sort is not stable, so add the index as a tie-breaker if order 
 Seen in Brotli: 3ccbf05 2016-06-13 The C encoder sorts tree nodes with an insertion sort for fewer than 13 items and otherwise a Shell sort with gaps 132, 57, 23, 10, 4 and 1; its memory manager has one with gaps 23, 10, 4 and 1.
 
 ### brotli-017 — Turn repeated range sums into one subtraction with prefix sums
-Lens: algorithms · Source: Brotli
+Lens: algorithms · Source: Brotli · Also: Bevy
 Principle: If a search asks many times for the total over arbitrary ranges, accumulate once from the start. The sum over a range is then the difference of two entries.
 Why it is faster: Each query falls from linear in the range length to two loads and a subtraction. That turns a cubic search over all segments into a quadratic one.
 Applies elsewhere: Web / backend: Usage totals between two dates. • Native / systems: Offset arrays, histograms with range queries and weighted sampling. • Audio / DSP / graphics: Summed-area tables for box filters; moving averages. • Embedded: Use a wrapping integer accumulator, whose differences remain correct.
-Watch out: Floating-point prefix sums lose precision as the total grows, so prefer integers or restart per block. Changing one element invalidates all later entries. Measured for this catalogue on a Ryzen 9 7900X: for 64 ranges it ran at 0.54x or less of vectorised summing, and for 4,096 ranges of up to 16 values in 65,536 at 0.24x to 0.26x
-Seen in Brotli: b3d3723 2015-06-12 The shortest-path parser keeps cumulative literal costs, so the cost of any literal run is one subtraction.
+Watch out: Floating-point prefix sums lose precision as the total grows, so prefer integers or restart per block. Changing one element invalidates all later entries. Measured for this catalogue on a Ryzen 9 7900X: for 64 ranges it ran at 0.54x or less of vectorised summing, and for 4,096 ranges of up to 16 values in 65,536 at 0.24x to 0.26x. If all queries start at the same place, the stored totals are the answers; one that ends between two entries must interpolate.
+Seen in Brotli: b3d3723 2015-06-12 The shortest-path parser keeps cumulative literal costs, so the cost of any literal run is one subtraction. • Also seen in Bevy (bevy-042): 81a25bb0c7 2025-01-23 Fills the depth slices of the haze volume in one march per column, so that each pixel later reads the value for its own depth.
 
 ### brotli-018 — In a shortest-path search, extend only the few best start points and skip lengths that cannot win
 Lens: algorithms · Source: Brotli
@@ -115,12 +115,12 @@ Watch out: Anyone who reads the main list must reconcile first. If an identifier
 Seen in Brotli: 3ccbf05 2016-06-13 The C encoder's memory manager logs up to 64 new and 64 released pointers; a full log triggers sorting, cancelling of equal pairs and a merge into the permanent list.
 
 ### brotli-032 — Use the previous block's model for the next block instead of building one first
-Lens: caching · Source: Brotli
+Lens: caching · Source: Brotli · Also: Bevy
 Principle: When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next. For very small blocks use a fixed built-in model.
 Why it is faster: One pass over the data replaces two, so there is no separate counting scan and no buffering of intermediate symbols. The model fits a little worse, which costs some density but no correctness.
 Applies elsewhere: Web / backend: Compress a stream of similar JSON messages with statistics from earlier ones. • Native / systems: Join-order or cardinality estimates taken from the last run of a query. • Audio / DSP / graphics: Rate control that predicts the present frame from the previous one. • Embedded: Halves the passes over data in external memory.
-Watch out: After a sudden change one block is coded badly. The model must be able to represent every symbol, including those absent from the previous block. Measured for this catalogue on a Ryzen 9 7900X: blocks of 1 KB gained only 1.07x to 1.12x; output grew by 0.7% to 5% on steady data and by up to 51% when the statistics changed
-Seen in Brotli: 1bf1b0a 2016-01-08 Quality 1 uses fixed prefix codes when a block has at most 128 commands, and stores common run patterns as ready-made bits. • 417107b 2016-01-11 The one-pass mode codes commands with the code built from the previous block and takes the literal code from a sample. If two neighbouring blocks are alike, it extends the earlier one by patching its stored length.
+Watch out: After a sudden change one block is coded badly. The model must be able to represent every symbol, including those absent from the previous block. Measured for this catalogue on a Ryzen 9 7900X: blocks of 1 KB gained only 1.07x to 1.12x; output grew by 0.7% to 5% on steady data and by up to 51% when the statistics changed. If the guess only tunes speed, the output stays identical; if it limits the output size, keep a safe path for overflow.
+Seen in Brotli: 1bf1b0a 2016-01-08 Quality 1 uses fixed prefix codes when a block has at most 128 commands, and stores common run patterns as ready-made bits. • 417107b 2016-01-11 The one-pass mode codes commands with the code built from the previous block and takes the literal code from a sample. If two neighbouring blocks are alike, it extends the earlier one by patching its stored length. • Also seen in Bevy (bevy-011): b16cea5476 2026-02-17 Chooses the size and far plane of light clusters from the results of the previous frame. The message reports a 28% speedup of the assignment and states that a frame can be less efficient but not wrong.
 
 ### brotli-033 — Cache the result of accessors that return a fresh copy on each call
 Lens: caching · Source: Brotli

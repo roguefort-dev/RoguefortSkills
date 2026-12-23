@@ -603,20 +603,20 @@ Watch out: If threads can go to sleep on their own, you need a waiter count and 
 Seen in Highway: 1b8f04c366 2024-01-30 Makes blocking the default, since spinning only makes sense for pinned threads with frequent work. • 895e520d99 2025-02-13 Reduces latency by 1.2x within a cache cluster and by 1.3x across clusters. • 358bfeaf1d 2026-10-12 Defers the switch until threads are woken anyway, so changing the mode does not start them only for that.
 
 ### highway-104 — Run a single task directly, and use static assignment if there is at most one task per worker
-Lens: concurrency · Source: Highway · Also: astc-encoder
+Lens: concurrency · Source: Highway · Also: astc-encoder, Bevy
 Principle: Check the task count before involving the pool. With one task or one worker, call the function on the current thread. With no more tasks than workers, let worker i take task i, without shared counters.
 Why it is faster: A fork-join costs microseconds of signalling. For one task there is nothing to gain. In the static case no atomic increments are necessary and there is nothing to steal.
 Applies elsewhere: Web / backend: Batch endpoints that often receive one item. • Native / systems: Parallel queries on small tables. • Audio / DSP / graphics: Per-tile or per-voice jobs with a varying count. • Embedded: Avoiding a task switch for a single work item.
 Watch out: Code that relies on running on a particular worker, or on a wake-up as a side effect, sees different behaviour. The lazily applied wait mode in this project is an example: it does not take effect after a single-task run.
-Seen in Highway: 1f3e0f1bdf 2024-01-22 Adds the special case for at most one task per worker, avoiding any shared state. • 71d2370080 2025-02-10 Adds the single-task shortcut. • Also seen in astc-encoder (astcenc-090): 4e65e0278e 2020-07-18 Calls the compressor directly in the command line tool when one thread is requested. The message gives simpler profiling and debugging of single-threaded runs as the reason, not speed.
+Seen in Highway: 1f3e0f1bdf 2024-01-22 Adds the special case for at most one task per worker, avoiding any shared state. • 71d2370080 2025-02-10 Adds the single-task shortcut. • Also seen in astc-encoder (astcenc-090): 4e65e0278e 2020-07-18 Calls the compressor directly in the command line tool when one thread is requested. The message gives simpler profiling and debugging of single-threaded runs as the reason, not speed. • Also seen in Bevy (bevy-129): ec8fd57c45 2020-11-27 A task scope with no task returns immediately and one with a single task runs it on the calling thread. • d95df29fc0 2023-02-06 Returns early from the multithreaded executor when a schedule has no systems.
 
 ### highway-105 — Pass the worker index as an argument rather than reading thread-local storage
-Lens: concurrency · Source: Highway
+Lens: concurrency · Source: Highway · Also: Bevy
 Principle: The scheduler already knows on which worker a task runs. Hand the index to the task and use it to address per-worker arrays. Keep thread-local storage only as a fallback for callers without the index.
 Why it is faster: A thread-local access can need a function call or several dependent loads, particularly from shared libraries, and the compiler often cannot cache it across calls. An argument is in a register.
 Applies elsewhere: Web / backend: Request context passed explicitly in place of async-local storage. • Native / systems: Per-worker arenas and random generators. • Audio / DSP / graphics: Job systems in games. • Embedded: RTOS tasks: pass the context pointer via the task parameter.
-Watch out: The index must remain valid for the entire task. It breaks if a task migrates between workers at a suspension point.
-Seen in Highway: 01019e979c 2025-06-19 Replaces dynamically allocated thread-local data by an array. • 92d327e841 2025-08-11 The profiler gives every worker its own data and lets callers pass the index; the comment says thread-local pointers are slow to read on x86. • 6a2d842a23 2025-10-03 Makes the index globally unique across nested thread pools, so it can be handed through directly.
+Watch out: The index must remain valid for the entire task. It breaks if a task migrates between workers at a suspension point. If no index is handed out, fetch the thread-local slot once per batch of items, never per item.
+Seen in Highway: 01019e979c 2025-06-19 Replaces dynamically allocated thread-local data by an array. • 92d327e841 2025-08-11 The profiler gives every worker its own data and lets callers pass the index; the comment says thread-local pointers are slow to read on x86. • 6a2d842a23 2025-10-03 Makes the index globally unique across nested thread pools, so it can be handed through directly. • Also seen in Bevy (bevy-116): 389df18343 2022-06-21 Collects visible entities in thread-local queues instead of a channel. • 0f27500e46 2024-04-23 Adds a parallel for-each with an initial value per batch, used to borrow the local queue once. The message reports a gain of about 40% in the visibility check of many_foxes.
 
 ### highway-106 — Create one thread pool per group of cores that share a cache
 Lens: scheduling · Source: Highway

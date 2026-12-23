@@ -251,12 +251,12 @@ Watch out: The first jobs see start-up latency, so services with strict deadline
 Seen in LZ4: 196e7dbb55 2023-12-30 Creates the thread pools only when a file needs them: many small files go from 5.5 s to 4.5 s. • 1ecbddd7d6 2026-10-25 Starts library workers, their states and the output buffers on demand: 10 MB with a limit of 128 uses 10 threads and 10 MB instead of 128 threads and 259 MB. • 6d5ee52af8 2026-11-21 Creates the hashing thread only for a frame that exceeds one output buffer, so that small files do not each create one.
 
 ### lz4-060 — Give a sequential stage its own thread next to the parallel one
-Lens: concurrency · Source: LZ4
+Lens: concurrency · Source: LZ4 · Also: Bevy
 Principle: Some stages must see the data in order, such as a stream checksum, and cannot be split. Run such a stage on a dedicated thread, in parallel with the stages that use the same buffers, and release a buffer when all its users are done.
 Why it is faster: On the coordinating thread, the serial stage delays the feeding of the workers, so it limits throughput however many there are. On its own thread, it only limits throughput when it is itself the slowest stage.
 Applies elsewhere: Web / backend: Hash or audit uploads on a separate worker while they are being stored. • Native / systems: Write-ahead logging, encryption MACs, index building next to data writing. • Audio / DSP / graphics: Meter or loudness analysis on a separate thread, sharing read-only blocks. • Embedded: Let the CRC peripheral run over a buffer while the CPU encodes it.
-Watch out: It uses one more core, and it shares buffers: they must be read-only until the last user is done. Keep a fallback that does the stage inline if the thread cannot be created.
-Seen in LZ4: bbe8819b58 2026-11-18 Decompression checks the content checksum on its own thread, in parallel with writing the same buffer. • 5390ffb250 2026-11-19 Compression hashes the jobs in order on a dedicated thread; a job is complete once it is both compressed and hashed.
+Watch out: It uses one more core, and it shares buffers: they must be read-only until the last user is done. Keep a fallback that does the stage inline if the thread cannot be created. A stage that merges results of parallel workers can start first and take finished batches from a channel if arrival order does not matter.
+Seen in LZ4: bbe8819b58 2026-11-18 Decompression checks the content checksum on its own thread, in parallel with writing the same buffer. • 5390ffb250 2026-11-19 Compression hashes the jobs in order on a dedicated thread; a job is complete once it is both compressed and hashed. • Also seen in Bevy (bevy-122): 3ffa26b021 2026-01-17 Spawns the serial collection of meshes at once and lets many gathering tasks send batches to it. The message reports 7.9 to 3.6 ms for collection with 200,000 moving meshes. A later change lets the workers write directly.
 
 ### lz4-061 — Derive the worker count from a memory budget by searching a cost model
 Lens: concurrency · Source: LZ4

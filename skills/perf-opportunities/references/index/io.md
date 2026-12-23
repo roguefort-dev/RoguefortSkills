@@ -23,7 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-148 | Keep the device buffer small and the queue deep | If the audio device buffer is sized for the full user latency, the API may not refill it in time when the producer is bursty. (also: Snes9x)
 - blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough? (also: PPSSPP)
 - blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
-- box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array. (also: Dragonfly)
+- box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array. (also: Dragonfly, Bevy)
 - brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item.
 - capnp-064 | Relay the raw bytes when both ends speak the same encoding | A relay that decodes messages from one side and encodes them again for the other can skip both steps if the byte representation would be identical.
 - capnp-066 | Write long constant fills by listing one static block many times | A vectored write takes a list of addresses, and nothing prevents the same address from appearing repeatedly.
@@ -61,7 +61,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-126 | Overlap I/O with compute through async queues with memory backpressure | Hand writes and reads to an asynchronous queue so compute threads keep working. (also: zstd, ScyllaDB)
 - duckdb-127 | Flush in right-sized batches, sized by the expected volume per destination | Buffer small appends and flush them together. (also: DataFusion)
 - duckdb-130 | Ingest in bulk: parse raw, convert by column, never seek backwards, bound detection | Read input in large sequential buffers, split it into raw fields with a tight state machine, then convert whole columns in bulk. (also: Polars)
-- duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant.
+- duckdb-131 | Stream through bounded buffers instead of loading whole inputs or outputs | Process files and outputs in fixed-size pieces (hash 8 KB at a time, write one column chunk at a time, flush when buffered bytes pass a per-thread budget), so peak memory is constant. (also: Bevy)
 - duckdb-132 | Decouple logical work units from physical I/O block size | Keep work partitions large for algorithmic efficiency, but read and write in small physical blocks so several threads can do I/O concurrently.
 - duckstation-037 | Coalesce and debounce persistent writes | Writing a file on every small change multiplies syscalls, fsyncs and SSD wear. (also: NATS, melonDS, mGBA, Snes9x)
 - duckstation-038 | Cache derived metadata keyed by file path, size and mtime | Re-parsing many files to rebuild an index on every launch is slow. (also: esbuild, DataFusion)
@@ -261,7 +261,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-139 | Specialize bulk transfers by destination | For bulk copies into a device with side effects, branch once on the destination and source kind and run a tight loop specialized for that pair.
 - sqlite-155 | Never write or log data whose content does not matter | An undo/redo log only needs entries whose old or new content will ever be read.
 - sqlite-156 | Don't read what you will overwrite, discard, or not inspect | Before fetching a block, ask whether its current content will be used. (also: PostgreSQL)
-- sqlite-157 | Compare before writing: dirty only what really changed | When the new content may equal the old, compare first and skip the write. (also: RocksDB, DuckStation, QuestDB)
+- sqlite-157 | Compare before writing: dirty only what really changed | When the new content may equal the old, compare first and skip the write. (also: RocksDB, DuckStation, QuestDB, Bevy)
 - sqlite-158 | Overwrite in place instead of delete-plus-insert or append | When a replacement has the same size and shape as the original, write it over the old bytes. (also: LMDB)
 - sqlite-159 | Create logs and coordination files only when what they protect can actually happen | Undo journals, statement savepoints and multi-file commit records exist to handle a specific failure or rollback.
 - sqlite-160 | Scale commit work to what was actually written | A commit protocol should cost nothing for participants that wrote nothing. (also: PostgreSQL)

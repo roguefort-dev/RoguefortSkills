@@ -227,12 +227,12 @@ Watch out: The memory held differs by design. Purging too eagerly brings page fa
 Seen in Polars: cb74f6db10 2026-11-25 The allocator gets a limit on dirty pages and purges before the process grows further. • d02c62175a 2026-10-24 While data is spilled, freed pages go back to the operating system right away.
 
 ### polars-094 — Let workers run out of order and restore order from sequence numbers
-Lens: concurrency · Source: Polars
+Lens: concurrency · Source: Polars · Also: Bevy
 Principle: Give each block a sequence number, let every worker collect its own results, and rebuild the order at the end from the numbers in parallel. If order does not matter, number the output freshly so that it needs no merging.
 Why it is faster: A single merging consumer that always waits for the next number is a serial bottleneck and stalls everyone behind a slow block. Per-worker lists need no coordination, and placing results by position can be split across threads.
 Applies elsewhere: Web / backend: Process pages of a list concurrently and place results by index. • Native / systems: Parallel compression with numbered blocks, ordered log shipping. • Audio / DSP / graphics: Render tiles or stems in any order and place them by position. • Embedded: Number packets from two radios and reorder at the sink.
 Watch out: Everything is buffered until the end; for streaming output use a bounded reorder window. Sequence numbers must be unique and complete. Measured for this catalogue on a Ryzen 9 7900X: with small or few results it tied with one appending thread, 0.71x to 1.12x; where counting first is cheap, writing straight in place was up to 2.4x faster.
-Seen in Polars: c8166a802a 2024-06-24 Ordered collection keeps a list per worker with sequence ids and linearises them in parallel at the end, replacing a serial k-way merge. • 7b69723431 2025-03-19 Unordered joins relabel their output blocks with a fresh atomic counter to speed up the linearizer, and size output builders from the observed matches per key.
+Seen in Polars: c8166a802a 2024-06-24 Ordered collection keeps a list per worker with sequence ids and linearises them in parallel at the end, replacing a serial k-way merge. • 7b69723431 2025-03-19 Unordered joins relabel their output blocks with a fresh atomic counter to speed up the linearizer, and size output builders from the observed matches per key. • Also seen in Bevy (bevy-123): f4dab8a4e8 2024-02-08 Queues the encoding of heavy passes as tasks, runs them in parallel and sorts the command buffers by index. That interface was dropped with a later rewrite of the render graph. • 14d366b9b5 2026-07-14 Finishes the command encoders of all systems in parallel and restores their order.
 
 ### polars-096 — Register a single waiter in an atomic slot, not under a lock
 Lens: concurrency · Source: Polars
