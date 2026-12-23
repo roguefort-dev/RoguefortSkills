@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'astcenc', prefix: 'astcenc', name: 'astc-encoder', url: 'https://github.com/ARM-software/astc-encoder', license: 'Apache-2.0' },
+  { repo: 'svtav1', prefix: 'svtav1', name: 'SVT-AV1', url: 'https://github.com/AOMediaCodec/SVT-AV1', license: 'BSD-3-Clause-Clear' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

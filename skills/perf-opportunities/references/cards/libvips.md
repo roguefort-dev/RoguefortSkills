@@ -51,12 +51,12 @@ Watch out: The filled mark must make a pixel count as closed, or the loop never 
 Seen in libvips: cb888b9765 2009-12-27 Rewrote the flood fill with scan lines, kept in blocks of 1000 that are read and written in turn. The ChangeLog says typically 4x faster. • 3d959dbe3b 2009-12-30 Added more speedups, among them a shorter test for each pixel.
 
 ### libvips-015 — Carry a finished analysis along with the data
-Lens: laziness · Source: libvips
+Lens: laziness · Source: libvips · Also: SVT-AV1
 Principle: If an input already contains the result of an expensive analysis, such as a colour table, keep it as metadata. The output stage uses it and analyses only when it is missing or when asked to.
 Why it is faster: Finding a good colour table means a histogram and clustering for each frame. The author of the input has already paid for that. Passing it on also avoids the comparison that decides whether two frames may share a table.
 Applies elsewhere: Web / backend: Pass on the dimensions or hash that an upstream service already computed. • Native / systems: Keep sort order and statistics with a table when it is copied. • Audio / DSP / graphics: Carry loudness and key data with a track rather than measuring it again. • Embedded: Store the calibration result with the raw data.
 Watch out: The stored result is valid only if the data was not changed in between. Drop it after an edit, or let the user force a new analysis.
-Seen in libvips: f26f0b09b8 2022-05-23 Kept the palette of a GIF as metadata and reused it when saving, unless a new analysis is asked for. • 557fc76634 2022-11-07 Used one global palette also when the allowed error between palettes is so high that a frame would never get its own.
+Seen in libvips: f26f0b09b8 2022-05-23 Kept the palette of a GIF as metadata and reused it when saving, unless a new analysis is asked for. • 557fc76634 2022-11-07 Used one global palette also when the allowed error between palettes is so high that a frame would never get its own. • Also seen in SVT-AV1 (svtav1-040): 6404a1bc8e 2026-06-19 Writes the list of blocks to filter straight into a store per 64×64 region during the filter search and reuses it when the filter is applied. If the search did not run, or with larger superblocks, the list is made as before.
 
 ### libvips-016 — Look at the selector first and compute only the input it picks
 Lens: laziness · Source: libvips
@@ -115,12 +115,12 @@ Watch out: Advance the clock once for each hit, before the walk. The input graph
 Seen in libvips: dc21cfb06f 2025-01-26 Made a hit update the time stamps of all upstream operations. Before, the source image could be forced out by the operations performed on it, although it was still in use.
 
 ### libvips-033 — Read an expensive function from a table and interpolate
-Lens: lookup-tables · Source: libvips
+Lens: lookup-tables · Source: libvips · Also: SVT-AV1
 Principle: If the argument lies in a known range, store the function at evenly spaced points. At run time take the two neighbours and mix them by the fraction.
 Why it is faster: A cube root or a power takes many times longer than two loads, a multiplication and an addition. Interpolation makes the error fall with the square of the step, so a moderate table is precise. A very large table would lose its gain to cache misses.
 Applies elsewhere: Web / backend: Precompute an easing curve. • Native / systems: Tabulate logarithms for a scoring loop. • Audio / DSP / graphics: Read sines, windows and waveshapers from tables. • Embedded: Linearise a sensor with a small table in flash.
 Watch out: Check the error where the function is steep; near zero a root needs a finer step or a separate formula. The last point needs its own entry or a clamp. Measured for this catalogue on a Ryzen 9 7900X: near zero a root was far off with even steps; interpolating 8 to 16-bit input was 5 to 9x slower than a full ready table
-Seen in libvips: 5494f610e2 2007-08-29 In the first import, im_XYZ2Lab.c reads the cube root from a table of 100,000 entries with interpolation. The ChangeLog says 5x faster. • 63a06e5f81 2012-11-01 Used one table for all colour channels, with more points from float to integer and fewer the other way.
+Seen in libvips: 5494f610e2 2007-08-29 In the first import, im_XYZ2Lab.c reads the cube root from a table of 100,000 entries with interpolation. The ChangeLog says 5x faster. • 63a06e5f81 2012-11-01 Used one table for all colour channels, with more points from float to integer and fewer the other way. • Also seen in SVT-AV1 (svtav1-046): 796bc3132d 2021-08-25 Computes log(1 + x) for the noise level with 32 entries per unit and linear interpolation, and a straight line for large inputs.
 
 ### libvips-034 — Use the exponent and top bits of a float as the table index
 Lens: lookup-tables · Source: libvips

@@ -1,4 +1,4 @@
-# Lens: signal-processing (36 techniques)
+# Lens: signal-processing (39 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
@@ -9,7 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo, Embree, astc-encoder)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
 - ffmpeg-276 | Interpolate two filter outputs instead of interpolating every coefficient | A polyphase resampler with linear interpolation between adjacent phases can either blend the two coefficient sets per tap and then filter, or filter with each set and blend the two results. (also: speexdsp)
-- ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264)
+- ffmpeg-277 | Add a tiny kernel for the degenerate input, and a batched one for runs of it | When a transform's input very often has only its first (DC) coefficient set, or none, detect that from a count you already have and run a constant-fill kernel instead of the full transform. (also: x264, SVT-AV1)
 - ffmpeg-278 | Convert straight from source to destination representation; skip the canonical intermediate when no stage needs it | Pipelines often normalise input to one internal format, process, then convert out. (also: libvips)
 - ffmpeg-279 | Compute half of a symmetric filter bank and generate trig values by recurrence | Windowed-sinc filters are symmetric and their phases share sine values.
 - ffmpeg-280 | Evaluate a symmetric function once and apply it to both mirrored positions | When weights are symmetric around the centre (windows, linear-phase filters, radial kernels), compute each weight once in a half-length loop and use it for index i and index n-1-i.
@@ -20,7 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-285 | Precompute the minimal swap list for an in-place permutation | To permute a buffer in place, analyse the permutation once and store only the indices that start a non-trivial cycle; at run time follow each cycle with a single temporary.
 - ffmpeg-286 | Run a divide-and-conquer kernel bottom-up instead of by call/return recursion | When a recursive algorithm always bottoms out in the same base case, start at the base case and construct ever larger results in a loop, jumping straight between stages.
 - ffmpeg-287 | Assemble transforms from small registered kernels chosen by priority | Instead of one monolithic routine per transform type and size, register small building blocks (each stating the sizes, factors and CPU features it supports and a priority) and let an init-time constructor…
-- ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies. (also: dav1d)
+- ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies. (also: dav1d, SVT-AV1)
 - ffmpeg-290 | Process vertical passes in blocks of columns through a packed scratch buffer | A column-at-a-time vertical filter walks memory with a large stride and cannot be vectorised across columns.
 - harfbuzz-148 | Compute exact pixel coverage with a running sum along the row | Each edge piece writes two numbers into the cell it crosses: its signed height and the area on its left.
 - jpegturbo-082 | Test for an all-zero tail and replace the transform by a fill | In a separable transform, a row or column whose elements are all zero except the first has a constant result.
@@ -39,4 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-055 | Use the transposed form so a recursive filter keeps one state array | The direct form of a recursive filter keeps past inputs and past outputs.
 - speexdsp-056 | When splitting into two bands, compute only kept samples and share the products | A band split followed by keeping every second sample wastes half the filtering.
 - speexdsp-060 | Run a long filter as equal blocks in the frequency domain | Cut a long impulse response into pieces of one block each and transform every piece once.
+- svtav1-125 | Compute only the outputs that are kept | If only the low part of a transform is used, leave out all operations that lead to the other outputs, in both directions.
+- svtav1-126 | Measure dropped data before reordering it | If part of the data is only summed and then discarded, do the sum before a costly reordering.
+- svtav1-128 | Derive neighbouring results in one pass | If the results for left and right neighbours use the same intermediate values one step apart, compute the values once and use each of them twice.
 - x264-099 | Compare simple predictions in the transform domain where they are sparse | A linear transform of a difference equals the difference of the transforms.

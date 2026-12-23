@@ -1,4 +1,4 @@
-# Lens: laziness (449 techniques)
+# Lens: laziness (450 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -173,7 +173,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass. (also: astc-encoder)
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring)
-- libvips-015 | Carry a finished analysis along with the data | If an input already contains the result of an expensive analysis, such as a colour table, keep it as metadata.
+- libvips-015 | Carry a finished analysis along with the data | If an input already contains the result of an expensive analysis, such as a colour table, keep it as metadata. (also: SVT-AV1)
 - libvips-016 | Look at the selector first and compute only the input it picks | When a mask chooses between two inputs, compute the mask for the area first.
 - libvips-017 | Do not encode and store tiles that are blank | Compare each output tile with the background before it is encoded.
 - liquiddsp-019 | Skip expensive per-sample stages until the state machine needs them | Keep updating cheap history buffers on every sample, but run costly computations such as a full correlation or a frequency-correction mixer only when the current state uses their output, for example after…
@@ -256,7 +256,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-011 | Choose a layout where untouched zero memory is already valid | Design headers so that all-zero bytes mean "empty". (also: crossbeam)
 - mimalloc-013 | Be frugal with the first resources of each new thread | Give threads their first chunks in a frugal form (commit on demand), and switch to the fast, generous form once a thread has shown that it uses more.
 - mold-026 | Do the expensive work ahead in parallel, and keep the serial loop for its semantics | Some loops must run in order because later steps depend on earlier decisions.
-- mold-027 | Test the group header instead of every member | If a property is the same for all members of a group, check it once at the group and visit only the members of matching groups. (also: Valkey)
+- mold-027 | Test the group header instead of every member | If a property is the same for all members of a group, check it once at the group and visit only the members of matching groups. (also: Valkey, SVT-AV1)
 - mold-028 | Decode compact data while using it, without storing the expanded form | If encoded input is consumed once and in order, combine decoding and processing in one loop.
 - mold-030 | Decide which items survive before building their objects | If a large share of the input will be discarded, run the decision on raw identifiers first and construct full objects only for the survivors.
 - mold-031 | Collect only what the size calculation needs and compute the rest on output | Layout phases often need the count or the sort keys of records, not their contents.
@@ -283,7 +283,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting.
 - openblas-010 | Collect row swaps and apply them to finished columns in one pass | Finished columns are not read again by the main algorithm.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
-- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo)
+- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed.
@@ -350,7 +350,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value.
 - redis-043 | Make disabled features and instrumentation cost nothing | Accounting, tracing and safety hooks that matter only when a feature is enabled should be skipped behind a cheap flag, installed only around the code they guard, and run at the coarsest granularity that still… (also: RocksDB, curl, Folly, Valkey)
 - redis-044 | Remove steps the semantics do not require | Ask what each step is for in this context. (also: H2O, Valkey)
-- redis-045 | Defer initialization and representation upgrades until something needs them | Keep the cheap or compact form until an input actually forces the expensive one.
+- redis-045 | Defer initialization and representation upgrades until something needs them | Keep the cheap or compact form until an input actually forces the expensive one. (also: SVT-AV1)
 - redis-046 | Push filters into the iterator so rejects are never materialized | Apply cheap predicates (pattern, type, expiry) inside the iteration callback, before an element is copied, looked up or allocated.
 - redis-047 | Prune partitions the predicate provably excludes | If a query pattern pins its results to one partition (a literal key, a hash tag), scan only that partition instead of all of them. (also: Valkey)
 - redis-048 | Borrow live data for read-only operations instead of copying | A read-only command that only formats elements into output does not need private copies.
@@ -385,7 +385,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-067 | Read only the section of a file that you need | If a container format stores tagged blocks, a viewer that needs one block can skip the others by reading their length headers and seeking past them. (also: esbuild, ScyllaDB)
 - snes9x-079 | Don't throttle when the user asked for maximum speed | A pacing step that sleeps to reach a target rate should be bypassed entirely in modes that are meant to run as fast as possible.
 - snes9x-104 | Store flag inputs, derive the flags on demand | Instead of computing every status bit after every operation, store the raw result value(s) that determine them and compute a bit only when it is read.
-- snes9x-121 | Decode-on-demand cache with write invalidation | Keep decoded copies of source data in a cache, each with a valid flag. (also: ares)
+- snes9x-121 | Decode-on-demand cache with write invalidation | Keep decoded copies of source data in a cache, each with a valid flag. (also: ares, SVT-AV1)
 - snes9x-137 | Start in the cheap representation, upgrade retroactively | Produce output in the cheaper format by default.
 - snes9x-142 | Decompress a whole block up front, then stream from the buffer | When a consumer reads compressed data through a byte-wise interface, decode the whole requested range into a plain buffer at the start and hand the consumer that buffer.
 - snes9x-143 | Chunked on-demand decoding into a power-of-two ring | For sequential reads of a compressed stream, decode a chunk only when the output ring runs empty, and size the ring as a power of two so wraparound is a mask.
@@ -400,8 +400,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
 - sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back.
-- sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy)
+- sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
+- svtav1-028 | Compare with a constant without filling a block | If a prediction is one value for the whole block, keep that value in a register and compare the source directly with it.
 - tantivy-025 | Thread the current candidate through construction | Creating an iterator often includes positioning it on its first match, which can be expensive.
 - tantivy-027 | Rank by a cheap internal key and convert only the winners | Rank by the raw stored representation as long as its order equals the order of the final value: an order-preserving integer, or a term number in a sorted dictionary.
 - tantivy-031 | Offer an iteration mode that does not build unused fields | If many callers read only part of each record, provide an iterator that skips the rest, and make it a different type so that access to the missing field does not compile. (also: Valkey)
@@ -430,7 +431,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.
-- x264-016 | Order the tests of an all-clear check from cheapest to strictest | To prove that nothing needs to be done, start with a total that is cheap and conservative.
+- x264-016 | Order the tests of an all-clear check from cheapest to strictest | To prove that nothing needs to be done, start with a total that is cheap and conservative. (also: SVT-AV1)
 - x264-017 | Leave a filter early when its thresholds make it a no-op | Filters controlled by strength parameters often do nothing for a whole edge or block.
 - x264-018 | Accept hints about unchanged regions and return what changed | The caller may already know which regions are identical to the previous frame.
 - x264-020 | Read past unwanted items without converting them | A stream that cannot seek must be read in order.

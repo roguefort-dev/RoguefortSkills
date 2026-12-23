@@ -83,12 +83,12 @@ Watch out: The snippet also moves the multiply out of the loop, which is a furth
 Seen in astc-encoder: bae3c14324 2021-04-16 Skips a gather in the AVX2 path when the array of error scales is constant. The message says that this holds for about half of the cases and gives 1-2% better speed at -medium, for AVX2 builds only.
 
 ### astcenc-026 — Keep a derived array and patch only what a change touches
-Lens: caching · Source: astc-encoder
+Lens: caching · Source: astc-encoder · Also: SVT-AV1
 Principle: When a loop adjusts single elements of a small grid and each step needs the values interpolated from it, compute all interpolated values once. After an accepted change, update only the values that depend on the changed element.
 Why it is faster: Most trial steps are rejected, so the derived values stay valid. Reading one value replaces the gather of several taps per item and per step.
 Applies elsewhere: Web / backend: Keep totals per group and patch them when one cell of a table is edited. • Native / systems: Keep incremental hashes or line offsets, and update only the range after an edit. • Audio / DSP / graphics: Keep the residual of a sparse coder and subtract only the changed atom. • Embedded: Keep a running sum of a filter and add the difference when one tap changes.
 Watch out: Floating-point patches drift, so use integers or rebuild now and then. The reverse index must match the forward one exactly. When most steps change something, recomputing in straight loops can win. Measured for this catalogue on a Ryzen 9 7900X: where nearly every step changes a value the patches cost more than they save: 144 entries from any start gave 79.6-104x, the quadratic alone 118-148x
-Seen in astc-encoder: 83be0a6d62 2026-11-04 Computes the full set of interpolated weights once and patches the entries that a changed grid weight contributes to. The message gives about 2% for -fast, 1% for -medium and 0% for -thorough.
+Seen in astc-encoder: 83be0a6d62 2026-11-04 Computes the full set of interpolated weights once and patches the entries that a changed grid weight contributes to. The message gives about 2% for -fast, 1% for -medium and 0% for -thorough. • Also seen in SVT-AV1 (svtav1-041): 32a43033cb 2026-10-31 Computes the contexts of larger blocks once before the optimisation loop, on x86, and refreshes the five positions that read a changed level. The message gives −2.1% instructions for the commit, which also contains other changes. • ad11d76a6c 2026-11-01 Passes the new level to the refresh as a value, to avoid a reload that would wait for the store just made.
 
 ### astcenc-027 — Store derived values with the entry, and reorder only indices
 Lens: caching · Source: astc-encoder

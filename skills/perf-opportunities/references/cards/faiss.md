@@ -99,12 +99,12 @@ Watch out: Choose block sizes so that the temporary matrix fits in a shared cach
 Seen in Faiss: c670118a4e 2017-02-22 The initial import computes exhaustive L2 search in utils.cpp with blocks of 4,096 queries by 1,024 vectors and precomputed norms. • c62ab3a696 2021-04-16 Computed the table of distances between all codewords of a product quantiser with matrix products; for 128 dimensions, two sub-quantisers and 8 bits, the message shows 0.0055773 s falling to 0.0001361 s.
 
 ### faiss-017 — Split a formula by what each part depends on
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: SVT-AV1
 Principle: Expand a score into terms that depend only on the query, only on stored data, or on both. Precompute the data-only terms, compute the query-only terms once, and leave only true cross terms for the inner loop.
 Why it is faster: Terms that were recomputed for each query and partition become a table read or a single value. The method exchanges memory for time, and the table can be large. It pays off when partitions are long compared with the table size.
 Applies elsewhere: Web / backend: Precompute the document part of a ranking formula at indexing time. • Native / systems: Factor cost models into static and per-request parts. • Audio / DSP / graphics: Separate the per-frame, per-object and per-pixel parts of a shading equation. • Embedded: Bake calibration terms and combine them with the live reading.
 Watch out: Cap the table size and fall back to direct computation. The expansion can lose precision when large terms cancel.
-Seen in Faiss: c670118a4e 2017-02-22 The initial import documents this expansion in IndexIVFPQ.cpp and offers the per-list table as an option. It notes that the table needs lists times sub-quantisers times centroids of storage.
+Seen in Faiss: c670118a4e 2017-02-22 The initial import documents this expansion in IndexIVFPQ.cpp and offers the per-list table as an option. It notes that the table needs lists times sub-quantisers times centroids of storage. • Also seen in SVT-AV1 (svtav1-043): 94d361fd28 2026-10-31 Prepares the source terms of a block once for many variances. The AVX-512 versions are exact; the message gives −1.4% instructions and −0.36 to −0.49% cycles at four threads. • c434d646fa 2026-10-31 Arranges the source rows once per search instead of once per position in the 16-wide block search.
 
 ### faiss-018 — Skip pairs that were already compared in an earlier round
 Lens: algorithms · Source: Faiss · Also: Lucene
@@ -203,12 +203,12 @@ Watch out: Derive the segment length from the lane width and the largest entry. 
 Seen in Faiss: 725d1132a4 2026-11-17 One shared kernel sums the byte tables over segments of 256 sub-quantisers, then widens. It replaced a scalar loop on aarch64 that the message describes as about 17 times slower than AVX2 on x86.
 
 ### faiss-037 — Build a table of subset sums from smaller subsets
-Lens: lookup-tables · Source: Faiss
+Lens: lookup-tables · Source: Faiss · Also: SVT-AV1
 Principle: A 16-entry table holding the sum of every subset of four values does not need a loop over the bits of each index. Every entry equals an earlier entry plus one value. Fill the table by doubling.
 Why it is faster: The naive build does four tests for each of the 16 entries. Doubling does one addition per entry, with no branches, and it vectorises. The saving matters when tables are built per query and per partition, because building can then cost more than scanning.
 Applies elsewhere: Web / backend: Precompute scores for all combinations of a few boolean features. • Native / systems: Build tables for grouped bit-matrix multiplication. • Audio / DSP / graphics: Generate distributed-arithmetic filter tables. • Embedded: Fill small FIR lookup tables at start-up without multiplications.
 Watch out: Keep the addition order the same if exact float equality with the old table matters. Watch the total size when tables exist per query and per partition.
-Seen in Faiss: 42765abc00 2026-04-16 Wrote the 16 sums directly in place of a triple nested loop, and avoided holding the full float and byte tables at the same time. At 768 dimensions fast scan went from 13% slower than the plain index to a consistent 2 to 4 times faster, for the three changes together.
+Seen in Faiss: 42765abc00 2026-04-16 Wrote the 16 sums directly in place of a triple nested loop, and avoided holding the full float and byte tables at the same time. At 768 dimensions fast scan went from 13% slower than the plain index to a consistent 2 to 4 times faster, for the three changes together. • Also seen in SVT-AV1 (svtav1-018): b7292868a4 2026-09-15 Builds the motion vector cost table that way per class, with eight constants for the fractional part above the first class. The message gives 9.80 times (EPYC 9D64) and 9.99 times (EPYC 7D13) for the table build.
 
 ### faiss-038 — Split a loop whose branch depends only on the index
 Lens: branching-fast-paths · Source: Faiss

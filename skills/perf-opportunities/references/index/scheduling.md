@@ -1,4 +1,4 @@
-# Lens: scheduling (204 techniques)
+# Lens: scheduling (207 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -54,11 +54,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
 - faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder)
-- ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep)
+- ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
-- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen)
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
@@ -178,6 +178,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-026 | Push unavoidable preparatory work onto idle-priority threads | Work that must happen eventually but not on the critical path (page faulting, hugepage collapse) should run ahead of time on low-priority background threads, so latency-critical code never pays for it. (also: PCSX2)
 - seastar-027 | Bound every queue and make producers pay for overflow | Cap in-flight work at each stage (per-destination queues, cross-core requests, batching stages), and when a cap is hit make the producer wait or do the flushing itself, instead of buffering without limit. (also: Jolt Physics, Valkey)
 - snes9x-029 | Force a GPU sync after present, touching as little data as possible | Drivers queue several frames ahead, which adds latency.
+- svtav1-119 | Cut coarser when several jobs are in flight | If several pictures or requests are processed at once, parallelism comes from their number.
+- svtav1-121 | Run the whole pipeline in one thread on one core | If only one core may be used, call the stages in turn from a simple loop instead of starting a thread per stage.
+- svtav1-123 | Add workers to the slowest stage | The throughput of a pipeline is that of its slowest stage.
 - tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages. (also: DataFusion)
 - tantivy-093 | Warm caches for a new version before anyone can see it | When a new snapshot is ready, run the registered warm-up steps on it first.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains. (also: HAProxy)

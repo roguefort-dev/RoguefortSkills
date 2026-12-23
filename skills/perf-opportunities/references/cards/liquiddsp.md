@@ -323,12 +323,12 @@ Watch out: Minor readability cost; otherwise safe.
 Seen in liquid-dsp: fbb8763c9 2013-05-08 In `iir_group_delay` (`group_delay.c`) the term `c[i] * cexpf(_Complex_I*2*M_PI*_fc*i)` was computed twice per iteration for `t0` and `t1`; it is now computed once into `c0`; no measurement given.
 
 ### liquiddsp-051 — Swap buffer pointers instead of copying arrays between iterations
-Lens: cpu-microopt · Source: liquid-dsp
+Lens: cpu-microopt · Source: liquid-dsp · Also: SVT-AV1
 Principle: In an iterative algorithm that keeps previous and current versions of vectors, swap the pointers to the two buffers at the end of each iteration instead of copying the current contents into the previous buffer.
 Why it is faster: A pointer swap is constant time, whereas each copy moves the whole vector through memory every iteration.
 Applies elsewhere: ML / numerics: iterative solvers and stencil time-stepping with double buffers • Games / graphics: front and back buffers in simulations • Audio / DSP: ping-pong block buffers
-Watch out: Code that keeps pointers into the old buffers must be updated; make sure the final result is read from the right buffer after an odd number of iterations.
-Seen in liquid-dsp: 225d884ca 2026-10-04 In `MATRIX(_cgsolve)` in `src/matrix/src/matrix.cgsolve.proto.c` the stack arrays become `*_buf` backing stores addressed through pointers, and the three per-iteration `memmove(x0, x1, ...)`, `memmove(d0, d1, ...)`, `memmove(r0, r1, ...)` calls are replaced by pointer swaps. No measurement given.
+Watch out: Code that keeps pointers into the old buffers must be updated; make sure the final result is read from the right buffer after an odd number of iterations. In a search the next try goes into the buffer of the loser, so the winner is neither copied nor made again.
+Seen in liquid-dsp: 225d884ca 2026-10-04 In `MATRIX(_cgsolve)` in `src/matrix/src/matrix.cgsolve.proto.c` the stack arrays become `*_buf` backing stores addressed through pointers, and the three per-iteration `memmove(x0, x1, ...)`, `memmove(d0, d1, ...)`, `memmove(r0, r1, ...)` calls are replaced by pointer swaps. No measurement given. • Also seen in SVT-AV1 (svtav1-100): 2ad4811054 2026-11-29 The search over interpolation filters predicts each filter into the buffer that does not hold the best prediction. At most one copy is made at the end; before, the selected filter was predicted again. For 8-bit and not in the first stage.
 
 ### liquiddsp-052 — Make the build select hand-vectorized kernel sources per target ISA
 Lens: compiler-build · Source: liquid-dsp

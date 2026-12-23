@@ -387,12 +387,12 @@ Watch out: —
 Seen in PCSX2: `GSDevice::AgePool()` runs once per frame: `m_frame++; while (m_pool.size() > 20 && m_frame - m_pool.back()->last_frame_used > 10) { delete m_pool.back(); m_pool.pop_back(); }`. Each texture records `last_frame_used` when it is recycled into the pool. ab77eb464 2010-05 “GSDx: Free textures that have been in the unused texture pool for a few frames…”
 
 ### pcsx2-086 — Derive repeated outputs by copying, not recomputing
-Lens: algorithms · Source: PCSX2
+Lens: algorithms · Source: PCSX2 · Also: SVT-AV1
 Principle: If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ. Don't run the full transform again for each.
 Why it is faster: —
 Applies elsewhere: mesh builders reusing shared vertices; spreadsheet engines copying a computed row and adjusting one cell; CSS layout reusing measurements for identical siblings.
-Watch out: —
-Seen in PCSX2: zzogl's sprite kick used to call `SetKickVertex` six times. It now converts two vertices and sets `p[3] = p[0]; p[2] = p[0]; p[4] = p[1]; p[5] = p[1];` before adjusting x coordinates. A follow-up keeps `gsTriFanVertex` so that strips and fans reuse the previously computed vertex. 02efc340e 2010-10 “GregMiscellaneous: zzogl-pg: * copy some vertex instead of re compute them twice…” · 3c6dd04c1 2010-10 “… Reuse previous computed vertex for _strip & _fan primitives”
+Watch out: If several divisions of a region share a piece, the geometry says which results coincide, without a hash or search.
+Seen in PCSX2: zzogl's sprite kick used to call `SetKickVertex` six times. It now converts two vertices and sets `p[3] = p[0]; p[2] = p[0]; p[4] = p[1]; p[5] = p[1];` before adjusting x coordinates. A follow-up keeps `gsTriFanVertex` so that strips and fans reuse the previously computed vertex. 02efc340e 2010-10 “GregMiscellaneous: zzogl-pg: * copy some vertex instead of re compute them twice…” · 3c6dd04c1 2010-10 “… Reuse previous computed vertex for _strip & _fan primitives” • Also seen in SVT-AV1 (svtav1-034): bef675015e 2019-04-27 Adds a table of redundant blocks and a check for an already coded twin before a block is evaluated, inside a large mixed commit. • 6652076ec4 2023-12-22 Restructures the block loop. At HEAD a function copies the first block of a three-part shape from the two-part shape that starts with the same block.
 
 ### pcsx2-087 — Move 128-bit data with 128-bit loads and stores
 Lens: simd · Source: PCSX2 · Also: Flycast

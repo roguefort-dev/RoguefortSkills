@@ -563,12 +563,12 @@ Watch out: —
 Seen in Flycast: `makePrimRestartIndex()` in the new `core/hw/pvr/ta_util.cpp` writes `*ctx->idx.Append() = ~0;` between merged polygons and around skipped infinite vertices. `makeIndex()` remains as the degenerate-triangle fallback for GLES, which lacks `GL_PRIMITIVE_RESTART`. The commit says it uses primitive restart “to avoid too many degenerate triangles.” f9feaa313 2022-12 “pvr: sort triangles during parse. Use primitive restart”
 
 ### flycast-146 — Do shared work once in the producer, not in every consumer
-Lens: algorithms · Source: Flycast
+Lens: algorithms · Source: Flycast · Also: SVT-AV1
 Principle: If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there. Every consumer then draws from the prepared data, and the work drops out of the time-critical draw loop.
 Why it is faster: —
 Applies elsewhere: sort or index data once at ingestion rather than in each report query, and precompute layout in a build step rather than in each client.
 Watch out: —
-Seen in Flycast: Each renderer (GL, GL4, DX9, DX11, Vulkan) used to call `SortPParams` or its own `SortTriangles` inside its draw function. Per-strip sorting moved into `ta_parse_vdrc`/`ta_parse_naomi2`. Then per-triangle sorting moved too: `sortTriangles(rend_context&, RenderPass&, ...)` fills `ctx.sortedTriangles` using the same index buffer as everything else, and the renderers only consume the result. 4c7df6c7f 2022-12 “pvr: don't merge polys in per-triangle. merge polys in per-strip” · f9feaa313 2022-12 “pvr: sort triangles during parse. Use primitive restart”
+Seen in Flycast: Each renderer (GL, GL4, DX9, DX11, Vulkan) used to call `SortPParams` or its own `SortTriangles` inside its draw function. Per-strip sorting moved into `ta_parse_vdrc`/`ta_parse_naomi2`. Then per-triangle sorting moved too: `sortTriangles(rend_context&, RenderPass&, ...)` fills `ctx.sortedTriangles` using the same index buffer as everything else, and the renderers only consume the result. 4c7df6c7f 2022-12 “pvr: don't merge polys in per-triangle. merge polys in per-strip” · f9feaa313 2022-12 “pvr: sort triangles during parse. Use primitive restart” • Also seen in SVT-AV1 (svtav1-122): 2fec65472a 2022-05-10 Moves the resizing of the input picture from the restoration stage, where it ran several times, to the stage before.
 
 ### flycast-148 — Move per-vertex transforms from CPU to GPU
 Lens: gpu-rendering · Source: Flycast

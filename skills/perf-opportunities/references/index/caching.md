@@ -1,4 +1,4 @@
-# Lens: caching (297 techniques)
+# Lens: caching (298 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -11,7 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of… (also: crossbeam)
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly, Valkey, QuestDB)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT)
-- astcenc-026 | Keep a derived array and patch only what a change touches | When a loop adjusts single elements of a small grid and each step needs the values interpolated from it, compute all interpolated values once.
+- astcenc-026 | Keep a derived array and patch only what a change touches | When a loop adjusts single elements of a small grid and each step needs the values interpolated from it, compute all interpolated values once. (also: SVT-AV1)
 - astcenc-027 | Store derived values with the entry, and reorder only indices | In a move-to-front or recently-used list, keep the entries in fixed places and move small indices.
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next.
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
@@ -206,11 +206,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-038 | When a rebuildable cache fills up, drop all of it and keep only the live entries | If every entry can be recomputed and the working set shifts over time, skip per-entry recency tracking.
 - re2-040 | Cache the set-up result per small context, not per call | If the initial state of a computation depends only on a handful of context bits, index a small table by those bits and fill each slot on first use.
 - redis-103 | Precompute frequent output fragments once and reference them | Very common outputs (status replies, small integers, length headers such as `$3\r\n` and `*2\r\n`, frequently emitted commands) should be built once at startup and copied or referenced, not formatted per reply. (also: Aeron, NATS, Netty)
-- redis-104 | Compute derived values once per request and pass them along | Properties of an input that many helpers need (its parsed integer, hash, slot, length, lookup result) should be computed once and threaded through the call chain or attached to the request, not recomputed in… (also: Opus, jemalloc, PPSSPP, RocksDB, Aeron, Pebble, Netty)
+- redis-104 | Compute derived values once per request and pass them along | Properties of an input that many helpers need (its parsed integer, hash, slot, length, lookup result) should be computed once and threaded through the call chain or attached to the request, not recomputed in… (also: Opus, jemalloc, PPSSPP, RocksDB, Aeron, Pebble, Netty, SVT-AV1)
 - redis-105 | Memoize results that cannot change for the life of the process or entity | Syscall results and formatted strings that are fixed for the process (uname, build id) or for an entity (a connection's peer address), and lookup handles that never change, should be computed once and stored. (also: libuv, H2O, curl, Seastar, Tokio, Folly)
 - redis-106 | Read the clock rarely: a cached coarse time, refreshed on a tick or bounded drift | Keep a process-wide time value refreshed once per event-loop tick (or when a cheap monotonic delta exceeds a bound) and let operations that need only coarse precision read it; use a calibrated cycle counter… (also: Aeron, memcached, Seastar, Kafka, NATS, VictoriaMetrics)
 - redis-108 | Refresh expensive metrics on a timer, or estimate them by sampling | When a metric is expensive to read and does not need real-time precision, sample it periodically and serve the cached value; when an exact answer would need an O(N) walk, estimate from K samples, and track… (also: ScyllaDB, VictoriaMetrics)
-- redis-111 | Replace a pure function over a small domain with a precomputed table | If a hot loop evaluates a pure function over a small discrete domain, compute all values once into a table and replace the computation with a load. (also: jemalloc, simdjson, zstd, Netty, PPSSPP, liquid-dsp, VictoriaMetrics)
+- redis-111 | Replace a pure function over a small domain with a precomputed table | If a hot loop evaluates a pure function over a small discrete domain, compute all values once into a table and replace the computation with a load. (also: jemalloc, simdjson, zstd, Netty, PPSSPP, liquid-dsp, VictoriaMetrics, SVT-AV1)
 - redis-112 | Bound any cache keyed by client-controlled content | A cache whose keys come from clients (script bodies, query texts) must have a size cap and an eviction order, with explicitly pinned entries exempt; use an intrusive list node next to the entry for O(1)…
 - redis-113 | Let clients cache reads, and push one-shot invalidations from the server | Clients keep a local copy of data they read; the server remembers who read which key and sends an invalidation on write.
 - ripgrep-025 | Spend a larger, bounded budget on full tables for hot automata | Give a table-driven engine enough memory to build its complete table for moderately sized inputs, or enough cache for lazily built states.
@@ -260,6 +260,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg, esbuild)
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.
 - sqlite-091 | Store data in the form readers need: normalize once at write time | Do conversions (case folding, binary encoding, sort order) once when data is stored or registered, rather than on every read or lookup. (also: Seastar)
+- svtav1-033 | Do not retry kinds the same place just rejected | When the same item is evaluated again under slightly different conditions, its earlier choice is a strong hint.
 - tantivy-039 | Fetch adjacent offsets with one shared lookup | Variable-length records are described by offsets, and every read needs offset i and offset i + 1.
 - tantivy-041 | Keep the automaton states of the shared prefix | When an automaton runs over sorted, prefix-compressed keys, keep the state after each byte in a stack. (also: Lucene)
 - tigerbeetle-065 | Cache only data that gets re-read, and allow zero-size caches | Rank data types by temporal locality and expected hit rate.
@@ -289,8 +290,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-039 | Rotate two caches instead of tracking the age of each entry | Keep a current and a previous cache. Look into the current one first, then into the previous one, and copy hits forward. After a fixed time, the previous cache is dropped and the current one takes its place. (also: Lucene)
 - victoriametrics-044 | Keep old points of a time series result and compute only the new ones | A dashboard asks for the same query with a window that moves forward.
 - x264-026 | Precompute interpolated planes instead of filtering per request | When many overlapping requests need the same filtered samples, filter the whole plane once and store the variants.
-- x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b.
-- x264-028 | Keep a flag that the scratch result from the decision phase is still valid | The decision phase often computes exactly what the final phase needs.
+- x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b. (also: SVT-AV1)
+- x264-028 | Keep a flag that the scratch result from the decision phase is still valid | The decision phase often computes exactly what the final phase needs. (also: SVT-AV1)
 - x264-029 | Store value + 1 in a zeroed cache so that zero means "not computed" | A cache reset by clearing memory needs a way to tell an empty slot from a computed zero.
 - x264-030 | Gather neighbour state into a small grid with constant offsets | Per-block data in frame-wide arrays needs edge tests and long index calculations.
 - x264-031 | Memoise pairwise costs by distance while planning over a window | A planner that compares many arrangements asks for the cost of the same item pairs again and again.

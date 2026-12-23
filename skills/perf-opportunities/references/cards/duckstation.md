@@ -1315,12 +1315,12 @@ Watch out: —
 Seen in DuckStation: A new `VideoThreadAsyncBufferCallCommand { void (*func)(void*); }` was added, with `static_assert(std::is_trivially_destructible_v<...>)`. The consumer runs `acmd->func(acmd + 1)`. The old path wrapped the buffer pointer in a `std::function` lambda and then had to call `~VideoThreadAsyncCallCommand()`. 05d470be1 2026-04 “VideoThread: Add VideoThreadAsyncBufferCallCommand” • Also seen in Filament (filament-056): b3d758f3b 2018-08-03 filament/src/driver/CommandStream.h in the initial import generates such records for the whole driver interface. The offset to the next record is an output parameter so the compiler can use a tail call.
 
 ### duckstation-271 — Write header functions so the linker can deduplicate them
-Lens: compiler-build · Source: DuckStation
+Lens: compiler-build · Source: DuckStation · Also: SVT-AV1
 Principle: A `static` function or constant in a header gives every translation unit its own private copy. `inline` gives them external linkage with one-definition semantics, so the linker folds the copies into one. The binary gets smaller and less instruction-cache space is wasted.
 Why it is faster: —
 Applies elsewhere: `inline constexpr` constants in C++17 headers, C99 `inline` plus a single `extern` definition, avoiding `static` helpers in widely included headers.
 Watch out: —
-Seen in DuckStation: Many `ALWAYS_INLINE static` helpers in `log.h`, `string_util.h`, `bus.h`, `cpu_core.h` and `ryml_helpers.h` became plain `inline`. The commit reports “a couple percent” off the debug binary size. 52d9f73f9 2025-07 “Misc: Replace a bunch of static qualifiers with inline”
+Seen in DuckStation: Many `ALWAYS_INLINE static` helpers in `log.h`, `string_util.h`, `bus.h`, `cpu_core.h` and `ryml_helpers.h` became plain `inline`. The commit reports “a couple percent” off the debug binary size. 52d9f73f9 2025-07 “Misc: Replace a bunch of static qualifiers with inline” • Also seen in SVT-AV1 (svtav1-076): 7fa6438875 2025-08-08 Moves further tables from headers to source files to avoid copies.
 
 ### duckstation-272 — Return one named object so the compiler can elide the copy
 Lens: compiler-build · Source: DuckStation · Also: Snes9x

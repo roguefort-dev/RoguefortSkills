@@ -1,4 +1,4 @@
-# Lens: algorithms (1002 techniques)
+# Lens: algorithms (1012 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -266,7 +266,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-014 | Use sorted order and prefix sums for one-dimensional clustering | In one dimension, optimal clusters are contiguous ranges of the sorted values.
 - faiss-015 | Compute the change of a move, not the whole objective | In local search or annealing over permutations, a swap touches only the terms that involve the two swapped elements.
 - faiss-016 | Turn all-pairs distances into a matrix product plus norms | The squared distance equals the two squared norms minus twice the dot product.
-- faiss-017 | Split a formula by what each part depends on | Expand a score into terms that depend only on the query, only on stored data, or on both.
+- faiss-017 | Split a formula by what each part depends on | Expand a score into terms that depend only on the query, only on stored data, or on both. (also: SVT-AV1)
 - faiss-018 | Skip pairs that were already compared in an earlier round | Iterative refinement often compares the same pairs again. (also: Lucene)
 - faiss-019 | Process distinct items and attach copies to a representative | Real data often contains exact duplicates.
 - faiss-020 | Repeat only the items that failed the last check | If a repair loop alternates between testing a sample and fixing problems, do not test the entire sample again in each round.
@@ -277,7 +277,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-005 | Use a heap when you repeatedly extract the smallest and insert a new element | Building Huffman code lengths needs the two smallest weights again and again.
 - ffmpeg-006 | Seed searches with predictors and prune candidates that cannot win | Start a search from a few highly probable candidates (neighbours' results, the previous frame's result, the median), refine locally, and remember what was already evaluated. (also: x264)
 - ffmpeg-007 | Use a small additive lagged generator when randomness only needs to be noise-like | Dither and noise filling need decorrelated numbers, not cryptographic or long-period statistical quality.
-- ffmpeg-008 | Spend a few cycles classifying the work so the expensive stage can use its biggest kernel | Before an expensive per-piece stage, check cheaply whether adjacent pieces share parameters and merge them into one larger unit.
+- ffmpeg-008 | Spend a few cycles classifying the work so the expensive stage can use its biggest kernel | Before an expensive per-piece stage, check cheaply whether adjacent pieces share parameters and merge them into one larger unit. (also: SVT-AV1)
 - ffmpeg-010 | Tally items per class in the inner loop and apply the cost function once per class afterwards | When each item's contribution depends only on a small class id, the hot loop should do nothing but increment a counter for the class.
 - ffmpeg-012 | Detect that an iteration has entered a cycle instead of running it to the iteration cap | For iterated maps where some inputs never reach the exit condition, compare the current state against a saved earlier state (saved at doubling intervals).
 - ffmpeg-013 | Evaluate an expensive function on a coarse grid and fill between samples that agree | Compute the costly per-point function at every other point first.
@@ -319,7 +319,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-083 | Detect changes by content hash, not write counters | Bumping a revision counter on every write marks data dirty even when it is written back unchanged, or toggled away and back. (also: Envoy)
 - flycast-085 | Fast-path no-op instructions and decode fields only where used | In an interpreter, unpacking every field of every instruction up front wastes work on fields that most paths never read.
 - flycast-121 | Use the expensive algorithm only when the input needs it | Exact per-element ordering is costly. When metadata says the order is already defined, fall back to the cheap path. A coarser, cheaper option can also be offered as a tradeoff against accuracy.
-- flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there.
+- flycast-146 | Do shared work once in the producer, not in every consumer | If several back ends each sort or reorganize the same input, move that step into the common stage that builds the data and store the result there. (also: SVT-AV1)
 - flycast-149 | Hoist per-state decoding out of per-item loops | If a value derived from state (an unpacked color, a decoded flag) changes only when the state changes, compute it at that moment and keep the result. (also: HarfBuzz)
 - fmt-002 | Replace arbitrary-precision arithmetic with a bounded fixed-point computation | Work out how many bits an exact or provably sufficient answer needs in the worst case.
 - fmt-003 | Try a cheap approximation that knows when it may be wrong | Compute with limited precision and carry an error bound. (also: LuaJIT)
@@ -660,7 +660,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
 - opus-004 | Place most units with a cheap projection before greedy refinement | In a greedy allocation that places K units one at a time with a full search per unit, place many units at once when K is large, for example by flooring a scaled projection as close to K as possible without…
-- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264, libvips)
+- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264, libvips, SVT-AV1)
 - opus-007 | Transform a scratch copy instead of undoing in-place transforms | If a buffer you do not own is transformed in place temporarily and then inverse-transformed to restore it, copy it into scratch and transform the copy.
 - opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag… (also: OpenBLAS)
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
@@ -671,7 +671,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-044 | Skip a whole run of no-op iterations arithmetically | When a loop's iterations only advance pointers and counters unless some rare item is present, check up front that the item is absent and the data is all there.
 - pcsx2-057 | Search outward from the most likely position, and cache the answer | When a brute-force search target usually sits near a known point, start there and move outward in both directions, instead of sweeping from one end.
 - pcsx2-065 | Bucket a cache by its lookup key and keep a last-hit shortcut | One global pool of cached entries means every lookup scans unrelated candidates.
-- pcsx2-086 | Derive repeated outputs by copying, not recomputing | If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ.
+- pcsx2-086 | Derive repeated outputs by copying, not recomputing | If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ. (also: SVT-AV1)
 - pcsx2-101 | One reciprocal instead of many divides | Several divisions by the same denominator can become one reciprocal and several multiplies. (also: Eigen)
 - pcsx2-131 | Replace a counting loop with arithmetic | A loop that just decrements a counter once per fixed-size chunk can be replaced by one division.
 - pcsx2-147 | Build a reverse index instead of walking chains on each lookup | If finding the owner of a block means walking every file's cluster chain, each lookup costs O(total clusters). (also: HarfBuzz)
@@ -804,7 +804,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2)
 - redis-007 | Partition the index along the dimension you query by | If a workload constantly asks "all items in partition P" (count, iterate, drop), give each partition its own structure instead of keeping one global index plus a secondary index by partition. (also: Jolt Physics)
 - redis-009 | Accumulate unordered, then order once | When merging many keyed inputs into an ordered result, aggregate into a hash map first and build the ordered structure once at the end, pre-sized.
-- redis-010 | Walk the big space once and group by key so expensive work runs once per key | "For each owner, scan every slot" or "for each subscriber, match its pattern" repeats work. (also: PostgreSQL, mold)
+- redis-010 | Walk the big space once and group by key so expensive work runs once per key | "For each owner, scan every slot" or "for each subscriber, match its pattern" repeats work. (also: PostgreSQL, mold, SVT-AV1)
 - redis-011 | Turn per-element edits of packed arrays into one batched pass | In a contiguous packed array every insert or resize moves the tail. (also: PostgreSQL)
 - redis-012 | Sort only the window you return (partial sort / top-K) | When only elements [start, end] of the sorted output are needed, use a partial quicksort or selection that recurses only into partitions overlapping the window. (also: Tantivy, ScyllaDB)
 - redis-013 | Sample from a hash table in contiguous batches, not by independent random probes | If you need N samples rather than perfectly uniform independent draws, jump to one random bucket and scan forward to collect N entries. (also: Valkey)
@@ -897,7 +897,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-002 | Derive the next shifted candidate from the previous one | When candidate inputs are the same signal at consecutive offsets, moving by one offset shifts the input and brings in one new sample.
 - speexdsp-003 | Split a squared distance into a dot product and stored energies | The squared distance |x - c|^2 equals |x|^2 - 2 x.c + |c|^2.
 - speexdsp-004 | Store one half of a symmetric set and read the sign from the score | If the candidate set holds both c and -c, store only c.
-- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264, astc-encoder)
+- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264, astc-encoder, SVT-AV1)
 - speexdsp-006 | Compute a smooth, costly function on coarse bands and interpolate | When the result varies slowly along an axis, evaluate it at a few representative points and interpolate to full resolution.
 - speexdsp-007 | Track a sliding minimum with two running values | To follow the minimum over roughly the last L steps, keep one minimum for the answer and one for the current block.
 - speexdsp-008 | Keep only the K most extreme samples of each sub-window | If a decision depends only on the worst few events, such as the latest arrivals, keep a short sorted list of those plus a total count.
@@ -914,13 +914,23 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
-- sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt)
+- sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt, SVT-AV1)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known.
 - sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case.
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
 - sqlite-018 | Use logarithmic and exact-integer numeric algorithms | Compute powers by squaring, not by repeated multiplication.
+- svtav1-002 | Search only the part no earlier window covered | When several search windows overlap and only the overall best counts, a position judged once does not have to be judged again.
+- svtav1-006 | Let two coarse results decide which fine splits to try | Fine variants usually behave like the coarse variant they refine.
+- svtav1-008 | Visit positions coarse to fine when a table has a cap | If only a limited number of entries can be kept, the visiting order decides which ones.
+- svtav1-009 | Use a value that fits the key as its own hash | If the data to be hashed is no longer than the key, pack it into the key directly.
+- svtav1-010 | Check once that half the rows represent the whole | Compute costs from every second row and double them, but only for blocks where a first test shows that even and odd rows give almost the same error.
+- svtav1-011 | Size the search window by what the first look found | Use the result of a coarse step to choose the size of the next one: a small window if the match is already good and near, the full one if it is not.
+- svtav1-015 | Search independent settings separately and combine the best | If the total cost is a sum of a term for each setting plus a small joint term, find the best value of each setting for every case of the joint term, then combine.
+- svtav1-016 | Refine only the part of the list that carries the value | If items are ordered by importance, apply the expensive refinement to the first share and leave the tail as it is.
+- svtav1-017 | Estimate from the input to break a feedback loop | Where each step needs the finished output of the last one, a rough first pass can use the original input instead.
+- svtav1-019 | Estimate a long cost from its length alone | If an exact cost needs a pass over all entries and the length of the list already explains most of it, use a linear formula for long lists.
 - tantivy-004 | Ask an iterator whether it contains a value instead of moving it to the next match | An intersection needs a yes or no for its candidate, but a regular seek must also find the next match after a miss.
 - tantivy-006 | Combine dense sorted streams through small bitmap windows | Process the id space in windows of a few thousand ids. (also: Lucene)
 - tantivy-008 | Abandon a candidate when the remaining parts cannot save it | If a score is a sum of parts that become available one by one, precompute the sum of upper bounds of all later parts. (also: Lucene)
@@ -973,11 +983,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.
-- x264-001 | Reject candidates with a lower bound built from precomputed block sums | The sum of absolute differences between two blocks can never be smaller than the absolute difference of their sums. (also: Faiss)
+- x264-001 | Reject candidates with a lower bound built from precomputed block sums | The sum of absolute differences between two blocks can never be smaller than the absolute difference of their sums. (also: Faiss, SVT-AV1)
 - x264-002 | Rotate a search pattern so that each step tests only new points | When an iterative pattern search moves to the best neighbour, part of the next pattern overlaps the previous one.
 - x264-005 | Add the unavoidable cost before the search so limits trip sooner | If an option carries a fixed cost, start its running total with that cost instead of adding it at the end.
-- x264-006 | After the first half, stop if a cheap estimate says the whole will lose | A split choice is only useful if all its parts together beat the best alternative.
-- x264-007 | Use the scores of a few probe options to rule out their relatives | Options often form families along an axis, such as directions.
+- x264-006 | After the first half, stop if a cheap estimate says the whole will lose | A split choice is only useful if all its parts together beat the best alternative. (also: SVT-AV1)
+- x264-007 | Use the scores of a few probe options to rule out their relatives | Options often form families along an axis, such as directions. (also: SVT-AV1)
 - x264-008 | Restrict an optimal search to the greedy answer and its neighbour | Compute the greedy result for every element with a fast vector pass.
 - x264-011 | Compute a parameter guess from statistics and search only next to it | The gain and offset that map one signal to another can be estimated from mean and variance.
 - x264-012 | Probe the far end of a range first and keep the result for the loop | If the current setting gives an empty result, nearby settings probably do so too.
@@ -990,7 +1000,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zlibng-006 | Compute the size of each output form from counts, then produce only the best one | When several encodings are possible, their exact sizes often follow from a histogram and the code lengths.
 - zstd-001 | Replace search with a single-probe hash index | To find an earlier occurrence of the data at the cursor, hash a fixed-width prefix into a table that remembers only the last position per slot. (also: Snappy)
 - zstd-002 | Try the most recently successful answers before searching | Structured data repeats at the same distance or key again and again.
-- zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer, astc-encoder)
+- zstd-003 | Stop searching when the answer is good enough | Define a "sufficient" result and stop the search the moment a candidate reaches it. (also: meshoptimizer, astc-encoder, SVT-AV1)
 - zstd-005 | Delay commitment by one step and compare estimated gain | Don't take the first acceptable candidate. (also: Snappy)
 - zstd-006 | Forward dynamic programming over approximate prices, pruned hard | For the highest quality tier, treat parsing as a shortest path: relax `cost[pos+len] = min(cost[pos] + price(choice))` over every candidate at every position, then backtrack.
 - zstd-007 | Fix the cost model instead of compensating with heuristics | An optimizing search is only as good as its price function.

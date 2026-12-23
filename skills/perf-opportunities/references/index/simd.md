@@ -1,4 +1,4 @@
-# Lens: simd (333 techniques)
+# Lens: simd (339 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -69,7 +69,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-051 | Pad missing samples with a value that all later operations ignore | Where neighbours are missing, write a sentinel into the padding and let the kernel run without edge tests.
 - dav1d-052 | Subtract a bias so intermediates fit 16-bit lanes | If the unsigned range of an intermediate just exceeds a narrow signed type, subtract a constant before storing it. (also: x264)
 - dav1d-053 | Stay in 8-bit lanes by proving bounds and splitting the accumulator | Do differences, limits and even accumulation in bytes if the bounds allow it.
-- dav1d-055 | Use a rounding high multiply instead of widening to 32 bits | For (a * b + half) >> s with 16-bit inputs, pre-shift one factor so that the wanted bits land in the upper half of the product.
+- dav1d-055 | Use a rounding high multiply instead of widening to 32 bits | For (a * b + half) >> s with 16-bit inputs, pre-shift one factor so that the wanted bits land in the upper half of the product. (also: SVT-AV1)
 - dolphin-027 | Decode pixels 16 bytes at a time, with runtime CPU dispatch | Nibble expansion, byte shuffles and channel swizzles map directly onto SIMD AND/shift/OR and byte-shuffle instructions, so one instruction handles 16 pixels or channels.
 - dolphin-028 | Precompute each input byte's vector contribution | A linear transform such as a color-space conversion is a sum of per-input terms.
 - dolphin-097 | Widen packed data with unpack instructions, not per-element broadcasts | To expand narrow elements into wider ones (for example 8-bit intensity into 32-bit RGBA), load a whole run of source bytes into one vector register and interleave it with itself using unpack.
@@ -99,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-304 | Index with the natural element width instead of gathering words and extracting fields | If each index is exactly one byte, read the bytes directly and use them as table indices.
 - duckstation-306 | Replace a gather with one contiguous load when the access pattern is sequential | Gathers cost roughly one load per lane. If you can prove the addresses for a vector are consecutive, for example when coordinates step by one and no wrap or remap applies, issue a single vector load. Check…
 - eigen-076 | Pad small triangles with zeros so that one rectangular kernel serves all | Cut a triangular operand into narrow panels.
-- eigen-080 | Find the maximum with vectors and locate its position only once | To find the index of the largest item, compare whole vectors with the best value so far and note only which block improved it. (also: OpenBLAS)
+- eigen-080 | Find the maximum with vectors and locate its position only once | To find the index of the largest item, compare whole vectors with the best value so far and note only which block improved it. (also: OpenBLAS, SVT-AV1)
 - eigen-082 | Treat arrays of booleans as byte lanes | If every flag is a byte with the value 0 or 1, then logical operations on flags are bitwise operations on whole registers.
 - embree-044 | Hide the lane number in the lowest bits of the sort key | When sorting a handful of vector lanes by a number, overwrite the lowest bits of each key with its lane number and sort only the keys.
 - embree-045 | Switch from batch steps to single steps when few members are still active | Batched work over several queries pays off only while most lanes are busy.
@@ -110,7 +110,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-062 | Let packed bits act directly as a lane mask | To sum the floats whose bit is set, do not test bits one at a time through a helper function.
 - faiss-063 | Keep the running minimum in registers instead of storing all distances | When only the nearest item is needed, do not write all distances to a buffer and scan them afterwards. (also: astc-encoder)
 - ffmpeg-148 | Vectorise running sums and neighbour predictors by restructuring the dependency | Loops where each output depends on the previous one (prefix sums, left/median prediction) look unvectorisable. (also: ClickHouse)
-- ffmpeg-149 | Keep vector lanes as narrow as the arithmetic allows | Every doubling of lane width halves elements per register.
+- ffmpeg-149 | Keep vector lanes as narrow as the arithmetic allows | Every doubling of lane width halves elements per register. (also: SVT-AV1)
 - ffmpeg-150 | Build simple vector constants in registers and pick the instruction that needs none | All-ones, all-zeros and constants derived from them by a shift or add can be generated with two register-only instructions instead of loading from memory.
 - ffmpeg-151 | Own the entire inner loop: one block, a single index counting up to zero, two rows per pass | When hand-writing a vector kernel, include the loop itself rather than fragments stitched together by compiler-generated code.
 - ffmpeg-153 | Reshape a scalar loop into a shared, already-vectorised primitive behind a function pointer | Before writing new SIMD, check whether the loop is an instance of a kernel the project already has (sum of absolute differences, windowing, interleave, min, shift). (also: Opus)
@@ -153,12 +153,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-069 | Split a vector into both output sides with one permute and two overlapping full-width stores | A partition usually packs the accepted lanes for one output and the rejected lanes for the other.
 - highway-070 | Sort small arrays as a matrix: sort the columns with a network, then merge the rows | Treat a short array as rows of vector width.
 - highway-072 | Let sloppy vector stores overrun into a small staging buffer, then bulk-copy to the exact destination | Fast variable-length output writes a full vector and advances by the number of valid lanes. (also: Embree)
-- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring, Embree, QuestDB, Lucene)
+- highway-073 | Count matches in narrow lanes and widen only just before they can overflow | A vector comparison produces all-ones, which is -1 as an integer. (also: simdutf, CRoaring, Embree, QuestDB, Lucene, SVT-AV1)
 - highway-074 | Find the position of an extreme value by tracking a block number per lane | To find the index of the minimum, keep the best value and the number of the block that supplied it in each lane.
-- highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1. (also: simdutf)
+- highway-075 | Build the offset-by-one vector from two registers instead of loading it again | Comparing each element with its neighbour needs the vector at i and the one at i+1. (also: simdutf, SVT-AV1)
 - highway-076 | Pack two results into one horizontal sum by giving each lane a combined weight | A horizontal sum is linear, so one sum can return several facts if they occupy separate bit ranges.
 - highway-077 | Find a slot in a sorted node by counting smaller keys instead of binary searching | In a sorted block of bounded size, the lower bound of x equals the number of keys below x. (also: Abseil, ScyllaDB, Lucene)
-- highway-078 | Rewrite a comparison into the form your instruction set has natively | Comparisons can be restated: a <= b is max(a, b) == b, count(a <= b) is n - count(a > b), and for integers a < x is a <= x - 1 if x > 0.
+- highway-078 | Rewrite a comparison into the form your instruction set has natively | Comparisons can be restated: a <= b is max(a, b) == b, count(a <= b) is n - count(a > b), and for integers a < x is a <= x - 1 if x > 0. (also: SVT-AV1)
 - highway-080 | Give each lane and thread its own non-overlapping random stream through jump-ahead | A generator with a linear state update can be advanced by a huge number of steps at once.
 - highway-081 | Turn a comparison result into a 64-bit integer with four bits per byte | If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte. (also: Folly)
 - highway-082 | Reduce with cheap lane-wise operations until one special horizontal instruction finishes the job | For a minimum, maximum or sum over a vector, first combine the upper with the lower half lane by lane. (also: Eigen, astc-encoder)
@@ -168,13 +168,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D, Embree)
 - jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds.
 - jolt-045 | Move the selected lanes to the front with a few conditional shifts | To keep only lanes with a true flag, go from the last lane to the first and shift the later lanes down wherever a flag is false.
-- jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block.
+- jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block. (also: SVT-AV1)
 - jpegturbo-053 | Split a constant above one into an integer part and a small remainder to stay in narrow lanes | A signed 16-bit multiply-high can only represent factors in a limited range.
 - jpegturbo-054 | Expand a shared-multiplication butterfly into independent two-term dot products | Fast algorithms often save a multiplication by sharing an intermediate product.
 - jpegturbo-055 | Reduce element width before transposing or shuffling, not after | If a data rearrangement is adjacent to a conversion to a smaller type, do the conversion first.
 - jpegturbo-056 | Do not let a fused scalar path displace separate vectorised stages | Fusion saves memory traffic, while vectorisation saves arithmetic.
 - jpegturbo-057 | Compute the last vector completely and store it in halving pieces | For a remainder that may not be written as a full vector, still do the arithmetic for all lanes. (also: astc-encoder)
-- kfr-034 | Derive block width from register width times register count | The best unroll factor depends on how many values the machine can hold in registers, not only on vector length.
+- kfr-034 | Derive block width from register width times register count | The best unroll factor depends on how many values the machine can hold in registers, not only on vector length. (also: SVT-AV1)
 - kfr-035 | Run a serial cascade as a pipeline with one stage per vector lane | Filters in series cannot be vectorised over time because each output feeds back.
 - kfr-039 | Decompose a wide shuffle into two in-register permutes and a blend | If a shuffle of a multi-register value takes its results from only two registers, permute each of them separately and merge with a mask.
 - libdeflate-065 | Sum in narrow per-position counters and multiply once per chunk | If each vector lane is always multiplied by the same weight, first add up the raw values per lane.
@@ -253,7 +253,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-169 | Generate repeating integer patterns with vector adds | If an output sequence is a fixed pattern plus a running base, as in strip-to-list index conversion, precompute the pattern in a few vector registers. (also: DuckStation)
 - ppsspp-170 | Overshoot the end instead of writing a scalar tail | If the destination buffer has slack, for example because it is append-only and the next write will overwrite the extra, round the vector loop count up and let it write a few elements past the logical end. (also: LZ4, meshoptimizer, zlib-ng)
 - ppsspp-173 | An unrolled vector copy when alignment is guaranteed | When base and size are known to be multiples of 64 bytes, a loop of four 16-byte loads followed by four stores avoids `memcpy`'s size and alignment dispatch, and keeps several loads in flight at once.
-- ppsspp-215 | Build packed pixels in a register and store one word | To convert colors, build the whole 32-bit RGBA value in a register and store it once, not four separate bytes.
+- ppsspp-215 | Build packed pixels in a register and store one word | To convert colors, build the whole 32-bit RGBA value in a register and store it once, not four separate bytes. (also: SVT-AV1)
 - ppsspp-216 | Vectorize the hottest inner kernel with narrow integer or float lanes | Once profiling shows a kernel such as a filter tap loop or bilinear blend at the top, rewrite it so one instruction processes four or eight elements. (also: FFmpeg)
 - ppsspp-219 | Specialize SIMD loops for the common small sizes | A SIMD loop tuned for long inputs still pays for its full setup and stores on tiny inputs.
 - ppsspp-239 | Evaluate edge functions for a group of pixels at once | A triangle rasterizer that tests each pixel against three linear edge equations can test four horizontally adjacent pixels in one vector.
@@ -293,6 +293,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - soundtouch-012 | Accumulate in the same width as the data in vector loops | If a loop reads 32-bit values but sums them in a 64-bit variable, every element must be widened before the add.
 - speexdsp-038 | Group sliding offsets by alignment and load each group once | A correlation over many lags reads the same data at every offset.
 - speexdsp-039 | Round a free length up to the vector width | If you choose the length of a kernel, such as a filter or a feature vector, round it up to a multiple of the vector width when you create it. (also: astc-encoder)
+- svtav1-090 | Scan back over the zeros and clear on the way | If the end of a block mostly rounds to zero, test it from the back in vectors against the zero threshold, write zeros for each such group, and process only the rest.
+- svtav1-092 | Use −1 for “none” in a masked maximum | To find the largest index among marked lanes, replace unmarked lanes by −1.
+- svtav1-093 | Flip the top bit to fit a mixed-sign product | Dot-product instructions often want one signed and one unsigned byte.
+- svtav1-094 | Build an edge mask by comparing lane numbers | A mask such as “lane is inside the row” is a range test on the lane number.
+- svtav1-095 | Run the inside in narrow lanes, without the marker value | If a special value for “outside” forces a wider type, use it only at the border.
+- svtav1-098 | Vectorise leftover columns across the positions | When the last columns of a block do not fill a vector, turn the loop: compare one source value with many positions at once.
 - uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
 - valkey-065 | Route through a tree node by comparing a few distinguishing bytes of all keys at once | In each inner node store the prefix that all separator keys share, plus the next 4 bytes of each key, laid out in columns: first bytes together, second bytes together and so on.
 - volk-017 | Reach new architectures through a portable SIMD layer, then go native for hot kernels | Get vector code onto additional targets quickly by expressing kernels in a portable SIMD code generator or compiling existing intrinsics through a translation header. (also: ares)
@@ -323,7 +329,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - volk-050 | Vectorize inverse trigonometry by folding arguments with reciprocals and odd polynomials | Compute arctan, arcsin, arccos and atan2 on vectors by folding the argument into a small range with reciprocal or half-angle identities (select x or 1/x per lane), evaluating an odd minimax polynomial with…
 - volk-051 | Use vector-length-agnostic strip-mined loops so one loop covers the tail | On a scalable vector ISA, ask the hardware how many elements each iteration handles so a single loop covers both the bulk and the remainder. (also: Snappy)
 - wgn-013 | Evaluate all neighbours of a sample together, one neighbour per vector lane | When a sample combines a fixed handful of neighbours through identical arithmetic, put neighbour k in lane k and run the arithmetic once.
-- x264-065 | Score three or four candidates per call so the source is loaded once | A search compares one source block against many positions. (also: Faiss, ClickHouse, Lucene)
+- x264-065 | Score three or four candidates per call so the source is loaded once | A search compares one source block against many positions. (also: Faiss, ClickHouse, Lucene, SVT-AV1)
 - x264-066 | Run two narrow lanes inside one ordinary integer register | Two 16-bit values packed in a 32-bit word can be added and subtracted together with plain integer operations. (also: astc-encoder)
 - x264-067 | Replace early exits by one kernel that scores every option | When options are small and similar, evaluate all of them in one fused kernel and take the minimum in the same registers.
 - xxhash-030 | Run a few lanes on scalar units next to the vector lanes | When the vector pipes are saturated and the integer pipes idle, process most lanes with vectors and the remaining lanes with ordinary integer code in the same iteration. (also: Abseil)

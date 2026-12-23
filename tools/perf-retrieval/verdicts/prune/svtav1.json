@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "svtav1-012",
+  "winner": "onetbb-064",
+  "start": "results of parallel work arrive in any order and must leave in order",
+  "result": "ring by number against the heap: 0.97-1.45x in order, 1.23-1.43x up to 4 away, 4.26-23.2x otherwise; a ring that doubles when needed, without a known bound: 0.98-19.3x over all cases"
+ },
+ {
+  "drop": "svtav1-062",
+  "winner": "original",
+  "start": "the cheapest of a few rounded values is chosen by squared error plus weighted bits",
+  "result": "d(d-2t) against totals less a common base: 0.89-1.05x one by one, 0.93-1.10x in a chain, 0.86-1.11x in lanes; against whole totals 0.79-1.10x"
+ },
+ {
+  "drop": "svtav1-070",
+  "winner": "original",
+  "start": "rows of a constant length a little above a multiple of the vector are copied",
+  "result": "cut in two against one constant copy, 68 to 516 bytes: mostly 0.9-1.1x, 0.70-1.29x over ten runs; overlapping vectors (mimalloc-027) 0.73-1.40x, no steady gain either"
+ }
+]
