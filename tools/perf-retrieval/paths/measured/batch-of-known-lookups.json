@@ -1,0 +1,14 @@
+{"versions":["one after another","dragonfly/rocksdb-133 fetch 4, then run","dragonfly/rocksdb-133 fetch 16, then run","seastar-082 fetch 8 ahead","dragonfly fetch 8 buckets, then run","dragonfly fetch 16 buckets, then run","redis-135 8 lookups step by step","redis-135 16 lookups step by step"],"cases":{
+"flat table of 64 KB, short requests":{"unit":"ns","base":{"0":4.21,"1":4.85,"2":4.756,"3":4.479},"native":{"0":4.098,"1":4.879,"2":4.774,"3":4.363}},
+"flat table of 64 KB, long requests":{"unit":"ns","base":{"0":33.82,"1":32.21,"2":31.22,"3":32.63},"native":{"0":33.55,"1":32.1,"2":31.22,"3":32.55}},
+"flat table of 8 MB, short requests":{"unit":"ns","base":{"0":5.291,"1":5.908,"2":5.422,"3":4.767},"native":{"0":5.07,"1":5.865,"2":5.439,"3":4.601}},
+"flat table of 8 MB, long requests":{"unit":"ns","base":{"0":49.04,"1":35.56,"2":35.14,"3":32.94},"native":{"0":49.17,"1":35.62,"2":34.79,"3":33.04}},
+"flat table of 512 MB, short requests":{"unit":"ns","base":{"0":14.32,"1":16.28,"2":14.17,"3":12.44},"native":{"0":13.57,"1":16.14,"2":14.21,"3":11.81}},
+"flat table of 512 MB, long requests":{"unit":"ns","base":{"0":110.5,"1":61.95,"2":54.54,"3":38.26},"native":{"0":108.5,"1":60.93,"2":54.71,"3":38}},
+"chains with text keys, 1000 entries, short requests":{"unit":"ns","base":{"0":6.744,"4":7.551,"5":7.798,"6":11.96,"7":14.56},"native":{"0":6.716,"4":7.659,"5":7.854,"6":12.51,"7":15.12}},
+"chains with text keys, 1000 entries, long requests":{"unit":"ns","base":{"0":38.13,"4":38.68,"5":38.93,"6":34.64,"7":36.72},"native":{"0":37.5,"4":38.54,"5":38.81,"6":35.01,"7":36.29}},
+"chains with text keys, 50000 entries, short requests":{"unit":"ns","base":{"0":9.177,"4":10.17,"5":10.1,"6":11.4,"7":13.11},"native":{"0":9.088,"4":10.31,"5":10.17,"6":11.76,"7":13.42}},
+"chains with text keys, 50000 entries, long requests":{"unit":"ns","base":{"0":70.23,"4":65.61,"5":65.75,"6":34.4,"7":35.32},"native":{"0":69.74,"4":65.73,"5":65.61,"6":34.81,"7":35.21}},
+"chains with text keys, 4000000 entries, short requests":{"unit":"ns","base":{"0":49.93,"4":55.84,"5":52.45,"6":53.17,"7":37.61},"native":{"0":48.02,"4":55.29,"5":51.44,"6":53.41,"7":37.16}},
+"chains with text keys, 4000000 entries, long requests":{"unit":"ns","base":{"0":280,"4":240,"5":236.3,"6":82.64,"7":59.67},"native":{"0":280.4,"4":244.1,"5":233.7,"6":82.74,"7":59.34}}
+}}

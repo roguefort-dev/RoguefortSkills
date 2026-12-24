@@ -1,0 +1,5 @@
+{"versions":["all combinations","outer cost taken out","x264-015 row left out when its share is too much","ffmpeg-051 costs into tables, then all sums","svtav1-015 search two independent settings one at a time","the same, stop after three worse ones"],"cases":{
+"n = 8: ns per search":{"unit":"ns","base":{"0":10420,"1":5885,"2":2100,"3":745.1,"4":655.9,"5":420.8},"native":{"0":2281,"1":1288,"2":455.3,"3":200.3,"4":145.1,"5":93.53}},
+"n = 16: ns per search":{"unit":"ns","base":{"0":41630,"1":22380,"2":6329,"3":1675,"4":1309,"5":586.1},"native":{"0":9112,"1":4868,"2":1427,"3":496.4,"4":287.8,"5":129.7}},
+"n = 64: ns per search":{"unit":"ns","base":{"0":666300,"1":339300,"2":35660,"3":11190,"4":5231,"5":1310},"native":{"0":144200,"1":73550,"2":14710,"3":3972,"4":1130,"5":282.5}}
+}}

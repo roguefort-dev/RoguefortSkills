@@ -1,8 +1,11 @@
-# Problems: concurrency (30)
+# Problems: concurrency (33)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - a-set-that-grows-while-threads-look | Threads test ids against one shared set and add those that it lacks.
+- add-to-several-locked-targets | Several threads each hold work for several targets, and each target has its own lock; every piece of work goes into its target once.
+- answers-in-a-small-shared-cache | Several threads ask a small cache for answers that can always be worked out again.
+- bag-of-items-for-several-threads | Several threads put items into a common store and take any item out of it.
 - blocks-coded-by-threads-written-in-order | Cut the input into blocks, let threads code them, and write the results in the order of the input.
 - commands-of-several-threads-under-a-deadline | Several threads send messages to one thread that has a deadline and must not wait.
 - count-keys-in-threads | Count the rows of each key with several threads.
@@ -33,4 +36,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

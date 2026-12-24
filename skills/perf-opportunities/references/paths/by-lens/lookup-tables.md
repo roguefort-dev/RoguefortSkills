@@ -1,7 +1,8 @@
-# Problems: lookup-tables (3)
+# Problems: lookup-tables (4)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- base64-text-decoded-over-itself | Decode a Base64 text into bytes and find wrong characters; the text itself is no longer needed.
 - dim-packed-pixels | Scale an image of 5-6-5 bit pixels by a brightness.
 - largest-level-that-fits | Given n values and a limit in bits, find the largest level whose packed size stays within the limit, or report that none does.
 - size-of-n-values-at-a-level | The packed size in bits of n values at a level, where a level packs plain bits, or three or five values together with some bits more.

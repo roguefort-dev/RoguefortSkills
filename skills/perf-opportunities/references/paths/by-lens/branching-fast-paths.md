@@ -1,7 +1,11 @@
-# Problems: branching-fast-paths (19)
+# Problems: branching-fast-paths (23)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- additions-that-must-stay-in-53-bits | Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it.
+- arc-sine-of-array | Compute the arc sine of many floats between -1 and 1.
+- base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters.
+- best-function-for-this-processor | Call the version of a short function that suits the processor on which the program runs.
 - chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number.
 - change-only-the-lanes-that-a-mask-selects | Write only those of a group of neighbouring values that a mask selects.
 - columns-by-a-merge-plan | Build the columns of a merged table from a plan that says for each output row which of two sources it comes from.
@@ -22,4 +26,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes

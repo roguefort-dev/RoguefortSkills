@@ -1,0 +1,8 @@
+{"versions":["each level from the full picture","level from level","libvips-002","general sampling between four pixels","filament-029 average with floats","filament-029 average with integers"],"cases":{
+"256 x 256, 5 levels":{"unit":"ns","base":{"0":0.8588,"1":0.1158,"2":0.115},"native":{"0":0.8497,"1":0.0396,"2":0.038}},
+"256 x 256, first level":{"unit":"ns","base":{"3":0.933,"4":0.3608,"5":0.102},"native":{"3":0.8413,"4":0.1852,"5":0.0094}},
+"1920 x 1088, 5 levels":{"unit":"ns","base":{"0":0.8641,"1":0.1492,"2":0.1407},"native":{"0":0.8387,"1":0.0675,"2":0.0541}},
+"1920 x 1088, first level":{"unit":"ns","base":{"3":0.9458,"4":0.3909,"5":0.1337},"native":{"3":0.8362,"4":0.2005,"5":0.031}},
+"8192 x 8192, 5 levels":{"unit":"ns","base":{"0":0.9047,"1":0.143,"2":0.1178},"native":{"0":0.892,"1":0.0882,"2":0.0687}},
+"8192 x 8192, first level":{"unit":"ns","base":{"3":0.9388,"4":0.3711,"5":0.109},"native":{"3":0.8593,"4":0.2004,"5":0.0292}}
+}}

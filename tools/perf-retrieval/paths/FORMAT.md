@@ -19,7 +19,7 @@ N A condition for a correct result, or another short note.
 ```
 
 - The number of a version is its number in the measurements (`paths.mjs show <program>`). Leave a number out if that variant is not a version (a test aid, or a variant of another problem).
-- Conditions in braces say what a version needs: `avx2` `avx512` `bmi2` `threads` `layout` (storage order can be chosen) `memory` (takes clearly more, about 1.5x or above) `varies-time` (time depends on the input, not for secrets) `approximate` `unsafe` (can go wrong for some inputs), or one declared with `A`. Put several into one pair of braces, the one that readers most often cannot meet first: `{avx512 threads}`. When a target has one, the script adds the target for readers who cannot meet it.
+- Conditions in braces say what a version needs: `avx2` `avx512` `bmi2` `threads` `layout` (storage order can be chosen) `memory` (clearly more memory that stays in use, about 1.5x or above, or room for several copies of the input; one copy of the input for a short time is a note, not a condition) `varies-time` (time depends on the input, not for secrets) `approximate` `unsafe` (can go wrong for some inputs), or one declared with `A`. Put several into one pair of braces, the one that readers most often cannot meet first: `{avx512 threads}`. When a target has one, the script adds the target for readers who cannot meet it.
 
 ## Rules (the script stops on each)
 

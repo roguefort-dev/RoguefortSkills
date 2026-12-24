@@ -75,7 +75,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckdb-090 | Spill by hash partition, and adapt partition count and order to memory | When state exceeds memory, radix-partition it by hash bits so that only one partition, or a few, must be resident at a time.
 - duckstation-042 | Make string literals free: no copy, no refcount | Wrapping a literal in a ref-counted string object usually costs an allocation, a copy, and atomic increments and decrements. (also: Bevy)
 - duckstation-187 | Carry payloads inline in the queue instead of heap-allocated closures | Sending a `std::function` or another boxed closure to another thread usually costs a heap allocation plus an indirect call.
-- duckstation-202 | Bound a cache by count and bytes, and evict by age with one sort | An unbounded cache eventually exhausts memory.
+- duckstation-202 | Bound a cache by count and bytes, and evict by age with one sort | An unbounded cache eventually exhausts memory. [path: bases-kept-while-chains-are-read]
 - duckstation-203 | Evict cache entries as soon as they are known to be dead | Age-based eviction keeps garbage around until it times out.
 - duckstation-212 | Reuse pooled GPU objects whenever the hazard doesn't apply | Creating a GPU texture costs a driver call and memory.
 - duckstation-231 | Borrow views into retained data instead of copying strings | If you parse a large document and keep the source buffer alive, every string field can be a `string_view` into it. (also: Varnish, NATS)
@@ -85,7 +85,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-347 | Stack-buffered strings and fixed-capacity containers for hot temporaries | Most formatted strings and queues in a hot path are small and short-lived. (also: PCSX2, Embree)
 - eigen-098 | Keep a gap at the end of each row of a packed table | In a fully packed table, one insertion shifts everything behind it. [path: append-to-rows-of-a-packed-table]
 - embree-064 | Accept the rest of a nearly full block before opening a new one | When a thread asks the pool for a block, let the pool answer with less than the full size.
-- embree-068 | Write output into input memory that is no longer needed | If a job consumes its input step by step, reuse the freed part for its output. (also: HarfBuzz, libjxl, .NET, BoringSSL)
+- embree-068 | Write output into input memory that is no longer needed | If a job consumes its input step by step, reuse the freed part for its output. (also: HarfBuzz, libjxl, .NET, BoringSSL) [path: base64-text-decoded-over-itself]
 - entt-066 | Find the used pages from the live items when shrinking | To trim a paged index, do not scan every page for non-empty entries.
 - envoy-053 | Hand buffer segments between owners instead of copying bytes | Represent byte streams as chains of slices and pass data between stages by relinking or moving whole slices, so payload bytes are never copied; copy only tiny fragments, which fragment the chain. (also: Snappy)
 - envoy-054 | Own the buffer implementation: a ring of value slices with inline first slots | When a general-purpose buffer library sits on the hot path, replace it with a purpose-built segmented buffer whose layout you control: slices as plain values in a circular array, with the first few slots…
@@ -111,7 +111,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-048 | Use a container that cannot grow when the size is known at creation | Many arrays receive their final size before the first insertion. (also: Stockfish)
 - filament-049 | Give each resource kind its own memory pool to avoid interaction checks | If mixing two kinds of allocation in one block forces extra alignment or conflict checks, allocate them from separate large blocks.
 - filament-050 | Share one maximal placeholder instead of allocating one per object | When many objects need the same dummy content, such as zeros for a missing attribute, compute the largest size required and bind one shared buffer to all of them.
-- filament-051 | Pass an offset pointer when taking a slice, not the whole string | Some constructors first convert the complete source into a temporary object and then cut out the slice. (also: Oxc)
+- filament-051 | Pass an offset pointer when taking a slice, not the whole string | Some constructors first convert the complete source into a temporary object and then cut out the slice. (also: Oxc) [path: ancestors-that-match-a-pattern]
 - flycast-022 | Bump-allocate the code cache and flush it all when full | Allocate translated code linearly from one big region. (also: ares)
 - flycast-137 | Pool large per-frame objects and recycle idle ones | If a big object is created and destroyed every frame, keep the released ones in a small free list and hand them back on the next request. (also: dav1d, x264, OpenBLAS)
 - flycast-169 | Preallocate a bounded worst-case buffer instead of growing it | Size a streaming buffer once, from the real worst case plus some slack, and drop input when it is full.
@@ -193,7 +193,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - luajit-110 | Halve an oversized buffer on each maintenance cycle | Let a shared buffer grow on demand and reduce it by half at a regular event such as a collection cycle. (also: CPython)
 - luajit-112 | Add up all lengths first, then fill one buffer | To join N pieces, first compute the total length, then allocate once and copy each piece to its place. (also: esbuild, .NET, CPython) [path: path-from-links-to-the-parent, nested-text-assembly, text-joined-piece-by-piece-then-read]
 - luajit-115 | Move allocations to the path where the object escapes | If an object is only read and written locally, keep its fields in variables. (also: .NET)
-- luajit-116 | Undo speculative work by cutting back an append-only log | If all state of an attempt is in append-only arrays, remember their lengths before you start. (also: Oxc, uv)
+- luajit-116 | Undo speculative work by cutting back an append-only log | If all state of an attempt is in append-only arrays, remember their lengths before you start. (also: Oxc, uv) [path: attempts-that-are-undone]
 - lz4-053 | Do not initialise memory that another table guards | If a location is always written before anything can lead to it, its initial contents are irrelevant. (also: Vectorscan)
 - melonds-141 | Pool GPU resources in size-class free lists | Creating and destroying GPU textures or buffers is slow and fragments driver memory. (also: Mesa)
 - melonds-143 | Bitmask slot allocator over a static region, with a heap fallback | For a few large, fixed-size blocks, carve a static buffer into N slots and track free slots in one integer.
@@ -357,7 +357,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - rocksdb-086 | Reserve address space up front and let the OS commit pages lazily | Map a large anonymous region once. The OS supplies zero-filled physical pages only when touched, so an array can "grow" in place with no copy and a fixed address. (also: mold, Oxc)
 - rocksdb-087 | Don't free memory the OS is about to reclaim | At process exit, skip walking and freeing large caches; just release ownership and let the OS reclaim everything. (also: mold)
 - scylladb-071 | Drop old entries before you move data out of full blocks | Memory can be freed by moving live objects together or by dropping cached ones.
-- scylladb-072 | Fill a reserve first, then run with clean-up switched off | If cleaning memory moves objects, do it before a piece of work starts.
+- scylladb-072 | Fill a reserve first, then run with clean-up switched off | If cleaning memory moves objects, do it before a piece of work starts. [path: addresses-that-may-change-in-an-update]
 - seastar-043 | Give each core a private heap and find a pointer's owner from its address | Partition memory per core so that allocation and free need no locks or atomics.
 - seastar-044 | Reduce the common allocation to a free-list pop, and let the rare cases fail into the slow path | Make the allocation and free fast paths do only the minimum (pop or push on a per-size-class free list), force-inline them, and shape the data so that every rare condition (uninitialized thread, foreign…
 - seastar-045 | Use segregated size classes that keep internal waste bounded | Serve small objects from per-size-class pools whose classes are spaced finely enough that rounding up wastes a bounded fraction, with a branch-free mapping from size to class. (also: jemalloc, memcached, Box2D)

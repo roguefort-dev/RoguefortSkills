@@ -1,0 +1,8 @@
+{"versions":["original: all values in each trial","meshopt-078 values grouped by class","meshopt-078 values grouped by class, AVX2","meshopt-078 values grouped, trials end at the largest value, AVX2","ffmpeg-010 count equal values, price each once (adapted)"],"cases":{
+"small values (60000, 32 classes, 8 settings): ns per value":{"unit":"ns","base":{"0":3.526,"1":1.894,"2":1.898,"3":1.087,"4":0.4921},"native":{"0":3.541,"1":1.24,"2":1.241,"3":1.066,"4":0.4263}},
+"values up to 4095 (60000, 32 classes, 12 settings): ns per value":{"unit":"ns","base":{"0":5.248,"1":2.311,"2":2.319,"3":1.156,"4":6.482},"native":{"0":5.245,"1":1.442,"2":1.364,"3":1.153,"4":3.31}},
+"values up to 4095, 250 classes (60000, 250 classes, 12 settings): ns per value":{"unit":"ns","base":{"0":4.87,"1":2.307,"2":2.306,"3":1.204,"4":61.15},"native":{"0":4.872,"1":1.407,"2":1.412,"3":1.199,"4":22.99}},
+"values up to 4095, 2 settings (60000, 32 classes, 2 settings): ns per value":{"unit":"ns","base":{"0":0.8817,"1":1.191,"2":1.188,"3":0.9522,"4":1.741},"native":{"0":0.8858,"1":1.025,"2":1.021,"3":0.9489,"4":1.307}},
+"few values (300, 16 classes, 12 settings): ns per value":{"unit":"ns","base":{"0":6.747,"1":3.626,"2":3.623,"3":2.5,"4":149.4},"native":{"0":7.019,"1":3.151,"2":3.152,"3":2.439,"4":47.28}},
+"values up to 65535, more than the cache (1500000, 64 classes, 12 settings): ns per value":{"unit":"ns","base":{"0":5.368,"1":2.97,"2":2.795,"3":1.659,"4":10.41},"native":{"0":5.344,"1":1.989,"2":1.954,"3":1.622,"4":4.136}}
+}}

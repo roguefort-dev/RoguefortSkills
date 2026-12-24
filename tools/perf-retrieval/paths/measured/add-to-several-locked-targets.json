@@ -1,0 +1,16 @@
+{"versions":["go round with try-lock","go round, yield","wait in fixed order","wait in random order","try once, then wait clickhouse-089"],"cases":{
+"0.2 us under the lock, 1 us outside, wall":{"unit":"us","base":{"0":1.815,"1":2.337,"2":2.012,"3":2.389,"4":2.239},"native":{"0":1.809,"1":2.675,"2":1.865,"3":2.548,"4":2.275}},
+"0.2 us under the lock, 1 us outside, processor":{"unit":"us","base":{"0":13.02,"1":20.83,"2":17.19,"3":19.53,"4":18.75},"native":{"0":21.61,"1":18.23,"2":16.67,"3":26.3,"4":16.41}},
+"2 us under the lock, 5 us outside, wall":{"unit":"us","base":{"0":11.72,"1":12.79,"2":12.17,"3":16.98,"4":13.38},"native":{"0":11.78,"1":12.95,"2":12.55,"3":17.33,"4":14.05}},
+"2 us under the lock, 5 us outside, processor":{"unit":"us","base":{"0":75.52,"1":121.1,"2":76.82,"3":141.9,"4":109.4},"native":{"0":109.4,"1":134.1,"2":79.43,"3":144.5,"4":61.2}},
+"20 us under the lock, 50 us outside, wall":{"unit":"us","base":{"0":110,"1":112.1,"2":118.4,"3":169.7,"4":146.6},"native":{"0":112.6,"1":113.6,"2":108.8,"3":173.2,"4":146.2}},
+"20 us under the lock, 50 us outside, processor":{"unit":"us","base":{"0":750,"1":968.8,"2":854.2,"3":979.2,"4":958.3},"native":{"0":833.3,"1":656.3,"2":968.8,"3":1177,"4":1021}},
+"20 us under the lock, 400 us outside, wall":{"unit":"us","base":{"0":276,"1":276.6,"2":276.6,"3":300.9,"4":281},"native":{"0":286.1,"1":285.3,"2":281.8,"3":312.3,"4":289.9}},
+"20 us under the lock, 400 us outside, processor":{"unit":"us","base":{"0":2135,"1":2083,"2":2083,"3":2266,"4":2318},"native":{"0":1979,"1":3125,"2":2448,"3":1927,"4":1641}},
+"1000 us under the lock, 100 us outside, wall":{"unit":"us","base":{"0":13640,"1":13680,"2":13780,"3":19270,"4":16250},"native":{"0":12590,"1":13360,"2":13880,"3":18100,"4":15510}},
+"1000 us under the lock, 100 us outside, processor":{"unit":"us","base":{"0":10240,"1":11980,"2":1389,"3":2083,"4":1215},"native":{"0":11810,"1":11630,"2":1042,"3":520.8,"4":520.8}},
+"2 us under the lock, 5 us outside, another thread holds one for 200 us, wall":{"unit":"us","base":{"0":43.92,"1":48.22,"2":130.9,"3":125.7,"4":94.43},"native":{"0":44.28,"1":47.32,"2":127.4,"3":124,"4":91.32}},
+"2 us under the lock, 5 us outside, another thread holds one for 200 us, processor":{"unit":"us","base":{"0":371.1,"1":455.7,"2":251.3,"3":213.5,"4":244.8},"native":{"0":411.5,"1":423.2,"2":296.9,"3":277.3,"4":196.6}},
+"20 us under the lock, 50 us outside, another thread holds one for 1000 us, wall":{"unit":"us","base":{"0":894.1,"1":912.2,"2":1573,"3":1656,"4":1308},"native":{"0":912.5,"1":880.3,"2":1593,"3":1636,"4":1336}},
+"20 us under the lock, 50 us outside, another thread holds one for 1000 us, processor":{"unit":"us","base":{"0":7104,"1":7271,"2":1125,"3":1177,"4":1323},"native":{"0":7031,"1":6969,"2":1073,"3":1052,"4":1146}}
+}}

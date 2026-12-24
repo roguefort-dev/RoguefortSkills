@@ -1,0 +1,20 @@
+{"versions":["scan from start","remember lowest","bit per 8 words","bits on all levels","scan from last","stack of numbers"],"cases":{
+"4,096 blocks, 50% free, lowest free number":{"unit":"ns","base":{"0":17.9,"1":10.77,"2":15.98,"3":9.515},"native":{"0":16.4,"1":10.51,"2":16.3,"3":9.32}},
+"4,096 blocks, 50% free, any free number":{"unit":"ns","base":{"4":3.314,"5":1.45},"native":{"4":2.911,"5":1.446}},
+"4,096 blocks, 1% free, lowest free number":{"unit":"ns","base":{"0":17.46,"1":12.15,"2":15.43,"3":9.22},"native":{"0":17.04,"1":12.15,"2":15.85,"3":9.08}},
+"4,096 blocks, 1% free, any free number":{"unit":"ns","base":{"4":6.17,"5":1.449},"native":{"4":5.923,"5":1.458}},
+"4,096 blocks, 0.01% free, lowest free number":{"unit":"ns","base":{"0":17.55,"1":12.27,"2":15.63,"3":9.3},"native":{"0":17.21,"1":12.27,"2":16.03,"3":9.233}},
+"4,096 blocks, 0.01% free, any free number":{"unit":"ns","base":{"4":12.16,"5":1.47},"native":{"4":11.83,"5":1.458}},
+"262,144 blocks, 50% free, lowest free number":{"unit":"ns","base":{"0":101.1,"1":26.36,"2":17.07,"3":17.28},"native":{"0":116.9,"1":23.9,"2":17.49,"3":17.32}},
+"262,144 blocks, 50% free, any free number":{"unit":"ns","base":{"4":2.194,"5":1.609},"native":{"4":1.924,"5":2.804}},
+"262,144 blocks, 1% free, lowest free number":{"unit":"ns","base":{"0":381.3,"1":250.9,"2":30.04,"3":18.64},"native":{"0":446.6,"1":191,"2":30.62,"3":17.41}},
+"262,144 blocks, 1% free, any free number":{"unit":"ns","base":{"4":4.875,"5":2.005},"native":{"4":4.652,"5":2.087}},
+"262,144 blocks, 0.01% free, lowest free number":{"unit":"ns","base":{"0":384.4,"1":256.3,"2":30.92,"3":19.18},"native":{"0":445.6,"1":196.6,"2":30.36,"3":17.37}},
+"262,144 blocks, 0.01% free, any free number":{"unit":"ns","base":{"4":59.14,"5":2.02},"native":{"4":60.66,"5":2.017}},
+"4,194,304 blocks, 50% free, lowest free number":{"unit":"ns","base":{"0":202.2,"1":26.28,"2":50.76,"3":56.28},"native":{"0":222.1,"1":22.48,"2":62.98,"3":64.32}},
+"4,194,304 blocks, 50% free, any free number":{"unit":"ns","base":{"4":8.93,"5":6.207},"native":{"4":10.03,"5":7.82}},
+"4,194,304 blocks, 1% free, lowest free number":{"unit":"ns","base":{"0":3503,"1":842.3,"2":99.6,"3":85.36},"native":{"0":4252,"1":688.6,"2":140.2,"3":98.84}},
+"4,194,304 blocks, 1% free, any free number":{"unit":"ns","base":{"4":12.39,"5":8.44},"native":{"4":13.05,"5":8.91}},
+"4,194,304 blocks, 0.01% free, lowest free number":{"unit":"ns","base":{"0":6019,"1":3978,"2":104.6,"3":86.48},"native":{"0":7107,"1":3059,"2":112.8,"3":92.44}},
+"4,194,304 blocks, 0.01% free, any free number":{"unit":"ns","base":{"4":81.32,"5":7.8},"native":{"4":86.04,"5":8.367}}
+}}

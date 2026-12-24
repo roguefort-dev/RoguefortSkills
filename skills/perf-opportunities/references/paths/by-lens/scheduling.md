@@ -1,7 +1,10 @@
-# Problems: scheduling (7)
+# Problems: scheduling (11)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- attempts-that-may-never-succeed | A place in a program is examined from time to time for a faster way; if it does not fit now, when is it examined again?
+- background-work-beside-requests | Background work is done in small pieces with pauses, so that it takes a given share of the time (here 1%).
+- backlog-under-a-lock | A large backlog must be worked off under a lock that requests need as well.
 - entries-with-own-lifetimes | Each entry has a lifetime of its own; take it out when it is due, or earlier when it is cancelled.
 - one-job-on-unequal-devices | Share one job between a fast and a slow worker so that it ends as early as possible.
 - rows-of-a-triangle-in-threads | Share the rows of a lower triangle among threads, though each row is longer than the one before.
@@ -9,5 +12,6 @@ Format: `page | problem`. The page is ../<page>.md.
 - shares-for-each-round-on-unequal-devices | Devices of different speed share the work of each round, and each round ends with the last of them.
 - tasks-that-wait-for-others | Run tasks of which each needs the results of one or two others, on several threads.
 - tasks-with-many-inputs | Run tasks of which most need the results of dozens of others, on several threads.
+- wait-and-count-of-many-places | Keep for each of thousands of places how many runs are left until the next examination, and how often it has failed.
 
-Pages in other lists that use a technique of this lens: await-ready-result, batches-of-mixed-kinds, blocks-coded-by-threads-written-in-order, chains-that-may-be-hostile, files-merged-in-several-rounds, items-through-several-stages, jobs-with-conflicts-in-threads, least-used-entry-of-a-table, merge-sorted-inputs, one-clean-up-job-for-many-requests, operations-on-values-of-mixed-types, queries-of-mixed-directions, refine-many-starts, results-in-the-order-they-finish, short-label-of-a-shared-graph, slow-work-beside-a-loop, smallest-k-with-row, tests-over-machines, uneven-shares-of-threads, voice-with-controls-that-settle
+Pages in other lists that use a technique of this lens: area-inside-an-earlier-one, await-ready-result, batches-of-mixed-kinds, blocks-coded-by-threads-written-in-order, chains-that-may-be-hostile, files-merged-in-several-rounds, items-through-several-stages, jobs-with-conflicts-in-threads, least-used-entry-of-a-table, merge-sorted-inputs, one-clean-up-job-for-many-requests, operations-on-values-of-mixed-types, queries-of-mixed-directions, refine-many-starts, results-in-the-order-they-finish, short-label-of-a-shared-graph, slow-work-beside-a-loop, smallest-k-with-row, tests-over-machines, uneven-shares-of-threads, voice-with-controls-that-settle

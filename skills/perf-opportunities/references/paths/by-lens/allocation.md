@@ -1,10 +1,12 @@
-# Problems: allocation (26)
+# Problems: allocation (28)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - 16-bit-text-to-utf-8-in-a-new-buffer | Turn 16-bit text into UTF-8 in a new buffer of the right size.
 - allocate-from-fixed-region | Hand out and take back blocks of many sizes from one fixed region of memory.
+- ancestors-that-match-a-pattern | For every node of a tree: does the path from the root to it match a pattern (kinds that must follow each other from the outside in, with others between them, the last one being the node)?
 - append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row.
+- attempts-that-are-undone | A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails.
 - chunks-of-items-from-a-source | Hand out the items of a source in chunks of a size that the caller gives; the source may end early.
 - constant-for-an-array-argument | Call a function that works on two arrays when one of the two is a constant.
 - decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
@@ -29,4 +31,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

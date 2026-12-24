@@ -1,0 +1,22 @@
+{"versions":["start: again after 64 runs","again after 1,024 runs","luajit-118 wait doubles","memcached-099 doubles, back after success","kafka-159 at once, then doubles (stands for)","given up after 8 failures","two fields of 32 bits","luajit-118 one cell of 16 bits"],"cases":{
+"hopeless, 1000 runs: cost":{"unit":"units per run","base":{"0":13.2,"1":10.2,"2":11.8,"3":11.8,"4":12,"5":11.6},"native":{"0":13.2,"1":10.2,"2":11.8,"3":11.8,"4":12,"5":11.6}},
+"hopeless, 1000 runs: examinations":{"unit":"in all","base":{"0":16,"1":1,"2":9,"3":9,"4":10,"5":8},"native":{"0":16,"1":1,"2":9,"3":9,"4":10,"5":8}},
+"hopeful from the start, 1000 runs: cost":{"unit":"units per run","base":{"0":3.263,"1":3.263,"2":3.263,"3":3.263,"4":3.263,"5":3.263},"native":{"0":3.263,"1":3.263,"2":3.263,"3":3.263,"4":3.263,"5":3.263}},
+"hopeful from the start, 1000 runs: examinations":{"unit":"in all","base":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1},"native":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1}},
+"good and hopeless in turn, 1000 runs: cost":{"unit":"units per run","base":{"0":3.263,"1":3.263,"2":3.263,"3":3.263,"4":3.263,"5":3.263},"native":{"0":3.263,"1":3.263,"2":3.263,"3":3.263,"4":3.263,"5":3.263}},
+"good and hopeless in turn, 1000 runs: examinations":{"unit":"in all","base":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1},"native":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1}},
+"9 in 10 runs fit, 1000 runs: cost":{"unit":"units per run","base":{"0":11.87,"1":10.2,"2":11.32,"3":21.79,"4":11.34,"5":11.35},"native":{"0":11.87,"1":10.2,"2":11.32,"3":21.79,"4":11.34,"5":11.35}},
+"9 in 10 runs fit, 1000 runs: examinations":{"unit":"in all","base":{"0":14,"1":1,"2":9,"3":84,"4":10,"5":8},"native":{"0":14,"1":1,"2":9,"3":84,"4":10,"5":8}},
+"hopeless, 100000 runs: cost":{"unit":"units per run","base":{"0":13.08,"1":10.2,"2":10.07,"3":10.07,"4":10.07,"5":10.02},"native":{"0":13.08,"1":10.2,"2":10.07,"3":10.07,"4":10.07,"5":10.02}},
+"hopeless, 100000 runs: examinations":{"unit":"in all","base":{"0":1539,"1":98,"2":35,"3":35,"4":36,"5":8},"native":{"0":1539,"1":98,"2":35,"3":35,"4":36,"5":8}},
+"hopeful from the start, 100000 runs: cost":{"unit":"units per run","base":{"0":3.003,"1":3.003,"2":3.003,"3":3.003,"4":3.003,"5":3.003},"native":{"0":3.003,"1":3.003,"2":3.003,"3":3.003,"4":3.003,"5":3.003}},
+"hopeful from the start, 100000 runs: examinations":{"unit":"in all","base":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1},"native":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1}},
+"hopeful after 5,000 runs, 100000 runs: cost":{"unit":"units per run","base":{"0":3.507,"1":3.371,"2":3.6,"3":3.6,"4":3.602,"5":10.02},"native":{"0":3.507,"1":3.371,"2":3.6,"3":3.6,"4":3.602,"5":10.02}},
+"hopeful after 5,000 runs, 100000 runs: examinations":{"unit":"in all","base":{"0":78,"1":6,"2":13,"3":13,"4":14,"5":8},"native":{"0":78,"1":6,"2":13,"3":13,"4":14,"5":8}},
+"hopeful after 5,000 runs, 100000 runs: noticed after":{"unit":"runs","base":{"0":13,"1":133,"2":3198,"3":3198,"4":3199,"5":100000},"native":{"0":13,"1":133,"2":3198,"3":3198,"4":3199,"5":100000}},
+"good and hopeless in turn, 100000 runs: cost":{"unit":"units per run","base":{"0":8.03,"1":6.614,"2":7.713,"3":8.027,"4":7.716,"5":9.807},"native":{"0":8.03,"1":6.614,"2":7.713,"3":8.027,"4":7.716,"5":9.807}},
+"good and hopeless in turn, 100000 runs: examinations":{"unit":"in all","base":{"0":768,"1":49,"2":27,"3":185,"4":28,"5":8},"native":{"0":768,"1":49,"2":27,"3":185,"4":28,"5":8}},
+"9 in 10 runs fit, 100000 runs: cost":{"unit":"units per run","base":{"0":11.94,"1":10.14,"2":10.05,"3":22.89,"4":10.05,"5":10.01},"native":{"0":11.94,"1":10.14,"2":10.05,"3":22.89,"4":10.05,"5":10.01}},
+"9 in 10 runs fit, 100000 runs: examinations":{"unit":"in all","base":{"0":1349,"1":97,"2":35,"3":8887,"4":36,"5":8},"native":{"0":1349,"1":97,"2":35,"3":8887,"4":36,"5":8}},
+"bookkeeping, 4,000 hopeless places":{"unit":"ns","base":{"6":0.3805,"7":0.2945},"native":{"6":0.3733,"7":0.3}}
+}}

@@ -57,7 +57,7 @@ const by = Object.fromEntries(pages.map(q => [q.slug, q])), re = (q, s) => { try
 
 // the target for some measured cells among some versions: smallest mean, within 10% the simplest
 function pick(q, cs, vs) {
-  const ok = vs.filter(v => cs.every(c => typeof c.t[v.n] === 'number')); if (!ok.length) return null
+  const ok = vs.filter(v => cs.every(c => typeof c.t[v.n] === 'number')); if (!ok.length || !cs.length) return null
   const cost = v => Math.exp(cs.reduce((a, c) => { const x = ok.map(o => Math.max(c.t[o.n], 1e-9)), t = Math.max(c.t[v.n], 1e-9); return a + Math.log(c.high ? Math.max(...x) / t : t / Math.min(...x)) }, 0) / cs.length)
   const s = ok.map(v => ({ v, k: cost(v) })), min = Math.min(...s.map(x => x.k)); const near = cs.some(c => c.high || !TIME.test(c.unit)) ? 1.01 : 1.1, parts = v => v === q.v[0] ? 0 : Math.max(1, v.ids.length)
   return { best: s.filter(x => x.k <= min * near).sort((a, b) => a.v.needs.length - b.v.needs.length || parts(a.v) - parts(b.v) || a.k - b.k || a.v.n - b.v.n)[0].v, cost: v => s.find(x => x.v === v)?.k / min }

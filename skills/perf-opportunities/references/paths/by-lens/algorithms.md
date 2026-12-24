@@ -1,13 +1,33 @@
-# Problems: algorithms (169)
+# Problems: algorithms (189)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - absent-keys-and-table-fill | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it.
 - add-a-batch-to-a-sorted-list | A batch of new entries, some of them known already, comes to a sorted list without duplicates.
 - add-many-ids-to-a-set | Add batches of 32-bit ids to a set.
+- addresses-as-keys-of-a-table | Find an address (or another 64-bit number whose low bits are mostly zero) in a hash table with a power of two of slots.
+- addresses-in-order | Sort a list of 64-bit addresses that are all multiples of 8.
+- addresses-that-may-change-in-an-update | Update an object when each allocation may start a clean-up that moves objects, so that an address found before may be wrong after it.
+- all-smaller-levels-of-an-image | Make all smaller levels of a picture (1/2, 1/4, 1/8 ...).
+- all-values-between-two-limits | Are all numbers of an array between two limits, and none of them NaN?
+- allocate-block-number | Give out the lowest free number from a bitmap of free blocks, and take numbers back in any order.
+- ancestor-questions-in-a-tree | Is node A an ancestor of node B (or B itself)?
+- answers-spread-until-nothing-changes | Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones.
 - any-entry-taken-until-none-is-left | Take any entry out of a table, again and again, until it is empty.
+- any-free-block-number | Give out any free block number, and take numbers back in any order.
+- apply-many-rotations | Apply a long list of plane rotations, each to two neighbouring rows of a matrix that is stored column by column, to all columns.
+- bases-kept-while-chains-are-read | Versions of files are stored as differences to a base, which can itself be a difference; bases that were built are kept for later reads.
 - batches-of-mixed-kinds | Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot.
+- best-groups-by-their-maximum | Find the k groups with the largest maximum among many (group, value) rows.
 - best-hits-by-score-and-number | Keep the k best (score, number) pairs out of many.
+- best-hits-with-an-optional-part | Find the k best rows of a sorted list of required rows, where the rows of a second list add to the score.
+- best-k-over-many-parts | Find the best k items over several parts, each of which can give its own best items in order.
+- best-n-of-many-values | Find the n smallest (or largest) of many numbers with their places, sorted.
+- best-pair-of-two-settings | Find the best pair of two settings with n values and two signs each; the total cost is a cost of each setting plus a small term that depends only on the signs.
+- best-setting-for-each-class | Every value belongs to a class; find for each class the setting with the smallest total cost of its values.
+- best-step-of-one-parameter | Find the best of 64 steps of one parameter, where the cost of a step needs a loop over all samples.
+- best-step-with-eight-at-once | Find the best of 64 steps of one parameter, with the cost of eight steps computed in one pass, one in each lane.
+- best-sums-over-several-lists | Find the k documents with the largest sum of scores over several lists sorted by document number.
 - block-in-a-file-without-an-index | Find the block with a given sample in a file of blocks of different sizes, each of which starts with the number of its first sample.
 - block-sizes-along-a-line | Cut a line into blocks of 1 to 64 units so that the blocks take the fewest bits.
 - blocks-with-few-values | Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
@@ -172,4 +192,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, bit-for-each-comparison, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

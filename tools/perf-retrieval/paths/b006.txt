@@ -1,0 +1,983 @@
+== add-to-several-locked-targets
+P Several threads each hold work for several targets, and each target has its own lock; every piece of work goes into its target once.
+S within the order in which the targets get the work of the threads: the order in which a thread visits them differs
+0 a list of open targets; a busy one (try-lock fails) goes back to the end of the list, round and round until the list is empty
+1 the same, but the thread yields after each try that fails
+2 `memcached-093` waits for the lock of each target, all threads in the same order
+3 `memcached-093` waits for the lock of each target, each thread in a random order
+4 `clickhouse-089` one try-lock for each target; the busy ones are kept and waited for afterwards, one after the other
+> use: only the time until all is done counts, and there is a free core for each thread | , wall$
+> use: processor time counts too; size: a lock is held for about 20 us or less | ^(0\.2|2|20) us under the lock, \d+ us outside, processor$
+> use: processor time counts too; size: a lock is held for 200 us or more, by these threads or by another one | (^1000 us.*|another thread.*), processor$
+N No version holds two locks at a time, so no order of visits can lead to a deadlock.
+N With more threads than cores, going round (A, B) can take the core from the thread that holds the lock: wait for the lock then.
+N Pieces of work whose result depends on their order (sums of real numbers, lists) come out a little different from run to run in every version.
+== additions-that-must-stay-in-53-bits
+P Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it.
+S same
+0 the sum is compared with the lowest and with the highest number; both answers are joined into one branch
+1 the same two compares, each with a branch of its own
+2 both numbers are shifted up by 11 bits, so that the sum overflows the register exactly if it leaves the range; the overflow flag is tested, the sum is shifted back
+3 `mgba-044` 2^52 is added to the sum; it is in range if no bit from 53 up is set
+4 `memchr-021` the sums of a block of 64 are written and their bad bits joined with OR; only a block with a bad one is looked at again
+> use: each sum decides how the program goes on | one by one$
+> use: lists of sums, hardly any out of range | sums, [01]% out of range, lists$
+> use: lists of sums, many out of range | sums, 30% out of range, lists$
+N Both numbers must be in range before the sum: C loses the upper bits of a larger one.
+N C and D need a range that ends at a power of two (-2^52 to 2^52 - 1). For another one, such as -(2^53 - 1) to 2^53 - 1, take A or B.
+N E writes a sum that is out of range first and replaces it by the mark afterwards: nobody may read the output in between.
+== addresses-as-keys-of-a-table
+P Find an address (or another 64-bit number whose low bits are mostly zero) in a hash table with a power of two of slots.
+S same
+0 a byte hash (FNV-1a) over the 8 bytes of the address
+1 `mesa-059` the low 32 bits of the address, shifted by 2, 6, 10 and 14 and joined with exclusive or
+2 `curl-002` one multiplication by a large odd constant; the high bits of the product choose the slot
+3 one multiplication by the same constant; the low bits of the product choose the slot
+4 `meshopt-006` higher bits are moved down with two shifts and exclusive or, then one multiplication; the low bits choose the slot
+5 `postgresql-007` a hash that mixes all bits: two multiplications and three shifts with exclusive or
+> size: up to about 30,000 keys | ^(1000|30000) keys.*ns per question
+> size: about a million keys; shape: objects of an allocator, or records in a row | ^1000000 keys, (objects|records).*ns per question
+> size: about a million keys; shape: every address is the start of a page | ^1000000 keys, starts.*ns per question
+N D is the version to leave first: a multiplication moves nothing down, so the zero bits at the bottom of an address stay zero in the slot number. With starts of pages the table became one long run.
+N B looks at 32 bits only: addresses that are a multiple of 4 GB apart always collide.
+N None of these stands up to keys that an attacker may choose.
+N The order in which a loop meets the entries of the table changes with the hash.
+== addresses-in-order
+P Sort a list of 64-bit addresses that are all multiples of 8.
+S same
+2 the sort of the library on the 64-bit numbers
+3 {memory} smallest address subtracted, three low zero bits dropped; if the rest fits 32 bits, the library sorts 32-bit numbers
+6 {memory} `questdb-005` one split by the top byte that differs, into a second buffer; the library sorts each part
+4 {memory} `tigerbeetle-005` radix sort by bytes from the lowest up; a byte that is alike in all keys is left out
+5 {memory} `meshopt-015` smallest address subtracted, low bits dropped, then a radix sort of the 32-bit numbers; if they do not fit, a radix sort of the 64-bit ones
+0 {avx512 memory} quicksort that splits with the compress instruction on lanes of 64 bits, a sorting network for short parts
+1 {avx512 memory} `duckdb-069` smallest address subtracted, low bits dropped, the same quicksort on lanes of 32 bits; if they do not fit, on 64 bits
+> size: about a hundred addresses | ^100 addresses
+> size: thousands or more; shape: largest minus smallest is below 32 GB | ^(5000|200000|2000000) addresses, (64 MB|8 GB)
+> size: thousands or more; shape: anywhere in the address space | ^(5000|200000) addresses, 47 bits
+N Dropping three bits is right only if they are the same in all keys: test it with an OR over the differences if it is not sure.
+N The memory is a second buffer as long as the list, needed only while it sorts.
+N Only the numbers are sorted: records that go with them need a stable sort (D, E) or their place in the key.
+== addresses-that-may-change-in-an-update
+P Update an object when each allocation may start a clean-up that moves objects, so that an address found before may be wrong after it.
+S same
+A known | if the need of an update is not known before it starts
+0 the address is looked up again after each allocation
+1 `tigerbeetle-014` a counter goes up with each clean-up; the address is looked up again only if the counter has changed
+2 links hold numbers; a table gives the present address for each number, and a clean-up corrects only the table
+3 `scylladb-072` a fixed reserve is filled first, then the update runs without a clean-up; if the reserve runs out, the update is undone and run again with a larger one
+4 {known} `scylladb-072` exactly as much as the update needs is made free first, then it runs without a clean-up
+> size: one allocation for each update | updates of 1 cell$
+> size: several allocations for each update | updates of (4|16) cells$
+> size: several allocations for each update, now and then hundreds | one in 100 with 300$
+N In D nothing may be seen from outside before the update is through, because it may run twice.
+N In D and E no allocation after the reserve may start a clean-up by another way, for example from another thread.
+N The counter in B must be wide enough never to come back to an old value: 64 bits.
+N D and E as measured clean up until the reserve is full. If the memory cannot give that much, they never end: stop with an error when a clean-up frees nothing.
+== aggregate-over-changing-values
+P Give the sum or the largest of an array on demand, while single values of the array change.
+S within rounding for sums of real numbers, because D, E and F add in another order; whole numbers and the largest value are the same
+0 worked out from all values at each read
+1 `rocksdb-088` worked out from all values at each write and kept; a read takes the kept one
+2 `dolphin-222` a write sets a flag; a read works it out again only if the flag is set
+3 `rocksdb-088` `dolphin-222` a write corrects the kept sum by new minus old; for the largest value, a larger one replaces it, and only a write that lowers the largest itself sets a flag
+4 `dolphin-222` a partial result for each 64 values and a flag bit for each; a read works out the flagged blocks and joins all partial results
+5 {memory} `rocksdb-088` a binary tree of partial results; a write corrects the path up to the root
+> size: about 64 values; rate: about 100 writes for each read | ^(sum|largest) of 64 values, 1 reads to 100 writes
+> size: about 64 values; rate: as many reads as writes or more | ^(sum|largest) of 64 values, (100|1) reads to 1 writes
+> size: thousands of values or more | ^(sum|largest) of (4,096|262,144) values
+N Correcting a sum of real numbers (D) lets rounding errors grow, and one NaN or infinity never leaves it: work it out anew from time to time, or keep whole numbers.
+N If most writes lower the present largest value (a queue that is emptied from the top), D works it out again at almost every read: take the tree (F).
+N C, D and E may write during a read: with several reading threads they need a lock.
+N Few values and many writes: keep nothing (`sqlite-089`).
+== aggregate-with-missing-values
+P Add up a column of numbers in which a bitmap marks the missing ones.
+S within rounding for real numbers, because the versions add in another order; whole numbers give the same sum
+0 a test of the bit for each value
+1 {memory} the column is first copied into wide numbers, then a test for each value
+2 `polars-070` 64 values at a time: each is widened in the loop, and a missing one is replaced by zero with a select
+3 `polars-070` the same, but the 64 bits are first turned into 64 bytes of all ones or zeros
+4 `polars-116` 64 values at a time: a full word is added in a plain loop, else the set bits are visited one after the other
+5 `polars-070` `polars-116` 64 values at a time: a full word in a plain loop, an empty word skipped, a mixed one with the select
+> shape: whole numbers; hits: hardly any value missing, or missing ones in long runs | ^sum .* i(16|32) values, (none|1%|missing in runs)
+> shape: whole numbers; hits: about half of the values missing, in no order | ^sum .* i(16|32) values, 50%
+> shape: whole numbers; hits: nearly all values missing | ^sum .* i(16|32) values, 99%
+> shape: real numbers; hits: any share missing | ^sum .* f32 values
+U ^min | about the smallest value, see the other page
+X smallest-of-a-column-with-missing-values | if the smallest or largest value is wanted
+N The numbers behind missing places may be anything, also NaN: every version leaves them out.
+N The bits behind the end of the column must be zero in E: it reads past the end at each one that is set.
+== smallest-of-a-column-with-missing-values
+M aggregate-with-missing-values
+P Find the smallest value of a column in which a bitmap marks the missing ones.
+S same
+0 a test of the bit and a compare for each value
+6 `polars-070` a missing value is replaced by the largest number of the type with a select, then one running minimum
+7 `polars-070` `redis-116` the same, with 32 running minimums side by side that are joined at the end
+4 `polars-116` `redis-116` 64 values at a time: a full word goes through 16 running minimums, else the set bits are visited one after the other
+> hits: no value missing, or missing ones in long runs | ^min .* values, (none|missing in runs)
+> hits: 1 to 50 of 100 missing, in no order; shape: whole numbers | ^min .* i(16|32) values, (1|50)%
+> hits: 1 to 50 of 100 missing, in no order; shape: real numbers | ^min .* f32 values, (1|50)%
+> hits: nearly all values missing | ^min .* values, 99%
+U ^sum | about the sum, see the other page
+X aggregate-with-missing-values | if the sum is wanted
+N If all values are missing, every version returns the largest number of the type (infinity for real numbers): count the set bits to tell that apart.
+N NaN is passed over by all versions. If both 0 and -0 are the smallest, the sign that comes out may differ.
+N The bits behind the end of the column must be zero in D: a set one makes it read past the end, and a last word with all bits set loses values.
+== all-items-of-a-group-equal
+P Are all 32-bit numbers of a block equal?
+S same
+0 each number is compared with the first one, with an exit at the first difference
+2 the block without its first number is compared with the block without its last one (a library compare)
+3 each number is XORed with the first one, all differences are joined with OR and tested once at the end
+4 {avx2} `ispc-051` the first number is spread over a vector; each vector of the block is compared with it, with an exit after each
+5 {avx2} `memchr-021` the same with the differences of four vectors joined before each exit
+11 {avx2} `highway-082` the smallest and the largest number are found in vectors; all are equal if both are
+> hits: most blocks differ within the first few numbers | ^block of \d+, random
+> hits: most blocks are equal or nearly; size: about 16 numbers | ^block of 16, (all equal|one differs)
+> hits: most blocks are equal or nearly; size: hundreds of numbers or more | ^block of (256|4096), (all equal|one differs)
+U (bytes, one known value|with a mask|two masks) | other questions, see the other pages
+X buffer-that-holds-one-known-value | if the value is known before
+X equal-numbers-of-a-group-with-a-mask | if a mask says which numbers count
+X two-masks-of-lanes-equal | if two vectors are compared with each other
+N D and F as measured look at whole vectors only: compare the last numbers one by one if the length is no multiple of 8.
+N All versions compare bits. For real numbers 0 and -0 then differ, and a NaN equals itself.
+N An empty block has no first number: answer it before.
+N For secret data take C or F, which never leave early; the others show in their time where the first difference is.
+== buffer-that-holds-one-known-value
+M all-items-of-a-group-equal
+P Does every byte of a buffer have one given value?
+S same
+0 each byte is compared, with an exit at the first other one
+1 `wasmtime-058` pieces of up to 4,096 bytes are compared with a constant block of that value (a library compare)
+2 the first byte is tested, then the buffer without its first byte is compared with the buffer without its last one
+3 each byte is XORed with the value, all differences are joined with OR and tested once at the end
+4 {avx2} `ispc-051` each 32 bytes are compared with a vector of the value, with an exit after each; the rest byte by byte
+5 {avx2} `memchr-021` the answers of four vectors are joined before each exit; the rest as in E
+> hits: most buffers differ within the first few bytes | bytes, one known value, random
+> hits: most buffers hold the value everywhere or nearly; size: about 20 bytes | ^20 bytes, one known value, (all|one)
+> hits: most buffers hold the value everywhere or nearly; size: hundreds of bytes or more | ^(300|4000|200000) bytes, one known value, (all|one)
+U (^block of|with a mask|two masks) | other questions, see the other pages
+X all-items-of-a-group-equal | if the value is not known, only that all are to be alike
+N If both kinds come, test the first byte or two alone and then go on with the target for the nearly equal ones.
+N For secret data take D, which never leaves early.
+== equal-numbers-of-a-group-with-a-mask
+M all-items-of-a-group-equal
+P Are those of 8 numbers that a mask marks all equal?
+S same
+0 the marked numbers are compared with the first marked one in a loop with an exit
+3 every number is XORed with the first marked one, unmarked differences are set to zero, all joined with OR
+4 {avx2} `ispc-051` the first marked number is spread over a vector and compared; the answer bits are joined with the inverted mask
+6 {avx2} `eigen-061` the vector is XORed with the first marked number; one test instruction asks whether any marked lane is not zero
+7 {avx2} `highway-082` unmarked lanes get the largest or the smallest number; smallest and largest are reduced and compared
+> size: any | numbers with a mask
+U (^block of|one known value|two masks) | other questions, see the other pages
+X all-items-of-a-group-equal | if every number counts and there are many
+N An empty mask gives "no" in all versions as measured: decide what you need for it.
+N All versions compare bits: for real numbers 0 and -0 differ, and a NaN equals itself.
+== two-masks-of-lanes-equal
+M all-items-of-a-group-equal
+P Are two vectors of 8 lanes, each lane all ones or zero, the same?
+S same
+0 lane by lane, with an exit at the first difference
+8 {avx2} the sign bits of both vectors are packed into whole numbers, which are compared
+9 {avx2} the lanes are compared, and the answers are packed into one number that must be all ones
+10 {avx2} `eigen-061` both vectors are XORed; one test instruction asks whether any bit is left
+> size: any | ^two masks
+U (^block of|one known value|with a mask) | other questions, see the other pages
+X all-items-of-a-group-equal | if the lanes of one vector are compared with each other
+N B looks at the top bit of each lane only: right for masks, not for other numbers.
+== all-pairs-of-two-short-vectors
+P Step by step, multiply each of 4 (or 8) numbers by each of 4 (or 8) others, and add the products to a square of sums.
+S within rounding: a version with fused multiply-add rounds once for each step, the plain loops round twice
+0 plain loops
+1 each of the second numbers is loaded and spread over a register, then one multiply-add
+2 the second numbers are loaded once; a shuffle spreads each lane over a register
+3 `openblas-050` both are loaded once; the second is rotated by one place between the multiplications, and the sums are put in order at the end
+4 {avx2} `openblas-050` the same for 8 numbers, rotated across the whole register
+5 {avx2} `openblas-050` `ffmpeg-158` the same for 8 numbers, rotated inside each half, and the halves swapped once
+> shape: 4 by 4 | ^4 by 4
+> shape: 8 by 8 | ^8 by 8
+N The squares of 8 were measured with AVX2 and fused multiply-add only, for all versions.
+N The rotated sums lie along diagonals: they must be put in order before anybody reads them, which costs most when there are few steps.
+== all-smaller-levels-of-an-image
+P Make all smaller levels of a picture (1/2, 1/4, 1/8 ...).
+S same
+0 each level is made from the full picture
+1 each level is made from the whole level above it
+2 `libvips-002` the picture is read once from top to bottom; as soon as a level has two finished rows, they are joined into one row of the next level
+> size: any | 5 levels$
+U first level$ | about making one level, see the other page
+X picture-at-half-its-size | for the step from the full picture to the first level
+N The levels are the same only if they hold sums or enough bits: a level made from a rounded level carries its rounding on.
+N The width and the height were multiples of the smallest scale. Else a last row or column without a partner needs a rule of its own, and the versions may differ there.
+== picture-at-half-its-size
+M all-smaller-levels-of-an-image
+P Make a picture of half the width and height, where each new pixel is the average of four.
+S same
+3 a general function samples the picture at a real position between four pixels, with four weights
+4 `filament-029` the four pixels are averaged with real numbers
+5 `filament-029` the four pixels are added as whole numbers, 2 is added and the sum shifted down by 2
+> size: any | first level$
+U 5 levels$ | about all levels, see the other page
+X all-smaller-levels-of-an-image | if more levels are needed
+N This holds for a factor of exactly 2 and an even width and height; other positions need the weights.
+== all-values-between-two-limits
+P Are all numbers of an array between two limits, and none of them NaN?
+S same
+0 three arrays of answers (below, above, NaN), each searched for a yes
+1 the same arrays, but the next one is made only if the one before had no yes
+2 `curl-014` one loop with both compares and an exit at the first wrong number
+3 one loop that joins all answers with OR and tests them once at the end
+4 `curl-014` `memchr-021` one loop that joins the answers of 64 numbers before each exit
+5 one pass that finds the smallest and the largest number and whether there was a NaN
+6 {avx2} vectors of 4 numbers, an exit after each
+7 {avx2} `memchr-021` the answers of 2 vectors joined before each exit
+8 {avx2} `memchr-021` the answers of 4 vectors joined before each exit
+> size: about 4 numbers | ^4 numbers
+> size: about 100 numbers or more | ^(100|10000|1000000|16000000) numbers
+N Write the test as "not (x >= low and x <= high)": it is true for NaN too. "x < low or x > high" lets NaN through.
+N A limit that is NaN itself gives "yes" in A and B and "no" in the loops.
+N F as measured says "no" by mistake if infinity is allowed as a limit and all numbers of a lane are infinite.
+== allocate-block-number
+P Give out the lowest free number from a bitmap of free blocks, and take numbers back in any order.
+S same
+0 the bitmap is searched from its first word every time for a word that is not zero
+1 the lowest word that may have a free block is remembered; a returned number moves it down
+2 `tigerbeetle-130` a second bitmap has one bit for each group of 8 words
+3 `jemalloc-002` a bit for each word on every level, up to a level of a single word
+> size: up to some 100,000 blocks, or millions of which few are free | ^(4,096|262,144) blocks.*lowest|^4,194,304 blocks, (1|0\.01)% free, lowest
+> size: millions of blocks; hits: about half of them free | ^4,194,304 blocks, 50% free, lowest
+U any free number$ | about any free number, see the other page
+X any-free-block-number | if any free number will do
+N When all blocks are taken, nothing is found: test for it first. B and D as measured would run past the end or give a number that does not exist.
+N With several threads the levels must be changed under one lock, or a summary bit can be wrong for a moment.
+== any-free-block-number
+M allocate-block-number
+P Give out any free block number, and take numbers back in any order.
+S within the choice of the number: every version gives a free one, but not the same one
+4 `rocksdb-002` a bitmap; the search goes on from the word of the last number that was given out, round and round
+5 {memory} `haproxy-012` a stack of all free numbers: the one that came back last goes out first
+> size: any | any free number$
+U lowest free number$ | about the lowest free number, see the other page
+X allocate-block-number | if it must be the lowest free number
+X any-entry-taken-until-none-is-left | if the entries are only taken out until the table is empty
+N The stack needs a whole number for each free block, the bitmap one bit.
+N When all blocks are taken, A as measured searches for ever: count the free ones.
+N The stack gives out a number again at once and finds no double release; a bitmap can test the bit.
+== allocations-picked-for-a-profile
+P Tell for each place in a program how many objects and bytes it allocates, from all allocations or from a sample of them.
+S within the error of a sample; without the conditions named here the totals go wrong
+A bytes | if the bytes of each place have to come out right
+A objects | if the number of objects of each place has to come out right
+A pattern | if the allocations may repeat in a fixed pattern
+0 every allocation is recorded, with its call stack
+1 {bytes pattern} each 64th allocation is recorded with the weight 64
+2 {bytes} `jemalloc-026` a counter of allocations is started at a random number (geometric distribution, 64 on average); at zero the allocation is recorded with the weight 64
+3 {pattern} `golang-210` a counter of bytes goes down by each size; below zero the allocation is recorded, with a weight of distance through size (at least 1)
+4 {bytes objects} `golang-211` the distance in bytes is drawn from an exponential distribution, each recorded allocation counts once
+5 `golang-211` `golang-210` the same distance; the weight is 1 divided by the chance that an allocation of this size is picked
+6 `golang-211` `golang-210` the same, with the logarithm for the distance from a small table
+7 `golang-210` a random number for each allocation decides, by its size; the weight is 1 divided by the chance
+> size: any | , time for an allocation$
+N E counts far too little for bytes and for objects, because its events have no weight: it only shows which places come first.
+N C is right on average for bytes too, but a place with few large objects scatters widely.
+N The gains are for recording that costs about 200 ns; the dearer the walk of the stack, the less the counting matters.
+N The number of recorded allocations is about the same in all samples.
+== ancestor-questions-in-a-tree
+P Is node A an ancestor of node B (or B itself)?
+S same
+0 climb from B over the parents until A or the root is reached
+1 the depth of each node is kept; climb from B as many levels as the depths differ, then compare
+2 `wasmtime-003` a walk gives each node a number and the largest number below it; two compares
+3 {layout} `box2d-001` the nodes themselves are stored in the order of that walk, only the last place of each subtree is kept; two compares
+4 {memory} `curl-015` for each node a set of bits with all its ancestors; one bit is tested
+> use: the tree is finished, only questions follow | per question$
+> use: the tree changes; rate: few questions between two changes (number for each node times average depth below about 12) | (^(bushy|8 children).*new tree, 0\.1 q|^(bushy, 1000|8 children).*new tree, 1 q)
+> use: the tree changes; rate: more questions between two changes | (^long chains.*new tree|new tree, 10 q|^bushy, 300000 nodes, new tree, 1 q)
+N In the cases with changes the time to number the whole tree again is included, and B and D were not measured.
+N C and D are right only until the tree changes. A new leaf can be given a number if gaps were left.
+N The sets of E need a bit for each pair of nodes: only for some thousand nodes.
+== ancestors-that-match-a-pattern
+P For every node of a tree: does the path from the root to it match a pattern (kinds that must follow each other from the outside in, with others between them, the last one being the node)?
+S same
+A walk | if single nodes are asked, without a walk from the root down
+0 a recursive function cuts the last element off the path (and off the pattern) and copies the rest into a new list
+1 the kind of the node itself is tested first, then as before
+2 `filament-051` the same recursion with views (address and length) into the two lists
+3 `filament-051` a loop: one index goes up the path, another one back through the pattern
+4 {walk} `mesen2-115` on the way down each level keeps for each pattern how many of its parts the ancestors have matched
+> hits: the last part fits about 1 of 100 nodes | fits 1%
+> hits: the last part fits 1 of 10 nodes; size: paths of about 20 or fewer | ^paths of (5|20), .*fits 10%
+> hits: the last part fits 1 of 10 nodes; size: paths of hundreds | ^paths of 200, .*fits 10%
+> hits: the last part fits every second node | fits 50%
+N Taking the first match that comes is right only while anything may stand between two parts: "direct parent" needs more care in all versions.
+N An empty pattern and an empty path need an answer of their own: the versions do not treat them alike.
+== and-of-bitmaps-at-any-bit
+P Join two pieces of bitmaps with AND into a third one, where each piece may begin at any bit; the bits around the output stay as they are.
+S same
+0 one bit after the other
+1 `duckdb-101` steps that stay inside one 64-bit word of each of the three bitmaps
+2 `duckdb-101` 63 bits at a time: two neighbouring words of each input are shifted together, and the result is merged into the output
+3 `duckdb-101` `zlibng-025` first up to 7 bits, until the output is at a byte; then whole words are shifted together and stored without a merge
+> size: about 20 bits | ^20 bits
+> size: about 200 bits or more | ^(200|5000|1000003) bits
+U ^count the ones | about counting, see the other page
+X ones-in-a-bitmap | if the ones are to be counted: that is a second loop
+X flags-stored-as-runs-to-a-bitmap | if the bitmap is made from runs of equal flags
+N B, C and D read and write whole words: up to 8 bytes behind the last bit must belong to the buffers.
+N All versions read and write back bits beside the piece: two threads may not write pieces that share a word.
+N The output must lie apart from the inputs, or begin at the same bit of the same buffer.
+== answers-in-a-small-shared-cache
+P Several threads ask a small cache for answers that can always be worked out again.
+S same
+A small | if key and value do not fit into one 64-bit word
+0 one lock around the whole cache for each question and each new entry
+3 `crossbeam-066` 8 read-write locks, each on its own cache line; a reader takes one, a writer takes all
+4 `netty-120` 64 locks chosen by the hash; a writer that finds one busy leaves without storing
+2 `postgresql-153` a version beside each entry, odd while it is written; a reader that sees a change reads again, a writer waits
+1 `postgresql-153` the same version, but a reader that sees a change calls it a miss, and a writer that finds an odd one leaves
+5 {memory} `nats-071` a cache for each thread, nothing is shared
+6 {small} `dolphin-125` key and value packed into one word, read and written as a whole
+> threads: 1 | ^1 threads
+> threads: 4 or more; use: an answer costs about as much as a question to the cache | ^[48] threads.*, 60 ns to
+> threads: 4 or more; use: an answer costs 1 us or more, and many questions miss | ^[48] threads.*, 1 us to
+X readers-while-an-entry-is-rewritten | if a reader must always get the present entry
+N D and E read an entry while it may be written: load its parts as atomic values, use nothing before the version was compared, and follow no address in it.
+N A writer that is stopped between its two steps leaves an odd version: in D everybody waits for it, in E the place is only dead for a while.
+N The caches of F each fill on their own, and an answer that has become wrong must be dropped in all of them.
+N G keeps part of the key or value only if the rest can be worked out from it.
+== answers-spread-until-nothing-changes
+P Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones.
+S same
+A complete | if some entries depend on each other in a circle, or no complete order is known
+A order | if nothing is known about where the known entries lie
+A lists | if the lists of predecessors would have to be made first
+3 the table is swept from front to back until nothing changes; the known entries stand at the end
+2 the same with entries numbered in no order
+4 {order} `stockfish-023` the same table, swept from back to front
+1 {order layout} `stockfish-023` the entries are numbered from the known ones outwards, then swept from front to back
+5 {complete order layout} `box2d-001` every entry stands behind all those it depends on; one single sweep
+6 {lists memory} `ffmpeg-022` a list of the entries just won; from each one to its predecessors; the known entries at the end of the table
+7 {lists memory} `ffmpeg-022` the same with entries numbered in no order
+8 {memory} `ffmpeg-022` the same, the time to make the lists of predecessors included
+> size: any | ^(4000|200000) entries$
+N The order must be there already: the time to find it is not in the figures for C, D and E.
+N This holds for answers that only change in one direction (from "not known" to "won"). If an answer can be taken back, the order of the sweeps may change the result.
+N Successors were four numbers in the entry itself. If working out the successors is dear, the list (F to H) gains more.
+== any-item-passes-a-test
+P Does any item of a list pass a test (here: is any number zero)?
+S same
+0 a test and a branch for each item, with an exit at the first hit
+1 `memchr-021` the answers of 8 items are joined with OR before each exit
+2 `memchr-021` the answers of 32 items are joined before each exit
+3 `memchr-021` the answers of 256 items are joined before each exit
+4 `ppsspp-104` the answers are joined in 16 lanes, which are looked at once for each 256 items
+5 all answers are joined, no exit
+> size: about 16 items | ^zero, 16 items
+> size: about 100 items or more | ^zero, (100|5000|4000000) items
+U ^not zero | about numbers that are not zero, see the other page
+X any-number-that-is-not-zero | if the question is whether any bit is set at all
+N The items behind the hit are tested too: the test must have no side effect, and all items must be readable.
+N If the hit nearly always is among the first three items, a few single tests before the blocks help.
+== any-number-that-is-not-zero
+M any-item-passes-a-test
+P Is any number of a list not zero?
+S same
+0 a compare and a branch for each number, with an exit at the first hit
+6 each number is compared, all answers are joined with OR, no exit
+7 `eigen-061` the numbers themselves are joined with OR and compared once at the end
+8 `memchr-021` the answers of 32 numbers are joined before each exit
+9 `eigen-061` `memchr-021` 32 numbers themselves are joined with OR before each exit
+10 `eigen-061` `memchr-021` 256 numbers themselves are joined before each exit
+> size: about 16 numbers | ^not zero, 16 items
+> size: about 100 numbers or more | ^not zero, (100|5000|4000000) items
+U ^zero | about a test for zero, see the other page
+X any-item-passes-a-test | for any other test
+N Real numbers: the bits of -0 are not all zero, so joining the raw values finds it, a compare with 0 does not.
+== apply-many-rotations
+P Apply a long list of plane rotations, each to two neighbouring rows of a matrix that is stored column by column, to all columns.
+S within rounding: A and B give the same, C and D multiply in another order
+0 one rotation after another; each goes along its two rows over all columns
+1 `kfr-012` all rotations on one column, then on the next column
+2 `eigen-009` the rotations are first multiplied into a small square matrix, which is then applied column by column with dot products
+3 `eigen-009` the same small matrix, applied with a tiled matrix product to 48 columns at a time
+> rate: about as many rotations as rows, or up to twice as many | ^(14|31) rot
+> rate: many times more rotations than rows; size: about 64 columns | ^(620|3780) rot.* 64 columns$
+> rate: many times more rotations than rows; size: about 1,000 columns or more | ^(620|3780) rot.* (1000|4000) columns$
+N The small matrix pays only if many rotations fall on the same rows: collect them before you apply them.
+N C and D spread a NaN or an infinity to all rows of the small matrix in that column; A and B only to the rows whose rotations touch it.
+== approximate-reciprocal
+P Compute 1/x for many floats when a small error is allowed.
+S within a relative error: B by up to about a tenth, C by about 2%, D by some parts in 10,000, E and F by a few units in the last places
+A rough | if errors of several percent are too much
+A percent | if an error of one or two percent is too much
+A digits | if three to four right digits are not enough
+A zero | if 0 or infinity may come
+0 the division of the language
+2 {rough percent digits zero approximate} `ffx-019` the bits of the float are subtracted from a constant
+3 {percent digits zero approximate} `ffx-019` the same, then one Newton step
+4 {digits approximate} `volk-045` the estimate instruction of the processor
+5 {zero approximate} `volk-045` the estimate, then one Newton step
+6 {approximate} `volk-045` the same, but the estimate is kept where x is 0 or infinity
+> size: any | ^1/x,
+U ^(1/sqrt|sqrt) | other functions, see the other pages
+X one-over-the-root-of-many-numbers | if the root of x is divided through
+N With 0 the Newton step gives "not a number" (E), and the version with bits gives a large number instead of infinity.
+N Very small numbers (denormals), and numbers so large that 1/x is one, go wrong in all versions but A.
+N The estimate differs a little between makers of processors: results are not the same on every machine.
+== one-over-the-root-of-many-numbers
+M approximate-reciprocal
+P Compute 1/sqrt(x) for many positive floats when a small error is allowed.
+S within a relative error: B by up to about a tenth, C by some percent, D by less than one percent, E by some parts in 10,000, F and G by a few units in the last places
+A rough | if errors of several percent are too much
+A percent | if an error of half a percent is too much
+A digits | if three to four right digits are not enough
+A zero | if 0 or infinity may come
+A near | if the numbers do not all lie near 1
+0 the root and the division of the language
+1 {near rough percent digits zero approximate} `wgn-010` a straight line, one multiplication and one subtraction
+2 {rough percent digits zero approximate} `ffx-019` half the bits of the float are subtracted from a constant
+3 {percent digits zero approximate} `ffx-019` the same, then one Newton step
+4 {digits approximate} `volk-045` the estimate instruction of the processor
+5 {zero approximate} `volk-045` the estimate, then one Newton step
+6 {approximate} `volk-045` the same, but the estimate is kept where x is 0 or infinity
+> shape: all numbers lie near 1 (0.6 to 1.1) | ^1/sqrt.* of 0\.6 to 1\.1
+> shape: numbers of any size | ^1/sqrt.* of 1e-6 to 1e6
+U ^(1/x|sqrt) | other functions, see the other pages
+X approximate-reciprocal | if there is no root, only 1/x
+X approximate-square-root | if the root itself is wanted
+N With 0 the Newton step gives "not a number" (F), and the version with bits gives a large number instead of infinity.
+N The estimate differs a little between makers of processors: results are not the same on every machine.
+N Very small numbers (denormals) go wrong in all versions but A.
+== approximate-square-root
+M approximate-reciprocal
+P Compute sqrt(x) for many floats from 0 up when a small error is allowed.
+S within a relative error: B by some percent, C by a few units in the last places
+A rough | if errors of several percent are too much
+A zero | if 0 or infinity may come
+0 the root of the language
+2 {rough zero approximate} `ffx-019` half the bits of the float are added to a constant
+5 {zero approximate} `volk-045` x times the estimate of 1/sqrt(x), with one Newton step
+> size: any | ^sqrt
+U ^1/ | other functions, see the other pages
+X one-over-the-root-of-many-numbers | if you divide by the root afterwards
+X approximate-reciprocal | if there is no root, only 1/x
+N C gives "not a number" for 0; B gives a small number above 0.
+N Processors have an instruction for the exact root of several numbers at once: see whether the compiler already uses it before you give up digits.
+N Very small numbers (denormals) go wrong in B and C.
+== arc-sine-of-array
+P Compute the arc sine of many floats between -1 and 1.
+S within a few units in the last place; H is as good only in absolute error
+A relative | if small results must be right in their last digits too
+0 a call of the library for each number
+1 {approximate} two formulas, below and above 0.5, with a branch for each number
+3 {avx2 approximate} `ffmpeg-075` 8 lanes compute both formulas, a blend picks one; the sign is found by a compare with 0 and put back by a subtraction
+2 {avx2 approximate} `ffmpeg-075` `ffmpeg-115` the same, but the sign is moved as a bit
+4 {avx2 approximate} `box2d-030` one test for all 8 lanes: if they agree, only one formula is computed, else both
+5 {avx2 approximate} `kfr-019` one polynomial for all lanes, whose coefficients are picked lane by lane
+6 {avx2 approximate} `volk-050` numbers above 0.5 are turned into a half angle below 0.5, then one formula serves all
+7 {relative avx2 approximate} `speexdsp-029` one long polynomial times a root for the whole range
+> shape: numbers from the whole range | ^whole range: ns
+> shape: all numbers, or nearly all, below 0.5 | ^(all below 0\.5|1 of 50 above 0\.5): ns
+N Numbers outside -1 to 1 must give "not a number": test your version with 1, -1, -0 and 1.0001.
+N The versions with lanes as measured leave out what remains after the last 8 numbers: treat it apart.
+N B was measured with fused multiply-add. Without that instruction write a multiplication and an addition, or each step becomes a call.
+== area-inside-an-earlier-one
+P Answer requests for ranges of computed items, where a request often lies partly or wholly in ranges that were already computed.
+S same
+A order | if the requests must be served in the order in which they come
+0 a cache that is asked for exactly the same range
+1 {order} `libvips-077` the same cache, but the largest ranges are computed first
+2 `libvips-022` a request also takes its items from an earlier range that encloses it
+3 {order} `libvips-022` `libvips-077` the same, and the largest ranges are computed first
+4 `ffmpeg-057` an ordered map of parts that do not overlap; only the missing parts are computed
+> shape: each range begins where an earlier one ended | ^moves by 1000,
+> shape: the ranges overlap by more than half | ^moves by 300,
+N E answers with several parts instead of one piece: the reader must go over them, or you copy them together.
+N The items must depend only on their place, not on the range in which they were computed.
+== array-of-small-numbers-from-a-file
+P Read an array of 16-bit numbers, most of them small, from a file.
+S same
+A format | if the format of the file is given
+2 two bytes at a time are read from a buffered stream and joined
+3 `ffmpeg-272` blocks of 8 KB are read and converted in a loop
+4 `mesen2-033` the memory of the whole array is filled by one read
+5 {format} `redis-065` the file holds small numbers in one byte; they are read byte after byte from the stream
+6 {format} `redis-065` the same form, but the file is read as a whole first
+7 {format} `redis-065` `scylladb-107` the same, with one wide load for each number
+8 {format} `redis-065` `scylladb-107` the same, and 8 numbers at once if no flag is set
+> size: any | ^loading
+U ^encoding | about writing the short form, see the other page
+X small-numbers-in-seven-bit-groups | if the short form is to be written
+N C is right only if the file has the byte order of the processor; else swap the bytes afterwards.
+N The file was in the cache of the system. On a slow disk or a network the short form can win, because it has fewer bytes if most numbers are small.
+N B as measured never ends if the file is shorter than the array: test for a read of zero bytes.
+N F and G read whole words of 4 and 8 bytes: leave 8 bytes free behind the text.
+N None of D to G tests for a damaged file, such as a number of more than three bytes.
+== small-numbers-in-seven-bit-groups
+M array-of-small-numbers-from-a-file
+P Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows.
+S same
+9 a loop that writes one byte for each group
+10 `folly-154` no loop: the groups are moved to their places by shifts, the length comes from the number of bits, four bytes are stored at once
+11 {bmi2} `folly-154` the same, with the bit-deposit instruction
+> hits: nearly all numbers fit into one byte | ^encoding.*97% small
+> hits: a third of the numbers or more need two or three bytes | ^encoding.*(70% small|evenly)
+U ^loading | about reading, see the other page
+X array-of-small-numbers-from-a-file | if the numbers are read
+N B and C always store four bytes: leave room behind the end of the output.
+N The form as measured has a sign: the top bit of the last group is the sign. Without a sign the length is worked out with one bit less.
+== arrays-of-any-step-added
+P Add two arrays into a third one, where each array has its own step between items (1, 2, -1, 0 for one repeated value, or any other).
+S same
+0 one loop in which all three steps are variables
+1 `highway-063` the steps are tested once; there are loops of their own for steps that are all 1 and for one repeated value
+2 `highway-063` the same, with more loops for steps 2 and -1
+3 `fftw-027` blocks of 256 items are first copied together, then added
+4 a general iterator is made on the heap for every call and asked through a pointer
+5 `pebble-024` a test for the plain case stands before the general iterator
+> shape: all arrays contiguous, one repeated value, or output in the place of an input | both contiguous$|one value$|in place$
+> shape: one input has step 2, or both run backwards | first has step 2$|both turned$
+> shape: other steps, or a step in the output; size: up to some thousand items | ^(1|10|100|4096) items, (steps 3 and 5|output has step 2|step 64)$
+> shape: other steps, or a step in the output; size: millions of items | ^4000000 items, (steps 3 and 5|output has step 2)$
+N The arrays may be the same one or separate ones. If they overlap in part, or the repeated value lies in the output, B to F can give other results than A.
+== attempts-that-are-undone
+P A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails.
+S same
+0 the list of errors is copied before each attempt and put back; texts are formatted at once
+1 `luajit-116` only the length is noted, and the list is cut back to it; texts are formatted at once
+2 `oxc-018` the list is copied, but it holds codes and numbers; the text is made when it is shown
+3 `luajit-116` `oxc-018` the list is cut back, and it holds codes
+5 `oxc-018` each attempt has its own list of codes, which is joined to the main one if the attempt succeeds
+> size: any | errors before
+N The list may only grow during an attempt: if older errors are changed or removed, cutting it back is not enough.
+N What an error points to (names, places) must still be there when its text is made.
+N If other tables hold places in this list, cut them back too.
+== attempts-that-may-never-succeed
+P A place in a program is examined from time to time for a faster way; if it does not fit now, when is it examined again?
+S within the time at which a place that has become good is noticed
+A later | if a place that failed several times may still become good
+0 again after 64 runs
+1 again after 1,024 runs
+2 `luajit-118` the wait doubles after each failure, up to 4,096 runs
+3 `memcached-099` the same, and it goes back to the start after a success
+4 `kafka-159` the first repetition comes at once, then the wait doubles
+5 {later} after 8 failures the place is given up
+> size: places that run about 1,000 times | , 1000 runs: cost$ | @units
+> size: places that run 100,000 times; hits: nearly always or nearly never good | ^(hopeless|hopeful from the start|9 in 10 runs fit), 100000 runs: cost$ | @units
+> size: places that run 100,000 times; hits: good after a while, or good and hopeless in turn | ^(hopeful after 5,000 runs|good and hopeless in turn), 100000 runs: cost$ | @units
+U ^bookkeeping | about the counters themselves, see the other page
+X wait-and-count-of-many-places | if the wait and the count of failures need too much room
+N This is a counted model: an examination, a slow and a fast run have fixed costs. With a dearer examination the longer waits win by more.
+== wait-and-count-of-many-places
+M attempts-that-may-never-succeed
+P Keep for each of thousands of places how many runs are left until the next examination, and how often it has failed.
+S same
+6 two fields of 32 bits: the runs left and the current wait
+7 `luajit-118` one cell of 16 bits for both
+> size: any | ^bookkeeping
+U . | about when to examine again, see the other page
+X attempts-that-may-never-succeed | if the question is how long to wait
+N 16 bits limit the longest wait: look at what happens at the largest value.
+== attribute-asked-for-a-few-nodes
+P A pass over a graph needs an attribute that is computed from the inputs of a node, but it asks only for some nodes.
+S same
+0 the attribute is computed for all nodes before the pass
+1 `sqlite-082` computed when asked for, with all it depends on, and kept in a hash table
+2 `sqlite-082` `re2-033` the same, kept in an array beside the nodes, with a bit for each node that is cleared before the pass
+3 {layout} `postgresql-111` `meshopt-013` the same, kept in the node together with the number of the pass
+4 the nodes that are needed are marked from the last to the first, then only those are computed in order
+> hits: up to about one node in ten is needed, with all inputs of the nodes asked for | ^separate formulas, (1|200) of 20,000 asked
+> hits: a third to half of the nodes are needed; use: an attribute that costs some ns | ^(separate formulas, 2000|one linked graph, 1) of 20,000 asked, cheap
+> hits: a third to half of the nodes are needed; use: an attribute that costs far more | ^(separate formulas, 2000|one linked graph, 1) of 20,000 asked, costly
+> hits: most nodes are needed | ^(separate formulas, 20000|one linked graph, (200|2000|20000)) of 20,000 asked
+N In B, C and D the function calls itself along the inputs: a long chain can use up the stack, and a circle never ends.
+N The number of the pass in D wraps some day: clear all nodes then.
+N A and E need nodes whose inputs stand before them.
+== average-of-two-pictures
+P Average two pictures byte by byte, rounded up or down.
+S same
+0 one pair of bytes at a time, in a loop that the compiler leaves as it is
+1 a plain loop in 16 bits that the compiler turns into lanes
+2 `ffmpeg-109` eight bytes in a 64-bit word, with masks
+3 {avx2} the bytes are widened to lanes of 32 bits
+4 {avx2} the bytes are widened to lanes of 16 bits
+5 {avx2} `ffmpeg-157` `ffmpeg-149` lanes of bytes: (a or b) minus half of (a xor b), or the mirrored formula
+6 {avx2} `ffmpeg-157` the averaging instruction; to round down, the lowest bit of (a xor b) is subtracted
+7 {avx2} `ffmpeg-157` `simdjson-071` the same, two registers in each step
+> size: any | ^bytes rounded
+U numbers of 32 bits | about whole numbers of 32 bits, see the other page
+X average-of-two-whole-numbers | if the numbers have 32 bits
+N The averaging instruction rounds up. If the old code rounds down, the correction is needed, or errors add up over several steps.
+N C as measured leaves out the bytes after the last 8, and D to H read and write whole registers: treat the rest of the length apart.
+== average-of-two-whole-numbers
+M average-of-two-pictures
+P Average two arrays of 32-bit whole numbers without overflow, rounded down.
+S same
+0 one pair at a time, added in 64 bits
+8 {avx2} the numbers are widened to lanes of 64 bits
+9 {avx2} `ffmpeg-157` lanes of 32 bits: (a and b) plus half of (a xor b)
+> size: any | numbers of 32 bits
+U ^bytes rounded | about bytes, see the other page
+X average-of-two-pictures | if the numbers are bytes
+N The shift must fit the type: with zeros for numbers without a sign, with the sign bit for numbers with one.
+N B and C as measured leave out the numbers after the last 8: treat them apart.
+== background-work-beside-requests
+P Background work is done in small pieces with pauses, so that it takes a given share of the time (here 1%).
+S within the share of time that the work takes
+0 a fixed pause after each piece, right for pieces of 10 us
+1 `dragonfly-099` each piece is timed, and the pause is a multiple of its time
+2 `dragonfly-099` the same; several short pieces are joined, and a sleep that lasts too long is taken off the next one
+3 `memcached-099` the pause is short while there is progress and grows without it
+4 `filament-073` a budget: at most 0.1 ms of work in every 10 ms
+5 one piece is timed in advance, then a batch of pieces and one long pause follow
+> shape: all pieces cost the same | ^pieces of .*distance | @factor
+> shape: the cost of the pieces changes | ^(10 us, later 1 ms|1 to 1,000 us, skewed): distance | @factor
+> use: the timer sleeps far longer than asked for | coarse timer: distance | @factor
+> use: the clock moves in steps of 1 ms | clock of 1 ms steps: distance | @factor
+U until done$ | the work ends soonest where it takes more than its share
+N This is a counted model. The figure tells how far the share of time is from the aim, whether above or below.
+N With a coarse clock most pieces seem to take no time: time several pieces together.
+== backlog-under-a-lock
+P A large backlog must be worked off under a lock that requests need as well.
+S same
+0 the whole backlog with the lock taken once
+1 `haproxy-023` the lock is released after each 1,000 items
+2 the lock is taken for each item
+3 `redis-026` released after 100 us, by a look at the clock
+4 `seastar-016` released after 100 us, by a flag that a timer sets
+5 `nginx-077` released after 1,000 items, and a pause follows
+6 `haproxy-123` the lock is kept until four others wait for it; from then on it is released after each item
+> use: the time until the backlog is gone counts | until the backlog is gone$ | @model ms
+> use: the time that requests wait counts | (longest wait|wait on average)$ | @model us
+N This is a counted model with fixed costs for an item, a lock and the clock.
+N Releasing after 1,000 items or 100 us costs nearly nothing and is the middle way: requests wait for one part and not for the whole.
+N After a release the state may have changed: look up your place in the backlog again.
+N A lock that is not fair can come back to the same thread at once. Then the requests wait on.
+== bag-of-items-for-several-threads
+P Several threads put items into a common store and take any item out of it.
+S within which thread gets which item, and in which order
+A bounded | if the number of items has no limit
+0 one list behind one lock
+1 `haproxy-124` one list behind a spin lock whose waits grow and are random
+2 `ripgrep-047` a list with a lock for each thread; an empty thread takes one item from another list
+3 `ripgrep-047` the same, but half of the other list is taken
+4 {bounded} `crossbeam-044` one ring with a turn number in each slot
+5 `crossbeam-044` rings in a row, each twice as large as the last one; a full ring is closed and the next one is opened
+> threads: 1 | ^1 threads
+> threads: 2 or more; use: each thread puts items in and takes items out | ^[248] threads, each puts
+> threads: 2; use: one puts items in, the other takes them out | ^2 threads, half
+> threads: 4 or more; use: half of them put items in, the others take them out | ^[48] threads, half
+> threads: 4 or more; use: one puts items in, all others take them out | one puts
+X one-queue-for-all-workers | if one thread hands out jobs and the order counts
+X queue-with-threads-on-both-sides | if the items should leave in the order in which they came
+N With a list for each thread "nothing found" does not prove that the store is empty: another thread may be moving items. Count the open items to know when all work is done.
+N A full ring (E) makes the thread wait that puts an item in: if all threads put items in, nobody frees a place.
+N F as measured never frees its old rings: free one only when no thread can still be in it.
+== base64-text-decoded-over-itself
+P Decode a Base64 text into bytes and find wrong characters; the text itself is no longer needed.
+S same
+A ssse3 | if the processor has no byte shuffle (SSSE3)
+0 a table for each character and a test for each, written over the text
+1 `curl-090` a table with negative values for wrong characters, one test for four of them
+2 `curl-090` the same table, all values are joined with OR, one test at the end
+3 `simdutf-018` tables that are asked with two characters at once
+4 {ssse3} `embree-068` `simdutf-019` `simdutf-058` 16 characters at once in a register; 16 bytes are stored over the text though only 12 count
+5 {ssse3} `embree-068` `simdutf-019` the same, with stores of exactly 12 bytes
+6 {ssse3 memory} `simdutf-019` `simdutf-058` the same, into a second buffer
+7 {memory} `curl-090` one test at the end, into a second buffer
+> size: any | characters,
+X base64-text-in-lines | if the text may hold line breaks
+N The text here has no breaks and no "=" at the end, and its length is a multiple of four: treat the last group apart.
+N G writes up to 4 bytes more than count: leave room behind the second buffer.
+N When a wrong character is found, part of the text is already overwritten: keep a copy if you want to show it.
+N Tables that are asked with the text can tell a watcher of the cache about it: not for secret keys.
+N The times hold a copy of the text into place, which is the same for all versions.
+== base64-text-in-lines
+P Decode a Base64 text that may be cut into lines, and find wrong characters.
+S same
+0 character by character: a table, a buffer of bits and a test for breaks
+1 `v8-087` groups of four until the first break, then character by character to the end
+2 `curl-090` `luajit-048` groups of four; at a break character by character, and back to groups as soon as a group begins
+3 {memory} `simdjson-070` breaks are squeezed out first, 8 characters at a time, then as C
+4 {memory} the lines are joined into a new text first, then as C
+> shape: with line breaks | (lines of|one break)
+> shape: without line breaks | no break
+X base64-text-decoded-over-itself | if there are never breaks in the text
+N C goes back to groups only when no bits are left over. If the lines are not a multiple of four long, this happens some characters after the break.
+== bases-kept-while-chains-are-read
+P Versions of files are stored as differences to a base, which can itself be a difference; bases that were built are kept for later reads.
+S same
+0 256 slots, picked by a hash of the number; a new base throws the old one out
+1 `jemalloc-006` the same slots and a short list of the last 16 bases thrown out
+2 one list by last use with a limit in bytes; texts leave before folders
+3 `mesen2-104` one list by last use with a limit in bytes
+4 `mesen2-104` `memcached-056` two lists: a base moves to the second one when it is used again
+5 `duckstation-202` each base has the time of its last use; when full, all are sorted and the oldest quarter is dropped
+6 nothing is kept
+> size: a cache of about 1 MB, or 4 MB for the versions of a history read from the newest on | ^versions of (a history, newest first, [14] MB|at random, 1 MB)$
+> size: a cache of about 16 MB, or 4 MB for versions read at random | ^versions of (a history, newest first, 16 MB|at random, (4|16) MB)$
+U ^every version once | another job, see the other page
+X every-version-once-from-its-bases | if all versions are read once, in an order you can choose
+N The slots of A and B limit the number of bases and not their bytes: large files can take much memory. They were not held to the limit that the cases name: if it is strict, take the best of the others.
+== every-version-once-from-its-bases
+M bases-kept-while-chains-are-read
+P Build every version of a store once, each from its base, beginning with those that are stored whole.
+S same
+7 no base is kept: every version is built from the start of its chain
+8 `mesen2-104` bases on which others depend are kept, up to 256 KB; the oldest leaves first
+9 {memory} `mesen2-104` the same, up to 4 MB
+> size: any | ^every version once$
+U ^versions of | another job, see the other page
+X bases-kept-while-chains-are-read | if single versions are asked for
+N A base that is not kept costs its whole chain again, not only itself.
+== batch-of-known-lookups
+P Look up a whole list of keys in a flat hash table and do some work with each value.
+S same
+0 one key after another
+1 `rocksdb-133` groups of 4: the slots of all are fetched, then the lookups run
+2 `rocksdb-133` groups of 16
+3 `seastar-082` the slot of the key 8 places ahead is fetched in each step
+> size: a table that fits into the near caches (64 KB) | ^flat table of 64 KB
+> size: a table of 8 MB or more | ^flat table of (8|512) MB
+U ^chains | about a table with chains, see the other page
+X batch-of-lookups-in-chains | if an entry is found through pointers
+== batch-of-lookups-in-chains
+M batch-of-known-lookups
+P Look up a whole list of keys in a hash table with chains, whose nodes, keys and values lie in different places.
+S within the order in which the values are used: D and E finish short chains first
+0 one key after another
+4 `rocksdb-133` groups of 8: the buckets of all are fetched, then the lookups run
+5 `rocksdb-133` groups of 16
+6 `redis-135` 8 lookups take turns; each goes one step (bucket, node, key, value) and fetches what the next step reads
+7 `redis-135` the same with 16 lookups
+> size: about 1,000 entries, or some 10,000 with little work for each value | ^chains.*, (1000 entries|50000 entries, short)
+> size: some 10,000 entries; use: much work for each value | ^chains.*, 50000 entries, long
+> size: millions of entries | ^chains.*, 4000000 entries
+U ^flat table | about a flat table, see the other page
+X batch-of-known-lookups | if the table is flat
+N The table must not change while the lookups are under way.
+N If the order of the answers counts, write each one to the place of its key.
+== batch-that-falls-apart
+P Find the nearest hit of each ray in a tree of boxes, with groups of eight rays that may take different ways.
+S within which of two hits at the same distance is taken
+0 the eight rays go through the tree together to the end, with a mask of those that still take part
+1 `embree-045` if only 1 ray is left at a node, it goes on alone
+2 `embree-045` the same if at most 2 are left
+3 `embree-045` the same if at most 3 are left
+4 `embree-045` the same if at most 5 are left
+5 every ray goes through the tree alone from the start
+> shape: the rays of a group are close together or slightly spread | rays (close together|slightly spread),
+> shape: the rays of a group have nothing in common | rays unlike,
+N If your groups are mixed, sort the rays by place and direction first or measure a limit of 2 or 3: it costs little with close rays.
+N Lanes that have dropped out must not change their result.
+N A ray along an axis divides by zero, and infinity times 0 is "not a number", which lanes and the single test treat differently: replace the 0 by a tiny number first.
+== batches-read-ahead-of-use
+P Read blocks of rows from a slow store in order and work on them: how much is asked for in advance?
+S same
+0 a block is asked for when it is needed
+1 {memory} `rocksdb-142` one block ahead
+2 {memory} two blocks ahead, whatever their size
+3 {memory} `postgresql-177` four blocks ahead
+4 {memory} `ppsspp-090` the next 8 blocks after each read
+5 {memory} `duckdb-126` as many blocks as hold 300,000 rows
+6 {memory} `duckdb-126` as many blocks as fit into 40 MB, but at least one
+7 {memory} `nats-082` the next block when 60,000 rows are left
+8 `rocksdb-143` nothing ahead if a single answer is wanted, else as B
+> size: blocks of 100,000 rows or more | ^blocks of (100,000|1 million) rows, [0-9.]+ us a row$ | @ms in all
+> size: blocks of about 1,000 rows | ^blocks of 1,000 rows, [0-9.]+ us a row$ | @ms in all
+> size: blocks of very different sizes | ^blocks of 500 to 600,000 rows, [0-9.]+ us a row$ | @ms in all
+> use: often only the first answer is wanted | time to the first$ | The first answer comes equally soon in all versions, but all that read ahead have asked for data in vain
+U waiting$ | the time in all holds the waiting
+N This is a counted model with a store that answers after 30 ms and sends 200 MB in a second. Count your own limit from these two and the speed of the work.
+N Blocks that are under way when the reader stops must be cancelled or thrown away.
+== best-function-for-this-processor
+P Call the version of a short function that suits the processor on which the program runs.
+S same
+A build | if one program must run on different processors
+0 the processor is asked with its instruction (cpuid) in every call
+1 the library is asked in every call; it remembers the answer
+2 the answer is kept as a number, with a branch in every call
+3 `volk-003` a pointer that first points to a chooser, which puts the best function in its place
+4 a pointer in a cell that is set at the first use and tested in every call
+5 `dolphin-335` a pointer that is set at the start of the program
+6 `dolphin-099` the question is asked once, before the loop over all calls
+7 {build} the program is built for this processor, with a direct call
+> size: any | words, .*ns per call$
+U ^first call | paid once in a program
+N All versions but A are nearly alike. Take the one that fits your code.
+N With a pointer that sets itself (D) several threads may choose at once: this is harmless only if the pointer is read and written atomically.
+N The question must cover the system too: an instruction set can be present in the processor and switched off by the system.
+N The versions of the function must give the same result themselves: with real numbers, fused multiply-add rounds differently.
+== best-groups-by-their-maximum
+P Find the k groups with the largest maximum among many (group, value) rows.
+S within which of several groups with an equal maximum is taken
+0 a table with the maximum of every group; at the end all groups are sorted
+1 the same table, then a selection of the k best, and only these are sorted
+2 `duckdb-006` the same table, then a heap of k groups
+3 `datafusion-021` a heap and a table that hold only the k best groups; a value that does not beat the worst of them is dropped
+4 `datafusion-021` the same, and blocks of 256 values are first compared with the worst kept one
+> order: the values come at random or fall | ^(random|falling) values
+> order: the values rise all the time; size: up to some 10,000 groups | ^rising values, (100|10000) groups
+> order: the values rise all the time; size: hundreds of thousands of groups | ^rising values, 500000 groups
+X best-n-of-many-values | if each row stands for itself
+N D and E are right for a maximum (or, turned round, a minimum), which only gets better with more rows. They are wrong for sums, means and counts.
+N If the choice among equal groups counts, add the number of the group to every comparison.
+== best-hits-with-an-optional-part
+P Find the k best rows of a sorted list of required rows, where the rows of a second list add to the score.
+S same
+A bounds | if the highest possible score of each part is not known in advance
+0 both lists are walked for every required row
+1 {bounds} `tantivy-008` the second list is asked only if the row could still get among the k best with its help
+2 {bounds} `lucene-038` once the first score alone can no longer reach the k best, only rows that stand in both lists are visited
+3 {bounds} `lucene-038` `tantivy-008` both tests
+> hits: about 1 of 100 rows has the optional part, or far fewer; use: k is small against the number of such rows | ^optional 1 in (100, .*k 10(00)?|5000, .*k 10)$
+> hits: fewer rows have the optional part than are wanted | ^optional 1 in 5000, .*k 1000$
+> hits: about 1 of 5 rows has the optional part; use: k of about 10, and the required part gives as much as the optional one or more | ^optional 1 in 5, required gives (as much|twice as much), k 10$
+> hits: about 1 of 5 rows has the optional part; use: other cases | ^optional 1 in 5, (required gives half as much, k 10|.*k 1000)$
+X best-sums-over-several-lists | if no list is required
+N The scores must not be negative.
+N Equal scores: the versions agree only if the earlier row wins in all tests; compare with "greater" and not "greater or equal".
+== best-k-over-many-parts
+P Find the best k items over several parts, each of which can give its own best items in order.
+S same
+A goon | if the search of a part cannot go on after its last result
+0 every part is asked for k items, then all are merged
+1 `lucene-025` every part is asked for its share of k by its size, with a small margin (factor 1); parts whose last item is still among the best are asked again
+2 `lucene-025` the same with a margin of factor 3
+3 `lucene-025` the same with a margin of factor 16
+4 {goon} `folly-006` one item from each part, then always one more from the part that gave the last best one
+> shape: good items at random places, or most of them in one part; use: any k | good items (at random places|most in one part), k \d+, results asked$ | @per query
+> shape: all parts have good items, some a little better ones; use: k of about 10 | parts differ a little, k 10, results asked$ | @per query
+> shape: all parts have good items, some a little better ones; use: k of 100 or more | parts differ a little, k 1000?, results asked$ | @per query
+N This counts the results that are asked for. E asks each part many times: over a network its many short questions cost more than the results they save.
+N If the parts differ much in quality and k is 100 or more, a larger margin asks for fewer items in all.
+N Equal items in several parts need a fixed order (number of the part, then of the item).
+N Leave out empty parts first.
+== best-n-of-many-values
+P Find the n smallest (or largest) of many numbers with their places, sorted.
+S within what K and L miss: some of the n best can be absent there; all others give the same
+0 all pairs of value and place are sorted
+1 `redis-012` a selection puts the n best in front, only those are sorted
+2 `speexdsp-020` a sorted list of the n best; the worst one is removed, the place is searched from the end, the new one is inserted
+3 `speexdsp-020` the same list, with the comparison and the shift in one loop from the worst end
+4 a heap of the n best: the worst is taken out, then the new one is put in
+5 a heap in which the new one replaces the worst in one step
+6 `tantivy-010` values that beat the limit go into a buffer of 2n, which is cut to n by a selection when full
+7 `tantivy-010` a buffer of 2n, at least 1,024, that is sorted when full; value and place in one whole number
+8 {avx2} `faiss-059` 16 values at once are compared with the worst kept one; only the hits go into the heap
+9 {avx2} `faiss-059` `tantivy-010` the same, but the hits go into a buffer of 2n
+10 {approximate avx2} `faiss-004` 32 lanes keep one best value each, then the n best of these are taken
+11 {approximate avx2} `faiss-004` 32 lanes keep three values each
+> order: random, or most values come after better ones; use: n up to about 100, and at most about 2% of the values | ^n = (1|10|100) of \d+ values, (random|rising)
+> order: random, or most values come after better ones; use: n of about 1,000, and at most about 2% of the values | ^n = 1000 of (65536|1048576) values, (random|rising)
+> order: random; use: n of about a quarter of the values | ^n = 1000 of 4096 values, random$
+> order: most values come after better ones; use: n of about a quarter of the values | ^n = 1000 of 4096 values, rising$
+> order: nearly every value beats all before it; use: only the best one (n = 1) | ^n = 1 of \d+ values, falling$
+> order: nearly every value beats all before it; use: n of about 10 | ^n = 10 of \d+ values, falling$
+> order: nearly every value beats all before it; use: n of 100 or more | ^n = (100|1000) of \d+ values, falling$
+U whole numbers | small whole numbers have a page of their own
+X best-hits-by-score-and-number | if each value comes with a number of its own, and equal values are ordered by it
+X best-n-of-small-whole-numbers | if the values are small whole numbers
+N Leave out "not a number" first: A and B sort it before or behind all others, by its sign; C and D go wrong if one is among the first n; the rest drop it.
+N E to L drop infinity as well: with fewer than n finite values, places are missing or a filler stands there.
+N 0 and -0: A and B put -0 first, the others take them as equal.
+N H as measured is right only for values from 0 up, because it orders them by their bits.
+N The versions with 16 values at once read whole blocks: treat the rest of the input apart.
+N K and L can lose a value when several of the best fall into the same lane. K gives at most 32 values, L at most 96.
+== best-n-of-small-whole-numbers
+M best-n-of-many-values
+P Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.
+S same
+5 a heap of pairs of value and place in which the new one replaces the worst
+12 `faiss-106` a heap with value and place in one whole number
+13 {memory} a list of places for each value; the limit goes down as soon as the lists below it hold n
+> size: any | whole numbers up to 64
+U ^n = \d+ of \d+ values | about real numbers, see the other page
+X best-n-of-many-values | if the values are real numbers or large
+N The lists need n places for each possible value: only for few possible values.
+== best-pair-of-two-settings
+P Find the best pair of two settings with n values and two signs each; the total cost is a cost of each setting plus a small term that depends only on the signs.
+S same
+A valley | if the cost of a setting can fall again after it has risen or stood still
+0 four nested loops compute both costs for each pair
+1 the cost of the outer setting is computed before the inner loop
+2 `x264-015` the same, and the inner loop is left out if the outer cost alone reaches the best total
+3 `ffmpeg-051` all costs of each setting are computed once into tables, then all sums are compared
+4 `svtav1-015` the best value of each setting is found alone for each sign, then the four combinations of signs are compared
+5 {valley} `svtav1-015` the same, and a loop ends after three values in a row that are not better
+> size: any | ns per search$
+N E and F are right only if the joint term does not depend on the values themselves. If it does, take the tables (D).
+N C needs costs that are never negative.
+N With real numbers the parts are added in another order: two nearly equal pairs can change places.
+== best-setting-for-each-class
+P Every value belongs to a class; find for each class the setting with the smallest total cost of its values.
+S same
+A end | if a larger setting can be cheaper for a class although it is above what its largest value needs
+0 for each setting one pass over all values adds the cost to the sum of the class
+1 `meshopt-078` the values are first grouped by class (count, starts, scatter), then each class tries all settings
+2 {avx2} `meshopt-078` the same, built for AVX2
+3 {end avx2} `meshopt-078` the same, and the largest value of a class limits its settings
+4 `ffmpeg-010` for each class it is counted how often each value occurs; the cost of a value is computed once and multiplied
+> size: values below about 64, thousands of them for each class | ^small values
+> size: values up to thousands or more, or few values; rate: about 12 settings | ^(values up to (4095|65535).*12 settings|few values)
+> size: values up to thousands; rate: 2 settings | 2 settings \(
+N E needs a table of classes times possible values: with large values most of it is empty and is still walked.
+N The cost must depend on the value and the setting alone, not on the neighbours.
+N Sums of whole numbers: take 64 bits if a class can hold very many values.
+N With costs in real numbers E adds in another order: two nearly equal settings can change places.
+N B, C and D need room for a second copy of the values while they run.
+== best-step-of-one-parameter
+P Find the best of 64 steps of one parameter, where the cost of a step needs a loop over all samples.
+S within the loss: A tries all; D and E found the same with a cost that has one valley; the others can end beside the best
+A dips | if the cost can have several valleys
+A loose | if the result may not be clearly worse than the best one
+0 the cost of all 64 steps
+1 {approximate dips} every 2nd step
+2 {loose approximate dips} every 4th step
+3 {dips} `soundtouch-001` every 8th step, then the seven steps on both sides of the best one
+4 {dips} `liquiddsp-009` a parabola through three steps shows the next step to try, until nothing changes
+5 {loose approximate dips} `x264-011` a guess from the spread of both signals, then four steps on both sides
+6 {approximate dips} `x264-007` two steps are tried, then all steps in the better half
+7 {loose approximate dips} `ffmpeg-002` the step comes from a formula (least squares), its cost is computed once
+> shape: the cost has one valley | ^smooth, \d+% spoilt: ns per search$
+U ^dips: ns | with several valleys only the full search is safe: all others lose much
+U , in lanes: ns | eight steps at once, see the other page
+X best-step-with-eight-at-once | if you can compute the cost of eight steps in one pass
+N The formula (H) and the guess (F) are thrown off by a few samples that do not fit: with such samples check their loss on your own data.
+N The formula (H) is the one for the sum of squared errors. Another kind of cost needs a formula of its own, or has none.
+== best-step-with-eight-at-once
+M best-step-of-one-parameter
+P Find the best of 64 steps of one parameter, with the cost of eight steps computed in one pass, one in each lane.
+S within the loss: B, C and D can end beside the best step
+A dips | if the cost can have several valleys
+A loose | if the result may not be clearly worse than the best one
+8 all 64 steps in eight passes
+9 {approximate dips} every 2nd step in four passes
+10 {loose approximate dips} every 4th step in two passes
+11 {approximate dips} `soundtouch-001` one pass over every 8th step, one over eight steps around the best
+> shape: the cost has one valley | ^smooth, \d+% spoilt, in lanes: ns per search$
+U ^dips | with several valleys only the full search is safe: all others lose much
+U ^smooth, \d+% spoilt: ns | one step at a time, see the other page
+X best-step-of-one-parameter | if a pass computes the cost of one step
+== best-sums-over-several-lists
+P Find the k documents with the largest sum of scores over several lists sorted by document number.
+S same
+A maxima | if the highest score of each list is not known in advance
+A blocks | if the highest score of each block of a list is not known in advance
+0 all lists are walked together, every document in any of them is scored
+1 `lucene-086` one list after the other adds its scores to an array for a window of 4,096 documents; then the window is searched
+2 {maxima} `lucene-030` the lists are ordered by their next document; all go forward to the first one where the maxima together can beat the worst kept sum
+3 {blocks maxima} `lucene-030` the same, and the maxima of the blocks are added up before a list moves
+4 {maxima} `lucene-031` lists whose maxima together cannot beat the worst kept sum give no candidates; they are only asked
+5 {maxima} `lucene-031` `tantivy-008` the same, with a test before each further list whether the sum can still be reached
+6 {blocks maxima} `lucene-031` `lucene-086` `duckdb-095` strong lists are chosen anew for each window of blocks; candidates stand in arrays and are dropped without a branch
+7 {blocks maxima} `lucene-031` `lucene-086` `duckdb-095` `lucene-063` the same, and small windows are joined
+> shape: rare lists with high scores beside frequent ones with low scores; use: k of about 10 and up to about four lists | ^(rare and strong.*|four mixed terms, k = 10), ns
+> shape: two frequent lists; use: k of about 10 | ^two frequent terms, .*ns
+> use: k of about 1,000, or eight lists or more, or lists that are all alike | ^(four mixed terms, k = 1000|eight mixed terms.*|four terms alike.*), ns
+X best-hits-with-an-optional-part | if one of the lists is required
+N The scores must not be negative.
+N Scores that are real numbers: the versions add them in another order, so sums can differ in the last digit, and a bound needs a small margin.
+N Documents whose sum is 0: A keeps them while fewer than k are found, the others leave them out.

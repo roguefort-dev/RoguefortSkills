@@ -1,0 +1,8 @@
+{"versions":["plain loops","each number loaded and spread","one load, lanes spread by shuffles","openblas one load, rotated","openblas rotated across the register","openblas rotated inside the halves"],"cases":{
+"4 by 4, 4 steps":{"unit":"ps","base":{"0":3724,"1":3688,"2":3670,"3":3728},"native":{"0":4339,"1":3629,"2":3773,"3":4206}},
+"4 by 4, 32 steps":{"unit":"ps","base":{"0":1096,"1":1083,"2":1051,"3":979.4},"native":{"0":1097,"1":1043,"2":1007,"3":1089}},
+"4 by 4, 1024 steps":{"unit":"ps","base":{"0":719.6,"1":688,"2":678,"3":614.5},"native":{"0":692.3,"1":730,"2":729.6,"3":732.3}},
+"8 by 8, 4 steps":{"unit":"ps","base":{},"native":{"0":16630,"1":12550,"4":13110,"5":12900}},
+"8 by 8, 32 steps":{"unit":"ps","base":{},"native":{"0":3556,"1":2597,"4":2546,"5":2441}},
+"8 by 8, 1024 steps":{"unit":"ps","base":{},"native":{"0":1923,"1":943.9,"4":1122,"5":1033}}
+}}

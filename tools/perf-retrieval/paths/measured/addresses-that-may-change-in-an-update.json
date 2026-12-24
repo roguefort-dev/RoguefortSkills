@@ -1,0 +1,10 @@
+{"versions":["looked up again after each allocation","tigerbeetle-014 looked up if the generation changed","links through a table","scylladb a reserve first, no clean-up then","a reserve of the known size, no clean-up then"],"cases":{
+"1000 nodes, updates of 1 cell":{"unit":"ns","base":{"0":28.76,"1":22.01,"2":30.82,"3":22.04,"4":21.91},"native":{"0":28.9,"1":21.73,"2":30.64,"3":22.39,"4":22.13}},
+"1000 nodes, updates of 4 cells":{"unit":"ns","base":{"0":60.64,"1":31.4,"2":43.46,"3":27.63,"4":28.1},"native":{"0":60.98,"1":31.59,"2":43.31,"3":28.24,"4":27.72}},
+"1000 nodes, updates of 16 cells":{"unit":"ns","base":{"0":190.5,"1":60.05,"2":76.2,"3":50.62,"4":57.22},"native":{"0":191.5,"1":60.74,"2":77.78,"3":50.25,"4":56.96}},
+"1000 nodes, updates of 4 cells, one in 100 with 300":{"unit":"ns","base":{"0":94.4,"1":41.31,"2":53.88,"3":45.86,"4":36.46},"native":{"0":96.71,"1":41.21,"2":54.78,"3":46.81,"4":36.43}},
+"200000 nodes, updates of 1 cell":{"unit":"ns","base":{"0":251.3,"1":141.1,"2":226.9,"3":132.4,"4":82.92},"native":{"0":226,"1":128.3,"2":237.8,"3":156.5,"4":84.38}},
+"200000 nodes, updates of 4 cells":{"unit":"ns","base":{"0":321.4,"1":200.5,"2":301.3,"3":147.2,"4":171.7},"native":{"0":341.3,"1":172.9,"2":326,"3":157.4,"4":109.6}},
+"200000 nodes, updates of 16 cells":{"unit":"ns","base":{"0":789.6,"1":403.2,"2":653.8,"3":363.7,"4":391.4},"native":{"0":848,"1":449.2,"2":679.4,"3":387.2,"4":422.6}},
+"200000 nodes, updates of 4 cells, one in 100 with 300":{"unit":"ns","base":{"0":418.9,"1":241.4,"2":373.6,"3":192.2,"4":192.1},"native":{"0":430.9,"1":197.2,"2":361.2,"3":217.1,"4":140.2}}
+}}

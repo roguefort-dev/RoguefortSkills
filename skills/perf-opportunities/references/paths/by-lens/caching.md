@@ -1,7 +1,10 @@
-# Problems: caching (16)
+# Problems: caching (19)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- aggregate-over-changing-values | Give the sum or the largest of an array on demand, while single values of the array change.
+- area-inside-an-earlier-one | Answer requests for ranges of computed items, where a request often lies partly or wholly in ranges that were already computed.
+- attribute-asked-for-a-few-nodes | A pass over a graph needs an attribute that is computed from the inputs of a node, but it asks only for some nodes.
 - buffers-shared-out-among-memories | Place the buffers of a program into a small fast memory, a middle one and a large slow one.
 - cache-eviction-policy | A cache of limited size on one thread: which entry leaves when a new one comes?
 - dictionaries-merged-into-one | Join parts of a column that each have codes and a dictionary of their own.
@@ -19,4 +22,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - values-joined-to-an-index-list | Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
 - voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample.
 
-Pages in other lists that use a technique of this lens: arithmetic-with-constant-columns, cache-that-fills-up, characters-of-a-set-in-16-bit-text, codes-for-a-picture-in-parts, constant-for-an-array-argument, count-per-hashed-key, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: answers-in-a-small-shared-cache, apply-many-rotations, arithmetic-with-constant-columns, backlog-under-a-lock, bases-kept-while-chains-are-read, batches-read-ahead-of-use, cache-that-fills-up, characters-of-a-set-in-16-bit-text, codes-for-a-picture-in-parts, constant-for-an-array-argument, count-per-hashed-key, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance

@@ -1,0 +1,6 @@
+{"versions":["start: goal at the end","stockfish-023: goal first","no order","start: goal at the end, swept forwards","the same by sweeping backwards over the old numbers","box2d-001: complete order, one sweep","ffmpeg-022: list of entries just won, goal at the end","ffmpeg-022, no order","ffmpeg-022, goal at the end, with the making of the lists"],"cases":{
+"sweeps, 4000 entries":{"unit":"sweeps","base":{"0":28,"1":2,"2":15.34},"native":{"0":28,"1":2,"2":15.34}},
+"4000 entries":{"unit":"ns","base":{"1":1.013,"2":28.44,"3":18.78,"4":1.009,"5":0.6185,"6":7.768,"7":10.62,"8":10.57},"native":{"1":1.015,"2":29.19,"3":18.86,"4":1.007,"5":0.7008,"6":7.864,"7":10.74,"8":10.67}},
+"sweeps, 200000 entries":{"unit":"sweeps","base":{"0":28,"1":2,"2":16.33},"native":{"0":28,"1":2,"2":16.33}},
+"200000 entries":{"unit":"ns","base":{"1":1.093,"2":34.35,"3":20.3,"4":1.162,"5":0.6945,"6":10.26,"7":15.07,"8":20.15},"native":{"1":1.157,"2":34.7,"3":20.81,"4":1.125,"5":0.8462,"6":10.51,"7":15.64,"8":21.05}}
+}}

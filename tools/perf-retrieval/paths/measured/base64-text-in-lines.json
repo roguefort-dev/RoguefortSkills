@@ -1,0 +1,10 @@
+{"versions":["start: character by character","groups until the first break (v8-087)","curl-090 groups, luajit-048 back to them after a break","adapted: simdjson-070 breaks squeezed out first","lines joined first"],"cases":{
+"1,200 bytes, lines of 76, two bytes (for each byte)":{"unit":"ns","base":{"0":1.413,"1":1.293,"2":0.5693,"3":1.286,"4":1.587},"native":{"0":1.15,"1":1.136,"2":0.5731,"3":1.839,"4":1.651}},
+"1,200 bytes, lines of 64, one byte (for each byte)":{"unit":"ns","base":{"0":1.424,"1":1.27,"2":0.5418,"3":1.316,"4":0.936},"native":{"0":1.139,"1":1.124,"2":0.5479,"3":1.866,"4":0.9519}},
+"1,200 bytes, one break near the start (for each byte)":{"unit":"ns","base":{"0":1.399,"1":1.309,"2":0.5181,"3":1.217,"4":0.6846},"native":{"0":1.137,"1":1.125,"2":0.5182,"3":1.794,"4":0.7388}},
+"1,200 bytes, no break (for each byte)":{"unit":"ns","base":{"0":1.393,"1":0.517,"2":0.5174,"3":1.208,"4":0.6439},"native":{"0":1.127,"1":0.5141,"2":0.5766,"3":1.778,"4":0.6984}},
+"60 KB, lines of 76, two bytes (for each byte)":{"unit":"ns","base":{"0":1.437,"1":1.3,"2":0.5448,"3":1.758,"4":2.003},"native":{"0":1.173,"1":1.117,"2":0.542,"3":2.311,"4":2.102}},
+"60 KB, lines of 64, one byte (for each byte)":{"unit":"ns","base":{"0":1.442,"1":1.299,"2":0.5237,"3":1.733,"4":1.317},"native":{"0":1.144,"1":1.108,"2":0.5208,"3":2.258,"4":1.43}},
+"60 KB, one break near the start (for each byte)":{"unit":"ns","base":{"0":1.417,"1":1.292,"2":0.4932,"3":1.623,"4":1.1},"native":{"0":1.106,"1":1.105,"2":0.4926,"3":1.947,"4":0.8117}},
+"60 KB, no break (for each byte)":{"unit":"ns","base":{"0":1.372,"1":0.493,"2":0.4933,"3":1.307,"4":0.6169},"native":{"0":1.101,"1":0.4902,"2":0.5512,"3":1.772,"4":0.6748}}
+}}
