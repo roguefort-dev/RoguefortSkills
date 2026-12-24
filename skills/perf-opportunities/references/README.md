@@ -1,18 +1,18 @@
 # Technique library
 
-7510 distinct optimization techniques mined from the commit histories of 127 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8148 cross-project duplicates folded).
+7517 distinct optimization techniques mined from the commit histories of 128 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8234 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1201 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 1205 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 483 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 196 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 333 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 335 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 178 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 283 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 749 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| cpu-microopt | 750 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 244 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 374 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 645 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
@@ -114,6 +114,7 @@
 | NATS | nats | 113 |
 | Netty | netty | 91 |
 | nginx | nginx | 124 |
+| NumPy | numpy | 7 |
 | oneTBB | onetbb | 42 |
 | OpenBLAS | openblas | 19 |
 | Opus | opus | 66 |

@@ -1,4 +1,4 @@
-# Lens: algorithms (1201 techniques)
+# Lens: algorithms (1205 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-014 | Count across blocks by adding block sizes instead of stepping | To find the distance between two positions or to move by k in a chunked sequence, use the element count of each block and skip whole blocks. (also: CRoaring, Bevy)
 - abseil-017 | Link runs of equivalent waiters so a scan can jump over them | In a queue whose entries have a condition and a priority, neighbours are often equal.
 - abseil-018 | Sample from a weighted list in constant time | Split total probability into n equal buckets, so that each holds at most two outcomes: its own and one alias.
-- abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area.
+- abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area. (also: NumPy)
 - aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects. (also: mGBA, LMAX Disruptor)
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-007 | Absolute timestamps with a precomputed per-thread step scale | Give each clock domain an absolute time in a common fine unit, and precompute the cost of one tick in that unit.
 - ares-031 | Use a recursive IIR instead of a long FIR where phase allows | A windowed-sinc FIR filter needs many taps per output sample and often a decimation stage.
 - ares-036 | Spend precision only where you need it | Accept a few units of jitter in a rare event's timing when exact handling would force fine-grained stepping everywhere.
-- ares-096 | Compute small calendar facts arithmetically | Don't build and adjust a lookup array on every call. (also: Polars, DataFusion, Go)
+- ares-096 | Compute small calendar facts arithmetically | Don't build and adjust a lookup array on every call. (also: Polars, DataFusion, Go, NumPy)
 - ares-142 | Reject invisible items before doing per-item work | A cheap bounds test at the start of the pipeline avoids fetching and rendering items that cannot contribute any output.
 - ares-143 | Initialize state directly instead of simulating up to it | If a state machine can be set directly to its target state, don't step it there one increment at a time.
 - ares-145 | Sort once at construction rather than at every use | If a collection does not change after it is built, sort it once when it is created. (also: mold)
@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cpython-004 | Take objects out of the scan as soon as they cannot matter | If a periodic pass looks for a certain property, here reference cycles, remove objects from its list once it is clear that they can never have it.
 - cpython-005 | Start from the obvious survivors and examine only the rest closely | When a precise analysis is expensive, first run a cheap one that classifies most elements for certain.
 - cpython-006 | Use the upper bits of the hash already at the first retry | The start position in a table with a power of two as size uses only the lowest bits.
-- cpython-011 | Find sorted runs and merge them in nearly the best order | Cut the input into parts that are already sorted, and merge neighbours.
+- cpython-011 | Find sorted runs and merge them in nearly the best order | Cut the input into parts that are already sorted, and merge neighbours. (also: NumPy)
 - cpython-015 | Read the exponent in groups of bits with a small table of powers | Compute powers from the highest exponent bit down.
 - cpython-022 | Handle errors in runs and the usual reactions in place | When the main loop meets something that it cannot encode, first determine how long the run of such elements is.
 - cpython-024 | Repeat a single element with a counting loop | If the repeated part of a pattern always matches exactly one character, run a small loop that counts how many follow.
@@ -160,7 +160,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer. (also: Polars)
 - curl-010 | Scan once, search with `memchr`, and anchor matches where they must be | Merge scattered validation passes into one up-front scan, locate special bytes with `memchr` rather than per-byte loops, search forward when any hit will do, and compare at the fixed offset when a token can… (also: uv, CPython, SuperCollider)
 - curl-012 | Sort read-only lookup tables and binary-search them | A table of names that grows over time should be kept sorted and searched with binary search, or indexed directly when keys are single characters. (also: Go, .NET, BoringSSL)
-- curl-014 | Exit as soon as the answer is known, and try the likely answer first | Return on the first mismatch, stop searching when an invariant says no further match can exist, stop formatting once the sink refuses output, and test the cheap exact-match case before the expensive general… (also: HarfBuzz, uv, BoringSSL, SuperCollider)
+- curl-014 | Exit as soon as the answer is known, and try the likely answer first | Return on the first mismatch, stop searching when an invariant says no further match can exist, stop formatting once the sink refuses output, and test the cheap exact-match case before the expensive general… (also: HarfBuzz, uv, BoringSSL, SuperCollider, NumPy)
 - curl-015 | Small integer IDs, ID-indexed tables and bitsets instead of pointer lists | Give each object a dense integer ID, store objects in an array indexed by ID, and track membership in sets (pending, dirty, done, attached to this connection) as bitsets over those IDs. (also: Highway, Folly, Dragonfly, Skia)
 - curl-016 | Timer bookkeeping: one global node per owner, fixed slots per timer kind | Keep the global "next deadline" structure small: each owner contributes only its earliest deadline, and each owner keeps its other deadlines in a fixed, enum-indexed slot array so a timer of the same kind…
 - curl-017 | Lean hash layouts: singly linked chains, then open addressing | A chained hash whose chains are only walked forward does not need doubly linked nodes; for small integer keys, open addressing in one structure-of-arrays block removes per-entry nodes entirely.
@@ -219,7 +219,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left. (also: Vectorscan)
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
 - dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length. (also: Wasmtime)
-- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow, libjxl, Go, .NET, Mesa)
+- duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow, libjxl, Go, .NET, Mesa, NumPy)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL, Go)
 - duckdb-005 | Encode composite keys into one byte-comparable string | Transform each ordering column (null flag, sign-flipped big-endian integers, string prefixes, direction) so that comparing the concatenated bytes with `memcmp` gives the correct multi-column order. (also: Valkey, QuestDB, DataFusion, Velox)
@@ -257,9 +257,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
 - eigen-002 | Skip the preparation step when the data already sits in the nearest cache | Reordering the operands only pays when they would otherwise miss the cache. (also: OpenBLAS)
 - eigen-003 | Use each stored entry of a symmetric matrix for two results at once | An entry off the diagonal of a symmetric matrix belongs to two rows. (also: OpenBLAS)
-- eigen-004 | Compute one half of a symmetric result with rectangles and small diagonal squares | When the result is symmetric, only one half is needed. (also: OpenBLAS)
-- eigen-005 | Add long inputs as a tree of blocks to gain accuracy without slowing down | Split the range in halves until a block is small, sum that block with the fast loop, and add the partial sums on the way back.
-- eigen-006 | Simplify a permutation of axes before choosing a loop | Remove axes of length one and join neighbouring axes that stay neighbours.
+- eigen-004 | Compute one half of a symmetric result with rectangles and small diagonal squares | When the result is symmetric, only one half is needed. (also: OpenBLAS, NumPy)
+- eigen-005 | Add long inputs as a tree of blocks to gain accuracy without slowing down | Split the range in halves until a block is small, sum that block with the fast loop, and add the partial sums on the way back. (also: NumPy)
+- eigen-006 | Simplify a permutation of axes before choosing a loop | Remove axes of length one and join neighbouring axes that stay neighbours. (also: NumPy)
 - eigen-007 | Combine several reflections into one block update | A product of reflections can be written as the identity minus one product of three matrices, with a small triangle in the middle.
 - eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop. (also: OpenBLAS, Stockfish, Csound)
 - eigen-009 | Accumulate many small rotations and apply them as one product | A sweep produces rotations of row pairs.
@@ -267,7 +267,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-011 | Cut a chain where the connection is too small to matter | If the entry that links two parts is negligible against the size of the whole problem, set it to zero.
 - eigen-013 | Reduce a tall matrix to a small square one before iterating | An iterative method on a tall matrix touches all rows in every sweep.
 - eigen-014 | Decide on a random projection, then work on the full data | Pivoting needs the current norms of all columns, which forces an update after each choice.
-- eigen-015 | Reorder a chain of products so that the slow step stays small | Matrix products can be grouped in any way. (also: Mesa)
+- eigen-015 | Reorder a chain of products so that the slow step stays small | Matrix products can be grouped in any way. (also: Mesa, NumPy)
 - eigen-017 | Exploit a diagonal plus low-rank structure in products and solves | A matrix that is a diagonal plus a product of two thin matrices need not be formed.
 - eigen-018 | Apply a Kronecker product one factor at a time | A Kronecker product of two matrices acts on a vector that can be read as a small matrix.
 - eigen-019 | Compute common sub-determinants once | The cofactors of a small matrix share many 2 by 2 determinants.
@@ -294,7 +294,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-019 | Find neighbours by a combined key of the two ends | Two items are neighbours if they share a pair of ids. (also: Vectorscan)
 - embree-020 | Make tree nodes as wide as the vector unit | Replace several levels of a two-way tree by one node with as many children as the vector has lanes. (also: libjxl)
 - entt-002 | Update a list and drop finished items in one backward pass | Walk from the end. When an item finishes, move the last kept item over it and shrink the kept length. The moved item has been visited already, so nothing is skipped, and one truncation at the end removes all…
-- entt-003 | Sort small keys, then move the payloads along the cycles of the permutation | Sort only the ids in place. The index still remembers where each id was, so it describes the permutation without extra memory. Follow each cycle and swap payloads into place, writing the new position into the…
+- entt-003 | Sort small keys, then move the payloads along the cycles of the permutation | Sort only the ids in place. The index still remembers where each id was, so it describes the permutation without extra memory. Follow each cycle and swap payloads into place, writing the new position into the… (also: NumPy)
 - entt-004 | Copy another list's order with swaps instead of a comparison sort | To make list A follow the order of list B, walk B and, for every member that A also contains, swap it to the next front position of A.
 - entt-007 | Let the caller choose the sort algorithm that fits the data | A container cannot know whether its data is random, nearly sorted or keyed by small integers, but the caller often does.
 - entt-008 | Gather the doomed items into one range, then delete the range table by table | To delete a set of ids from many tables, first bring the ids together at one end of the main list.
@@ -397,7 +397,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-005 | Stop computing where the input holds no more information | Find the largest amount of output that can differ from a constant, and compute only that much.
 - fmt-006 | Compute a power by squaring and take out the factors of two | Exponentiation by squaring needs a number of multiplications proportional to the bit length of the exponent. (also: Eigen, V8)
 - fmt-007 | Measure output by counting instead of producing it | When only the length is needed, run the same producer with a sink that counts and discards. (also: .NET)
-- fmt-008 | Copy runs between special characters as blocks | When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step. (also: esbuild, Valkey, Oxc, V8)
+- fmt-008 | Copy runs between special characters as blocks | When most characters pass through unchanged, search for the next one that needs treatment and copy everything before it in one step. (also: esbuild, Valkey, Oxc, V8, NumPy)
 - fmt-010 | Collect all needed results in a single pass | When several properties of the same data are needed, compute them in one traversal.
 - fnl-001 | Replace chained random-table reads by one multiply-and-mix hash | A seeded hash of integer coordinates can come from combining pre-multiplied coordinates and applying a multiplication, rather than from nested reads of a shuffled byte table.
 - folly-001 | Count displaced keys per bucket instead of leaving tombstones | In an open-addressed table, keep in each bucket group a small saturating count of the keys that wanted it but were placed further along.
@@ -433,7 +433,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - golang-024 | Split groups by sorting on a key instead of comparing with one member | To refine a group into classes of equal members, compute a key for each member, such as the classes of its inputs, sort the group by the key, and cut where the key changes.
 - golang-037 | Select the hot places by their cumulative share of the total | To decide which places deserve special effort, sort them by weight and take the heaviest ones until together they cover, for example, 95% of the total.
 - golang-038 | Exclude most candidates with coarse bounds before computing exactly | To find a minimum over a long series, first compute a lower bound for each larger section.
-- h2o-002 | Intern well-known strings once, then compare by identity | At the input boundary, map each known name (header, keyword, symbol) to a unique static object. (also: Netty, mold)
+- h2o-002 | Intern well-known strings once, then compare by identity | At the input boundary, map each known name (header, keyword, symbol) to a unique static object. (also: Netty, mold, NumPy)
 - h2o-005 | Replace expensive arithmetic with cheaper exact or approximate forms | Swap slow operations on hot paths for cheaper ones: a hardware bit-scan for log2, an integer threshold for a float probability, a value precomputed once per rare event for a per-event transcendental, a…
 - h2o-006 | Pick the timer structure from the timeout distribution | If every timer in a group has the same duration, a FIFO list is already sorted by expiry, so every operation is O(1).
 - h2o-008 | Dictionary-code repetitive keys, with a bounded table and selective admission | Replace repeated fields with small indexes into a static or dynamic dictionary. (also: LuaJIT)
@@ -556,7 +556,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-003 | Replace linear lists with intrusive balanced trees for keyed lookups | A keyed lookup on a linked list is O(n). (also: Go)
 - libuv-004 | Hash with chunked buckets whose first chunk is static, and size it to what is touched | For a map keyed by mostly sequential integers, hash with a cheap modulo and store each bucket as a linked list of small arrays.
 - libuv-005 | Keep a counter instead of a container when only the size is asked | If a collection is only ever checked for emptiness or size, replace it with an integer count. (also: Git)
-- libuv-006 | Stop scanning once the known number of hits is found | When an API tells you how many items are ready (poll's return value, a popcount, a completion count), stop the scan as soon as you have found that many. (also: Velox, Git)
+- libuv-006 | Stop scanning once the known number of hits is found | When an API tells you how many items are ready (poll's return value, a popcount, a completion count), stop the scan as soon as you have found that many. (also: Velox, Git, NumPy)
 - libuv-007 | Sort with a byte-wise comparator unless humans read the order | Locale-aware collation is expensive and environment-dependent.
 - libvips-002 | Build all smaller levels while the base level streams past | Each level keeps a pair of rows. When both are filled, average them into one row of the next level, which does the same. The base image is read once, from top to bottom.
 - libvips-004 | Compute which grid cells a tile touches instead of testing them all | In a regular grid the first and last cell under a rectangle follow from a division.
@@ -614,7 +614,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lucene-043 | Find a nearly largest entry through the number of leading zeros | Keep 64 slots and a word that marks the used ones.
 - lucene-046 | Give similar records neighbouring numbers by repeated halving | Split the records into two halves. For each record, estimate how many bits its terms would save in the other half. Exchange the records with the largest gains until nothing improves. Repeat this inside each…
 - lucene-047 | Find the best completions by following the cheapest path first | Store in each node of a prefix tree the lowest cost below it.
-- lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time. (also: Brotli, Apache Arrow, Go, CPython)
+- lz4-001 | Copy a repeating pattern by doubling the already-written span | To repeat a pattern over a long range, copy everything written so far instead of one period at a time. (also: Brotli, Apache Arrow, Go, CPython, NumPy)
 - lz4-002 | Hash a little more than the minimum key length when wide registers make it free | An index keyed on the shortest acceptable match returns many poor candidates.
 - lz4-004 | Try the successor of the previous hit before a full lookup | Repeated content tends to continue. After a hit, the most likely location of the next one is right after it, so test that place directly, and only search when it fails. (also: zlib-ng, Apache Arrow, Git)
 - lz4-005 | Reject candidates by first checking the position that would make them better | When looking for the longest match, a candidate only helps if it also agrees just beyond the current best length. (also: zlib-ng, libdeflate, Brotli)
@@ -684,7 +684,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-016 | Sort once per axis and split the sorted lists by a side flag | A recursive split that needs sorted order on several axes does not have to sort at each level.
 - meshopt-017 | Sweep once from both ends to get every split cost | If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them. (also: Embree)
 - meshopt-018 | Split by the mean and stop at small leaves instead of building a perfect tree | For a tree that is built once and queried a moderate number of times, choose the axis with the largest variance, partition around the mean, and stop at about eight items per leaf.
-- meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback. (also: Highway, Rayon)
+- meshopt-019 | Cap recursion depth and separate the termination rule from the balance heuristic | Give divide-and-conquer code an explicit depth limit with a correct, slower fallback. (also: Highway, Rayon, NumPy)
 - meshopt-020 | Guess by interpolation first and fall back to bisection | To find the parameter at which a monotone but expensive function crosses a target, use the values already measured at the bracket ends to interpolate the next probe. (also: Eigen)
 - meshopt-021 | Replace a priority queue by sorted passes with locks and an error limit | A greedy algorithm that always applies the cheapest operation can be run in passes: rank all candidates once, apply them in order, and skip any that touch something already changed in this pass.
 - meshopt-022 | Evaluate a symmetric candidate once and keep only the better direction | When a structure lists each pair from both sides, skip one side by an ordering rule on the ids.
@@ -723,8 +723,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-006 | Compute aligned offsets in groups when the running sum is not associative | Laying out items with different alignments is a sequential recurrence, and padding depends on the exact start.
 - mold-007 | Keep pieces in key order so their concatenation needs no sort | If each producer emits its part in ascending order and the producers cover disjoint ascending ranges, process them in parallel and join the parts in range order.
 - mold-008 | Get a deterministic order by sorting only the runs of occupied slots | With linear probing, which buckets are occupied does not depend on insertion order; only the arrangement inside a run of neighbouring occupied buckets does.
-- mold-013 | Use an unstable sort when the keys are unique | Stability only matters when equal elements exist. (also: .NET)
-- mold-015 | Remove duplicates before sorting, not after | If a list consists of many copies of few values, put references into a hash set first, then clone and sort only the distinct ones. (also: Velox, .NET)
+- mold-013 | Use an unstable sort when the keys are unique | Stability only matters when equal elements exist. (also: .NET, NumPy)
+- mold-015 | Remove duplicates before sorting, not after | If a list consists of many copies of few values, put references into a hash set first, then clone and sort only the distinct ones. (also: Velox, .NET, NumPy)
 - mold-017 | Build a trie from a sorted list by splitting it, not by inserting | For sorted names, a node covers a contiguous slice.
 - mold-018 | Compute subtree sizes first, then flatten a tree in parallel | Writing a tree in pre-order looks sequential.
 - mold-019 | Reuse an object you already have as the identity of a second one | Before adding a second table, check whether its keys nearly always exist in a table you have.
@@ -761,6 +761,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-015 | Use the order you already maintain to stop scanning early | If a queue or list is ordered by the key you are matching, scan from the matching end and break as soon as you pass the range, or on the first match when matches are unique. (also: Brotli)
 - nginx-016 | Rate-limit per key in constant memory with a salted, periodically reset bitmap | When you only need "have I seen this key recently, roughly", hash the key with k salted hashes into a fixed bitmap, decline when all k bits are already set, and clear the bitmap and re-salt every interval.
 - nginx-017 | Find an unknown limit by doubling until failure, then binary search | When probing for the largest value that works and each probe is expensive, grow exponentially until the first failure, then bisect between the last success and the failure. (also: FFmpeg)
+- numpy-003 | Compute the bin of a value directly and correct it by at most one | With bins of equal width the bin number is (value - low) * count / width.
+- numpy-007 | Cut off what is already in place before merging two sorted runs | Before two neighbouring sorted runs are merged, find where the first element of the second run belongs in the first, and where the last element of the first run belongs in the second.
+- numpy-008 | Invert a permutation by writing, not by sorting it | If order[i] says which old element comes to place i, then the place of each old element is found by one loop that writes rank[order[i]] = i.
+- numpy-011 | Choose a few items from many without writing out the whole list | To draw k different numbers out of n, a shuffled list of all n numbers is needed only if k is close to n.
 - onetbb-001 | Do the extra prefix-sum pass only for parts that ran early | A parallel prefix sum normally reads all data twice: once for block sums, once for final values.
 - onetbb-002 | Serve heap pops from freshly pushed items before sorting them in | When a heap receives operations in batches, append new items behind the heap without ordering them.
 - onetbb-003 | Keep all hash nodes in one list sorted by reversed hash bits | Put every element in a single sorted linked list, ordered by the bit-reversed hash.
@@ -916,7 +920,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
 - redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox, Vectorscan, Stockfish, Go, V8, .NET, Mesa, Faust)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2, Valkey)
-- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox, uv, Git, V8, CPython, SuperCollider, Csound)
+- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox, uv, Git, V8, CPython, SuperCollider, Csound, NumPy)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates. (also: Caffeine, .NET)
 - redis-005 | Augment ordered indexes with counts for O(log N) rank, count and offset | Store at each link or inner node how many elements it skips (span or subtree count). (also: Dragonfly, Valkey)
 - redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2, Skia, Go)
@@ -1041,13 +1045,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB, Dragonfly, Skia, Git)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf, Oxc, V8, CPython)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL, DataFusion)
-- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene, Apache Arrow, Stockfish, .NET, SuperCollider)
+- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene, Apache Arrow, Stockfish, .NET, SuperCollider, NumPy)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
 - sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt, SVT-AV1, Git, CPython)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known. (also: uv)
-- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan, Oxc, Stockfish, V8, Wasmtime, fasthttp)
+- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan, Oxc, Stockfish, V8, Wasmtime, fasthttp, NumPy)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case. (also: BoringSSL)
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position. (also: Git)
@@ -1086,7 +1090,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil, Jolt Physics, Stockfish, Go, V8)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner… (also: QuestDB, DataFusion, Velox)
 - tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false. (also: ClickHouse, Velox, Git)
-- tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort. (also: FFmpeg, Folly, mold, Box2D, EnTT, QuestDB, Velox, Git)
+- tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort. (also: FFmpeg, Folly, mold, Box2D, EnTT, QuestDB, Velox, Git, NumPy)
 - tigerbeetle-007 | Use the lightest primitive the inputs allow (2-way, or synchronous, merge) | Do not reuse a general k-way or async-capable merge iterator when the inputs are known to be two streams or fully in memory.
 - tigerbeetle-009 | Set-associative cache with dense metadata arrays, SIMD tag match and CLOCK counters | Hash a key to one small set of ways. Keep per-entry 8-bit tags, 2-bit CLOCK counters and per-set hands in separate packed arrays. Compare the target tag against all ways at once, and touch the large value…
 - tigerbeetle-011 | Eytzinger (BFS-order) search layouts, and deleting them when a simpler scan catches up | Storing a static sorted key sample in breadth-first order makes the top levels of the search share a few cache lines and makes descendants prefetchable. (also: Folly)

@@ -587,12 +587,12 @@ Watch out: —
 Seen in Snes9x: Each `ConvertTile*` accumulates `non_zero |= p1 | p2` and returns `non_zero ? TRUE : BLANK_TILE`. The returned value is stored as the cache flag itself, so `DrawTile16::Draw` starts with `if (cache.IsBlankTile()) return;`. current code: tile.cpp, tileimpl.h (IsBlankTile) • Also seen in x264 (x264-022): e394bd600b 2009-01-30 Made the quantisers return the non-zero flag; macroblock encoding became about 18% faster with decimation and 30% without at CRF 25, for 0-6% overall. • bcf540a8f1 2009-07-09 Made the coefficient reorder-and-subtract function return whether anything was non-zero. • 993c81e94e 2013-02-08 Quantised four 4x4 blocks per call and returned a 4-bit mask of non-empty blocks; about 1-2% faster overall.
 
 ### snes9x-123 — Spread bits with a nibble lookup table
-Lens: lookup-tables · Source: Snes9x
+Lens: lookup-tables · Source: Snes9x · Also: NumPy
 Principle: To turn bit-planar data into packed per-pixel values, precompute a table that maps each 4-bit nibble to four bytes with that plane's bit in the right position. Each pixel row is then built from a few table ORs, not 8×planes bit extractions.
 Why it is faster: —
 Applies elsewhere: 1-bpp bitmap font expansion to 8-bit masks; Morton/bit-interleave encoders; converting packed bitsets into byte arrays for SIMD.
-Watch out: Measured: with AVX-512, the nibble table ran at 0.14x of the plain bit loop, which the compiler vectorised; 1.5x in a baseline build.
-Seen in Snes9x: `S9xInitTileRenderer()` fills `pixbit[8][16]`, where each entry places nibble bits in four bytes, shifted by the plane index, with endianness handled at init. `DOBIT(n, i)` then does `p1 |= pixbit[i][pix >> 4]; p2 |= pixbit[i][pix & 0xf];` and skips zero bytes. `hrbit_odd`/`hrbit_even` pre-split even and odd pixels for hi-res. current code: tile.cpp
+Watch out: Measured: with AVX-512, the nibble table ran at 0.14x of the plain bit loop, which the compiler vectorised; 1.5x in a baseline build. A table with 256 rows of 8 bytes expands a whole byte at once, in 2 KiB.
+Seen in Snes9x: `S9xInitTileRenderer()` fills `pixbit[8][16]`, where each entry places nibble bits in four bytes, shifted by the plane index, with endianness handled at init. `DOBIT(n, i)` then does `p1 |= pixbit[i][pix >> 4]; p2 |= pixbit[i][pix & 0xf];` and skips zero bytes. `hrbit_odd`/`hrbit_even` pre-split even and odd pixels for hi-res. current code: tile.cpp • Also seen in NumPy (numpy-028): 7a81d6731d 2016-12-04 unpackbits uses a table of 2 KiB that is filled once; "makes unpack bits 8 times faster". • 82eab1c0ad 2019-05-12 Dropped the second table for the opposite bit order: the entry is byte-swapped instead, up to 60 % slower for that order but with less memory.
 
 ### snes9x-124 — Policy templates for pixel kernels, picked once per batch
 Lens: compiler-build · Source: Snes9x · Also: Highway

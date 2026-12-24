@@ -158,7 +158,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-032 | Fold a clamp into a small lookup table | If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result.
 - snes9x-093 | Precompute filter weights per output phase in fixed point | For integer-ratio upscaling, each output pixel lands at one of only scale² fractional positions.
 - snes9x-103 | Check a block boundary once per item, not once per byte | If a variable-length item might straddle a buffer boundary, look up its length in a table and test the boundary once before decoding.
-- snes9x-123 | Spread bits with a nibble lookup table | To turn bit-planar data into packed per-pixel values, precompute a table that maps each 4-bit nibble to four bytes with that plane's bit in the right position.
+- snes9x-123 | Spread bits with a nibble lookup table | To turn bit-planar data into packed per-pixel values, precompute a table that maps each 4-bit nibble to four bytes with that plane's bit in the right position. (also: NumPy)
 - snes9x-131 | Whole-value lookup tables for awkward per-channel ops | When an operation on a packed 16-bit value is hard to express branch-free, precompute its result for all 65536 inputs (or for a small sum range) once. (also: Flycast)
 - snes9x-144 | Split bit permutations into per-byte lookup tables | An arbitrary bit permutation of a 16- or 32-bit word decomposes into one table per input byte, combined by addition or OR.
 - snes9x-145 | Fold prefix state into the dispatch index | When prefix instructions change how the next opcode behaves, OR the prefix bits into the dispatch index and use a larger table.

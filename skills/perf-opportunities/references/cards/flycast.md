@@ -163,12 +163,12 @@ Watch out: Measured: in a baseline x86-64 build, integer tests ran at 0.78x of f
 Seen in Flycast: `update_fz` in `pvr/ta_vtx.cpp` now takes the vertex. It returns early if `(s32)x|(s32)y` is negative or `max(x,y) > 0x44800000` (1024.0f), and compares `z` to `fZ_max` as an `s32`. Modifier-volume vertices no longer update the far Z at all. 332ab95b6 2014-01 “Don't count mv->z, only vtx->z within 0,0 & 1024,1024.”
 
 ### flycast-035 — Put the FPU in fast mode and reprogram it only when the mode changes
-Lens: platform · Source: Flycast
+Lens: platform · Source: Flycast · Also: NumPy
 Principle: On many CPUs, denormal operands send floating-point instructions down a slow microcode path. Enable flush-to-zero or "run-fast" mode when the semantics allow it. Writing the control register (`ldmxcsr`, `fmxr fpscr`) is itself costly, so cache the last mode you set and write the register only when the requested rounding or denormal mode differs.
 Why it is faster: —
 Applies elsewhere: audio DSP plugins that set FTZ/DAZ to avoid denormal stalls in reverb tails, and ML inference runtimes with flush-to-zero turned on.
-Watch out: —
-Seen in Flycast: `enable_runfast()` in `linux/common.cpp` sets the ARM VFP FPSCR to RunFast. `SetFloatStatusReg` in `sh4_core_regs.cpp` compares `fpscr.RM/DN` against `old_rm/old_dn` before mapping guest round-to-zero and denormals-as-zero onto MXCSR bits `3<<13` and `1<<15`. That mapping now also works under GCC (inline `ldmxcsr`) and through `_controlfp` under MSVC. 63485e7a7 2014-12 “SetFloatStatusReg: support gcc for x86” · c60fca497 2015-08 “sh4: Cleanup SetFloatStatusReg a bit” · c8f982b8f 2015-07 “linux-common: TARGET_NO_EXCEPTIONS, TARGET_NO_THREADS”
+Watch out: Note for each operation whether it can raise floating-point flags at all; then even reading the status register can be skipped.
+Seen in Flycast: `enable_runfast()` in `linux/common.cpp` sets the ARM VFP FPSCR to RunFast. `SetFloatStatusReg` in `sh4_core_regs.cpp` compares `fpscr.RM/DN` against `old_rm/old_dn` before mapping guest round-to-zero and denormals-as-zero onto MXCSR bits `3<<13` and `1<<15`. That mapping now also works under GCC (inline `ldmxcsr`) and through `_controlfp` under MSVC. 63485e7a7 2014-12 “SetFloatStatusReg: support gcc for x86” · c60fca497 2015-08 “sh4: Cleanup SetFloatStatusReg a bit” · c8f982b8f 2015-07 “linux-common: TARGET_NO_EXCEPTIONS, TARGET_NO_THREADS” • Also seen in NumPy (numpy-045): dcfe3260e2 2013-10-24 The floating-point status is read first and cleared only if a flag is set. The message puts clearing at 50 to 100 times the cost of checking on x86 and the gain for scalar operations at 10 to 20 %. The current source still does so. • 5de81a539d 2026-03-29 Functions such as comparisons, logical operations, abs and sign copies are marked as never raising a floating-point error, so both steps are skipped for them.
 
 ### flycast-036 — Swap through a scalar temporary, not a temporary array
 Lens: memory-layout · Source: Flycast

@@ -1,4 +1,4 @@
-# Lens: caching (333 techniques)
+# Lens: caching (335 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -7,7 +7,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-028 | Interpolate an expensive clock from a cheap counter | Sample the system clock every couple of seconds together with the cycle counter. (also: Valkey)
 - abseil-029 | Cache a configuration decision at each call site and push updates | For checks such as "is verbose logging on for this file", keep an atomic integer next to the check. (also: CPython)
 - abseil-030 | Do not invalidate a cache for a key that cannot exist | A lookup that misses often refreshes its source in case it is stale.
-- aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS, Faiss)
+- aeron-064 | Copy invariant values and OS query results into the hot object | If a value never changes after setup (a configuration limit, an initial id, a socket option, an environment variable), read it once and store it in a final field of the object that uses it on the hot path. (also: PCSX2, NATS, Faiss, NumPy)
 - aeron-065 | Let a single writer keep derived state locally and update it incrementally | When one thread is the only mutator of a structure, it can keep its own copies of derived values (current partition, term base position, offset) and update them by known deltas on rare events, instead of… (also: crossbeam)
 - aeron-066 | Check against a local snapshot of another thread's value, and refresh it only when exhausted | Instead of reading a counter another core writes on every check, keep a local copy (the last limit seen, the last status message sent) and validate against it. (also: Folly, Valkey, QuestDB, LMAX Disruptor)
 - aeron-070 | Replace loops and maths with a small precomputed table indexed by a bit intrinsic | For functions of a value's magnitude (decimal digit count, size class), index a tiny precomputed table with a leading-zero-count intrinsic instead of looping or calling `log10`. (also: Folly, fmt, LuaJIT, .NET)
@@ -102,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call. (also: Velox, BoringSSL)
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index. (also: Lucene)
 - ispc-006 | Ship the standard library compiled and load only what is used | If every run parses and processes the same large library text, do it once when the product is built. (also: CPython)
-- jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree)
+- jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree, NumPy)
 - jolt-024 | Reuse last step’s result for a pair, validate cheapest test first, and cache negatives too | Store the result of an expensive pairwise computation with the relative inputs it was computed from. (also: Box2D)
 - jpegturbo-017 | Cache processor detection per instance and give the unset state a safe meaning | Feature detection can be slow, so do it once and store the result. (also: BLAKE3)
 - jpegturbo-018 | Compute nearest matches on demand and store them in a coarse direct-mapped grid | When each input needs the nearest entry of a small set, quantise the input to a grid cell and remember the answer per cell.
@@ -161,7 +161,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-080 | Strong while hot, weak when idle: let the GC reclaim cold caches | Hold a cache with a strong reference while it has pending writes or active readers, then downgrade to a weak reference.
 - nats-081 | Cache policy decisions per session | Cache the outcome of checking a key against allow/deny pattern sets in a small per-session map, with separate bounded caches for allow and deny, so repeated checks are one lookup.
 - nats-082 | Prefetch the next block for sequential readers | When a reader gets close to the end of a cached block, start loading the next block in the background; check this only after the cache-hit fast path.
-- netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka, Embree, ispc)
+- netty-072 | Cache derived forms (hash, string, address) on the object | If an object's hash code, string form or native address is derived from state that does not change, compute it once and keep it in a field, invalidating it on the rare change. (also: Kafka, Embree, ispc, NumPy)
 - netty-075 | Memoize per-type metadata and capabilities | Results that depend only on a class (reflection lookups, annotation checks, which callbacks a handler overrides, name-to-class resolution) should be computed once per class and cached, then consulted as cheap… (also: Mesen2, Pebble)
 - netty-077 | Keep one instance per thread of expensive, non-thread-safe objects | Objects that are costly to create and unsafe to share (MACs, message digests, encoders, date formats) should be created once per long-lived thread and reused, not created per call or guarded by a lock. (also: Aeron, ScyllaDB, libjxl)
 - netty-078 | Cache results of expensive deterministic operations, including failures and in-flight work | When the same input always yields the same expensive result (a compressed certificate, a converted cipher name, a platform probe), cache it.
@@ -185,6 +185,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-086 | Honor authoritative TTLs and rotate cached multi-answers | Expire cached answers on the source's own TTL rather than a fixed constant.
 - nginx-087 | Key content variants with a secondary hash and confirm the full key on a match | When one key can have several representations, store a hash of the varying inputs.
 - nginx-088 | Cache huge objects as fixed-size slices | Split large objects into fixed-size ranges that are fetched and cached independently, so partial reads hit the cache and the origin sends only missing pieces.
+- numpy-022 | Remember the borders found by one selection for the next one | After a selection, each pivot is in its final place and divides the array into independent ranges.
+- numpy-024 | Store a resolved result under the original request as well | Finding the function for a call can take several steps: the exact types are not found, the arguments are converted to a common type, and the search runs again.
 - onetbb-014 | Let each cache bin learn how long it should keep freed blocks | Do not cache the first freed block of a size; just note the time.
 - openblas-017 | Pack once when both operands are the same data in the same layout | If an operation combines a block with itself, compare the two layouts that the kernel expects.
 - opus-019 | Memoize expensive trials keyed by their quantised parameters | In an iterative search that re-runs an expensive encode or simulation per candidate, pack the quantised parameters into a compact key and reuse the stored result when the key matches an earlier trial, such as… (also: FFmpeg, astc-encoder)

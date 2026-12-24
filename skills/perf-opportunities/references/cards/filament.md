@@ -171,12 +171,12 @@ Watch out: Record the assumed domain beside the function and assert it in debug 
 Seen in Filament: c1793b09b 2018-09-14 Specialised the Schlick reflectance for a grazing value of 1. • b29311f23 2020-04-15 Added an arc cosine for inputs in 0..1 that skips the sign fix-up; its comment lists a maximum absolute error of 9.0e-3. • 06eca637b 2020-03-31 Factored a smoothstep into x*x*(3-2x) form to save a multiply. • 4f58be1ef 2020-08-13 Used exp2 in place of exp where the base could be folded into the constant. • Also seen in Csound (csound-039): a9d35da5a6 2026-11-23 Evaluated sine and cosine of a reduced filter angle with single-precision multiply-adds. The source comment gives 2e-9 for the sine and 2e-10 for the cosine as limits of the first omitted terms; angles outside the interval still use the library.
 
 ### filament-027 — Combine scalar factors before multiplying them into a vector
-Lens: cpu-microopt · Source: Filament
+Lens: cpu-microopt · Source: Filament · Also: NumPy
 Principle: Multiplication order matters for cost when the operands have different widths. Reduce all scalars to one number first and multiply the wide operand once at the end.
 Why it is faster: A product of a vector and two scalars takes six multiplies from left to right for three components, but four when the scalars are combined first. Compilers may not reorder floating-point expressions unless they are allowed to change rounding.
 Applies elsewhere: Web / backend: Combine percentage factors before applying them to every cell of a row. • Native / systems: Order matrix-chain products by size, and multiply matrix by vector before matrix by matrix. • Audio / DSP / graphics: Lighting equations, and gain staging of multi-channel audio. • Embedded: Combine gains before scaling a sample block.
 Watch out: The intermediate product may overflow or underflow in 16-bit floats when factors are extreme, as exposure and light intensity often are.
-Seen in Filament: 34dcc90ac 2020-02-11 Regrouped the scalar factors in the shading code with parentheses so the vector is multiplied only once.
+Seen in Filament: 34dcc90ac 2020-02-11 Regrouped the scalar factors in the shading code with parentheses so the vector is multiplied only once. • Also seen in NumPy (numpy-046): cd21217321 2015-10-05 The covariance function replaced the division of the n by n result by one division and a multiplication with the reciprocal; the title says about 10 % for large arrays. • a7e6113cb9 2024-11-24 In the evaluation of Legendre series the factors (nd - 1)/nd and (2*nd - 1)/nd were bracketed, which merges two scalar multiplications over the grid into one; the message gives about 30 % less run time on large grids.
 
 ### filament-028 — Approximate powers and trigonometry with float bits and short polynomials
 Lens: cpu-microopt · Source: Filament
