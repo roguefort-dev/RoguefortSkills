@@ -283,12 +283,12 @@ Watch out: If the size of a vector is not a multiple of the line, only the first
 Seen in Lucene: 8a8ef48821 2026-10-16 Vector data of all encodings starts at a multiple of 4,096 bytes. Before, it was 64 bytes for floats, which a comment called optimal for certain ARM machines, and 4 bytes for the other encodings.
 
 ### lucene-110 — Give each heap node three children to make the heap flatter
-Lens: memory-layout · Source: Lucene
+Lens: memory-layout · Source: Lucene · Also: Go
 Principle: Store a heap in an array with three or four children per node. The children of a node lie next to each other. When an element sinks, find the smallest child in a short loop and go one level down.
 Why it is faster: The heap has fewer levels, so fewer cache lines are read and fewer moves are done per operation. The additional comparisons happen inside one cache line and are cheap for plain numbers.
 Applies elsewhere: Web / backend: Speed up a priority queue of timers. • Native / systems: Merge many sorted runs. • Audio / DSP / graphics: Order open nodes in a path search. • Embedded: Keep timers in a flat heap on a small processor.
 Watch out: With costly comparisons, two children are better, because the total number of comparisons rises. The parent formula must fit: (i - 1) divided by the number of children for a heap that starts at 0. Measured for this catalogue on a Ryzen 9 7900X: with rising scores and k 10 four children ran at 0.22-1x of two; three children changed little
-Seen in Lucene: ac90517c17 2025-09-02 The collectors for the best hits change from a binary heap of integers to one with three children per node.
+Seen in Lucene: ac90517c17 2025-09-02 The collectors for the best hits change from a binary heap of integers to one with three children per node. • Also seen in Go (golang-006): fcf6a7e5ce 2013-08-21 Gives the timer heap four children per node. In the table of the message the changes run from 36.51% faster (stopping timers, 4 processors) to 0.68% slower.
 
 ### lucene-111 — Count in a hash map when hits are few, and in an array when they are many
 Lens: memory-layout · Source: Lucene

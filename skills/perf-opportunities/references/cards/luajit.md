@@ -547,12 +547,12 @@ Watch out: The multiplication must wrap at 64 bits. In languages with 53-bit num
 Seen in LuaJIT: 6f834087d0 2024-08-15 Tests in this way whether a constant fits an instruction that encodes one bit per byte, then collects the eight bits with a second multiplication. • a7d1dbacb1 2012-10-09 Inlined memory fill spreads the fill byte over a word by multiplying with 0x01010101.
 
 ### luajit-123 — Encode small numbers in one byte and dispatch on the first byte
-Lens: compression · Source: LuaJIT
+Lens: compression · Source: LuaJIT · Also: Go
 Principle: Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field. Handle the one-byte case inline.
 Why it is faster: Small tags and lengths dominate, so nearly all numbers take a single predictable compare. The length is known after one byte, unlike codes with a continuation bit in each byte, which need a loop.
 Applies elsewhere: Web / backend: Binary WebSocket protocols with many small fields. • Native / systems: Log records, index files, RPC framing. • Audio / DSP / graphics: Delta times in event streams. • Embedded: The decoder is tiny and has no loop.
-Watch out: The first byte leaves little room for new forms later. Reject truncated input before you read the long field. Measured for this catalogue on a Ryzen 9 7900X: for random values below 8000 it ran at 0.38x to 0.63x of the plain 7-bit loop, and it tied when decoding values that all fit one byte.
-Seen in LuaJIT: 4c6b669c41 2021-03-25 The serialisation format uses this code for tags, lengths and counts, with the long forms in a separate function.
+Watch out: The first byte leaves little room for new forms later. Reject truncated input before you read the long field. Measured for this catalogue on a Ryzen 9 7900X: for random values below 8000 it ran at 0.38x to 0.63x of the plain 7-bit loop, and it tied when decoding values that all fit one byte. If the first byte gives the byte count, 128 to 255 take two bytes, but 256 to 16,383 take three instead of two.
+Seen in LuaJIT: 4c6b669c41 2021-03-25 The serialisation format uses this code for tags, lengths and counts, with the long forms in a separate function. • Also seen in Go (golang-201): b85147cd70 2009-07-28 Changes the unsigned integers of the gob format from groups of 7 bits to this form; the message gives simpler overflow checks and easier, faster reading as the reasons.
 
 ### luajit-125 — Profile with a timer that only sets a flag
 Lens: observability · Source: LuaJIT

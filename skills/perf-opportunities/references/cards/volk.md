@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### volk-NNN " volk.md
 
 ### volk-001 — Reverse bits with log-step mask-and-shift swaps
-Lens: algorithms · Source: VOLK · Also: zlib-ng
+Lens: algorithms · Source: VOLK · Also: zlib-ng, Go
 Principle: Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table. This replaces per-byte multiply-and-modulo tricks.
 Why it is faster: Each swap step is a few independent shifts, masks and ORs, five steps for 32 bits, while the multiply-and-modulo method needs a 64-bit multiply and a modulo per byte; the old method was reported as the slowest of the variants measured.
 Applies elsewhere: Native / systems: FFT bit-reversal permutations, CRC tables. • Networking: reversing bit order for protocol fields. • Embedded: use a hardware bit-reverse instruction (RBIT) where available.
 Watch out: Many ISAs have a bit-reverse instruction or compiler builtin that beats all software variants. A code of length L is the reversed full word shifted right by the width minus L.
-Seen in VOLK: ee5390c 2018-02-14 Added `volk_32u_revert_32u.h` with several variants including `volk_32u_revert_32u_1972magic` (the method gr-pager used) and `volk_32u_revert_32u_bintree_permute_top_down`/`_bottom_up` plus a 256-entry LUT; the message says the gr-pager method is "among the worst (on my laptop, actually the worst with some distance to the second worst)", no numbers. • Also seen in zlib-ng (zlibng-035): 1118fa8e 2021-05-05 Replaced the bit loop with bit manipulation; the title states a 240x improvement for this function. • 46ef5b64 2025-12-06 Uses the compiler's 16-bit reversal builtin where there is one.
+Seen in VOLK: ee5390c 2018-02-14 Added `volk_32u_revert_32u.h` with several variants including `volk_32u_revert_32u_1972magic` (the method gr-pager used) and `volk_32u_revert_32u_bintree_permute_top_down`/`_bottom_up` plus a 256-entry LUT; the message says the gr-pager method is "among the worst (on my laptop, actually the worst with some distance to the second worst)", no numbers. • Also seen in zlib-ng (zlibng-035): 1118fa8e 2021-05-05 Replaced the bit loop with bit manipulation; the title states a 240x improvement for this function. • 46ef5b64 2025-12-06 Uses the compiler's 16-bit reversal builtin where there is one. • Also seen in Go (golang-104): 7d5c003a3a 2017-02-17 Replaces the loop per bit; 64 bits go from 74.0 to 6.38 ns. • ddb15cea4a 2017-02-17 Uses only the last steps to reverse the order of bytes; 11.6 to 0.64 ns for 64 bits. • 177dfba112 2017-02-18 Drops unneeded masks when counting bits; 64 bits go from 4.22 to 2.96 ns.
 
 ### volk-002 — Replace library tanh with a clamped rational approximation evaluated in vectors
 Lens: algorithms · Source: VOLK · Also: Eigen, libjxl, Stockfish

@@ -43,12 +43,12 @@ Watch out: After a shrink the cursor can point into the middle of a bucket. Then
 Seen in Dragonfly: b8d791961e 2022-09-14 The scan of the string set turns the cursor into a bucket by its high bits, and gives the start of the next bucket back as the new cursor.
 
 ### dragonfly-006 — Use a plain list instead of a map for a few keys
-Lens: algorithms · Source: Dragonfly · Also: Skia
+Lens: algorithms · Source: Dragonfly · Also: Skia, Go
 Principle: For up to a few dozen keys, store keys and values in one array and compare them one after another. Compare the length first if keys are strings.
 Why it is faster: A hash map must hash the key, allocate its table and jump to a bucket. A short array is one allocation, or none, and lies in one or two cache lines. The cost grows linearly, so set a limit.
 Applies elsewhere: Web / backend: HTTP headers, query parameters and small option objects. • Native / systems: Local variable tables in an interpreter, attributes of a node. • Audio / DSP / graphics: Uniforms and vertex attributes of one shader. • Embedded: Command tables with a few entries.
-Watch out: Input from outside can make the list long. Switch to a map after a fixed number of keys. Measured for this catalogue on a Ryzen 9 7900X: from 3 names, comparing only hashes (haproxy-008) was faster, 12-27x against 11-19x over a map; at 128 names the list gained only 1.8-2.5x
-Seen in Dragonfly: 4b3d03c87b 2025-08-01 Added a map that searches linearly, meant for fewer than 32 keys. • 5bbaa0dec6 2025-10-16 Added a serialized form of a small map for storage on disk. A field is found by walking the stored lengths and comparing. • Also seen in Skia (skia-022): b16b29a9fe 2020-10-05 Added a small map as a plain vector with linear search for the shader compiler; the message says it doubled the speed of one compile benchmark. • 0c5c3498bc 2021-01-19 Task clustering checks dependencies by a direct scan; a code comment says the time complexity is high but making a hash set is a lot worse.
+Watch out: Input from outside can make the list long. Switch to a map after a fixed number of keys. Measured for this catalogue on a Ryzen 9 7900X: from 3 names, comparing only hashes (haproxy-008) was faster, 12-27x against 11-19x over a map; at 128 names the list gained only 1.8-2.5x. If only one stored key has the wanted length, compare just that one; hash only when several share the length. If small immutable sets are often combined, keep the lists sorted by name, so that two of them merge in one pass.
+Seen in Dragonfly: 4b3d03c87b 2025-08-01 Added a map that searches linearly, meant for fewer than 32 keys. • 5bbaa0dec6 2025-10-16 Added a serialized form of a small map for storage on disk. A field is found by walking the stored lengths and comparing. • Also seen in Skia (skia-022): b16b29a9fe 2020-10-05 Added a small map as a plain vector with linear search for the shader compiler; the message says it doubled the speed of one compile benchmark. • 0c5c3498bc 2021-01-19 Task clustering checks dependencies by a direct scan; a code comment says the time complexity is high but making a hash set is a lot worse. • Also seen in Go (golang-008): 45b54ee7fb 2013-04-02 Checks the lengths first in maps with up to 8 string keys and hashes only if more than one key has the right length; the benchmark with eight keys of 32 bytes goes from 42 to 23 ns. • Also seen in Go (golang-141): ca63101df4 2024-03-26 Stores the labels of a profile as a sorted list instead of a map and skips the sorting if the names arrive in order; the benchmarks take 27.89% to 70.94% less time.
 
 ### dragonfly-008 — Count distinct short pieces to guess if data will compress
 Lens: algorithms · Source: Dragonfly
@@ -267,12 +267,12 @@ Watch out: The entries must be written in order. If entries can be dropped, coun
 Seen in Dragonfly: 87e593c681 2026-11-10 The writer of the snapshot stream takes the number of pushed bytes at entry as a fence. The comment says that data from other fibers cannot extend the wait.
 
 ### dragonfly-099 — Force a rest when background work has used its share
-Lens: scheduling · Source: Dragonfly
+Lens: scheduling · Source: Dragonfly · Also: Go
 Principle: Add up the real time that a background job has run in this burst. When it reaches a limit, stop the job for a fixed time. The ratio of the two times is the largest share of the processor that it can use.
 Why it is faster: A job with short steps can still take a whole core if it is called again at once. A cap on the share protects the latency of others, and the job still finishes. The bookkeeping is two numbers.
 Applies elsewhere: Web / backend: Throttle a reindex job by its own measured run time. • Native / systems: Compaction, scrubbing and garbage collection. • Audio / DSP / graphics: Limit shader compilation in the background. • Embedded: Keep a chip cool with a fixed duty cycle.
-Watch out: A job that must keep up with new work can fall behind for ever. Raise the share when the backlog grows.
-Seen in Dragonfly: a895afc971 2025-08-02 Added a processor budget for the migration of slots, with a default share of 0.2. The migration stalls when it has used more. • 4339cd4568 2026-08-24 Added a limit for the time of a defragmentation burst and a rest after it. The default is zero, which disables the limit.
+Watch out: A job that must keep up with new work can fall behind for ever. Raise the share when the backlog grows. Rest after each small piece for its measured time multiplied by the ratio, with a bound, because a suspended process measures far too much.
+Seen in Dragonfly: a895afc971 2025-08-02 Added a processor budget for the migration of slots, with a default share of 0.2. The migration stalls when it has used more. • 4339cd4568 2026-08-24 Added a limit for the time of a defragmentation burst and a rest after it. The default is zero, which disables the limit. • Also seen in Go (golang-177): 21445b091e 2019-10-17 Makes the job that returns unused pages to the system pace itself by the measured time per page, with a moving average of the ratio between working and sleeping; it replaces a model with a fixed guess for the cost of a page. • 6f32d2050d 2021-10-25 Changes the target from 1% of one processor to 1% of the total processor time.
 
 ### dragonfly-101 — Refuse background work when its queue is long
 Lens: scheduling · Source: Dragonfly

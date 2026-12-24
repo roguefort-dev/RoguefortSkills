@@ -1,4 +1,4 @@
-# Lens: observability (161 techniques)
+# Lens: observability (163 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -17,7 +17,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-163 | Measure at powers of ten instead of many close sizes | A suite that checks for regressions needs three or four sizes per case, spread by a constant factor.
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.
 - box2d-080 | Record the inputs of a deterministic system instead of its state | If identical inputs lead to identical states, a log of calls is a complete description of a run.
-- caffeine-091 | Use the result of what you measure, or the compiler measures an empty loop | A compiler may drop a computation whose result nobody uses.
+- caffeine-091 | Use the result of what you measure, or the compiler measures an empty loop | A compiler may drop a computation whose result nobody uses. (also: Go)
 - capnp-077 | Let the structure detect that its performance assumption is broken and say so once | A hash table is fast only while the hash function is good.
 - clickhouse-122 | Trigger a strategy change by the memory of the structure itself | A switch such as "partition the table when memory exceeds 50 MB" should look at the memory of that table.
 - cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise, Kafka, NATS)
@@ -51,7 +51,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-299 | Keep logging and polling out of per-item paths | A log call, console poll or status check inside a loop that runs per macroblock or per frame costs far more than the work it accompanies.
 - ffmpeg-300 | Measure small kernels with serialized timestamps, outlier-aware statistics and a per-function test bench | Read the cycle counter with a serializing instruction so out-of-order execution cannot move the measured code outside the window; record the distribution, not just a mean; and keep a tool that runs every… (also: x264)
 - ffmpeg-301 | Make generators, exhaustive tests and logging cheap enough to run constantly | Treat build-time generators and exhaustive test sweeps as code to optimise: run enumeration across threads, reuse expensive fixtures across test cases, skip generating data a test does not inspect, take the…
-- fftw-043 | Calibrate measurements with work like the work being measured | Find the shortest reliable interval by timing a kernel of the real type, not an artificial loop. (also: Skia)
+- fftw-043 | Calibrate measurements with work like the work being measured | Find the shortest reliable interval by timing a kernel of the real type, not an artificial loop. (also: Skia, Go)
+- golang-210 | Give each sampled event the weight of the events that it stands for | If short events are recorded only with a certain probability, count each recorded one as 1 divided by this probability.
+- golang-211 | Choose the distance to the next sample at random and without memory | To record on average one event per given amount of bytes or time, draw the distance to the next sample from an exponential distribution.
 - h2o-152 | Decide "trace this connection?" once, then check a cached bit | Make the sampling or filter decision once per connection (a random draw against a ratio, or an address/SNI match), store the verdict on the connection, and have every later event check that bit before doing…
 - h2o-153 | Filter and shrink trace events at the source | Generate specialized filter code from the user's filters and run it where events are produced (in the kernel BPF program), submit only the bytes each event type uses, attach costly probes only on request, and…
 - h2o-154 | Keep the tracer's own output path cheap | In the code that formats trace output, avoid iostreams and format-string parsing, write known-length literals with `fwrite`, skip escaping for keys known to be safe, replace locale-aware classifiers with tiny…
@@ -125,7 +127,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-155 | Use tracepoints that cost almost nothing when disabled | Replace trace-level logging on hot paths with static tracepoints whose disabled cost is a load, a test and a predicted branch.
 - seastar-156 | Export metrics incrementally; never build the whole report in one go | Serialise metrics family by family, writing each to the output stream as it is produced and yielding between families, and never grow output by repeated concatenation. (also: Envoy)
 - seastar-157 | Make the per-series export path allocation-free and do repeated work once | Write metrics into a raw growable buffer, call the number formatter only for numbers, escape label values once when the metric is created, and skip series that have never been used.
-- simdjson-105 | Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns | Define precisely what a benchmark measures, time only that region, and include workloads that exercise the feature you are optimising (for a lazy parser, partial access). (also: RE2, libjpeg-turbo, Rayon, Apache Arrow, Git)
+- simdjson-105 | Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns | Define precisely what a benchmark measures, time only that region, and include workloads that exercise the feature you are optimising (for a lazy parser, partial access). (also: RE2, libjpeg-turbo, Rayon, Apache Arrow, Git, Go)
 - simdjson-106 | Measure the real input distribution and test against it, including small and synthetic worst cases | Tune batch sizes, block sizes and fast paths to measured frequencies in real data, and keep benchmarks for the cases the tuning makes worse.
 - simdjson-107 | Keep naive and alternative variants behind build switches for A/B tests and parameter sweeps | Leave reference implementations and tunable constants selectable at build time, so any optimisation can be compared against its baseline and re-tuned on new hardware. (also: libjxl)
 - simdjson-111 | Use fuzzing timeouts to find algorithmic complexity cliffs | Treat a fuzzer's timeout reports as performance bugs: they point at inputs where work grows faster than linearly.

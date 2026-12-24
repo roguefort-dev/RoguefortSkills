@@ -331,12 +331,12 @@ Watch out: —
 Seen in Mesen2: Script timeouts used `lua_sethook(L, hook, LUA_MASKCOUNT, 1000)`. The bundled Lua was patched with `lua_setwatchdogtimer`, which adds `watchdogtimer` and `watchdoghook` to `lua_State`, plus a check in `vmfetch()`: `if (L->watchdogtimer && !--L->watchdogtimer) (*L->watchdoghook)(L);`. The hook re-arms itself every 1000 instructions. c7ebd57e 2022-07 “Debugger: Lua - Modify Lua core to implement watchdog timer to bypass Lua hooks and improve performance”
 
 ### mesen2-067 — Bind references to cache entries instead of copying structs
-Lens: memory-layout · Source: Mesen2
+Lens: memory-layout · Source: Mesen2 · Also: Go
 Principle: Writing `T x = table[i]` in a loop copies the whole struct on every iteration. Bind `T& x = table[i]` instead, and store the container inline in its owner rather than behind another pointer. Each access then saves a copy and an indirection.
 Why it is faster: —
 Applies elsewhere: `for (const auto& row : rows)` in C++, `ref var` locals over struct arrays in C#, iterating by reference in Rust.
-Watch out: —
-Seen in Mesen2: `Disassembler::Disassemble` and `GetLineData` copied a `DisassemblerSource` and a `DisassemblyInfo` for every address. They now use `DisassemblerSource& src` and `DisassemblyInfo& disassemblyInfo = src.Cache[addr]`. `Cache` changed from a `vector*` into a separate array to a `vector` member, and address translation calls `_console->GetAbsoluteAddress` directly. eb527172 2021-05 “Disassembler performance tweaks”
+Watch out: For records of one or two words a copy is as good and helps the compiler.
+Seen in Mesen2: `Disassembler::Disassemble` and `GetLineData` copied a `DisassemblerSource` and a `DisassemblyInfo` for every address. They now use `DisassemblerSource& src` and `DisassemblyInfo& disassemblyInfo = src.Cache[addr]`. `Cache` changed from a `vector*` into a separate array to a `vector` member, and address translation calls `_console->GetAbsoluteAddress` directly. eb527172 2021-05 “Disassembler performance tweaks” • Also seen in Go (golang-135): 0293c51bc5 2021-10-13 Uses the address of the 40-byte instruction in the regular expression matcher; 31 of the rows shown improve by 9.60% to 41.10%, and most of the others change little or not measurably.
 
 ### mesen2-068 — Load large files in chunks on first access
 Lens: io · Source: Mesen2

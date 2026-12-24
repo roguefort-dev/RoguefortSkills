@@ -1,4 +1,4 @@
-# Lens: lookup-tables (166 techniques)
+# Lens: lookup-tables (167 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -19,7 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1)
 - cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its…
 - croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count. (also: Stockfish)
-- datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once.
+- datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once. (also: Go)
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.
 - dav1d-015 | Shift, negate or halve table values so they fit the narrowest type | Look at the range of a constant table. Subtracting from a constant, changing the sign convention or indexing by i/2 often makes the values fit in 8 bits. Undo the mapping in the arithmetic, where it is often…
 - dav1d-018 | Precompute the answers for a fixed recursive structure | If a recursive traversal always follows the same shape and each node needs facts derived from its position, build a static tree of answers once.
@@ -29,7 +29,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-031 | Compute small conversions with shifts instead of tables | A tiny lookup table still costs a memory load and cache space.
 - dolphin-065 | Replace per-call reciprocal math with a constant table | A value that depends on a small integer, such as `1.0f / (1 << n)`, costs an int-to-float conversion and a divide each time it is computed. (also: Snappy)
 - dolphin-080 | Precompute per-address analysis flags and test them in the hot loop | Facts about static code or data, such as "a loop ends here", "this is an idle loop" or "this uses the FPU", can be computed once in an analysis pass and stored as flags. (also: HarfBuzz)
-- dolphin-275 | Build dispatch and size tables at compile time, and inline the lookups | A table built by an init function costs startup time, needs ordering care, and stops the compiler from treating its entries as constants. (also: Box2D)
+- dolphin-275 | Build dispatch and size tables at compile time, and inline the lookups | A table built by an init function costs startup time, needs ordering care, and stops the compiler from treating its entries as constants. (also: Box2D, Go)
 - dolphin-284 | Direct-mapped table over a sparse key space, backed by lazily committed memory | If keys are bounded integers, a table indexed by the whole key needs no tag compare, no masking and no collision handling: a hit is one load.
 - duckstation-050 | Use a software page table where you can't remap memory | If the platform can't reserve or remap address space (32-bit hosts, restricted OSes), a flat table of per-page host pointers is the next best thing.
 - duckstation-065 | Precompute derived masks when state is written, not when it is read | If a configuration value is written rarely but read for every pixel or element, do the arithmetic in the setter.
@@ -65,8 +65,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli, Snappy)
 - fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
-- folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson, Velox)
+- folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson, Velox, Go)
 - git-103 | Store the set of reachable items for chosen nodes as a bitmap | Number all items of a file and store, for some nodes, one bit per item that can be reached from there.
+- golang-072 | Find the range that contains an address through a table of buckets | For many ranges sorted by start, divide the address space into equal pieces and store for each piece the first range that touches it.
 - harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks.
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
@@ -83,7 +84,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1)
 - libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number. (also: ispc)
 - libvips-036 | Look up an angle from a few top bits of both coordinates | When only a rough direction is needed, keep the top four bits of each signed component and join them to one 8-bit index.
-- liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate)
+- liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate, Go)
 - liquiddsp-027 | Count bits or parity only over the bytes a narrow value can occupy | When an operand is known to fit in 12, 16 or 24 bits, compute its population count or parity with only the byte-table lookups those bits need, inline, instead of calling a generic full-word popcount function…
 - liquiddsp-028 | Precompute transform twiddle factors into a table at plan time | The complex exponentials used in a direct DFT or a small transform depend only on the size and the index product, so compute them once when the plan is created and index the table (for example by (i*k) mod N)… (also: Opus)
 - liquiddsp-031 | Store precomputed syndromes of candidate error patterns in a table | When a decoder tests each single-bit error position by building the error pattern and computing its syndrome, store all those syndromes in a constant table and compare the received syndrome against it,…

@@ -67,12 +67,12 @@ Watch out: Each method needs its own tests, and all must give the same reports. 
 Seen in Vectorscan: 904e436f11 2015-10-20 Present in the import: src/hwlm uses the single-string engine for one literal, and src/fdr chooses among descriptions of small-set and large-set engines by score.
 
 ### vectorscan-012 — Choose the test for a set by the shape of the set
-Lens: algorithms · Source: Vectorscan
+Lens: algorithms · Source: Vectorscan · Also: Go
 Principle: Look at the set once when it is built. One value needs one compare, two values that differ in a bit need a mask and a compare, sets with structure need small tables, and only the rest needs the general method.
 Why it is faster: The simplest test has the fewest instructions and constants in the loop. The analysis happens once, the loop runs for every byte.
 Applies elsewhere: Web / backend: Turn a filter with one allowed value into an equality test. • Native / systems: Choose a bitmap, a range check or a list for a set of integers. • Audio / DSP / graphics: Use a simple copy when a mixing matrix is the identity. • Embedded: Compile a rule for an address range into one compare.
 Watch out: Each case needs a test against the general method. A new instruction can change the order, so keep the choice in one place. Measured for this catalogue on a Ryzen 9 7900X: for sets of more than two values no gain over two nibble tables (0.92-1.06x)
-Seen in Vectorscan: 904e436f11 2015-10-20 Present in the import (src/nfa/accelcompile.cpp): one character, then a pair that differs only in case, then the two-table method, then the general one. • b4727cf1ea 2016-03-21 Added a masked form for pairs of bytes as one more cheap case. • b54710d208 2021-06-28 Added a case for sets of up to 16 characters with an SVE2 instruction that compares each byte with 16 values, "at the same rate as vermicelli scans for one". • e1f0f6baf7 2021-06-28 Added the same for pairs.
+Seen in Vectorscan: 904e436f11 2015-10-20 Present in the import (src/nfa/accelcompile.cpp): one character, then a pair that differs only in case, then the two-table method, then the general one. • b4727cf1ea 2016-03-21 Added a masked form for pairs of bytes as one more cheap case. • b54710d208 2021-06-28 Added a case for sets of up to 16 characters with an SVE2 instruction that compares each byte with 16 values, "at the same rate as vermicelli scans for one". • e1f0f6baf7 2021-06-28 Added the same for pairs. • Also seen in Go (golang-111): 0a569528ea 2025-08-26 Lets the compiler do this for pairs of constants whose difference is one bit, for equal and for unequal, also when the two tests were separate branches.
 
 ### vectorscan-014 — Replace a chain of states by one block compare
 Lens: algorithms · Source: Vectorscan

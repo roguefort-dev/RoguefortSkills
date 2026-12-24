@@ -355,12 +355,12 @@ Watch out: Strict priority can starve the oldest item and increase latency; keep
 Seen in dav1d: 1e3f0bea39 2022-01-10 Moved the entropy-progress task ahead of reconstruction in the type order, because it is what later frames wait for. • 1cdde64f82 2022-01-13 Runs the initialisation tasks of all frames before other work.
 
 ### dav1d-079 — Split a task at the first point where it needs someone else's result
-Lens: scheduling · Source: dav1d
+Lens: scheduling · Source: dav1d · Also: Go
 Principle: If only the tail of a setup task depends on another job, make the independent head its own task. The head can run at once and the wait covers only the part that needs it.
 Why it is faster: The dependency edge moves from the start of the whole task to its last part, which shortens the critical path. The cost is one more task and the state carried between halves.
 Applies elsewhere: Web / backend: Render the page shell and allocate the response before the slow query returns; stream only the dependent part later. • Native / systems: Do parsing and validation of a job before taking the resource it finally writes to. • Audio / DSP / graphics: Set up render targets and constant buffers before waiting for the previous frame's exposure value. • Embedded: Configure peripherals and buffers while waiting for the calibration reading that only the last register needs.
 Watch out: If the head can fail, the tail must still run or be cancelled, or whoever waits for it hangs.
-Seen in dav1d: a8f3124a6c 2022-01-10 Split frame initialisation so that most of it runs unconditionally and only the part that needs the previous probability tables waits for them.
+Seen in dav1d: a8f3124a6c 2022-01-10 Split frame initialisation so that most of it runs unconditionally and only the part that needs the previous probability tables waits for them. • Also seen in Go (golang-189): be1160f2a4 2026-09-01 Divides the build step for a package into one that yields the interface data and one that yields the object code, as a preparation. • ebe2feefc4 2026-09-06 Lets the compiler write the interface data before it compiles the functions, and signals this, so that dependent compilations can start earlier.
 
 ### dav1d-081 — Wait for the part of the input that is actually read
 Lens: scheduling · Source: dav1d

@@ -107,12 +107,12 @@ Watch out: Repeated regions do benefit from the search, so test for whole-region
 Seen in Brotli: 037b70e 2026-07-14 Looks for `;base64,` with a byte search, skips match searching inside such regions and codes them with their own flat block type. • f297c64 2026-09-15 Added a minimum region length and a check for a duplicate of a whole region. • 7b93874 2026-10-20 Fixed the case in which a match covers the marker.
 
 ### brotli-028 — Append bookkeeping events to small logs and reconcile them in batches
-Lens: amortization · Source: Brotli
+Lens: amortization · Source: Brotli · Also: Go
 Principle: If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array. When an array fills up, sort both logs, cancel matching pairs and merge the rest into the main list.
 Why it is faster: The common operation is one store and one increment. Items that were created and released between two reconciliations never enter the main list, and the sorting cost is spread over many operations.
 Applies elsewhere: Web / backend: Write-behind counters and event journals flushed in batches. • Native / systems: Deferred reference counting, LSM trees and remembered sets. • Audio / DSP / graphics: Queue parameter changes and apply them per block. • Embedded: Log events in an interrupt and evaluate them in the main loop.
-Watch out: Anyone who reads the main list must reconcile first. If an identifier is reused within one batch, cancelling has to treat equal values as interchangeable, as it does here. Measured for this catalogue on a Ryzen 9 7900X: with 32 live entries it ran at 0.85x to 0.89x of searching, and a hash set was 1.2x to 5.4x faster than logs of 64 events
-Seen in Brotli: 3ccbf05 2016-06-13 The C encoder's memory manager logs up to 64 new and 64 released pointers; a full log triggers sorting, cancelling of equal pairs and a merge into the permanent list.
+Watch out: Anyone who reads the main list must reconcile first. If an identifier is reused within one batch, cancelling has to treat equal values as interchangeable, as it does here. Measured for this catalogue on a Ryzen 9 7900X: with 32 live entries it ran at 0.85x to 0.89x of searching, and a hash set was 1.2x to 5.4x faster than logs of 64 events. If each thread has its own log, flush all logs at the end of a phase, and records must still be valid then.
+Seen in Brotli: 3ccbf05 2016-06-13 The C encoder's memory manager logs up to 64 new and 64 released pointers; a full log triggers sorting, cancelling of equal pairs and a merge into the permanent list. • Also seen in Go (golang-048): e9079a69f3 2017-10-26 Adds a buffer per processor for the pointers that the collector has to hear about; the slow path runs only when it is full. The message estimates that the average cost falls by roughly a factor of 4. The code was not yet active in this commit. • 7e343134d3 2017-10-26 Makes the compiler use it; the benchmark for one such store goes from 73.5 to 19.2 ns on amd64, the only processor with the buffer at that time. • 21d82e6ac8 2022-11-01 Reserves room for several records with one call when several pointers are written in a row.
 
 ### brotli-032 — Use the previous block's model for the next block instead of building one first
 Lens: caching · Source: Brotli · Also: Bevy
@@ -211,12 +211,12 @@ Watch out: One bit is enough only if every switch comes from the same predecesso
 Seen in Brotli: c66e4e3 2013-10-23 The import runs this splitter with a cap on the cost above the best state, which makes one signal per cell sufficient. • b820c39 2016-03-15 "Reduce memory usage of brotli encoder at quality 10 and 11": the block splitter stores a switch-signal bitmap, and parse nodes are packed into 16 bytes with length and distance fields sharing words.
 
 ### brotli-072 — Collect output of unknown size in a list of growing blocks and join once
-Lens: allocation · Source: Brotli
+Lens: allocation · Source: Brotli · Also: Go
 Principle: Instead of enlarging one buffer and copying its contents each time, allocate a further block when the current one is full, with increasing sizes. At the end, allocate the exact result and copy each block once.
 Why it is faster: Every byte is copied at most once more, whereas resizing copies old data repeatedly and touches new pages. If a single block was enough, it can be handed over with no copy.
 Applies elsewhere: Web / backend: Collect chunks in an array and call `Buffer.concat` once. • Native / systems: Arena-backed string builders and serializers; write the list with vectored I/O. • Audio / DSP / graphics: Record audio of unknown length into fixed-size segments. • Embedded: Chained packet buffers avoid large contiguous allocations.
 Watch out: During the final join both the blocks and the result exist. If the consumer accepts a list of parts, skip the join. Access by index needs a block lookup. Measured for this catalogue on a Ryzen 9 7900X: with the final join it ran at 0.73x to 1.36x of an ordinary growing array, and it lost at a million items
-Seen in Brotli: c8df4b3 2022-12-29 The Python output buffer became a list of blocks growing from 32 KB up to 256 MB, with a fast path for a single block, which avoids the copying of repeated resizes.
+Seen in Brotli: c8df4b3 2022-12-29 The Python output buffer became a list of blocks growing from 32 KB up to 256 MB, with a fast path for a single block, which avoids the copying of repeated resizes. • Also seen in Go (golang-152): 481c6df7b9 2025-11-20 Reads into a list of buffers, the first of 512 bytes, the next of 256 and each further one half as large again, and copies them into a result of the exact size. The geometric mean over many input sizes goes from 132.2 to 66.32 µs, with 49.70% fewer bytes allocated. Inputs that end within the first buffer are returned without a copy.
 
 ### brotli-079 — Parse optimistically and restore a small checkpoint when the input runs out
 Lens: io · Source: Brotli

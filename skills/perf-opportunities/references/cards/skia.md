@@ -179,12 +179,12 @@ Watch out: Compilers may remove it under fast-math options, which assume there a
 Seen in Skia: 30d90ebe7c 2012-05-15 Uses x*0 instead of x!=x to detect non-finite values, since it also catches infinities, and the message says it is faster in the bounds code. • 7b463acd46 2012-05-16 Sped up the finite test of a rectangle by almost 2x with the same idea. • 27623b1101 2025-08-04 Replaced the hand-written vector bounds loop by a plain loop that keeps two such accumulators; the message says it can be 6x faster on an M1 for large counts.
 
 ### skia-071 — Accept one step of error if the end points stay exact
-Lens: cpu-microopt · Source: Skia
+Lens: cpu-microopt · Source: Skia · Also: Go
 Principle: When a small error is allowed, replace the divisor by the nearest power of two and choose the rounding constant so that the important values, zero and full scale, still come out exactly.
 Why it is faster: (v + 255) >> 8 is a single add-and-narrow instruction on some vector units, half the work of the exact form. Keeping 0 and full scale exact avoids visible faults such as a white that is never quite white.
 Applies elsewhere: Web / backend: Compute rough percentages or bucket numbers with a shift when the ends must be exact. • Native / systems: Use a power-of-two scale for load factors and weights. • Audio / DSP / graphics: Use the cheap form for intermediate layers and the exact one for the last write. • Embedded: Scale an ADC reading by a duty cycle on an 8-bit core with one multiply and a byte move.
-Watch out: Errors add up over many layers, and mixing exact and approximate paths makes platforms differ. Never use it where results are compared bit by bit. Measured for this catalogue on a Ryzen 9 7900X: the error reaches 1 step for one layer and 2.00-10.0 after ten; exact lanes gave 0.93-2.66x against 1.19-3.27x
-Seen in Skia: 21befdcf5e 2017-08-29 Uses (v+255)/256 on NEON instead of the exact division; the message says this halves the divide step, or takes a third off a full multiply and divide.
+Watch out: Errors add up over many layers, and mixing exact and approximate paths makes platforms differ. Never use it where results are compared bit by bit. Measured for this catalogue on a Ryzen 9 7900X: the error reaches 1 step for one layer and 2.00-10.0 after ten; exact lanes gave 0.93-2.66x against 1.19-3.27x. For weighted sums, scale the weights so that they add up to 65,536; full scale then stays exact.
+Seen in Skia: 21befdcf5e 2017-08-29 Uses (v+255)/256 on NEON instead of the exact division; the message says this halves the divide step, or takes a third off a full multiply and divide. • Also seen in Go (golang-105): 584e3ea258 2016-10-20 Replaces the division by 1,000 in the conversion to grey by this shift, mainly to get the same result as another function of the package. It calls the shift "presumably faster" and says that the results differ slightly.
 
 ### skia-072 — Factor out shared weights so each multiply is done once
 Lens: cpu-microopt · Source: Skia

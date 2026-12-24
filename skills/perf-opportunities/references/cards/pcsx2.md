@@ -507,12 +507,12 @@ Watch out: —
 Seen in PCSX2: `GSOffset::GetPages` kept a `hash_map<uint64, list<uint32>*>` keyed on the rectangle and “was caching a ridiculous amount of data”. The cache was removed. The function now walks the rectangle, uses a bitset to deduplicate, and pushes pages straight into a pre-`reserve`d `vector`, which drops a second pass with `_BitScanForward`. 6f97ca35e 2011-12 “GSdx: GSOffset::GetPages was caching a ridiculous amount of data, it isn't that much slower without it.”
 
 ### pcsx2-108 — Caller-provided scratch buffers instead of per-call heap allocation
-Lens: allocation · Source: PCSX2
+Lens: allocation · Source: PCSX2 · Also: Go
 Principle: Once the real work is cheap, the allocator can become the hot spot in a short function that allocates on every call. Let the caller pass a buffer that lives in the object or on the stack, sized for the worst case, and fall back to allocating only when no buffer is given.
 Why it is faster: —
 Applies elsewhere: `Read(buf)` APIs in Go, `ArrayPool` or `stackalloc` in .NET, reusing a `StringBuilder`, or `char buf[256]` for short formatting on embedded targets.
-Watch out: —
-Seen in PCSX2: VTune showed that the slowest part of the uncached `GetPages` was `new uint32[]`. `GetPages(rect, pages, bbox)` now writes into `m_tmp_pages[512+1]` in `GSRendererSW`, or into `m_temp` in the texture cache, and the matching `delete []` calls were removed. In zzogl, `FlushDecodeClut` similarly replaced a heap `vector<char>` with an `__aligned16` stack array. 651196f66 2012-01 “GSdx: vtune tells me GSOffset::GetPages is too slow without the cache and its slowest part is new uint32[], lets use pre-allocated buffers then.” · 2d38e8919 2011-01 “zzogl: align_16 array before sse2 instruction + minor stuff”
+Watch out: A small inlined outer function can create the record, so that it lands in the caller's stack frame.
+Seen in PCSX2: VTune showed that the slowest part of the uncached `GetPages` was `new uint32[]`. `GetPages(rect, pages, bbox)` now writes into `m_tmp_pages[512+1]` in `GSRendererSW`, or into `m_temp` in the texture cache, and the matching `delete []` calls were removed. In zzogl, `FlushDecodeClut` similarly replaced a heap `vector<char>` with an `__aligned16` stack array. 651196f66 2012-01 “GSdx: vtune tells me GSOffset::GetPages is too slow without the cache and its slowest part is new uint32[], lets use pre-allocated buffers then.” · 2d38e8919 2011-01 “zzogl: align_16 array before sse2 instruction + minor stuff” • Also seen in Go (golang-158): cc4e6160a7 2021-02-11 Splits the function that receives a datagram in this way, so that the sender address can stay with the caller; the benchmark allocates 64 instead of 112 bytes per round in 2 instead of 3 blocks. The time does not change measurably. • d9349175ad 2021-05-26 Removes the next allocation on the sending side by passing the address as a plain structure instead of through an interface, at the price of duplicated code; 1 instead of 2 blocks and 12.38% less time.
 
 ### pcsx2-110 — Direct-indexed arrays for small key spaces
 Lens: lookup-tables · Source: PCSX2 · Also: RE2
@@ -1339,12 +1339,12 @@ Watch out: —
 Seen in PCSX2: `D3D12StreamBuffer::Create(size, gpu_backed_buffer)` now also allocates a `D3D12_HEAP_TYPE_DEFAULT` buffer. `FlushMemory()` issues a `CopyBufferRegion` from `m_current_copy_offset` to `m_current_offset`, and the GPU address points at the default-heap buffer. 0e667a9b0 2026-03 “GS/DX12: Copy constant buffers to default heap”
 
 ### pcsx2-277 — Build tables at compile time and size buffers statically
-Lens: allocation · Source: PCSX2
+Lens: allocation · Source: PCSX2 · Also: Go
 Principle: Tables computed at startup and buffers allocated on the heap add init code, an indirection and a failure path. When their size is fixed, make them `constexpr` arrays and static storage, so they sit in the binary's data section ready to use.
 Why it is faster: —
 Applies elsewhere: `constexpr` CRC tables, and static arenas in embedded firmware.
 Watch out: —
-Seen in PCSX2: The SPU2 `PsxRates[160]` are now produced by `constexpr ComputePSXRates()`, and `pcm_cache_data` became a fixed array of `pcm_BlockCount` instead of a `new`. The register table is built by `ComputeRegTable()` from a static original, and the alloc/free code in `spu2.cpp` was deleted. 6426f4432 2023-05 “SPU2: Get rid of dynamic allocations”
+Seen in PCSX2: The SPU2 `PsxRates[160]` are now produced by `constexpr ComputePSXRates()`, and `pcm_cache_data` became a fixed array of `pcm_BlockCount` instead of a `new`. The register table is built by `ComputeRegTable()` from a static original, and the alloc/free code in `spu2.cpp` was deleted. 6426f4432 2023-05 “SPU2: Get rid of dynamic allocations” • Also seen in Go (golang-205): 7b32830f58 2021-04-29 Stores the precomputed table of an elliptic curve in the source; about 88 KB less on the heap, about 77 KB more in the binary. • e5c512520b 2021-07-28 Turns this table into a constant string, because constants can be marked as read-only; the message calls the effect on speed noise.
 
 ### pcsx2-278 — Lay out filter coefficients for SIMD multiply-add
 Lens: simd · Source: PCSX2

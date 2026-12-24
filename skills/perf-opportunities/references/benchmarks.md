@@ -1,4 +1,4 @@
-# Head-to-head results (80)
+# Head-to-head results (81)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -33,6 +33,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - git-005 beat git-059 | find good partners for differences among many texts with few comparisons | size of all texts with git-005 15.3 and 7.76%, grouped by the whole path 17.9 and 7.90%, same number of pairs tried; time of git-005 0.98-1.14x over it (Ryzen 9 7900X, base and native, 3 runs)
 - nginx-009 beat git-112 | find a digest in a long sorted list | table of more bits (nginx-009) 2.82-7.08x over plain halving with 3,000 to 5,000,000 ids; the guess from the value (rocksdb-014) 1.12-1.84x without more memory (Ryzen 9 7900X, base and native, 3 runs)
 - kfr-049 beat git-146 | give jobs in threads the settings of their folders | looked up before the threads start 0.84-1.00x over the last folder of each thread; a range of the sorted list for each thread (kfr-049) 0.96-1.69x (Ryzen 9 7900X, base and native, 3 runs)
+- croaring-031 beat golang-074 | visit the filled slots of a hash table in groups of control bytes | golang-074 0.85-2.48x over one slot after the other; the mask kept between calls (croaring-031) 0.96-5.71x, which is 1.10-2.67x over golang-074 in every case (1,024 and 2 million slots, 1 to 100% filled); hashbrown-034 1.71-7.01x (Ryzen 9 7900X, base and native, 6 runs)
 - the plain original beat harfbuzz-019 | a quicksort of small records orders each small part by an insertion sort at the end of its recursion | one insertion sort at the end ran at 0.70-1.09x (median 1.00x) of an insertion sort for each part with the same limit of 32, and at 0.81-1.14x (median 1.00x) with 16, for 30 to 1,000,000 records; the library sort (xxhash-029) was 0.90-7.7x as fast except on nearly sorted keys (0.37-0.91x)
 - the plain original beat harfbuzz-103 | for each signed 32-bit number, find whether 1, 2 or 4 bytes hold it, by comparing with the limits of the types | converting and back ran at 0.87-1.11x (median 1.00x) of the two comparisons, for 50 to 1,000,000 numbers, summed, stored or cut into runs, base and native
 - snes9x-006 beat harfbuzz-107 | a curve of six 32-bit floats is accepted only if each of them is finite, tested one after the other | the sum in 64 bits gave 0.91-1.65x over six tests in turn, but ran at 0.64-0.94x of the six tests joined without a jump in every case, counted or then transformed, for 30 to 100,000 curves

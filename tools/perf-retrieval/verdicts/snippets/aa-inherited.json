@@ -1882,5 +1882,9 @@
  "mesen2-059": {
   "before": "fn options() {\n  return [\"-O3\"]                    // the distribution may add stack checks\n}",
   "after": "// only for a program that processes no untrusted data\nfn options() {\n  return [\"-O3\", \"-fno-stack-protector\"]\n}"
+ },
+ "netty-093": {
+  "before": "fn to_byte(v) {                        // v has 16 fraction bits, 32-bit signed\n  let x = v >>S 16                     // arithmetic shift\n  if x < 0 { return 0 }\n  if x > 255 { return 255 }\n  return x\n}",
+  "after": "fn to_byte(v) {\n  if (v & 0xff000000) == 0 { return v >>S 16 }        // neither negative nor too large\n  return ~(v >>S 31) & 255                            // negative: 0, too large: 255\n}"
  }
 }

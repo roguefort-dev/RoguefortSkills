@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "golang-074",
+  "winner": "croaring-031",
+  "start": "visit the filled slots of a hash table in groups of control bytes",
+  "result": "golang-074 0.85-2.48x over one slot after the other; the mask kept between calls (croaring-031) 0.96-5.71x, which is 1.10-2.67x over golang-074 in every case (1,024 and 2 million slots, 1 to 100% filled); hashbrown-034 1.71-7.01x (Ryzen 9 7900X, base and native, 6 runs)"
+ }
+]

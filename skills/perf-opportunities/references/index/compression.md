@@ -37,7 +37,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-107 | Number a constrained set of vectors by counting instead of listing | When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number. (also: Vectorscan)
 - faiss-108 | Compute the position in a packed layout once per record | Accessor functions for interleaved layouts often derive block, lane and byte from the record number on every field.
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position. (also: libvips)
-- ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length). (also: libjpeg-turbo, Brotli)
+- ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length). (also: libjpeg-turbo, Brotli, Go)
 - ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits. (also: libjpeg-turbo, libdeflate)
 - ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store. (also: x264, libjpeg-turbo, Velox)
 - ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
@@ -71,7 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libjxl-110 | Append one bit stream to another by whole shifted words | To put a finished stream after another one that ends in the middle of a byte, read whole words and shift each by the fixed bit offset.
 - libjxl-112 | Give every independent part its own statistics | When data is written in parts, build the code for each part from that part only.
 - luajit-122 | Test or gather a property of all bytes with one multiplication | Pick one bit from each byte with a mask, then use a multiplication to spread or collect those bits.
-- luajit-123 | Encode small numbers in one byte and dispatch on the first byte | Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field.
+- luajit-123 | Encode small numbers in one byte and dispatch on the first byte | Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field. (also: Go)
 - lucene-145 | Pack a block for its common values and patch the few large ones afterwards | A few outliers should not set the width of a whole block.
 - lucene-152 | Write numbers with the high bits first where a later step shares prefixes | Neighbouring entries often have similar numbers, such as offsets in a file.
 - lucene-153 | Pack text with a small alphabet into six bits per character with plain loops | Lower-case letters, digits and a few signs fit into 64 codes.
@@ -114,7 +114,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end. (also: DataFusion)
 - yyjson-063 | Validate a multi-byte sequence with one word load, a mask and a pattern | Load the whole candidate sequence as one integer.
-- zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate, libjxl)
+- zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate, libjxl, Go)
 - zlibng-059 | Assemble several short codes in a register and send them to the bit writer as one | When the maximum width of consecutive codes is known to fit in a machine word, concatenate them with shifts first and pay the flush logic once for the group. (also: libjpeg-turbo)
 - zlibng-060 | Refill a bit reader with one unaligned word load and no "do I need more" loop | Load 64 bits at the current byte position, OR them above the bits still held, and advance the pointer by the number of bytes that really became valid. (also: libdeflate, libjxl)
 - zstd-110 | Split a mixed token stream into homogeneous sub-streams, each with its own model | When one output interleaves fields with different statistics, store each field kind in its own array and code it with its own table. (also: Filament, meshoptimizer)
@@ -125,7 +125,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-116 | Use table-driven ANS with per-symbol transforms precomputed at table build | tANS (Finite State Entropy) gets close to arithmetic-coding ratio at Huffman-like speed.
 - zstd-117 | Code wide-range integers as an entropy-coded bucket plus raw extra bits | Map each value to a small code (exact for small values, log-spaced for large ones), entropy-code the code, and append raw extra bits.
 - zstd-118 | Make headers size-dependent, imply what can be derived, and compress table descriptions | Use 1, 2 or 3-byte header forms by magnitude and use each form's full range.
-- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy, Polars, Apache Arrow)
+- zstd-119 | Count symbols into several private sub-tables and merge in a fixed-length pass | Spread histogram increments over several counter tables so repeated symbols do not serialise on one counter. (also: FFmpeg, Highway, libdeflate, Tantivy, Polars, Apache Arrow, Go)
 - zstd-120 | Look up all codes first, then fetch extra bits, skipping zero-length reads | When a record has several table-coded fields with extra bits, do all the independent table lookups first, then read the extra bits.
 - zstd-121 | Size the coding table to the input, and search table depth for minimum total size | Choose table size (and stream count) from the number of symbols.
 - zstd-122 | Build length-limited prefix codes by repaying a Kraft debt, and sort symbols with buckets | Build the optimal Huffman tree, cap code lengths, then repay the resulting Kraft-sum debt by lengthening the cheapest codes.

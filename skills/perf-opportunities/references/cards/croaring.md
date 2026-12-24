@@ -163,12 +163,12 @@ Watch out: Unsorted input gives wrong answers without an error. Assert the order
 Seen in CRoaring: 370199fb36 2023-12-01 Added a bulk rank call for sorted inputs. In lists, each search also starts after the previous hit. • Also seen in Tantivy (tantivy-035): 93280f56fb 2026-09-29 Converted matched value positions back to document ids with one select cursor. Before, each match located its block from scratch, although the positions were already sorted. The changelog lists up to 10x faster range queries on multi-valued columns. • ea61a68db4 2026-05-15 When decoding sorted term ordinals, remembers the first ordinal of the next block and skips the index search while ordinals stay below it.
 
 ### croaring-031 — Keep the unread rest of the current word in the iterator
-Lens: caching · Source: CRoaring
+Lens: caching · Source: CRoaring · Also: Go
 Principle: When iterating the set bits of a bitmap one call at a time, keep the remaining bits of the current word in the iterator. Each step takes the lowest bit and clears it. Store the position the cache was built from, so any other movement makes it stale by itself.
 Why it is faster: Without it, every call recomputes the word index, reloads the word and masks off the bits already visited. With it, a step is a count of trailing zeros and one clear. The validity test costs a compare, which other container kinds pay for nothing.
 Applies elsewhere: Web / backend: A generator over a bitmap index can hold the current word instead of an absolute position. • Native / systems: Bit readers for compressed streams keep a refill register for the same reason. • Audio / DSP / graphics: Iterate active voices or visible objects from a mask by clearing the lowest bit. • Embedded: Interrupt dispatchers copy the pending register once and clear bits in the copy.
-Watch out: If the bitmap is modified during the iteration, the cached bits are stale.
-Seen in CRoaring: 2ac0a6149b 2026-08-21 Went from 4.831 to 2.681 ns per value on one dense data set and from 4.885 to 2.886 on another. Lists and runs are not cached, because that measured 6-20% slower.
+Watch out: If the bitmap is modified during the iteration, the cached bits are stale. An allocator can keep the inverted word of used slots the same way, so that each trailing-zero count finds a free slot.
+Seen in CRoaring: 2ac0a6149b 2026-08-21 Went from 4.831 to 2.681 ns per value on one dense data set and from 4.885 to 2.886 on another. Lists and runs are not cached, because that measured 6-20% slower. • Also seen in Go (golang-142): 4093481523 2016-02-24 On a development branch, keeps 64 inverted allocation bits at the current position in each block and finds the next free object by counting trailing zeros. At that point the count was still a loop, and the message gives 3.1 seconds against 2.8 seconds of release 1.6 for the garbage benchmark; the hardware instruction was to follow.
 
 ### croaring-034 — Decode bitmaps a byte at a time with a table of positions
 Lens: lookup-tables · Source: CRoaring · Also: Stockfish

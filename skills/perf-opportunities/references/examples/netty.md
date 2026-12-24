@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (84 cards)
+# Before/after examples for netty cards (85 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -1164,6 +1164,28 @@ function read_u64(b):
     return swap_bytes(v)
 // 45x, or 171x with wide vectors, for reading 8,192 fields through checked single-byte reads
 // where unaligned loads are not allowed, keep the byte form as a fallback
+```
+
+## netty-093 — Cheaper check arithmetic: fold several range tests into one sign test, detect overflow by wrapping
+
+### Generic form
+Before:
+```text
+fn check(offset, length, capacity) {      // 32-bit signed, capacity >= 0
+  if offset < 0 { return false }
+  if length < 0 { return false }
+  if offset > capacity { return false }
+  return length <= capacity - offset
+}
+```
+After:
+```text
+fn check(offset, length, capacity) {      // 32-bit signed, capacity >= 0
+  let end = offset + length               // must wrap on overflow
+  // the sign bit of the "or" is set if any of the parts is negative;
+  // two valid parts that overflow give a negative end
+  return (offset | length | end | (capacity - end)) >= 0
+}
 ```
 
 ## netty-094 — Make per-access safety checks switchable with a constant flag

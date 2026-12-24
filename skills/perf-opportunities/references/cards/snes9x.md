@@ -491,12 +491,12 @@ Watch out: Measured: no gain (0.92-0.99x) with items of 1-4 bytes in 4 KB blocks
 Seen in Snes9x: Each mode has a 256-entry `S9xOpLengths*` table. The main loop tests `(Registers.PCw & MEMMAP_MASK) + ICPU.S9xOpLengths[Op] >= MEMMAP_BLOCK_SIZE`. Only in that rare case does it re-resolve `PCBase` and switch to the slow table. current code: cpuexec.cpp, sa1cpu.cpp, globals.cpp
 
 ### snes9x-104 — Store flag inputs, derive the flags on demand
-Lens: laziness · Source: Snes9x
+Lens: laziness · Source: Snes9x · Also: Go
 Principle: Instead of computing every status bit after every operation, store the raw result value(s) that determine them and compute a bit only when it is read. The common operations then do one store instead of several masks and shifts.
 Why it is faster: —
 Applies elsewhere: keeping the last comparison operands and computing `<`/`==` lazily; storing a byte count and deriving "empty" and "full" only when queried.
-Watch out: —
-Seen in Snes9x: `SetZN(uint8 Work8)` is just `ICPU._Zero = Work8; ICPU._Negative = Work8;`. Z is "`_Zero == 0`" and N is bit 7 of `_Negative`. They are packed into P only by `S9xPackStatus()`, when P is pushed or read. The SuperFX core does the same: `vSign`, `vZero`, `vCarry` and `vOverflow` hold raw values (e.g. `// v & 0x8000`). current code: cpumacro.h (SetZN), cpuexec.h (S9xPackStatus/S9xUnpackStatus), fxinst.h
+Watch out: If one flag is asked for many times, compute it once instead.
+Seen in Snes9x: `SetZN(uint8 Work8)` is just `ICPU._Zero = Work8; ICPU._Negative = Work8;`. Z is "`_Zero == 0`" and N is bit 7 of `_Negative`. They are packed into P only by `S9xPackStatus()`, when P is pushed or read. The SuperFX core does the same: `vSign`, `vZero`, `vCarry` and `vOverflow` hold raw values (e.g. `// v & 0x8000`). current code: cpumacro.h (SetZN), cpuexec.h (S9xPackStatus/S9xUnpackStatus), fxinst.h • Also seen in Go (golang-044): 3ca1f28e54 2018-10-04 Stores the two neighbouring characters in one 64-bit number and evaluates flags of regular expressions only when a pattern tests them. In the rows shown, results range from 3.34% slower to 33.83% faster; the message says that it makes up for small losses of an earlier change.
 
 ### snes9x-105 — Overlay byte and word views on one register
 Lens: memory-layout · Source: Snes9x

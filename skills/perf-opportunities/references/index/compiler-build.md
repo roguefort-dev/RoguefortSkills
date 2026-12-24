@@ -1,4 +1,4 @@
-# Lens: compiler-build (230 techniques)
+# Lens: compiler-build (231 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -40,7 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. (also: KFR, OpenBLAS)
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy, HarfBuzz, astc-encoder, SVT-AV1, Stockfish)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy, HarfBuzz, astc-encoder, SVT-AV1, Stockfish, Go)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson, Box2D, SVT-AV1)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -102,6 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-075 | Merge call sites that differ only in data | If several branches end in the same expensive generic call with different arguments, compute the arguments in the branches and call once at the end.
 - fmt-076 | Keep the names of generic instantiations short | Full type names, including all template parameters, end up in the symbol table.
 - fnl-014 | Mark tiny hot helpers for inlining and heavy bodies for full optimisation | In a runtime that compiles on the fly, hints tell the compiler to inline small leaf functions and to skip the quick low-quality tier for long numeric ones.
+- golang-113 | Note pending clean-up steps in a bit mask instead of a list | If a function has a fixed small number of clean-up steps, each reached at most once, set one bit in a local variable when a step is registered.
 - hashbrown-034 | Give containers a loop of their own instead of only a next() step | An iterator that is asked for one item at a time must save and restore its state for each. (also: Bevy)
 - hashbrown-036 | Keep element size a compile-time constant in small hot loops | When you split generic code to save size, leave iteration and element access specialised.
 - hashbrown-037 | Build callbacks in one shared function so that generic code is compiled once | In languages where every lambda has its own type, each call site that writes the same lambda creates a new copy of the generic function it calls.
@@ -169,7 +170,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-137 | Prefer the platform memcpy over hand-rolled copy loops | Modern C libraries and compilers pick the best copy strategy for the CPU they run on, and they inline copies of constant size.
 - pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default. (also: Jolt Physics)
 - pffft-019 | Reshape a kernel when the compiler runs out of registers | If a kernel is much slower than its instruction count suggests, look for spills in the compiled code. (also: Eigen)
-- ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT, QuestDB, Bevy)
+- ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT, QuestDB, Bevy, Go)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds. (also: PCSX2, Dolphin, Flycast, Filament)
 - ppsspp-065 | Write code the compiler can keep in registers | Writing through a member pointer or into struct fields inside a loop makes the compiler assume aliasing and reload or store every iteration.
 - ppsspp-101 | Turn divisions into multiplies and constant divisors | Division is many times slower than multiplication. (also: libuv, LuaJIT)
@@ -190,7 +191,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-090 | Run continuations of ready values inline; yield only at loop and await boundaries | If the input of a continuation is already available, call it directly instead of allocating a task and queueing it. (also: Folly, Apache Arrow)
 - seastar-091 | Combinators: check readiness first, build shared state only on the slow path | Aggregators (wait for all, for each, do with) should first test whether inputs are already available, empty or singular, and return a ready result or the single pending handle directly; allocate the… (also: ScyllaDB)
 - seastar-092 | Remove async hops: fuse continuations, drop wrappers, de-futurize synchronous code | Every continuation, background fiber or future in a hot path is an allocation and a scheduler round trip.
-- seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it.
+- seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it. (also: Go)
 - seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready. (also: Apache Arrow)
 - seastar-095 | Wait for N operations with one continuation, starting from the last | To wait for many futures, keep one state object that waits on a single pending future at a time, starting with the last; when it wakes, sweep every future that completed meanwhile before waiting again. (also: LMDB)
 - seastar-096 | Carry errors as values through async chains; never throw to convert | Move the exception object (or error code) through the chain as data, check `failed()` before extracting values, pass exception handles by rvalue, and when a rethrow is unavoidable, inline it. (also: ScyllaDB)
@@ -216,7 +217,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - svtav1-067 | Serve the other axis through a transpose | If two families of kernels differ only by exchanging rows and columns, keep one and transpose its output for the other.
-- tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto)
+- tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto, Go)
 - tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT, Apache Arrow, Oxc)
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete. (also: mGBA)
 - tokio-063 | Skip re-registering a callback that is identical to the stored one | When interest is re-registered on every poll, compare the new waker or callback with the stored one by identity and replace it only if it would wake something different.

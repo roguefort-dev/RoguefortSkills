@@ -1,0 +1,6 @@
+{
+ "netty-093": {
+  "before": "fn check(offset, length, capacity) {      // 32-bit signed, capacity >= 0\n  if offset < 0 { return false }\n  if length < 0 { return false }\n  if offset > capacity { return false }\n  return length <= capacity - offset\n}",
+  "after": "fn check(offset, length, capacity) {      // 32-bit signed, capacity >= 0\n  let end = offset + length               // must wrap on overflow\n  // the sign bit of the \"or\" is set if any of the parts is negative;\n  // two valid parts that overflow give a negative end\n  return (offset | length | end | (capacity - end)) >= 0\n}"
+ }
+}

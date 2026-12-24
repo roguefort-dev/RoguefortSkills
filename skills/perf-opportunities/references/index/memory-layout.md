@@ -1,4 +1,4 @@
-# Lens: memory-layout (623 techniques)
+# Lens: memory-layout (625 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -13,7 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-097 | Compute the checksum in the same pass that copies the data | Copying a buffer and checksumming it reads the same bytes twice. (also: Velox)
 - abseil-099 | Split a wide field to get rid of tail padding | A struct of one 8-byte and one 4-byte field takes 16 bytes because of alignment.
 - abseil-101 | Store the common result inside the pointer word | A result type that is usually "OK" or a bare code fits into one word: set the lowest bit for an inline code and leave it clear for a pointer to a heap object with details.
-- abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table.
+- abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table. (also: Go)
 - aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly, crossbeam)
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical. (also: ScyllaDB, VictoriaMetrics)
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
@@ -135,7 +135,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-054 | Keep results that can be recomputed out of the work records | A record that waits in a queue or on the recursion stack should hold only what identifies the work.
 - embree-060 | Allocate the last block only as long as its content | Items stored in blocks of vector size rarely fill the last block.
 - embree-062 | Offer a leaf with copied data and a leaf with item numbers | A leaf can hold copies of the coordinates or only the numbers needed to fetch them.
-- entt-049 | Pair a sparse index with a packed array so lookup and iteration are both cheap | Keep the members packed in one contiguous array and let a second array, indexed by id, say where each member sits. (also: astc-encoder)
+- entt-049 | Pair a sparse index with a packed array so lookup and iteration are both cheap | Keep the members packed in one contiguous array and let a second array, indexed by id, say where each member sits. (also: astc-encoder, Go)
 - entt-051 | Grow a packed array by adding fixed-size pages instead of reallocating it | Store the elements in equally sized pages reached through a small page table.
 - entt-052 | Store membership only when the attached value carries no data | A marker that has no fields is fully described by the set of ids that carry it.
 - entt-053 | Keep hash-map entries in a packed array and chain them by index | Let the buckets hold only the position of the first entry, and store all entries contiguously, each with the position of the next one in its chain.
@@ -218,11 +218,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-085 | Use blocks of slots with a free list for stable addresses | If elements need fixed addresses under insertion and erasure, allocate them in blocks, reuse erased slots through a free list, and skip holes when scanning. (also: EnTT)
 - folly-088 | Embed a lock in two spare bits of an existing word | When millions of objects each need rare locking, use two bits, one for held and one for waiters, inside a byte that also stores data.
 - folly-091 | Store short strings inside the string object | Reuse the bytes of pointer, length and capacity as character storage for short strings. (also: Dragonfly)
+- golang-127 | Keep objects without references in blocks of their own | When a pass over memory only has to look inside some objects, for example a garbage collector that follows pointers, put the others into separate blocks at allocation time.
+- golang-139 | Let a text point into the end of a longer text that contains it | If texts often appear in pairs of which one is the end of the other, store only the longer one.
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
 - haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli, astc-encoder)
 - haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation, nginx, Bevy, Oxc)
-- haproxy-051 | Size storage to what is actually used: unions, real bounds, no worst-case arrays | Fields that are never live at the same time should share storage. (also: jemalloc, libuv, dav1d, SVT-AV1)
+- haproxy-051 | Size storage to what is actually used: unions, real bounds, no worst-case arrays | Fields that are never live at the same time should share storage. (also: jemalloc, libuv, dav1d, SVT-AV1, Go)
 - haproxy-052 | Use small fixed-size codes in place of strings and general containers | Convert values that come from a known set to integers or enums once, represent small bounded sets as bitmasks, and keep a hash next to (or instead of) a string that is only ever compared for equality.
 - haproxy-053 | Represent time as one wrapping integer, not a multi-field struct | Store internal timestamps and deadlines as a single integer counter (ms or ns) rather than a {seconds, microseconds} pair. (also: Valkey)
 - haproxy-054 | Shrink lookup tables until they fit in L1 | Merge parallel lookup tables into one bit-per-property table, and store only the columns that really vary.
@@ -290,7 +292,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lucene-104 | Fill a large bit filter first and fold it to the right size afterwards | If the number of keys is not known in advance, start with a large bit array whose size is a power of two and take positions with a mask. (also: Apache Arrow)
 - lucene-105 | Group sorted keys into blocks by shared prefix and index only the prefixes | Cut the sorted keys into blocks of some dozens of keys that share a prefix.
 - lucene-108 | Pad a file so that large arrays start at a page or cache-line border | Before writing a large block of vectors, move the file position up to the next multiple of the alignment.
-- lucene-110 | Give each heap node three children to make the heap flatter | Store a heap in an array with three or four children per node.
+- lucene-110 | Give each heap node three children to make the heap flatter | Store a heap in an array with three or four children per node. (also: Go)
 - lucene-111 | Count in a hash map when hits are few, and in an array when they are many | Before counting by category, compare the number of matching rows with the size of the data.
 - lucene-112 | Store children directly before their parent and join by position | Write a parent and its children as one block of neighbouring rows, with the parent last.
 - lucene-114 | Store the few exceptions and not the many normal rows | If less than about one percent of the rows are deleted, keep a sparse set of deleted rows.
@@ -331,7 +333,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-058 | Trim per-element bookkeeping to what consumers read | For a side array with one record per byte of a large address space, every field costs memory and cache traffic on every access.
 - mesen2-062 | Bulk-copy arrays of plain values instead of per-element encoding | If elements are trivially copyable and the stored layout matches memory (single bytes, or a little-endian host), one `memcpy` or range insert replaces a per-element loop with per-byte shifts. (also: Dolphin, Jolt Physics, ScyllaDB)
 - mesen2-063 | Serialize only the live part of fixed-capacity buffers | A fixed-size array with a count field usually holds far fewer live entries than its capacity.
-- mesen2-067 | Bind references to cache entries instead of copying structs | Writing `T x = table[i]` in a loop copies the whole struct on every iteration.
+- mesen2-067 | Bind references to cache entries instead of copying structs | Writing `T x = table[i]` in a loop copies the whole struct on every iteration. (also: Go)
 - mesen2-086 | Cap auxiliary stacks that unusual input can grow without bound | Bookkeeping that assumes balanced push and pop (calls and returns, open and close tags) can grow forever on input that never pops.
 - mesen2-103 | Store snapshots as XOR deltas against periodic keyframes, then compress quickly | Consecutive snapshots of a large state are mostly identical.
 - mesen2-104 | Cap a cache by bytes, not by entry count | When entry sizes vary a lot (different consoles, compressed versus raw data), a limit on item count or duration can mean wildly different memory use. (also: Git)
@@ -465,7 +467,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
 - ppsspp-284 | Shadow array indexed by address for block lookup | Mirror the guest address space with a parallel array of block handles, one slot per instruction.
 - questdb-068 | Use a table made for the exact key width, with zero as the empty mark | If the key fits into 2, 4 or 8 bytes, store key and value side by side in the slot and compare keys as one integer. (also: Velox)
-- rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range. (also: Bevy)
+- rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range. (also: Bevy, Go)
 - rayon-031 | Iterate over a view of the storage instead of a temporary list of references | If a container keeps its elements in one contiguous array, expose that array read-only and split it directly.
 - rayon-032 | Swap the roles of source and scratch buffer at each merge level | Instead of merging into scratch and copying back at each level, let every level merge from one buffer into the other. (also: Lucene)
 - rayon-033 | Shift elements through a hole instead of swapping neighbours | To insert an element into a sorted run, hold it in a local variable, move larger elements one place along, and write it once at the end.
@@ -486,7 +488,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
 - redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly, Stockfish)
 - redis-066 | Choose each object's header width from its payload size | Instead of one header sized for the worst case, offer several header classes (8/16/32/64-bit length fields) and pick per object, with a type tag in the byte just before the payload so access stays O(1).
-- redis-067 | Share one immutable instance of hot small values (flyweight), but only values known to be hot | Preallocate canonical immutable objects for frequent values (small integers, constant replies) and hand out references instead of fresh copies. (also: esbuild)
+- redis-067 | Share one immutable instance of hot small values (flyweight), but only values known to be hot | Preallocate canonical immutable objects for frequent values (small integers, constant replies) and hand out references instead of fresh copies. (also: esbuild, Go)
 - redis-068 | Store data once and point to it; drop fields an invariant already implies | When two indexes hold the same data, keep one copy and reference it from both; drop wrapper objects that add no information and fields whose value is fixed by an invariant. (also: Envoy, Valkey)
 - redis-069 | Store small scalars inline in the container slot instead of boxing them | Give hash entries (or similar slots) a union so an integer or double lives in the slot itself rather than in a separately allocated object.
 - redis-071 | Pack small metadata into bitfields and spare header bits | Counts, flags, encodings and coarse timestamps rarely need full words; pack them into bitfields or bits left unused in an existing header, and leave spare bits for future features. (also: H2O, TigerBeetle, PCSX2, x264, Caffeine)
@@ -555,7 +557,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
 - speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
 - sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT, nginx, Oxc, Stockfish)
-- sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB, Valkey, Vectorscan)
+- sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB, Valkey, Vectorscan, Go)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation, Netty, jemalloc)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).
 - sqlite-058 | Use a flat, directly searchable representation instead of a pointer structure | Store data in a compact contiguous encoding that can be searched and edited in place, such as a sorted offset array inside a page or a binary document format, instead of building a linked or pointer-rich…

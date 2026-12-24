@@ -1,4 +1,4 @@
-# Lens: scheduling (218 techniques)
+# Lens: scheduling (222 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -36,14 +36,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-117 | Start each round-robin sender at another target | If several senders deal out batches in turn, let sender i begin at a position that is spread evenly over the targets.
 - dav1d-077 | Replace nested thread pools with one pool that takes any ready task | When a program parallelises at several levels (whole items, regions of an item, post-processing rows), give all levels one set of workers and one ordered task list. (also: uv)
 - dav1d-078 | Run the tasks that unblock other work first | In a queue of ready tasks, rank kinds of task by how much later work they release, not by arrival.
-- dav1d-079 | Split a task at the first point where it needs someone else's result | If only the tail of a setup task depends on another job, make the independent head its own task.
+- dav1d-079 | Split a task at the first point where it needs someone else's result | If only the tail of a setup task depends on another job, make the independent head its own task. (also: Go)
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
 - dragonfly-094 | Run queued work early if it shares nothing with the work before it | A queue in strict order lets one slow or waiting item stop all others.
 - dragonfly-095 | Return a pooled object before you start to wait | End the use of a scarce object as soon as its work is done.
 - dragonfly-097 | Use a fence of bytes instead of waiting for an empty queue | Count all bytes that were ever queued and all bytes that were ever written.
-- dragonfly-099 | Force a rest when background work has used its share | Add up the real time that a background job has run in this burst.
+- dragonfly-099 | Force a rest when background work has used its share | Add up the real time that a background job has run in this burst. (also: Go)
 - dragonfly-101 | Refuse background work when its queue is long | Moving an entry to disk is useful but not required.
 - eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there. (also: OpenBLAS)
 - eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts.
@@ -63,11 +63,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
-- ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly)
+- ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly, Go)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
 - ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
-- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv)
+- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv, Go)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
 - fftw-036 | Pick a batch size that divides the total | If a batch that divides the item count exists near the ideal size, use it.
 - ffx-034 | Group items that use the same parameters into one dispatch slice | If pixel (x, y) uses one of k sample patterns chosen by position, threads in a group normally mix patterns.
@@ -79,6 +79,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
 - folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more. (also: Caffeine)
 - folly-146 | Run I/O threads on the memory node of their device | On machines with several memory nodes, bind the threads that process packets to the node where the network card delivers them.
+- golang-181 | Run the task that was just woken next, within the same time slice | When a running task wakes another one and then blocks itself, the two usually work as a pair, such as a request and its answer.
+- golang-182 | Do not steal a task that its owner is about to run | An idle worker that finds only the one freshly woken task of a neighbour should wait for a few microseconds first, because the neighbour probably blocks soon and runs it itself.
+- golang-184 | Hand the processor over when a release makes somebody else the owner | If the release of a lock already gives it to a certain waiter, everybody else stays blocked until that waiter runs.
+- golang-185 | Register with the parent instead of starting a task that only waits | To react to an event of a parent object, add yourself to a list that the parent walks when the event happens.
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
 - h2o-104 | Act immediately when deferral buys nothing | Deferral exists to batch work. If nothing else is queued, or the action is already safe in the current callback, do it now instead of hopping through a zero-delay timer. (also: PCSX2)
 - h2o-106 | O(1) priority scheduling with a few buckets and an occupancy bitmap or cursor | Map priorities or weights onto a small fixed set of buckets (lists).
@@ -193,7 +197,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - svtav1-123 | Add workers to the slowest stage | The throughput of a pipeline is that of its slowest stage.
 - tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages. (also: DataFusion, uv)
 - tantivy-093 | Warm caches for a new version before anyone can see it | When a new snapshot is ready, run the registered warm-up steps on it first.
-- tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains. (also: HAProxy)
+- tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains. (also: HAProxy, Go)
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.
 - tokio-011 | Steal half of the victim's queue in one claim, and run one stolen task immediately | An idle worker should take a batch (half of what the victim has), not one item. (also: crossbeam, Git)
 - tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation.

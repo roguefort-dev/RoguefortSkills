@@ -131,12 +131,12 @@ Watch out: Sums of products cancel for nearly singular matrices; use pivoting wh
 Seen in Eigen: 2a86f052a5 2008-04-14 Special code for small determinants; the message says only 30 multiplications for size 4. • 796db94e6e 2019-02-18 A new form with six shared 2 by 2 determinants; the message calls it slightly faster and friendly to vector units. • d5d5417062 2010-01-19 Added vector code for the inverse of 4 by 4 matrices.
 
 ### eigen-020 — Sum sparse rows in a dense scratch row with a list of touched places
-Lens: algorithms · Source: Eigen · Also: Velox
+Lens: algorithms · Source: Eigen · Also: Velox, Go
 Principle: Adding many sparse rows by merging walks the growing result again and again. Keep a dense array of sums, a flag per place, and a list of the places that were touched. Read the result from the list and reset only these flags.
 Why it is faster: Each term costs one step, whatever the size of the result. Clearing costs only as much as was used, not the full width.
 Applies elsewhere: Web / backend: Merge scores of documents from several index lists. • Native / systems: Use it for sparse products, set unions and counting of neighbours. • Audio / DSP / graphics: Accumulate sparse coefficients of blocks before writing them. • Embedded: A bit field for the flags saves RAM.
-Watch out: The scratch arrays need the full width, once per thread. If an error leaves the loop early, the flags must still be reset. Terms that cancel remain as stored zeros. Measured for this catalogue on a Ryzen 9 7900X: sorting a row with few products was as fast or faster (0.88-1.22x)
-Seen in Eigen: aec3d90ca6 2014-08-29 The product of sparse matrices works with flags, values and a list of places. This change moved all three to the stack for small sizes, and message and subject name small products as the goal. • Also seen in Velox (velox-072): c2366f3001 2026-09-16 The planner for bit-field splits counts values of candidate segments of up to 16 bits in a table of 256 KB. On one production stream some 70 % of encoding was this planning, and 41 % of it went into the hash map that is replaced. Wider segments keep the map.
+Watch out: The scratch arrays need the full width, once per thread. If an error leaves the loop early, the flags must still be reset. Terms that cancel remain as stored zeros. Measured for this catalogue on a Ryzen 9 7900X: sorting a row with few products was as fast or faster (0.88-1.22x) Any reusable structure with many parts can be cleared this way; a part that is listed twice does no harm.
+Seen in Eigen: aec3d90ca6 2014-08-29 The product of sparse matrices works with flags, values and a list of places. This change moved all three to the stack for small sizes, and message and subject name small products as the goal. • Also seen in Velox (velox-072): c2366f3001 2026-09-16 The planner for bit-field splits counts values of candidate segments of up to 16 bits in a table of 256 KB. On one production stream some 70 % of encoding was this planning, and 41 % of it went into the hash map that is replaced. Wider segments keep the map. • Also seen in Go (golang-027): c6e66d13c4 2026-08-04 Records the sub-maps written since the last clearing in a compiler structure that is cleared once per block; compile times of three generated parsers fall by 49.2% to 70.6%, while the standard library does not change measurably.
 
 ### eigen-021 — Sort the touched places or scan all flags, whichever is cheaper
 Lens: algorithms · Source: Eigen
@@ -155,12 +155,12 @@ Watch out: The greedy order is a heuristic and not always the best. The simple v
 Seen in Eigen: 15e8ad686c 2010-11-04 Added a minimum-degree ordering for the sparse Cholesky decomposition. • 773804691a 2012-07-13 The sparse LU with grouped columns also starts with a permutation that reduces fill, as the message says.
 
 ### eigen-023 — Shorten paths in a tree while you walk them
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: Go
 Principle: The analysis climbs from many nodes to their current root. Store a second pointer that may skip levels. While climbing, set it on each visited node to the newest root, so that the next climb is short.
 Why it is faster: Without shortcuts the same long chains are climbed again for each entry. With them the total time is almost linear in the number of entries.
 Applies elsewhere: Web / backend: Resolve chains of redirects or aliases and store the final target. • Native / systems: Use it for connected components, type unification and lock hierarchies. • Audio / DSP / graphics: Label connected regions in images with merged labels. • Embedded: Works with two small index arrays.
 Watch out: The shortcut array destroys the real parents, so keep both. Concurrent use needs atomic updates. The version in the example is a common form of the algorithm, not the project's text. Measured for this catalogue on a Ryzen 9 7900X: on a chain it ran at 0.7-0.9x of the plain walk
-Seen in Eigen: a056b93114 2025-01-28 Rewrote the analysis for sparse Cholesky with a union-find structure and full path compression, and counts the entries per column without building the factor.
+Seen in Eigen: a056b93114 2025-01-28 Rewrote the analysis for sparse Cholesky with a union-find structure and full path compression, and counts the entries per column without building the factor. • Also seen in Go (golang-031): d610d304f8 2016-04-27 Reorders the removal of copies in the compiler, so that a chain of copies is resolved without quadratic work; 10,000 copies go from 269 to 6.4 ms, 100,000 from 31.3 to 0.10 s.
 
 ### eigen-024 — Find the affected columns first, then compute only with them
 Lens: algorithms · Source: Eigen

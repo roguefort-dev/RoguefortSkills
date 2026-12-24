@@ -11,12 +11,12 @@ Watch out: If the search stops at the first equal key, it may not return the fir
 Seen in ScyllaDB: fabf849fcb 2020-09-03 Used the hint of the lower bound search in the row cache to know a direct hit without a further key comparison.
 
 ### scylladb-007 — Put a table of offsets after entries of variable length
-Lens: algorithms · Source: ScyllaDB
+Lens: algorithms · Source: ScyllaDB · Also: Go
 Principle: Entries of different length can only be searched one after the other. A table with the start of each entry makes any entry reachable, so a binary search is possible.
 Why it is faster: A search in a thousand blocks parses about ten entries in place of five hundred on average, and only the parts of the index that hold those ten must be loaded. At the end of the data the table can be written after the entries, when all offsets are known.
 Applies elsewhere: Web / backend: Search a sorted list of strings in one binary message. • Native / systems: Search variable records in a page. • Audio / DSP / graphics: Seek in a file of variable-length frames. • Embedded: Look up texts by number in a table in flash.
-Watch out: Offsets are relative to a base; mix-ups of the base are a common error. For a few entries a scan is as fast. Each step of the search may be a disk read, so cache the blocks that hold the middle entries. Measured for this catalogue on a Ryzen 9 7900X: with 8 entries in an index that was not in the cache it ran at 0.88-1.07x; a start for every 16th entry was faster in 20,000 entries
-Seen in ScyllaDB: c0ee997614 2020-06-16 Used the offset table at the end of the inner index for a binary search. Before, the index was scanned from its start, with cost in processor time and disk reads that grew with the partition.
+Watch out: Offsets are relative to a base; mix-ups of the base are a common error. For a few entries a scan is as fast. Each step of the search may be a disk read, so cache the blocks that hold the middle entries. Measured for this catalogue on a Ryzen 9 7900X: with 8 entries in an index that was not in the cache it ran at 0.88-1.07x; a start for every 16th entry was faster in 20,000 entries. With fixed-size sorted entries and the texts in a separate area, opening a mapped index only checks its header.
+Seen in ScyllaDB: c0ee997614 2020-06-16 Used the offset table at the end of the inner index for a binary search. Before, the index was scanned from its start, with cost in processor time and disk reads that grew with the partition. • Also seen in Go (golang-046): 7510e597de 2022-07-06 Changes the index of a module so that opening it no longer fills tables with all packages; look-ups use a binary search in the mapped file, and texts now start with their length instead of ending with a zero byte.
 
 ### scylladb-010 — Build a filter again if its size estimate was wrong
 Lens: algorithms · Source: ScyllaDB
