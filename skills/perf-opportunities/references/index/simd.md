@@ -1,4 +1,4 @@
-# Lens: simd (375 techniques)
+# Lens: simd (376 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -31,6 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-045 | Choose encodings in which all-zero bytes are the neutral element | Represent state so that zero means nothing happens: store changes instead of absolute values, make index zero mean null, and use inverse mass so that zero means immovable.
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss, ispc)
 - box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record. (also: Embree)
+- bun-044 | Cut an unfinished character off the end of a chunk so that the fast decoder can run | Chunks of a stream can end in the middle of a character.
 - caffeine-039 | Pack small saturating counters into words and halve a whole word with one shift | If counters only need a small range, such as 0 to 15, store several in one machine word.
 - capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour. (also: V8, .NET, fasthttp)
 - clickhouse-057 | Compare a block with itself shifted by one to find runs, then look up once per run | Compare the keys of a 64-row window with their right neighbours in vector lanes and pack the results into one word: each set bit ends a run. (also: VictoriaMetrics)
@@ -217,8 +218,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern. (also: zlib-ng, ClickHouse, Snappy)
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
-- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen, Valkey, V8, .NET, NumPy)
-- memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data. (also: Vectorscan, fasthttp, CPython)
+- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen, Valkey, V8, .NET, NumPy, Bun)
+- memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data. (also: Vectorscan, fasthttp, CPython, Bun)
 - memchr-024 | Write the vector algorithm once over an abstract vector and mask type | Express the kernel through a tiny interface (lane count, load, compare, any, first, last, count) and instantiate it for each instruction set.
 - memchr-025 | Step down to narrower vectors before falling back to scalar code | When an input is too short for the widest vector, try the next narrower one, and use scalar code only below the narrowest.
 - memchr-026 | Clear already-tested lanes in the overlapping last block when each hit is costly to verify | If the final block steps back over positions already examined, and every flagged lane triggers a verification, mask off the lanes that were covered before. (also: .NET)

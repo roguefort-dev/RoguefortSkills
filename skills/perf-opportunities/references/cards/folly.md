@@ -363,12 +363,12 @@ Watch out: The mapping from size to alignment belongs to one allocator and versi
 Seen in Folly: cb9769239a 2026-10-29 F14 rounded chunk arrays this way, from about 117 to 109 ns in the cited benchmark; tables of 8-byte values were left out because they became slower.
 
 ### folly-109 — Release caches and stack pages after a long idle wait
-Lens: allocation · Source: Folly
+Lens: allocation · Source: Folly · Also: Bun
 Principle: Let a waiting thread sleep briefly at first. If it is still idle after several seconds, return its allocator cache and unused stack pages, and then wait without limit.
 Why it is faster: Hundreds of idle threads can hold a lot of memory that active threads need. The clean-up costs system calls and later page faults, so it should happen only when the wait is clearly long. Random variation of the limit keeps threads from doing it all at once.
 Applies elsewhere: Web / backend: Shrink idle workers and their pools. • Native / systems: Thread pools with peaks in load. • Audio / DSP / graphics: Release scratch memory of tracks silent for a long time. • Embedded: Power down memory banks after a period of silence.
 Watch out: A thread that wakes just afterwards pays page faults. Never do this on latency-critical threads.
-Seen in Folly: 79c25e6f4a 2014-01-15 Added this to `Baton`, with 5 to 7.5 seconds as the default limit. • 41b8cbbc95 2026-06-12 Derived the variation from a cheap 32-bit random number.
+Seen in Folly: 79c25e6f4a 2014-01-15 Added this to `Baton`, with 5 to 7.5 seconds as the default limit. • 41b8cbbc95 2026-06-12 Derived the variation from a cheap 32-bit random number. • Also seen in Bun (bun-060): 428c8d4bbf 2025-08-07 pool threads clean the allocator's caches after 10 s without work and then sleep without limit. The current source waits 100 ms and then lets a background cleaner of the allocator do this while the thread sleeps. • e7e960232e 2026-12-07 on Linux, the pages of the event loop's shared buffers beyond the first 32 KiB are released a second after the last large transfer. In the message, 228 KB leave the process within two seconds of a 250 KB file read, 8 KB before.
 
 ### folly-111 — Pay for protection only on slots known to be occupied
 Lens: concurrency · Source: Folly

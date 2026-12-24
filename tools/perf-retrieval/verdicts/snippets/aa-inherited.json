@@ -1922,5 +1922,9 @@
  "ppsspp-145": {
   "before": "// ref_index lives in another source file: a real call for every item\nfn run(v, start) {\n  let h = 0, n = v.length\n  for i in 0..n { h = mix(h, v[ref_index(i, start, n)]) }\n  return h\n}",
   "after": "// private header, body visible in every file that uses it; 0 <= r, start < n\nfn ref_index_local(r, start, n) {\n  let i = start + r - n\n  if i < 0 { return i + n }\n  return i\n}\nfn run(v, start) {\n  let h = 0, n = v.length\n  for i in 0..n { h = mix(h, v[ref_index_local(i, start, n)]) }\n  return h\n}"
+ },
+ "netty-062": {
+  "before": "function withList(work) {\n  const list = new List(); // grows from nothing each time\n  return work(list);\n}",
+  "after": "// pool: one per thread. The result must not refer to the list.\nfunction withList(work) {\n  const list = pool.pop() ?? new List();\n  list.n = 0; // empty, but the memory stays\n  try {\n    return work(list);\n  } finally {\n    const keep = pool.length < 4 && list.cap <= 65536;\n    if (keep) pool.push(list); // otherwise it is freed\n  }\n}"
  }
 }

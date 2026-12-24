@@ -939,12 +939,12 @@ Watch out: —
 Seen in PPSSPP: `ThreadContext` gained `std::atomic<Task *> private_single`. `EnqueueTaskOnThread` does `compare_exchange_weak(expected=nullptr, task)`, and `WorkerThreadFunc` starts with `private_single.exchange(nullptr)`. The commit measured about 1% in the software renderer. d15af6e9d9 2021-11 “ThreadManager: Use atomic task optimistically.”
 
 ### ppsspp-181 — Separate pools for blocking I/O and CPU work
-Lens: concurrency · Source: PPSSPP
+Lens: concurrency · Source: PPSSPP · Also: Bun
 Principle: If slow I/O tasks share a pool with CPU-bound parallel loops, they occupy threads that compute work is waiting for. Tag each task by type and run blocking work on its own, oversubscribed pool, so the compute pool stays sized to the cores and never waits behind a disk read.
 Why it is faster: —
 Applies elsewhere: Java's separate executors for blocking calls; Tokio's `spawn_blocking`; Node's libuv threadpool vs the event loop.
 Watch out: —
-Seen in PPSSPP: `ThreadManager` split `queue` into `compute_queue` and `io_queue`, each with its own atomic size, and added `MIN_IO_BLOCKING_THREADS = 4`. `Task::Type()` sends each task to the right queue. f9a7ad3e3d 2021-12 “ThreadManager: Use separate pool for IO blocking.” · 8b5173350f 2021-12 “ThreadManager: Make TaskType a property of a Task.”
+Seen in PPSSPP: `ThreadManager` split `queue` into `compute_queue` and `io_queue`, each with its own atomic size, and added `MIN_IO_BLOCKING_THREADS = 4`. `Task::Type()` sends each task to the right queue. f9a7ad3e3d 2021-12 “ThreadManager: Use separate pool for IO blocking.” · 8b5173350f 2021-12 “ThreadManager: Make TaskType a property of a Task.” • Also seen in Bun (bun-064): b02156e793 2025-02-23 adds a pool of two to four threads for file reads of the bundler on macOS and Windows, used when Bun runs with more than three threads. Its comments report up to 60% on macOS in small benchmarks that load about 10,000 files, a small gain on Windows and a loss on Linux, where the pool is not used.
 
 ### ppsspp-182 — Hand workers batches, not single items
 Lens: concurrency · Source: PPSSPP

@@ -1,4 +1,4 @@
-# Head-to-head results (124)
+# Head-to-head results (127)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -17,6 +17,9 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat boringssl-041 | a value is chosen among cases that exclude each other without showing which | masked cases joined with OR were 1.02-1.03x of the chain of selects in base and 0.94-0.96x in native with barriers, 0.98-1.03x and 0.42-0.64x without (4 runs)
 - the plain original beat brotli-066 | hash four overlapping 4-byte keys at adjacent positions | one load plus shifts ran at 0.82x to 1.02x natively and 0.65x to 0.76x in the baseline build against four loads, for 1,000 to 1,000,000 bytes and tables of 2^12 and 2^17 entries
 - brotli-081 beat brotli-080 | read a million bit fields of mixed widths from a byte stream | as fast as or slower than brotli-081 or a single bit index with one wide load per field in every tested case; up to 2.3x slower than the bit index when the widths were known beforehand
+- nats-159 beat bun-005 | cancelled requests are found by a search from the head of the queue | against the search from the head: by rising numbers 1.30x to 1.32x (1,000 waiting, 1 in 100 cancelled), 3.97x to 4.23x (50,000), 0.13x to 0.44x oldest first; nats-159 1.29x to 1.34x, 7.33x to 12.7x, 0.51x to 1.22x
+- simdjson-037 beat bun-035 | the end of a name is found by testing ranges byte by byte | against ranges byte by byte: byte loop for 16 bytes, then vectors 0.98x to 3.95x with ranges, 1.46x to 7.99x with a table; simdjson-037 6.21x to 15.2x, faster in every case
+- highway-100 beat bun-073 | each thread gets one fixed share of a list with items of different cost | ranges with the far half stolen, chunks of 16, against highway-100 with chunks of 16: 0.92x to 1.03x for 5,000 and 100,000 items, 0.92x to 1.38x for 200 items; there fixed shares were fastest with even items and 8 threads
 - melonds-121 beat caffeine-037 | one of 512 generated constructors is found by comparing names | Map of names 2.96-16.5x over comparing; options as an index of a table 39.6-117x, so the map had 0.053-0.28x of its speed with 1, 8 and 512 kinds in use
 - haproxy-124 beat caffeine-072 | several threads push and pop on one lock-free stack | 4 or 8 threads, meeting against growing pauses: 0.038-0.61x without pause, 0.43-1.79x (middle 1.03x) with work; separate pushers and poppers 0.091-1.33x, meeting and pauses together 0.55-1.58x
 - varnish-144 beat caffeine-074 | first slow loads into a new map run under its two locks | model without threads: 1 / 16 / 64 callers have all values after 100 / 309 / 787 ms with 16 bins, 100 / 100 / 100 ms with a placeholder; a store to another key waits 6-393 ms against 0

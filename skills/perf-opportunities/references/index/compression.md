@@ -1,4 +1,4 @@
-# Lens: compression (133 techniques)
+# Lens: compression (135 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -12,6 +12,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - boringssl-128 | Track recently seen sequence numbers as bits relative to the highest one | Store the highest number seen and one bit for each of the last W numbers.
 - brotli-081 | Keep the next unread bit at bit zero of the accumulator | Consume bits by shifting the accumulator down rather than advancing a separate bit offset that every peek must apply.
 - brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there.
+- bun-093 | Reject poor matches with a bit-parallel common subsequence | The length of the longest common subsequence of two short words can be computed with one addition and a few bit operations per character.
+- bun-094 | Mark the usual case with a bit and store only the exceptions | Tables of related columns often change in step.
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
 - cpython-167 | Give every instruction the same size | Encode operation and argument in one unit of fixed width and read both with a single load.
 - cycles-094 | Scramble a bit-tree sequence with a hash on the reversed index instead of stored tables | Good sample sequences are scrambled by flipping each bit depending on a seed and all higher bits.
@@ -50,7 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-265 | Choose lookup-table index width by measurement on each target | A multi-level decode table trades first-level size against how often a second lookup is needed.
 - ffmpeg-267 | Test for the most frequent symbol before entering the general decoder | In a variable-length decoder, one outcome (zero, "same as above", end of run) usually dominates.
 - ffmpeg-268 | Decode several variable-length symbols per table lookup | Index a table with a fixed-width chunk of the bitstream and let each entry hold every complete symbol found in that chunk plus the leftover state.
-- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264, LuaJIT, LMDB, libvips, Snappy, Apache Arrow)
+- ffmpeg-269 | Prove the worst case fits once, then run the inner loop unchecked | Replace a per-symbol end-of-input test with one check before the loop that the remaining buffer covers the maximum the loop could consume. (also: meshoptimizer, x264, LuaJIT, LMDB, libvips, Snappy, Apache Arrow, Bun)
 - ffmpeg-270 | Search for a byte pattern a word or vector at a time, with a rare slow path | To find a marker or escape sequence, test many bytes per step for "could a match start here" using word-wide or vector comparisons, and drop to byte-exact handling only when the test fires.
 - ffmpeg-271 | Decode a run of raw arithmetic-coder bits with one division | In a binary arithmetic decoder, each equiprobable (bypass) bit doubles the offset and conditionally subtracts the range, which is one step of long division.
 - ffmpeg-272 | Refill bit and byte readers in large units and read whole values with one bounds check | A reader that fetches or checks one byte at a time pays a refill test per byte. (also: dav1d)

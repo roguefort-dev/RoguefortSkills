@@ -96,7 +96,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-070 | Tell the system where pages belong before touching them | To spread a large array over several memory nodes, set an interleave policy on the untouched address range.
 - opus-117 | Map fixed-point multiply macros onto native DSP and widening multiplies | Implement Q-format multiply, multiply-accumulate and saturate macros with the target's multiply-high, widening 32x32-to-64 or fused multiply-shift-accumulate instructions, and enable the 64-bit product path…
 - oxc-120 | Read a field of a many-shaped object once | In JavaScript engines, reading a property is fast if the place in the code has seen few object shapes.
-- oxc-121 | Give every object all of its fields from birth | JavaScript engines generate fast code for objects that share one shape.
+- oxc-121 | Give every object all of its fields from birth | JavaScript engines generate fast code for objects that share one shape. (also: Bun)
 - oxc-123 | Keep numbers in the integer type that the engine handles best | JavaScript engines handle small signed integers directly, while an unsigned 32-bit result may need a wider representation.
 - pcsx2-038 | Leave thread placement to the OS after a pinned measurement | Pinning a thread to one core makes sense for a timing measurement, such as calibrating a cycle counter.
 - pcsx2-039 | Use compiler-native thread-local variables instead of TLS API calls | OS TLS APIs such as `TlsGetValue` and `pthread_getspecific` make a function call and an index lookup on every access.
@@ -124,7 +124,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU. (also: BLAKE3)
 - soundtouch-023 | Use the integer build when floating point is emulated | Make the sample type a build setting and let the build choose integers when the target has no floating-point unit.
-- uv-111 | Clone a whole folder with one call instead of handling each file | Some file systems can copy a folder tree as a copy-on-write clone in one system call.
+- uv-111 | Clone a whole folder with one call instead of handling each file | Some file systems can copy a folder tree as a copy-on-write clone in one system call. (also: Bun)
 - valkey-136 | Release each object in the snapshot child as soon as it has been written | In a forked child that writes a snapshot, free objects through the allocator after serializing them.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
 - wasmtime-092 | Ask the system which pages changed and restore only those | Some systems can list the pages of a range that were written since it was set up.

@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "bun-005",
+  "winner": "nats-159",
+  "start": "cancelled requests are found by a search from the head of the queue",
+  "result": "against the search from the head: by rising numbers 1.30x to 1.32x (1,000 waiting, 1 in 100 cancelled), 3.97x to 4.23x (50,000), 0.13x to 0.44x oldest first; nats-159 1.29x to 1.34x, 7.33x to 12.7x, 0.51x to 1.22x"
+ },
+ {
+  "drop": "bun-035",
+  "winner": "simdjson-037",
+  "start": "the end of a name is found by testing ranges byte by byte",
+  "result": "against ranges byte by byte: byte loop for 16 bytes, then vectors 0.98x to 3.95x with ranges, 1.46x to 7.99x with a table; simdjson-037 6.21x to 15.2x, faster in every case"
+ },
+ {
+  "drop": "bun-073",
+  "winner": "highway-100",
+  "start": "each thread gets one fixed share of a list with items of different cost",
+  "result": "ranges with the far half stolen, chunks of 16, against highway-100 with chunks of 16: 0.92x to 1.03x for 5,000 and 100,000 items, 0.92x to 1.38x for 200 items; there fixed shares were fastest with even items and 8 threads"
+ }
+]

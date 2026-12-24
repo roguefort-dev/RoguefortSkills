@@ -619,12 +619,12 @@ Watch out: Polling fallbacks hide this bug for years as rare latency. If a timeo
 Seen in Abseil: 44b0fafc62 2018-12-04 Changes the spin lock release, citing unexpected latency spikes. • 592924480a 2020-11-30 Makes the same correction in the one-time initializer. • a4cc270df1 2022-05-31 Then removes the sleep timeouts of the spin lock on Linux. • 070f6e47b3 2018-11-07 Related clean-up: a thread that gets the lock during the first spin no longer records contention, which had caused a needless wake call.
 
 ### abseil-121 — Count down with an atomic and take the lock only for the last one
-Lens: concurrency · Source: Abseil · Also: crossbeam
+Lens: concurrency · Source: Abseil · Also: crossbeam, Bun
 Principle: In a counter that others wait for, only the final decrement changes anything for the waiter. Decrement atomically, and let the thread that reaches zero take the mutex and set the flag.
 Why it is faster: Usually the waiter is already waiting. With a mutex per decrement each unlock would take its slow path to check on the waiter. Now all but one call are a single atomic.
 Applies elsewhere: Web / backend: Fan-in of parallel tasks with one resolve at zero. • Native / systems: Latches, reference counts with notification, batch completion. • Audio / DSP / graphics: Parallel render tasks per frame with one barrier. • Embedded: Count outstanding DMA transfers and signal once.
 Watch out: The waiter must wait for the flag set under the lock and not for the count, because it may destroy the object as soon as it returns while the last thread is still inside.
-Seen in Abseil: ce42de10fb 2021-05-12 Introduces this; the message explains why the mutex version nearly always ran its slow path. • Also seen in crossbeam (crossbeam-068): e7af1ed1 2026-02-14 WaitGroup: moved the count out of the mutex; the comments explain why the last thread takes the lock between updating the count and notifying.
+Seen in Abseil: ce42de10fb 2021-05-12 Introduces this; the message explains why the mutex version nearly always ran its slow path. • Also seen in crossbeam (crossbeam-068): e7af1ed1 2026-02-14 WaitGroup: moved the count out of the mutex; the comments explain why the last thread takes the lock between updating the count and notifying. • Also seen in Bun (bun-063): 60823348c5 2025-07-25 replaces the locked counter of the wait group with an atomic one; adding takes no lock and only the last task locks before it signals. The message gives no figures.
 
 ### abseil-125 — Store the allocation size in the spare values of a one-byte type tag
 Lens: compression · Source: Abseil

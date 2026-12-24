@@ -1,4 +1,4 @@
-# Before/after examples for netty cards (85 cards)
+# Before/after examples for netty cards (86 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## netty-NNN /{p=1;print;next} /^## /{p=0} p' netty.md
@@ -868,6 +868,31 @@ every_heartbeat():
     c.expire -= 1
     if c.expire == 0: destroy(c)
 # the container lives longer than before, by design
+```
+
+## netty-062 — Bound pools, adapt them to the environment, and measure that they pay
+
+### Generic form
+Before:
+```text
+function withList(work) {
+  const list = new List(); // grows from nothing each time
+  return work(list);
+}
+```
+After:
+```text
+// pool: one per thread. The result must not refer to the list.
+function withList(work) {
+  const list = pool.pop() ?? new List();
+  list.n = 0; // empty, but the memory stays
+  try {
+    return work(list);
+  } finally {
+    const keep = pool.length < 4 && list.cap <= 65536;
+    if (keep) pool.push(list); // otherwise it is freed
+  }
+}
 ```
 
 ## netty-064 — Bump-pointer chunks sized from observed request sizes

@@ -67,12 +67,12 @@ Watch out: Stickiness fights balance; cap how much imbalance stickiness may pres
 Seen in Kafka: 0b48ea1c81 2017-01-31 Streams `StickyTaskAssignor`: prefer the previous owner, then a standby replica, then the least-loaded client. 0fba529608 2017-03-01 adds a rolling-bounce optimization. • d18f93f985 2026-10-22 `PartitionPlacement.place` keeps each owner's lowest-id partitions up to quota and returns false when every partition stays. • 9a61f5711c 2026-10-28 The uniform2 result reuses the maps and sets of members that do not change.
 
 ### kafka-013 — Remember a failed search and resume from a cursor
-Lens: algorithms · Source: Kafka
+Lens: algorithms · Source: Kafka · Also: Bun
 Principle: In a placement loop that scans candidates for each item, cache "nothing matched at key K" together with a resume cursor, and rescan only when the selection key changes.
 Why it is faster: Repeated full scans that are known to fail waste O(items × candidates). Remembering the negative result reduces the work to O(distinct keys × candidates).
 Applies elsewhere: Native / systems: Next-fit allocators that remember the last free slot; schedulers caching "no runnable task at this priority". • Web / backend: Round-robin balancers that skip saturated backends without rescanning from the start.
-Watch out: Invalidate the cached negative result whenever anything that could make a candidate eligible changes.
-Seen in Kafka: 34753857d0 2026-11-18 `AssignRemainingExtraPartitions.nextMember` caches `lowestExtraPartitionsWithoutTopic` and `cursorWithoutTopic` per cohort, scanning twice per distinct count instead of twice per extra partition. 5,000 members / 10,000 partitions: 3.64 ms to 0.86 ms.
+Watch out: Invalidate the cached negative result whenever anything that could make a candidate eligible changes. In a parser keep one such note for each kind of end mark: nothing from here to the end of the text.
+Seen in Kafka: 34753857d0 2026-11-18 `AssignRemainingExtraPartitions.nextMember` caches `lowestExtraPartitionsWithoutTopic` and `cursorWithoutTopic` per cohort, scanning twice per distinct count instead of twice per extra partition. 5,000 members / 10,000 partitions: 3.64 ms to 0.86 ms. • Also seen in Bun (bun-020): aff1bb1a06 2026-05-23 the Markdown parser stores this for four kinds of inline HTML. In the message the largest of three doubled inputs with open comments takes 22 ms in place of 2,052 ms. The change was made after automatic tests with random input had found the case.
 
 ### kafka-014 — Fair, load-aware selection: weighted random over a cumulative table, per-destination cursors
 Lens: algorithms · Source: Kafka
