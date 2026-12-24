@@ -76,7 +76,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-009 | Memoise the search over subproblems by a hash of the problem | A recursive search meets the same subproblem along many paths.
 - fftw-010 | Save tuning results and tag them with the configuration | Expensive search or calibration results can be exported and loaded by later runs. (also: V8)
 - fftw-011 | Keep durable and temporary cache entries in separate tables | If a cache holds entries that must stay and entries that are dropped after each job, use two tables.
-- fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once.
+- fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once. (also: r8brain-free-src)
 - ffx-013 | Read distant taps from coarser levels | When a kernel samples at varying distances, choose the source level from the logarithm of the distance plus an offset found by experiment. (also: Filament, Bevy)
 - filament-014 | Hash and compare a compact key with no hidden bytes | Define a separate key struct for a state cache that contains only the fields that vary, packed to the smallest types, with no padding. (also: Mesa)
 - filament-015 | Cache driver objects and evict by age, with a size limit as backstop | Keep expensive objects after release and reuse them on an exact description match.

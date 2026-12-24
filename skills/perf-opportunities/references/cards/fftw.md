@@ -75,12 +75,12 @@ Watch out: A miss now probes two tables. If misses dominate, merge the two filte
 Seen in FFTW: 446a3894 2005-01-09 Split the planner table in two; forgetting became a constant-time step, which speeds up the estimator when much saved data is loaded.
 
 ### fftw-012 — Share constant tables through a reference-counted registry
-Lens: caching · Source: FFTW
+Lens: caching · Source: FFTW · Also: r8brain-free-src
 Principle: Tables that depend only on a few integers should exist once. Look them up by key, count users and free on the last release. Accept a larger existing table if a smaller one is its prefix.
 Why it is faster: Sharing saves the computation and, more importantly, cache space: two stages using one table fetch its lines once. Prefix matching raises the hit rate further.
 Applies elsewhere: Web / backend: Share compiled regexes, templates and time-zone data across requests. • Native / systems: Intern lookup tables and font metrics. • Audio / DSP / graphics: One sine or window table for all plugin instances. • Embedded: Place common tables once in flash.
-Watch out: The registry needs a lock if objects are activated from several threads. Never modify a shared table.
-Seen in FFTW: 4d3d49e4 2002-07-13 Shared the tables of the prime-size algorithm between plans by integer key. • c1c28b63 2002-07-21 Allowed a table to be shared by plans that need fewer rows of it. • bc377e92 2004-03-22 Ignored a field that some table kinds do not use when comparing keys.
+Watch out: The registry needs a lock if objects are activated from several threads. Never modify a shared table. Keep whatever a call writes in work buffers from a free list; their number then follows the users at one time.
+Seen in FFTW: 4d3d49e4 2002-07-13 Shared the tables of the prime-size algorithm between plans by integer key. • c1c28b63 2002-07-21 Allowed a table to be shared by plans that need fewer rows of it. • bc377e92 2004-03-22 Ignored a field that some table kinds do not use when comparing keys. • Also seen in r8brain-free-src (r8brain-027): 2a330295b3 2013-08-15 The first import has a pool of transform objects for each length, guarded by a lock. • 26f847bf05 2026-08-17 Split the read-only set-up from the objects, with one shared set-up for each length. The message reports memory savings and faster initialisation. The default transform no longer needs a work buffer after this change.
 
 ### fftw-013 — Replace a big table by two square-root-sized ones
 Lens: lookup-tables · Source: FFTW · Also: fmt

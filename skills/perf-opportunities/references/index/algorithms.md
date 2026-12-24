@@ -1,4 +1,4 @@
-# Lens: algorithms (1190 techniques)
+# Lens: algorithms (1193 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -235,7 +235,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-018 | Drive substring search with memchr and recognize pattern shapes | Jump to candidate positions of the needle's first byte with the platform's vectorized `memchr`, then verify with a word-sized compare and a `memcmp` tail. (also: LuaJIT, QuestDB, DataFusion, Oxc)
 - duckdb-019 | Build indexes bulk-wise from (approximately) sorted input | Instead of inserting rows one by one into a shared tree, sort locally, bulk-construct sub-trees bottom-up per thread, and merge them. (also: PostgreSQL)
 - duckdb-021 | Partition a batch with counting sort into one selection array | To scatter rows into P partitions, count per partition, prefix-sum into offsets, fill one index array in a single pass, and then append each partition's contiguous slice. (also: Velox)
-- duckdb-022 | Compute a position directly instead of walking to it | If an offset can be derived arithmetically (bit-packed skips, fixed-width units, cumulative segment counts), compute it in closed form or seek with metadata. (also: TigerBeetle, ScyllaDB, Velox)
+- duckdb-022 | Compute a position directly instead of walking to it | If an offset can be derived arithmetically (bit-packed skips, fixed-width units, cumulative segment counts), compute it in closed form or seek with metadata. (also: TigerBeetle, ScyllaDB, Velox, r8brain-free-src)
 - duckdb-023 | Use known-better algorithms for big-number arithmetic and conversion | Replace digit-by-digit or byte-at-a-time big-number code with the textbook algorithms and full machine words. (also: PostgreSQL)
 - duckstation-060 | Keep a sorted linked list when reschedules move items only a little | A binary heap pays O(log n) and a re-heapify on every change.
 - duckstation-062 | Compute the exact next wake-up instead of polling on a short interval | An event scheduler is only as cheap as its estimate of when something will next happen. (also: Flycast)
@@ -789,7 +789,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-174 | End chains with a sentinel instead of storing their length | If lookups almost always hit, storing and checking a length on every probe is wasted work.
 - pcsx2-198 | Pack several divisions into one vector divide | Division has long latency and low throughput.
 - pcsx2-199 | Compute addresses incrementally, not through cached offset tables | A cache of per-configuration lookup tables costs a hash lookup, pointer chasing and cache pollution on every use.
-- pcsx2-200 | Skip the zero taps in polyphase filters | Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros. (also: speexdsp)
+- pcsx2-200 | Skip the zero taps in polyphase filters | Half-band and interpolation filters have coefficients that are zero at every other tap, and upsampling buffers are half zeros. (also: speexdsp, r8brain-free-src)
 - pcsx2-201 | Use a FIFO ring, not a scan for enabled slots | If entries complete in the order they were issued, keep them in a ring buffer with read and write positions and a count.
 - pcsx2-255 | Let the hardware's saturation value handle half the edge cases | Before writing fix-up code, check what the instruction already returns for out-of-range input.
 - pcsx2-268 | Carry a computed result over to the next loop iteration | A scanning loop sometimes finds a candidate it can't use in the current iteration and drops it, only to compute the same thing again on the next pass.
@@ -829,7 +829,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-018 | Put the range field in the high bits of an ordered key | In an ordered map, a composite key with the address in the most significant bits keeps entries sorted by address.
 - ppsspp-021 | For small collections, a linear vector beats a tree map | For a few dozen entries, a contiguous vector with a linear scan beats a node-based map: no pointer chasing, no allocation per node, and branch-predictable compares. (also: Netty, esbuild)
 - ppsspp-023 | Per-priority ready queues instead of scanning every task | A scheduler that loops over all tasks to find the best ready one costs O(tasks) per switch.
-- ppsspp-053 | Strength-reduce division | Division takes tens of cycles. With a known power-of-two divisor, the quotient is a right shift and the remainder is an AND with `d-1`, and a known non-zero divisor removes the zero guard. For a repeated but… (also: FFmpeg)
+- ppsspp-053 | Strength-reduce division | Division takes tens of cycles. With a known power-of-two divisor, the quotient is a right shift and the remainder is an AND with `d-1`, and a known non-zero divisor removes the zero guard. For a repeated but… (also: FFmpeg, r8brain-free-src)
 - ppsspp-058 | Fuse neighbouring operations that share an expensive subresult | When two consecutive operations both compute the same costly function of the same input, handle them together and compute it once.
 - ppsspp-077 | Detect change with sampled hashes and staggered rechecks | Fully hashing large buffers on every use to detect changes is costly.
 - ppsspp-084 | Extract bit fields a word at a time | Reading an N-bit field one bit per iteration costs N loop trips.
@@ -862,6 +862,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - questdb-015 | Store a search result with the range for which it holds | If a search went from position `p` back to `r` and found its key there, then `r` is the answer for each position from `r` to `p`.
 - questdb-018 | Split quoted text for parallel parsing by counting quotes | Whether a line break in CSV ends a record depends on the number of quotes before it.
 - questdb-022 | Carry a filter over to the other side of a join | If `a.id = b.id` and `a.id = 5`, then `b.id = 5` too.
+- r8brain-001 | Do the first reductions with short, relaxed filters and the steep filter last | When the data rate is to fall by a large factor, let cheap filters with a wide transition do the early 2:1 steps and leave the sharp cut to one filter at the lowest rate.
+- r8brain-002 | Do the costly irregular step at the lowest rate, then grow with cheap doublings | If a pipeline enlarges its data and one stage costs much for each output, put that stage where the fewest outputs are produced.
+- r8brain-004 | Tune the design offline so the filter in the inner loop gets shorter | Several designs meet the same quality target with different lengths.
 - rayon-001 | Let a source report its exact length and take the direct path when it does | Give a generic pipeline an optional "my exact length is n" query that passes through length-preserving stages. (also: .NET)
 - rayon-002 | Stop only the pieces that can no longer beat the best position found | For "first match in order", share the lowest matching position so far.
 - rayon-003 | Compare sequences by searching for the first difference | A lexicographic comparison is decided by the first pair of unequal elements.

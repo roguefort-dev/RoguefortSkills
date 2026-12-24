@@ -1,4 +1,4 @@
-# Lens: lookup-tables (173 techniques)
+# Lens: lookup-tables (175 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse, Lucene, Stockfish)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup. (also: astc-encoder)
-- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder, libjxl, Stockfish)
+- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder, libjxl, Stockfish, r8brain-free-src)
 - fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each. (also: fmt)
 - fftw-014 | Store a few coefficients and compute the rest by multiplication | When a kernel needs many powers of one base, load a logarithmic subset and form the others by products inside the kernel.
 - fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
@@ -141,6 +141,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
 - ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2, Git)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
+- r8brain-010 | Choose the shortest filter for each step from its position and the wanted precision | In a chain of similar steps the later ones often have an easier task.
+- r8brain-011 | Store a bank of filters and follow a low-order curve between them | Sampling between two positions needs weights that depend on the fraction.
 - re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene, Vectorscan, .NET, Mesa)
 - re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
 - simdutf-015 | Look up what each element contributes from its top few bits | When an element's contribution to a total depends only on its leading bits, a 16- or 32-entry table held in a vector register turns several range comparisons into one lookup and one add.
@@ -166,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.
 - stockfish-052 | Find a multiplier that turns scattered bits into an index | A function depends only on a few scattered bits of a word.
 - tantivy-048 | Look up the length class of a byte in a 16-entry table | When the leading bits of a byte determine a length, index a tiny table with its high four bits.
-- v8-083 | Combine a table with a short polynomial | Split the argument into a coarse part, looked up in a table, and a tiny rest, for which a few terms of a series are enough.
+- v8-083 | Combine a table with a short polynomial | Split the argument into a coarse part, looked up in a table, and a tiny rest, for which a few terms of a series are enough. (also: r8brain-free-src)
 - vectorscan-065 | Test membership in any set of bytes with small tables | Store the 256 membership bits as two tables of 16 bytes, one for each value of the top bit.
 - x264-032 | Precompute a signed-delta cost table and shift its base by the prediction | If a cost depends only on the difference between a value and a prediction, tabulate it once for all differences.
 - x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length.

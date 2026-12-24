@@ -1,21 +1,21 @@
 # Technique library
 
-7458 distinct optimization techniques mined from the commit histories of 122 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7829 cross-project duplicates folded).
+7465 distinct optimization techniques mined from the commit histories of 123 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7852 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1190 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 1193 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 478 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 196 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 331 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 173 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| lookup-tables | 175 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 282 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 744 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 241 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 372 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 641 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| memory-layout | 642 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 436 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 499 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 230 | Event scheduling, task queues, timers, pacing, latency and fairness. |
@@ -26,7 +26,7 @@
 | gpu-rendering | 237 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
 | compression | 131 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
-| signal-processing | 41 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
+| signal-processing | 42 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 125 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
 | observability | 167 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
@@ -122,6 +122,7 @@
 | PostgreSQL | postgresql | 124 |
 | PPSSPP | ppsspp | 192 |
 | QuestDB | questdb | 23 |
+| r8brain-free-src | r8brain | 7 |
 | Rayon | rayon | 46 |
 | RE2 | re2 | 58 |
 | Redis | redis | 164 |

@@ -19,12 +19,12 @@ Watch out: A kernel that needs more live values than registers spills and loses.
 Seen in PFFFT: 2ce8a89 2026-03-20 Added a radix-8 kernel for 32-point transforms, 2-21% faster; a radix-16 version lost 4-6% and was dropped. • 5c321c4 2026-11-24 Merged the trailing 2 and 4 stages of complex transforms into one of 8. • 4a3cf5a 2026-11-24 Did the same for real transforms: on M2 +41.6% at 32 points, +24.1% at 128, +15.4% at 512. • 18b64f6 2026-11-24 Merged trailing 2 and 3 into a radix-6 kernel, about 2% on M2 and 1.6-3.4% on a Xeon 8573C. • 9403132 2026-11-24 Chose between radix 6 and 8 by whether the data fits in 32 KiB.
 
 ### pffft-003 — Leave intermediate data in the order the algorithm produces
-Lens: laziness · Source: PFFFT · Also: KFR
+Lens: laziness · Source: PFFFT · Also: KFR, r8brain-free-src
 Principle: If the consumer treats all elements alike, skip the step that sorts them into canonical order. Expose the reorder as a separate call for the few users who need it.
 Why it is faster: A pointwise operation followed by the inverse step gives the same result in any consistent order. Skipping the reorder saves a whole permutation sweep in each direction, a poor memory pattern on large arrays.
 Applies elsewhere: Web / backend: Do not sort results that will only be aggregated or put in a set. • Native / systems: Keep hash-partition order through a join and sort only at the end. • Audio / DSP / graphics: FFT convolution, spectral gain and correlation without bit reversal. • Embedded: Process DMA data in its hardware order and remap on output only.
 Watch out: The native order is an internal contract that may vary by build or vector width. Never store it or send it to another machine.
-Seen in PFFFT: 370d209 2011-11-19 The first import (pffft.h, pffft.c) already offered an unordered transform, a convolution step that works on that order, and a separate reorder function. • Also seen in KFR (kfr-006): 1940114 2018-11-27 The chirp-based DFT creates its inner plan with the internal order option, as the spectra are only multiplied pointwise and transformed back.
+Seen in PFFFT: 370d209 2011-11-19 The first import (pffft.h, pffft.c) already offered an unordered transform, a convolution step that works on that order, and a separate reorder function. • Also seen in KFR (kfr-006): 1940114 2018-11-27 The chirp-based DFT creates its inner plan with the internal order option, as the spectra are only multiplied pointwise and transformed back. • Also seen in r8brain-free-src (r8brain-031): 9e73d2dd59 2026-09-02 With the PFFFT and PFFFT DOUBLE transforms, output and kernel stay in native order; sorting remains when the spectrum itself is used for a rate change. The message gives 9 % in the block convolver for some conversions. The default transform is not affected.
 
 ### pffft-004 — Compute loop geometry once at setup, not on every call
 Lens: amortization · Source: PFFFT
@@ -123,12 +123,12 @@ Watch out: With very short rows the loop overhead of the middle part dominates. 
 Seen in PFFFT: 183d52c 2026-11-24 Put the tail right after each row in the float passes; the separate loop was 3-5 points slower. • 8f94be4 2026-12-04 Merged three walks into one. A pass that had read 97 MiB and written 55 MiB dropped to 33 and 18; an EPYC 7763 gained 5-20% from 32768 points and Neoverse V3 2-10% beyond L1.
 
 ### pffft-029 — Use a cheaper product when one operand is known to be real
-Lens: signal-processing · Source: PFFFT
+Lens: signal-processing · Source: PFFFT · Also: r8brain-free-src
 Principle: A symmetric, zero-phase filter has a purely real frequency response. Detect or require that and multiply each complex bin by one real number.
 Why it is faster: A complex product needs four multiplications and two additions; a real scale needs two multiplications. The filter table also halves, which saves loads and cache space.
 Applies elsewhere: Web / backend: Use the diagonal or identity path when a permission or transform matrix is trivially structured. • Native / systems: Symmetric, diagonal and triangular matrix kernels. • Audio / DSP / graphics: Linear-phase FIR by FFT with the delay removed, blur kernels, equal-gain EQ curves. • Embedded: Store half the coefficients of a symmetric filter.
 Watch out: The filter must be centred at time zero with wrap-around; otherwise the imaginary part is not zero. Verify it at setup.
-Seen in PFFFT: 1c92c3b 2026-08-24 Added a multiply routine for real-only spectra: two multiplications per bin instead of four, and 1.47x to 1.60x the speed of the general one on M2.
+Seen in PFFFT: 1c92c3b 2026-08-24 Added a multiply routine for real-only spectra: two multiplications per bin instead of four, and 1.47x to 1.60x the speed of the general one on M2. • Also seen in r8brain-free-src (r8brain-030): fd7a641c28 2014-07-22 Introduced convolution with a zero-phase kernel, whose centre is rotated to index 0, and a block product with real factors only. • 724cfe32c5 2019-05-29 Stores each real factor twice, so the product is a plain element-by-element loop. The change log reports a minor speed increase with the Intel IPP library. • 1f03b69bfd 2022-01-09 SSE and NEON versions of this product; the message gives 2 to 3 %.
 
 ### pffft-032 — Decimate with integrators and combs in wrapping integers
 Lens: signal-processing · Source: PFFFT

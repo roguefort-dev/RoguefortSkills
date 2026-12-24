@@ -1,10 +1,10 @@
-# Lens: memory-layout (641 techniques)
+# Lens: memory-layout (642 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics, Brotli, libjxl)
+- abseil-088 | Clone the first bytes of a circular array after its end so block loads never wrap | A block load that starts near the end of a circular array would have to be split. (also: hashbrown, Jolt Physics, Brotli, libjxl, r8brain-free-src)
 - abseil-089 | Let tiny tables fill completely and cap only large ones | The load-factor limit exists to keep probe sequences short.
 - abseil-090 | Keep the low part of a counter inline and visit the rest once every 128 steps | A hot counter does not need all its bits in the hot word.
 - abseil-092 | Move whole elements with a block copy when the type allows it | Moving an element to new memory is usually "construct a copy, destroy the original". (also: Folly, Cap'n Proto, Eigen)
@@ -183,7 +183,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-191 | Permute by reading through the index table, not writing through it | When data must be reordered through a permutation table, store the inverse table so the loop writes sequentially and reads at random (out[i] = in[lut[i]]) instead of reading sequentially and writing at random…
 - ffmpeg-193 | Restructure nested loops so the inner loop walks memory sequentially | When an index formula makes the inner loop hop between distant addresses, or a blocked loop revisits the same rows once per column strip, reorder the loops (or unroll by the hop period) so that each stream is… (also: dav1d, Redis, Faiss)
 - ffmpeg-196 | Shrink scratch arrays to the narrowest element type and the real block width | Size temporary tables for the value range they actually hold (flags and small levels as bytes, coefficients as 16-bit when they fit) and give scratch buffers a stride matching the block, not the maximum frame.
-- ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan… (also: OpenBLAS)
+- ffmpeg-198 | Have the producer store data in the order the SIMD kernel consumes it | If a transform's first step is a transpose or interleave of its input, move that permutation into the code that fills the block: write each coefficient directly to its permuted position using a permuted scan… (also: OpenBLAS, r8brain-free-src)
 - fftw-027 | Copy strided data into a small contiguous buffer before working on it | For columns or other large-stride access, copy a batch into a compact buffer, run the kernel there and copy back. (also: x264, OpenBLAS)
 - fftw-028 | Space buffers off the power of two | When several working arrays are used together, choose the distance between them so that it is not a multiple of a large power of two.
 - fftw-029 | Transpose in tiles, through a buffer when strides conflict | Split a transpose or strided copy into square tiles whose source and target fit in cache together. (also: Polars)
@@ -236,7 +236,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-054 | Shrink lookup tables until they fit in L1 | Merge parallel lookup tables into one bit-per-property table, and store only the columns that really vary.
 - haproxy-055 | Embed small children and keys inline instead of pointing to them | When a child object or key is small and always present, store it inside the parent (a flexible array member, an embedded struct) instead of allocating it separately and storing a pointer. (also: jemalloc, Varnish, esbuild, Git)
 - haproxy-056 | Keep queue and ring entries small: pass pointers, trim per-message metadata | In high-volume queues and rings, enqueue a pointer or descriptor rather than a copy of the record, and keep the metadata that travels with each message to the minimum.
-- haproxy-057 | Align buffers and pooled objects at the allocator, not in the type | Have the allocator or pool return cache-line-aligned memory for hot objects and I/O buffers, while leaving the struct types themselves unpadded.
+- haproxy-057 | Align buffers and pooled objects at the allocator, not in the type | Have the allocator or pool return cache-line-aligned memory for hot objects and I/O buffers, while leaving the struct types themselves unpadded. (also: r8brain-free-src)
 - haproxy-058 | Store bookkeeping inside the free space it describes | When a buffer contains gaps (for example out-of-order data with holes), write each gap's size into the gap itself instead of keeping a side table.
 - harfbuzz-122 | Check strided fields for real overlap before leaving the batch path | A batch routine needs input and output that do not overlap.
 - harfbuzz-131 | Keep back references as counts per parent | Each graph node lists its parents, with one entry per edge.
@@ -272,7 +272,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-051 | Flatten value objects: hold primitive fields directly instead of wrapping another object | A value type that wraps another object pays two headers and an indirection.
 - kafka-052 | Carry lifecycle state in the record header, not in external file metadata | If a background process decides what to do with a record (expire it, drop it) from side metadata such as a file mtime, stamp the deciding value into the record's own header the first time it is processed.
 - kfr-040 | Fold a reordering pass into the pass that already loads and stores the data | If a computation pass is followed by a pure permutation, let the computation write its results straight to their final positions. (also: PFFFT)
-- kfr-042 | Decide at plan time which buffer each stage reads so no final copy is needed | A chain of stages alternating between output and scratch can end in the wrong one.
+- kfr-042 | Decide at plan time which buffer each stage reads so no final copy is needed | A chain of stages alternating between output and scratch can end in the wrong one. (also: r8brain-free-src)
 - kfr-043 | Handle a circular buffer as at most two linear runs | Any span in a ring buffer consists of one run up to the end and one from the start.
 - kfr-044 | Follow permutation cycles with a small bitmap to transpose in place | A rectangular matrix can be permuted in place by walking each cycle and moving elements along it.
 - kfr-045 | Store two-dimensional data in one flat block | Replace an array of separately allocated rows by one contiguous array with a shape.
@@ -474,6 +474,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-237 | Block-linked byte queue with per-block scanning | A byte queue made of linked fixed-size blocks appends and consumes in bulk without moving existing data.
 - ppsspp-284 | Shadow array indexed by address for block lookup | Mirror the guest address space with a parallel array of block handles, one slot per instruction.
 - questdb-068 | Use a table made for the exact key width, with zero as the empty mark | If the key fits into 2, 4 or 8 bytes, store key and value side by side in the slot and compare keys as one integer. (also: Velox)
+- r8brain-023 | Filter inside the caller's block and use the history buffer only at its edge | A filter over a stream needs older samples only for the first few outputs of each block.
 - rayon-030 | Write parallel results straight into disjoint slices of the final buffer | If the result length is known, reserve the final buffer once and hand each worker the slice that matches its input range. (also: Bevy, Go)
 - rayon-031 | Iterate over a view of the storage instead of a temporary list of references | If a container keeps its elements in one contiguous array, expose that array read-only and split it directly.
 - rayon-032 | Swap the roles of source and scratch buffer at each merge level | Instead of merging into scratch and copying back at each level, let every level merge from one buffer into the other. (also: Lucene)

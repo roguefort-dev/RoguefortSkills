@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "r8brain-008",
+  "winner": "rocksdb-102",
+  "start": "every user designs the same costly filter anew",
+  "result": "1.67-3.76x against 1.65-3.67x over a design for each user when both keep the same average number of filters, 40 to 1,000 kinds, both builds; the list that looks only at its oldest entry grew to 96 filters at a limit of 16, rocksdb-102 to 54"
+ },
+ {
+  "drop": "r8brain-016",
+  "winner": "liquiddsp-040",
+  "start": "a division for the position of every output between inputs",
+  "result": "positions alone 1.38-1.71x (4.80-7.42x when done 8 at a time) against 5.63-12.88x over the division; with a sum over 16 inputs behind it 1.04-1.25x against 1.14-1.27x; both within 2e-9 of a sample after 10 million outputs"
+ }
+]

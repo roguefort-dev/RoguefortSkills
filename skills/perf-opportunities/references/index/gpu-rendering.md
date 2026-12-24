@@ -109,7 +109,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-091 | Compute in 16-bit floats and promote only coordinates and accumulators | Make low precision the default and list the quantities that truly need 32 bits: texture coordinates, positions, matrices, depth and sums of high-range values.
 - filament-092 | Rewrite 1 − cos² as a squared cross product so half precision suffices | One minus a squared dot product cancels catastrophically when the vectors are nearly parallel.
 - filament-093 | Replace a two-square-root expression with an interpolation between its exact endpoints | When a costly function has simple closed forms at both ends of a parameter, blending these forms with that parameter can be a close enough stand-in.
-- filament-094 | Fit a low-degree polynomial that keeps the exact roots and endpoints | Replace a transcendental function over a bounded domain with a short polynomial. (also: FidelityFX)
+- filament-094 | Fit a low-degree polynomial that keeps the exact roots and endpoints | Replace a transcendental function over a bounded domain with a short polynomial. (also: FidelityFX, r8brain-free-src)
 - filament-096 | Split an early-exit shader into two passes when the compiler flattens the branch | Some shader compilers turn an early return into a select and run both sides for every pixel.
 - filament-097 | Test local contrast first and run the heavy filter only on edges | Edge-aware filters matter only where there is an edge.
 - filament-098 | Read a 2x2 block of one channel with a single gather | When a shader needs raw values of one channel from neighbouring texels, a gather instruction returns four of them at once. (also: FidelityFX)
