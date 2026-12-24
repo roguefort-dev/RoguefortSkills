@@ -19,12 +19,12 @@ Watch out: The function must be pure and adding a weight n must equal n separate
 Seen in dav1d: 028ea64cab 2026-08-11 Emits one weighted candidate per run. Across an 8-stream corpus, 77.5% of all scanned cells were bit-identical to the previously scanned one; the message proves that the result is exact. • 5f6776542c 2026-11-27 Skips the computation of global motion vectors when the transformation is the identity.
 
 ### dav1d-004 — Use a stable insertion sort for lists of a handful of elements
-Lens: algorithms · Source: dav1d · Also: CRoaring
+Lens: algorithms · Source: dav1d · Also: CRoaring, Stockfish
 Principle: For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. It needs no calls and ends quickly when the input is nearly sorted.
 Why it is faster: Its cost is proportional to the number of inversions, and it touches one or two cache lines. Bubble-style passes compare the same pairs again and move each element by swaps.
 Applies elsewhere: Web / backend: Useful in hot paths where a comparator callback would dominate a library sort. • Native / systems: Base case in larger sorts; also for small priority lists. • Audio / DSP / graphics: Sorting lights, voices or draw calls that hardly change per frame. • Embedded: Small, no recursion and predictable stack use.
 Watch out: Quadratic in the worst case. Keep a hard bound on the size, and preserve stability if the format depends on it. Measured at 0.72 to 0.90x of a bubble sort that stops early, on nearly sorted lists of 3 to 8 items. Against a library sort, the inline version also saves the call and the comparison callback.
-Seen in dav1d: df3e7b9422 2026-11-27 Sorts the motion vector candidates, at most eight entries, with a stable insertion sort. • Also seen in CRoaring (croaring-021): f5a708c500 2026-07-31 The library sort in the tail of the vector union took 53% of its cycles at 64 elements, 80 to 130 ns per call. Unions became 2.75 times faster at 8 values per container, 1.78 times at 64 and 1.40 times at 256.
+Seen in dav1d: df3e7b9422 2026-11-27 Sorts the motion vector candidates, at most eight entries, with a stable insertion sort. • Also seen in CRoaring (croaring-021): f5a708c500 2026-07-31 The library sort in the tail of the vector union took 53% of its cycles at 64 elements, 80 to 130 ns per call. Unions became 2.75 times faster at 8 values per container, 1.78 times at 64 and 1.40 times at 256. • Also seen in Stockfish (stockfish-015): 4dd7fccfd1 2009-10-15 Replaces the library sort by an own insertion sort, a bit faster on the typical small move lists and with the same order as a stable library sort.
 
 ### dav1d-005 — Compute related statistics together and slide the window
 Lens: algorithms · Source: dav1d · Also: libvips

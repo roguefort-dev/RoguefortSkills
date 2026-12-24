@@ -1,4 +1,4 @@
-# Lens: compression (128 techniques)
+# Lens: compression (129 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -98,6 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-100 | Write short decoded strings straight into the destination's inline buffer | When the target string type has small-buffer optimisation, fill its inline storage directly for short, escape-free strings; otherwise decode into scratch space and roll the scratch pointer back afterwards.
 - simdutf-061 | Turn a per-element state machine into bit masks shifted against each other | Produce one bit per element for each class in a block of 64, then express "must be followed by" rules as shifts of those masks, with the bits that fall off the top carried into the next block.
 - skia-122 | Write relative and rounded numbers in text formats | In JSON or similar formats the length of each number matters.
+- stockfish-129 | Step through all subsets of a mask with one subtraction | To visit each subset of the set bits of a mask, start with the empty set and compute the next subset as (s - mask) & mask.
 - tantivy-103 | Extract several packed values from each word load | When a run of consecutive bit-packed values is wanted, one eight-byte load often holds two, four or eight of them.
 - tantivy-104 | Store distances from a fitted line instead of the values | Offsets, timestamps and counters grow almost linearly. (also: QuestDB, Lucene)
 - tantivy-105 | Remove the minimum and the common divisor before packing | Subtract the minimum and divide by the greatest common divisor of the differences before choosing a bit width. (also: Lucene)

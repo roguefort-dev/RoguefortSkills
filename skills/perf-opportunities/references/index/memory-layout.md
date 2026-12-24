@@ -1,4 +1,4 @@
-# Lens: memory-layout (621 techniques)
+# Lens: memory-layout (623 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -53,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-069 | Keep only what the backward pass of a dynamic program needs | The forward pass often needs full costs for just the current row.
 - capnp-037 | Store each field as its difference from the default so a blank record is all zeros | Keep fields as `value XOR default`. A new record is then just zeroed memory, whatever the defaults are, and a getter costs one extra XOR with a constant known at compile time. Any reversible combination…
 - clickhouse-064 | Store a one-word state in the table slot that would hold its pointer | Generic grouping stores a pointer to an allocated state per key.
-- clickhouse-065 | Fill the hash table more densely before giving up on memory | A half-empty table wastes memory to keep probes short.
+- clickhouse-065 | Fill the hash table more densely before giving up on memory | A half-empty table wastes memory to keep probes short. (also: Stockfish)
 - clickhouse-070 | Keep positions and values of non-default rows only | When nearly all rows hold the default value, store the others with their row numbers. (also: Oxc)
 - clickhouse-071 | Do not embed a process-wide statistics object in every small object | A type meant to exist once per process or thread, such as a table of all counters, becomes very expensive when it is embedded in something that exists per open file.
 - clickhouse-074 | Limit merged blocks by bytes as well as rows | Compute the average row width from the inputs and choose the number of rows per output block so that it stays near a byte target, with a small minimum. (also: Velox)
@@ -86,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-036 | Translate an address once, then walk a raw pointer | Going through a general accessor for every byte means repeating the whole address decode (region checks, masking, table lookup) for adjacent bytes. (also: PPSSPP)
 - dolphin-091 | Decode directly into the format the consumer wants | Decoding to an intermediate format and then converting to what the API wants costs an extra pass and an extra buffer. (also: PPSSPP, PostgreSQL, speexdsp, meshoptimizer, libvips)
 - dolphin-093 | Small set-associative cache in front of a slow translation | Address translation that walks page tables or hash tables is expensive, but accesses cluster on a few pages.
-- dolphin-178 | Track "already clear" to skip redundant resets, and use memset when you do clear | A cache-invalidate that runs often but usually finds the cache already empty should check a cheap flag first. (also: Eigen)
+- dolphin-178 | Track "already clear" to skip redundant resets, and use memset when you do clear | A cache-invalidate that runs often but usually finds the cache already empty should check a cheap flag first. (also: Eigen, Stockfish)
 - dolphin-200 | Merge adjacent loads and stores into wide or paired ones | If consecutive fields are read or written together, one wide or paired memory operation replaces several narrow ones.
 - dolphin-232 | Restrict slow paths to the pages that need them | If a debugging or safety feature forces the slow path globally, everything gets slower.
 - dolphin-239 | Cache remote data in tiles and fetch only the tile that was asked for | If callers read single elements out of a large remote resource, copying the whole resource on the first miss wastes bandwidth and adds latency.
@@ -276,7 +276,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-024 | Lay out your public buffer type to be binary-identical to the OS structure | Define the library's buffer or descriptor type with exactly the field order and types of the native scatter/gather struct on each platform, so arrays can be handed to the kernel without conversion.
 - libuv-025 | Remove an index table whose mapping is always the identity | If an indirection array maps slot i to entry i, fill it once at setup or eliminate it entirely, instead of rewriting or reading through it on every operation.
 - libvips-064 | Keep a short list for each class next to the large common table | A global hash of all properties is right for finding one of them.
-- liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP, OpenBLAS)
+- liquiddsp-069 | Order matrix multiply loops so the innermost loop is unit-stride | For row-major matrices, use the i-k-j loop order: broadcast one element of the left matrix and accumulate it times a contiguous row of the right matrix into a contiguous output row, instead of a dot product… (also: CMSIS-DSP, OpenBLAS, Stockfish)
 - lmdb-029 | Write a length-prefixed slice from the middle of an array without copying | A record format wants a count followed by values, and the values already lie in a larger array. (also: uWebSockets)
 - lmdb-032 | Keep small offsets in key order and let the items lie in any order | Divide a page into an array of offsets that grows from the front and items that are added from the back.
 - lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table. (also: QuestDB)
@@ -320,13 +320,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-028 | Reuse fields that mean nothing in a serialised copy | When an in-memory record is written elsewhere (to disk or the wire), fields that only matter in RAM can carry derived data such as a hash or checksum.
 - memcached-031 | Accept a text-safe encoding at the edge, but store raw bytes | Let clients send binary identifiers (hashes, packed integers) in a text-safe encoding such as base64.
 - memchr-028 | Store pattern offsets in one byte and look only at the first 255 positions | When an offset only guides a heuristic, limit the range it can cover so it fits in a byte.
-- mesen2-002 | Shrink tables and buffers so the working set stays in cache | A lookup table only helps while it stays cache-resident.
+- mesen2-002 | Shrink tables and buffers so the working set stays in cache | A lookup table only helps while it stays cache-resident. (also: Stockfish)
 - mesen2-013 | Store data at the width it is accessed | If every access reassembles a value from two bytes (`a[i] | a[i+1] << 8`), store the array as native 16-bit words. (also: ares)
 - mesen2-015 | Interleave tables that are read together | If a kernel always reads `A[i]` and `B[i]` together, store them interleaved as one array of pairs. (also: zstd, Netty, Opus, speexdsp, x264)
 - mesen2-019 | Cache configuration lookups in member fields | Going through an accessor chain such as `console->GetConfig().Flag` on every pixel adds pointer chasing and may block optimization.
 - mesen2-027 | Pass references to live state instead of building snapshots | Copying a large aggregate on every call, whether a local copy of a struct or a full multi-component state snapshot, costs memory bandwidth for data the callee mostly ignores.
 - mesen2-032 | Produce output at native resolution and upscale only when needed | If a pipeline always produces data at the worst-case size, every frame pays for 4× the pixels of the common case. (also: ares)
-- mesen2-033 | Bulk-copy blocks instead of per-element virtual calls | Dumping memory one byte at a time through a virtual accessor makes one indirect call per byte. (also: Lucene)
+- mesen2-033 | Bulk-copy blocks instead of per-element virtual calls | Dumping memory one byte at a time through a virtual accessor makes one indirect call per byte. (also: Lucene, Stockfish)
 - mesen2-034 | Snapshot source data once, then compute from the copy | Fetch shared source buffers once per refresh and pass raw pointers to the computation, rather than calling getters inside per-pixel helpers.
 - mesen2-058 | Trim per-element bookkeeping to what consumers read | For a side array with one record per byte of a large address space, every field costs memory and cache traffic on every access.
 - mesen2-062 | Bulk-copy arrays of plain values instead of per-element encoding | If elements are trivially copyable and the stored layout matches memory (single bytes, or a little-endian host), one `memcpy` or range insert replaces a per-element loop with per-byte shifts. (also: Dolphin, Jolt Physics, ScyllaDB)
@@ -350,7 +350,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-084 | Keep a one-byte grid that points into a compact record array | When only few cells of a grid need a large record, store records only for occupied cells.
 - meshopt-085 | Use a spare bit of an existing array for temporary marks | If an algorithm needs one or two flags per item for a short time, take unused bits of a per-item byte array that is already allocated.
 - mgba-013 | Put the sort key in a value's top bits so ordering is one compare | Pack metadata into the high bits of the data word, with priority in the most significant bits.
-- mgba-017 | Pre-offset base pointers and hoist invariants into locals | Do the loop-invariant address arithmetic once by offsetting a base pointer, walk with a pointer instead of an index, and copy struct fields used in loop conditions into locals.
+- mgba-017 | Pre-offset base pointers and hoist invariants into locals | Do the loop-invariant address arithmetic once by offsetting a base pointer, walk with a pointer instead of an index, and copy struct fields used in loop conditions into locals. (also: Stockfish)
 - mgba-020 | Composite in a small hot scratch buffer, then copy out once | Run multi-pass read-modify-write work in a small buffer that stays in cache, next to the other state the code uses, and publish the result to the large destination with one sequential copy.
 - mgba-022 | Own your bit layout: mask instead of extract, and shrink bulk records | To test a flag, a single AND is enough; there is no need to shift the bits out first.
 - mgba-026 | Store intermediates at the consumer's precision | If the final consumer only needs N bits, buffer at N bits.
@@ -366,7 +366,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-230 | Pack sort key and payload into one word; generate one inner loop per mode | Put the priority and flags in the high bits and the colour in the low bits of one 32-bit word, so depth testing is a single integer compare on data already loaded.
 - mimalloc-040 | Split one global free list into many small per-region lists | Give every small region of memory (here 64 KiB, holding blocks of one size) its own free list instead of one list per size class.
 - mimalloc-043 | Reserve chunks for one request size to limit fragmentation | Tag each chunk of a shared map with the size class that was first allocated from it, and search chunks with a matching tag before untagged ones.
-- mold-053 | Store the parts of a hash slot together, padded to a power of two | Parallel arrays for key, length and value cost several cache misses per lookup.
+- mold-053 | Store the parts of a hash slot together, padded to a power of two | Parallel arrays for key, length and value cost several cache misses per lookup. (also: Stockfish)
 - mold-058 | Keep a mostly empty table as 4-byte handles into dense pools | When a file format defines many slots but few of them hold an object, store a small integer per slot and put the objects in dense pools.
 - mold-059 | Cache string lengths in one byte, with a logarithmic lower bound for long ones | Short strings are the common case. Store their exact length in one byte. For longer strings, store a code for a power-of-two lower bound and find the terminator by scanning from there. Strings must be…
 - mold-060 | Store the rare exceptions, not a slot per element | If only a few elements of a huge array need extra data, keep a sorted list of those elements or attach the data to the shared target.
@@ -484,7 +484,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild, HarfBuzz, libjxl)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
-- redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly)
+- redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly, Stockfish)
 - redis-066 | Choose each object's header width from its payload size | Instead of one header sized for the worst case, offer several header classes (8/16/32/64-bit length fields) and pick per object, with a type tag in the byte just before the payload so access stays O(1).
 - redis-067 | Share one immutable instance of hot small values (flyweight), but only values known to be hot | Preallocate canonical immutable objects for frequent values (small integers, constant replies) and hand out references instead of fresh copies. (also: esbuild)
 - redis-068 | Store data once and point to it; drop fields an invariant already implies | When two indexes hold the same data, keep one copy and reference it from both; drop wrapper objects that add no information and fields whose value is fixed by an invariant. (also: Envoy, Valkey)
@@ -554,7 +554,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-048 | Pass the summary the reader needs instead of the raw data | Before copying an array between components, look at what the receiver does with it.
 - speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
 - speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
-- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT, nginx, Oxc)
+- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT, nginx, Oxc, Stockfish)
 - sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB, Valkey, Vectorscan)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation, Netty, jemalloc)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).
@@ -564,6 +564,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item. (also: Vectorscan)
 - sqlite-062 | Store small values inline instead of in a side allocation | If a value fits in fields the object already has, encode it there (an integer in the node's value slot, a 64-bit constant split across two 32-bit operands) instead of pointing to a separately allocated copy… (also: simdjson)
 - sqlite-064 | Use alignment padding as scratch space | Alignment holes in a struct are free storage.
+- stockfish-098 | Merge two running arrays that are only read as a sum | If two arrays are updated separately but every reader adds them element by element, keep only the sum and let both kinds of updates change it directly.
+- stockfish-099 | Reorder elements so that zeros fall into the same block | When blocks can be skipped only if all their elements are zero, the order of the elements decides how often that happens.
 - svtav1-102 | Split ten-bit samples into an eight-bit and a two-bit plane | Store the upper 8 bits as normal bytes and the lower 2 bits packed four to a byte.
 - svtav1-106 | Pack results back to back when one thread writes | Fixed slots of the largest size are only needed when several workers write at the same time.
 - svtav1-107 | Share one entry between all inner cells | If a property of a grid cell depends only on whether it touches the right or bottom edge, store the inner case once plus one entry per edge cell.
@@ -615,7 +617,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-035 | Drop the build-only half of a structure once it is finished | Some structures need auxiliary data only while being built.
 - yyjson-048 | Pack kind and length in one word and test or compare them together | Store type, subtype and length of a variant value in a single machine word, with the type in the low byte and the length above it. (also: Oxc)
 - yyjson-050 | Keep the open-node stack inside the nodes by reusing a field that is filled later | While a node is open, a field such as its final size is still unknown.
-- zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field. (also: Brotli)
+- zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field. (also: Brotli, Stockfish)
 - zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
 - zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry. (also: Brotli)

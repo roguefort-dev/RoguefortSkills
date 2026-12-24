@@ -1,4 +1,4 @@
-# Lens: lookup-tables (164 techniques)
+# Lens: lookup-tables (165 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -18,7 +18,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-036 | Replace a table over two keys by two small tables whose entries are OR-ed | If a function of two bytes can be written as bits from the first combined with bits from the second, store one 256-entry table for each and combine them.
 - cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1)
 - cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its…
-- croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count.
+- croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count. (also: Stockfish)
 - datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once.
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.
 - dav1d-015 | Shift, negate or halve table values so they fit the narrowest type | Look at the range of a constant table. Subtracting from a constant, changing the sign convention or indexing by i/2 often makes the values fit in 8 bits. Undo the mapping in the arithmetic, where it is often…
@@ -43,10 +43,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-036 | Look up the low and high bytes separately and recombine per segment | When 8-bit table entries are too coarse, store 16-bit entries as two byte tables.
 - faiss-037 | Build a table of subset sums from smaller subsets | A 16-entry table holding the sum of every subset of four values does not need a loop over the bits of each index. (also: SVT-AV1)
 - ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate, libjxl)
-- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse, Lucene)
+- ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse, Lucene, Stockfish)
 - ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup. (also: astc-encoder)
-- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder, libjxl)
+- ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder, libjxl, Stockfish)
 - fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each. (also: fmt)
 - fftw-014 | Store a few coefficients and compute the rest by multiplication | When a kernel needs many powers of one base, load a logarithmic subset and form the others by products inside the kernel.
 - fftw-015 | Keep a small table of index multiples | When a kernel reads elements at many multiples of a run-time stride, precompute the products once per plan and index through the table.
@@ -73,7 +73,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ispc-008 | Rotate and shift lanes with one shuffle whose pattern comes from a table | A shuffle with run-time indexes can do any rotation.
 - jpegturbo-021 | Clamp with a padded lookup table and mask the index so it can never leave the table | Precompute the clamped result for every value that valid input can produce, including the overshoot on both sides and any constant offset.
 - jpegturbo-022 | Turn a fixed linear combination of bytes into table lookups with the rounding folded in | If each input has at most a few hundred values and is multiplied by constant weights, tabulate the products in fixed point.
-- jpegturbo-023 | Store table entries already multiplied by their stride so that the index is a plain sum | When a combined index is formed as a * stride_a + b * stride_b + c, and a, b, c come from tables, store the products in the tables. (also: Embree)
+- jpegturbo-023 | Store table entries already multiplied by their stride so that the index is a plain sum | When a combined index is formed as a * stride_a + b * stride_b + c, and a, b, c come from tables, store the products in the tables. (also: Embree, Stockfish)
 - libdeflate-021 | Resolve two short symbols with one table lookup | If two complete codes often fit inside the index bits, store both results in the entry.
 - libdeflate-022 | Build a replicated lookup table by doubling it | A prefix-indexed table repeats short codes at a regular stride.
 - libdeflate-025 | Fold a two-range lookup into one table with a computed shift | If a mapping repeats its pattern at a coarser scale, use one small table for both ranges.
@@ -157,6 +157,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-162 | Precompute linear-filter responses per input value | If a filter is linear, its output is a sum of each input sample's response.
 - speexdsp-018 | Pick a full table or an interpolated one by comparing their sizes | If a parameter takes only a few distinct values, store the exact coefficients for each one.
 - speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.
+- stockfish-052 | Find a multiplier that turns scattered bits into an index | A function depends only on a few scattered bits of a word.
 - tantivy-048 | Look up the length class of a byte in a 16-entry table | When the leading bits of a byte determine a length, index a tiny table with its high four bits.
 - vectorscan-065 | Test membership in any set of bytes with small tables | Store the 256 membership bits as two tables of 16 bytes, one for each value of the top bit.
 - x264-032 | Precompute a signed-delta cost table and shift its base by the prediction | If a cost depends only on the difference between a value and a prediction, tabulate it once for all differences.

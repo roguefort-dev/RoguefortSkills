@@ -1,4 +1,4 @@
-# Before/after examples for mesen2 cards (100 cards)
+# Before/after examples for mesen2 cards (101 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## mesen2-NNN /{p=1;print;next} /^## /{p=0} p' mesen2.md
@@ -883,6 +883,23 @@ function is_uninitialized(e):                // derived when somebody looks
 // 2.6-5.4x for random reads over 1 MB of addresses; 8 MB of side data instead of 40 MB
 // differs: a byte that was read first and written later no longer counts as uninitialized
 // clock must start at 1; a 32-bit stamp wraps, so rebase or widen it if that matters
+```
+
+## mesen2-059 — Turn off runtime hardening in the hot module and default to LTO
+
+### Generic form
+Before:
+```text
+fn options() {
+  return ["-O3"]                    // the distribution may add stack checks
+}
+```
+After:
+```text
+// only for a program that processes no untrusted data
+fn options() {
+  return ["-O3", "-fno-stack-protector"]
+}
 ```
 
 ## mesen2-062 — Bulk-copy arrays of plain values instead of per-element encoding

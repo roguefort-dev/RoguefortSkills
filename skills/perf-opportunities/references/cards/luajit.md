@@ -75,12 +75,12 @@ Watch out: A new key now costs two searches. If redirection is impossible, the c
 Seen in LuaJIT: a1f66abe4e 2011-04-10 "Avoid phantom stores to proxy tables": the store function searches first and creates a key only if no handler takes the write.
 
 ### luajit-014 — Keep memory pre-initialised instead of clearing it at each use
-Lens: laziness · Source: LuaJIT
+Lens: laziness · Source: LuaJIT · Also: Stockfish
 Principle: Initialise a stack or pool once when it is created or grown, and define what stale content is allowed. Each use then only writes the slots that must have a defined value.
 Why it is faster: Clearing a whole frame on every call costs time proportional to the frame size, while most slots are written before they are read. Moving the initialisation to growth makes it a one-time cost per slot.
 Applies elsewhere: Web / backend: Reuse request scratch objects and reset only the fields that the next request reads. • Native / systems: Stack frames, arenas and connection buffers that are zeroed once per page. • Audio / DSP / graphics: Allocate cleared delay lines once and track how much of them is valid. • Embedded: Zero the memory pool at boot instead of at each allocation.
 Watch out: Stale references can keep objects alive or leak data between users. A garbage collector must be told which slots are live.
-Seen in LuaJIT: ab90b8fc2b 2010-02-11 The interpreter switches to pre-initialised stacks and drops the loop that cleared each new frame. Only missing parameters are still set. • 565eb39574 2010-02-11 The same clearing is removed from the exit handling and from the generated code.
+Seen in LuaJIT: ab90b8fc2b 2010-02-11 The interpreter switches to pre-initialised stacks and drops the loop that cleared each new frame. Only missing parameters are still set. • 565eb39574 2010-02-11 The same clearing is removed from the exit handling and from the generated code. • Also seen in Stockfish (stockfish-034): 9fd5b44d60 2021-05-31 Writes the depth into all entries of the search stack at the start of a search instead of at every node. The message calls it "probably a tiny speedup".
 
 ### luajit-015 — Borrow input memory and copy only on the first write
 Lens: laziness · Source: LuaJIT

@@ -1,4 +1,4 @@
-# Lens: algorithms (1096 techniques)
+# Lens: algorithms (1104 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -151,7 +151,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-028 | Test a long value list against block ranges with one binary search | To see whether a block with a minimum and maximum can contain any of many wanted values, sort the values once. (also: Apache Arrow)
 - dav1d-001 | Thread a linked list of the interesting elements through the output array itself | If a first pass finds the nonzero elements of a sparse array and a second pass must visit them, store in each such slot the value together with the index of the previously found one.
 - dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
-- dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring)
+- dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring, Stockfish)
 - dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop. (also: libvips)
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons. (also: Vectorscan)
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
@@ -224,7 +224,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-005 | Add long inputs as a tree of blocks to gain accuracy without slowing down | Split the range in halves until a block is small, sum that block with the fast loop, and add the partial sums on the way back.
 - eigen-006 | Simplify a permutation of axes before choosing a loop | Remove axes of length one and join neighbouring axes that stay neighbours.
 - eigen-007 | Combine several reflections into one block update | A product of reflections can be written as the identity minus one product of three matrices, with a small triangle in the middle.
-- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop. (also: OpenBLAS)
+- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop. (also: OpenBLAS, Stockfish)
 - eigen-009 | Accumulate many small rotations and apply them as one product | A sweep produces rotations of row pairs.
 - eigen-010 | Solve small diagonal triangles and leave the rest to products | Cut a triangular solve into blocks. Solve the small triangle on the diagonal, then subtract the effect of these results from all remaining rows as a plain product. (also: OpenBLAS)
 - eigen-011 | Cut a chain where the connection is too small to matter | If the entry that links two parts is negligible against the size of the whole problem, set it to zero.
@@ -244,10 +244,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-004 | Remove candidates that a new best result has already beaten | One test often yields several candidates, each with a cheap lower bound.
 - embree-005 | When comparing two trees, open the larger of the two nodes | To find all overlapping pairs between two trees, do not open both nodes at each step.
 - embree-006 | Keep the stack of a halving search in one integer | A search that halves an interval again and again visits its pieces from left to right.
-- embree-007 | Reject with a cheap enclosing shape before the exact solver | Before an expensive exact test, enclose the object in a simple shape that can be tested in a few operations. (also: HarfBuzz, Bevy)
+- embree-007 | Reject with a cheap enclosing shape before the exact solver | Before an expensive exact test, enclose the object in a simple shape that can be tested in a few operations. (also: HarfBuzz, Bevy, Stockfish)
 - embree-009 | When filling a wide node, always split the largest child next | A node with many children is built by repeated two-way splits.
 - embree-010 | Try the expensive method only when the cheap one leaves something to gain | Compute the cheap candidate first and judge it by a number you already have. (also: Lucene)
-- embree-012 | Move the items that cannot qualify aside before sorting | If only items above a cutoff will be used, partition them out first and sort only those.
+- embree-012 | Move the items that cannot qualify aside before sorting | If only items above a cutoff will be used, partition them out first and sort only those. (also: Stockfish)
 - embree-013 | Write the output as if nothing were filtered, and redo it only if something was | Compacting valid items in parallel normally needs a counting pass before the writing pass.
 - embree-014 | Split a sorted run of codes at the highest differing bit | In a sorted run of integer codes, the first and last code tell which bit changes first.
 - embree-015 | Recompute short codes inside a crowded cell | Short grid codes sort fast but give the same code to items that lie close together.
@@ -416,7 +416,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-002 | Switch to a cheaper estimator when the subproblem is small | In a divide-and-conquer algorithm, the setup for a good split is worth its price only if the subproblem is large.
 - highway-003 | Reuse the sample you already drew to detect easy inputs, then verify in one linear pass | An algorithm that samples its input can test the sample for structure at almost no extra cost: all equal, two values, or already sorted. (also: QuestDB, Velox)
 - highway-004 | Partition two-valued data by counting and overwriting, and undo if a third value appears | If the data seem to hold only two distinct values, sorting them is just counting.
-- highway-006 | Sort indices by packing key and index into one wide integer | To obtain the permutation that sorts an array, convert each key to unsigned bits that keep its order, place it in the upper half of a wider integer and put the index in the lower half. (also: libjxl)
+- highway-006 | Sort indices by packing key and index into one wide integer | To obtain the permutation that sorts an array, convert each key to unsigned bits that keep its order, place it in the upper half of a wider integer and put the index in the lower half. (also: libjxl, Stockfish)
 - highway-007 | Give each bucket of keys a one-byte seed so that lookups need a single small table read | For a fixed key set, spend effort at build time: divide the keys into small buckets and search, per bucket, for a seed that sends all its keys to free slots.
 - highway-008 | Compute once which pairs could ever conflict, and test only those for each candidate | When a search tries many candidates and checks all pairs each time, look for a part of the result that does not depend on the candidate.
 - highway-009 | Decouple a two-parameter search and stop at the first proof of failure | If a solution needs two parameters found by trial, look for the one that governs a cheap global property first.
@@ -831,7 +831,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT, Vectorscan)
 - re2-023 | Combine many patterns into one machine and scan the input once | Instead of running each of k matchers over the same input, merge them into one automaton whose final states carry the ids of the patterns that match. (also: mold)
 - re2-024 | Record a result where it occurs instead of carrying a marker along | If a marker is passed from state to state only so that it can be read at the end, store the information in the one state in which it arises.
-- re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring. (also: Tantivy, VictoriaMetrics, Lucene, Oxc)
+- re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring. (also: Tantivy, VictoriaMetrics, Lucene, Oxc, Stockfish)
 - re2-026 | Evaluate many AND/OR conditions by counting satisfied inputs upwards | Share equal sub-conditions in one graph.
 - re2-027 | Drop filter terms that fire often and add little precision | An AND condition stays safe if some of its terms are removed, since it only lets more candidates through. (also: Vectorscan)
 - re2-028 | Remove implied terms by processing the strongest first | If finding one term makes another redundant, as a substring does for any longer string containing it, sort so that the implying terms come first.
@@ -839,7 +839,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-030 | Turn a predicate into a key range so an index can skip most rows | Work out the smallest and largest key that could possibly satisfy a predicate, scan only that range of the sorted data, and apply the predicate there.
 - re2-031 | Refine a partition through range boundaries instead of per-element labels | To find which values are treated alike by a set of ranges, keep only the ends of intervals and one colour per interval.
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
-- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox, Vectorscan)
+- redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox, Vectorscan, Stockfish)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2, Valkey)
 - redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates. (also: Caffeine)
@@ -966,17 +966,25 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-005 | Give the append-at-the-end case its own cheap path | When keys arrive in increasing order, skip the general insert machinery. (also: CRoaring, LMDB, Dragonfly, Skia)
 - sqlite-006 | Return what you already computed; never recompute it downstream | If a callee already knows a value the caller needs next (a length, a size, a classification, a seek result, an end-of-data state), return it. (also: curl, simdutf, Oxc)
 - sqlite-007 | Sort with buffered runs and a k-way merge, not by inserting into a tree | Buffer records in memory, sort them in bulk, spill sorted runs sequentially when memory fills, and merge the runs with a tournament tree. (also: PostgreSQL, DataFusion)
-- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene, Apache Arrow)
+- sqlite-008 | Don't fully sort when you only need part of the order | For top-K, keep a bounded structure of K items. (also: PostgreSQL, RocksDB, Faiss, Lucene, Apache Arrow, Stockfish)
 - sqlite-009 | Drive recursive and best-first evaluation from a work queue | Evaluate fixpoints breadth-first from one FIFO queue instead of copying "current" and "next" tables each round.
 - sqlite-010 | Edit in place with the minimum movement | When a structure changes a little, change only that part.
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
 - sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt, SVT-AV1)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known.
-- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan, Oxc)
+- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan, Oxc, Stockfish)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case.
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position.
 - sqlite-018 | Use logarithmic and exact-integer numeric algorithms | Compute powers by squaring, not by repeated multiplication.
+- stockfish-007 | Note while writing which blocks are not empty | If the consumer of a buffer first has to find its nonzero parts, let the producer note them while the values are still in registers.
+- stockfish-010 | Start from the few candidates and look at the gap | To find all items that stand alone between a fixed point and an attacker, do not expand from the fixed point twice.
+- stockfish-011 | Build the condition into the generator | Instead of generating all candidates and discarding the invalid ones later, compute a mask of allowed results first and intersect it with the generator's sets.
+- stockfish-017 | Stop the recursion one level earlier | If the last level of a recursion only counts or returns a constant, handle it in the level above.
+- stockfish-018 | Look up the difference of two hashes | With a hash built by exclusive or, the difference of two states equals the hash of the steps between them.
+- stockfish-020 | Restore saved values instead of computing them back | When a state is changed and later returned to its former value, keep the derived values of the old state in a small record per step.
+- stockfish-021 | Send easy inputs to a smaller model | If a cheap measure separates easy inputs from difficult ones, train or tune a small model for the easy ones and use the large model only for the rest.
+- stockfish-023 | Order a fixpoint iteration so that results flow forward | When values depend on each other and a table is swept until nothing changes, number the entries so that the easily decided ones come first and others depend on earlier entries.
 - svtav1-002 | Search only the part no earlier window covered | When several search windows overlap and only the overall best counts, a position judged once does not have to be judged again.
 - svtav1-006 | Let two coarse results decide which fine splits to try | Fine variants usually behave like the coarse variant they refine.
 - svtav1-008 | Visit positions coarse to fine when a table has a cap | If only a limited number of entries can be kept, the visiting order decides which ones.
@@ -998,7 +1006,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-018 | Search a large index through layers of every eighth entry | Above the full list of block checkpoints, store a second list with the last key of each group of eight, and repeat until one group remains.
 - tantivy-021 | Parse a common prefix once and then look ahead | If two grammar alternatives start with the same construct, do not try the first, fail behind the construct and parse it again for the second. (also: Oxc)
 - tigerbeetle-001 | Use one hash probe per check-and-insert, and pick the map shape for how it is iterated | Do "does it exist, otherwise insert" as a single get-or-put. (also: QuestDB, Apache Arrow, Oxc)
-- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil, Jolt Physics)
+- tigerbeetle-002 | Hash fixed-width keys with an inlined multiply-mix, and map to N buckets with fastrange | When a key is a known-size integer, hash it with a few inlined multiply-xor steps instead of a general byte-stream hasher. (also: PPSSPP, Highway, Abseil, Jolt Physics, Stockfish)
 - tigerbeetle-003 | K-way merge: from a binary heap to a cache-aligned struct-of-arrays loser tree | Merge k sorted streams with a tournament (loser) tree: one leaf-to-root path of log2(k) compares per output, with nodes in an implicit flat array, keys and ids in separate cache-aligned arrays, and the winner… (also: QuestDB, DataFusion, Velox)
 - tigerbeetle-004 | Exploit existing order: track sortedness, sort small suffixes into runs, and merge | Append to a flat buffer and keep a running "still sorted" flag, sorting only if it is false. (also: ClickHouse, Velox)
 - tigerbeetle-005 | Sort fixed-width integer keys with an LSD radix sort that skips trivial passes | For unsigned fixed-width keys, use a stable out-of-place LSD radix sort. (also: FFmpeg, Folly, mold, Box2D, EnTT, QuestDB, Velox)
@@ -1039,7 +1047,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - vectorscan-011 | Build a special matcher when the set of patterns is small | Decide by the number and the length of the patterns which method to build.
 - vectorscan-012 | Choose the test for a set by the shape of the set | Look at the set once when it is built. One value needs one compare, two values that differ in a bit need a mask and a compare, sets with structure need small tables, and only the rest needs the general method.
 - vectorscan-014 | Replace a chain of states by one block compare | Machines for long strings contain chains in which each state has one way forward and otherwise behaves like the others.
-- vectorscan-015 | Advance all active states of a machine with a few shifts | Keep one bit for each state and number the states so that most edges go up by a small distance.
+- vectorscan-015 | Advance all active states of a machine with a few shifts | Keep one bit for each state and number the states so that most edges go up by a small distance. (also: Stockfish)
 - vectorscan-016 | Keep one timestamp where only one can matter | For "between a and b steps since some start", look at which bounds exist.
 - vectorscan-018 | Let many counters share one scan of the input | When several bounded counters wait for bytes of the same class, scan once for the first byte outside the class.
 - vectorscan-019 | Shorten the input from the end before running the machine | If every match must end with a byte from a known small set, search for that set backwards from the end.
@@ -1063,7 +1071,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-019 | Reduce a list by local merges without sorting it again | To cut a list of buckets to a limit, compute the weight of each bucket once.
 - victoriametrics-020 | Pick the group of files whose merge rewrites the least per gained row | Sort the files by size and look at each run of neighbours. (also: Lucene)
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table. (also: zlib-ng)
-- volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen, libjxl)
+- volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen, libjxl, Stockfish)
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.

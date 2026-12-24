@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "stockfish-025",
+  "winner": "original",
+  "start": "bring a short list into the order of a list of keys",
+  "result": "inner loop one place later against the loop from the own place: 0.93-1.18x (3, 8 records, random order), 0.81-1.15x (30, 100), 0.04-0.18x already in order, 0.47-0.89x with one record moved; a table of places (luajit-014) gives 4.07-16.8x at 30-100 records in random order (6 runs, base and native)"
+ }
+]

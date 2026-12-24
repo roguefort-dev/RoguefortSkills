@@ -1,4 +1,4 @@
-# Lens: laziness (468 techniques)
+# Lens: laziness (469 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -8,7 +8,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-021 | Keep a borrowed view and create the owning copy only for temporaries | An argument wrapper that accepts both references and temporaries needs an owned string only for the temporary.
 - abseil-022 | Do expensive bookkeeping only when it can matter | Lock-order checking needs graph nodes only for locks that are ever held together.
 - abseil-023 | Record "unchanged" instead of copying unmodified state | A save and restore of a large set of settings can skip each entry that still has its default.
-- aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka, HarfBuzz, Caffeine)
+- aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka, HarfBuzz, Caffeine, Stockfish)
 - aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc, Oxc)
 - aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured. (also: Apache Arrow)
 - aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first. (also: DataFusion)
@@ -44,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers. (also: Velox)
 - clickhouse-022 | Do not search for unmatched entries when every entry matched | Outer joins, diffs and mark-and-sweep all end with a walk over everything to find entries that were never touched.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
-- croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded. (also: Lucene)
+- croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded. (also: Lucene, Stockfish)
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product. (also: HarfBuzz)
 - croaring-026 | Ask "is it empty" with a cheaper test than counting | After an operation that may leave nothing behind, test for emptiness directly.
 - croaring-028 | Drop shared blocks directly instead of making them private first | Before an operation takes a private copy of shared data, check whether the data survives the operation.
@@ -189,7 +189,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-019 | Skip expensive per-sample stages until the state machine needs them | Keep updating cheap history buffers on every sample, but run costly computations such as a full correlation or a frequency-correction mixer only when the current state uses their output, for example after…
 - lmdb-008 | Find the position with read-only access before making pages writable | In a copy-on-write structure, search first and check whether the operation will change anything.
 - lmdb-009 | Use kept counters to skip the most expensive level of a tree walk | To free a whole tree, only the numbers of its pages are needed, and those of the leaves are already listed in their parents.
-- luajit-014 | Keep memory pre-initialised instead of clearing it at each use | Initialise a stack or pool once when it is created or grown, and define what stale content is allowed.
+- luajit-014 | Keep memory pre-initialised instead of clearing it at each use | Initialise a stack or pool once when it is created or grown, and define what stale content is allowed. (also: Stockfish)
 - luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark.
 - luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed.
 - luajit-018 | Remove a guard when nobody needs what it protects | Mark guards that only protect a result, such as an overflow check, as removable.
@@ -199,7 +199,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-015 | Skip saving state for a successor that will not come | Streaming code saves its history after each unit for the benefit of the next.
 - melonds-047 | Store an index, resolve it at the last moment | If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden.
 - melonds-075 | Don't maintain state nobody observes; reconstruct it on demand | A fast engine doesn't have to mirror every bookkeeping field of the reference model.
-- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA, Bevy)
+- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA, Bevy, Stockfish)
 - melonds-118 | Acquire costly resources only while they are in use | Devices such as microphones, cameras and sensors cost CPU, power and OS attention while open, even when paused.
 - melonds-140 | Decode-once texture cache invalidated by dirty-block bitmaps | Converting textures from a source format on every use wastes work when the source memory rarely changes.
 - melonds-144 | Diff a state snapshot to decide which stages to redo, and batch the unchanged spans | When state can change partway through a stream of work, XOR the current registers against the last snapshot.
@@ -219,7 +219,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-113 | Tell listeners what kind of reload happened so they can skip unneeded work | A generic "loaded" event makes every subscriber redo its full initialization.
 - mesen2-118 | Filter rules when they are installed, not when they are checked | If a rule property decides which events it applies to, use that property when building the per-event lookup lists. (also: Oxc)
 - mesen2-140 | Don't invalidate a cache that is already empty | At construction or first use, a cache has nothing to invalidate.
-- mesen2-152 | Render in batches, catching up only when state changes | Don't produce output one step at a time. (also: Snes9x)
+- mesen2-152 | Render in batches, catching up only when state changes | Don't produce output one step at a time. (also: Snes9x, Stockfish)
 - mesen2-153 | Skip rendering frames that would never be displayed | When the simulation runs faster than the display, as in fast-forward, rendering every frame wastes time on pictures that will be overwritten before anyone sees them. (also: ares, DuckStation)
 - mesen2-159 | Run a subsystem only when a deadline could be crossed | For a component whose output matters only at certain moments, keep a cheap per-tick check of whether any of those moments falls inside the time not yet run.
 - mesen2-163 | Record raw state in a ring buffer and format it only when viewed | Logging every event as formatted text is slow.
@@ -337,7 +337,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-029 | Throttle periodic housekeeping | Scanning a cache for stale entries every frame costs more than the memory it frees.
 - ppsspp-034 | Accumulate invalidations and apply them on switch, not by broadcast | Propagating every change to all consumers right away costs O(consumers) per change.
 - ppsspp-061 | Don't throw away caches when they are still valid | Derived caches (compiled code, uploaded textures, shaders) are expensive to rebuild. (also: melonDS, Flycast)
-- ppsspp-067 | Intersect dirty bits with an “applicable” mask computed once | When an update routine tests many dirty flags and then checks whether each target exists, precompute a bitmask of the targets that exist when the object is created.
+- ppsspp-067 | Intersect dirty bits with an “applicable” mask computed once | When an update routine tests many dirty flags and then checks whether each target exists, precompute a bitmask of the targets that exist when the object is created. (also: Stockfish)
 - ppsspp-081 | Hoist per-call setup out of per-element functions | If a function called per pixel or per element recomputes values that are fixed for the whole operation (base pointers, strides, format info), compute them once in the caller and pass them in.
 - ppsspp-094 | Dirty bits gate expensive state derivation | Give each group of inputs a dirty bit. Rebuild derived objects (keys, pipelines, uniforms) only when a relevant bit is set, and clear the bits afterwards. Most frames change little, so hash lookups and…
 - ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input. (also: esbuild)
@@ -415,6 +415,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back. (also: Apache Arrow)
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
+- stockfish-028 | Produce candidates in stages and stop when one suffices | If the consumer usually stops after a few candidates, do not create, score and sort all of them first.
 - svtav1-028 | Compare with a constant without filling a block | If a prediction is one value for the whole block, keep that value in a register and compare the source directly with it.
 - tantivy-025 | Thread the current candidate through construction | Creating an iterator often includes positioning it on its first match, which can be expensive.
 - tantivy-027 | Rank by a cheap internal key and convert only the winners | Rank by the raw stored representation as long as its order equals the order of the final value: an order-preserving integer, or a term number in a sorted dictionary.
@@ -423,7 +424,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-020 | Split execution into a prefetch phase and a synchronous execute phase | Before executing a batch, gather every key it will touch, dedup them, and resolve them concurrently, cheapest source first (object cache, range reject, in-memory table, then disk).
 - tigerbeetle-021 | Single-flight: never do the same in-flight work twice | Before starting an expensive fetch, check whether the same key is already queued, in flight, or being written. (also: esbuild, Netty, Dragonfly, ScyllaDB, Velox, Caffeine)
 - tigerbeetle-022 | Ask the weakest question that answers the need | If the caller only needs to know whether something exists, record a found flag instead of loading the object. (also: RE2)
-- tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other. (also: ScyllaDB)
+- tigerbeetle-023 | Collapse duplicate writes and cancel opposing ones before they are persisted | In a write buffer, keep only the last write per key, and where semantics allow (an index whose key is its whole value, with no upserts), let an insert and a delete of the same key annihilate each other. (also: ScyllaDB, Stockfish)
 - tigerbeetle-024 | Do not maintain derived data nobody reads | Every secondary index on a hot field costs a remove plus an insert per update.
 - tigerbeetle-025 | Short-circuit trivial, degenerate and already-optimal cases | Test for empty input, a candidate that is already optimal, a feature with nothing to do, or a resource that cannot be used, and exit before the expensive path.
 - tigerbeetle-027 | Drop lookups and dedup that the caller or upstream already guarantees | If the caller already holds the old value, make the API take it instead of looking it up again.

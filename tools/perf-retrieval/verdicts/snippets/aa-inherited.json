@@ -1874,5 +1874,13 @@
  "envoy-176": {
   "before": "# allocations are looked at only when someone suspects a problem\nrun profiler program big_input",
   "after": "counts = {}\nfor file in FIXED_INPUTS {\n  reset(counting_allocator)\n  program(file)\n  counts[file] = [counting_allocator.allocations, counting_allocator.reallocations]\n}\nwrite(\"allocations.txt\", counts)\nfail_if_changed(\"allocations.txt\")         # the difference is part of the review"
+ },
+ "zstd-147": {
+  "before": "fn release(source) {\n  let probe = compile(source, [\"-O3\", \"-fprofile-generate\"])\n  run(probe, [\"short\", \"one-mode\"])                  // the other mode counts as cold\n  return compile(source, [\"-O3\", \"-fprofile-use\"])\n}",
+  "after": "fn release(source) {\n  let probe = compile(source, [\"-O3\", \"-fprofile-generate\"])\n  for mode in ALL_MODES { run(probe, [\"long\", mode]) }\n  return compile(source, [\"-O3\", \"-fprofile-use\"])\n}"
+ },
+ "mesen2-059": {
+  "before": "fn options() {\n  return [\"-O3\"]                    // the distribution may add stack checks\n}",
+  "after": "// only for a program that processes no untrusted data\nfn options() {\n  return [\"-O3\", \"-fno-stack-protector\"]\n}"
  }
 }

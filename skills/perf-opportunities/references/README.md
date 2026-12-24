@@ -1,23 +1,23 @@
 # Technique library
 
-7190 distinct optimization techniques mined from the commit histories of 110 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6266 cross-project duplicates folded).
+7210 distinct optimization techniques mined from the commit histories of 111 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6388 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1096 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 468 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1104 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 469 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 192 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 316 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 164 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| caching | 320 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 165 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 274 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 721 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 230 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 366 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 621 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| simd | 368 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 623 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 423 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 489 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| concurrency | 490 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 217 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 299 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 200 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
@@ -25,7 +25,7 @@
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 230 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 128 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 129 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 41 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 118 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -129,6 +129,7 @@
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 163 |
+| Stockfish | stockfish | 20 |
 | SVT-AV1 | svtav1 | 30 |
 | Tantivy | tantivy | 40 |
 | TigerBeetle | tigerbeetle | 120 |

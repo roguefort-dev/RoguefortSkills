@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'oxc', prefix: 'oxc', name: 'Oxc', url: 'https://github.com/oxc-project/oxc', license: 'MIT' },
+  { repo: 'stockfish', prefix: 'stockfish', name: 'Stockfish', url: 'https://github.com/official-stockfish/Stockfish', license: 'GPL-3.0' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

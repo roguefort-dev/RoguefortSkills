@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (109 cards)
+# Before/after examples for zstd cards (110 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -2697,6 +2697,26 @@ align 16
 emit_symbol:                          // starts at a fetch boundary
     ...
     jump_if_more emit_symbol
+```
+
+## zstd-147 — Feed profile-guided optimisation with a representative built-in workload
+
+### Generic form
+Before:
+```text
+fn release(source) {
+  let probe = compile(source, ["-O3", "-fprofile-generate"])
+  run(probe, ["short", "one-mode"])                  // the other mode counts as cold
+  return compile(source, ["-O3", "-fprofile-use"])
+}
+```
+After:
+```text
+fn release(source) {
+  let probe = compile(source, ["-O3", "-fprofile-generate"])
+  for mode in ALL_MODES { run(probe, ["long", mode]) }
+  return compile(source, ["-O3", "-fprofile-use"])
+}
 ```
 
 ## zstd-152 — Keep expensive invariant checks at loop boundaries, not inside the loop
