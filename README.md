@@ -4,10 +4,21 @@ Agent skills for practical optimization, codebase cleanup, and search performanc
 
 | Skill | What it does |
 |---|---|
+| [perf-workflow](skills/perf-workflow/SKILL.md) | Run a whole-project review, implement improvements and verify results with both performance skills |
 | [perf-aio](skills/perf-aio/SKILL.md) | Performance diagnosis, optimization patterns and graphics guidance |
 | [john-wick](skills/john-wick/SKILL.md) | Cleanup sweeps that find every instance of a code smell; first pass: implicit state machines |
 | [search-console-opportunities](skills/search-console-opportunities/SKILL.md) | Prioritize SEO actions using Google Search Console exports |
 | [perf-opportunities](skills/perf-opportunities/SKILL.md) | Full performance review of a codebase against 7,000+ distinct techniques mined from 133 performance-critical projects; upgrade paths lead from any version straight to the measured best; writes an opportunities report |
+
+## Run the optimization workflow
+
+Install the workflow with its two companions.
+
+```sh
+npx skills add roguefort-dev/RoguefortSkills --skill perf-workflow perf-aio perf-opportunities
+```
+
+Run `/perf-workflow` in the project for a complete sweep. Use `/perf-workflow audit only` to stop after the report or name a directory to narrow the scope. SEO applies only to public web pages. The workflow retains small verified gains and tests alternatives when a change misses its budget.
 
 ## Install Perf AIO
 
