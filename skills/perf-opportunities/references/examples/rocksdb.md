@@ -1,4 +1,4 @@
-# Before/after examples for rocksdb cards (149 cards)
+# Before/after examples for rocksdb cards (150 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## rocksdb-NNN /{p=1;print;next} /^## /{p=0} p' rocksdb.md
@@ -3805,6 +3805,29 @@ function find(table, key):
     return low
 // now a change can be judged by what it removes: counted, 10.0 comparisons for each search in 1,000 entries
 // fewer steps are not always less time: measure that as well
+```
+
+## rocksdb-183 — Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears
+
+### Generic form
+Before:
+```text
+t = now()
+parallel_for i in 0..10000 on n threads:
+    operation()
+report(now() - t)                  // total, with uneven start and end
+```
+After:
+```text
+stop = false
+start n - 1 threads: while not atomic_load(stop): operation()
+wait until all of them have done one operation
+for sample in 0..samples:
+    t = now()
+    operation()
+    record(now() - t)              // time of one operation under load
+atomic_store(stop, true)
+join threads
 ```
 
 ## rocksdb-187 — Keep counters per thread or per core and sum them on read

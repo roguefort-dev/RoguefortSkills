@@ -75,12 +75,12 @@ Watch out: The counts are estimates and the two sides give different kinds of an
 Seen in Dragonfly: e9f5039665 2023-03-18 Added this method, called HeavyKeeper, to follow the most used keys for diagnosis. It was off by default.
 
 ### dragonfly-016 — Keep free ranges in two orders
-Lens: algorithms · Source: Dragonfly
+Lens: algorithms · Source: Dragonfly · Also: Wasmtime
 Principle: Store each free range in a map by start and in a map by length. The first map finds the neighbours for joining. The second finds the smallest range that is large enough.
 Why it is faster: With one order, either the allocation or the joining needs a full scan. With both, each takes a logarithmic search. Joining on each free keeps the number of ranges small.
 Applies elsewhere: Web / backend: Find free time slots of a given length in a calendar. • Native / systems: File systems, memory managers and address spaces. • Audio / DSP / graphics: Manage free space in one large GPU buffer. • Embedded: Allocate areas in external memory.
 Watch out: Both orders must change together. The smallest fitting range can leave many tiny rests, so round the sizes up. Double release needs a check. Measured for this catalogue on a Ryzen 9 7900X: with 100 living blocks it ran at 0.21-0.26x of first fit; a buddy system (sqlite-078) was 3-23x faster, but used up to 1.3x the memory
-Seen in Dragonfly: 0daa221ff5 2022-04-29 Added a tree of free ranges with one index by start and one by length. It joins a released range with its neighbours.
+Seen in Dragonfly: 0daa221ff5 2022-04-29 Added a tree of free ranges with one index by start and one by length. It joins a released range with its neighbours. • Also seen in Wasmtime (wasmtime-073): c26d8c7aa6 2026-04-08 The free list of the reference-counting collector got a second map from block length to addresses. The message names the former search as linear in the worst case.
 
 ### dragonfly-020 — Register a lock only when another task could see it
 Lens: laziness · Source: Dragonfly

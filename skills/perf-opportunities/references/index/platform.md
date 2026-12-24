@@ -1,4 +1,4 @@
-# Lens: platform (120 techniques)
+# Lens: platform (122 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -122,5 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - uv-111 | Clone a whole folder with one call instead of handling each file | Some file systems can copy a folder tree as a copy-on-write clone in one system call.
 - valkey-136 | Release each object in the snapshot child as soon as it has been written | In a forked child that writes a snapshot, free objects through the allocator after serializing them.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
+- wasmtime-092 | Ask the system which pages changed and restore only those | Some systems can list the pages of a range that were written since it was set up.
+- wasmtime-094 | Let neighbours serve as each other's guard zone | Large unmapped guard zones between regions waste address space.
 - xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads. (also: libjpeg-turbo)
 - zlibng-062 | Hand the whole operation to a hardware unit when the request fits, and keep software for the rest | Some machines implement a complete algorithm in one instruction or device.

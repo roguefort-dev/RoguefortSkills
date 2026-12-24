@@ -1,4 +1,4 @@
-# Lens: algorithms (1139 techniques)
+# Lens: algorithms (1148 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects. (also: mGBA)
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
-- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics, EnTT, QuestDB, HarfBuzz, Skia, Go)
+- aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics, EnTT, QuestDB, HarfBuzz, Skia, Go, Wasmtime)
 - aeron-007 | Bound every scan by what can actually contain a match | Stop a scan as soon as structure guarantees nothing further can match: at the first never-used slot in an append-only table, when the live-entry count hits zero, at the last position where a pattern can still…
 - aeron-009 | Pick the timer mechanism for the timer count: deadline fields, wheel or heap | With a few timers, store a precomputed deadline per object and compare it to the loop's `now`. (also: crossbeam, Valkey)
 - aeron-010 | Fan out with a single-writer overwriting broadcast buffer | For one-to-many notification, let a single transmitter overwrite a ring without waiting for receivers.
@@ -181,7 +181,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-008 | Count distinct short pieces to guess if data will compress | Data compresses well when short byte sequences repeat.
 - dragonfly-013 | Merge many sorted lists in pairs, not one after another | Merge neighbours first, then the results in pairs, until one list is left. (also: Vectorscan)
 - dragonfly-015 | Track the most frequent keys in a small fixed table | Each cell holds one key fingerprint and a count.
-- dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length.
+- dragonfly-016 | Keep free ranges in two orders | Store each free range in a map by start and in a map by length. (also: Wasmtime)
 - duckdb-001 | Replace hashing with direct addressing when the key domain is small and dense | If keys are integers in a known small range, use `key - min` as an array index (or a bit index) instead of hashing. (also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow, libjxl, Go)
 - duckdb-003 | Hunt down hidden quadratic and exponential behavior | Backtracking matchers, repeated insert-in-the-middle, recursive rewriters and pairwise graph scans are fine on small inputs and catastrophic on large ones.
 - duckdb-004 | Choose the sort algorithm by key shape, size and presortedness | No single sort wins everywhere. Radix sort is best for short fixed-width keys, insertion sort for tiny buckets, branchless pdqsort for tie-heavy or long keys, and run detection for presorted input. A k-way… (also: PostgreSQL, Go)
@@ -741,7 +741,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-086 | Derive repeated outputs by copying, not recomputing | If several outputs share most of their values with ones already computed, such as corners of a quad or shared vertices of a strip, copy the finished results and patch the few fields that differ. (also: SVT-AV1)
 - pcsx2-101 | One reciprocal instead of many divides | Several divisions by the same denominator can become one reciprocal and several multiplies. (also: Eigen)
 - pcsx2-131 | Replace a counting loop with arithmetic | A loop that just decrements a counter once per fixed-size chunk can be replaced by one division.
-- pcsx2-147 | Build a reverse index instead of walking chains on each lookup | If finding the owner of a block means walking every file's cluster chain, each lookup costs O(total clusters). (also: HarfBuzz)
+- pcsx2-147 | Build a reverse index instead of walking chains on each lookup | If finding the owner of a block means walking every file's cluster chain, each lookup costs O(total clusters). (also: HarfBuzz, Wasmtime)
 - pcsx2-151 | Check a precondition that unlocks a single-pass path | Multi-pass algorithms often exist only to handle overlap or dependencies between items.
 - pcsx2-154 | Use value-range analysis to narrow the slow path | A slow exact path is often needed only when values can leave a safe range.
 - pcsx2-174 | End chains with a sentinel instead of storing their length | If lookups almost always hit, storing and checking a length on every probe is wasted work.
@@ -852,7 +852,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-019 | Nest optional steps so that failing one skips the rest | "Up to k more" can be written as k independent optional steps or as one optional step containing the next.
 - re2-020 | Normalise the description before compiling it | Apply cheap algebraic identities to the high-level form first: merge repeated neighbours, collapse nested operators, drop no-ops, cap repetition of steps that consume nothing.
 - re2-021 | Factor shared prefixes out of alternatives, sorting them first if order is free | When many alternatives start alike, test the common part once and branch afterwards, recursively. (also: V8)
-- re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT, Vectorscan)
+- re2-022 | Give expansion and analysis passes a hard work budget | Compact input can describe exponentially large output, as nested repetition does. (also: LuaJIT, Vectorscan, Wasmtime)
 - re2-023 | Combine many patterns into one machine and scan the input once | Instead of running each of k matchers over the same input, merge them into one automaton whose final states carry the ids of the patterns that match. (also: mold)
 - re2-024 | Record a result where it occurs instead of carrying a marker along | If a marker is passed from state to state only so that it can be read at the end, store the information in the one state in which it arises.
 - re2-025 | Derive a cheap necessary condition and run the full test only where it holds | For each expensive rule, compute something that must be present for it to match, such as a literal substring. (also: Tantivy, VictoriaMetrics, Lucene, Oxc, Stockfish, Go)
@@ -901,7 +901,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-001 | Exploit sorted order: binary search, and carry the position forward between levels | If a collection is already sorted, never scan it linearly. (also: PPSSPP, NATS, mold, Go)
 - rocksdb-002 | Start the next search where the last one ended (fingers, hints, cursors) | Successive operations usually touch nearby keys. (also: SQLite, LMDB, Eigen, ScyllaDB, VictoriaMetrics, Lucene, Go)
 - rocksdb-003 | Give the common operation its own direct path instead of reusing generic machinery | A general abstraction (build a full iterator stack, then seek; a merge over N inputs) does far more work than the special case needs. (also: crossbeam, ScyllaDB, QuestDB, Caffeine)
-- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil, LMDB, HarfBuzz, Vectorscan, Git, V8)
+- rocksdb-004 | Append to a contiguous array and sort once instead of maintaining an ordered tree | When all inserts happen before the reads, or the set is small and rarely changes, collect items in a contiguous vector and sort (and deduplicate) once. (also: Pebble, DuckDB, Abseil, LMDB, HarfBuzz, Vectorscan, Git, V8, Wasmtime)
 - rocksdb-005 | Pick the container for the access pattern you actually have | Re-check container choices when access patterns change: a priority queue fed in order is just a FIFO, a list searched by key should be a hash map, and a node-based hash map can be replaced by a flat, probed…
 - rocksdb-006 | Merge many sorted streams with a purpose-built heap: lazy build, replace-top, cached child comparison, one K-way pass | Merge N sorted inputs with a binary heap rather than a linear min-scan, build the heap only when it is first needed, and update the top in place. (also: Pebble, VictoriaMetrics, DataFusion, Lucene, Vectorscan, Git)
 - rocksdb-007 | Skip comparisons the search, or the data's metadata, already settled | Each comparison in a search either learns something new or repeats what is already known.
@@ -996,7 +996,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-011 | Shape linked structures for the dominant operations | Keep data only on leaves so interior nodes have high fanout.
 - sqlite-012 | Shortcut trivial, degenerate and no-op inputs before the general algorithm | Test for the empty, the unchanged and the most common simple argument first, and answer those directly. (also: simdjson, DuckDB, fmt, SVT-AV1, Git)
 - sqlite-013 | Prune tree walks that cannot find anything | Mark nodes that cannot contain what a walker looks for (leaves, node kinds that cannot yield the property), and return "prune" as soon as a subtree's answer is known. (also: uv)
-- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan, Oxc, Stockfish, V8)
+- sqlite-014 | Fuse separate passes over the same data | If two steps both scan the same input (validate and parse, measure and copy, convert and check), do them in one scan. (also: H2O, NATS, Mesen2, FFmpeg, nginx, mold, libjxl, Vectorscan, Oxc, Stockfish, V8, Wasmtime)
 - sqlite-015 | Step forward a bounded number of times, then fall back to a seek | When the next target is probably only a few entries ahead, step forward linearly. (also: RocksDB)
 - sqlite-016 | Prove a step unnecessary, then delete it; drop clever algorithms that buy little | Once data is provably always in some form (already sorted, never shorter than N, always adjacent), assert it and remove the code that handles the general case.
 - sqlite-017 | Make backtracking matchers skip ahead and abort early | After a wildcard, jump to the next position where the following literal can match instead of recursing at every position. (also: Git)
@@ -1008,7 +1008,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - stockfish-018 | Look up the difference of two hashes | With a hash built by exclusive or, the difference of two states equals the hash of the steps between them.
 - stockfish-020 | Restore saved values instead of computing them back | When a state is changed and later returned to its former value, keep the derived values of the old state in a small record per step.
 - stockfish-021 | Send easy inputs to a smaller model | If a cheap measure separates easy inputs from difficult ones, train or tune a small model for the easy ones and use the large model only for the rest.
-- stockfish-023 | Order a fixpoint iteration so that results flow forward | When values depend on each other and a table is swept until nothing changes, number the entries so that the easily decided ones come first and others depend on earlier entries.
+- stockfish-023 | Order a fixpoint iteration so that results flow forward | When values depend on each other and a table is swept until nothing changes, number the entries so that the easily decided ones come first and others depend on earlier entries. (also: Wasmtime)
 - svtav1-002 | Search only the part no earlier window covered | When several search windows overlap and only the overall best counts, a position judged once does not have to be judged again.
 - svtav1-006 | Let two coarse results decide which fine splits to try | Fine variants usually behave like the coarse variant they refine.
 - svtav1-008 | Visit positions coarse to fine when a table has a cap | If only a limited number of entries can be kept, the visiting order decides which ones.
@@ -1107,6 +1107,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-020 | Pick the group of files whose merge rewrites the least per gained row | Sort the files by size and look at each run of neighbours. (also: Lucene)
 - volk-001 | Reverse bits with log-step mask-and-shift swaps | Reverse the bits of a word in log2(width) steps that swap progressively smaller groups (halves, bytes, nibbles, pairs, single bits) with masks and shifts, or with a byte lookup table. (also: zlib-ng, Go)
 - volk-002 | Replace library tanh with a clamped rational approximation evaluated in vectors | Replace a library hyperbolic tangent with a low-order rational (Pade-style) approximation accurate enough for the use, saturating to ±1 outside its valid range. (also: Eigen, libjxl, Stockfish)
+- wasmtime-001 | Follow aliases to the original before you test for equality | When entries can stand for other entries, compare what they finally point to, not the entries themselves.
+- wasmtime-002 | Number an ordered list with gaps and renumber everything when a repair gets long | To answer "does A come before B?" in a linked list, give the items rising numbers with gaps.
+- wasmtime-003 | Test "is an ancestor of" with two integer compares | Walk a tree once and give every node its visiting number, plus the largest number in its subtree.
+- wasmtime-004 | In nested data, check each item only against its nearest enclosing one | If items are visited in the order of a tree walk and a conflict with a distant ancestor would already have shown up at a nearer one, one check per item is enough.
+- wasmtime-006 | Leave a scope by making its entries invalid, not by deleting them | A map whose entries belong to nested scopes does not have to remove them at the end of a scope.
+- wasmtime-009 | Simplify each expression when it is created and look it up before adding it | Build expressions through one function that first applies simplifying rules and then looks for an equal existing node.
+- wasmtime-010 | Clean up the end of the output while you write it | Many small improvements concern only the last few items written, such as a jump to the very next position.
+- wasmtime-011 | Keep the earliest deadline of open references instead of measuring twice | When short references may only span a limited distance, note for each open one the last position where it can still be repaired.
+- wasmtime-013 | Move the survivors to a fresh area instead of releasing the dead | If few objects survive, copy them to an empty area and reuse the old area as a whole.
 - wgn-001 | Hash integer lattice points with a permutation polynomial instead of a lookup table | A quadratic (a*x + b)*x modulo a suitable m visits every residue once, so it acts as a shuffled table that needs no storage.
 - wgn-002 | Search fewer neighbour cells and limit the jitter so errors become rare | Nearest-point searches on a jittered grid normally visit a full 3x3 or 3x3x3 block.
 - wgn-003 | Return the analytic derivative with the value instead of sampling again | If a function is a sum of polynomial weights times linear terms, its gradient uses the same weights, offsets and directions.

@@ -1,4 +1,4 @@
-# Lens: amortization (192 techniques)
+# Lens: amortization (194 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -185,6 +185,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-036 | Process large sets in bounded batches with a resumable bookmark | When collecting work into fixed scratch space, loop in rounds instead of failing when it fills; release the lock between rounds and resume from a referenced bookmark element rather than from per-element…
 - varnish-037 | Drain the backlog before re-checking expensive status | While a consumer has work and no interruptions, keep dispatching; check an expensive health or status call once per drained backlog, not between every batch.
 - volk-004 | Compute sine and cosine together, sharing one argument reduction | When callers need both sin and cos of the same inputs, provide a combined kernel that reduces each argument once, evaluates both polynomials once, and derives both outputs from the same quadrant bits by… (also: Jolt Physics, ispc)
+- wasmtime-024 | Choose between cleaning and growing by the size of the last survivors | When a heap or cache is full, compare its capacity with what was still alive after the last cleaning.
+- wasmtime-026 | Do not count references that live only on the stack | With reference counting, copies in local variables change counters all the time.
 - x264-021 | Build all box sums with a running sum and let the integers wrap | The sum of every W-wide window follows from its neighbour by adding one sample and removing one.
 - x264-023 | Produce overlapping results as one slightly larger block | Two results that are shifted by one row or column share almost all of their samples.
 - x264-024 | Compute several related metrics from one shared transform | Larger Hadamard-type transforms are built from smaller ones.

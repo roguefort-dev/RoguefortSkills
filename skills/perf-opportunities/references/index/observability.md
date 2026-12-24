@@ -1,4 +1,4 @@
-# Lens: observability (163 techniques)
+# Lens: observability (165 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -118,7 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-196 | Ship self-diagnosis for the environment, not just the program | Many latency problems come from the platform: hypervisor scheduling jitter, huge pages, a slow clocksource.
 - redis-197 | Compute all requested percentiles in one pass over the histogram | Sort the requested percentiles, convert them to target cumulative counts, and walk the histogram once, filling each result as the running total crosses its target, instead of one generic iterator pass per…
 - rocksdb-182 | Count the mechanism, not just the outcome | Expose low-level counters such as key comparisons, checksum computations, I/O counts and redundant inserts, so an optimization can be verified by the work it removes, independent of throughput noise. (also: HAProxy, curl, Seastar)
-- rocksdb-183 | Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears | Keep a configurable benchmark harness covering the workloads that matter (fill, random and sequential read, scan while writing). (also: curl)
+- rocksdb-183 | Build workload-specific, low-noise benchmarks and add a workload whenever a new trade-off appears | Keep a configurable benchmark harness covering the workloads that matter (fill, random and sequential read, scan while writing). (also: curl, Wasmtime)
 - rocksdb-184 | Treat performance regressions as bugs: detect, bisect and fix at the root | Compare every release and refactor against a baseline. (also: zstd, DuckDB, simdjson, SQLite, Redis, TigerBeetle)
 - rocksdb-187 | Keep counters per thread or per core and sum them on read | Writes go to an uncontended per-thread or per-core slot, and readers fold over all slots. (also: H2O, Folly, oneTBB, ClickHouse)
 - rocksdb-190 | Revisit defaults with measurements: defaults are performance features | Most users never change defaults, so periodically re-benchmark them against current hardware and workloads, and promote options proven in production. (also: nginx, curl)
@@ -132,7 +132,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-107 | Keep naive and alternative variants behind build switches for A/B tests and parameter sweeps | Leave reference implementations and tunable constants selectable at build time, so any optimisation can be compared against its baseline and re-tuned on new hardware. (also: libjxl)
 - simdjson-111 | Use fuzzing timeouts to find algorithmic complexity cliffs | Treat a fuzzer's timeout reports as performance bugs: they point at inputs where work grows faster than linearly.
 - speexdsp-062 | Count operations inside the arithmetic primitives | If all arithmetic goes through a small set of macros or inline functions, a debug build can swap in versions that also add to a counter.
-- sqlite-182 | Measure with deterministic instruction counts on a fixed, representative workload | Benchmark every change on a reproducible workload under an instruction- or cycle-counting simulator instead of wall-clock time, diff against the baseline automatically, and keep the workload representative of… (also: ScyllaDB, Oxc, Stockfish, uv, Git)
+- sqlite-182 | Measure with deterministic instruction counts on a fixed, representative workload | Benchmark every change on a reproducible workload under an instruction- or cycle-counting simulator instead of wall-clock time, diff against the baseline automatically, and keep the workload representative of… (also: ScyllaDB, Oxc, Stockfish, uv, Git, Wasmtime)
 - sqlite-183 | Attribute cost to the unit you can change | Profile at the granularity of your design: per opcode, per source file, per query loop.
 - sqlite-187 | Report speed and size together and make trade-offs explicit | Every performance change carries a cycle delta and a code-size delta.
 - tigerbeetle-155 | Benchmark with realistic arrivals, keys and configuration | Drive load with open-loop (Poisson) arrivals, non-monotonic and skewed keys, varied field values and the production build configuration, and run long enough to hit background work.
@@ -158,6 +158,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-171 | Map log files for offline readers instead of reading them | When a consumer processes a stored log file, mmap it and walk records in place rather than reading into heap buffers.
 - varnish-172 | Keep the consumer's hot loop free of redundant work | In log consumers, test the cheap "nothing new" condition first, keep draining while there is backlog without re-polling status, borrow record data for lookups and copy only on insert, and parse each record's…
 - volk-059 | Warm the CPU to steady frequency once before timing candidates | Before timing competing implementations, run a workload for a fixed wall-clock period so the CPU reaches steady turbo frequency, do it once per session rather than per test, and reset buffers afterwards.
+- wasmtime-095 | Capture a stack trace once and pass it along with the error | If an error travels through several layers and each layer adds a trace, mark the error as already having one.
+- wasmtime-096 | Walk only your own frames through a simple chain | If you control how your code lays out its stack frames, keep a chain of frame pointers and note where control enters and leaves your code.
 - xxhash-045 | Write to benchmark buffers before measuring reads | Operating systems may back freshly zeroed, never written memory with one shared physical page.
 - zstd-143 | Benchmark the exact scenario, phase by phase, with timing that fits its scale | Build a benchmark that reproduces the condition you are optimising (small inputs, cold caches, a specific phase), time batches large enough to swamp timer overhead, and measure the input distribution before… (also: xxHash)
 - zstd-144 | Treat code layout as a variable: align hot loops and compare across many layouts | Hot-loop speed can move several percent from alignment alone. (also: libjpeg-turbo)

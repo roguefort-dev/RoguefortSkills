@@ -1,4 +1,4 @@
-# Lens: simd (368 techniques)
+# Lens: simd (369 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -79,7 +79,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-028 | Precompute each input byte's vector contribution | A linear transform such as a color-space conversion is a sum of per-input terms.
 - dolphin-097 | Widen packed data with unpack instructions, not per-element broadcasts | To expand narrow elements into wider ones (for example 8-bit intensity into 32-bit RGBA), load a whole run of source bytes into one vector register and interleave it with itself using unpack. (also: Stockfish)
 - dolphin-134 | Switch a pipeline to float so library SIMD paths turn on | Many DSP libraries vectorize only their float path.
-- dolphin-154 | Avoid false dependencies and domain-crossing penalties | Some instructions merge into the destination register, such as `MOVSD reg,reg`, which keeps the upper half. (also: PCSX2, PPSSPP)
+- dolphin-154 | Avoid false dependencies and domain-crossing penalties | Some instructions merge into the destination register, such as `MOVSD reg,reg`, which keeps the upper half. (also: PCSX2, PPSSPP, Wasmtime)
 - dolphin-162 | Table-driven byte shuffles for byte-swap and widening in one step | A single `PSHUFB` with a precomputed control mask can byte-swap, reorder, and place narrow fields in the high bytes of 32-bit lanes all at once. (also: ares)
 - dolphin-203 | Hardware CRC32 as a fast hash, with independent lanes | When a hash only needs to detect changes rather than resist attackers, the CPU's CRC32 instruction is much cheaper than a general hash.
 - dolphin-204 | Fill memory with wide stores of a repeating pattern | A byte-at-a-time fill loop with a parity test does one store and one branch per byte.
@@ -357,6 +357,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - volk-049 | Vectorize sine, cosine and tangent with range reduction, polynomial and quadrant masks | Reduce the argument to [-pi/4, pi/4] by subtracting n*pi/2 with a two- or three-constant (Cody-Waite) split, evaluate short minimax polynomials for sin and cos with FMA, and choose and negate per lane from…
 - volk-050 | Vectorize inverse trigonometry by folding arguments with reciprocals and odd polynomials | Compute arctan, arcsin, arccos and atan2 on vectors by folding the argument into a small range with reciprocal or half-angle identities (select x or 1/x per lane), evaluating an odd minimax polynomial with…
 - volk-051 | Use vector-length-agnostic strip-mined loops so one loop covers the tail | On a scalable vector ISA, ask the hardware how many elements each iteration handles so a single loop covers both the bulk and the remainder. (also: Snappy)
+- wasmtime-058 | Check that a buffer holds one value by comparing blocks | To test whether every byte of a buffer has the same value, compare it with a prepared block of that value through the library compare function.
 - wgn-013 | Evaluate all neighbours of a sample together, one neighbour per vector lane | When a sample combines a fixed handful of neighbours through identical arithmetic, put neighbour k in lane k and run the arithmetic once.
 - x264-065 | Score three or four candidates per call so the source is loaded once | A search compares one source block against many positions. (also: Faiss, ClickHouse, Lucene, SVT-AV1, libjxl)
 - x264-066 | Run two narrow lanes inside one ordinary integer register | Two 16-bit values packed in a 32-bit word can be added and subtracted together with plain integer operations. (also: astc-encoder, Stockfish)

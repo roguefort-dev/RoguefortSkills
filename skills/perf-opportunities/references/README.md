@@ -1,24 +1,24 @@
 # Technique library
 
-7299 distinct optimization techniques mined from the commit histories of 115 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6991 cross-project duplicates folded).
+7324 distinct optimization techniques mined from the commit histories of 116 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7064 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1139 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 472 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 192 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 329 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| algorithms | 1148 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 473 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 194 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| caching | 330 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 168 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 278 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 725 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| branching-fast-paths | 281 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 726 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 231 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 368 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 632 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| simd | 369 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 634 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 428 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 493 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 223 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| scheduling | 224 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 301 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 201 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -28,8 +28,8 @@
 | compression | 129 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 41 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
-| platform | 120 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
-| observability | 163 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
+| platform | 122 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
+| observability | 165 | Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance. |
 | other | 40 | Techniques that fit no other lens. |
 
 ## Sources (cards/<prefix>.md)
@@ -145,6 +145,7 @@
 | Velox | velox | 16 |
 | VictoriaMetrics | victoriametrics | 18 |
 | VOLK | volk | 44 |
+| Wasmtime | wasmtime | 25 |
 | webgl-noise | wgn | 13 |
 | x264 | x264 | 56 |
 | xxHash | xxhash | 25 |

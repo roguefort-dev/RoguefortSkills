@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (278 techniques)
+# Lens: branching-fast-paths (281 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -261,6 +261,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - velox-080 | Copy a fixed number of bytes and mask off what is too much | For short strings, always load the largest inline size and clear the bytes past the real length. (also: Skia)
 - volk-005 | Turn sign-threshold slicing into compare masks narrowed to bytes | When a loop writes 1 or 0 depending on a comparison, store the comparison result directly instead of branching between two stores.
 - volk-006 | Replace per-element conditional updates with compare masks and bitwise selects | Vectorize loops that conditionally add, count or correct values by producing a compare mask per lane and ANDing it with the data, with a vector of ones for counts, or with a correction constant. (also: PCSX2, DuckStation, SVT-AV1)
+- wasmtime-034 | Put the default at the end of the table and clamp the index to it | A table lookup with a default for unknown keys can do without its range branch.
+- wasmtime-038 | Split scattered cases into runs, search the run, then index | Many case values with gaps fit neither one table nor a chain of comparisons.
+- wasmtime-040 | Turn a list of rules into a decision tree | If many rules test the same properties, do not try them one after another.
 - wgn-004 | Rank a few values by counting pairwise comparisons instead of sorting them | For a handful of items, item k's rank is the number of others it exceeds. (also: FastNoiseLite)
 - wgn-005 | Get the opposite mask and the sign from values already computed | Two complementary conditions need one comparison: the other mask is one minus the first.
 - wgn-006 | Find the two smallest values with lane-wise min and max instead of a sort | To extract the smallest and second-smallest of several vectors, take lane-wise minima and maxima to discard values that cannot be either, then finish with a few swaps within the last vector.

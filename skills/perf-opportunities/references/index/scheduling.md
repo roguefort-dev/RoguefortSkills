@@ -1,4 +1,4 @@
-# Lens: scheduling (223 techniques)
+# Lens: scheduling (224 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -65,7 +65,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly, Go)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
-- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8)
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8, Wasmtime)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv, Go, V8)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
@@ -102,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-023 | Give long operations a per-call budget and make them yield | Any loop whose length depends on input or configuration (rule lists, purges, peer updates, frames in a buffer, interpreted code) must process a bounded quantum, save its position and requeue itself. (also: memcached, FastNoiseLite, Caffeine)
 - haproxy-024 | Run newly woken follow-up work in the same pass, right after its producer | When a task wakes another during this loop iteration, run it before polling again, and insert it right after the current task so it uses the data while it is still in cache. (also: H2O, Tokio, Cap'n Proto)
 - haproxy-025 | Summarize "who has work" in per-thread or per-queue bits | Keep one bit per thread or per queue, set on enqueue and cleared when drained, so "any work for me?" and "which queue?" are a single load and test; drop the summary if it is more expensive to maintain than to…
-- haproxy-027 | Make wakeups readiness-driven, not speculative | Instead of waking a consumer "just in case", let it subscribe: if the resource is already ready, schedule it immediately, otherwise arm the event; skip wakeups for consumers that declared they will not…
+- haproxy-027 | Make wakeups readiness-driven, not speculative | Instead of waking a consumer "just in case", let it subscribe: if the resource is already ready, schedule it immediately, otherwise arm the event; skip wakeups for consumers that declared they will not… (also: Wasmtime)
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target. (also: uWebSockets)
 - highway-106 | Create one thread pool per group of cores that share a cache | Read the topology from the operating system: packages, clusters with a common last-level cache, cores, hyperthreads.
 - jolt-073 | Split conflicting updates into parallel groups with one bitmask per resource | Give each update that writes two resources the lowest group not yet used by either of them. (also: Box2D)
@@ -182,7 +182,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
 - scylladb-090 | Start another reader only when all present ones wait | Admit a new unit of work only if every active one is blocked on something other than the processor.
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block. (also: Tokio, libuv)
-- seastar-016 | Bound cooperative run time with a time quota, not a task count | A cooperative scheduler should yield to I/O polling when a fixed time slice has elapsed, measured by a timer that sets a flag, rather than after N tasks or continuations.
+- seastar-016 | Bound cooperative run time with a time quota, not a task count | A cooperative scheduler should yield to I/O polling when a fixed time slice has elapsed, measured by a timer that sets a flag, rather than after N tasks or continuations. (also: Wasmtime)
 - seastar-017 | Make the "time to yield" flag nearly free to set and to check | Have the time-slice signal land as a plain memory write that hot code polls with a relaxed load, ideally written by the kernel or hardware directly, so neither setting nor checking it needs signals, wakeups…
 - seastar-018 | Check for preemption once per loop iteration or await, not at every step | Put the yield check at loop back-edges and suspension points, which is enough to bound latency.
 - seastar-019 | Keep the yield machinery itself from dominating under backlog | When the system is forced to keep running (large backlog) or forced to yield often (test modes), make sure the "preempted" slow mode doesn't become the steady state.
@@ -225,5 +225,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-127 | One central, jittered timer instead of many synchronized ones | When many instances need periodic attention, use one timer thread that pokes them round-robin with period `~T/n` (an odd value).
 - varnish-128 | Quiesce idle generations: stop their background work and hide, rather than destroy, their state | Old configuration generations kept for fast rollback should go "cold" after a cooldown.
 - victoriametrics-088 | Create the entries of the next period in advance, spread by a hash | When a new day or a new index starts, every active key needs a new entry at the same moment.
+- wasmtime-082 | Store with fast compression and improve entries that prove useful | Write new cache entries with a cheap setting and count how often they are read.
 - x264-086 | Run more workers than cores when workers wait on each other | If workers regularly block on dependencies, a pool the size of the core count leaves cores idle.
 - x264-087 | Deliver the result first and finish preparation for the next item afterwards | Work that only the next item needs should not delay the current result.

@@ -35,12 +35,12 @@ Watch out: For wide windows use add-new, subtract-old running sums, but beware o
 Seen in dav1d: e413c8ed87 2020-10-21 Merged the box sum and the box sum of squares into one function with sliding locals for both. • bcebc7bd89 2020-10-21 Reduced the memory used by the same filter code. • Also seen in libvips (libvips-007): 5494f610e2 2007-08-29 In the first import, im_stdif.c keeps both sums while it moves along a line, and updates them by the columns that leave and enter.
 
 ### dav1d-008 — Point at constant defaults instead of copying them for each job
-Lens: laziness · Source: dav1d
+Lens: laziness · Source: dav1d · Also: Wasmtime
 Principle: If a job starts from a constant table and usually writes its own copy later, keep a pointer that can refer to the read-only original. Copy only at the point where private data is created.
 Why it is faster: A copy per job of tens of kilobytes disappears, and the shared constant stays in cache for all threads. It costs one level of indirection.
 Applies elsewhere: Web / backend: Share frozen default configuration and merge only when a request overrides something. • Native / systems: Copy-on-write environment, locale or option tables. • Audio / DSP / graphics: Voices can point at a factory wavetable until the user edits it. • Embedded: Keep defaults in flash and copy to RAM only when changed.
 Watch out: Code that writes through the pointer now faults or changes the shared defaults. Make the pointer type read-only.
-Seen in dav1d: 0f7a97ba90 2018-12-09 Default probability tables are read straight from constant data, without a copy per frame.
+Seen in dav1d: 0f7a97ba90 2018-12-09 Default probability tables are read straight from constant data, without a copy per frame. • Also seen in Wasmtime (wasmtime-066): a25f7bdba5 2022-01-28 The array of runtime functions is no longer copied into each instance; starting a module with one function went from 1.9 to 1.7 microseconds. • b438617e12 2022-02-11 The list of signature numbers is shared between all instances of a module. The message gives 5 to 10% less start time for rustpython and SpiderMonkey, and expects one more load for checks of indirect calls.
 
 ### dav1d-009 — Decide once per frame whether a stage has any work
 Lens: laziness · Source: dav1d

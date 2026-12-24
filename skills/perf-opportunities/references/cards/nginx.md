@@ -595,12 +595,12 @@ Watch out: anything that can change per request (the Host header) must not be ca
 Seen in nginx: 508afb8cf 2013-02-27 "The default server lookup is now done only once per connection", which introduces `ngx_http_connection_t` holding `addr_conf`. • f61612532 2013-02-27 Skips the surplus virtual-server lookup when SNI already chose one.
 
 ### nginx-084 — Cache a built structure as a relocatable binary snapshot
-Lens: caching · Source: nginx
+Lens: caching · Source: nginx · Also: Wasmtime
 Principle: Instead of parsing a huge text source on every start, serialize the built in-memory structure to a file. Load it with one read, relocate internal pointers by adding the base address, and validate it with a header (magic, version, pointer size, endianness), a CRC and an mtime check against the source.
 Why it is faster: One sequential read plus a linear pointer fix-up replaces tokenizing and building millions of entries. The validation header makes it safe to fall back to parsing whenever anything changed.
 Applies elsewhere: Web / backend: V8 and Node startup snapshots. Cached parsed ASTs or bytecode checked against source mtime. • Native / systems: JVM CDS archives, Emacs dumps. • Embedded: Precompiled lookup tables (GeoIP MMDB, compiled tzdata) in flash. • Data / databases: Persisted index files loaded by mmap.
-Watch out: snapshots are tied to ABI and layout. Validate everything and treat the file as untrusted input.
-Seen in nginx: edf29ef8c 2010-06-29 Binary geo ranges base: `<file>.bin` with header `"GEORNG"`, version, `sizeof(void *)`, `0x12345678` and crc32. It is used only if not older than the source, and `vv->data`, `ranges[i]` and `range->value` are relocated by `+ base`. 865db9bbf 2010-06-29 adds `ngx_create_file_mapping()`. • ffcc2f4a9, 4655c721e 2010-06-30 Add size, existence and mtime checks.
+Watch out: snapshots are tied to ABI and layout. Validate everything and treat the file as untrusted input. If the start-up code itself runs at build time, keep secrets, seeds and addresses out of the image, and seed again at run time.
+Seen in nginx: edf29ef8c 2010-06-29 Binary geo ranges base: `<file>.bin` with header `"GEORNG"`, version, `sizeof(void *)`, `0x12345678` and crc32. It is used only if not older than the source, and `vv->data`, `ranges[i]` and `range->value` are relocated by `+ base`. 865db9bbf 2010-06-29 adds `ngx_create_file_mapping()`. • ffcc2f4a9, 4655c721e 2010-06-30 Add size, existence and mtime checks. • Also seen in Wasmtime (wasmtime-023): 18aff9aa5a 2025-10-13 The Wizer tool, which runs the start-up of a WebAssembly module and writes a new module with the resulting state, became part of the repository as a command. • 4c3dbec920 2020-12-09 It joins pages that follow each other into one data segment, so that an engine can set them up with one mapping. • c7dc0eb157 2025-10-21 It first works out all ranges and then copies only their contents, not all of the memory.
 
 ### nginx-085 — Move constants to compile time and read-only memory
 Lens: caching · Source: nginx · Also: jemalloc, zstd, Stockfish

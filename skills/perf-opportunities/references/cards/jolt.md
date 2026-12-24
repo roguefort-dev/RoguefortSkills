@@ -67,12 +67,12 @@ Watch out: Keep the default on the side that suits most users, and measure both 
 Seen in Jolt Physics: 94d88064 2025-01-24 Added a build quality option for meshes: favouring build speed saves about 25% of the build time, and turning off active edge calculation saves about 40%. • 354f149a 2024-11-09 The high-quality splitter was made faster separately.
 
 ### jolt-013 — Clean up finished entries only when an allocation finds the pool empty
-Lens: laziness · Source: Jolt Physics
+Lens: laziness · Source: Jolt Physics · Also: Wasmtime
 Principle: If finished objects hold pool slots, postpone their cleanup until an allocation actually fails. This suits pools sized so that running out is rare.
 Why it is faster: The regular path does no reclamation work at all. The cost moves to the rare allocation that finds nothing free, which then pays for a larger sweep.
 Applies elsewhere: Web / backend: Evict expired sessions when the table is full instead of on every request. • Native / systems: Reclaim completed I/O descriptors when submission finds no free slot. • Audio / DSP / graphics: Recycle finished voices when a new note finds none available. • Embedded: Compact a log only when an append does not fit.
-Watch out: Objects with visible side effects on destruction (files, locks, references) must not be held this long. Measured for this catalogue on a Ryzen 9 7900X: with a fifth of the slots turning over per step and only 10% spare slots, it tied with cleaning up every step (1.01-1.04x)
-Seen in Jolt Physics: 78f09c1c 2026-11-20 Moved the freeing of finished jobs from WaitForJobs, where it was paid on every simulation step, to AllocateJob, where it runs only if no job is free.
+Watch out: Objects with visible side effects on destruction (files, locks, references) must not be held this long. Measured for this catalogue on a Ryzen 9 7900X: with a fifth of the slots turning over per step and only 10% spare slots, it tied with cleaning up every step (1.01-1.04x) Also flush when the queue reaches a set length, so that one call cleans many slots and waiting memory stays bounded.
+Seen in Jolt Physics: 78f09c1c 2026-11-20 Moved the freeing of finished jobs from WaitForJobs, where it was paid on every simulation step, to AllocateJob, where it runs only if no job is free. • Also seen in Wasmtime (wasmtime-022): e1f8b9b74b 2024-05-14 Added the queue to the pooling allocator, with the retry. The default batch size is 1, which means no batching. The message notes about 39,000 instead of 35,000 requests per second even so, and says that this could not be explained. • ab310fd2f2 2026-07-06 A Linux call that takes a list of ranges can do the flush. It is used only for batches larger than 1, so not by default.
 
 ### jolt-015 — Stop processing a whole group once every member has settled
 Lens: laziness · Source: Jolt Physics · Also: Box2D
