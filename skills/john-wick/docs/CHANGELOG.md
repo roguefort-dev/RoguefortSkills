@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24
+
+Added five cleanup guides with fourteen focused checks, counterexamples and verification steps. Test integrity now covers tests themselves.
+
 ## 2026-11-07
 
 - Added John Wick, a cleanup sweep skill organized as passes that share one scope → sweep → confirm → report method. Sweeps report findings and change code only on request.
