@@ -307,12 +307,12 @@ Watch out: Scaling to [a, b) can round up to b. Clamp or redraw if the upper end
 Seen in Folly: 701f160ca8 2022-08-01 Drew doubles by scaling a 64-bit integer, about 15x faster in micro-benchmarks. • 749133fd3e 2026-11-12 Fixed the ranged version later: one compiler kept logarithm calls and a division, which made it 11x slower and could even trap.
 
 ### folly-077 — Split text by turning each vector compare into a bitmask
-Lens: simd · Source: Folly
+Lens: simd · Source: Folly · Also: V8
 Principle: Compare a whole register of characters with the delimiter, convert the result to a bitmask and emit one field for each set bit.
 Why it is faster: Work per byte is a fraction of an instruction, and cost follows the number of delimiters. Clearing the lowest set bit moves to the next match in one instruction. Reserving output for the counted bits removes capacity checks.
 Applies elsewhere: Web / backend: Split CSV rows, headers and cookies. • Native / systems: Line indexing, log parsing and tokenisers. • Audio / DSP / graphics: Find threshold crossings in sample blocks. • Embedded: Use the word-at-a-time form without vector units.
 Watch out: Growth per register must stay geometric, or appends become quadratic. Very short inputs should skip the vector set-up.
-Seen in Folly: 304ee74d43 2023-03-17 Enabled a vector implementation for `folly::split`. • b210d96269 2025-10-01 Added optional exact preallocation by counting first, and warned that it is slower for long inputs without delimiters. • 1618792276 2026-06-17 Cleared the lowest set bit instead of shifting: about 8% faster on average. A first attempt (8db08cabb) had been reverted. • e6750a169c 2026-09-24 Grew the output by the match count of each register.
+Seen in Folly: 304ee74d43 2023-03-17 Enabled a vector implementation for `folly::split`. • b210d96269 2025-10-01 Added optional exact preallocation by counting first, and warned that it is slower for long inputs without delimiters. • 1618792276 2026-06-17 Cleared the lowest set bit instead of shifting: about 8% faster on average. A first attempt (8db08cabb) had been reverted. • e6750a169c 2026-09-24 Grew the output by the match count of each register. • Also seen in V8 (v8-127): e61354511b 2026-12-04 The search for a fixed word with all its matches called the search routine once per match. A new routine fills a buffer with matches in one vector pass and falls back to a method with skip tables if there are too many false hits. On an arm64 build, the regexp-octane item of JetStream 3 scored 8.6% higher.
 
 ### folly-080 — Keep values in a dense array and hash only small indices to them
 Lens: memory-layout · Source: Folly · Also: Cap'n Proto, HarfBuzz

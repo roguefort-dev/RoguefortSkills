@@ -59,12 +59,12 @@ Watch out: The hint may come from outside. Cap it, so that a wrong or hostile le
 Seen in hashbrown: 2e2e827538 2018-10-29 First import: extend uses this rule, with the comment that the map "will only resize twice in the worst case". • b69131afd3 2018-11-19 Applies the same rule to the parallel version, where the total length is known after collection.
 
 ### hashbrown-020 — Move entries to a new table with a reduced insert, and set the counters once
-Lens: amortization · Source: hashbrown
+Lens: amortization · Source: hashbrown · Also: V8
 Principle: During a rebuild the target has no deleted markers, has enough room, and all keys are distinct. Use an insert that relies on all three, and update the totals after the loop.
 Why it is faster: The loop does only what each entry needs: hash, first free slot, tag, copy. No capacity test, no key comparison and no counter update runs per entry. Elements move as raw bytes, without constructors.
 Applies elsewhere: Web / backend: Bulk-load paths in databases can build indexes with constraints checked beforehand. • Native / systems: Compacting collectors and log rewriting move known-valid records without checking them again. • Audio / DSP / graphics: Rebuilding a wavetable or voice index at load time can skip the run-time checks. • Embedded: Fewer writes to counters kept in slow memory.
 Watch out: If the loop can fail in the middle, the counters must never claim entries that are not there. Setting them last solves that. Measured for this catalogue on a Ryzen 9 7900X: with a cheap hash it was only 1.05x to 1.14x faster than checked inserts when doubling; placing unprobed entries directly was 1.3x to 2.3x faster than this.
-Seen in hashbrown: 2e2e827538 2018-10-29 First import: resize uses the reduced insert and sets the item count and budget for all entries at once. • b8c0e54240 2021-07-15 Turns the per-element move into a raw byte copy of a size given at run time. • 39d5838f5e 2023-08-05 Sets the counters after the loop, and skips free slots by group masks.
+Seen in hashbrown: 2e2e827538 2018-10-29 First import: resize uses the reduced insert and sets the item count and budget for all entries at once. • b8c0e54240 2021-07-15 Turns the per-element move into a raw byte copy of a size given at run time. • 39d5838f5e 2023-08-05 Sets the counters after the loop, and skips free slots by group masks. • Also seen in V8 (v8-030): 72643d808d 2023-09-06 The table of unique texts is filled this way when the program's start image is read. The reasons given are an empty table, unique keys and a known size. Building this table had taken 21% of the time for reading the image; the message does not say how much of that is gone.
 
 ### hashbrown-022 — Let padding lanes match, and repair the result in the rare small case
 Lens: branching-fast-paths · Source: hashbrown

@@ -1,24 +1,24 @@
 # Technique library
 
-7266 distinct optimization techniques mined from the commit histories of 114 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6825 cross-project duplicates folded).
+7299 distinct optimization techniques mined from the commit histories of 115 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (6991 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1131 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 470 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1139 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 472 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 192 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 326 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 167 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 275 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 723 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| caching | 329 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 168 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 278 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 725 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 231 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 368 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 625 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 423 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 492 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 222 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| memory-layout | 632 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 428 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 493 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 223 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 301 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 201 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -138,6 +138,7 @@
 | Tokio | tokio | 78 |
 | uv | uv | 10 |
 | uWebSockets | uws | 10 |
+| V8 | v8 | 33 |
 | Valkey | valkey | 20 |
 | Varnish | varnish | 101 |
 | Vectorscan | vectorscan | 41 |

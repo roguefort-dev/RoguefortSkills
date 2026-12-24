@@ -59,12 +59,12 @@ Watch out: Every input that affects the answer must go into the signature, inclu
 Seen in FFTW: 9b91cf27 2002-06-06 Added memoisation to the planner. • dfaf4071 2002-08-30 Stored only which solver won, not the plan itself, and rebuilt plans on demand. • 4cae827e 2002-09-12 Hashed each problem once instead of at every table access. • 7fd8f4a4 2005-10-02 Made the planner survive signature collisions by retrying without the inconsistent entry.
 
 ### fftw-010 — Save tuning results and tag them with the configuration
-Lens: caching · Source: FFTW
+Lens: caching · Source: FFTW · Also: V8
 Principle: Expensive search or calibration results can be exported and loaded by later runs. Store with them a hash of everything that makes them valid, and reject data that does not match.
 Why it is faster: Start-up avoids the whole measuring phase. The configuration tag prevents a result found with other features or precision from silently giving a slow or invalid choice.
 Applies elsewhere: Web / backend: Ship warmed caches or profile data with a build hash. • Native / systems: Persist compiled kernels and autotuner output. • Audio / DSP / graphics: Store shader pipeline caches keyed by driver version. • Embedded: Keep calibration in flash with a firmware version field.
 Watch out: Results also depend on the CPU model. Include it if files can move between machines.
-Seen in FFTW: e3063ad9 2003-01-15 Added a tool that turns saved results into a configuration with only the needed solvers. • a91a5295 2011-06-23 Stored a hash of the solver configuration in the file, because results from other builds caused confusion.
+Seen in FFTW: e3063ad9 2003-01-15 Added a tool that turns saved results into a configuration with only the needed solvers. • a91a5295 2011-06-23 Stored a hash of the solver configuration in the file, because results from other builds caused confusion. • Also seen in V8 (v8-074): 37b2339813 2023-12-18 Functions that were optimised early and did not need a step back are remembered in data shared between contexts, and get a smaller budget next time: about 2% on Speedometer 2. The commit left this off; it became the default in May 2024 (89b98d343cc). • fd72b13ddb 2022-08-01 The fact that a function got simple machine code is stored with the cached code on disk, so the next start can compile it early in batches: about 2%.
 
 ### fftw-011 — Keep durable and temporary cache entries in separate tables
 Lens: caching · Source: FFTW

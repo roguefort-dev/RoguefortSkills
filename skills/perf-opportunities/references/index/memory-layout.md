@@ -1,4 +1,4 @@
-# Lens: memory-layout (625 techniques)
+# Lens: memory-layout (632 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -72,7 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-049 | Store timestamps as a base plus small integer offsets, or as one absolute deadline | Keep one full-precision base time and represent other instants as integer deltas from it; store a single absolute expiry instead of a start time plus a lifetime. (also: memcached)
 - curl-050 | Use fixed slot arrays for small closed key spaces | When an object holds at most one entry per member of a small enum (timer kinds, phases), store an array indexed by that enum instead of dynamically allocated list nodes. (also: Tokio)
 - datafusion-088 | Evaluate a cross product row by batch and keep only what passes | A nested loop over two sets does not need all pairs in memory at once.
-- datafusion-090 | Describe pending output as runs and copy each value once | When the output consists of ranges of one input and repeated values of another, record start, length and value. (also: Velox)
+- datafusion-090 | Describe pending output as runs and copy each value once | When the output consists of ranges of one input and repeated values of another, record start, length and value. (also: Velox, V8)
 - datafusion-091 | Let the merge produce positions and gather the columns afterwards | While merging, write only the batch number and the row number of each output row.
 - datafusion-093 | Compact the dictionary when a slice refers to only a few of its values | A slice of a dictionary column keeps the full list of values. (also: Velox)
 - datafusion-096 | Reorder all rows with one gather and give each target a slice | To split a batch over many targets, join the row lists of all targets to one permutation.
@@ -335,7 +335,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-063 | Serialize only the live part of fixed-capacity buffers | A fixed-size array with a count field usually holds far fewer live entries than its capacity.
 - mesen2-067 | Bind references to cache entries instead of copying structs | Writing `T x = table[i]` in a loop copies the whole struct on every iteration. (also: Go)
 - mesen2-086 | Cap auxiliary stacks that unusual input can grow without bound | Bookkeeping that assumes balanced push and pop (calls and returns, open and close tags) can grow forever on input that never pops.
-- mesen2-103 | Store snapshots as XOR deltas against periodic keyframes, then compress quickly | Consecutive snapshots of a large state are mostly identical.
+- mesen2-103 | Store snapshots as XOR deltas against periodic keyframes, then compress quickly | Consecutive snapshots of a large state are mostly identical. (also: V8)
 - mesen2-104 | Cap a cache by bytes, not by entry count | When entry sizes vary a lot (different consoles, compressed versus raw data), a limit on item count or duration can mean wildly different memory use. (also: Git)
 - mesen2-105 | Don't serialize what you can recompute on load | Lookup tables derived from a few registers don't need to be saved.
 - mesen2-106 | Turn off background features in secondary instances that can't use them | When you create a second copy of a subsystem for a preview or a sandbox, it inherits every always-on feature from the original configuration.
@@ -380,7 +380,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-051 | Size node classes to the observed distribution, with the header in one cache line | In adaptive containers, keep hot per-node metadata in one fixed-size header that fits a cache line, size inline storage to real key lengths, and add capacity classes where real fan-out clusters.
 - nats-052 | Lay out precomputed results the way the consumer iterates them | Shape a cached result for its hot loop: partition it into flat arrays by handling kind, use slices rather than maps for anything iterated per message, and sort entries so consecutive items share a destination.
 - nats-053 | Prefer a simple fast encoding over a clever compact one | Measure both CPU and bytes before adopting a space-optimizing encoder; a small size gain rarely justifies a large CPU cost on a hot path.
-- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse, Valkey, ScyllaDB, Skia, Apache Arrow)
+- netty-036 | Inline storage for the common cardinality, overflow for the rest | Most collections attached to an object hold zero or one element. (also: Abseil, Cap'n Proto, Polars, ClickHouse, Valkey, ScyllaDB, Skia, Apache Arrow, V8)
 - netty-040 | Keep ASCII protocol text as bytes, not as wide strings | Header names, methods, status lines and pass-through payloads are ASCII on the wire. (also: ripgrep)
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
@@ -457,7 +457,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
 - ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen)
 - ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264, LuaJIT, ispc)
-- ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB, DataFusion, Oxc, uv)
+- ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB, DataFusion, Oxc, uv, V8)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch. (also: astc-encoder)
 - ppsspp-106 | Open-addressing hash map with a separate state array | Node-based hash maps chase pointers and allocate on every insert. (also: Netty, Aeron)
 - ppsspp-134 | Use the widest load/store the data allows | Moving a 12-byte record as three 32-bit moves, or a 16-bit field as two byte loads plus an OR, costs extra instructions and ports. (also: mGBA)
@@ -476,14 +476,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-060 | Record only the head of a contiguous group and expand it when used | If items always enter a set as whole contiguous groups, store the first id of each group.
 - re2-061 | Pack a transition's target, conditions and side effects into one word | Give each table entry a fixed bit layout holding the next state, the conditions to check and the effects to apply.
 - re2-062 | Merge consecutive stack entries that differ only by a step | A loop that pushes one alternative per input element fills a stack with entries of the same kind at successive positions.
-- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record. (also: CRoaring, DataFusion)
+- re2-063 | Share parallel candidates' data by reference count and copy only on change | When many candidates carry the same record and few steps modify it, let them point to one shared record. (also: CRoaring, DataFusion, V8)
 - re2-066 | Keep a field narrow and move rare large values to a side table | If a counter or length almost always fits in a small field, use the small field and reserve its maximum as "look in the side table". (also: Git)
 - re2-067 | Flatten chains of branch nodes into one contiguous list | Binary "try this, else that" nodes that only lead to other nodes carry no work.
 - re2-068 | Keep the list of holes to patch inside the holes themselves | While building linked code, fields whose target is not yet known are unused memory.
 - re2-069 | Repeat an immutable subtree by reference, not by copy | If nodes never change after construction, the same child can appear in several places.
 - redis-059 | Pack small collections into one contiguous blob; promote to a real structure past a threshold | For small N, a flat byte array scanned linearly beats a pointer-based hash table, list or tree. (also: PostgreSQL, LMDB, Dragonfly)
 - redis-060 | Co-allocate an object's header, payload and metadata in one block | Put the variable-length tail (string bytes, per-level arrays, buffers, optional metadata) in the same allocation as its header instead of pointing to separately allocated pieces. (also: memcached, RocksDB, RE2, Folly, crossbeam, Valkey, Skia)
-- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild, HarfBuzz, libjxl)
+- redis-061 | Order, narrow and derive struct fields to kill padding and fit a smaller size class | Sort fields by alignment, shrink each to the smallest type that works, and delete fields that can be derived from others. (also: mold, esbuild, HarfBuzz, libjxl, V8)
 - redis-062 | Keep hot fields in the first cache line and keep inline buffers sized to the common case | Fields read on every operation belong together at the start of the struct; large inline arrays should be sized for the typical request, spilling to the heap for outliers. (also: CRoaring)
 - redis-064 | Store numbers as machine integers, tagged with an encoding | When a value parses as an integer, store the integer itself (even inside the pointer field) and record the representation in a small per-object encoding tag.
 - redis-065 | Use variable-length length/type prefixes and spend spare tag bits on tiny values | Most lengths and integers are small: encode them in one byte, use more bytes only for large values, and pack the type tag and even tiny immediate values into the same byte. (also: Tantivy, Dragonfly, Stockfish)
@@ -526,7 +526,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-042 | Keep big objects off small stacks, and size stacks to their need | In fiber or green-thread runtimes, give each stack only what its code needs, and move large buffers out of stack frames into members or one shared heap object. (also: ares)
 - simdjson-021 | Make readable slack past the end of the input part of the contract | Require (or guarantee) that a buffer is readable some fixed number of bytes past its logical end, so every wide load, word compare and block copy can over-read without a bounds check or a scalar tail loop. (also: Velox, Oxc)
 - simdjson-022 | Store a tree as one flat array of tagged fixed-width words in document order | Represent a nested structure as a single preallocated array of 64-bit words, each with a small type tag in the top bits and a payload (value, offset or index) below, written and read sequentially. (also: Tantivy, SVT-AV1)
-- simdjson-023 | Record the matching end of every container so subtrees can be skipped in O(1) | When building a flattened tree, store in each container's opening entry the index just past its matching close (and in the close, the index of the open), plus a saturated child count. (also: yyjson, Skia)
+- simdjson-023 | Record the matching end of every container so subtrees can be skipped in O(1) | When building a flattened tree, store in each container's opening entry the index just past its matching close (and in the close, the index of the open), plus a saturated child count. (also: yyjson, Skia, V8)
 - simdjson-024 | Put variable-length strings in one length-prefixed bump arena, and roll it back for temporaries | Write decoded strings sequentially into one buffer owned by the parser, each prefixed with its length; reset the arena pointer per document and restore it after temporary use.
 - simdjson-026 | Over-allocate output buffers so writes can be fixed-size and unconditional | Give output buffers slack beyond the worst-case logical size so code can always write a fixed number of bytes (or entries) and then advance by the real count. (also: yyjson, Oxc)
 - simdjson-027 | Satisfy padding without copying: check for existing slack, map zero pages, or copy only the tail | Before copying input into a padded buffer, look for padding that already exists (spare capacity, trailing whitespace, a page), and if there is none, copy only the bytes near the end instead of the whole input.
@@ -563,7 +563,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-058 | Use a flat, directly searchable representation instead of a pointer structure | Store data in a compact contiguous encoding that can be searched and edited in place, such as a sorted offset array inside a page or a binary document format, instead of building a linked or pointer-rich…
 - sqlite-059 | Choose array-of-structs or struct-of-arrays by access pattern | When an array's elements mix wide and narrow fields, split it into parallel arrays to eliminate per-element padding. (also: FFmpeg, dav1d, libdeflate, crossbeam, Lucene)
 - sqlite-060 | Derive redundant state instead of storing it | A field that can be computed from other fields has to be kept in sync on every write. (also: libuv, curl, Tokio, mGBA, simdjson, uv)
-- sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item. (also: Vectorscan, Git)
+- sqlite-061 | Use one bit per item when only membership matters | If a per-item array only records "seen" or "not seen", store a bitmap instead of a counter or pointer per item. (also: Vectorscan, Git, V8)
 - sqlite-062 | Store small values inline instead of in a side allocation | If a value fits in fields the object already has, encode it there (an integer in the node's value slot, a 64-bit constant split across two 32-bit operands) instead of pointing to a separately allocated copy… (also: simdjson)
 - sqlite-064 | Use alignment padding as scratch space | Alignment holes in a struct are free storage.
 - stockfish-098 | Merge two running arrays that are only read as a sum | If two arrays are updated separately but every reader adds them element by element, keep only the sum and let both kinds of updates change it directly.
@@ -595,6 +595,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - uws-018 | Parse in the receive buffer and copy only a head that was cut in two | Let the parser return references into the receive buffer. (also: Valkey, Snappy, libjxl)
 - uws-021 | Share one codec state between all connections when messages stand alone | Agree with the other side that each message is compressed without reference to earlier ones.
 - uws-023 | Let one shared adapter point at the received data instead of copying it into a pipe per connection | A library that reads through a callback or stream object can be given one object for the whole loop.
+- v8-136 | Keep the spare room at the end where items arrive | An array grows cheaply only at the end where its unused space lies.
+- v8-140 | Append to a list when duplicates do no harm | A set costs a hash and a probe for each element.
+- v8-142 | Store only the used segments of a large, sparse bit set | A bit set with a place for every possible value is wasteful if most sets hold few values.
+- v8-145 | Keep new entries in a list of their own | If a frequent pass concerns only recent entries, keep them in a separate list and move them to the main list when they are no longer recent.
+- v8-147 | Keep settled entries in a sorted array and recent ones in a small set | When a periodic pass visits all entries in order anyway, let it write the survivors to a plain sorted array.
+- v8-152 | Put permanent objects into a small, fixed range of addresses | Objects that never move, never change and never die can lie in one block at the start of the heap, with addresses fixed when the program is built.
+- v8-154 | Number repeated records in the order in which they appear | In a stream with shared records, let the first appearance be the definition, and let its number be its position among the definitions.
 - valkey-071 | Give each hash bucket one cache line with a presence mask and a tag byte per slot | Store a small set of slots, a bit mask of used slots and one spare hash byte per slot together in one cache line.
 - varnish-038 | Split hot bookkeeping fields away from the bulky object | Fields read or written by housekeeping on many objects (index positions, LRU links, timestamps, owner pointers) belong in a small, always-resident handle.
 - varnish-041 | Keep phase-specific state out of long-lived structs | State used during one phase of an object's life (hashing, idling in the event loop, a backend connection) should live on the stack, be passed in a context argument, or be reserved from the object's arena only…
@@ -620,7 +627,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-048 | Pack kind and length in one word and test or compare them together | Store type, subtype and length of a variant value in a single machine word, with the type in the low byte and the length above it. (also: Oxc)
 - yyjson-050 | Keep the open-node stack inside the nodes by reusing a field that is filled later | While a node is open, a field such as its final size is still unknown.
 - zlibng-053 | Compute cheap derived values, or fix them at compile time, instead of loading them | A mask that is size minus one does not need its own field. (also: Brotli, Stockfish)
-- zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move.
+- zstd-044 | Store compact offsets from a movable base instead of pointers | Keep positions as 32-bit (or narrower) offsets from a base pointer that you can move. (also: V8)
 - zstd-045 | Store values at the narrowest width, and patch rare outliers out of band | Size table elements to the largest value they actually hold (U8 bit counts, U16 lengths).
 - zstd-047 | Keep a small fingerprint next to each entry so false candidates die without a second load | Store a few bits of an independent hash beside, or inside, each table entry. (also: Brotli)
 - zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines. (also: ClickHouse, Vectorscan)

@@ -91,12 +91,12 @@ Watch out: The source must stay alive and unchanged. Forgetting the owner refere
 Seen in LuaJIT: 61990cef05 2021-06-01 Extended buffers get a copy-on-write flag. The decoder reads a string through such a buffer without copying it. • 394fb6267a 2021-06-01 Further groundwork for extended buffers on the same day.
 
 ### luajit-017 — Save only the slots that differ from what is already stored
-Lens: laziness · Source: LuaJIT
+Lens: laziness · Source: LuaJIT · Also: V8
 Principle: For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed. Leave out unchanged slots and those that are dead after this point.
 Why it is faster: Most exits happen rarely or never, so their description should be small and cost nothing at run time. Sparse lists reduce memory and also shorten the lifetimes of values, because nothing keeps dead ones alive.
 Applies elsewhere: Web / backend: Store patches instead of full copies in undo histories. • Native / systems: Incremental checkpoints, deoptimisation tables, copy-on-write snapshots. • Audio / DSP / graphics: Store only automation changes per preset. • Embedded: Save only the registers that a handler modifies.
 Watch out: Leaving out a slot that is needed after all gives wrong state long after the event. Test restores at every point.
-Seen in LuaJIT: 67ca399a30 2010-01-26 Snapshots are stored in compressed form. The message states that this "Typically reduces storage overhead for snapshot maps by 60%". • 4c97cc7730 2011-02-22 Slots that are dead according to a data-flow analysis are removed from snapshots. • 02e58f5e56 2010-01-30 Values that only a snapshot needs are held as weak references. This "avoids pointless restores" into registers.
+Seen in LuaJIT: 67ca399a30 2010-01-26 Snapshots are stored in compressed form. The message states that this "Typically reduces storage overhead for snapshot maps by 60%". • 4c97cc7730 2011-02-22 Slots that are dead according to a data-flow analysis are removed from snapshots. • 02e58f5e56 2010-01-30 Values that only a snapshot needs are held as weak references. This "avoids pointless restores" into registers. • Also seen in V8 (v8-143): 392a0251d4 2021-02-05 A debugging table repeated the whole stack in every entry and took about 400 ms to build, while the compilation itself took 16 ms. It now stores only slots that changed, which took about 120 ms there; look-ups became slower. • e1b82b2de6 2019-01-21 Numbers in the data about skipped functions are stored with a variable number of bytes, because most fit into one.
 
 ### luajit-018 — Remove a guard when nobody needs what it protects
 Lens: laziness · Source: LuaJIT
@@ -115,12 +115,12 @@ Watch out: Every old mark must be repainted before the value is used again. With
 Seen in LuaJIT: 55b1695971 2009-12-08 Objects have two white colours. The collector flips the current one at the end of marking, so that objects created during the sweep are not mistaken for dead ones.
 
 ### luajit-021 — Record the changed container once, not each stored value
-Lens: amortization · Source: LuaJIT
+Lens: amortization · Source: LuaJIT · Also: V8
 Principle: When an incremental scan must notice later changes, mark the whole container as "scan again" at its first write. Further writes see the mark and do nothing.
 Why it is faster: Containers are often written many times in a row. One flag test per write replaces work per stored value, and the container is rescanned once at the end.
 Applies elsewhere: Web / backend: Mark a component as dirty once and render it once per frame. • Native / systems: Card marking, dirty pages, incremental index maintenance. • Audio / DSP / graphics: Mark a parameter block as dirty and recompute the coefficients once per block. • Embedded: Set a "display changed" flag rather than redraw at each update.
 Watch out: A container that is written all the time is rescanned in the final, uninterruptible phase. For single-value objects the forward variant is better.
-Seen in LuaJIT: 55b1695971 2009-12-08 The collector uses a backward barrier for tables: the table turns from black to gray and is put on a list that is traversed again at the end of marking. • efcaef22bd 2011-04-10 The barrier is inlined into the interpreter and the generated code, since it runs on table stores.
+Seen in LuaJIT: 55b1695971 2009-12-08 The collector uses a backward barrier for tables: the table turns from black to gray and is put on a list that is traversed again at the end of marking. • efcaef22bd 2011-04-10 The barrier is inlined into the interpreter and the generated code, since it runs on table stores. • Also seen in V8 (v8-144): edb6c5cc79 2024-04-19 New references from the C++ side were each added to a list. Now the blocks that contain them are listed. The CPU cycles for creating one fell by about 66% on Speedometer 3; going through young ones costs more, but neither the total of small collections nor the score got worse.
 
 ### luajit-022 — Keep one copy of each string and compare by address
 Lens: caching · Source: LuaJIT · Also: Dragonfly, Bevy
@@ -147,12 +147,12 @@ Watch out: The format is tied to the program version, so store a version and che
 Seen in LuaJIT: 4994fcc32c 2011-06-13 Adds saving and loading of bytecode. • ecab831ebf 2011-06-14 The documentation for it says that stripped bytecode "speeds up later bytecode loading and reduces memory usage". • e20157c6e6 2013-02-22 Built-in functions written in the scripting language are stored in the binary as bytecode.
 
 ### luajit-030 — Give equal constants the same index
-Lens: caching · Source: LuaJIT
+Lens: caching · Source: LuaJIT · Also: V8
 Principle: Look up a constant in a list of existing ones before you add it, and return the existing index. Equality of two operands is then equality of two small integers.
 Why it is faster: Later passes compare operands very often, and an integer comparison needs no load. Identical expressions become bitwise identical, so one comparison of both operand fields detects duplicates.
 Applies elsewhere: Web / backend: Normalised stores: refer to entities by id and compare ids. • Native / systems: Hash consing in compilers and theorem provers. • Audio / DSP / graphics: Deduplicate materials or pipeline states and compare handles. • Embedded: Deduplicate strings and constants at build time.
 Watch out: Compare floats by their bits, or +0 and -0 will be merged and NaN will never be found. Measured for this catalogue on a Ryzen 9 7900X: with 64 constants the list scan took 35 to 43 ns per lookup; a small hash of recent positions took under 2 ns, but stored six to nine copies each.
-Seen in LuaJIT: 55b1695971 2009-12-08 Constants in the intermediate code are interned "to facilitate reference comparisons. The same constant must get the same reference." • 05973ee440 2010-12-05 C types are interned in the same way, through a small hash table that stores 16-bit indices.
+Seen in LuaJIT: 55b1695971 2009-12-08 Constants in the intermediate code are interned "to facilitate reference comparisons. The same constant must get the same reference." • 05973ee440 2010-12-05 C types are interned in the same way, through a small hash table that stores 16-bit indices. • Also seen in V8 (v8-150): 24886f2d1c 2019-06-23 The constants in generated code are stored once per object on arm64 and x64. During an Octane run on arm64 they took 189 kB instead of 723 kB, and the score rose by about 2%.
 
 ### luajit-031 — Recompute a cheap value instead of saving and reloading it
 Lens: caching · Source: LuaJIT
@@ -235,12 +235,12 @@ Watch out: store(result) must not change the item that was loaded early. Loading
 Seen in LuaJIT: 9dc98280d2 2010-09-17 The PowerPC interpreter splits the instruction fetch into two halves so that the second half can be scheduled between the last instructions of the running operation. • 28b98acd75 2011-08-10 Tuning for the e300 core: the jump register is loaded early, so that the target is known when the branch is reached. • Also seen in Brotli (brotli-074): 94cd708 2015-08-10 Added `PreloadSymbol` and `ReadPreloadedSymbol`; the literal loop fetches the next first-level entry before writing the current literal. • c0ba6d6 2015-11-06 Kept the pair in the streaming decoder, with the preload skipped in the safe build because input may be missing.
 
 ### luajit-056 — Write a value with one store of the width that will be read
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: V8
 Principle: When a value is assembled from two halves and read back soon as one unit, combine the halves in a register and store them once. In the other direction, read a neighbouring field before writing part of the word.
 Why it is faster: A load takes its data directly from a pending store only if one store covers the whole load. If the load spans two smaller stores, or one small store and older memory, it waits until the stores have reached the cache.
 Applies elsewhere: Web / backend: Matters in WebAssembly and in code with typed array views of different widths. • Native / systems: Tagged values, packed headers, unions that are written by field and copied as a block. • Audio / DSP / graphics: Build a packed pixel in a register, not byte by byte in memory. • Embedded: Also halves the number of bus writes on simple cores.
 Watch out: Combining costs a shift and an OR. It pays only if the value is read back within a few dozen instructions. Measured for this catalogue on a Ryzen 9 7900X: with 512 or more values written before the first read, it ran at 0.78x to 0.97x of two separate stores.
-Seen in LuaJIT: 9d7bd04fae 2012-06-09 The collector reads the type byte of an object before it changes the neighbouring mark byte, to avoid potential store-forwarding stalls. • 14d8a7a27d 2026-07-18 A value is written with a single 64-bit store in place of two 32-bit halves. • b310887b78 2026-10-29 The same change at another place. • 55b1695971 2009-12-08 The optimiser combines two 16-bit operands into one 32-bit value before storing, with the comment "Avoid narrow to wide store-to-load forwarding stall".
+Seen in LuaJIT: 9d7bd04fae 2012-06-09 The collector reads the type byte of an object before it changes the neighbouring mark byte, to avoid potential store-forwarding stalls. • 14d8a7a27d 2026-07-18 A value is written with a single 64-bit store in place of two 32-bit halves. • b310887b78 2026-10-29 The same change at another place. • 55b1695971 2009-12-08 The optimiser combines two 16-bit operands into one 32-bit value before storing, with the comment "Avoid narrow to wide store-to-load forwarding stall". • Also seen in V8 (v8-103): e683e3db1b 2023-02-14 A small structure for an x64 operand had a length of one byte that was read back as part of eight. This one load had about 69% of the samples of a hot function. With a length of native width, and a layout that let the compiler drop its stack protection there, the samples in the function fell by 23%, and the fast WebAssembly compiler as a whole needed about 1% less time (1989 ms to 1970 ms).
 
 ### luajit-058 — Choose registers and constants that encode in fewer bytes
 Lens: cpu-microopt · Source: LuaJIT · Also: PPSSPP
@@ -259,12 +259,12 @@ Watch out: Padding that is executed costs cycles, so place it where control does
 Seen in LuaJIT: 55b1695971 2009-12-08 lj_asm.c remembers the wanted loop position when the loop is short enough for a short branch, forces a retry, and then emits an aligned loop.
 
 ### luajit-060 — Compare strings one machine word at a time
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: V8
 Principle: XOR words from both strings and stop at the first non-zero result. For the last partial word, shift out the bytes beyond the end. For ordering, swap the bytes of a differing word so that the first byte is the most significant.
 Why it is faster: One load and one branch handle four or eight bytes instead of one. Reading a little past the end is harmless if the read cannot cross into an unmapped page, or if the allocation is padded.
 Applies elsewhere: Web / backend: Compare large buffers through 32-bit or 64-bit views. • Native / systems: Key comparison in sorted indexes and dictionaries. • Audio / DSP / graphics: Detect unchanged blocks between frames. • Embedded: Word access also saves bus cycles, but check the alignment rules.
 Watch out: Memory checkers report the read past the end. For long strings the library's vector version is faster. Measured for this catalogue on a Ryzen 9 7900X: for equal strings of 200 bytes and more, the library comparison was 1.3x to 3.2x faster.
-Seen in LuaJIT: c5feda2d53 2010-07-21 Interning compares four bytes at a time if the read cannot cross a page boundary, and calls the library function otherwise. • 55b1695971 2009-12-08 The ordering comparison in lj_str.c loads 32-bit words, swaps their bytes on little-endian machines and compares them as numbers. The comment notes "innocuous access up to end of string + 3".
+Seen in LuaJIT: c5feda2d53 2010-07-21 Interning compares four bytes at a time if the read cannot cross a page boundary, and calls the library function otherwise. • 55b1695971 2009-12-08 The ordering comparison in lj_str.c loads 32-bit words, swaps their bytes on little-endian machines and compares them as numbers. The comment notes "innocuous access up to end of string + 3". • Also seen in V8 (v8-129): 5e49215e5f 2023-02-27 The routine for ordering strings skips equal beginnings in pieces of 4 bytes. A benchmark that comes from a sorted Java map with string keys got about 50% faster.
 
 ### luajit-062 — Merge an operation into its user only if nobody else needs it
 Lens: cpu-microopt · Source: LuaJIT
@@ -291,12 +291,12 @@ Watch out: Where the hardware has a rounding instruction, that instruction wins.
 Seen in LuaJIT: e9e7df5bfe 2010-09-08 Adds floor, ceil and trunc for PowerPC in integer code. Its comment puts the floating-point alternatives at "around 20-70 cycles" and the integer version at "~11cy/~6cy" on the e500v2. • a48058a791 2011-06-05 The same approach in assembly for ARM.
 
 ### luajit-066 — Convert float to integer by adding a large constant
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: V8
 Principle: Add 2^52 + 2^51 to a double. The rounded integer value then stands in the low mantissa bits and can be read as an integer.
 Why it is faster: One addition replaces a conversion instruction that is slow on some cores, or that needs a change of the rounding mode. The low 32 bits also wrap modulo 2^32 for larger inputs, which a plain conversion does not provide.
 Applies elsewhere: Web / backend: Useful in WebAssembly kernels; script engines already do it internally. • Native / systems: Hashing or indexing by floating-point coordinates, vector code without a conversion for the wanted width. • Audio / DSP / graphics: Convert samples or phases to table indices inside a vector loop. • Embedded: The 32-bit version uses 2^23 + 2^22 and gives 22-bit integers.
-Watch out: Excess precision, other rounding modes or a compiler with fast-math can break it. The result is rounded, not truncated.
-Seen in LuaJIT: 55b1695971 2009-12-08 The bit operations of the first release add this bias to normalise their arguments. • 201eec484c 2010-09-21 The PowerPC interpreter keeps the bias in a fixed register, because it is needed by every bit operation.
+Watch out: Excess precision, other rounding modes or a compiler with fast-math can break it. The result is rounded, not truncated. Adding only 2^52 lets one compare of the upper bits test range, sign and not-a-number together.
+Seen in LuaJIT: 55b1695971 2009-12-08 The bit operations of the first release add this bias to normalise their arguments. • 201eec484c 2010-09-21 The PowerPC interpreter keeps the bias in a fixed register, because it is needed by every bit operation. • Also seen in V8 (v8-108): 5dbc1ba0f9 2017-01-17 The test whether a number is a 32-bit unsigned integer uses this: about 1.2 to 2 times faster in microbenchmarks, depending on the input. • db5660fe78 2024-01-04 On x86, the related test in one compiler now converts back and compares inside the vector registers, and goes through a 64-bit integer for unsigned values.
 
 ### luajit-067 — Convert once and let a sentinel carry the failure
 Lens: cpu-microopt · Source: LuaJIT
@@ -419,12 +419,12 @@ Watch out: Very short pieces do not pay for the transitions. Measure the length 
 Seen in LuaJIT: b5d741fa7e 2013-12-25 "Add trace stitching": a trace ends at a call it cannot compile, and a new one is started when that call returns.
 
 ### luajit-088 — Peel one iteration so that the rest can reuse its results
-Lens: compiler-build · Source: LuaJIT
+Lens: compiler-build · Source: LuaJIT · Also: V8
 Principle: Run the first iteration separately, before the loop. All checks and loads that give the same result every time are then done once in the peeled copy, and the loop body can drop them.
 Why it is faster: Moving code out of a loop is hard if it depends on earlier checks. In a peeled copy the original order is kept, so checks and dependent loads become redundant in the loop by plain duplicate elimination.
 Applies elsewhere: Web / backend: Resolve configuration, shape and method once before a hot loop. • Native / systems: Any compiler or template with guarded loads; pointer chains in inner loops. • Audio / DSP / graphics: Read parameters and check formats on the first sample, then run the plain kernel. • Embedded: Validate a pointer or a peripheral state before a polling loop.
 Watch out: The code of the body exists twice. Any write in the loop that could change the inputs makes the reuse invalid.
-Seen in LuaJIT: 55b1695971 2009-12-08 lj_opt_loop.c re-emits the recorded operations with substituted operands through the normal optimiser pipeline. Its comment explains that hoisting alone fails with many guards, while here "all invariant guards can be hoisted, too".
+Seen in LuaJIT: 55b1695971 2009-12-08 lj_opt_loop.c re-emits the recorded operations with substituted operands through the normal optimiser pipeline. Its comment explains that hoisting alone fails with many guards, while here "all invariant guards can be hoisted, too". • Also seen in V8 (v8-118): b8c2035f26 2016-11-16 The optimising compiler of the engine turned this step on by default. The message has no measurements.
 
 ### luajit-089 — Detect variables that are never reassigned and treat them as constants
 Lens: compiler-build · Source: LuaJIT
@@ -523,12 +523,12 @@ Watch out: Changes in place are not covered, so log them or forbid them. Caches 
 Seen in LuaJIT: 55b1695971 2009-12-08 lj_ir_rollback() removes instructions back to a given reference and restores the opcode chains. The loop optimiser uses it when unrolling fails. • Also seen in Oxc (oxc-004): 1da970fe81 2026-12-04 Looks ahead with the state of the lexer only where the state of the parser is not touched. • dd9af34d3b 2026-11-16 Makes the checkpoint of the parser a plain value by storing the number of errors instead of a copy of the list. It completes two earlier steps. • c794002134 2025-09-15 Second step, with about 1% reported. • 3ead0dd608 2025-09-02 First step. • 349d395389 2025-07-07 Adds a cheap way to look at the next token without a full checkpoint. • Also seen in uv (uv-070): 384d963326 2026-10-21 First step: the copy for a waiting branch is made only when the branch runs. For a project with 7,777 packages peak memory fell by 9.4% and 7.1%, while median time rose by 2.7% and 1.9%. • d3524d245d 2026-10-21 The branches then share one store and go back to checkpoints, which needs no copy. Against the step before, memory fell by 5.9% for a new resolution and 4.6% for an upgrade, and both ran faster, by 2.6% and 2.3%.
 
 ### luajit-118 — Raise the retry cost after a failure, add randomness, then give up
-Lens: scheduling · Source: LuaJIT
+Lens: scheduling · Source: LuaJIT · Also: V8
 Principle: After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits. Beyond a limit, exclude the site for good.
 Why it is faster: Doubling bounds the total wasted effort to a constant factor. The random part breaks patterns in which the same unlucky starting point is chosen each time, and exclusion ends the counting overhead.
 Applies elsewhere: Web / backend: Exponential back-off with jitter for failing upstream services, with a circuit breaker at the end. • Native / systems: Lock spinning, adaptive prefetching, compilation tiers. • Audio / DSP / graphics: Retry a failed device format rarely, not on each buffer. • Embedded: Reconnect attempts of battery-powered nodes.
 Watch out: Exclusion for good is wrong if the cause can vanish. Offer a reset or let the penalty decay.
-Seen in LuaJIT: 8ae2f9feaa 2010-02-23 "Randomize penalties for aborts and add blacklisting."
+Seen in LuaJIT: 8ae2f9feaa 2010-02-23 "Randomize penalties for aborts and add blacklisting." • Also seen in V8 (v8-199): bc5ca9388b 2024-08-23 Functions whose code from the middle compiler was discarded early wait for 600 calls more than usual, 1100 in all with the defaults of that time (1600 on Android). On Speedometer 3 the score rose by about 0.8%, the number of these compilations fell by 6.3% and that of discarded code by about 35%. It belongs to an option that has been on by default since May 2024. • cded757d07 2024-07-14 Functions that had never reached the best compiler in the profile wait longer for it: the message reports about 0.3% on Speedometer 3 and about 4% fewer of these compilations. It landed on 22 July and was reverted three days later in 6e40534d06, to test a suspected loss on the same benchmark. • 220105bd1a 2024-04-29 If a function was compiled a second time without ties to one closure, a bit makes later compilations general from the start. Speedometer 3 gained 0.4%, its chart.js part 1.4% on one Windows test machine.
 
 ### luajit-119 — Weight the triggers so that the better candidate fires first
 Lens: scheduling · Source: LuaJIT

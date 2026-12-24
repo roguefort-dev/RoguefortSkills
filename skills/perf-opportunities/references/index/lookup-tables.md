@@ -1,4 +1,4 @@
-# Lens: lookup-tables (167 techniques)
+# Lens: lookup-tables (168 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -161,6 +161,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.
 - stockfish-052 | Find a multiplier that turns scattered bits into an index | A function depends only on a few scattered bits of a word.
 - tantivy-048 | Look up the length class of a byte in a 16-entry table | When the leading bits of a byte determine a length, index a tiny table with its high four bits.
+- v8-083 | Combine a table with a short polynomial | Split the argument into a coarse part, looked up in a table, and a tiny rest, for which a few terms of a series are enough.
 - vectorscan-065 | Test membership in any set of bytes with small tables | Store the 256 membership bits as two tables of 16 bytes, one for each value of the top bit.
 - x264-032 | Precompute a signed-delta cost table and shift its base by the prediction | If a cost depends only on the difference between a value and a prediction, tabulate it once for all differences.
 - x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length.

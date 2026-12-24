@@ -267,12 +267,12 @@ Watch out: —
 Seen in Flycast: `CCN_CCR_write` in `core/hw/sh4/modules/ccn.cpp` called `sh4_cpu.ResetCache()`, which threw away all translated code, whenever the guest set the ICI (instruction-cache invalidate) bit. That call is now commented out, because “Shikigami No Shiro II sets ICI frequently”. Self-modifying code is caught by block checks instead. 22b18d97a 2018-10 “Don't flush the dynarec cache when the sh4 instruction cache is flushed”
 
 ### flycast-061 — Use immediate operands and set up a stack frame only when needed
-Lens: jit-interpreters · Source: Flycast
+Lens: jit-interpreters · Source: Flycast · Also: V8
 Principle: Moving a constant into a scratch register before using it adds an instruction and a dependency; most ISAs take small immediates directly. Likewise, saving the link register in every function wastes a store and a load in leaf paths. Save it lazily the first time the code actually calls out.
 Why it is faster: —
 Applies elsewhere: shrink-wrapping in optimizing compilers, leaf-function optimization, and immediate-operand selection in any code generator.
 Watch out: —
-Seen in Flycast: The ARM64 binary-op helper changed from `Mov(w10, imm); reg3 = &w10` to `Operand(op->rs2._imm)`. The unconditional `Str(x30, ...)` prologue became `if (!frame_reg_saved) { Str(x30, ...); frame_reg_saved = true; }` inside `ngen_CallRuntime`. Function addresses go in a deduplicated literal pool (`function_literals`). e5ee48efa 2019-01 “arm64: implement swaplb and pref. Various optimizations”
+Seen in Flycast: The ARM64 binary-op helper changed from `Mov(w10, imm); reg3 = &w10` to `Operand(op->rs2._imm)`. The unconditional `Str(x30, ...)` prologue became `if (!frame_reg_saved) { Str(x30, ...); frame_reg_saved = true; }` inside `ngen_CallRuntime`. Function addresses go in a deduplicated literal pool (`function_literals`). e5ee48efa 2019-01 “arm64: implement swaplb and pref. Various optimizations” • Also seen in V8 (v8-120): 2ae43e66aa 2026-07-20 Patterns such as /[abc]/ never go back to an earlier choice. The generator notes whether the stack for going back was touched, and if not, it leaves out loading, filling and restoring it. At first for x64 and ARM64. No figures.
 
 ### flycast-062 — Materialize flags with setcc instead of mov/mov/cmov
 Lens: jit-interpreters · Source: Flycast

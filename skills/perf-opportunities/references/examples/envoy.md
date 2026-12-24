@@ -1,4 +1,4 @@
-# Before/after examples for envoy cards (104 cards)
+# Before/after examples for envoy cards (105 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## envoy-NNN /{p=1;print;next} /^## /{p=0} p' envoy.md
@@ -1654,6 +1654,28 @@ function digest_all(messages):           // all of the same length
     return out
 // timed with a simple mixer: 4.1 to 5.3x faster with AVX2; no gain with fewer than 8 messages
 // the same code without AVX2 lost 10 to 20%, so keep the simple loop there
+```
+
+## envoy-104 — Compile embedded VM code to native code and use guard pages for bounds checks
+
+### Generic form
+Before:
+```text
+fn load(memory, index, offset) {            // index and offset: 32 bits, without sign
+  if index + offset + 4 > memory.size { return fault() }   // for every access
+  return read4(memory.base + index + offset)
+}
+```
+After:
+```text
+fn reserve_memory(size) {                   // size is a multiple of the page size
+  let base = map_no_access(8 * GB + PAGE)      // only addresses, no real memory
+  allow_access(base, size)
+  return base
+}
+fn load(memory, index, offset) {            // index + offset + 4 is at most 8 GB + 2
+  return read4(memory.base + index + offset)   // outside: the hardware reports a fault,
+}                                              // and a handler turns it into fault()
 ```
 
 ## envoy-105 — Treat binary size as a budget: optimize for size, strip, hide symbols, compile out features

@@ -99,12 +99,12 @@ Watch out: The estimate of the size drifts if other programs write into the same
 Seen in Go: 654fc41762 2026-11-22 Adds this method to the build cache, as an experiment at first. Nothing used in the last 60 minutes is deleted, the first clean-up by size comes at 5 GiB, and the next target is 1.5 times the remaining size, or 1.25 times if more than 20 GiB remain. The clean-up after 24 hours stays.
 
 ### golang-064 — Give each place in the code its own small cache for type decisions
-Lens: caching · Source: Go
+Lens: caching · Source: Go · Also: V8
 Principle: If a place in the program must find out by search how a type is handled, let this place remember the results in a small table of its own. Add only a sample of the results, and more rarely as the table grows.
 Why it is faster: One place usually sees few types, so its table stays tiny and nearly always hits. Because the table is replaced as a whole, readers need no lock. The sampling avoids work and memory for places that run only a few times.
 Applies elsewhere: Web / backend: Remember the handler for a kind of event at the component. • Native / systems: Pipeline states for each place that draws. • Data / databases: Conversion functions for each column of a query.
 Watch out: The decision must stay the same for a type as long as the program runs. A place that sees very many types gains little; limit its table. Types that occur rarely always take the slow way. Measured for this catalogue on a Ryzen 9 7900X: slower than an array indexed by a type number (entt-010): 0.03-0.90x its speed; many types per place gain nothing (0.93-1.00x) unless 1 of 16 misses is noted
-Seen in Go: 39263f34a3 2023-09-06 Gives each selection over interface types its own hash table, which about one in 1,000 misses extends, and larger tables more rarely; the benchmarks take 2.5 instead of 25.8 ns for one type and 11.2 instead of 37.5 ns for changing types.
+Seen in Go: 39263f34a3 2023-09-06 Gives each selection over interface types its own hash table, which about one in 1,000 misses extends, and larger tables more rarely; the benchmarks take 2.5 instead of 25.8 ns for one type and 11.2 instead of 37.5 ns for changing types. • Also seen in V8 (v8-064): 0bfabaf174 2017-03-07 The common cases of this look-up moved into the interpreter's own code for reading a field, without a call and, where one of the first two saved shapes fits, without setting up a stack frame. Local runs showed up to 6% on SunSpider with the new compiler pipeline of that time switched on.
 
 ### golang-072 — Find the range that contains an address through a table of buckets
 Lens: lookup-tables · Source: Go

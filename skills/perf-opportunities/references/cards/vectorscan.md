@@ -235,12 +235,12 @@ Watch out: The choice rests on assumed input. If real data leaves the group ofte
 Seen in Vectorscan: e51b6d23b9 2016-12-01 Added a hybrid of the shuffle engine and the table engine; the group must have at least 6 and at most 16 states and an estimated rate of leaving of at most 0.05. • 1c8c7ea806 2020-09-08 Extended the shuffle part to 64 states.
 
 ### vectorscan-080 — Replace a list of compares by one mask and one compare
-Lens: cpu-microopt · Source: Vectorscan
+Lens: cpu-microopt · Source: Vectorscan · Also: V8
 Principle: Find the bits in which the wanted values differ. If the list holds every combination of those bits, ignore them with a mask and compare the rest once.
 Why it is faster: The number of compares falls from the length of the list to one. Combinations double with each free bit, so eight values may cost as much as one.
 Applies elsewhere: Web / backend: Match a block of network addresses with one mask. • Native / systems: Test several enum values that differ in one bit. • Audio / DSP / graphics: Accept note-on and note-off for one channel with one compare. • Embedded: Decode a family of opcodes with mask and value.
 Watch out: A list with one combination missing does not qualify; count the values as well. A looser mask is only good as a filter in front of an exact test. Measured for this catalogue on a Ryzen 9 7900X: for one or two pairs only 1.00-1.17x over one compare for each pair
-Seen in Vectorscan: b4727cf1ea 2016-03-21 Added a search for pairs of bytes with a mask for each byte, and the analysis that finds when a set of pairs can be written so.
+Seen in Vectorscan: b4727cf1ea 2016-03-21 Added a search for pairs of bytes with a mask for each byte, and the analysis that finds when a set of pairs can be written so. • Also seen in V8 (v8-113): 954358d79f 2026-06-09 For classes of characters the quick test counted as exact only if one range filled the free low bits. Now the size of the class is compared with 2 to the number of ignored bits, so [aA] counts as exact, too. No figures.
 
 ### vectorscan-081 — Check eight bytes at once, some for equality and some for inequality
 Lens: cpu-microopt · Source: Vectorscan

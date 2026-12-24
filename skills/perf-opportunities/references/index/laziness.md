@@ -1,4 +1,4 @@
-# Lens: laziness (470 techniques)
+# Lens: laziness (472 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -62,13 +62,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-010 | Back up shared pixels only if the neighbour will be modified | An in-place filter keeps original border samples for the next cell.
 - dav1d-012 | Compute the base value inside the final step, not as a separate fill | If a second step overwrites everything the first has written and uses only a scalar from it, let the second step compute that scalar.
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
-- dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA, curl, libvips, HarfBuzz, Git, Go)
+- dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA, curl, libvips, HarfBuzz, Git, Go, V8)
 - dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR, libvips, Dragonfly, uv)
 - dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct.
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header. (also: HarfBuzz)
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares, HarfBuzz)
 - dolphin-101 | Revalidate a cache only after events that could change its source | Re-hashing cached data on every use is expensive. (also: PPSSPP)
-- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild, Apache Arrow, Caffeine)
+- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild, Apache Arrow, Caffeine, V8)
 - dolphin-126 | Diff settings and invalidate only what each change affects | Throwing away a whole cache whenever a settings dialog opens, or on any state reload, discards data that is still valid. (also: Flycast)
 - dolphin-127 | Reuse a cached resource that is a superset of the request | Requiring an exact match on every attribute causes needless re-creation when an existing entry can already serve the request.
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault. (also: Go)
@@ -152,7 +152,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-032 | Make unused features cost nothing: one cheap test at the call site | When an optional subsystem (filters, tracing, quotas, reuse, TLS options) is not configured, skip every call, argument evaluation and counter update for it behind a single predictable flag test. (also: Envoy, jemalloc, ClickHouse, Valkey, Caffeine, Git)
 - haproxy-033 | Re-run only what changed: gate re-evaluation on change flags | On each wakeup, check cheaply what actually changed (event cause, buffer flags, relevant inputs) and re-run only the stages whose inputs changed; keep built results until something invalidates them.
 - haproxy-034 | Test for "nothing to do" before calling the expensive routine | Before calling cleanup, send, GC, formatting or encoding code, test cheaply whether there is anything for it to do (empty list, nothing queued, nothing freed, no room for output) and return early. (also: Aeron, Varnish, libuv, PostgreSQL, Folly, mold, Jolt Physics, Dolphin, DuckStation, Valkey, ScyllaDB, Apache Arrow, libjxl)
-- haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT, Skia, Caffeine)
+- haproxy-036 | Derive values when read instead of maintaining them on every write | If a value is written constantly but read rarely, or can be computed from state that exists anyway, store the raw inputs and compute the value on read. (also: memcached, PostgreSQL, jemalloc, EnTT, Skia, Caffeine, V8)
 - haproxy-038 | Skip the search when state already proves the answer | If existing state guarantees the result of a search (all candidates saturated, a scan just failed and nothing changed), return that result directly or back off instead of searching again. (also: uv)
 - haproxy-039 | Give the common or trivial case its own minimal path | Detect inputs that need much less than the general algorithm (count only, full and contiguous, never-emitted variants) and run a tight specialized loop, falling back to the generic code for the rest. (also: ScyllaDB)
 - haproxy-040 | Abandon doomed work early and skip preparation for objects about to die | Check for cancellation or errors before starting a costly operation, and when an object is taken over only to be destroyed, skip the steps that would make it reusable. (also: Varnish)
@@ -192,7 +192,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-009 | Use kept counters to skip the most expensive level of a tree walk | To free a whole tree, only the numbers of its pages are needed, and those of the leaves are already listed in their parents.
 - luajit-014 | Keep memory pre-initialised instead of clearing it at each use | Initialise a stack or pool once when it is created or grown, and define what stale content is allowed. (also: Stockfish)
 - luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark.
-- luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed.
+- luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed. (also: V8)
 - luajit-018 | Remove a guard when nobody needs what it protects | Mark guards that only protect a result, such as an overflow check, as removable.
 - lucene-052 | Stop an approximate search when its best list has not improved for a while | Count how many rounds in a row added almost nothing new to the list of the best results. (also: Caffeine)
 - lucene-053 | Do not build an index for a part so small that a scan costs the same | Compute how many items a search through the index would visit.
@@ -360,7 +360,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do… (also: Valkey)
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
 - redis-041 | Stream results straight to the output; skip intermediate collections | "Collect into a temp list or dict, then iterate it to emit" doubles the passes and allocates per element. (also: Netty, Valkey)
-- redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value. (also: libjxl, Vectorscan, Git)
+- redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value. (also: libjxl, Vectorscan, Git, V8)
 - redis-043 | Make disabled features and instrumentation cost nothing | Accounting, tracing and safety hooks that matter only when a feature is enabled should be skipped behind a cheap flag, installed only around the code they guard, and run at the coarsest granularity that still… (also: RocksDB, curl, Folly, Valkey)
 - redis-044 | Remove steps the semantics do not require | Ask what each step is for in this context. (also: H2O, Valkey, Git)
 - redis-045 | Defer initialization and representation upgrades until something needs them | Keep the cheap or compact form until an input actually forces the expensive one. (also: SVT-AV1, Git)
@@ -412,7 +412,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics, Velox, uv)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly, Velox, uv)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
-- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder, Git, Go)
+- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder, Git, Go, V8)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back. (also: Apache Arrow)
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
@@ -435,6 +435,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-027 | Re-run work only when it was signalled, and drop signals that cannot matter | Guard expensive re-polls with a "woken/dirty" flag that the notifier sets and the consumer swaps back.
 - tokio-028 | Cheap preflight checks before maintenance, and skip it if another thread is already on it | Before draining a queue or running housekeeping, check an atomic indicator that it is needed.
 - uws-003 | Remember how far you got in the source instead of queueing the unsent rest | If the source can be read again, such as a file or a cached body, offer it to the socket and note how many bytes were taken.
+- v8-040 | Check everything now and build only what is used | Many parts of a loaded program or document are never used.
+- v8-045 | Try the cheap ways to get memory before a full clean-up | Order the ways to get a free block by their longest possible pause: free list, a limited piece of cleaning, a new page, and only then complete cleaning.
 - valkey-029 | Record which parts to hide and hide them only if someone looks | To mask secrets in a request for logging, store the positions in a small bitmap or list.
 - varnish-021 | Decide relevance at the first record; don't collect what you'll discard | In a stream consumer, make the keep/drop decision as early as possible (on the first record of a group) and stop tracking dropped groups, instead of buffering everything and filtering at output.
 - varnish-023 | Skip writes that don't change state; track change coarsely | Before unsetting and re-setting a value, rewriting a file, or tearing down and recreating a resource, check whether it is already in the desired state; keep "changed" flags at a coarse level (per segment) so… (also: PCSX2)
@@ -457,7 +459,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-020 | Read past unwanted items without converting them | A stream that cannot seek must be read in order.
 - yyjson-007 | Delay a copy until something needs it, then share it | If an operation copies its argument only for use on a match, make the copy at the first match and reuse it for the later ones.
 - yyjson-008 | Delay a destructive write until the byte is no longer needed | To end a token in place, a terminator must overwrite the separator, which the parser still has to read.
-- yyjson-009 | Derive error details from the position only after a failure | During parsing, keep nothing but the current position.
+- yyjson-009 | Derive error details from the position only after a failure | During parsing, keep nothing but the current position. (also: V8)
 - zlibng-008 | Zero only the part of a buffer that a read could reach, and remember how far you got | If a scan may read slightly beyond the valid data, those bytes must be defined, though their value is irrelevant.
 - zstd-021 | Accelerate through barren regions | When a search keeps failing, step forward faster: let the stride grow with the distance since the last success, and once the stride is large, stop indexing the skipped positions too. (also: LZ4, Brotli, Snappy)
 - zstd-022 | Bail out early when a cheap signal says the work won't pay | Before an expensive transform, look at a statistic you already have or can sample cheaply (the most frequent symbol's count, a whole-unit size estimate, an already tiny result) and skip straight to the… (also: DataFusion)

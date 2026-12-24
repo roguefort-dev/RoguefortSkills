@@ -43,12 +43,12 @@ Watch out: Until the terminator is written, only the stored length is valid. The
 Seen in yyjson: 804a8b2771 2022-04-09 "Add read number as raw option": the raw number reader keeps a pointer to the end of the previous raw number and stores the terminator when the next one starts.
 
 ### yyjson-009 — Derive error details from the position only after a failure
-Lens: laziness · Source: yyjson
+Lens: laziness · Source: yyjson · Also: V8
 Principle: During parsing, keep nothing but the current position. When an error occurs, scan the input again to find the line and column, and to tell truncated input from invalid input.
 Why it is faster: Successful runs, which are nearly all, do not pay for counting lines or classifying causes in each step. A failure costs one more scan.
 Applies elsewhere: Web / backend: Validate quickly, and rerun in a detailed mode only for rejected requests. • Native / systems: Compilers store byte offsets and compute lines when printing. • Audio / DSP / graphics: Log a sample index and convert it to time code when displaying. • Embedded: Store a raw fault code and decode it on the host.
-Watch out: The input must still be available and unchanged, which in-place parsing violates. If failures are the common case, the second scan is no longer free. Measured: counting line and column in a loop that handles each byte anyway cost nothing (0.8-1.1x without it). It pays only when the loop can then go by words or vectors.
-Seen in yyjson: 8f609cf794 2024-05-08 Adds yyjson_locate_pos, which computes line, column and character index from a byte position on request. • 315a2ef482 2025-01-15 Extends the separate non-inlined function that inspects the end of the input after an error, to decide whether more data could complete it.
+Watch out: The input must still be available and unchanged, which in-place parsing violates. If failures are the common case, the second scan is no longer free. Measured: counting line and column in a loop that handles each byte anyway cost nothing (0.8-1.1x without it). It pays only when the loop can then go by words or vectors. Keep all settings and inputs of the step, so that repeating it with extra output is sure to give the same result.
+Seen in yyjson: 8f609cf794 2024-05-08 Adds yyjson_locate_pos, which computes line, column and character index from a byte position on request. • 315a2ef482 2025-01-15 Extends the separate non-inlined function that inspects the end of the input after an error, to decide whether more data could complete it. • Also seen in V8 (v8-048): 1d07dd85da 2026-12-16 The fast WebAssembly compiler no longer writes the table from machine code to source positions. It is made by compiling the function again when a stack trace, debugger or profiler needs it, and a check makes sure that the code has the same size. This saves about 4% of that compiler's time and about 8% of the memory for data about WebAssembly code. It follows an option that is on by default. • 37e5a28add 2022-12-15 At the start of a debugging session all code of a module used to be compiled again for debugging, and developers ran out of memory. Now the code is dropped and compiled for debugging function by function when it is entered. The message expects delays of a few milliseconds. Second landing with three repairs.
 
 ### yyjson-010 — Record a property you prove while reading and use it to skip work when writing
 Lens: caching · Source: yyjson
@@ -107,12 +107,12 @@ Watch out: Duplicated states need duplicated fixes. In languages without goto us
 Seen in yyjson: e6a8caae2b 2020-10-08 The document readers consist of labels such as arr_val_begin, arr_val_end, obj_key_begin, obj_key_end and obj_val_begin, joined by goto. The writer uses val_begin and ctn_end in the same way. • 315a2ef482 2025-01-15 The incremental reader keeps this form and stores a label number only when it must suspend.
 
 ### yyjson-024 — Keep spare slots at the end so that a group of items needs one capacity check
-Lens: branching-fast-paths · Source: yyjson · Also: LuaJIT
+Lens: branching-fast-paths · Source: yyjson · Also: LuaJIT, V8
 Principle: If items are appended in small groups, place the "full" mark a few slots before the real end. After one check at the first item, the rest of the group can be written without checks.
 Why it is faster: It removes a compare and branch, and the reload of the limit, for each extra item. The cost is a few unused slots.
 Applies elsewhere: Web / backend: Append name and value pairs to a flat array in a native module. • Native / systems: Emitters that write an opcode and its operands; event recorders. • Audio / DSP / graphics: Vertex writers that append a whole quad after one check. • Embedded: Ring buffers that check space once per frame, not once per byte.
 Watch out: Document how many slots one check covers. A later change that appends a third item silently breaks the margin.
-Seen in yyjson: e6a8caae2b 2020-10-08 val_end is placed two slots before the end of the block, commented "padding for key-value pair reading". The key step runs the check and the value step only increments. • Also seen in LuaJIT (luajit-050): 55b1695971 2009-12-08 The assembler uses "Sparse limit checks using a red zone before the actual limit", with a zone of 64 bytes.
+Seen in yyjson: e6a8caae2b 2020-10-08 val_end is placed two slots before the end of the block, commented "padding for key-value pair reading". The key step runs the check and the value step only increments. • Also seen in LuaJIT (luajit-050): 55b1695971 2009-12-08 The assembler uses "Sparse limit checks using a red zone before the actual limit", with a zone of 64 bytes. • Also seen in V8 (v8-098): 5ecd9a0bf6 2026-07-10 Generated code for patterns checked the stack limit at each start. The limit has a reserve of tens of kilobytes, so patterns with at most 32 registers, 256 bytes, no longer check. The checks inside loops stay. At first for x64 and ARM64; no figures.
 
 ### yyjson-027 — Always write the separator and repair the last one at the end
 Lens: branching-fast-paths · Source: yyjson
@@ -131,12 +131,12 @@ Watch out: The counter must be changed exactly once per item on every path. The 
 Seen in yyjson: e6a8caae2b 2020-10-08 The writer shifts the length by the object flag on entry and computes is_key = ctn_obj & ~ctn_len for each string. The stack entry holds only the count and the object bit.
 
 ### yyjson-029 — Detect values that are really simple and send them down the cheap path
-Lens: branching-fast-paths · Source: yyjson
+Lens: branching-fast-paths · Source: yyjson · Also: V8
 Principle: Data in a general type is often of a simple kind, such as whole numbers stored as floating point. Detect that with a few bit operations and convert with the cheap algorithm for that kind.
 Why it is faster: The test uses exponent and trailing zero count, which are already decoded. It avoids wide multiplications and table loads for a frequent group of inputs.
 Applies elsewhere: Web / backend: Most numbers from script engines are integers held in doubles; test before formatting. • Native / systems: Big-number libraries with a one-word path; Unicode functions with an ASCII path. • Audio / DSP / graphics: Unity gain, or integer delay without interpolation. • Embedded: Skip soft-float routines when the value is an integer.
 Watch out: The extra test is pure cost if the simple kind is rare. Keep the output identical to that of the general path.
-Seen in yyjson: be676e01c7 2020-12-13 Comes with the rewritten writer as the "fast path for small integer number without fraction". • 6d41604782 2024-08-25 Applies the same test to the single-precision and fixed-precision writers.
+Seen in yyjson: be676e01c7 2020-12-13 Comes with the rewritten writer as the "fast path for small integer number without fraction". • 6d41604782 2024-08-25 Applies the same test to the single-precision and fixed-precision writers. • Also seen in V8 (v8-105): 4aa97de1af 2018-12-19 The conversion of numbers to text asks whether the number is a 32-bit integer and then prints that. This recovered most of a slowdown in a JSON benchmark that appeared when smaller integers made more values floating point.
 
 ### yyjson-030 — Unroll a scan so that each step has its own exit and the position is a constant
 Lens: cpu-microopt · Source: yyjson

@@ -1,0 +1,74 @@
+[
+ {
+  "drop": "v8-001",
+  "winner": "meshopt-009",
+  "start": "counters of a shared table must be zero again after each small batch",
+  "result": "300 to 500,000 counters: clearing the touched range 0.00-1.04x over walking the batch again (meshopt-009); 0.60-1.24x over clearing all with 300 counters"
+ },
+ {
+  "drop": "v8-006",
+  "winner": "jemalloc-006",
+  "start": "find loads of the same field again in straight code, with little state",
+  "result": "the last 32 facts 0.08-0.22x over 64 fixed places (jemalloc-006), and find 6-83% of the repeated loads; a hash table with a round number (sqlite-052) finds all"
+ },
+ {
+  "drop": "v8-011",
+  "winner": "jemalloc-007",
+  "start": "regions are given back and must be joined with free neighbours",
+  "result": "an ordered tree 0.09-0.39x over both ends in a map (jemalloc-007), 100 to 100,000 regions"
+ },
+ {
+  "drop": "v8-014",
+  "winner": "pebble-007",
+  "start": "put ranges that do not overlap into few shared places",
+  "result": "partners at distance 1, 2, 4 ... 0.19-0.48x over sorting with a heap of ends (pebble-007), and 1.16-6.16 times as many places"
+ },
+ {
+  "drop": "v8-042",
+  "winner": "original",
+  "start": "find the object around an address in a page that is being filled",
+  "result": "marks filled on demand 0.95-1.00x if nobody asks and 0.47-0.77x if somebody does, over a mark for each object at once"
+ },
+ {
+  "drop": "v8-063",
+  "winner": "jemalloc-001",
+  "start": "find the next size class that has a free block",
+  "result": "0.12-0.49x over a bit for each class (jemalloc-001) with few blocks; with many blocks 0.40-1.24x over the plain walk, middle 0.82x"
+ },
+ {
+  "drop": "v8-080",
+  "winner": "redis-003",
+  "start": "read a field by name where the shapes of the objects vary",
+  "result": "position of the first object kept: 0.13-1.05x over a small table in each shape (redis-003), never ahead in the middle value; 0.72-1.27x over a position updated at each miss (sqlite-086)"
+ },
+ {
+  "drop": "v8-090",
+  "winner": "bevy-110",
+  "start": "walk a tree that may be nested very deep",
+  "result": "recursion with a limit 0.67-1.00x over one kept stack of parts (bevy-110, curl-019), also in small documents"
+ },
+ {
+  "drop": "v8-110",
+  "winner": "original",
+  "start": "add 32-bit numbers whose sum must stay in 53 bits",
+  "result": "shifted up to use the overflow flag 0.44-1.18x over two compares, middle 0.72x; the best other form was ahead in every case"
+ },
+ {
+  "drop": "v8-126",
+  "winner": "duckdb-115",
+  "start": "find a 16-bit character in a text",
+  "result": "search for the larger byte 0.01-0.82x over 16 letters at once (duckdb-115), 20 to 20,000 letters"
+ },
+ {
+  "drop": "v8-193",
+  "winner": "v8-198",
+  "start": "producers ask for optimized code faster than helpers make it",
+  "result": "counted model: fewer requests while the queue is long took 1.00-1.06 times as long as v8-198 alone and saved at most 6% of the work"
+ },
+ {
+  "drop": "v8-211",
+  "winner": "kafka-011",
+  "start": "check that no two slots of a list overlap",
+  "result": "steps that widen 0.32-0.80x over a sorted copy (kafka-011) with 20 slots and 0.05-0.51x with 300 and 5,000, and miss mistakes; the sorted copy finds all"
+ }
+]

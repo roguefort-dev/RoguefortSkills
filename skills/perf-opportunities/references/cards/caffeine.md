@@ -123,12 +123,12 @@ Watch out: The walk is bounded by the number of visited entries, not by a consta
 Seen in Caffeine: 580d1248f4 2023-12-29 Adds two policies of this kind, Sieve and S3-FIFO, to the simulator. In the Sieve policy a hit sets a flag, and the hand keeps its place between evictions.
 
 ### caffeine-032 — Reuse boxed values through an array with one slot per hash
-Lens: caching · Source: Caffeine
+Lens: caching · Source: Caffeine · Also: V8
 Principle: When an interface forces you to wrap numbers in objects, keep recent wrappers in an array of a power-of-two size. Look in the slot of the hash; if another value is there, make a new wrapper and overwrite it.
 Why it is faster: Values that repeat cost one array read instead of an allocation. The memory is fixed, there is no list to maintain, and a collision costs only what would have been paid anyway.
 Applies elsewhere: Web / backend: Interning short strings or decimal numbers in a parser. • Native / systems: Memoizing a pure function with a small fixed table. • Audio / DSP / graphics: Reusing small matrices or colors in an interface. • Embedded: A few slots for the results of a costly conversion.
 Watch out: Boxes must be immutable, since many places share them. A table that is too large misses the CPU caches and can cost more than the allocation. If threads share the slots, each slot must be read once and hold complete objects. Measured for this catalogue on a Ryzen 9 7900X: if no number came again it ran at 0.9-0.95x (1,024 slots) and 0.56-0.71x (16,384) the speed of new objects; too few slots for the hot numbers gave 0.78-0.95x
-Seen in Caffeine: 868924a6ed 2025-02-15 Adds such a cache for boxed keys to the simulator to reduce the garbage caused by libraries that take objects as keys. The message gives no number for this step alone.
+Seen in Caffeine: 868924a6ed 2025-02-15 Adds such a cache for boxed keys to the simulator to reduce the garbage caused by libraries that take objects as keys. The message gives no number for this step alone. • Also seen in V8 (v8-060): 1f3eba4470 2010-01-06 The size of the number to text cache now follows the configured maximum size of the young generation, and the cache is emptied at a full collection that also compacts the memory. • c0976e9276 2010-04-07 Compiled code looks into the cache directly for floating point numbers too, as it did for small integers. • db1cbfa124 2025-05-08 The cache was split into one for small integers and one for floating point numbers, so that the second kind no longer pushes out the first, which seems to matter more. The message warns that some benchmarks may lose until later changes.
 
 ### caffeine-039 — Pack small saturating counters into words and halve a whole word with one shift
 Lens: simd · Source: Caffeine

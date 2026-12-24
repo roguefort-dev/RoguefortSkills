@@ -35,12 +35,12 @@ Watch out: A table that hovers around the threshold can rebuild often; the gap b
 Seen in Cap'n Proto: 0d588721d8 2021-04-20 Counts erased slots towards the load factor. The commit reports the table benchmark 30% faster, going from 66% to 116% faster than `unordered_map`.
 
 ### capnp-013 — Build nested text as a tree of pieces and flatten it once
-Lens: amortization · Source: Cap'n Proto · Also: Go
+Lens: amortization · Source: Cap'n Proto · Also: Go, V8
 Principle: When functions return text that their callers embed in larger text, return a node holding the pieces and the total length. Only the outermost caller allocates the final buffer and copies each leaf once.
 Why it is faster: With flat strings every level copies everything below it, so a leaf at depth d is copied d times. With the tree each byte is copied once, and because the total length is known, there is one exact allocation.
 Applies elsewhere: Web / backend: HTML templating, SQL generation, log message formatting. • Native / systems: Code generators, pretty printers, linkers assembling sections. • Audio / DSP / graphics: Edit lists: keep references to clips and render once at export. • Embedded: Building a packet from fragments with scatter-gather.
 Watch out: Pieces must stay alive until flattening. For two or three short strings, sizing and joining them directly is cheaper. Do not index into the tree form. Measured for this catalogue on a Ryzen 9 7900X: one growing buffer handed down the calls was up to 7x faster with short pieces; a tree of pieces was slower than the flat list. After the first join, keep the joined text in the node, so that later reads and additions start from it.
-Seen in Cap'n Proto: 10697ea176 2013-08-06 Moves the compiler's text type into the library as `StringTree` and uses it for stringification; its header describes it as being for large text built from many small pieces, where repeated concatenation would waste copies. • Also seen in Go (golang-043): 010d8948f6 2018-01-05 Stores additions of constant strings as such nodes; 4,096 additions go from 77.1 to 0.7 ms, while one and four get 13.98% and 42.73% slower.
+Seen in Cap'n Proto: 10697ea176 2013-08-06 Moves the compiler's text type into the library as `StringTree` and uses it for stringification; its header describes it as being for large text built from many small pieces, where repeated concatenation would waste copies. • Also seen in Go (golang-043): 010d8948f6 2018-01-05 Stores additions of constant strings as such nodes; 4,096 additions go from 77.1 to 0.7 ms, while one and four get 13.98% and 42.73% slower. • Also seen in V8 (v8-037): 43d26ecc35 2008-07-03 The first published version already joined strings in this way, with a flat copy for results shorter than 13 characters. • ef2ba53449 2019-06-11 A builder for long strings now copies short parts into its current buffer, where it had closed the buffer and linked the part as a node. Microbenchmarks for writing stack traces improved by up to 10%.
 
 ### capnp-021 — Search a small sorted node with a fixed number of steps and no jumps
 Lens: branching-fast-paths · Source: Cap'n Proto
@@ -75,12 +75,12 @@ Watch out: Code size grows with the number of call sites. If callbacks are large
 Seen in Cap'n Proto: 7bb4cfb56c 2022-10-24 The exception-catching wrapper used by every promise continuation became an inline template; the commit reports a 10% gain in the KJ HTTP benchmark and about 15% in http-over-capnp.
 
 ### capnp-035 — Fold ASCII case four or eight letters at a time with carry-free additions
-Lens: simd · Source: Cap'n Proto
+Lens: simd · Source: Cap'n Proto · Also: V8
 Principle: A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour. Bytes that already had the top bit set are masked out at the end, so arbitrary input is safe.
 Why it is faster: Adding a constant moves the lower bound of the range to the byte's top bit; a second constant does the same for the upper bound. Combining both gives a flag exactly on the upper-case letters, and shifting that flag right by two makes the 0x20 that turns them into lower case. There is no per-byte branch, so mixed-case input costs the same as uniform input.
 Applies elsewhere: Web / backend: Case-insensitive header, tag and hostname lookup. • Native / systems: Keyword recognition in tokenizers; any "is each byte inside a..=b" classification. • Audio / DSP / graphics: Per-channel threshold masks on packed 8-bit pixels, where channels must not carry into each other. • Embedded: AT-command or protocol keyword matching on cores without vector instructions.
 Watch out: This folds ASCII only. The bounds are `0x80 - 'A'` and `0x80 - 'Z' - 1`; test all 256 byte values in every lane after changing them. Measured for this catalogue on a Ryzen 9 7900X: on 4096 bytes compiler-vectorised loops were 4-10x faster, and at 8 bytes without wide vectors a signed compare loop was 1.3-1.5x faster
-Seen in Cap'n Proto: c9caa1052e 2026-11-22 HTTP header names were hashed and compared one character at a time without regard to case; the new lookup lower-cases eight bytes per step with this arithmetic, both when hashing and when comparing.
+Seen in Cap'n Proto: c9caa1052e 2026-11-22 HTTP header names were hashed and compared one character at a time without regard to case; the new lookup lower-cases eight bytes per step with this arithmetic, both when hashing and when comparing. • Also seen in V8 (v8-132): e197c930e1 2010-10-26 Case conversion of ASCII strings copies unchanged words first and then converts the rest a word at a time, on processors that can read unaligned words.
 
 ### capnp-037 — Store each field as its difference from the default so a blank record is all zeros
 Lens: memory-layout · Source: Cap'n Proto

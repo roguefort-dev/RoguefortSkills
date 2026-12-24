@@ -83,12 +83,12 @@ Watch out: The implied keys must really be stored when the filter is built, here
 Seen in Git: c525ce95b4 2020-07-01 Tests all leading folders as well. The average rate of false alarms fell from 3.22% to 0.79% (git), 2.45% to 0.03% (linux) and 2.54% to 0.70% (tensorflow), and the average run time by 27% to 31%. If folders must first be fetched over the network, the difference is far larger.
 
 ### git-045 — Cut off common ends before an expensive comparison
-Lens: algorithms · Source: Git
+Lens: algorithms · Source: Git · Also: V8
 Principle: Two versions of a text usually share a long start and end. Compare both ends with a plain byte comparison first, and give only the middle to the difference algorithm.
 Why it is faster: A byte comparison handles many bytes per instruction. The difference algorithm splits lines, hashes them and builds tables, so its cost per byte is far higher.
 Applies elsewhere: Web / backend: Cut the equal start and end before comparing two long lists in a user interface. • Native / systems: Use a wide memory comparison for the prefix, then the slow path. • Audio / DSP / graphics: Skip identical blocks at both ends when comparing two takes.
 Watch out: The result is a correct difference, but it can be another one than without the cut. If output must stay stable or needs context, keep some lines or leave the step out. Measured for this catalogue on a Ryzen 9 7900X: no gain with changes all over (0.97-1.06x) or if lines are numbered first (0.98-1.02x); comparing bytes in words (zstd-084) was 1.01-43.1x as fast
-Seen in Git: 913b45f51b 2007-12-13 Cuts common trailing lines before the difference algorithm runs, for all users of the function. • d2f82950a9 2007-12-20 Limits this to callers that need no lines of context. Otherwise the output lacked context at its end, since the algorithm may choose an equally good but different result.
+Seen in Git: 913b45f51b 2007-12-13 Cuts common trailing lines before the difference algorithm runs, for all users of the function. • d2f82950a9 2007-12-20 Limits this to callers that need no lines of context. Otherwise the output lacked context at its end, since the algorithm may choose an equally good but different result. • Also seen in V8 (v8-009): 3fa681db7a 2021-05-03 The comparison of two script versions for live editing filled a table of quadratic size with deep recursion. It now computes the common beginning first and fills in the table for the common end, and stores the table sparsely. The message calls this a stopgap against crashes; it gives no timing.
 
 ### git-050 — Sort linked lists with a stack of runs
 Lens: algorithms · Source: Git

@@ -123,12 +123,12 @@ Watch out: Equal codes are not always equal originals after lossy compression. D
 Seen in Faiss: 9e1630901a 2026-10-23 Grouped identical codes before building a graph over distinct ones and followed the chain of copies when filling results. In the message's test, recall@10 rose from 0.68 to at least 0.95. • Also seen in libjxl (libjxl-013): f91e005063 2020-12-01 The learner for the modular trees adds each sample through a hash table with two possible places. If an equal sample is there, its count goes up and the new one is dropped. Counts have 16 bits, and a full entry is removed from the table so that a new one starts. If both places are taken, the sample is simply stored again.
 
 ### faiss-020 — Repeat only the items that failed the last check
-Lens: algorithms · Source: Faiss
+Lens: algorithms · Source: Faiss · Also: V8
 Principle: If a repair loop alternates between testing a sample and fixing problems, do not test the entire sample again in each round. Continue with the items that failed, or that depend on parts which are still wrong. Finish with a full test only if a guarantee is needed.
 Why it is faster: The first round identifies the few difficult cases. Items that already succeed rarely change through a local repair. The rounds after the first therefore cost a small fraction of a complete pass.
 Applies elsewhere: Web / backend: Re-run only failed records in a data migration. • Native / systems: Re-check only constraints touched by the last change. • Audio / DSP / graphics: Refine only pixels with high remaining error. • Embedded: Retry only the packets that were not acknowledged.
-Watch out: Confirm that repairs seldom harm finished items, or run a full test at the end.
-Seen in Faiss: 840aa1f4af 2026-10-19 Added extra graph links for nodes at which searches wrongly end, found by searching with a sample. • c2d27c620f 2026-10-30 In later rounds, searched again only with the sample vectors that had ended at such nodes. The message reports the link step 1.6 to 2.3 times faster, for example 79.0 to 34.7 s.
+Watch out: Confirm that repairs seldom harm finished items, or run a full test at the end. When a round settles only a few items, keep for each key a list of items that wait for it.
+Seen in Faiss: 840aa1f4af 2026-10-19 Added extra graph links for nodes at which searches wrongly end, found by searching with a sample. • c2d27c620f 2026-10-30 In later rounds, searched again only with the sample vectors that had ended at such nodes. The message reports the link step 1.6 to 2.3 times faster, for example 79.0 to 34.7 s. • Also seen in V8 (v8-028): 5cb08217a6 2018-06-27 In tables with weak keys the collector visits single pairs whose key and value were not reached yet, instead of all pairs of all such tables. The helpers also handle pairs at the end of their work, which shortens the final pause. No figures. Third landing after two reverts.
 
 ### faiss-021 — Choose between a mark array and a hash set by universe size
 Lens: algorithms · Source: Faiss · Also: Lucene

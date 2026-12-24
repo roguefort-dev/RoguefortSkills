@@ -1886,5 +1886,9 @@
  "netty-093": {
   "before": "fn to_byte(v) {                        // v has 16 fraction bits, 32-bit signed\n  let x = v >>S 16                     // arithmetic shift\n  if x < 0 { return 0 }\n  if x > 255 { return 255 }\n  return x\n}",
   "after": "fn to_byte(v) {\n  if (v & 0xff000000) == 0 { return v >>S 16 }        // neither negative nor too large\n  return ~(v >>S 31) & 255                            // negative: 0, too large: 255\n}"
+ },
+ "envoy-104": {
+  "before": "fn load(memory, index, offset) {            // index and offset: 32 bits, without sign\n  if index + offset + 4 > memory.size { return fault() }   // for every access\n  return read4(memory.base + index + offset)\n}",
+  "after": "fn reserve_memory(size) {                   // size is a multiple of the page size\n  let base = map_no_access(8 * GB + PAGE)      // only addresses, no real memory\n  allow_access(base, size)\n  return base\n}\nfn load(memory, index, offset) {            // index + offset + 4 is at most 8 GB + 2\n  return read4(memory.base + index + offset)   // outside: the hardware reports a fault,\n}                                              // and a handler turns it into fault()"
  }
 }

@@ -1,4 +1,4 @@
-# Head-to-head results (81)
+# Head-to-head results (93)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -77,6 +77,18 @@ When two techniques optimise the same starting point, both were implemented agai
 - ffmpeg-130 beat uws-014 | remove a repeated 4-byte mask from a payload | full length of 16 KB: 9.9-18x vs 7.9-14x over bytes, other lengths up to 12.6x vs 0.9-1.1x; for a mask of 0 the zero test in front of the words (tigerbeetle-025) skips the work as well; both builds
 - uws-018 beat uws-019 | messages or heads are cut by the end of a read | 0.84-1.05x of its time with text passed on in parts, heads of 2-10 or 4 bytes; whole messages above 5 KB in small reads: 0.28-0.36x vs 1.02-1.14x of the naive speed; both builds
 - duckdb-078 beat uws-027 | decode a message of unknown length without a new list each time | list kept and decoded into its free end: 2.9-3.1x vs 2.9-3.1x at 50-200 bytes, tie to 15 KB, 1.2-1.35x vs 1.01x at 20-40 KB, 2.6-2.7x vs 0.95-1.00x at 1 MB, both builds
+- meshopt-009 beat v8-001 | counters of a shared table must be zero again after each small batch | 300 to 500,000 counters: clearing the touched range 0.00-1.04x over walking the batch again (meshopt-009); 0.60-1.24x over clearing all with 300 counters
+- jemalloc-006 beat v8-006 | find loads of the same field again in straight code, with little state | the last 32 facts 0.08-0.22x over 64 fixed places (jemalloc-006), and find 6-83% of the repeated loads; a hash table with a round number (sqlite-052) finds all
+- jemalloc-007 beat v8-011 | regions are given back and must be joined with free neighbours | an ordered tree 0.09-0.39x over both ends in a map (jemalloc-007), 100 to 100,000 regions
+- pebble-007 beat v8-014 | put ranges that do not overlap into few shared places | partners at distance 1, 2, 4 ... 0.19-0.48x over sorting with a heap of ends (pebble-007), and 1.16-6.16 times as many places
+- the plain original beat v8-042 | find the object around an address in a page that is being filled | marks filled on demand 0.95-1.00x if nobody asks and 0.47-0.77x if somebody does, over a mark for each object at once
+- jemalloc-001 beat v8-063 | find the next size class that has a free block | 0.12-0.49x over a bit for each class (jemalloc-001) with few blocks; with many blocks 0.40-1.24x over the plain walk, middle 0.82x
+- redis-003 beat v8-080 | read a field by name where the shapes of the objects vary | position of the first object kept: 0.13-1.05x over a small table in each shape (redis-003), never ahead in the middle value; 0.72-1.27x over a position updated at each miss (sqlite-086)
+- bevy-110 beat v8-090 | walk a tree that may be nested very deep | recursion with a limit 0.67-1.00x over one kept stack of parts (bevy-110, curl-019), also in small documents
+- the plain original beat v8-110 | add 32-bit numbers whose sum must stay in 53 bits | shifted up to use the overflow flag 0.44-1.18x over two compares, middle 0.72x; the best other form was ahead in every case
+- duckdb-115 beat v8-126 | find a 16-bit character in a text | search for the larger byte 0.01-0.82x over 16 letters at once (duckdb-115), 20 to 20,000 letters
+- v8-198 beat v8-193 | producers ask for optimized code faster than helpers make it | counted model: fewer requests while the queue is long took 1.00-1.06 times as long as v8-198 alone and saved at most 6% of the work
+- kafka-011 beat v8-211 | check that no two slots of a list overlap | steps that widen 0.32-0.80x over a sorted copy (kafka-011) with 20 slots and 0.05-0.51x with 300 and 5,000, and miss mistakes; the sorted copy finds all
 - vectorscan-045 beat vectorscan-046 | reports wanted once, repeats checked in full | compare with the last report 2.51-10.7x if the same report comes again and again, else 0.94-1.12x; a look at the done flag of the string before the check, as in vectorscan-045, 1.24-25.6x, which is 1.04-23.6x of it
 - the plain original beat vectorscan-078 | table machine that tests every event in one loop | small inner loop 0.57-1.02x of the loop with all tests, with one compare as test for an event 0.63-1.08x, and 0.94-1.04x of the same compare without the inner loop; events every 4, 50 and 5,000 bytes
 - luajit-122 beat vectorscan-091 | one bit from each of 8 or 16 lanes | shifts and ORs in words 0.53-1.02x, in lanes 0.20-0.99x of one multiplication, for first hit, all hits and number of hits

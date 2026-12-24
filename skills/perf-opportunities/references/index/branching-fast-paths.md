@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (275 techniques)
+# Lens: branching-fast-paths (278 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
 - clickhouse-041 | Compare the field that differed last time first | When you only need to know whether two records differ, the order of the fields is free.
-- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape. (also: Eigen, Skia)
+- cmsisdsp-004 | Dispatch tiny fixed sizes to fully unrolled straight-line kernels | At function entry, check for very small common shapes such as 2x2, 3x3 and 4x4 square matrices and route them to loop-free kernels written for that exact shape. (also: Eigen, Skia, V8)
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left. (also: QuestDB)
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
@@ -113,7 +113,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
 - jolt-026 | Find the lowest free slot with a bit scan and claim it with an atomic OR | Keep slot occupancy in one machine word.
 - jolt-027 | Take the precise path only for items that exceed a safe limit | Derive a bound under which the simple method cannot fail badly, and test each item against it. (also: Box2D)
-- jpegturbo-025 | Derive magnitude and one's-complement form from the sign mask | Shift a signed value right by its width minus one to get a mask that is all ones for negative numbers and zero otherwise. (also: Go)
+- jpegturbo-025 | Derive magnitude and one's-complement form from the sign mask | Shift a signed value right by its width minus one to get a mask that is all ones for negative numbers and zero otherwise. (also: Go, V8)
 - jpegturbo-026 | Extend a variable-width signed field with a mask instead of a table and a branch | Some formats store a signed value of s bits so that patterns below half the range stand for negative numbers.
 - jpegturbo-028 | Perform the common action first and undo it in the rare branch | Do the work for the usual case unconditionally, then test for the exception and reverse the effect there.
 - jpegturbo-031 | Let the special first step install the handler for all following steps | If the first element needs different treatment, begin with a special function that replaces the function pointer by the general one when it finishes.
@@ -153,7 +153,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB, VictoriaMetrics, Oxc)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB, VictoriaMetrics, Oxc, V8)
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
 - mesen2-084 | Move an optional effect from every producer into one post-pass | If every output path carries an "if effect enabled" branch inside its pixel loop, take the effect out into a single pass that runs after the main output and returns immediately when the effect is off.
@@ -206,7 +206,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
-- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan)
+- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan, V8)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
 - questdb-047 | Put the source of a merged row in the top bit of its index | A merge plan says for each output row where it comes from.
@@ -253,6 +253,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-052 | Find a bucket by counting the boundaries that are not larger | With at most a handful of buckets, precompute the first raw value of every bucket and compute the bucket as the number of boundaries that are less than or equal to the value.
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.
 - uws-012 | Count the terminator into the remaining length instead of giving it states | When every block ends in a terminator of fixed length, add that length to the number of bytes to skip.
+- v8-086 | Rule out most candidates with one mask and compare | Before a costly match, load a few characters as one number, keep only the bits that every possible match has in common and compare.
+- v8-087 | Handle the common case yourself and resume in the general code | A general routine that covers every language or format is slow for plain input.
+- v8-089 | Clear a fixed-size end first and write the data over it | If a block must have cleared padding after its data and the data will be written anyway, clear a constant number of bytes at the end first.
 - valkey-043 | Repeat a safety lookup only for back ends that can call back into you | After a call that might free the current object, code often looks the object up again by id.
 - vectorscan-070 | Let bytes outside the buffer pass a word test | If part of the word lies outside the available data and the check may give the benefit of the doubt, load what exists and clear the unknown bytes from the result.
 - velox-080 | Copy a fixed number of bytes and mask off what is too much | For short strings, always load the largest inline size and clear the bytes past the real length. (also: Skia)
@@ -273,9 +276,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - yyjson-019 | Skip overflow checks for as many steps as can never overflow | Work out how many digits (or items) always fit the accumulator. (also: Apache Arrow, Go)
 - yyjson-022 | Sniff the layout from a few bytes and dispatch to a loop tuned for it | Data often comes in two or three layouts, such as compact and pretty-printed.
 - yyjson-023 | Encode parser state as the place in the code, not as a variable | Write each parser state as its own block with direct jumps to the next blocks.
-- yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end. (also: LuaJIT)
+- yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end. (also: LuaJIT, V8)
 - yyjson-027 | Always write the separator and repair the last one at the end | Write the separator after every element without asking whether another one follows.
 - yyjson-028 | Derive alternating roles from the parity of a counter | If items alternate between two roles, such as key and value, the remaining count already tells which one is next.
-- yyjson-029 | Detect values that are really simple and send them down the cheap path | Data in a general type is often of a simple kind, such as whole numbers stored as floating point.
+- yyjson-029 | Detect values that are really simple and send them down the cheap path | Data in a general type is often of a simple kind, such as whole numbers stored as floating point. (also: V8)
 - zlibng-015 | Repeat the test for the most common symbol inline while one refill still covers it | If one kind of symbol dominates, handle several of them in straight code before returning to the general loop.
 - zlibng-017 | Remove the "is there anything to do" test when doing nothing is already correct | If an operation with a zero argument has no effect, the guard in front of it adds only a branch. (also: ispc)

@@ -67,12 +67,12 @@ Watch out: Most systems do not hand out such alignment directly, so request more
 Seen in Oxc: c36aac2626 2026-12-15 Tests only the low half for "nothing", after a preceding change had ensured that it is never zero for a valid address. Decoding time changed by 0 to -2.5% on six files; the message calls the result for a seventh one unclear. • 704350a4f0 2025-07-09 Obtains such blocks by asking for 4 GiB with an alignment of 2 GiB and using the half that starts at a multiple of 4 GiB.
 
 ### oxc-060 — Read hexadecimal, octal and binary numbers with shifts
-Lens: cpu-microopt · Source: Oxc
+Lens: cpu-microopt · Source: Oxc · Also: V8
 Principle: For a base that is a power of two, each digit contributes a fixed number of bits. Collect them with shifts in an integer and skip separators in the same loop. Convert once at the end if another type is needed.
 Why it is faster: A shift and an OR take the place of a multiplication and an addition in floating point, which depend on each other for several cycles per digit. No copy without separators is needed.
 Applies elsewhere: Web / backend: Parsing ids, colours and hashes. • Native / systems: Assemblers, object files and configuration. • Audio / DSP / graphics: Colour values and bit patterns in presets. • Embedded: Hexadecimal records for firmware updates.
-Watch out: The integer overflows for long numbers, so limit the number of digits and use a general method beyond it. The snippet relies on the ASCII codes of valid hexadecimal digits. Measured for this catalogue on a Ryzen 9 7900X: eight digits in a word (simdjson-089) were 1.70-3.16x faster with separators in at most a tenth of the numbers, 0.76-0.97x with separators in all
-Seen in Oxc: a8dc4f34b2 2024-07-15 Skips numeric separators while reading the digits instead of removing them first. • 27030b9eb4 2024-05-17 Uses shifts for hexadecimal, octal and binary literals instead of floating-point multiply-add.
+Watch out: The integer overflows for long numbers, so limit the number of digits and use a general method beyond it. The snippet relies on the ASCII codes of valid hexadecimal digits. Measured for this catalogue on a Ryzen 9 7900X: eight digits in a word (simdjson-089) were 1.70-3.16x faster with separators in at most a tenth of the numbers, 0.76-0.97x with separators in all. For numbers of any length, fill the words from the last digit upwards.
+Seen in Oxc: a8dc4f34b2 2024-07-15 Skips numeric separators while reading the digits instead of removing them first. • 27030b9eb4 2024-05-17 Uses shifts for hexadecimal, octal and binary literals instead of floating-point multiply-add. • Also seen in V8 (v8-207): cd5f286d67 2021-09-08 Reading long numbers whose base is a power of two puts the bits directly in the right places, without multiplications.
 
 ### oxc-074 — Fold upper and lower case before a range test in lanes
 Lens: simd · Source: Oxc

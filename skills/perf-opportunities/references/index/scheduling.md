@@ -1,4 +1,4 @@
-# Lens: scheduling (222 techniques)
+# Lens: scheduling (223 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -65,9 +65,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly, Go)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
-- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1)
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
-- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv, Go)
+- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv, Go, V8)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
 - fftw-036 | Pick a batch size that divides the total | If a batch that divides the item count exists near the ideal size, use it.
 - ffx-034 | Group items that use the same parameters into one dispatch slice | If pixel (x, y) uses one of k sample patterns chosen by position, threads in a group normally mix patterns.
@@ -86,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-103 | Make timer bookkeeping O(1) and minimal per object | Exploit structure in timeouts. Timers sharing one duration form an append-only list sorted by expiry. An object waiting on one thing at a time needs one timer slot, not one per phase. Allocate backend timer…
 - h2o-104 | Act immediately when deferral buys nothing | Deferral exists to batch work. If nothing else is queued, or the action is already safe in the current callback, do it now instead of hopping through a zero-delay timer. (also: PCSX2)
 - h2o-106 | O(1) priority scheduling with a few buckets and an occupancy bitmap or cursor | Map priorities or weights onto a small fixed set of buckets (lists).
-- h2o-107 | Keep blocked items off the scheduler's scan path | Move entities that cannot make progress (blocked by flow control) to a separate list, and put them back only when the blocking condition clears.
+- h2o-107 | Keep blocked items off the scheduler's scan path | Move entities that cannot make progress (blocked by flow control) to a separate list, and put them back only when the blocking condition clears. (also: V8)
 - h2o-108 | Refill the top-priority producer synchronously inside the scheduler | When the scheduler drains the highest-priority stream's buffer, call its producer right there in the send loop, instead of on a later tick, so that stream stays eligible.
 - h2o-109 | Let the party that knows what is critical set the priority | Override weak client-supplied priorities with better information: content-type heuristics for render-blocking assets, explicit "critical" markers, and backend response hints.
 - h2o-110 | Round-robin long-lived bulk flows instead of running them to completion | Mark streams that never "finish" in a useful sense (tunnels, long downloads) as incremental, so they share bandwidth with peers of equal priority instead of monopolizing their urgency level.
@@ -122,12 +122,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-077 | Ask for the largest of several overlapping areas first | If several inputs come from the same source with different margins, prepare the one with the widest margin first.
 - lmdb-048 | Limit the search for a perfect fit, in proportion to the request | Searching the free list for a contiguous run may never succeed when it is fragmented.
 - lmdb-049 | Move the cleanup trigger away when a sweep finds nothing | Start sweeping a table well before it is full.
-- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits.
+- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits. (also: V8)
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lucene-128 | Put several small parts into one task and give large parts their own | Sort the parts by size. A part above a limit becomes a task of its own. Collect smaller ones into a group until the group reaches the limit or a maximum number of parts. (also: Bevy)
 - lucene-131 | Merge tiny new parts before readers open them, with a time limit | When a new view of the data is opened, choose very small parts and merge them at once.
 - lz4-064 | Hand work to others before doing your own share of the bookkeeping | When a thread has both something to delegate and something to do itself, delegate first. (also: Oxc)
-- lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it.
+- lz4-065 | Process the complete items of an unfinished block as they arrive | Waiting for a full block delays the first result by the time it takes to receive it. (also: V8)
 - memcached-098 | Move housekeeping to background threads and keep a bounded inline fallback | Run maintenance such as rehashing, list balancing, reclaim and flushing on dedicated threads so request threads rarely do it. (also: Varnish, Redis)
 - memcached-099 | Pace background work adaptively: short sleeps while productive, exponential backoff when idle or stuck | Make a background thread's sleep depend on what its last pass achieved. (also: ClickHouse)
 - memcached-102 | Scan incrementally with a cursor that survives concurrent changes | Walk a shared structure in small steps with the lock released between steps.
@@ -142,7 +142,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-082 | Traverse graphs with work stealing, and recurse a few levels before creating a task | For parallel reachability, do not synchronise after every frontier.
 - mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.
 - mold-088 | Serialise memory-hungry processes with a system-wide lock | A build system starts jobs by core count and knows nothing about their memory use.
-- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild, Valkey, Apache Arrow)
+- mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild, Valkey, Apache Arrow, V8)
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio, Dragonfly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
@@ -219,6 +219,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-111 | Guard a rarely used time mode with a global "ever used" flag | If an expensive alternative clock (paused or mocked time) is almost never enabled, record its first use in a static atomic.
 - tokio-112 | When firing everything, walk occupied slots directly instead of simulating time | A hierarchical timer structure normally advances level by level, cascading entries downward.
 - uv-092 | Move decoding off the event loop only when the input is large | Decode small inputs directly on the event loop.
+- v8-198 | Let the threshold for improving something grow with the price of improving it | If work is started after a certain amount of use, make that amount depend on the size of the work.
 - varnish-123 | A background pre-evaluator keeps lazily checked work short, and bounds it when it falls behind | If invalidation rules are checked lazily at lookup time, the rule list grows with time.
 - varnish-126 | Run periodic jobs from one deadline heap on the shared pool, not one thread each | Keep periodic jobs (health probes) in a single priority queue ordered by due time. (also: RocksDB)
 - varnish-127 | One central, jittered timer instead of many synchronized ones | When many instances need periodic attention, use one timer thread that pokes them round-robin with period `~T/n` (an odd value).
