@@ -19,12 +19,12 @@ Watch out: Validate the estimate against the exhaustive search on real data befo
 Seen in FFmpeg: d714edf190 2002-06-11 Tick counter uses division and remainder instead of a subtract loop when the increment is large. • 14bd2a9f25 2007-09-29 FLAC encoder: Rice parameter from the partition mean instead of trying all values; 4–15% faster encoding with under 0.0005% size difference.
 
 ### ffmpeg-005 — Use a heap when you repeatedly extract the smallest and insert a new element
-Lens: algorithms · Source: FFmpeg
+Lens: algorithms · Source: FFmpeg · Also: Git
 Principle: Building Huffman code lengths needs the two smallest weights again and again. Scanning the whole set each time is quadratic; a binary min-heap gives each extract and insert in logarithmic time.
 Why it is faster: For 256 symbols the scan does roughly 256×256 compares; the heap does about 256×8 sift steps on a contiguous array.
 Applies elsewhere: Web / backend: Top-k, k-way merge of sorted shards, timer expiry. • Native / systems: Dijkstra/A*, event simulation, scheduler run queues. • Audio / DSP / graphics: Voice stealing by priority; sample-accurate event scheduling. • Embedded: Array-based heaps need no allocation.
 Watch out: Tie-breaking differs from a scan, which can change the generated codes; fix an explicit tie rule if output must be reproducible.
-Seen in FFmpeg: 98ef8c324c 2007-05-19 Huffman length generation with a min-heap: 3.6x faster table generation and 8% faster adaptive-table HuffYUV encoding.
+Seen in FFmpeg: 98ef8c324c 2007-05-19 Huffman length generation with a min-heap: 3.6x faster table generation and 8% faster adaptive-table HuffYUV encoding. • Also seen in Git (git-022): 73f43f220f 2014-07-14 Changes one walk to a heap; the message shows a small gain, 3.25 to 3.23 s. • 8320b1dbe7 2019-04-03 Uses a heap in the walk with limits by path and drops an older trick that remembered the oldest commit in the list and started the search for the place there. The case with the problem fell from 83.7 to 3.0 s; two others changed by 1% or less. • d6ec08788e 2025-07-18 Uses it in the search for the newest commit whose message matches a text: 2.48 to 0.20 s in an extreme case, but 1% slower on the history of Git itself. • 66e2adb8f6 2025-08-03 Uses it in the search for the nearest tag: 1.56 to 1.21 s for 4,751 commits in one call. • ef8d51a8a3 2026-05-14 Uses it for the general walk by date: three queries on a very wide history fell from about 20 to 22 s to 6.7 to 8.5 s; small ones did not change.
 
 ### ffmpeg-006 — Seed searches with predictors and prune candidates that cannot win
 Lens: algorithms · Source: FFmpeg · Also: x264
@@ -715,12 +715,12 @@ Watch out: Past the register-argument limit the extra parameters go to the stack
 Seen in FFmpeg: 2929e56006 2015-01-27 Band-offset filter takes offset values and band position as arguments instead of the parameter struct.
 
 ### ffmpeg-141 — In build scripts, replace per-item process spawns with built-in string operations and one batched tool call
-Lens: compiler-build · Source: FFmpeg
+Lens: compiler-build · Source: FFmpeg · Also: Git
 Principle: Command substitution and external filters inside a loop fork a process per iteration. Use shell parameter expansion and positional parameters for string work, parse a file once and keep the results in variables, and return early on empty input.
 Why it is faster: Process creation costs milliseconds, much more on platforms with slow fork emulation. Thousands of iterations turn into seconds or minutes of pure overhead that built-in operations avoid.
 Applies elsewhere: Web / backend: CI scripts and deploy hooks that shell out per file. • Native / systems: Build and code-generation scripts; batch many inputs into one tool invocation. • Audio / DSP / graphics: Asset pipelines that launch a converter per asset. • Embedded: Cross-build environments on emulated shells feel this most.
 Watch out: Built-in expansions differ between shells; stay within the portable subset and preserve output ordering other code relies on.
-Seen in FFmpeg: 58b81ac621 2018-07-30 One configure function used "nearly 20K command substitutions (subshells)" and took 50 to 70% of run time; avoiding them made it "x50 - x200 faster". • 923586a58f 2018-07-30 A component printer invoked a stream editor about 350 times on the same file; running it once and storing results made it "x4 - x10 faster". • 45499e557c 2018-08-05 Dependency checking, iterated nearly 6000 times, uses positional parameters and an early abort for empty dependencies: "x4 - x25 faster".
+Seen in FFmpeg: 58b81ac621 2018-07-30 One configure function used "nearly 20K command substitutions (subshells)" and took 50 to 70% of run time; avoiding them made it "x50 - x200 faster". • 923586a58f 2018-07-30 A component printer invoked a stream editor about 350 times on the same file; running it once and storing results made it "x4 - x10 faster". • 45499e557c 2018-08-05 Dependency checking, iterated nearly 6000 times, uses positional parameters and an early abort for empty dependencies: "x4 - x25 faster". • Also seen in Git (git-169): f445644fd2 2009-12-30 Starts a program directly if its command line has no special characters. • 460bc3ce73 2019-04-17 Calls the interactive part of the rebase as a function and no longer as a program; the message quotes 30% faster results in some tests. • 191eb491ed 2021-11-05 Removes some processes from a loop in a script that runs during the build: 490 to 371 ms, with much noise.
 
 ### ffmpeg-142 — Tell the compiler that buffers do not overlap, or copy a batch into locals when they may
 Lens: compiler-build · Source: FFmpeg · Also: meshoptimizer, ispc

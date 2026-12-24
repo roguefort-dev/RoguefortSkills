@@ -1,4 +1,4 @@
-# Lens: platform (119 techniques)
+# Lens: platform (120 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -46,6 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
 - fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have. (also: Opus)
 - folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds. (also: astc-encoder)
+- git-168 | Let a watcher name what changed | Instead of asking for each file whether it changed, ask a service that has been listening to the events of the file system since a given point.
 - hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.
 - hashbrown-058 | Convert byte order at the last step where it matters | Operations that treat all bytes alike give the same result in any byte order.
 - highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written. (also: OpenBLAS)
@@ -103,7 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-186 | Bit-deposit and extract instructions for format conversion, gated by vendor | BMI2 `PDEP`/`PEXT` scatter and gather arbitrary bit fields in one instruction, replacing chains of shifts and masks when expanding packed pixel formats. (also: Stockfish)
 - ppsspp-257 | Read trapping system registers once | On some kernels, reading a CPU identification register from user space traps and is emulated, which costs on the order of a microsecond.
 - re2-081 | Make tables constant and remove start-up constructors | Declare lookup tables as constants of plain types so that they live in read-only memory, and create the few objects that need code on first use instead of before main. (also: ClickHouse)
-- ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones. (also: mold, BLAKE3)
+- ripgrep-062 | Choose memory mapping or buffered reads from the shape of the workload | Mapping suits a few large files; reading into a reused buffer suits many small ones. (also: mold, BLAKE3, Git)
 - ripgrep-063 | Delay-load libraries that only a rare path calls | A dynamic library imported for a fallback path is still loaded and initialised at each start. (also: LuaJIT, Polars)
 - simdjson-076 | Detect what the OS enables, not only what the CPU advertises | Before selecting wide-vector kernels, confirm the operating system saves the corresponding register state, gate dependent features on their prerequisites, and order probes so missing basics return early. (also: libjpeg-turbo)
 - simdjson-077 | Enable ISA extensions per code region, per compiler, where they help | Wrap each ISA's whole implementation in one target-attribute region so the compiler may use that ISA's instructions there (and inline helpers into each other) while the rest of the binary stays baseline; add… (also: liquid-dsp)

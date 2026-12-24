@@ -1,0 +1,32 @@
+[
+ {
+  "drop": "git-017",
+  "winner": "pebble-008",
+  "start": "answer a question with very many optional name filters",
+  "result": "pebble-008 as a range of the table for each prefix: 0.00, 0.38-0.43 and 24.3-25.4 ms for 10, 1,000 and 65,536 prefixes among 200,000 names; without the filter 60 ms, as all names are sent (0.3 us a name assumed) (Ryzen 9 7900X, base and native, 3 runs)"
+ },
+ {
+  "drop": "git-027",
+  "winner": "box2d-001",
+  "start": "find for each version the cheapest tag that reaches it",
+  "result": "one sweep from the newest version (box2d-001) 1.20-605x over the cheapest tag first, at 5,000 and 200,000 versions and three kinds of cost, same or shorter names (Ryzen 9 7900X, base and native, 3 runs)"
+ },
+ {
+  "drop": "git-059",
+  "winner": "git-005",
+  "start": "find good partners for differences among many texts with few comparisons",
+  "result": "size of all texts with git-005 15.3 and 7.76%, grouped by the whole path 17.9 and 7.90%, same number of pairs tried; time of git-005 0.98-1.14x over it (Ryzen 9 7900X, base and native, 3 runs)"
+ },
+ {
+  "drop": "git-112",
+  "winner": "nginx-009",
+  "start": "find a digest in a long sorted list",
+  "result": "table of more bits (nginx-009) 2.82-7.08x over plain halving with 3,000 to 5,000,000 ids; the guess from the value (rocksdb-014) 1.12-1.84x without more memory (Ryzen 9 7900X, base and native, 3 runs)"
+ },
+ {
+  "drop": "git-146",
+  "winner": "kfr-049",
+  "start": "give jobs in threads the settings of their folders",
+  "result": "looked up before the threads start 0.84-1.00x over the last folder of each thread; a range of the sorted list for each thread (kfr-049) 0.96-1.69x (Ryzen 9 7900X, base and native, 3 runs)"
+ }
+]

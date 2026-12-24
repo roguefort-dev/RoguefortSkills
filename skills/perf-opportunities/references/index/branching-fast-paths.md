@@ -87,7 +87,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
 - fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path. (also: ispc)
 - fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask. (also: Skia)
-- fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small. (also: LuaJIT)
+- fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small. (also: LuaJIT, Git)
 - fmt-036 | Peek one token ahead for the usual short form | Within a parser, check whether the next characters form the most frequent complete construct, and finish it on the spot.
 - fmt-037 | Decode variable-length items with tables of masks and shifts | Read the maximum length at once, look the actual length up from the first byte, and use it to index masks and shifts.
 - fnl-005 | Branch once on the region and evaluate only the neighbours that region needs | When the region a sample falls in decides which neighbours matter, test the region first and write each case with its own constant offsets.
@@ -245,7 +245,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-140 | Resumable unrolled loops via switch-into-loop | When a loop body is a fixed cycle of N steps that may stop at any step and resume later, unroll the cycle inside a `do` loop and jump into it with a `switch` on the saved step index (Duff's device).
 - snes9x-151 | Branch-free clamp to a signed 16-bit range | Check for overflow by casting to the narrow type and comparing.
 - soundtouch-004 | Keep fixed-size versions of the loop for the common small counts | If an inner count is nearly always one or two, write or generate versions with the count fixed and keep a general loop for the rest. (also: meshoptimizer, libjpeg-turbo, libvips)
-- speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first. (also: libvips)
+- speexdsp-020 | Insert into a small top-N list from the worst end | Keep the best N as a sorted array and test each new score against the worst entry first. (also: libvips, Git)
 - svtav1-049 | Test a whole group of running sums halfway | Sums of non-negative terms only grow. If all sums of a vector are already at or above the best result after half the terms, skip the other half for the whole group.
 - svtav1-051 | Stop refining once a coarser result is empty | If the best coarse version leaves nothing to encode, finer versions can only add overhead.
 - tantivy-049 | Search a small fixed block by counting comparisons | In a sorted block of fixed size, compare the target with several evenly spaced pivots at once and count how many are smaller.

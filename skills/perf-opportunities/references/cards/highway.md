@@ -91,12 +91,12 @@ Watch out: It is a permutation but not a random one; do not use it where statist
 Seen in Highway: 1f3e0f1bdf 2024-01-22 Adds the generator for the order of victims, including a binary greatest-common-divisor test. • 0a09f85402 2024-01-26 Increases the distance between the steps of neighbouring workers to reduce collisions. • e665691933 2025-02-27 Provides the fast remainder by an invariant divisor used here. • Also seen in Eigen (eigen-110): dc7dbc2df7 2016-05-09 Uses such a pseudo-random permutation when stealing. The message says that this ensures all queues are considered. • eb6cc29583 2020-02-14 Replaced the remainder in choosing start and step by a multiplication.
 
 ### highway-015 — Pass on a position you already know instead of searching for it again
-Lens: laziness · Source: Highway
+Lens: laziness · Source: Highway · Also: Git
 Principle: When a caller has just located where an element belongs, hand that index to the functions that need it. Accept a hint from the user as well: check in constant time whether it is right, and do the full search only if it is not.
 Why it is faster: A repeated scan inside the helper costs time proportional to the node size on every slow path. For sorted or clustered inserts a valid hint saves the entire tree descent, which is several cache misses.
 Applies elsewhere: Web / backend: Upserts: reuse the position from the lookup for the insert. • Native / systems: Hash maps with an entry API: hash and probe once. • Audio / DSP / graphics: Sequencers that insert events near the last edit point. • Embedded: Ordered timer lists that insert near the previous timer.
 Watch out: Positions become stale after any split, rehash or rebalance. Recompute or validate them after a structural change.
-Seen in Highway: 1b2eb456bc 2026-11-07 Adds hinted inserts to the tree. • b62552a3ba 2026-11-08 Passes the slot index through the insert helpers and removes a redundant scalar scan.
+Seen in Highway: 1b2eb456bc 2026-11-07 Adds hinted inserts to the tree. • b62552a3ba 2026-11-08 Passes the slot index through the insert helpers and removes a redundant scalar scan. • Also seen in Git (git-060): 0ae91be0e1 2008-02-24 Remembers the current entry during a loop over all names, so that a question from inside the callback needs no file system call and no scan. Comparing the address of the name comes before comparing its text. • bf972896d7 2021-10-05 Passes the pack and position of each object from the loop to the function that reports its properties. Listing types and names on linux.git fell from 8.13 to 4.29 s, in the mode without sorting.
 
 ### highway-017 — Seed a random generator from the operating system once per thread, and give small calls a fast exit
 Lens: caching · Source: Highway · Also: Velox

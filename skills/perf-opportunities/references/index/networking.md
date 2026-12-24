@@ -1,4 +1,4 @@
-# Lens: networking (200 techniques)
+# Lens: networking (201 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -53,6 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-242 | Open the next segment before the current one ends, and never retry a failed prefetch per read | In segmented streaming, issue the request for the next segment while the current one is still being consumed, sharing the connection state. (also: DataFusion, Velox)
 - fftw-038 | Exchange small messages through intermediates in log rounds | In an all-to-all exchange with tiny messages, send combined messages to partner groups and forward the rest in later rounds.
 - fftw-039 | Exchange data in fixed pairs with one reusable buffer | For a large all-to-all, let every process meet one partner per round in a schedule without conflicts.
+- git-165 | Skip ahead in growing steps when searching for common ground | To find out over a network what both sides have, do not name every version from the newest back.
 - h2o-134 | Reuse warm connections, with a cheap liveness check before reuse | Keep idle upstream connections in a shared pool keyed by everything that affects reuse (host, port, TLS context), hand them out synchronously when one is available, and check each with a one-byte non-blocking… (also: ClickHouse)
 - h2o-135 | Always frame messages with an explicit length so connections survive | Send `Content-Length` whenever the length is known, including on redirects and bodiless responses, and pass the upstream's length through instead of dropping it, so the connection does not have to be closed… (also: Varnish)
 - h2o-139 | Flush response headers before the body is ready | As soon as upstream response headers are parsed, send them downstream without waiting for the first body bytes.
@@ -103,7 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-113 | Fail loopback connects immediately instead of waiting for SYN retries | For connections to localhost, disable SYN retransmissions so a closed port fails at once.
 - memcached-125 | Let pipelined requests suppress uninteresting replies | Offer quiet or no-reply variants that answer only when there is something to say (a hit, an error).
 - memcached-126 | Move read-modify-write and fetch-plus-touch onto the server | Provide atomic server-side primitives (increment, append, compare-and-swap, get-and-touch) so clients don't do get-modify-set across multiple round trips.
-- memcached-127 | Return only what the client asked for, and skip the payload if the client already has it | Make every returned field opt-in, and support conditional fetch: if the client's version matches, send only a header.
+- memcached-127 | Return only what the client asked for, and skip the payload if the client already has it | Make every returned field opt-in, and support conditional fetch: if the client's version matches, send only a header. (also: Git)
 - memcached-128 | Prevent thundering herds inside the cache protocol | On a hot miss, let exactly one client win the right to recompute (an atomically created placeholder plus a win token) while others get the placeholder or a stale value.
 - memcached-129 | Tokenize once, in place, into a compact offset index | Scan a request line once and record each token's offset (and length) in a small fixed array.
 - memcached-130 | Use a fixed-size binary header with explicit lengths | Frame every message with a fixed header that carries opcode and lengths, so the receiver reads exactly the header and then exactly the body.
@@ -136,7 +137,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-156 | Coalesce protocol frames and batch control messages | Merge consecutive small payload writes into fewer, larger protocol frames at flush time, and accumulate control updates (window updates, acknowledgements) into one message per flush.
 - netty-157 | Fill TLS records: copy small plaintext writes together before encrypting | Gather consecutive small application writes into one contiguous buffer up to the maximum record size before handing them to the TLS engine, and skip engine calls that cannot produce anything. (also: memcached)
 - netty-160 | Skip an optional encoding when it saves too little | When a protocol allows a value to be sent either raw or compressed, compress only above a size threshold where the bytes saved justify the CPU spent.
-- netty-161 | Validate at the trust boundary once, not on every hop | Let trusted pipelines turn off per-character validation, skip validation for values known to be valid (well-known constants, data copied from an already-validated container), and remember "already validated"… (also: DataFusion)
+- netty-161 | Validate at the trust boundary once, not on every hop | Let trusted pipelines turn off per-character validation, skip validation for values known to be valid (well-known constants, data copied from an already-validated container), and remember "already validated"… (also: DataFusion, Git)
 - netty-162 | Keep wire data as bytes and let producers write into the destination | Do not convert pass-through protocol fields to text and back; keep them as byte buffers, and let content producers fill a caller-supplied buffer instead of returning a new one to copy. (also: libjxl)
 - netty-163 | Size per-connection protocol buffers from the exact protocol overhead | Compute buffer sizes from the specification's exact bound for the data at hand (pending bytes plus maximum record overhead) instead of a generous constant or the maximum record size.
 - netty-164 | Inside codecs: read bits in wide chunks, decode with multi-bit tables, hash well | In bit-level codecs, keep a 64-bit bit buffer refilled in large units, decode several bits per table lookup instead of walking a tree bit by bit, and use a well-dispersing hash in match finders.

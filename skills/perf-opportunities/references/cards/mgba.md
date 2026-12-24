@@ -75,12 +75,12 @@ Watch out: —
 Seen in mGBA: A 16-iteration bit loop was replaced by `__builtin_popcount`, and then by the SWAR formula `x-((x>>1)&0x55555555)…*0x1010101>>24`. It is still used today as `popcount32`. 9abe700d3 2014-10 “Use GCC popcount intrinsic for popcount”; 1619b760e 2014-10 “Use better popcount than the GCC one...”
 
 ### mgba-013 — Put the sort key in a value's top bits so ordering is one compare
-Lens: memory-layout · Source: mGBA
+Lens: memory-layout · Source: mGBA · Also: Git
 Principle: Pack metadata into the high bits of the data word, with priority in the most significant bits. Deciding order becomes a single integer comparison, and reading the metadata needs no second array or memset. Test the most common state first.
 Why it is faster: —
 Applies elsewhere: 64-bit draw-call sort keys `(layer<<56)|(depth<<32)|material`, tombstone flags packed into index entries.
 Watch out: —
-Seen in mGBA: The separate `PixelFlags` array was removed. Each `uint32_t row[x]` now holds the color plus `FLAG_PRIORITY`/`TARGET`/`OBJWIN`/`UNWRITTEN` in its top byte, and `_composite` orders layers with `if (color < current)`. The unwritten case is tested first, and stricter layer ordering removed the "finalized" test. 754725e12 2013-04 “Start using pixel flags to keep track of pixel states”; 3ad2510b7 2013-05 “Get rid of flags struct and redo compositing”; f5a3fd7c7 2013-10 “Rearrange _composite to optimize for common cases first”; 32e0591fd 2013-11 “Early finalization if possible”; 55c610311 2013-11 “Remove "finalized" flag in favor of stricter sorting”
+Seen in mGBA: The separate `PixelFlags` array was removed. Each `uint32_t row[x]` now holds the color plus `FLAG_PRIORITY`/`TARGET`/`OBJWIN`/`UNWRITTEN` in its top byte, and `_composite` orders layers with `if (color < current)`. The unwritten case is tested first, and stricter layer ordering removed the "finalized" test. 754725e12 2013-04 “Start using pixel flags to keep track of pixel states”; 3ad2510b7 2013-05 “Get rid of flags struct and redo compositing”; f5a3fd7c7 2013-10 “Rearrange _composite to optimize for common cases first”; 32e0591fd 2013-11 “Early finalization if possible”; 55c610311 2013-11 “Remove "finalized" flag in favor of stricter sorting” • Also seen in Git (git-108): 3007752461 2021-03-30 Builds an array of prepared keys for sorting the objects of many packs. One 32-bit field holds the rank of the pack, and its top bit marks objects outside the preferred pack. The message calls this better cache locality and gives no timing.
 
 ### mgba-014 — Work at the data's natural block size and skip empty blocks
 Lens: algorithms · Source: mGBA

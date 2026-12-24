@@ -507,12 +507,12 @@ Watch out: in-place mutation is only safe when the caller holds the only referen
 Seen in memcached: 57fb9e58ea 2003-05-28 incr/decr rewrite digits in place, space-padded, when they fit. • 7283d85b57 / 6091c6dea7 2007-10-03 append/prepend server-side. fc2e8effbb 2007-10-03 CAS for optimistic updates. e4a459655b 2007-11-15 CAS id as a plain global counter. • 7f4e0246e5 2017-10-05 `gat`/`gats` (get and touch) under a single locked lookup. • a71af5d1f3 2020-03-06 Meta arithmetic command.
 
 ### memcached-127 — Return only what the client asked for, and skip the payload if the client already has it
-Lens: networking · Source: memcached
+Lens: networking · Source: memcached · Also: Git
 Principle: Make every returned field opt-in, and support conditional fetch: if the client's version matches, send only a header.
 Why it is faster: A catch-all response formats and ships fields nobody reads. Opt-in fields mean metadata-only checks never move the value. Conditional fetch saves bandwidth and copying for unchanged data, like an HTTP 304.
 Applies elsewhere: Web / backend: GraphQL selections, gRPC `FieldMask`, ETag/If-None-Match. • Data / databases: projection pushdown; HEAD-style existence checks. • Embedded: version-checked asset or config sync.
 Watch out: too many optional fields make responses harder to parse. Keep the flag vocabulary small.
-Seen in memcached: 1e1462867d 2019-04-30 A catch-all metaget was rejected because it would become "a slow command" in production. 04613a4736 2019-11-14 sends `VA` only with `v`, else `HD`. Each token is formatted only if requested. • 836d736dbb 2025-07-29 `mg`: `if (of.has_cas && ITEM_get_cas(it) == of.req_cas_id) of.value = false;`
+Seen in memcached: 1e1462867d 2019-04-30 A catch-all metaget was rejected because it would become "a slow command" in production. 04613a4736 2019-11-14 sends `VA` only with `v`, else `HD`. Each token is formatted only if requested. • 836d736dbb 2025-07-29 `mg`: `if (of.has_cas && ITEM_get_cas(it) == of.req_cas_id) of.value = false;` • Also seen in Git (git-061): 5b0864070e 2013-07-12 Makes the type of an object optional, which can need a walk along a chain of differences. Asking linux.git only for sizes on disk fell from 8.7 to 7.2 s (best of five). • b74cf64803 2013-10-30 Prints the id of the object behind each name without loading the object: 0.112 to 0.014 s for about 10,000 names (best of five). • a29e2e8fe7 2025-10-23 Parses an object only when a requested field needs the parsed form; printing raw contents of about 40,000 names became 13% faster. • 5ff29698e0 2026-01-12 Leaves out decoding the header when only the size on disk is wanted, a gain of 9% for that command.
 
 ### memcached-128 — Prevent thundering herds inside the cache protocol
 Lens: networking · Source: memcached

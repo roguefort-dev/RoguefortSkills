@@ -99,12 +99,12 @@ Watch out: averages fail on very skewed units. Use this only where the size targ
 Seen in zstd: cc4530924b 2024-02-23 `ZSTD_compressSubBlock_multi` replaced per-sequence `ZSTD_estimateSubBlockSize` calls with one full-block estimate and `nbSubBlocks = ceil(est/target)`, fixing a `targetCBlockSize` speed regression. • 038a8a906b 2024-02-25 `sizeBlockSequences()` uses fixed-point `avgLitCost`/`avgSeqCost`, budgets the entropy header into the first sub-block and carries over `blockBudgetSupp`. • f8372191f5 2024-02-24 Minimum target lowered to 1300 bytes "to match the transport layer size, such as Ethernet and 4G"; 3613448fb8 made `ZSTD_c_targetCBlockSize` stable API.
 
 ### zstd-015 — Hash chains in a window-sized ring, inserted lazily
-Lens: algorithms · Source: zstd
+Lens: algorithms · Source: zstd · Also: Git
 Principle: Keep a head table (hash to latest position) plus a `next[pos & mask]` chain array the size of the window, so old entries are overwritten for free. Insert positions in a catch-up loop just before each search, and store absolute positions rather than deltas.
 Why it is faster: Walking a chain visits many candidates per bucket for a bounded cost, giving more recall than single-probe hashing. The ring needs no deletion or aging. Catch-up insertion indexes positions skipped by matches only when a later search needs them. Absolute positions remove an arithmetic step and the clamp that delta storage needed.
 Applies elsewhere: Web / backend: sliding-window rate limiters or dedup windows keyed by hash. • Data / databases: time-windowed join buffers in stream processors. • Embedded: packet reassembly or dedup with a fixed ring and hash heads, with no allocation.
-Watch out: chains through a circular buffer can alias entries that were overwritten; validate each candidate's position against the window before using it, and cap chain length.
-Seen in zstd: f3eca25322 2015-10-22 First `zstdhc.c`: `ZSTD_HC_insert` loops `idx < target`, filling chain entries up to the cursor. • eeb8ba18d1 2015-10-22 Window size decoupled from chain size; a 16-bit chain is masked by a cast. • d55a7e0e4d 2015-10-27 "Simplified chain": `NEXT_IN_CHAIN(idx) = hashTable[h]` replaced clamped deltas.
+Watch out: chains through a circular buffer can alias entries that were overwritten; validate each candidate's position against the window before using it, and cap chain length. If all places of a base are indexed, thin an overfull bucket evenly, so that the places left still cover the whole base.
+Seen in zstd: f3eca25322 2015-10-22 First `zstdhc.c`: `ZSTD_HC_insert` loops `idx < target`, filling chain entries up to the cursor. • eeb8ba18d1 2015-10-22 Window size decoupled from chain size; a 16-bit chain is masked by a cast. • d55a7e0e4d 2015-10-27 "Simplified chain": `NEXT_IN_CHAIN(idx) = hashTable[h]` replaced clamped deltas. • Also seen in Git (git-003): c13c6bf758 2006-03-08 Limits the entries per bucket in the index for finding differences. On the samples that showed the problem, the cost fell by orders of magnitude, with a slight loss in compression and a tiny extra cost on average, says the message.
 
 ### zstd-016 — Fixed-size bucket rows filtered by small fingerprints
 Lens: algorithms · Source: zstd · Also: Brotli, astc-encoder
@@ -379,12 +379,12 @@ Watch out: a monotonic space grows until it overflows, so it needs the rebasing 
 Seen in zstd: 2d598e6fed 2018-05-10 Forced working-context indices above the dictionary's, "so dict matches never have negative indices". 1a7b34ef28 2018-05-10 then used the new invariant to simplify conditionals. • 298d24fa57 2018-05-21 Made `loadedDictEnd` an index; d9c7e67125 2018-05-23 asserts adjacency.
 
 ### zstd-053 — Power-of-two circular tables indexed by mask, grown on demand
-Lens: memory-layout · Source: zstd
+Lens: memory-layout · Source: zstd · Also: Git
 Principle: Index a circular table with `id & mask`, and when it fills, reallocate to the next power of two instead of overprovisioning.
 Why it is faster: A mask is one AND, while modulo is a division. Growing on demand keeps memory proportional to actual use.
 Applies elsewhere: Native / systems: SPSC rings, timer wheels, packet descriptor rings. • Web / backend: ring buffers for recent log lines or metrics samples in a server.
-Watch out: rounding up to a power of two can waste almost half the space for large tables.
-Seen in zstd: d8b33a598d 2017-06-30 `ZSTDMT_allocJobsTable` rounds up to `1 << (highbit32(n)+1)`, sets `jobIDMask = nbJobs-1`, and enlarges the table when `nbChunks > jobIDMask+1`.
+Watch out: rounding up to a power of two can waste almost half the space for large tables. A recurrence over the last 16 values needs only a ring of 16, with each value computed when it is used.
+Seen in zstd: d8b33a598d 2017-06-30 `ZSTDMT_allocJobsTable` rounds up to `1 << (highbit32(n)+1)`, sets `jobIDMask = nbJobs-1`, and enlarges the table when `nbChunks > jobIDMask+1`. • Also seen in Git (git-111): d7c208a92e 2009-08-05 Adds an own C version of SHA-1 that loads whole words and swaps their bytes. • 7b5075fcfb 2009-08-05 Replaces the array of 80 words by a ring of 16. The message says that this brings it close to the hand-written library on one processor.
 
 ### zstd-054 — One grow-only workspace per context, carved into all its tables
 Lens: allocation · Source: zstd · Also: Snappy, Vectorscan

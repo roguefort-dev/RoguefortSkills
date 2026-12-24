@@ -179,12 +179,12 @@ Watch out: Two cells with the same check value and index are confused; the chanc
 Seen in Bevy: 3f14e34860 2025-08-09 Adds such a cache for indirect light: cell size grows with distance from the camera, a cell lives 30 frames without a query, and a search tries three positions. There a new cell returns black until the next update pass fills it, and a failed search returns black as well.
 
 ### bevy-051 — Keep the result of each subtree with the input it was computed for
-Lens: caching · Source: Bevy
+Lens: caching · Source: Bevy · Also: Git
 Principle: A recursive layout or measuring pass can store its output in every node together with the constraint it received. A change clears the entries from the node up to the root. A clean subtree that gets the same constraint returns at once.
 Why it is faster: Most rounds change a few leaves. Only the path from those leaves to the root is computed again, and all siblings answer from their stored result.
 Applies elsewhere: Web / backend: Cache the measured size of components per available width. • Native / systems: Cache subtotals of a report tree per filter. • Audio / DSP / graphics: Cache the latency of each branch of a processing graph per sample rate. • Embedded: Redraw only the menu branch whose entry changed.
 Watch out: Every input must either be part of the comparison or clear the entries, including added and removed children. A full rebuild pays for the bookkeeping without a gain. Measured for this catalogue on a Ryzen 9 7900X: lost if all nodes or the outer width change (0.86-1.10x); from 10% changed, keeping only own heights and summing in one pass was 1.5-2.1x faster
-Seen in Bevy: 2e26874eb1 2026-10-14 Recomputes UI layout only for nodes marked dirty: a system marks a changed node and its ancestors, and each node keeps its cached layout results. The message reports about 75% improvement for static layouts and about 10% regression on full updates.
+Seen in Bevy: 2e26874eb1 2026-10-14 Recomputes UI layout only for nodes marked dirty: a system marks a changed node and its ancestors, and each node keeps its cached layout results. The message reports about 75% improvement for static layouts and about 10% regression on full updates. • Also seen in Git (git-100): 25e65b6dd5 2021-05-20 Reuses renames from one commit to the next: 11.4 to 10.1 s in the test with 26,000 renames, and no gain in the two other tests. The benefit needs a caller that does not write the files after each step. • 8b09a900a1 2021-07-16 Restarts a merge once the renames are known, so that a cheap rule for whole folders can be used: 1.56 to 1.08 s and 480 to 364 ms; the test without many renames stayed the same.
 
 ### bevy-054 — Index the value directly when it is no larger than the index
 Lens: lookup-tables · Source: Bevy
