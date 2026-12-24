@@ -1,0 +1,5 @@
+# Interaction
+
+Measure pointer-to-presentation delay, compositor queues, event handling and hit testing. Compare late input sampling, fewer submissions and event coalescing. Index nearby candidates using existing spatial structures across picking, routing and collisions. Scale offscreen counts while holding the visible patch constant. Sleep untouched simulations, share cached paths, invalidate only changed regions and batch repeating effects. Compare fixed simulation steps with interpolation at multiple display rates.
+
+Preview repeated objects as editable source references until explicit bake. Check save, export and rendered parity. Warm first-use effects offscreen. Reverse animations from their current fraction and retarget rapid style changes without overlapping transitions or rebuilding the scene. Check visual geometry and selectable paths on the first presented frame in both scheduler orders, continuous motion, hide/reveal, cached pans, reversals and rebuilds. Avoid forced flushes. Confirm idle animations cause no unrelated renders.
