@@ -1,0 +1,5 @@
+# Build and tests
+
+Compare the existing toolchain, a candidate replacement and the latest compatible official version in isolated builds with equivalent inputs. Time clean builds, incremental checks, test wall time, total compute and real app operations separately. Audit runtime and language features, native interfaces, typed equality, spans, hashing, serialization, AOT, JIT and compiler flags. Verify compatibility in the shipped target as well as the editor, including Unity Player and Burst where present.
+
+Profile slow checks. Keep small injected cases for behavior and shared invariants. Replace repeated fixtures and literal default checks with generic coverage of the source of truth. Split independent cases across workers, remove redundant setup and check order independence. Compare coverage and mutation detection before and after, using deliberately broken fixture copies. Preserve image, DOM and state oracles. Stabilize fonts, viewport and clocks. Run only affected checks per change. Compare total suite duration only when the suite itself is the workload or the project calls for a full build.
