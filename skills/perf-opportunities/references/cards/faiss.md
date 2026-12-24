@@ -15,40 +15,45 @@ Lens: algorithms · Source: Faiss · Also: Git
 Principle: If a buffer must shrink to roughly k items, do not insist on exactly k. Give the partition a range of acceptable counts. Search for a threshold by counting, stop as soon as the count is in the range, and compact once.
 Why it is faster: Finding the exact k-th value needs further rounds of narrowing. With slack, a sampled guess is often good after a few counting passes. Counting and compaction have no data-dependent branches and vectorise well, which suits this shape.
 Applies elsewhere: Web / backend: Trim caches to a size range rather than to an exact size. • Native / systems: Choose splitters in sample sort with a tolerance. • Audio / DSP / graphics: Pick a noise threshold that keeps roughly a target number of coefficients. • Embedded: Drop old log entries down to a low-water mark.
-Watch out: Ties can make the range unreachable by threshold alone. Keep a counted share of the ties, and treat qmin = 0 and qmax >= n before the loop. Measured for this catalogue on a Ryzen 9 7900X: against a library quickselect on 16-bit values it ran at 0.47x to 1.38x; gains over 1.05x came only with 20,000 or more items. When halving a graph for a search, a split within 0.1% of the middle costs no extra step; use exact values for small inputs.
+Watch out: Ties can make the range unreachable by threshold alone. Keep a counted share of the ties, and treat qmin = 0 and qmax >= n before the loop. When halving a graph for a search, a split within 0.1% of the middle costs no extra step; use exact values for small inputs.
 Seen in Faiss: e1adde0d84 2020-11-04 Introduced the fuzzy partition with the reservoir: a shrink may keep any number between k and the midpoint of k and the capacity. • 6d0bc58db6 2020-12-03 Added vectorised counting and compaction for 16-bit values. • Also seen in Git (git-029): 0afcea70b1 2020-11-12 Accepts a commit within about 0.1% of the middle. In 1,000 random searches on the history of Git itself, the start was over three times faster in 456 cases; 146 searches needed one more step and 149 one less.
+Where it doesn't help: for 16-bit values, compared with the selection of the library: it ran at 0.47-1.38x; gains over 1.05x came only with 20,000 or more items
 
 ### faiss-004 — Select approximate top items in parallel lanes, then merge
 Lens: algorithms · Source: Faiss
 Principle: When a small loss is acceptable, split the input into interleaved buckets, one per lane, and keep only the best N of each bucket. The bucket winners then go into the real heap. The result is exact unless one bucket holds more than N of the true top items.
 Why it is faster: Each lane needs only compare and blend instructions, with no branches and no heap. The heap sees a few dozen values and not thousands. More buckets or a larger N raise accuracy and cost.
 Applies elsewhere: Web / backend: Preselect ads or documents before a precise ranker. • Native / systems: Choose approximate eviction victims by sampling one per set. • Audio / DSP / graphics: Pick candidate codewords in a beam search encoder. • Embedded: Find near-maximal peaks with a fixed amount of work.
-Watch out: Neighbouring inputs land in different buckets, but periodic data can concentrate the best items in one lane. Offer an exact mode and measure recall. Measured for this catalogue on a Ryzen 9 7900X: with 32 buckets and one item kept per bucket, only 70% to 90% of the true top 10 were found on random scores; three per bucket found all.
+Watch out: Neighbouring inputs land in different buckets, but periodic data can concentrate the best items in one lane. Offer an exact mode and measure recall.
 Seen in Faiss: b9bf2490a3 2023-01-03 Added bucketed selection with several bucket counts and depths, offered as optional modes for the beam search of residual quantisers. • bbab020925 2023-01-06 Compared value and index when merging, to keep the order that sequential insertion would have produced.
+Where it doesn't help: when the exact best items are needed: with one item kept in each of 32 buckets only 70% to 90% of the true top 10 were found; three for each bucket found all
 
 ### faiss-006 — Replace the heap by counters when distances are small integers
 Lens: algorithms · Source: Faiss
 Principle: If scores can only take a small number of integer values, keep one list per value, each limited to k entries. Track the largest value that can still matter, and lower it as soon as k smaller items exist. The final result comes out sorted by reading the lists in order.
 Why it is faster: An insertion is a store and an increment, with no comparisons against other entries. The threshold falls by itself as counts grow. Memory is the number of values times k, which is fine for Hamming distances and poor for wide ranges.
 Applies elsewhere: Web / backend: Rank by star rating or small priority classes. • Native / systems: Schedule by bucketed priority instead of a heap. • Audio / DSP / graphics: Select blocks by quantised error level. • Embedded: Keep recent events by severity in fixed arrays.
-Watch out: Memory grows with the value range times k for every concurrent query. Go back to a heap for long codes with large k. Measured for this catalogue on a Ryzen 9 7900X: in a baseline build with k = 10 it ran at 0.71x to 1.03x of a heap on packed integers.
+Watch out: Memory grows with the value range times k for every concurrent query. Go back to a heap for long codes with large k.
 Seen in Faiss: 6880286ea0 2018-07-06 Added a counter-based state per query for binary codes: per-distance lists, a threshold, and running counts below and at the threshold.
+Where it doesn't help: for a small k such as 10 in a baseline build: it ran at 0.71-1.03x of a heap on packed integers
 
 ### faiss-008 — Stop a distance computation early with a bound on what is left
 Lens: algorithms · Source: Faiss
 Principle: Split vectors into a few levels and store the norm of the remaining part at each level. After each level, Cauchy-Schwarz bounds the contribution of the rest. An item whose best possible distance is already too large is dropped.
 Why it is faster: The bound uses numbers that were stored in advance, so checking it costs a few operations. If a transform has moved most of the energy into the first dimensions, few levels are needed. Processing a batch per level keeps the memory accesses sequential.
 Applies elsewhere: Web / backend: Bound a weighted score by the maximum of the features not yet read. • Native / systems: Abort edit-distance or cost sums once they pass the best known value. • Audio / DSP / graphics: Stop block matching when the partial error exceeds the best match. • Embedded: End a correlation early when the remaining energy cannot reach the trigger.
-Watch out: Without a transform that concentrates energy, the bound stays loose and the checks cost time. Allow a small margin for rounding if results must be exact. Measured for this catalogue on a Ryzen 9 7900X: on 65,536 vectors of 128 dimensions it ran at 0.42x to 0.87x of a full vectorised distance, whatever share passed the threshold.
+Watch out: Without a transform that concentrates energy, the bound stays loose and the checks cost time. Allow a small margin for rounding if results must be exact.
 Seen in Faiss: f983e3ab69 2025-10-17 Added an inverted index that stores codes level by level with cumulative norms and prunes candidates after each level. • 06228410c6 2026-04-22 Specialised the kernels for common level widths, gave the case where all items are still active its own path, and compacted the active list without branches. • c374dd917b 2026-07-09 Applied the idea to graph search by expanding several candidates at once to fill a batch; titled as about 1.2 times faster.
+Where it doesn't help: for many vectors of 128 dimensions, 65,536 in the test: a full vectorised distance ran 1.15-2.38x faster, whatever share passed the threshold
 
 ### faiss-009 — Abandon a candidate when a random projection makes it very unlikely
 Lens: algorithms · Source: Faiss
 Principle: Apply a random rotation to all vectors once. The squared distance over the first p of d dimensions is then a scaled estimate of the full distance. Drop a candidate when the partial value exceeds the threshold times a precomputed coefficient for p.
 Why it is faster: After the rotation every dimension carries a similar share, so a prefix is a fair sample. The coefficient encodes the accepted error rate, and a table lookup replaces statistics in the loop. Exactness is given up for a controlled chance of missing a neighbour.
 Applies elsewhere: Web / backend: Stop evaluating an experiment arm or ranker input when it is clearly behind. • Native / systems: Sample rows first and finish the check only for close calls. • Audio / DSP / graphics: Reject codebook entries after a few transform coefficients. • Embedded: Use sequential tests to end a measurement early.
-Watch out: Seed the threshold with a good guess, or the first candidates are never pruned. Compare the final objective with an exact run on your data. Measured for this catalogue on a Ryzen 9 7900X: on 8,192 or more vectors of 128 or 1,024 random dimensions, a full vectorised distance was 2.0x to 2.9x faster.
+Watch out: Seed the threshold with a good guess, or the first candidates are never pruned. Compare the final objective with an exact run on your data.
 Seen in Faiss: 66c9d08265 2026-04-30 Added the coefficient table from chi-squared quantiles, a column-major block layout and the vector kernels. • b7618fadc7 2026-05-07 Built a k-means trainer on it: the distance to the previous centroid seeds the threshold, a matrix product covers the first dimensions, and the number of those dimensions adapts to the pruning rate. The messages report 1.5 to 4.8 times less wall time with under 0.05% change of the objective.
+Where it doesn't help: for 8,192 or more vectors of random dimensions: a full vectorised distance was 2.0-2.9x faster
 
 ### faiss-010 — Stop an iterative optimiser when the objective stops moving
 Lens: algorithms · Source: Faiss
@@ -79,8 +84,9 @@ Lens: algorithms · Source: Faiss
 Principle: In one dimension, optimal clusters are contiguous ranges of the sorted values. Prefix sums of the values and their squares give the cost of any range in constant time. Dynamic programming then finds the exact optimum without iterations or random starts.
 Why it is faster: The general algorithm has to iterate and can end in a poor local optimum. Here the range cost is a few operations, and because the best split positions are monotone, each layer can be computed in near-linear time. Sorting is the only other cost.
 Applies elsewhere: Web / backend: Choose histogram buckets or price tiers optimally. • Native / systems: Split sorted keys into ranges with minimal variance. • Audio / DSP / graphics: Compute non-uniform quantiser levels or a grey-scale palette. • Embedded: Derive a small companding table offline.
-Watch out: Prefix sums of squares lose precision for large values. Subtract the mean first or use a wider type. Measured for this catalogue on a Ryzen 9 7900X: for up to 1,024 values and 16 clusters, plain iterations were 3.4x to 14x faster, but their cost was 1.25 to 2.75 times the optimum.
+Watch out: Prefix sums of squares lose precision for large values. Subtract the mean first or use a wider type.
 Seen in Faiss: 26abede812 2021-10-11 Added an exact one-dimensional k-means for quantising vector norms, with prefix sums and a matrix-searching method for monotone minima.
+Where it doesn't help: for up to 1,024 values and 16 clusters if a worse result is acceptable: plain iterations were 3.4-14x faster, at 1.25 to 2.75 times the optimal cost
 
 ### faiss-015 — Compute the change of a move, not the whole objective
 Lens: algorithms · Source: Faiss
@@ -95,8 +101,9 @@ Lens: algorithms · Source: Faiss
 Principle: The squared distance equals the two squared norms minus twice the dot product. For many queries and many items, compute the norms once and obtain all dot products with a blocked matrix multiplication. Then combine the parts.
 Why it is faster: A tuned matrix product keeps operands in registers and caches far better than a loop over pairs. The number of multiplications stays about the same. Subtracting large, nearly equal numbers costs accuracy for close pairs, and small inputs do not repay the packing.
 Applies elsewhere: Web / backend: Batch similarity queries into one matrix call. • Native / systems: Express joint counts or co-occurrences as a product. • Audio / DSP / graphics: Correlate many templates with many frames in one product. • Embedded: Precompute norms so that only the dot product remains at run time.
-Watch out: Choose block sizes so that the temporary matrix fits in a shared cache. Clamp negative results before taking a square root. Measured for this catalogue on a Ryzen 9 7900X: against direct distances computed in the same register tiles it ran at 0.40x to 1.20x, and it was slower at 4 dimensions.
+Watch out: Choose block sizes so that the temporary matrix fits in a shared cache. Clamp negative results before taking a square root.
 Seen in Faiss: c670118a4e 2017-02-22 The initial import computes exhaustive L2 search in utils.cpp with blocks of 4,096 queries by 1,024 vectors and precomputed norms. • c62ab3a696 2021-04-16 Computed the table of distances between all codewords of a product quantiser with matrix products; for 128 dimensions, two sub-quantisers and 8 bits, the message shows 0.0055773 s falling to 0.0001361 s.
+Where it doesn't help: when direct distances can be computed in the same register tiles: it ran at 0.40-1.20x of them and was slower at 4 dimensions • for one query against a table larger than the cache, with 128 or more dimensions: stored norms with single rows gave 7.9-9.6x, with blocks of four rows only 2.9-5.8x
 
 ### faiss-017 — Split a formula by what each part depends on
 Lens: algorithms · Source: Faiss · Also: SVT-AV1
@@ -143,16 +150,18 @@ Lens: algorithms · Source: Faiss
 Principle: For keys in a limited range, count per thread, combine the counts into start positions and write each item to its place. If memory for a second copy is short, move items along permutation cycles instead.
 Why it is faster: Counting sort makes two linear passes and no comparisons. Threads can write without locks when each has its own range in every bucket. The cycle version moves each item once with constant extra memory, but with random accesses.
 Applies elsewhere: Web / backend: Group records by tenant or partition id. • Native / systems: Build adjacency lists from edge lists. • Audio / DSP / graphics: Bin particles or fragments by cell. • Embedded: Sort events by small priority values in linear time.
-Watch out: Many buckets times many threads makes the count tables large. Use several radix passes in that case. Measured for this catalogue on a Ryzen 9 7900X: with 20,000 items and 65,536 keys, 8 threads ran at 0.09x to 0.17x of the same counting sort on one thread.
+Watch out: Many buckets times many threads makes the count tables large. Use several radix passes in that case.
 Seen in Faiss: 9f13e43486 2022-12-08 Added parallel bucket sort for assignments and an in-place version for matrices that follows permutation cycles.
+Where it doesn't help: for only 20,000 items with 65,536 possible keys: the same counting sort on one thread ran 5.88-11.1x faster than with 8
 
 ### faiss-025 — Enumerate the smallest sums in order and sort only what is reached
 Lens: laziness · Source: Faiss
 Principle: To find the k smallest sums that take one term from each of several lists, start from the sum of all minima. Repeatedly pop the best sum from a heap and push its successors, which advance one list by one rank. Sort each list lazily, extending the sorted prefix only when a rank is requested.
 Why it is faster: The full set of combinations grows exponentially, and only about k of them are visited. Most of each list is never sorted. The sorted prefix grows by a constant factor, so repeated extensions stay cheap in total.
 Applies elsewhere: Web / backend: Combine ranked results of several services and stop at the first page. • Native / systems: Enumerate join combinations by increasing cost. • Audio / DSP / graphics: Search candidate gain and shape pairs in a vector quantiser. • Embedded: Iterate over parameter settings by rising cost until one is accepted.
-Watch out: Successors that are reachable in two ways need duplicate handling, either as in the snippet or by a seen set. Accumulated float deltas can disturb the order of near-equal sums. Measured for this catalogue on a Ryzen 9 7900X: with two lists of 16 values it only tied with computing all sums and selecting, 0.92x to 1.20x.
+Watch out: Successors that are reachable in two ways need duplicate handling, either as in the snippet or by a seen set. Accumulated float deltas can disturb the order of near-equal sums.
 Seen in Faiss: c670118a4e 2017-02-22 The initial import contains this enumeration in IndexPQ.cpp for a multi-index quantiser. The lists are semi-sorted, starting with three elements and growing about fourfold. It pushes every successor and drops duplicates when they are popped.
+Where it doesn't help: for few sums, such as two lists of 16 values: it only tied with computing all sums and selecting, 0.92-1.20x
 
 ### faiss-027 — Compute pairwise values when asked instead of filling the matrix
 Lens: laziness · Source: Faiss
@@ -223,16 +232,18 @@ Lens: cpu-microopt · Source: Faiss
 Principle: When every record reads one entry from each of many tables, and all tables together exceed the first-level cache, swap the loops. Process a block of records against a few tables, keep partial sums per record, then move to the next tables.
 Why it is faster: Record by record, each lookup reaches into a different slice and misses the cache. Block by block, one small slice serves dozens of records. The partial sums live in memory, so very small batches lose time waiting for a store to reach the next load.
 Applies elsewhere: Web / backend: Join a batch of keys against several dictionaries one dictionary at a time. • Native / systems: Evaluate decision-tree ensembles tree by tree over a block of rows. • Audio / DSP / graphics: Apply a chain of lookup-based colour stages to a tile, not to one pixel. • Embedded: Keep one coefficient page in fast memory and stream many samples through it.
-Watch out: Set the minimum batch by measurement. If results must be bit-identical between code paths, keep the same summation order in both. Measured for this catalogue on a Ryzen 9 7900X: with tables of 8 to 64 KiB in total it ran at 0.44x to 1.35x; only 256 KiB of tables gained 1.66x to 1.77x.
+Watch out: Set the minimum batch by measurement. If results must be bit-identical between code paths, keep the same summation order in both.
 Seen in Faiss: 7648f5ffea 2026-10-30 Added a kernel that takes blocks of 64 codes and four sub-quantisers at a time, for tables of 1 KB per sub-quantiser that exceed L1 from 64 sub-quantisers up. • 45928315b6 2026-12-03 Kept the per-code kernel for fewer than 16 codes, because each reload of a partial sum waits for the previous store.
+Where it doesn't help: when all tables together take only 8 to 64 KB: it ran at 0.44-1.35x; tables of 256 KB gained 1.66-1.77x
 
 ### faiss-040 — Use plain loads with several partial sums where gathers are slow
 Lens: cpu-microopt · Source: Faiss
 Principle: A gather instruction is not always faster than separate loads. When a processor implements gathers as many small operations, scalar lookups into independent partial sums do better. Both parts matter: one running sum would serialise on the latency of the addition.
 Why it is faster: Loads can issue in parallel, but additions into one variable form a chain. Four partial sums give four independent chains, so the core overlaps them. On processors with fast gathers the vector version still wins, so the choice depends on the machine.
 Applies elsewhere: Web / backend: Sum dictionary-decoded values in a column scan. • Native / systems: Unroll pointer-indexed reductions such as sparse dot products. • Audio / DSP / graphics: Mix voices from indexed wavetables with parallel sums. • Embedded: Interleave two or more accumulators to hide multiply-accumulate latency.
-Watch out: Benchmark on each processor family you ship to. Do not assume that a wider or newer instruction is the faster one. Measured for this catalogue on a Ryzen 9 7900X: with 8 tables per record, four partial sums ran at 0.67x to 0.85x of the single chain; 32 or more tables gave 0.97x to 1.34x.
+Watch out: Benchmark on each processor family you ship to. Do not assume that a wider or newer instruction is the faster one.
 Seen in Faiss: e353ed74de 2026-10-23 On Zen 3, 4 and 5 the gather kernels were slower than scalar lookups at every size measured, 8 to 384 sub-quantisers, while Intel favoured gathers. The single-code and four-code functions add in the same order, so their results are bit-identical.
+Where it doesn't help: for only 8 tables in each record: one chain of additions ran 1.18-1.49x faster; 32 or more tables gave 0.97-1.34x • for a vector with gaps that is read for many rows: use `fftw-027` (Copy strided data into a small contiguous buffer before working on it); copying it once without gaps gave 2.1-13x for 64 rows, this 0.97-4.0x • when many items add table values for the same steps: use `ffmpeg-071` (Store coefficient tables in the order the kernel reads them); reading whole table rows in loop order gave 2.65-6.92x over single loads, this 1.40-1.88x
 
 ### faiss-047 — Merge terms before accumulating so that all sums stay in registers
 Lens: cpu-microopt · Source: Faiss
@@ -263,8 +274,9 @@ Lens: cpu-microopt · Source: Faiss
 Principle: To sum many byte vectors, treat each pair of bytes as one 16-bit word. Accumulate the words as they are, and separately accumulate the words shifted right by eight. A single subtraction at the end separates the even from the odd bytes.
 Why it is faster: Unpacking needs two widening steps per input vector. Here each input costs two additions and one shift. The first accumulator is allowed to wrap, because unsigned arithmetic modulo 65,536 cancels exactly when the odd part is removed.
 Applies elsewhere: Web / backend: Aggregate byte counters or histograms in columnar scans. • Native / systems: Sum per-byte popcounts or checksum terms. • Audio / DSP / graphics: Average 8-bit pixels over a window without widening each row. • Embedded: Sum bytes on 32-bit cores by treating a word as packed lanes.
-Watch out: The final even and odd sums must each fit in 16 bits; only the mixed sum may wrap. With more terms, flush into wider lanes at a fixed interval. Measured for this catalogue on a Ryzen 9 7900X: it gained 1.07x to 1.52x, but in one baseline program the version with masks compiled better and this one ran at 0.71x to 0.81x.
+Watch out: The final even and odd sums must each fit in 16 bits; only the mixed sum may wrap. With more terms, flush into wider lanes at a fixed interval.
 Seen in Faiss: 6d0bc58db6 2020-12-03 The first fast-scan kernel keeps four accumulators per query and block, adds the raw words and the shifted words, and subtracts the shifted sum once after all sub-quantisers.
+Where it doesn't help: in some baseline builds: widening with masks compiled better and ran 1.23-1.41x faster • for only 1 or 2 rows: it ran at 0.64-1.52x of widening each row; 8 and 100 rows gave 1.01-2.80x
 
 ### faiss-051 — Move an affine decode from every record into the query
 Lens: cpu-microopt · Source: Faiss
@@ -279,8 +291,9 @@ Lens: cpu-microopt · Source: Faiss
 Principle: A dot product of offset-encoded integers needs a correction for the sum of the digits. If both sides encode only symmetric odd values, such as -3, -1, +1, +3, each bit stands for plus or minus a power of two. The product is then a constant minus twice the weighted count of differing bits.
 Why it is faster: The offset encoding needs an AND count per bit plane and a separate count of set bits per record. The symmetric encoding needs only XOR counts, and the correction is a constant known in advance. The quantiser must be centred on zero, which suits data without a bias.
 Applies elsewhere: Web / backend: Design binary embeddings so that the distance needs one XOR count. • Native / systems: Pick biased or balanced digit sets to simplify carry or sign handling. • Audio / DSP / graphics: Use mid-rise quantisers for zero-mean signals. • Embedded: Replace signed multiplication by XOR and popcount in tiny neural networks.
-Watch out: The centred range must fit the data. For values with a real offset, remove the mean first or keep the correction term. Measured for this catalogue on a Ryzen 9 7900X: against a version that stores the bit count of each record it only tied, 0.92x to 1.14x.
+Watch out: The centred range must fit the data. For values with a real offset, remove the mean first or keep the correction term.
 Seen in Faiss: 6470b8d9d0 2025-09-09 Added a centred mode for randomly rotated binary codes. The document-side popcount disappears, and at one query bit the message reports recall rising from 60.3% to 86.16% on a 1,024-dimensional test. • b1d61c3b88 2026-07-31 For the mode that keeps both terms, fused the AND count and the popcount into one pass over the record.
+Where it doesn't help: when each record can store its own bit count: that only tied with this, 0.92-1.14x
 
 ### faiss-053 — Replace a library rounding call when the range is known
 Lens: cpu-microopt · Source: Faiss
@@ -303,8 +316,9 @@ Lens: simd · Source: Faiss
 Principle: In a top-k or range scan most candidates fail. Compare a whole vector of cheap scores with the current threshold, turn the result into a bit mask, and leave at once if the mask is zero. Handle survivors one by one and test each again, since the threshold may have moved.
 Why it is faster: The common case becomes one compare and one well-predicted branch per block instead of one unpredictable branch per item. The scalar path runs only for real candidates. The gain shrinks when a large share of the block passes.
 Applies elsewhere: Web / backend: Filter rows in a query engine before materialising them. • Native / systems: Scan log or packet headers for rare matches. • Audio / DSP / graphics: Gate audio blocks or cull objects by a bounding value. • Embedded: Test a block of samples against an alarm limit.
-Watch out: Mask off lanes beyond the end of the data, and re-test survivors with the live threshold or the heap receives items it should refuse. Measured for this catalogue on a Ryzen 9 7900X: on 65,536 or more descending scores with k of 1 or 10, where nearly every item is accepted, it ran at 0.50x to 0.76x.
+Watch out: Mask off lanes beyond the end of the data, and re-test survivors with the live threshold or the heap receives items it should refuse.
 Seen in Faiss: 6d0bc58db6 2020-12-03 The result handlers receive 32 distances per block, compare them with the current threshold, return if nothing passes and otherwise iterate over the set bits.
+Where it doesn't help: when nearly every item is accepted, as with descending scores and k of 1 or 10: it ran at 0.50-0.76x of the plain form • for many candidates, 256 blocks, with long exact tests: use `embree-004` (Remove candidates that a new best result has already beaten); comparing all bounds again after each gain was up to 1.8x faster in a native build
 
 ### faiss-062 — Let packed bits act directly as a lane mask
 Lens: simd · Source: Faiss
@@ -319,8 +333,9 @@ Lens: simd · Source: Faiss · Also: astc-encoder
 Principle: When only the nearest item is needed, do not write all distances to a buffer and scan them afterwards. Compare each vector of distances with a register of best values as it is produced, and blend the matching indices along with it.
 Why it is faster: The buffer costs a store and a load per distance and pushes useful data out of the cache. A compare and two blends keep everything in registers, without branches. The final reduction over the lanes happens once.
 Applies elsewhere: Web / backend: Find the cheapest route or replica in one vector pass. • Native / systems: Compute minimum and position in a single scan. • Audio / DSP / graphics: Search motion vectors or codebooks without a cost buffer. • Embedded: Track peaks while samples stream in.
-Watch out: With equal minima, different lanes can hold different positions. Reduce by value and then by smallest index if the first occurrence must win. Measured for this catalogue on a Ryzen 9 7900X: for 64 items, storing the distances and scanning them with vector instructions was faster; this version ran at 0.71x to 0.94x.
+Watch out: With equal minima, different lanes can hold different positions. Reduce by value and then by smallest index if the first occurrence must win.
 Seen in Faiss: b32abc95c2 2022-03-29 Tracked the nearest centroid in registers while encoding product-quantised codes. • 536aa99da7 2022-04-13 Specialised the matrix-product search for a single nearest neighbour with vector compare and blend. • 0b74765cca 2022-11-14 Fused the dot products and the minimum search in one kernel, so no temporary distances are written or read; it speeds up training with small sub-vectors. • a1b6ea4607 2026-12-14 Fed register tiles of a block product directly into top-k selection; the message reports 15.60 to 8.48 s for a graph build over Deep 10M on 158 threads. • Also seen in astc-encoder (astcenc-072): f07c43108b 2020-09-11 Tracks the best partition, or the best two, while the errors are computed, and removes the arrays that were scanned afterwards. • d81f1f68c1 2021-09-28 Tracks the best entry while the error array is filled, so that the first candidate needs no scan. The array stays for the later candidates.
+Where it doesn't help: for lists of about 64 items: storing the distances and scanning them with vector instructions ran 1.06-1.41x faster
 
 ### faiss-066 — Interleave records in blocks as wide as the vector unit
 Lens: memory-layout · Source: Faiss · Also: ispc
@@ -335,8 +350,9 @@ Lens: memory-layout · Source: Faiss
 Principle: For many short vectors compared with one query, keep a second copy in which component i of all vectors is contiguous. Each step then takes one query component and a full vector of table components. Precomputed squared lengths remove part of the work.
 Why it is faster: With 4 components per vector, a row-wise kernel fills only part of a register and needs a horizontal sum per item. By component, every lane belongs to a different item and no horizontal step remains. The copy costs memory and must be refreshed when the vectors change.
 Applies elsewhere: Web / backend: Keep a columnar copy of small feature vectors used in every request. • Native / systems: Lay out small matrices or bounding boxes by component. • Audio / DSP / graphics: Search vector-quantisation codebooks by component. • Embedded: Order coefficient tables to match the load-multiple instruction.
-Watch out: A strided layout with a scalar fallback can be slower than the original. Ask whether a kernel exists before choosing the layout. Measured for this catalogue on a Ryzen 9 7900X: at 64 dimensions the plain column loop ran at 0.20x to 0.89x of a vectorised distance per record.
+Watch out: A strided layout with a scalar fallback can be slower than the original. Ask whether a kernel exists before choosing the layout.
 Seen in Faiss: 771b1a8e37 2022-11-06 Added a transposed centroid table with squared lengths for encoding, with explicit calls to fill and clear it. • 0519c048c2 2023-02-15 Used the same table to build distance tables. • 2732125789 2026-10-20 Dispatched more sub-vector sizes to the vector kernels, which had covered only a few. • c3ddf15155 2026-12-08 Returned to the row layout where no transposed kernel exists: at 40 components the row path took 94 to 106 microseconds per table and the strided scalar loop 542 to 597. • e280b7c3ad 2026-12-18 Added one kernel for any sub-vector size; the message reports 1.3 to 6.5 times faster search on x86 for sizes that had none.
+Where it doesn't help: for vectors of 64 dimensions: a vectorised distance for each record ran 1.12-5x faster • for the nearest of a few centres with four channels: use `astcenc-057` (Assign items to the nearest centre with lanes of items); comparing 8 items with one centre gave 5.22-30.6x over item by item, one item with 8 centres 0.25-3.63x
 
 ### faiss-068 — Decode compressed input block by block instead of all at once
 Lens: memory-layout · Source: Faiss · Also: OpenBLAS
@@ -351,8 +367,9 @@ Lens: memory-layout · Source: Faiss
 Principle: When a table of interactions between M groups is symmetric, or only earlier groups are ever combined with later ones, store only those blocks. Keep the diagonal, which has a different use, as a separate short array.
 Why it is faster: Dropping the mirrored half and the diagonal blocks halves the memory for many groups. The remaining blocks for one group are contiguous, which suits a loop over all earlier groups. Index arithmetic becomes slightly more complex.
 Applies elsewhere: Web / backend: Hold pairwise similarity or conflict matrices as triangles. • Native / systems: Store distances between nodes once per pair. • Audio / DSP / graphics: Keep symmetric covariance matrices packed. • Embedded: Halve calibration cross-tables in flash.
-Watch out: Wrap the indexing in one function. Library routines may expect the full layout. Measured for this catalogue on a Ryzen 9 7900X: in a native build with 4 or 8 sub-tables, the lookups themselves ran at 0.83x to 0.85x of the full table.
+Watch out: Wrap the indexing in one function. Library routines may expect the full layout.
 Seen in Faiss: 9dc75d026d 2023-09-01 Stored only the products of each codebook with the preceding ones for beam-search encoding, and kept the squared norms apart.
+Where it doesn't help: when lookups matter more than memory, with 4 or 8 sub-tables in a native build: lookups in the full table ran 1.18-1.20x faster
 
 ### faiss-070 — Read large records in place and gather only small ones
 Lens: memory-layout · Source: Faiss
@@ -407,8 +424,9 @@ Lens: concurrency · Source: Faiss · Also: Velox
 Principle: Let the high bits of the slot number define a partition. Sort the keys by partition, then let each thread insert the keys of whole partitions. Probing wraps within the partition, so threads never touch the same slots.
 Why it is faster: No locks or atomic operations are needed for insertion, and each thread works in a cache-friendly range. Lookups must use the same wrap rule. An unlucky partition can fill up while the table has room elsewhere.
 Applies elsewhere: Web / backend: Load a cache snapshot with one worker per hash range. • Native / systems: Use radix partitioning in hash joins. • Audio / DSP / graphics: Build spatial hashes per frame in parallel. • Embedded: Give each core its own range of a shared table.
-Watch out: Keep the load factor moderate and define what happens when a partition is full: retry with a larger table. Measured for this catalogue on a Ryzen 9 7900X: with 20,000 keys, 8 threads ran at 0.39x to 0.50x of a serial build; at larger sizes, compare-and-swap inserts were about as fast. Choose it for entries wider than one atomic word. Keys that would run past their range go to a short list that one thread inserts at the end; lookups need no extra rule.
+Watch out: Keep the load factor moderate and define what happens when a partition is full: retry with a larger table. Choose it for entries wider than one atomic word. Keys that would run past their range go to a short list that one thread inserts at the end; lookups need no extra rule.
 Seen in Faiss: b9ea339617 2023-05-16 Added a hash table from 64-bit ids to 64-bit positions for direct lookup, filled in parallel by buckets and probed with the same wrap rule; a full bucket raises an error. • Also seen in Velox (velox-134): 765cc2d793 2022-09-19 Join build: the partition of a row is a range of tag groups, stored as bytes side by side; one thread per partition; overflow rows are inserted on one thread after the parallel part. • ce9ff5a71c 2026-04-25 The hashes of overflow rows are kept from the parallel part and no longer computed a second time.
+Where it doesn't help: for only 20,000 keys: building on one thread ran 2-2.56x faster than with 8 • for large tables whose entries fit one atomic word: inserts by compare-and-swap were about as fast
 
 ### faiss-085 — Merge two sorted runs in parallel by splitting at pivots
 Lens: concurrency · Source: Faiss · Also: Polars
@@ -527,24 +545,27 @@ Lens: compression · Source: Faiss · Also: Valkey
 Principle: Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. Sum the byte counts into wide lanes and do the horizontal reduction only once, after the last block.
 Why it is faster: A shuffle counts a full vector of nibbles at a time, while scalar popcount handles eight bytes per instruction. Moving the reduction out of the loop matters as much as the count itself, because each reduction needs several dependent steps.
 Applies elsewhere: Web / backend: Count set bits in filter bitmaps and sketches. • Native / systems: Compute population counts for bitmap allocators or bitboards. • Audio / DSP / graphics: Count coverage mask bits in tiled rasterisers. • Embedded: Use a 16-entry byte table on cores without a popcount instruction.
-Watch out: For short inputs the set-up and the reduction cost more than a few scalar popcounts. Measure at your actual record size. Measured for this catalogue on a Ryzen 9 7900X: in a native build the compiler used the vector popcount instruction, and the shuffle ran at 0.51x to 0.95x of the plain loop.
+Watch out: For short inputs the set-up and the reduction cost more than a few scalar popcounts. Measure at your actual record size.
 Seen in Faiss: 1ec0011679 2026-10-27 Replaced scalar popcounts with the nibble table at the AVX-512 level that has no vector popcount. At the level that has one, kept a single vector accumulator instead of reducing after every 64 bytes. • 3c7042f17a 2026-09-10 Let the binary index scans reach the kernels with a native vector popcount; the message reports 1.58 times at 256 bits and 1.41 times at 512 bits on Genoa. • Also seen in Valkey (valkey-067): 79d504742d 2025-02-26 BITCOUNT gets an AVX2 version that looks up 4-bit halves in a vector register. The message shows +116% throughput at 64 KB and +514% at 1 MB, and no gain at 256 bytes. • af25a5247a 2025-05-11 A NEON version uses the per-byte count instruction on blocks of 64 bytes. The message shows +706% at 1 MB.
+Where it doesn't help: in a native build with a vector population count: the plain loop, vectorised by the compiler, ran 1.05-1.96x faster • if only the single-word count instruction exists: use `haproxy-090` (Use the hardware's single instructions for bit and checksum work); it gave 7.2-15x over a table load for each byte from 256 bytes on, the shuffle 7.2-10.5x • for only 8 bytes: a table load for each byte ran 1.25-1.67x faster
 
 ### faiss-104 — Store small integers as bit planes and multiply with AND and popcount
 Lens: compression · Source: Faiss · Also: Lucene
 Principle: To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element. The dot product is the weighted sum of popcounts of the ANDed planes.
 Why it is faster: A popcount handles 64 or more elements per instruction, so the cost depends on the number of bits and not on the element type. Building the planes costs one pass per query and is repaid over many records. Compare-and-extract instructions build whole words of the planes at once.
 Applies elsewhere: Web / backend: Aggregate small integers under a bitmap filter with bit-sliced columns. • Native / systems: Count matching flags over many objects. • Audio / DSP / graphics: Evaluate one-bit sigma-delta streams against multi-bit coefficients. • Embedded: Run binary-weight layers on cores that have a popcount.
-Watch out: The method loses its advantage as the number of bits grows. Keep padding bits zero in both operands. Measured for this catalogue on a Ryzen 9 7900X: with 4 or more bits, bytes masked by expanded bits and summed with vector instructions were 1.6x to 6.0x faster.
+Watch out: The method loses its advantage as the number of bits grows. Keep padding bits zero in both operands.
 Seen in Faiss: b7f2b0f1fd 2026-07-08 Replaced the per-bit construction of the planes with vector tests that emit 32 or 64 bits of a plane per step. • b1d61c3b88 2026-07-31 Computes the ANDed plane counts and the record's own bit count in the same loop. • Also seen in Lucene (lucene-154): 8856a5f4eb 2025-03-04 A format with one bit per stored value and 4 bits per query value computes this product with bit counts, with a scalar and a vectorised form. Values are centred and each vector gets its own range to keep accuracy.
+Where it doesn't help: for integers of 4 or more bits: bytes masked by expanded bits and summed with vector instructions were 1.6-6.0x faster
 
 ### faiss-106 — Convert a float to a short unsigned key that sorts the same way
 Lens: compression · Source: Faiss · Also: Lucene
 Principle: To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order. For non-negative values set the sign bit, and for negative values invert all bits. Dropping low mantissa bits gives a 16-bit key.
 Why it is faster: Integer comparisons and radix methods replace float comparisons, and a smaller key means more records per cache line. Appending the id gives a total order, so ties break the same way on every run. The short key merges values that differ only in the dropped bits.
 Applies elsewhere: Web / backend: Create sortable byte keys for numeric columns. • Native / systems: Radix-sort floats or pack them into atomic words. • Audio / DSP / graphics: Sort draw calls by quantised depth and material id. • Embedded: Keep priorities and ids in one 32-bit word.
-Watch out: Values that share a key are ordered by id and not by distance. Re-check with full precision where the difference matters. Measured for this catalogue on a Ryzen 9 7900X: with 1,000 items, a counting sort over 65,536 keys ran at 0.49x of sorting the floats. Store the largest id minus the id in the low bits if the smaller id should win among equal scores.
+Watch out: Values that share a key are ordered by id and not by distance. Re-check with full precision where the difference matters. Store the largest id minus the id in the low bits if the smaller id should win among equal scores.
 Seen in Faiss: 7a057952fd 2026-10-06 Kept bounded candidate lists of a graph build as short distance keys with ids, ordered by both, so that parallel insertion in any order gives the same list. • Also seen in Lucene (lucene-109): a309bd6da9 2025-06-06 The queue of the collector for the best scores becomes a heap of 64-bit integers with this layout.
+Where it doesn't help: for only 1,000 items, if the short keys go into a counting sort: sorting the floats ran 2.04x faster than counting over 65,536 keys • for collecting the best hits with k up to 100: use `faiss-059` (Compare a block with the threshold, then visit only the set bits); testing blocks against the threshold gave 7.6-19.3x over a plain heap, packed keys 1.02-2.32x
 
 ### faiss-107 — Number a constrained set of vectors by counting instead of listing
 Lens: compression · Source: Faiss · Also: Vectorscan
@@ -567,8 +588,9 @@ Lens: signal-processing · Source: Faiss
 Principle: A random rotation spreads energy evenly over the dimensions. A dense matrix is not needed for that. Multiply by random signs, apply a fast Walsh-Hadamard transform, and repeat about three times.
 Why it is faster: The dense product costs d squared multiplications and d squared stored values. The structured form needs d log d additions and three sign vectors. The dimension must be padded to a power of two, and the result is only approximately a uniform random rotation.
 Applies elsewhere: Web / backend: Compress feature vectors with a fast random projection. • Native / systems: Randomise sketches without storing large matrices. • Audio / DSP / graphics: Decorrelate blocks or build diffusion stages of a reverb. • Embedded: Apply a transform that needs only additions and sign changes.
-Watch out: Padding can almost double the dimension. Data with special structure may need all three rounds, so check that the energy is really spread. Measured for this catalogue on a Ryzen 9 7900X: at length 16 it ran at 0.32x to 0.38x of the dense product.
+Watch out: Padding can almost double the dimension. Data with special structure may need all three rounds, so check that the energy is really spread.
 Seen in Faiss: db9ba35118 2026-03-03 Added a transform with three rounds of random signs and a vectorised Walsh-Hadamard transform, as an alternative to a dense random rotation.
+Where it doesn't help: for short vectors of length 16: the dense product ran 2.63-3.13x faster
 
 ### faiss-111 — Test that the fast path is really used
 Lens: observability · Source: Faiss · Also: Opus
