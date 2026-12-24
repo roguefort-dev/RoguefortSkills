@@ -22,3 +22,4 @@ Problem: For each row of a sorted time column, find the first row inside a time 
 
 - See the path `window-edges-over-sorted-times` if there is one window for each output point, with many rows between two points.
 - See the path `rising-keys-in-a-sorted-list` if the values to look up are not the rows themselves.
+- The span must be above zero.

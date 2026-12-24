@@ -6,7 +6,7 @@ Problem: An operator of an interpreter that takes values of any type.
 
 - **A**: the function for the two types is searched, then called
 - **B** `sqlite-135`: both whole numbers tested first
-- **C**: one jump on both types together
+- **C**: one switch on the operation and both types together
 - **D** `cpython-080`: each place in the program turns into a variant for the types it sees, tried again after a fixed wait
 - **E** `cpython-080` + `luajit-118`: the same, the wait grows after each failure
 - **F** `cpython-080` + `cpython-064`: variants, and a table of guard and action for rare pairs
@@ -22,3 +22,8 @@ Problem: An operator of an interpreter that takes values of any type.
 - size: thousands of different operations; rate: some places change their types: **C**. Gain over A 1.36-1.40x, B 1.03-1.11x, D 1.18-1.19x, E 1.10x, F 1.19-1.20x, G 1.05-1.11x.
 - rate: the types change at every place: **C**. Gain over A 1.08-1.15x, B 1.03-1.16x, D 1.31-1.70x, E 1.13-1.20x, F 1.33-1.76x, G 1.14-1.20x.
 - Anything else: **D** (`cpython-080`), the best over all measured cases without special needs.
+
+## Notes
+
+- The short way for whole numbers must keep the overflow test of the general function.
+- D to G write into the program while it runs: threads that share it need copies of their own or atomic writes.

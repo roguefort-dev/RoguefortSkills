@@ -20,3 +20,7 @@ Problem: Several phases loop over nested parts of one table.
 
 - See the path `table-ordered-by-level` for making that order.
 - When the parts are not nested, a packed table for each phase (`entt-049`) is as fast as the sorted table but takes the memory once for each phase.
+- Sums of real numbers can differ in the last digits in E, because the order is another one.
+- C, D and E hold only while the levels stay the same; in D a changed entry must be changed in every table.
+- B needs a loop of its own for the entries behind the last 16.
+- Not exactly the same result: within the order in which a phase meets its entries: E sorts them by level.

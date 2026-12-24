@@ -21,3 +21,4 @@ Problem: Change the letters of every text of a column that lies in one block of 
 - See the path `utf-8-test-of-a-text-column` if the bytes are tested.
 - See the path `ascii-lowercase` if there is only one text.
 - The range test leaves bytes of 128 and above as they are; check that the table in the code does the same.
+- C to F give the result the borders of the input, and they also change bytes that belong to no text: cut a slice of a column to its own bytes first.

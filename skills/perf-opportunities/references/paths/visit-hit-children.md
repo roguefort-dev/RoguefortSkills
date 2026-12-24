@@ -25,4 +25,6 @@ Problem: A node test gives a mask of hit children and their distances; visit the
 
 ## Notes
 
+- B to G compare the bits of the distances: they must not be negative, -0 or NaN.
+- E and F write a place for every child: leave room for all of them on the stack.
 - Not exactly the same result: within ties: children at almost the same distance may change places.

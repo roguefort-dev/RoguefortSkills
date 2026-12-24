@@ -18,4 +18,6 @@ Problem: The sizes of many complex numbers, without squares that leave the numbe
 ## Notes
 
 - See the path `length-of-long-vector` if one length of the whole vector is wanted.
-- Not exactly the same result: within rounding (a billionth of the value).
+- C checks only the largest value. If each small size counts, check the smallest one as well.
+- If a part is infinite, B gives NaN.
+- Not exactly the same result: within a billionth of the sum of all sizes; in C a very small number beside ordinary ones can lose its digits or become 0.

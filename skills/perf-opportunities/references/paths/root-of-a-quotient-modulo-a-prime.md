@@ -1,6 +1,6 @@
 # Root of a quotient modulo a prime
 
-Problem: The square root of a quotient modulo a large prime.
+Problem: The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 
 ## Versions
 
@@ -19,3 +19,5 @@ Problem: The square root of a quotient modulo a large prime.
 - See the path `inverses-modulo-a-prime` if only the quotient is wanted.
 - See the path `power-with-a-public-exponent` if any other power is wanted.
 - The test whether a root exists branches on the outcome: for public inputs.
+- The divisor must not be zero: in E one zero spoils the whole batch.
+- The powers and the test fit primes that are 5 modulo 8, such as 2^255 - 19; other primes need others.

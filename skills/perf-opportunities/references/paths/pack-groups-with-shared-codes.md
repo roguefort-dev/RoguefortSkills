@@ -16,3 +16,9 @@ Problem: Write groups of short bit fields.
 
 - size: any: **G** (`astcenc-095`). Gain over A 2.7-5.9x, B 3.7-10x, C 2.2-5.0x, D 1.76-3.5x, E 2.0-5.5x, F 1.10-1.71x.
   - On a processor without BMI2: **F** (`astcenc-095`). Gain over A 2.0-4.4x, B 2.8-7.6x, C 1.67-3.8x, D 1.30-2.6x, E 1.51-5.0x.
+
+## Notes
+
+- B to G store a whole word at a time: leave 8 bytes free behind the end.
+- F and G: a whole group must fit into 57 bits, or it needs two writes.
+- The bit deposit instruction is very slow on AMD processors before Zen 3.

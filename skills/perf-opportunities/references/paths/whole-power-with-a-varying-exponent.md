@@ -25,3 +25,6 @@ Problem: A whole number raised to a small power that differs from value to value
 ## Notes
 
 - See the path `power-with-a-public-exponent` if the numbers are hundreds of bits long.
+- B is right for exponents up to 31 and C up to 63; larger ones need more steps.
+- E is right only for bases and exponents that the table holds: test for others.
+- Results that are too large wrap in all versions.

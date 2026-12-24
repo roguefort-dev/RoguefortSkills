@@ -17,3 +17,4 @@ Problem: A move-to-front list of up to 256 symbols.
 ## Notes
 
 - For byte symbols in long streams; a short list of recent items in an application gains nothing.
+- D needs room for 16 entries, also if the list is shorter.

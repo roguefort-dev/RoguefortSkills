@@ -21,3 +21,5 @@ Problem: Find objects that only hold each other (a cycle collector).
 ## Notes
 
 - The time to keep the list of objects without outgoing references is not in the timings.
+- B, C, D and F need objects that are known to be alive, such as the roots.
+- E and F do not report objects without outgoing references that hang on a dead circle: they go when the circle is freed.

@@ -18,11 +18,12 @@ Problem: The length (2-norm) of a vector without squares that leave the number r
 
 - use: values of ordinary size: **H** (`opus-030`). Gain over A 3.3-143x, B 1.37-18x, C 1.99-10x, D 1.88-3.9x, E 2.3-9.6x, F 1.47-4.0x, G 1.10-4.5x, I 0.85-1.03x. Slower than I in "4 floats, ordinary" (compiled with AVX-512).
 - use: very large or very small values are common; size: a few values: **B**. Gain over A 0.66-3.2x, C 1.48-1.76x, D 1.09-1.71x, E 1.65-2.1x, F 1.63-1.93x, G 1.65-2.0x, H 1.77-4.1x. Slower than A in "4 floats, one of 1e200" (compiled for plain x86-64).
-- use: very large or very small values are common; size: up to millions of values: **D** (`eigen-063`). Gain over A 1.32-66x, B 0.99-24x, C 1.09-4.6x, E 1.13-4.3x, F 0.97-1.11x, G 0.95-1.37x, H 1.09-2.6x.
+- use: very large or very small values are common; size: about 30 to millions of values: **D** (`eigen-063`). Gain over A 1.32-66x, B 0.99-24x, C 1.09-4.6x, E 1.13-4.3x, F 0.97-1.11x, G 0.95-1.37x, H 1.09-2.6x.
 - use: very large or very small values are common; size: far larger than the caches: **G** (`eigen-062` + `eigen-063`). Gain over A 15-51x, B 3.3-8.4x, C 2.2-3.0x, D 1.13-1.83x, E 2.2-2.4x, F 1.10-1.33x, H 1.63-2.3x.
 - Anything else: **H** (`opus-030`), the best over all measured cases without special needs.
 
 ## Notes
 
 - See the path `sizes-of-complex-numbers` if there are many pairs, each with a length of its own.
+- Infinity, NaN and subnormal numbers need a test first: the versions that scale can give NaN for infinity or miss a NaN, and a power of two fails if the largest value is subnormal.
 - Not exactly the same result: within rounding (a billionth of the value); I only while no square leaves the number range.

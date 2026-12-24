@@ -21,3 +21,5 @@ Problem: Make each parent after all its children.
 ## Notes
 
 - A new storage order changes the index of every node: all indices kept elsewhere must be changed as well.
+- Each node has at most one parent here. With several, C and D need a list of parents, and E must mark the nodes it has met.
+- If the nodes can form a circle, test for it: B then never ends, and C, D and E leave those nodes out.

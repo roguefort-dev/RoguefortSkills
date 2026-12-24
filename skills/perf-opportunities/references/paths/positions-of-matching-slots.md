@@ -20,3 +20,4 @@ Problem: List the positions of the used slots, or of the rows that pass a test.
 
 - See the path `one-record-for-each-set-bit` if the flags are already bits in a word.
 - See the path `changed-places-of-a-small-board` if two arrays are compared.
+- B, E and F write past the count: leave room for one more position in B, for 8 in E, for a whole vector in F.

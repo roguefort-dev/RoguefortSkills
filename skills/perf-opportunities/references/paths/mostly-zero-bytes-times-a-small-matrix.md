@@ -1,11 +1,11 @@
 # Mostly zero bytes times a small matrix
 
-Problem: Multiply a vector that is mostly zero with a small matrix of bytes.
+Problem: Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
 
 ## Versions
 
 - **A**: output after output over all inputs
-- **B** `liquiddsp-069`: input after input, so the inner loop runs over neighbouring outputs
+- **B** `liquiddsp-069`: input after input, zeros skipped, so the inner loop runs over neighbouring outputs
 - **C** `rocksdb-131`: the same, blocks of zeros skipped a word at a time
 - **D**: the matrix stored in blocks of 4 inputs; all blocks multiplied with vector instructions, none skipped. Needs AVX2.
 - **E** `brotli-023`: a branch for each block that is zero. Needs AVX2.
@@ -37,6 +37,6 @@ Problem: Multiply a vector that is mostly zero with a small matrix of bytes.
 ## Notes
 
 - See the path `positions-of-matching-slots` if only the list of the places that are not zero is wanted.
-- Zeros skipped one input at a time are close to C.
 - Putting inputs that are zero together side by side (`stockfish-099`) helps every version that skips blocks.
 - The timings are for inputs of 8 bits.
+- Inputs above 127 give wrong results from C on: the zero test of C carries into the next byte, and the AVX2 instruction adds two products in 16 bits and cuts them off.

@@ -22,3 +22,5 @@ Problem: Insert keys one at a time into a long sorted list.
 ## Notes
 
 - See the path `insert-a-sorted-batch-into-a-sorted-list` if several keys are at hand at once.
+- A key that is already there is not entered again.
+- C, D and E do not give the entry at a position directly.

@@ -12,7 +12,7 @@ Problem: Find all groups (tables, documents, entities) that hold every one of a 
 - **F** `bevy-045`: the query is prepared and its result kept, new groups added. Not if each query is new.
 - **G** `bevy-045` + `bevy-026`: the same, and a generation number is compared first. Not if each query is new.
 - **H** `bevy-045`: the prepared query found through a hash of its keys. Not if each query is new.
-- **I** `bevy-045`: the kept result of a query, and each new group tested once when it arrives. Not if each query is new.
+- **I** `bevy-045`: the kept result of a query, and each new group tested once, at the next query. Not if each query is new.
 
 ## Go straight to
 
@@ -28,3 +28,5 @@ Problem: Find all groups (tables, documents, entities) that hold every one of a 
 ## Notes
 
 - See the path `common-ids-of-several-lists` if there are only sorted lists of ids and no groups that can be asked.
+- F to I hold only while no old group is removed and none gains or loses a key; else correct the kept list.
+- A query without keys matches every group: C, D and E need a case of their own for it.

@@ -30,7 +30,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - positions-of-matching-slots | List the positions of the used slots, or of the rows that pass a test.
 - power-with-a-public-exponent | A power modulo a large prime with an exponent that is no secret.
 - rising-keys-in-a-sorted-list | Look up many rising keys in one sorted list.
-- root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime.
+- root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 - rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span.
 - short-text-keys-in-a-table | Give each different short text a number with a hash table.
 - spare-room-of-several-heaps | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.

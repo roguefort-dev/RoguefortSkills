@@ -24,3 +24,4 @@ Problem: Inverses of numbers modulo a large prime.
 ## Notes
 
 - One zero in the batch makes every result zero: replace zeros by one and put the zeros back at the end; for secret inputs do this without a branch.
+- Zero has no inverse: A, B, C and E give zero, but D never ends. Test for it first.

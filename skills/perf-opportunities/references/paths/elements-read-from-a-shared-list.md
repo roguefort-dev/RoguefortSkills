@@ -24,4 +24,6 @@ Problem: Threads read elements of a list that another thread changes now and the
 - See the path `readers-of-rarely-replaced-data` if the data is replaced as a whole and seldom.
 - D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
 - A reader of F sees the list as it was when it took the snapshot.
+- C: a reader may still touch the count of an element that was dropped: use that memory again only for elements.
+- D: one reader that stops inside its epoch keeps all old memory alive.
 - Not exactly the same result: within the age of an element: a reader may still see one that was replaced a moment ago.

@@ -16,15 +16,16 @@ X hash-table-nearly-full | if the table must be nearly full because memory is sh
 X hash-table-churn-deletions | if entries are also deleted all the time
 N What counts is how full the table really is: a table that doubles at 7/8 may be less than half full for the number of keys at hand, and then only the byte array gains.
 N Doubling earlier takes up to twice the memory for each key.
+N One value marks an empty slot: a real key with that value needs a place of its own.
 == add-many-ids-to-a-set
 P Add batches of 32-bit ids to a set.
-S same
+S within the order in which a loop meets the ids: the hash set has none
 0 a general hash set, one insert for each id
-1 `croaring-001` chunks of 65,536 ids, each a short sorted list or a bitmap; ids added one by one
+1 `croaring-001` chunks of 65,536 ids, each a short list in no order or a bitmap; ids added one by one
 2 `croaring-001` `clickhouse-057` the same, but neighbouring ids of a batch that fall in one chunk look the chunk up once
-3 `croaring-001` one chunk's sorted list or bitmap, id by id
-4 `croaring-009` the batch goes into the sorted array with one move from the back
-5 `croaring-029` the batch is merged with the sorted array in one pass
+3 `croaring-001` chunks, each a sorted list of up to 4,096 ids or a bitmap, id by id
+4 `croaring-009` the batch sorted and cut by chunk; each part goes into the sorted list of its chunk with one move from the back
+5 `croaring-029` the same, but each part is merged with the list of its chunk into a new list
 6 one sorted array for all ids
 > shape: one long run of ids | ^in a row
 > shape: ids close together; order: batches sorted | ^dense in places, batches sorted
@@ -32,7 +33,7 @@ S same
 > shape: ids far apart (one in 1,000 or fewer); use: speed counts | ^(one in 1,000|anywhere), batches
 > shape: ids far apart (one in 1,000 or fewer); use: memory counts | ^(one in 1,000|anywhere), batches | @bytes per id
 X insert-a-sorted-batch-into-a-sorted-list | if the ids must stay in one sorted array
-N Sharded sets: choose the shard by the block number of the id (`victoriametrics-063`), not by a hash, or dense blocks are torn apart and take about 15x the memory.
+N Sharded sets: choose the shard by the block number of the id (`victoriametrics-063`), not by a hash, or dense blocks are torn apart and take far more memory.
 == any-entry-taken-until-none-is-left
 P Take any entry out of a table, again and again, until it is empty.
 S within the order: every entry is taken once, but which one comes first differs
@@ -46,6 +47,7 @@ S within the order: every entry is taken once, but which one comes first differs
 > size: any | slots
 X few-records-for-many-numbers | if the entries are found by number and looped over, not only taken out
 N Without room for the list, a remembered place (`rocksdb-002`) is the smallest change; it is as fast in tables of about 1,000 slots.
+N The list (F) is right only if entries leave the table in no other way; if one can also be removed by its slot, take G, which knows the place of each.
 == ascii-lowercase
 P Change ASCII letters to lower case, other bytes unchanged.
 S same
@@ -76,6 +78,10 @@ S same
 > size: millions of hits; use: k of about 1,000 | ^4000000 hits.*k = 1000$
 > size: a few dozen hits | ^20 hits
 N Invert the number in the packed key, so that the smaller number still wins among equal scores.
+N A packed key orders the bits of the score: -0 comes below 0, and NaN above or below all numbers. Add 0.0 to each score and leave NaN out first.
+N The number must fit into the bits below the score.
+N B, G and H drop a score that equals the worst kept one without a look at the number: right only if the hits come with rising numbers.
+N B, D, G and H lose hits with a score of minus infinity while the heap is not full.
 == blocks-with-few-values
 P Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
 S within the choice of parameters: the total error is the same, but another set with that error may be chosen
@@ -88,7 +94,7 @@ S within the choice of parameters: the total error is the same, but another set 
 6 `astcenc-029` `zstd-003` table first, then a search that stops at error 0
 > shape: a mixture of blocks, or two or three values far apart | mixture|few values
 > shape: all values of a block equal | all equal
-> shape: spans that the exact path always covers | span up to 15
+> shape: several values within a span that the exact path always covers | span up to 15
 > shape: many values over a wide span | wide noise|span of 20 | Nothing to gain: all versions are close together
 N The tests stack: all equal first (`astcenc-007`), then the table, then the search with a stop.
 == both-ends-of-a-range
@@ -106,9 +112,10 @@ S same
 > size: millions of keys; shape: ranges of any length | 16777216 keys in an array, any
 > size: tree leaves of 15 to 61 entries; use: always the same few leaves | the same 8 leaves
 > size: tree leaves of 15 to 61 entries; use: many different leaves | many leaves
+N The lower end must not be above the upper end: B and C then give the first place twice, the others do not.
 == candidates-after-improvement
 P A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
-S same
+S within ties: the best value is the same, but D may name another candidate with that value
 0 every candidate of the mask gets the exact test
 1 `embree-004` the mask is computed again after each improvement
 2 `faiss-059` the bound is compared once more right before the exact test
@@ -118,9 +125,10 @@ S same
 > size: hundreds of blocks; use: costly exact test, or bounds in no order | ^256 blocks, exact test of ((20|140) steps|3 steps, (near|far) bounds, ns)
 > use: cheap exact test; order: each candidate improves the result | exact test of 3 steps, near bounds, falling
 X candidates-with-lower-bounds | if the exact test is a loop over the few points of a group (nearest point)
+N The bounds must be true lower bounds, also after rounding, or B, C and D can miss the best.
 == candidates-with-lower-bounds
 P Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
-S same
+S within ties: the smallest distance is the same, but D may name another point at that distance
 0 every candidate that beat the old best is tested
 1 `x264-001` the bound is compared again when its turn comes
 2 `embree-004` the mask is computed again after a gain
@@ -128,6 +136,7 @@ S same
 > shape: compact groups, or groups of about 32 points | small clusters|32 points
 > shape: wide groups of a few points | wide clusters of 4 points
 X candidates-after-improvement | if the exact test is one chain of steps that depend on each other
+N The bounds must be true lower bounds, also after rounding, or B, C and D can miss the nearest.
 == changed-places-of-a-small-board
 P List the places where two byte arrays of the same length differ.
 S same
@@ -139,22 +148,27 @@ S same
 5 {avx512} `croaring-066` mask, then a compress instruction
 > hits: few or no places differ | no place|1 to 4| 0% differ|0\.5% differ
 > hits: a tenth of the places or more differ | 6 to 14|30 to 50|30% differ
+N A length that is no multiple of the word or vector needs the loop of A for the rest.
+N B, E and F write past the count: leave room for one more place in B, for 8 in E, for a whole vector in F.
+N The compress of bytes in F needs VBMI2, which the first processors with AVX-512 lack.
 == common-ids-of-several-lists
 P Find the ids that stand in all of several sorted lists.
 S same
 0 a general loop asks each list through an interface for its next id; each list searches by halving
 1 `croaring-003` the same loop, each list searches with doubled steps
-2 `rocksdb-111` a loop written for the known kind and number of lists
-3 lists intersected two at a time, shortest first
+2 `rocksdb-111` `croaring-003` a loop written for the known kind and number of lists, doubled steps
+3 `croaring-003` lists intersected two at a time, shortest first, with doubled steps
 4 `tantivy-006` a window of ids at a time as bits, combined with AND
-5 `tantivy-006` bits for the dense lists, a walk for the others
+5 `tantivy-006` windows of bits until few ids are left, then those are looked up one by one in the other lists
 > shape: all lists dense | ^ids to .*\[(2, 3, 5|4, 4, 4, 4, 4, 4|20, 20, 20)\]
 > shape: one list much shorter than the others | ^ids to .*\[(100|5000), 10, 2\]
 X intersect-two-sorted-lists | if there are only two lists
 X groups-that-have-all-keys | if each group (table, document) can be asked for its keys
+N Each list must hold an id only once: D keeps repeats, the others drop them.
+N The largest 32-bit number marks the end of a list: it cannot be an id.
 == cost-in-bits-of-several-symbols
 P The cost in bits of a group of symbols: a sum of logarithms.
-S within 0.05 bits for a group
+S within 0.05 bits for a group of up to 8 symbols; the error grows with the group
 0 a library logarithm for each symbol
 1 `astcenc-050` the chances multiplied first, one library logarithm for the product
 2 {approximate} `ffmpeg-128` a logarithm read from the bits of the float, for each symbol
@@ -169,6 +183,8 @@ X product-of-many-factors | if the product itself is wanted, or it leaves the nu
 N A table by count is only possible for whole-number counts with a known limit.
 N F is exact for small counts and nearly exact for large ones.
 N A bit scan alone (`libdeflate-049`), without a table for the next bits, is off by whole bits and changes some choices.
+N B and D hold only while the product stays in the number range: few symbols, no tiny chances.
+N A chance of zero costs infinity with the library logarithm, but some finite number with C, D and the tables: test for it.
 == dictionaries-merged-into-one
 P Join parts of a column that each have codes and a dictionary of their own.
 S within the new dictionary: it may hold words that no row uses, and in another order; every row keeps its text
@@ -182,6 +198,7 @@ S within the new dictionary: it may hold words that no row uses, and in another 
 > size: dictionaries shorter than the parts | 1000 words
 > size: dictionaries longer than the parts | equal copies of a long one|few words used
 X dictionary-rows-in-small-batches | if each row only needs a value worked out from its text
+N F: a dictionary must stay alive and unchanged while its address is remembered, or another one at the same address gets a wrong map.
 == dictionary-rows-in-small-batches
 P Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
 S same
@@ -196,21 +213,24 @@ S same
 > size: far more words than rows in a batch; use: the same dictionary, only few of its words in use | ^100000 texts.*of them in a batch
 > use: a new dictionary for each batch | a new dictionary
 X dictionaries-merged-into-one | if the parts must end up with one common dictionary
+N B and C also work on words that no row uses: the work must not fail or have effects there.
+N C, D and E: hold the dictionary while its results are kept; a new one at the same address would get old results.
 == distinct-values-per-group
 P Count the distinct values of each group.
 S same
-A range | if the range of the values is not known
+A range | if the range of the values is not known, or large
 0 a hash set for each group
 1 `datafusion-102` one set of (group, value) pairs and a counter for each group
 2 `datafusion-020` first the different pairs (group, value), then the pairs of each group counted; one thread
 3 {threads} `datafusion-020` the same on several threads
 4 {range memory} a bitmap for each group
-5 `tantivy-073` a hash set that turns into a bitmap when it is dense
+5 {range} `tantivy-073` a hash set that turns into a bitmap when it is dense
 6 `rocksdb-004` the pairs collected in an array and sorted once
 > size: thousands of groups or more | ^(10000|200000) groups
 > size: up to about 100 groups; hits: many different values, or a single group | ^(1|100) groups, values below 65536|^1 groups, values below 50
 > size: about 100 groups; hits: few different values | ^100 groups, values below 50
 N One bitmap for each group takes far more memory than the sets when there are thousands of groups; one set of pairs takes about as much as the sets.
+N B, C, D and G pack group and value into one 64-bit word; wider values need a pair as key.
 == elements-read-from-a-shared-list
 P Threads read elements of a list that another thread changes now and then.
 S within the age of an element: a reader may still see one that was replaced a moment ago
@@ -227,9 +247,11 @@ A short-use | if a reader keeps the element after the read
 X readers-of-rarely-replaced-data | if the data is replaced as a whole and seldom
 N D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
 N A reader of F sees the list as it was when it took the snapshot.
+N C: a reader may still touch the count of an element that was dropped: use that memory again only for elements.
+N D: one reader that stops inside its epoch keeps all old memory alive.
 == entries-between-two-clean-ups
 P Keep entries in order between periodic passes that visit all of them and drop some.
-S same
+S within the order between two passes: every pass meets the entries in order, but in between F has no order, and C, D and E need a merge to walk in order
 0 one ordered tree, built anew at each pass
 1 one ordered tree, dead entries taken out
 2 `v8-147` survivors in a sorted array, new entries in a small tree
@@ -241,6 +263,7 @@ S same
 > use: many look-ups for each entry; rate: many new entries | 30 new for 100, 10 look
 > use: many look-ups for each entry; rate: few new entries | 1 new for 100, 10 look
 X insert-a-sorted-batch-into-a-sorted-list | if a whole batch is added at once and nothing is dropped
+N F: the value that marks an empty place must not be an entry.
 == few-records-for-many-numbers
 P A record for some of many possible numbers, with look-ups by number and loops over all records.
 S within the order in which a loop meets the records
@@ -255,3 +278,4 @@ S within the order in which a loop meets the records
 X map-from-small-codes | if nothing loops over the records
 X any-entry-taken-until-none-is-left | if entries are only put in and taken out, in any order
 N For look-ups alone in a small table, the plain array of pointers is as fast.
+N E and F move records when the array grows or one is deleted: keep the number of a record, not a pointer to it.

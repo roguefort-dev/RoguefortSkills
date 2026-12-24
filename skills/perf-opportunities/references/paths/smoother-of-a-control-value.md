@@ -21,4 +21,5 @@ Problem: Smooth a control value sample by sample toward a target that changes on
 - See the path `smoother-with-a-constant-gain` if the smoothed value is multiplied with a constant.
 - See the path `voice-with-controls-that-settle` if an exponential or another costly function follows.
 - C and D also have the smallest error and come to rest exactly on the target.
-- Not exactly the same result: within a ten-thousandth of full scale.
+- A, B and E stop a little before the target, the farther away the smaller w is.
+- Not exactly the same result: within a ten-thousandth of full scale for weights w of 0.001 or more; the error grows as w falls.

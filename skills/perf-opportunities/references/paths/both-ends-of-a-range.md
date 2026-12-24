@@ -20,3 +20,7 @@ Problem: Find both ends of a range in a sorted array.
 - size: tree leaves of 15 to 61 entries; use: always the same few leaves: **D** (`folly-044`). Gain over A 2.1-2.4x, B 2.2-2.5x, C 2.1-2.4x, E 1.27-1.36x, F 2.2-2.4x, G 0.91-0.96x.
 - size: tree leaves of 15 to 61 entries; use: many different leaves: **A**. Gain over B 1.02-1.13x, C 1.06-1.19x, D 1.59-1.63x, E 1.29-1.33x, F 1.10-1.16x, G 1.43-1.55x.
 - Anything else: **G** (`croaring-044` + `folly-044`), the best over all measured cases without special needs.
+
+## Notes
+
+- The lower end must not be above the upper end: B and C then give the first place twice, the others do not.

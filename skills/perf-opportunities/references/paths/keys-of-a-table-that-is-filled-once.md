@@ -23,3 +23,4 @@ Problem: A table that is filled once and then only read.
 - See the path `short-text-keys-in-a-table` if the keys are texts.
 - See the path `absent-keys-and-table-fill` if the table grows, or you can choose how full it gets.
 - See the path `hash-table-nearly-full` if entries are added all the time and memory is short.
+- One value marks an empty slot: a real key with that value needs a place of its own.

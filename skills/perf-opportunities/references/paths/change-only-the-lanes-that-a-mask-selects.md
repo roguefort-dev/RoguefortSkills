@@ -8,7 +8,7 @@ Problem: Write only those of a group of neighbouring values that a mask selects.
 - **B** `embree-028`: a loop over the set bits of the mask
 - **C**: a masked store instruction. Needs AVX2.
 - **D** `ispc-039`: load all lanes, blend, store all. Not if other threads may write the lanes that stay.
-- **E** `eigen-054`: narrow stores of 4, 2 and 1 lanes (only if the mask selects the first lanes)
+- **E** `eigen-054`: narrow stores of 4, 2 and 1 lanes. Not if the mask may select other lanes than the first ones.
 
 ## Go straight to
 

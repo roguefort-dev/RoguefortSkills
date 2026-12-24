@@ -9,10 +9,10 @@ Problem: Give each different short text a number with a hash table.
 - **C** `xxhash-005`: short texts hashed with two overlapping loads
 - **D** `xxhash-005` + `tigerbeetle-001`: both, only numbers in the table
 - **E** `xxhash-005` + `tigerbeetle-001`: both, short texts hashed by words
-- **F** `duckdb-007` + `duckdb-011`: the hash kept in the slot next to the number
-- **G** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same with the hash for short texts
-- **H** `duckdb-007` + `duckdb-011` + `xxhash-005` + `arrow-115`: the same, large tables filled more
-- **I** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same, table made for the expected number of texts. Takes more memory.
+- **F** `duckdb-007` + `duckdb-011` + `xxhash-005`: the hash kept in the slot next to the number
+- **G** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same as F, short texts hashed by words
+- **H** `duckdb-007` + `duckdb-011` + `xxhash-005` + `arrow-115`: the same as F, large tables filled more
+- **I** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same as F, table made at once for the number of rows. Takes more memory.
 - **J** `duckdb-007`: 16 bits of the hash packed with the number
 - **K** `clickhouse-065`: 7/8 full, in the order of the hash
 - **L** `abseil-081`: tags for eight slots in one word
@@ -31,3 +31,5 @@ Problem: Give each different short text a number with a hash table.
 ## Notes
 
 - See the path `absent-keys-and-table-fill` if the keys are numbers of a fixed size.
+- F to O also search once and hash with overlapping loads.
+- These hashes have no secret start value: if strangers choose the texts, they can make all of them collide.

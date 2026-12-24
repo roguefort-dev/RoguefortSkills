@@ -25,4 +25,6 @@ Problem: The product of many positive numbers that leaves the number range on th
 - See the path `cost-in-bits-of-several-symbols` for the cost in bits of a few symbols.
 - B, C, D, F and G are also far more exact than A and E.
 - If the logarithm is wanted: logarithm of the mantissa product plus exponent times ln 2, one logarithm in all.
+- All versions but A and E take the bits of the numbers apart: zero, negative and subnormal numbers, infinity and NaN give a wrong result, so test for them.
+- E holds only while each product of 8 factors stays in the number range.
 - Not exactly the same result: within rounding: less than 1e-13 of the logarithm.

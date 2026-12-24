@@ -29,4 +29,6 @@ Problem: The cost in bits of a group of symbols: a sum of logarithms.
 - A table by count is only possible for whole-number counts with a known limit.
 - F is exact for small counts and nearly exact for large ones.
 - A bit scan alone (`libdeflate-049`), without a table for the next bits, is off by whole bits and changes some choices.
-- Not exactly the same result: within 0.05 bits for a group.
+- B and D hold only while the product stays in the number range: few symbols, no tiny chances.
+- A chance of zero costs infinity with the library logarithm, but some finite number with C, D and the tables: test for it.
+- Not exactly the same result: within 0.05 bits for a group of up to 8 symbols; the error grows with the group.

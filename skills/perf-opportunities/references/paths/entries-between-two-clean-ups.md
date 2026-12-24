@@ -22,3 +22,5 @@ Problem: Keep entries in order between periodic passes that visit all of them an
 ## Notes
 
 - See the path `insert-a-sorted-batch-into-a-sorted-list` if a whole batch is added at once and nothing is dropped.
+- F: the value that marks an empty place must not be an entry.
+- Not exactly the same result: within the order between two passes: every pass meets the entries in order, but in between F has no order, and C, D and E need a merge to walk in order.

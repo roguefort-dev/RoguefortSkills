@@ -41,3 +41,6 @@ Problem: An open-addressing table that must be nearly full to save memory.
 - See the path `hash-table-churn-deletions` if what fills the table is the marks of deleted entries.
 - See the path `buckets-of-a-table-that-grows-in-steps` if you choose where an entry may go in a table that grows group by group.
 - Filling F, with its splits, takes several times as long as filling the plain tables.
+- E: an insert can fail although slots are free; then the table must grow.
+- B needs at least one empty slot, or the search for an absent key never ends.
+- One value marks a free slot: a real key with that value needs a place of its own.

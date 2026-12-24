@@ -17,4 +17,5 @@ Problem: Several garbage-collected heaps, or caches with clean-ups, share the me
 ## Notes
 
 - These are times of a model, not of a real collector.
+- The highest amount of memory in use differs between the versions, also when the average is the same.
 - Not exactly the same result: within the split of the memory: all versions use the same amount on average, but give each heap another share.

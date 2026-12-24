@@ -20,4 +20,5 @@ Problem: Take any entry out of a table, again and again, until it is empty.
 
 - See the path `few-records-for-many-numbers` if the entries are found by number and looped over, not only taken out.
 - Without room for the list, a remembered place (`rocksdb-002`) is the smallest change; it is as fast in tables of about 1,000 slots.
+- The list (F) is right only if entries leave the table in no other way; if one can also be removed by its slot, take G, which knows the place of each.
 - Not exactly the same result: within the order: every entry is taken once, but which one comes first differs.

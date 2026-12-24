@@ -18,3 +18,4 @@ Problem: Put a sorted batch of keys into a long sorted array.
 ## Notes
 
 - See the path `insert-into-a-long-sorted-list` if keys come one at a time.
+- Each key may stand only once in the batch: B, C and D would enter repeats.

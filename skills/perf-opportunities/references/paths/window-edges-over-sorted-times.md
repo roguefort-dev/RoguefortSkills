@@ -23,3 +23,4 @@ Problem: Find both edges of a sliding time window in a sorted list of times, for
 
 - See the path `rows-inside-time-window` if each row has a window of its own.
 - See the path `rising-keys-in-a-sorted-list` if the values to look up do not come at even steps.
+- The output points must come in rising order: each search starts at the last edge.

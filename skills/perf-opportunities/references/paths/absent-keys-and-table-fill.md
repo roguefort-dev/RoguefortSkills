@@ -29,3 +29,4 @@ Problem: Look up fixed-size keys in an open-addressing hash table when many of t
 - See the path `hash-table-churn-deletions` if entries are also deleted all the time.
 - What counts is how full the table really is: a table that doubles at 7/8 may be less than half full for the number of keys at hand, and then only the byte array gains.
 - Doubling earlier takes up to twice the memory for each key.
+- One value marks an empty slot: a real key with that value needs a place of its own.

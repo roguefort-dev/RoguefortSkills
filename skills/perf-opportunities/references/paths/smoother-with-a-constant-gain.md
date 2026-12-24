@@ -18,4 +18,4 @@ Problem: Smooth a control value sample by sample toward a target that changes on
 
 - See the path `smoother-of-a-control-value` if there is no gain.
 - If the gain can change while the value moves, a state that holds the gain (B, D, E) must be scaled with it.
-- Not exactly the same result: within a ten-thousandth of full scale.
+- Not exactly the same result: within a ten-thousandth of full scale for weights w of 0.001 or more; the error grows as w falls.

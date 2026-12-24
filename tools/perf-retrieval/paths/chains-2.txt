@@ -10,12 +10,14 @@ A reuse | if each query is new
 5 {reuse} `bevy-045` the query is prepared and its result kept, new groups added
 6 {reuse} `bevy-045` `bevy-026` the same, and a generation number is compared first
 7 {reuse} `bevy-045` the prepared query found through a hash of its keys
-8 {reuse} `bevy-045` the kept result of a query, and each new group tested once when it arrives
+8 {reuse} `bevy-045` the kept result of a query, and each new group tested once, at the next query
 > hits: one key is rare, or the keys never meet; use: the groups stay the same between queries | one key is rare|never meet
 > hits: all keys are common; use: the groups stay the same between queries | all keys are common
 > size: up to a few thousand groups; use: new groups arrive between queries | ^(100|2000) groups and
 > size: tens of thousands of groups; use: new groups arrive between queries | ^50000 groups and
 X common-ids-of-several-lists | if there are only sorted lists of ids and no groups that can be asked
+N F to I hold only while no old group is removed and none gains or loses a key; else correct the kept list.
+N A query without keys matches every group: C, D and E need a case of their own for it.
 == hash-table-churn-deletions
 P Keep an open-addressing table fast while entries are added and deleted all the time.
 S same
@@ -26,6 +28,9 @@ S same
 > size: any | ^live
 X hash-table-nearly-full | if the table must stay nearly full
 N The table without marks (D) is the best way for large tables with many look-ups; with a few thousand entries counting the marks (B) is faster.
+N A must always keep one empty slot, or the search for an absent key never ends.
+N A, B and C need two values that are no keys, for empty and for deleted.
+N D moves entries when one is deleted: keep no pointers into the table, and do not delete while you loop over it.
 == hash-table-nearly-full
 P An open-addressing table that must be nearly full to save memory.
 S same
@@ -48,6 +53,9 @@ X keys-of-a-table-that-is-filled-once | if the table is filled once and then onl
 X hash-table-churn-deletions | if what fills the table is the marks of deleted entries
 X buckets-of-a-table-that-grows-in-steps | if you choose where an entry may go in a table that grows group by group
 N Filling F, with its splits, takes several times as long as filling the plain tables.
+N E: an insert can fail although slots are free; then the table must grow.
+N B needs at least one empty slot, or the search for an absent key never ends.
+N One value marks a free slot: a real key with that value needs a place of its own.
 == buckets-of-a-table-that-grows-in-steps
 M hash-table-nearly-full
 P A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.
@@ -77,6 +85,8 @@ S same
 > size: 30,000 entries or more; order: keys in random places, or most but not all at the end | into (30000|1000000), (random|15 of 16)
 > use: the whole list is read far more often than changed | ^read all of | All arrays and blocks are equal here, only the B-tree is slower
 X insert-a-sorted-batch-into-a-sorted-list | if several keys are at hand at once
+N A key that is already there is not entered again.
+N C, D and E do not give the entry at a position directly.
 == insert-a-sorted-batch-into-a-sorted-list
 M insert-into-a-long-sorted-list
 P Put a sorted batch of keys into a long sorted array.
@@ -88,16 +98,17 @@ S same
 > size: a batch of about 500 keys or more | ^a batch of (500|15000|1875|3906) into
 > size: a batch of up to about 100 keys | ^a batch of (3|4|62|117) into
 X insert-into-a-long-sorted-list | if keys come one at a time
+N Each key may stand only once in the batch: B, C and D would enter repeats.
 == intersect-two-sorted-lists
 P Find the common entries of two sorted lists.
 S same
 A distinct | if a list may hold the same value twice
 0 one walk through both lists with branches
 1 one walk without branches
-2 `croaring-003` the longer list is searched with doubled steps from the last place
+2 {distinct} `croaring-003` the longer list is searched with doubled steps from the last place
 3 `croaring-003` a walk that starts to skip ahead after 8 losses in a row
-4 before looking into a block of the longer list, its last entry is compared with the wanted one; the whole block is skipped while it is smaller
-5 `sqlite-015` a few steps, then a search
+4 {distinct} before looking into a block of the longer list, its last entry is compared with the wanted one; the whole block is skipped while it is smaller
+5 {distinct} `sqlite-015` a few steps, then a search
 6 {distinct avx2} `croaring-060` blocks of 8 compared all with all, no branches
 7 {distinct avx2} `croaring-060` blocks of 8, with branches
 8 {distinct avx2} `croaring-060` `croaring-042` blocks of 8, one loop body for each outcome
@@ -107,6 +118,8 @@ A distinct | if a list may hold the same value twice
 > shape: one list about 1,000 times longer | , (4 and 4096|64 and 65536|1024 and 1048576) entries
 X common-ids-of-several-lists | if there are three lists or more
 X take-excluded-ids-out | if the entries that are not in the second list are wanted
+N A value that stands twice in the shorter list is given twice by C, E and F, but once by the walks A, B and D if the longer list holds it once.
+N G, H and I write 8 entries at a time: leave room for 8 after the result.
 == inverses-modulo-a-prime
 P Inverses of numbers modulo a large prime.
 S same
@@ -121,6 +134,7 @@ S same
 > size: one number | ^1 numbers
 > size: two numbers or more | ^(2|4|16|100|1000) numbers
 N One zero in the batch makes every result zero: replace zeros by one and put the zeros back at the end; for secret inputs do this without a branch.
+N Zero has no inverse: A, B, C and E give zero, but D never ends. Test for it first.
 == keys-of-a-table-that-is-filled-once
 P A table that is filled once and then only read.
 S same
@@ -136,6 +150,7 @@ S same
 X short-text-keys-in-a-table | if the keys are texts
 X absent-keys-and-table-fill | if the table grows, or you can choose how full it gets
 X hash-table-nearly-full | if entries are added all the time and memory is short
+N One value marks an empty slot: a real key with that value needs a place of its own.
 == lanes-that-a-mask-selects-in-memory
 P Read only those of a group of neighbouring values that a mask selects.
 S same
@@ -157,12 +172,13 @@ N C, D and E were measured with AVX2 registers for 32-bit lanes; they work the s
 M lanes-that-a-mask-selects-in-memory
 P Write only those of a group of neighbouring values that a mask selects.
 S same
+A prefix | if the mask may select other lanes than the first ones
 A alone | if other threads may write the lanes that stay
 0 a test and a store for each lane
 1 `embree-028` a loop over the set bits of the mask
 7 {avx2} a masked store instruction
 8 {alone} `ispc-039` load all lanes, blend, store all
-9 `eigen-054` narrow stores of 4, 2 and 1 lanes (only if the mask selects the first lanes)
+9 {prefix} `eigen-054` narrow stores of 4, 2 and 1 lanes
 > hits: any | ^change
 U ^add up | another job: reading
 X lanes-that-a-mask-selects-in-memory | if the values are only read
@@ -181,13 +197,14 @@ S within rounding (a billionth of the value); I only while no square leaves the 
 8 {unsafe} a plain sum of squares, not safe
 > use: values of ordinary size | floats, ordinary$
 > use: very large or very small values are common; size: a few values | ^4 floats, (one|near)
-> use: very large or very small values are common; size: up to millions of values | ^(30|1000|50000|2000000) floats, (one|near)
+> use: very large or very small values are common; size: about 30 to millions of values | ^(30|1000|50000|2000000) floats, (one|near)
 > use: very large or very small values are common; size: far larger than the caches | ^20000000 floats, (one|near)
 X sizes-of-complex-numbers | if there are many pairs, each with a length of its own
+N Infinity, NaN and subnormal numbers need a test first: the versions that scale can give NaN for infinity or miss a NaN, and a power of two fails if the largest value is subnormal.
 == sizes-of-complex-numbers
 M length-of-long-vector
 P The sizes of many complex numbers, without squares that leave the number range.
-S within rounding (a billionth of the value)
+S within a billionth of the sum of all sizes; in C a very small number beside ordinary ones can lose its digits or become 0
 9 a call of hypot for each number
 10 both parts divided by the larger one, a square root for each number
 11 `opus-030` a plain sum of squares and a square root, the largest value checked at the end; the safe way only if the check fails
@@ -195,6 +212,8 @@ S within rounding (a billionth of the value)
 > use: very large values are common; size: a few numbers | ^4 complex sizes added, one
 > use: very large values are common; size: about 1,000 numbers or more | ^(1000|1000000) complex sizes added, one
 X length-of-long-vector | if one length of the whole vector is wanted
+N C checks only the largest value. If each small size counts, check the smallest one as well.
+N If a part is infinite, B gives NaN.
 == lower-case-header-name
 P Check a short name for illegal bytes and make it lower case.
 S same
@@ -206,7 +225,8 @@ S same
 > shape: letters and hyphens, few other signs | ^(usual names|small letters|capitals)
 > shape: many digits and rare signs | ^digits and rare
 X ascii-lowercase | if no byte is illegal
-N D and E read past the end of the name: that memory must be readable.
+N D and E read past the end of the name and write the same bytes back: that memory must be readable and writable, and no other thread may change it.
+N All versions stop at the first illegal byte: one must stand behind the name, such as the colon.
 == many-keys-searched-in-one-sorted-list
 P Find the places of many keys in one sorted list.
 S same
@@ -226,10 +246,11 @@ X both-ends-of-a-range | if each query asks for both ends of a range
 == map-from-small-codes
 P A map from small whole numbers to values.
 S same
+A range | if the largest code is not known
 0 a hash table
-1 `duckdb-001` an array with a place for every code
+1 {range} `duckdb-001` an array with a place for every code
 2 `tantivy-070` pages of an array, made when needed; a hash table if they are thin
-3 `entt-049` an array of places and packed pairs
+3 {range} `entt-049` an array of places and packed pairs
 4 `luajit-004` an array for the dense part and a hash table for the rest
 > hits: a tenth of the codes or more in use | ^(all codes|10%).*(build|lookups)$
 > hits: about one code in 1,000 in use; use: the table is filled often | ^0\.1%.*build$
@@ -237,13 +258,15 @@ S same
 > use: memory counts, and nobody knows how many codes will come | bytes in use | @bytes
 X few-records-for-many-numbers | if the program also loops over all entries
 X totals-by-a-short-key | if values are added up by key
+N B to E mark a missing entry with one value: if it can be a real value, keep a bit for each code.
+N E is laid out when all pairs are known; pairs that come later go into the hash part.
 == mostly-zero-bytes-times-a-small-matrix
-P Multiply a vector that is mostly zero with a small matrix of bytes.
+P Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
 S same
 A producer | if the code that makes the inputs cannot be changed
 A reorder | if the order of the inputs cannot be changed
 0 output after output over all inputs
-1 `liquiddsp-069` input after input, so the inner loop runs over neighbouring outputs
+1 `liquiddsp-069` input after input, zeros skipped, so the inner loop runs over neighbouring outputs
 2 `rocksdb-131` the same, blocks of zeros skipped a word at a time
 3 {avx2} the matrix stored in blocks of 4 inputs; all blocks multiplied with vector instructions, none skipped
 4 {avx2} `brotli-023` a branch for each block that is zero
@@ -256,21 +279,24 @@ A reorder | if the order of the inputs cannot be changed
 > hits: half zeros or fewer | outputs, (5|50)% zeros$
 > hits: most inputs are zero, and the same groups of inputs are zero together | zeros by groups \(about 88%\)$
 X positions-of-matching-slots | if only the list of the places that are not zero is wanted
-N Zeros skipped one input at a time are close to C.
 N Putting inputs that are zero together side by side (`stockfish-099`) helps every version that skips blocks.
 N The timings are for inputs of 8 bits.
+N Inputs above 127 give wrong results from C on: the zero test of C carries into the next byte, and the AVX2 instruction adds two products in 16 bits and cuts them off.
 == nearest-of-a-few-centres
 P Find the nearest of a few centres for each item.
 S within rounding: with small whole numbers as coordinates all versions choose the same centre
 A small-coordinates | if small differences between large coordinates matter (the products lose those digits)
 0 item by item, centre by centre
-1 {avx2} one item, one centre in a vector register
+1 one item, one centre in a vector register
 2 {avx2} `faiss-067` one item against 8 centres at once
 3 {avx2} 8 items at once, all distances stored, then the smallest looked for
 4 {avx2} `astcenc-057` 8 items at once, the best so far kept in an array
 5 {avx2} `astcenc-057` `faiss-063` 8 items at once, the best so far kept in registers
 6 {small-coordinates avx2} `astcenc-057` `faiss-063` `faiss-016` the same, distance from lengths and products
 > size: any | ns per item
+N C: fill the last group of 8 centres with copies of a real one, or ignore the places without a centre.
+N D to G write 8 labels at a time: round the arrays up to a multiple of 8.
+N If all distances of an item are NaN or infinite, its label means nothing: test for that.
 == nearest-pattern-of-a-grouping
 P Find the table entry whose grouping of items disagrees least with a given one.
 S same
@@ -281,9 +307,11 @@ S same
 4 `astcenc-036` `ffx-027` the masks in an array of their own
 5 `astcenc-036` `ffx-027` `entt-049` only valid entries, packed
 6 `astcenc-036` `ffx-027` `entt-049` `astcenc-014` the same, without entries that are equal under other labels
-7 {avx2} `astcenc-036` `astcenc-014` `faiss-103` the same, bits counted with a shuffle
+7 {avx2} `astcenc-036` `astcenc-014` `faiss-103` the same for two groups only, bits counted with a shuffle
 > size: two groups | ^2 groups
 > size: three or four groups | ^[34] groups
+N One word as mask holds up to 64 items.
+N D to H are right only if each item is in exactly one group.
 == newest-symbol-to-the-front
 P A move-to-front list of up to 256 symbols.
 S same
@@ -293,3 +321,4 @@ S same
 3 {avx2} `meshopt-072` the first 16 places in a register, turned by a shuffle
 > size: any | ns per symbol
 N For byte symbols in long streams; a short list of recent items in an application gains nothing.
+N D needs room for 16 entries, also if the list is shorter.

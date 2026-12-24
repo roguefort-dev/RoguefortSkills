@@ -26,4 +26,6 @@ Problem: A smoothed control goes through a costly function (exponential, sine) f
 
 - See the path `smoother-of-a-control-value` if no costly function follows.
 - The settled test must ask whether another step leaves the value exactly as it is; a tolerance would stop a value that still moves.
-- Not exactly the same result: within 2% of the largest output for F and G, within rounding for the others.
+- The polynomial (D, E, H) is right only while its result is an ordinary number: limit the input first.
+- F and G: a block that is no multiple of 16 needs a factor of its own for its last, shorter step.
+- Not exactly the same result: within 2% of the largest output for F and G, within a hundred-thousandth of it for D, E and H, the same for B and C.

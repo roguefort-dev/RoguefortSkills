@@ -26,3 +26,7 @@ Problem: Keep the k best (score, number) pairs out of many.
 ## Notes
 
 - Invert the number in the packed key, so that the smaller number still wins among equal scores.
+- A packed key orders the bits of the score: -0 comes below 0, and NaN above or below all numbers. Add 0.0 to each score and leave NaN out first.
+- The number must fit into the bits below the score.
+- B, G and H drop a score that equals the worst kept one without a look at the number: right only if the hits come with rising numbers.
+- B, D, G and H lose hits with a score of minus infinity while the heap is not full.

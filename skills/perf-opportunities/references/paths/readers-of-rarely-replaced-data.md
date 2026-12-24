@@ -25,4 +25,6 @@ Problem: Many threads read data that is replaced seldom.
 - See the path `elements-read-from-a-shared-list` if single elements of a list are replaced.
 - The old data lives until each thread has read again (G); with H the writer knows when it can go.
 - In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
+- A, B and H are written for one writer at a time: several need a lock among them.
+- In H a reader that stays long in one version stops the writer when all places for versions are used.
 - Not exactly the same result: within the age of the data: a reader may still see the version that was replaced a moment ago.

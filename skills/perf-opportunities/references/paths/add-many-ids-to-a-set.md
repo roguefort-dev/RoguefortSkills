@@ -5,11 +5,11 @@ Problem: Add batches of 32-bit ids to a set.
 ## Versions
 
 - **A**: a general hash set, one insert for each id
-- **B** `croaring-001`: chunks of 65,536 ids, each a short sorted list or a bitmap; ids added one by one
+- **B** `croaring-001`: chunks of 65,536 ids, each a short list in no order or a bitmap; ids added one by one
 - **C** `croaring-001` + `clickhouse-057`: the same, but neighbouring ids of a batch that fall in one chunk look the chunk up once
-- **D** `croaring-001`: one chunk's sorted list or bitmap, id by id
-- **E** `croaring-009`: the batch goes into the sorted array with one move from the back
-- **F** `croaring-029`: the batch is merged with the sorted array in one pass
+- **D** `croaring-001`: chunks, each a sorted list of up to 4,096 ids or a bitmap, id by id
+- **E** `croaring-009`: the batch sorted and cut by chunk; each part goes into the sorted list of its chunk with one move from the back
+- **F** `croaring-029`: the same, but each part is merged with the list of its chunk into a new list
 - **G**: one sorted array for all ids
 
 ## Go straight to
@@ -24,4 +24,5 @@ Problem: Add batches of 32-bit ids to a set.
 ## Notes
 
 - See the path `insert-a-sorted-batch-into-a-sorted-list` if the ids must stay in one sorted array.
-- Sharded sets: choose the shard by the block number of the id (`victoriametrics-063`), not by a hash, or dense blocks are torn apart and take about 15x the memory.
+- Sharded sets: choose the shard by the block number of the id (`victoriametrics-063`), not by a hash, or dense blocks are torn apart and take far more memory.
+- Not exactly the same result: within the order in which a loop meets the ids: the hash set has none.
