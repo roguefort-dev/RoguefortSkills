@@ -1,6 +1,6 @@
 # Skia — technique cards (33)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### skia-NNN " skia.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### skia-NNN " skia.md
 
 ### skia-001 — Walk a convex shape with one left edge and one right edge
 Lens: algorithms · Source: Skia

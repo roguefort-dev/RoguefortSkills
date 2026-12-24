@@ -9,7 +9,7 @@ Everything runs with Node 24 and git. Working data lives in `.cache/` at the rep
 The card files in `skills/perf-opportunities/references/cards/` are the source of truth.
 
 ```sh
-node tools/perf-retrieval/library.mjs check        # validate every card (7 lines, valid id and lens)
+node tools/perf-retrieval/library.mjs check        # validate every card (7 lines, or 8 with "Where it doesn't help"; valid id, lens and links)
 node tools/perf-retrieval/library.mjs build        # regenerate references/index/ and references/README.md
 node tools/perf-retrieval/library.mjs build --dry  # show what would change
 ```

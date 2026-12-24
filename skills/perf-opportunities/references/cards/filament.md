@@ -1,6 +1,6 @@
 # Filament — technique cards (97)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### filament-NNN " filament.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### filament-NNN " filament.md
 
 ### filament-001 — Transform a bounding box by its centre and absolute matrix, not its corners
 Lens: algorithms · Source: Filament

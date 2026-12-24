@@ -1,6 +1,6 @@
 # Snes9x — technique cards (103)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### snes9x-NNN " snes9x.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### snes9x-NNN " snes9x.md
 
 ### snes9x-002 — Account time per operation from a table, not per sub-step
 Lens: algorithms · Source: Snes9x

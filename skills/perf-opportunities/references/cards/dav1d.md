@@ -1,6 +1,6 @@
 # dav1d — technique cards (50)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dav1d-NNN " dav1d.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### dav1d-NNN " dav1d.md
 
 ### dav1d-001 — Thread a linked list of the interesting elements through the output array itself
 Lens: algorithms · Source: dav1d

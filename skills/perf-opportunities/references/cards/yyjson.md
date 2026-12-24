@@ -1,6 +1,6 @@
 # yyjson — technique cards (32)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### yyjson-NNN " yyjson.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### yyjson-NNN " yyjson.md
 
 ### yyjson-001 — Detect a uniform layout from stored sizes and switch to direct indexing
 Lens: algorithms · Source: yyjson · Also: Lucene

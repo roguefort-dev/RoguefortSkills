@@ -1,6 +1,6 @@
 # Redis — technique cards (164)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### redis-NNN " redis.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### redis-NNN " redis.md
 
 ### redis-001 — Do one lookup per logical operation, not two
 Lens: algorithms · Source: Redis · Also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox, Vectorscan, Stockfish, Go, V8, .NET, Mesa, Faust

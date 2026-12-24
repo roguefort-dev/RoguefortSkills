@@ -6,7 +6,7 @@ A library of performance-technique cards is being turned into an offline scanner
 
 `<repo root>\.cache\work\pilot\family-candidates.md` — candidate cards with their principle, "applies elsewhere" and "watch out" text, how many labelled changes (commits that applied the technique, with before and after code) exist for them in the mined corpus (curl, liquid-dsp, Opus, VOLK, CMSIS-DSP), and their nearest cards in the whole 5,521-card library.
 
-Fetch any other card with: `grep -A 6 "^### <id> " <repo root>\skills\perf-opportunities\references\cards\<prefix>.md` (the prefix is the id without the number).
+Fetch any other card with: `grep -A 7 "^### <id> " <repo root>\skills\perf-opportunities\references\cards\<prefix>.md` (the prefix is the id without the number).
 
 ## Choose 12 to 16 families
 

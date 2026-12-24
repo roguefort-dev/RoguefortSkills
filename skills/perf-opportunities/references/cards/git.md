@@ -1,6 +1,6 @@
 # Git — technique cards (18)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### git-NNN " git.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### git-NNN " git.md
 
 ### git-001 — Keep chains of differences short
 Lens: algorithms · Source: Git

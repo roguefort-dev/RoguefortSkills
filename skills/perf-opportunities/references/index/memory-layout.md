@@ -275,7 +275,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-051 | Flatten value objects: hold primitive fields directly instead of wrapping another object | A value type that wraps another object pays two headers and an indirection.
 - kafka-052 | Carry lifecycle state in the record header, not in external file metadata | If a background process decides what to do with a record (expire it, drop it) from side metadata such as a file mtime, stamp the deciding value into the record's own header the first time it is processed.
 - kfr-040 | Fold a reordering pass into the pass that already loads and stores the data | If a computation pass is followed by a pure permutation, let the computation write its results straight to their final positions. (also: PFFFT)
-- kfr-042 | Decide at plan time which buffer each stage reads so no final copy is needed | A chain of stages alternating between output and scratch can end in the wrong one. (also: r8brain-free-src)
+- kfr-042 | Decide at plan time which buffer each stage reads so no final copy is needed | A chain of stages alternating between output and scratch can end in the wrong one. (also: r8brain-free-src, SLEEF)
 - kfr-043 | Handle a circular buffer as at most two linear runs | Any span in a ring buffer consists of one run up to the end and one from the start. (also: SuperCollider, NumPy)
 - kfr-044 | Follow permutation cycles with a small bitmap to transpose in place | A rectangular matrix can be permuted in place by walking each cycle and moving elements along it.
 - kfr-045 | Store two-dimensional data in one flat block | Replace an array of separately allocated rows by one contiguous array with a shape.

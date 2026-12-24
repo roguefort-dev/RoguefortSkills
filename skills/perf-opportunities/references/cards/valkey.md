@@ -1,6 +1,6 @@
 # Valkey — technique cards (20)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### valkey-NNN " valkey.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### valkey-NNN " valkey.md
 
 ### valkey-001 — Fill a deleted slot from the end of its chain instead of leaving a tombstone
 Lens: algorithms · Source: Valkey

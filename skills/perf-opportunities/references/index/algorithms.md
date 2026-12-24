@@ -1,4 +1,4 @@
-# Lens: algorithms (1216 techniques)
+# Lens: algorithms (1220 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -376,7 +376,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-028 | Remove hidden full-length scans and key-value round trips from per-item paths | Library conveniences often scan the whole remaining string or build a dictionary to pass a few values.
 - ffmpeg-029 | Detect inputs that are identical and compute the result once | Before doing two expensive computations and blending them, check whether their inputs are the same.
 - ffmpeg-030 | Maintain neighbourhood sums incrementally when each element is produced | If decoding element N needs a sum over previously decoded neighbours, do not re-read the neighbours each time. (also: libjxl)
-- fftw-001 | Choose the algorithm by timing candidates on the real machine | When many equivalent ways to compute a result exist and the best depends on size, layout and CPU, build candidates, time them on the actual problem shape and keep the winner as a reusable plan. (also: Faust)
+- fftw-001 | Choose the algorithm by timing candidates on the real machine | When many equivalent ways to compute a result exist and the best depends on size, layout and CPU, build candidates, time them on the actual problem shape and keep the winner as a reusable plan. (also: Faust, SLEEF)
 - fftw-003 | Cut a search with cheap rules, then relax them only on failure | Mark options as "almost never best" and leave them out of the first attempt.
 - fftw-005 | Halve the longer side recursively until a tile is reached | To visit a two-dimensional range with good locality at every cache level, split the longer dimension in half and recurse, stopping at a tile size.
 - fftw-006 | Transpose non-square data in place using blocks from the common divisor | For an in-place transpose of n by m, use the greatest common divisor d to reduce it to small buffered transposes and one square block swap.
@@ -1017,6 +1017,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - skia-017 | Track the dense low ids in a bit array before the hash table | Ids often cluster in a small low range. Answer membership for that range from a small array of bits and use the hash table only for the others.
 - skia-019 | Let the first pass record where the second pass must look | Some algorithms find a value in a first pass and then act on all places that hold it.
 - skia-028 | Emit simple steps and let the consumer combine them | If the output format can apply an operation repeatedly, write each operand as its own step instead of computing the combined operand first.
+- sleef-002 | Shift the argument so that one formula serves both functions | In a vector, lanes that need different formulas force both to be computed.
+- sleef-003 | Halve the range with an identity and hide its cost in a division that is needed anyway | The tangent is hard to approximate up to π/4 but easy up to π/8.
+- sleef-005 | Derive a family of functions from one well-chosen kernel | sinh, cosh and tanh all follow from the exponential.
+- sleef-006 | Get a steep fall from repeated squaring, not from a second function | A function that falls like an exponential is badly approximated by a polynomial.
 - snappy-006 | Extend a match backwards into bytes that were skipped | A search that skips positions, or that hashes only a few places, often finds a match after its real start.
 - snappy-007 | Split a long run so that the remainder keeps the cheap form | If a format limits the length of an item and also has a minimum, plan the split.
 - snappy-009 | Copy from a larger multiple of the period | In data that repeats with a period, any multiple of the period is a valid copy distance.

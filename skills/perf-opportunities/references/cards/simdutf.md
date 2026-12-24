@@ -1,6 +1,6 @@
 # simdutf — technique cards (42)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdutf-NNN " simdutf.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### simdutf-NNN " simdutf.md
 
 ### simdutf-001 — Rebuild carried state from the few elements before a new start point
 Lens: algorithms · Source: simdutf · Also: Vectorscan

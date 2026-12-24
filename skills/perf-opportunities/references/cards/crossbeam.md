@@ -1,6 +1,6 @@
 # crossbeam — technique cards (31)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### crossbeam-NNN " crossbeam.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### crossbeam-NNN " crossbeam.md
 
 ### crossbeam-001 — Look at the head and take it only if it is ready
 Lens: algorithms · Source: crossbeam

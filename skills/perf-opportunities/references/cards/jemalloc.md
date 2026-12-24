@@ -1,6 +1,6 @@
 # jemalloc — technique cards (94)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### jemalloc-NNN " jemalloc.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### jemalloc-NNN " jemalloc.md
 
 ### jemalloc-001 — Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima
 Lens: algorithms · Source: jemalloc · Also: LuaJIT, Velox, SuperCollider

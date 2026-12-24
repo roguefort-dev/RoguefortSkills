@@ -1,6 +1,6 @@
 # Flycast — technique cards (104)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### flycast-NNN " flycast.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### flycast-NNN " flycast.md
 
 ### flycast-002 — Chain predicated tests instead of repeated test-and-set
 Lens: branching-fast-paths · Source: Flycast

@@ -1,6 +1,6 @@
 # libdeflate — technique cards (42)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### libdeflate-NNN " libdeflate.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### libdeflate-NNN " libdeflate.md
 
 ### libdeflate-001 — Start each block from the previous solution, weighted by similarity
 Lens: algorithms · Source: libdeflate

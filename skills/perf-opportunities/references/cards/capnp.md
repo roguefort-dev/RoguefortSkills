@@ -1,6 +1,6 @@
 # Cap'n Proto — technique cards (24)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### capnp-NNN " capnp.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### capnp-NNN " capnp.md
 
 ### capnp-001 — Guard against cycles and overlaps with a work budget instead of a visited set
 Lens: algorithms · Source: Cap'n Proto · Also: HarfBuzz

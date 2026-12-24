@@ -122,7 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-324 | Keep a persistent worker thread instead of starting and stopping it | Creating and joining threads whenever a feature toggles or media changes adds latency and failure points.
 - duckstation-326 | Produce directly into the shared ring buffer, and move heavy transforms to the consumer thread | Have the producer write into the consumer's ring buffer through a begin/end-write span.
 - eigen-114 | Prepare common data in parts and start with your own part | If all threads need the same prepared data, let each prepare one part in a shared buffer. (also: OpenBLAS)
-- eigen-116 | Keep data per thread in a small insert-only hash table | Use the thread's identity as the key in a table with more slots than threads.
+- eigen-116 | Keep data per thread in a small insert-only hash table | Use the thread's identity as the key in a table with more slots than threads. (also: SLEEF)
 - embree-069 | Update a tree in parallel by subtrees and finish the top serially | For a bottom-up pass, collect the nodes at a fixed small depth.
 - embree-076 | Partition chunks separately, then swap only what landed on the wrong side | To partition an array in parallel and in place, let each task partition its own chunk and report how many items went left.
 - embree-079 | Give each reader thread its own counter and let the writer check them all | For data that is read all the time and replaced rarely, let each thread announce its reading in a counter of its own.

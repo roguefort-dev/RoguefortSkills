@@ -1,6 +1,6 @@
 # Faiss — technique cards (72)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### faiss-NNN " faiss.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### faiss-NNN " faiss.md
 
 ### faiss-001 — Add a matrix-vector path for a batch of one
 Lens: algorithms · Source: Faiss · Also: Eigen, OpenBLAS
@@ -467,12 +467,12 @@ Watch out: A benchmark across parameter values shows such gaps: a cheaper reques
 Seen in Faiss: 061b68b43a 2021-04-30 Restored multithreading in the result handler of the flat index after a regression report. • 2322afd2d8 2026-05-06 Parallelised three loops after the matrix product, among them the final heap sort, with a minimum size. • 9fcb73f287 2026-12-03 Did the same for the single-result handler; the message notes that asking for one result had been 2.5 to 2.7 times slower than asking for two.
 
 ### faiss-094 — Use shrinking chunks when task costs vary
-Lens: scheduling · Source: Faiss · Also: libjxl
+Lens: scheduling · Source: Faiss · Also: libjxl, SLEEF
 Principle: If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. Guided scheduling starts with large chunks and makes them smaller toward the end.
 Why it is faster: Large first chunks keep the number of scheduling operations low. Small last chunks even out the differences. The benefit depends on the spread of the task times.
 Applies elsewhere: Web / backend: Split large work lists into decreasing batches for workers. • Native / systems: Combine with work stealing for irregular recursion. • Audio / DSP / graphics: Schedule tiles of uneven complexity. • Embedded: Hand out large jobs first on dual-core parts.
-Watch out: If the expensive items come first, a large first chunk can be the bottleneck. Shuffle or use dynamic scheduling there.
-Seen in Faiss: f276c47c76 2023-05-04 Changed the query loop of the HNSW search to guided scheduling; the message calls it a minor speed-up. • Also seen in libjxl (libjxl-097): ff09371267 2019-12-27 `jxl/threads/thread_parallel_runner.cc` in the first import works this way with relaxed atomics. A comment compares the schedules: one fixed piece per thread is slower, fixed small pieces are competitive with a well chosen size, and this form was preferred because it has no parameter.
+Watch out: If the expensive items come first, a large first chunk can be the bottleneck. Shuffle or use dynamic scheduling there. Cut the shrinking chunks into a list beforehand; then one atomic add on an index claims a chunk.
+Seen in Faiss: f276c47c76 2023-05-04 Changed the query loop of the HNSW search to guided scheduling; the message calls it a minor speed-up. • Also seen in libjxl (libjxl-097): ff09371267 2019-12-27 `jxl/threads/thread_parallel_runner.cc` in the first import works this way with relaxed atomics. A comment compares the schedules: one fixed piece per thread is slower, fixed small pieces are competitive with a well chosen size, and this form was preferred because it has no parameter. • Also seen in SLEEF (sleef-041): 7eee766f6b 2025-08-31 Adds such a parallel loop for the transforms, as an experimental option in place of OpenMP: chunks for up to 3/4, 7/8 and 15/16 of the items and the rest, with sizes of a quarter down to 1/32 of an equal share, are listed first and taken with a relaxed atomic addition.
 
 ### faiss-095 — Let a container either own its memory or view a mapped file
 Lens: io · Source: Faiss · Also: Lucene, BoringSSL

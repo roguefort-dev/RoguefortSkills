@@ -1,0 +1,107 @@
+{
+ "sleef-002": [
+  {
+   "when": "when each angle waits for the one before",
+   "use": "highway-039",
+   "result": "two formulas as trees ran 1.39-1.43x faster"
+  }
+ ],
+ "sleef-003": [
+  {
+   "when": "when each angle waits for the one before",
+   "use": "highway-039",
+   "result": "one long polynomial as a tree ran 1.27-1.64x faster"
+  },
+  {
+   "when": "in plain loops without wide instructions",
+   "use": "highway-039",
+   "result": "the same tree ran 1.30-1.32x faster"
+  }
+ ],
+ "sleef-005": [
+  {
+   "when": "when each number waits for the one before",
+   "use": "highway-039",
+   "result": "the kernel itself gained only 1.02-1.03x; its polynomial as a tree ran 1.26-1.48x faster"
+  }
+ ],
+ "sleef-006": [
+  {
+   "when": "when each number waits for the one before",
+   "result": "the formula with a short exponential won; the polynomial as a tree reversed that, 1.04-1.27x"
+  }
+ ],
+ "sleef-008": [
+  {
+   "when": "one number at a time",
+   "result": "three 64-bit words of the digits of 2/π multiplied as whole numbers ran 2.50-3.03x faster, the library function 1.23-2.27x"
+  }
+ ],
+ "sleef-011": [
+  {
+   "when": "with 0 or 1 special number in 1000",
+   "use": "fmt-029",
+   "result": "one range test and a jump to a repair ran 1.45-1.79x faster"
+  }
+ ],
+ "sleef-018": [
+  {
+   "when": "when each number waits for the one before",
+   "result": "the library function ran 1.02-1.67x faster"
+  }
+ ],
+ "sleef-019": [
+  {
+   "when": "when each number waits for the one before",
+   "use": "v8-083",
+   "result": "a table of 32 powers ran 1.30-1.39x faster; with the polynomial as a tree the kernel won again, 1.08-1.28x"
+  }
+ ],
+ "sleef-021": [
+  {
+   "when": "for coefficients with 24 bits",
+   "result": "neither the search nor new fits saved a term, so the loops stayed the same"
+  }
+ ],
+ "sleef-022": [
+  {
+   "when": "for lists of a million sums, and for sums of three numbers in vector lanes",
+   "result": "it tied with the exact sum for any order, 0.99-1.04x"
+  }
+ ],
+ "sleef-025": [
+  {
+   "when": "where the error must stay near 2 units, in plain base loops or 4 lanes",
+   "use": "ffx-019",
+   "result": "a guess from the bits with four Newton steps was as fast or faster, up to 1.61x"
+  }
+ ],
+ "sleef-026": [
+  {
+   "when": "for quotients below 256",
+   "result": "whole numbers with 11 bits per step ran 1.22-1.33x faster"
+  },
+  {
+   "when": "one number at a time",
+   "result": "the library function was mostly faster, up to 3.03x"
+  }
+ ],
+ "sleef-027": [
+  {
+   "when": "for factors between 1e-6 and 1, in vector lanes",
+   "use": "eigen-062",
+   "result": "a look at the size after each 16 factors ran 1.06-1.49x faster; one product at a time they tied"
+  }
+ ],
+ "sleef-036": [
+  {
+   "when": "for pairs of numbers",
+   "result": "the maximum of the library was as fast, 0.88-1.10x"
+  },
+  {
+   "when": "where the data never holds NaN",
+   "use": "highway-112",
+   "result": "leaving out all tests is as fast and simpler, 1.00x"
+  }
+ ]
+}

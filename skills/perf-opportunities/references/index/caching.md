@@ -74,8 +74,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-057 | Cache scattered byte ranges of a slow source in an ordered interval map | To make a slow seekable source fast for non-sequential access, store each fetched range in a local file and keep an ordered map from logical offset to cached location.
 - ffmpeg-064 | Share a block cache between processes through a mapped file and a small state map | When several processes or decoders read the same remote resource, cache fixed-size blocks in a file that mirrors the resource byte for byte, plus a compact side file with one state byte per block. (also: Stockfish)
 - ffmpeg-065 | Cache expensive rendered pieces keyed by their inputs and recompose from the cache | Break an output into independently rendered strips, key each by exactly the inputs that determine its pixels, and keep the rendered strips in a bounded least-recently-shown cache.
-- fftw-009 | Memoise the search over subproblems by a hash of the problem | A recursive search meets the same subproblem along many paths.
-- fftw-010 | Save tuning results and tag them with the configuration | Expensive search or calibration results can be exported and loaded by later runs. (also: V8)
+- fftw-009 | Memoise the search over subproblems by a hash of the problem | A recursive search meets the same subproblem along many paths. (also: SLEEF)
+- fftw-010 | Save tuning results and tag them with the configuration | Expensive search or calibration results can be exported and loaded by later runs. (also: V8, SLEEF)
 - fftw-011 | Keep durable and temporary cache entries in separate tables | If a cache holds entries that must stay and entries that are dropped after each job, use two tables.
 - fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once. (also: r8brain-free-src, SuperCollider)
 - ffx-013 | Read distant taps from coarser levels | When a kernel samples at varying distances, choose the source level from the logarithm of the distance plus an offset found by experiment. (also: Filament, Bevy)

@@ -1,6 +1,6 @@
 # ares — technique cards (72)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ares-NNN " ares.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### ares-NNN " ares.md
 
 ### ares-002 — Test whether a trigger falls inside the step you just took
 Lens: algorithms · Source: ares

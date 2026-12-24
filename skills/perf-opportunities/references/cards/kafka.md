@@ -1,6 +1,6 @@
 # Kafka — technique cards (117)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### kafka-NNN " kafka.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### kafka-NNN " kafka.md
 
 ### kafka-002 — Know the real cost of each collection operation
 Lens: algorithms · Source: Kafka

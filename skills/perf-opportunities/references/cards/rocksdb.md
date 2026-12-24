@@ -1,6 +1,6 @@
 # RocksDB — technique cards (152)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### rocksdb-NNN " rocksdb.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### rocksdb-NNN " rocksdb.md
 
 ### rocksdb-001 — Exploit sorted order: binary search, and carry the position forward between levels
 Lens: algorithms · Source: RocksDB · Also: PPSSPP, NATS, mold, Go, Cycles

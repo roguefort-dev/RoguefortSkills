@@ -1,6 +1,6 @@
 # PostgreSQL — technique cards (124)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### postgresql-NNN " postgresql.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### postgresql-NNN " postgresql.md
 
 ### postgresql-002 — Keep O(1) handles: tail pointers, stored lengths and back links
 Lens: algorithms · Source: PostgreSQL · Also: FFmpeg, libjpeg-turbo, Dragonfly, Valkey, Csound

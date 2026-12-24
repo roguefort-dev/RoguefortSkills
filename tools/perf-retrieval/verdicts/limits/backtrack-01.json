@@ -1,0 +1,1007 @@
+{
+ "abseil-001": [
+  {
+   "when": "for constant insert and delete at 50% load",
+   "result": "plain tombstones with periodic rebuilds ran 1.01-1.54x faster; the gain needs a fuller table, 1.2-1.6x at 80% load"
+  }
+ ],
+ "abseil-006": [
+  {
+   "when": "when most slots are occupied, about 88%, in a build without newer vector instructions",
+   "use": "duckdb-095",
+   "result": "the plain scan ran 1.12-1.25x faster; always writing the position and moving on by the flag was at least 1.36x faster than a jump"
+  }
+ ],
+ "abseil-007": [
+  {
+   "when": "for random text of few different letters, 1 MB or more, where the switch triggers needlessly",
+   "result": "the plain search for the first byte ran 1.67-3.33x faster"
+  }
+ ],
+ "abseil-008": [
+  {
+   "when": "for repetitive text",
+   "result": "a plain skip-table loop ran 1.19-2.13x faster"
+  },
+  {
+   "when": "for random text",
+   "result": "it gained at most 1.15x over a plain skip-table loop"
+  }
+ ],
+ "abseil-036": [
+  {
+   "when": "when about half of the letters differ in case, so that most bytes need the normalization anyway",
+   "result": "normalizing every byte through a table ran 4.55-8.33x faster"
+  }
+ ],
+ "abseil-045": [
+  {
+   "when": "in a build without newer vector instructions, on a processor that moves values quickly between register kinds",
+   "result": "the vector test ran 1.10-1.18x faster; in a native build this gained only 1.11x"
+  }
+ ],
+ "abseil-057": [
+  {
+   "when": "for numbers of only 1 to 5 digits",
+   "result": "it tied with the division, 0.95-1.09x"
+  },
+  {
+   "when": "for counting how many powers of ten a number can still be multiplied by",
+   "use": "aeron-070",
+   "result": "numbers of any size only tied with division, 0.91-1.05x; a table indexed by leading zeros plus one test gave 2.57-8.83x"
+  }
+ ],
+ "abseil-058": [
+  {
+   "when": "when the table is small and already in cache",
+   "result": "the table ran 1.25x faster in a baseline build; in a native build the multiply gained only 1.05x"
+  }
+ ],
+ "abseil-061": [
+  {
+   "when": "for hashing an array of independent integers in a native build",
+   "result": "shift-and-multiply mixers ran 2.86x faster, because the compiler vectorised them"
+  },
+  {
+   "when": "for hashing buffers of 4 KB and more",
+   "use": "redis-116",
+   "result": "it gave 5.28-7.87x over byte after byte, four independent chains 17.3-26.0x"
+  },
+  {
+   "when": "for table keys whose low bits already spread well, such as neighbouring or random numbers",
+   "result": "it ran at 0.40-1.43x of simply taking the low bits"
+  }
+ ],
+ "abseil-064": [
+  {
+   "when": "when half or more of the divisors are arbitrary",
+   "result": "the plain wide division ran 1.82-2x faster with half of them special, 1.2x with none"
+  }
+ ],
+ "abseil-066": [
+  {
+   "when": "for a random text that calls a strong generator once for each letter",
+   "use": "dotnet-060",
+   "result": "it gave 0.99-2.21x over a call and a mask for each letter; filling a block with random bytes and masking each gave 1.73-94.6x"
+  },
+  {
+   "when": "for ranges near 0.7 times 2^64, where many draws are rejected",
+   "result": "the modulo version with rejection ran 1.19-1.23x faster"
+  },
+  {
+   "when": "for a bound near 3 billion",
+   "result": "drawing just enough bits and repeating if too large ran 1.27-1.61x faster"
+  }
+ ],
+ "abseil-081": [
+  {
+   "when": "for a table in cache at 85% load that is asked only for missing keys",
+   "use": "rocksdb-015",
+   "result": "buckets of four with two choices ran 2.8-5.2x faster"
+  },
+  {
+   "when": "for adding up values by 16-bit or 32-bit keys",
+   "use": "questdb-068",
+   "result": "a table with key and sum in the slot, zero meaning empty, ran 1.02-2.93x faster"
+  },
+  {
+   "when": "for finding keys that are present in a table filled once",
+   "result": "it ranged from 0.44x to 2.29x of plain linear probing; absent keys gained 1.45-3.87x"
+  }
+ ],
+ "abseil-084": [
+  {
+   "when": "for strings of 4 or 8 bytes in a native build",
+   "use": "capnp-035",
+   "result": "a table lookup ran 1.69-1.85x faster at 8 bytes; folding 8 letters in one word was another 1.4-1.7x faster than the table"
+  },
+  {
+   "when": "for a column of short texts that are converted one by one",
+   "use": "polars-077",
+   "result": "it gave only 0.80-1.21x; changing the joined bytes of all texts at once gave 1.77-7.62x"
+  },
+  {
+   "when": "for long input in a native build",
+   "result": "it tied with a plain range comparison, which the compiler vectorises as well"
+  }
+ ],
+ "abseil-085": [
+  {
+   "when": "for the slot of a four-byte word in a match table, in a build without newer instructions",
+   "use": "zlibng-031",
+   "result": "one multiply and one shift ran 1.61-1.75x faster; in a native build the checksum gained 1.21-1.27x"
+  },
+  {
+   "when": "when each hash feeds the next one",
+   "result": "two wide multiplies ran 1.09x faster"
+  }
+ ],
+ "abseil-088": [
+  {
+   "when": "when only one new element arrives for each window of 16 that is read",
+   "result": "reading two linear runs was 1.8x faster, because every write must reach both copies"
+  },
+  {
+   "when": "for a filter over blocks of 512 or 4,096 samples of a stream",
+   "use": "r8brain-023",
+   "result": "it ran at 0.56-1.12x of joining history and block in a new buffer; filtering inside the caller's block ran at 0.88-1.38x"
+  }
+ ],
+ "abseil-096": [
+  {
+   "when": "for a short queue, about 100 elements of 8 bytes",
+   "result": "a doubling ring buffer ran 1.43x faster"
+  },
+  {
+   "when": "if the largest length of the queue is known",
+   "use": "dolphin-041",
+   "result": "a fixed ring gave 8.39-51.2x over a block per item, growing blocks 2.18-19x"
+  },
+  {
+   "when": "for use as a stack that moves back and forth over the border of a block",
+   "use": "netty-061",
+   "result": "a plain list ran 3.23-4.76x faster; keeping one spare block brought it to 0.57-1.11x of the list"
+  }
+ ],
+ "abseil-105": [
+  {
+   "when": "when appending speed matters more than memory",
+   "result": "plain doubling ran 1.25-2x faster when nothing was reserved"
+  }
+ ],
+ "arrow-001": [
+  {
+   "when": "while the loop still jumps for each value",
+   "result": "it gained nothing, 0.79-1.13x; it pays only once the bits are written without a jump"
+  }
+ ],
+ "arrow-002": [
+  {
+   "when": "for few hits wanted at a time, about 10",
+   "use": "folly-155",
+   "result": "level by level ran up to 3.33x faster; words with bit deposit instructions were often faster for short requests, up to 25x"
+  }
+ ],
+ "arrow-007": [
+  {
+   "when": "for choosing among 24 colour transforms of a whole picture",
+   "use": "meshopt-031",
+   "result": "a probe that names 4 of them gave 3.74-8.87x, deciding on every eighth part 6.01-16x at the same size"
+  },
+  {
+   "when": "if output up to 5% larger is acceptable",
+   "result": "trying the few candidates on 32 values of each block instead of all was another 2.05-4.76x faster"
+  }
+ ],
+ "arrow-011": [
+  {
+   "when": "for columns whose values repeat often",
+   "use": "clickhouse-064",
+   "result": "a hash table with the count in the slot ran 2.22-6.25x faster"
+  }
+ ],
+ "arrow-017": [
+  {
+   "when": "when the first column rarely ties",
+   "use": "highway-006",
+   "result": "it gained only 1.22-1.46x; sorting its value packed beside the row number was 1.12-1.42x faster"
+  }
+ ],
+ "arrow-018": [
+  {
+   "when": "for columns that differ early, since all lengths are compared first",
+   "result": "comparing the lengths in blocks of 512 was another 1.05-8.24x faster"
+  }
+ ],
+ "arrow-024": [
+  {
+   "when": "with one file in each folder and a filter that rejects no upper folder",
+   "result": "it ran at 0.66-1.02x of testing each file"
+  },
+  {
+   "when": "from about 10 files in a folder on",
+   "result": "folders that hold ranges of files ran 1.28-26.2x faster than files as nodes"
+  }
+ ],
+ "arrow-026": [
+  {
+   "when": "for a large dictionary with few rows, such as 100,000 words for 500 rows",
+   "use": "datafusion-093",
+   "result": "looking up the text of each row ran 100x faster; cutting the dictionary down first gave 51.8-68.8x over this"
+  }
+ ],
+ "arrow-032": [
+  {
+   "when": "if each document ends with a line break",
+   "use": "simdjson-017",
+   "result": "searching only the line breaks gave 2.5-14.4x over a full parser, this 1.12-1.24x"
+  },
+  {
+   "when": "when the nesting is followed byte by byte",
+   "result": "it gained only 1.12-1.24x; masks of 64 bytes gave 1.93-2.19x, but only in a native build"
+  }
+ ],
+ "arrow-036": [
+  {
+   "when": "for clients that hold few objects, about 10, and mostly take and give back single ones",
+   "result": "taking and giving back was 1.16-2.38x slower"
+  },
+  {
+   "when": "for clients that leave often, unless they hold very few of very many objects",
+   "use": "duckdb-101",
+   "result": "a bit for each object ran at 0.72-4.49x of it, but at 0.15-0.26x with 10 of 100,000 held"
+  }
+ ],
+ "arrow-044": [
+  {
+   "when": "with few groups, up to about 5,000",
+   "result": "it tied with writing every row, 0.94-0.99x at 100 groups and 0.99-1.15x at 5,000"
+  },
+  {
+   "when": "if a 128-bit hash may stand for the text without comparing it",
+   "use": "polars-022",
+   "result": "the hash in place of the text ran 1.13-2.11x faster"
+  }
+ ],
+ "arrow-053": [
+  {
+   "when": "for a long column in which one large number comes late",
+   "result": "it gained almost nothing over a width test for each value, 0.97-1.17x"
+  }
+ ],
+ "arrow-072": [
+  {
+   "when": "for a value that fills much of the list, such as 1,000 equal ones among 10,000",
+   "result": "it ran at 0.84-1.04x of a search that stops at a match with a neighbour test"
+  },
+  {
+   "when": "for large lists, from about 10,000 items on",
+   "use": "folly-044",
+   "result": "halving without a jump was faster, 1.07-1.44x at 4 million"
+  }
+ ],
+ "arrow-077": [
+  {
+   "when": "for data without equal steps",
+   "result": "it changed nothing, 0.96-1.02x"
+  }
+ ],
+ "arrow-081": [
+  {
+   "when": "for short lists of about 100 numbers, or in a build without wide registers, if a small rounding error is fine",
+   "result": "two passes over floats in 8 lanes ran 1.43-2x and 1.64-1.72x faster, but less exact"
+  },
+  {
+   "when": "for only the sum of 32-bit numbers with an overflow check",
+   "use": "yyjson-019",
+   "result": "one 64-bit sum with a single test gave 1.59-13.2x over a test per addition, two half sums 1.06-6.2x"
+  }
+ ],
+ "arrow-092": [
+  {
+   "when": "for a single kind of rank over few rows, about 10,000 numbers",
+   "result": "comparing the values themselves ran 1.45-1.89x faster; marks pay with several kinds, long texts or millions of rows"
+  }
+ ],
+ "arrow-097": [
+  {
+   "when": "when every index is in range",
+   "result": "it cost 26-32% more time for lengths; it pays when some indices lie past the end"
+  }
+ ],
+ "arrow-098": [
+  {
+   "when": "in a native build",
+   "use": "meshopt-050",
+   "result": "gathering 64 flags at a time ran 1.31-30.7x faster; shifting each bit into a word was also up to 4.55x faster"
+  }
+ ],
+ "arrow-100": [
+  {
+   "when": "when each code is looked up in a table right after the test",
+   "result": "testing each code beside its lookup ran 1.01-1.32x faster than a separate pass"
+  },
+  {
+   "when": "for copying items by a list of places, in cache and with no place below zero",
+   "result": "a test right before each copy ran 1.30-1.79x faster"
+  }
+ ],
+ "arrow-114": [
+  {
+   "when": "when speed is the goal",
+   "result": "it did not make lookups faster, 0.76-1.11x"
+  },
+  {
+   "when": "for tables too large for a narrower id",
+   "result": "nothing was saved at 197,270 texts, against 46% of the memory at 97"
+  }
+ ],
+ "arrow-115": [
+  {
+   "when": "for tables of up to about 10,000 entries, or where the higher load avoids no doubling",
+   "result": "it changed nothing, 0.83-1.14x of the speed and no memory saved"
+  }
+ ],
+ "arrow-155": [
+  {
+   "when": "when all columns of a small file are wanted",
+   "use": "rocksdb-140",
+   "result": "reading the whole body was up to 7.14x faster; merging neighbouring reads across the gaps ties with it"
+  }
+ ],
+ "arrow-161": [
+  {
+   "when": "when only the top level is wanted",
+   "result": "it needed 201 requests, a listing limited to one level 1"
+  },
+  {
+   "when": "for folders with 100 or more files each, if many requests may run at once",
+   "use": "ripgrep-047",
+   "result": "64 threads over the folders ran 4.79-5.91x faster"
+  }
+ ],
+ "arrow-169": [
+  {
+   "when": "for flags in short runs, about 5 to 60",
+   "use": "duckdb-101",
+   "result": "filling and copying whole words ran 1.41-4.03x faster than the byte version"
+  },
+  {
+   "when": "in a native build with many flags stored singly",
+   "use": "ffmpeg-092",
+   "result": "decoding whole runs to numbers and packing them afterwards ran up to 2.44x faster"
+  }
+ ],
+ "astcenc-001": [
+  {
+   "when": "where a bit budget already rules out the fine options in later trials",
+   "result": "it gained nothing, 0.94-1.12x"
+  }
+ ],
+ "astcenc-003": [
+  {
+   "when": "when hardly any time may be bought with quality",
+   "result": "it gave only 1.00-1.41x with up to 0.685% more error"
+  }
+ ],
+ "astcenc-004": [
+  {
+   "when": "where each round of refinement gains much, so that late starters still catch up",
+   "use": "opus-003",
+   "result": "it left up to 34 times the error; keeping the best 2 after 3 rounds gave 4.58-5.26x with at most 1.19% more"
+  }
+ ],
+ "astcenc-007": [
+  {
+   "when": "for blocks with varied values, which do not qualify",
+   "result": "it changed nothing, 0.98-1.06x"
+  },
+  {
+   "when": "for a mixture in which only some blocks are constant but many have a narrow range",
+   "use": "astcenc-029",
+   "result": "it gave 1.13-1.16x, the exact table for narrow ranges 1.84-1.97x"
+  }
+ ],
+ "astcenc-009": [
+  {
+   "when": "without a real limit on the total",
+   "result": "it ran at 0.64-3.25x of testing at the bottom"
+  },
+  {
+   "when": "from about 10 classes for each part on",
+   "result": "joining one part at a time was faster, with these bounds and a tight limit up to 273x against 14.1x"
+  }
+ ],
+ "astcenc-013": [
+  {
+   "when": "for lists of 1024 items or more",
+   "result": "it nearly tied with one counter per original key, 0.94-1.15x of its speed"
+  },
+  {
+   "when": "when only the first few of a long list are needed, such as 8 of 1024",
+   "use": "faiss-006",
+   "result": "a list for each key gave 4.56-20.2x over a sort, smaller keys 3.10-12.9x"
+  }
+ ],
+ "astcenc-019": [
+  {
+   "when": "when only part of the candidates is kept, such as half",
+   "result": "the test for this case made no difference, 0.98-1.02x"
+  }
+ ],
+ "astcenc-021": [
+  {
+   "when": "when the array is never constant",
+   "result": "it gained nothing, 0.96-1.03x"
+  },
+  {
+   "when": "when single loads can replace the gather instructions",
+   "result": "two single loads without a flag were as fast, 1.58-1.80x against 1.52-1.9x"
+  }
+ ],
+ "astcenc-026": [
+  {
+   "when": "when nearly every step changes a value, such as a grid of 144 entries from any start",
+   "use": "astcenc-039",
+   "result": "patching gave 79.6-104x, scoring the change by its quadratic alone 118-148x"
+  },
+  {
+   "when": "for a chain of choices that each depend on a sum over later neighbours, in a baseline build",
+   "result": "making each sum again was up to 2.22x faster"
+  }
+ ],
+ "astcenc-027": [
+  {
+   "when": "for small entries, about 50 bytes",
+   "result": "moving indices ran at only 1.00-1.36x of moving the whole entries; storing the derived values brings most of the gain"
+  }
+ ],
+ "astcenc-029": [
+  {
+   "when": "for blocks with a value range up to 15",
+   "use": "brotli-025",
+   "result": "a tie, 16.9-44.7x against 17.2-45.1x, but the other needs no test since small spans are always exact"
+  },
+  {
+   "when": "for blocks with a wide value range",
+   "result": "it ran at 0.96-1.22x of the plain search"
+  }
+ ],
+ "astcenc-031": [
+  {
+   "when": "for small counts, up to about 216 values",
+   "use": "ffmpeg-069",
+   "result": "a table of all sizes gave 2.38-10.9x, scale and divisor at most 1.25-7.51x"
+  },
+  {
+   "when": "for finding the largest level that fits a size",
+   "result": "searching with the formula gained nothing, 0.91-1.02x; a table of the answers gave 20.4-24.6x"
+  }
+ ],
+ "astcenc-032": [
+  {
+   "when": "for short sums, such as 36 items, or when candidates are about equally good",
+   "use": "x264-067",
+   "result": "it ran at 0.57-1.27x of whole sums; four candidates at once without a test gave 1.05-2.16x"
+  }
+ ],
+ "astcenc-033": [
+  {
+   "when": "when many ranges have to be shrunk at once",
+   "result": "eight blocks side by side, one in each lane, gave 2.03-2.38x against 1.20-1.46x"
+  }
+ ],
+ "astcenc-034": [
+  {
+   "when": "for small grids of 16 or 36 entries",
+   "result": "one branch tied with two, 0.93-1.07x; only 144 entries from any start gained, 1.16-1.26x"
+  }
+ ],
+ "astcenc-036": [
+  {
+   "when": "for 3 or 4 groups in a native build",
+   "use": "liquiddsp-035",
+   "result": "comparing all masks was simpler and no slower, 4.09-4.33x against 3.50-4.14x"
+  },
+  {
+   "when": "if the processor has a byte shuffle",
+   "use": "faiss-103",
+   "result": "counting bits with a 16-entry shuffle gave 51.1-106x, half of the masks 3.50-19.8x"
+  }
+ ],
+ "astcenc-038": [
+  {
+   "when": "if the processor has the F16C instruction and the build uses no wide lanes",
+   "use": "ffmpeg-296",
+   "result": "the instruction gave 25.6-130x, the way through the float format 18.9-54.7x; in native builds both were about equal"
+  }
+ ],
+ "astcenc-039": [
+  {
+   "when": "for grids in which few items touch an entry, such as 144 entries",
+   "result": "it tied with recomputing the change over only the touched items, 118-148x against 86.2-152x"
+  }
+ ],
+ "astcenc-040": [
+  {
+   "when": "when the sums are computed in vector lanes",
+   "result": "it nearly tied with making all five sums, 1.68-4.97x against 1.63-4.61x"
+  },
+  {
+   "when": "for thousands of weights close to one in 32-bit floats",
+   "result": "the fit was up to 32 times less exact"
+  }
+ ],
+ "astcenc-042": [
+  {
+   "when": "for short lists, about 16 numbers",
+   "result": "a plain loop ran up to 7.69x faster"
+  },
+  {
+   "when": "when the values must first be rounded inside the loop",
+   "result": "the gain for long lists fell from 17.6-30.9x to 6.91-15.8x"
+  }
+ ],
+ "astcenc-045": [
+  {
+   "when": "when an error of 5 thousandths of a radian is too large",
+   "use": "volk-050",
+   "result": "a polynomial in 8 lanes was up to 2,400 times more exact at 15.5-64.4x, against 22.2-94.7x here"
+  }
+ ],
+ "astcenc-050": [
+  {
+   "when": "for costs from integer counts that fit a table, up to about 4096",
+   "use": "ffmpeg-069",
+   "result": "tables of logarithms gave 3.26-5.11x, the product 2.41-3.52x"
+  },
+  {
+   "when": "for long products of factors between 0.000001 and 1",
+   "result": "keeping the exponent separate ran 1.00-1.26x faster, in 4 lanes 1.21-9.51x",
+   "use": "sleef-027"
+  },
+  {
+   "when": "for light through a medium whose density is cheap to compute",
+   "result": "one exponential for every 8th step ran at 0.30-1.05x of one at each step"
+  }
+ ],
+ "astcenc-057": [
+  {
+   "when": "if squared lengths can be prepared, so that distances become products",
+   "use": "faiss-016",
+   "result": "lengths and products were mostly a little faster, 5.13-35x against 5.22-30.6x"
+  }
+ ],
+ "astcenc-066": [
+  {
+   "when": "for long rows of bytes in a native build",
+   "result": "it ran at 0.23-1.07x of the plain loop that the compiler vectorised"
+  },
+  {
+   "when": "for 4 bytes from each of 4 lists in 4 lanes",
+   "result": "it tied with inserting single bytes, 0.95-1.03x"
+  }
+ ],
+ "astcenc-071": [
+  {
+   "when": "if the processor has VNNI and many items are computed at once",
+   "use": "ffmpeg-168",
+   "result": "64 entries at a time gave 8.20-15.9x, this 5.94-11x"
+  },
+  {
+   "when": "when every item has its own grid entry, so nothing is interpolated",
+   "use": "dav1d-024",
+   "result": "leaving out the identity steps gave 13.9-19.6x against 5.94-11x"
+  },
+  {
+   "when": "without a dot-product instruction",
+   "use": "pcsx2-193",
+   "result": "a tie: looking up tap by tap in registers gave 4.39-11.3x and is simpler"
+  }
+ ],
+ "astcenc-074": [
+  {
+   "when": "when the subsets do not nest, or memory for copies does not matter",
+   "use": "entt-049",
+   "result": "a packed table for each phase was equally fast, 1.29-9.23x against 1.25-9.55x, and allows any subset"
+  }
+ ],
+ "astcenc-077": [
+  {
+   "when": "for tables in which one row is much longer than the others",
+   "use": "duckdb-063",
+   "result": "an offset array without gaps took 504-565 bytes for each table against 1170-5650, at 0.89-1.19x of the starting speed"
+  },
+  {
+   "when": "when speed is the goal and the tables fit in cache",
+   "result": "it changed little, 0.96-1.25x"
+  }
+ ],
+ "astcenc-078": [
+  {
+   "when": "while the tables fit the caches",
+   "result": "the joined copy ran up to 1.28x faster"
+  },
+  {
+   "when": "if several tables share the same values and weights",
+   "use": "zstd-067",
+   "result": "multiplying the shared values once gave 1.24-2.69x over the joined copy"
+  }
+ ],
+ "astcenc-081": [
+  {
+   "when": "when most trials are clearly worse than the best one",
+   "result": "leaving a trial as soon as it has lost gave 2.43-3.71x, whole trials 1.47-1.88x"
+  },
+  {
+   "when": "for many settings tried on a whole picture",
+   "use": "meshopt-031",
+   "result": "letting every eighth part decide gave 6.01-16x, measuring without writing 1.30-2.60x"
+  }
+ ],
+ "astcenc-087": [
+  {
+   "when": "for large parts, such as 4096 settings each",
+   "result": "it saved at most 0.5% against an empty history; parts of 64 gained"
+  }
+ ],
+ "astcenc-092": [
+  {
+   "when": "when most items are hard, such as noise",
+   "result": "it gained nothing, 0.98-1.09x, against 1.77-1.91x on a mixture"
+  }
+ ],
+ "astcenc-095": [
+  {
+   "when": "when several writes per group remain, such as five",
+   "use": "x264-094",
+   "result": "keeping the bits in a register gave 1.42-1.80x, merged fields 1.11-1.48x"
+  },
+  {
+   "when": "if the whole group fits in one word",
+   "result": "a single write for it gave 1.87-4.52x, merging only neighbouring fields 1.11-1.48x"
+  }
+ ],
+ "astcenc-097": [
+  {
+   "when": "in a baseline build",
+   "use": "libdeflate-077",
+   "result": "reading virtual zeros past the end gave 1.76-7.88x, moving the load back 1.25-5.71x"
+  },
+  {
+   "when": "if the width is one of a few known values",
+   "use": "highway-063",
+   "result": "a version compiled for each width gave 2.88-31x, moving the load back at most 1.25-7.66x"
+  }
+ ],
+ "astcenc-098": [
+  {
+   "when": "if a mask is built for each part instead of one for the whole block",
+   "result": "it gave only 1.4-2.74x, against 4.07-7.87x with one mask"
+  },
+  {
+   "when": "for searching a list in which most blocks already differ in the upper word",
+   "result": "testing that word first gave 4.85-12.9x against 4.07-7.87x"
+  }
+ ],
+ "astcenc-101": [
+  {
+   "when": "for many taps on long rows, such as 17 taps on 2048 pixels",
+   "use": "libvips-059",
+   "result": "one tap for 256 pixels at a time gave 25.6-51.4x, the clamped kernel 20.6-22.7x"
+  }
+ ],
+ "astcenc-104": [
+  {
+   "when": "for short lists, such as 5 or 16 numbers",
+   "result": "it ran at 0.35-1.15x of one plain chain"
+  },
+  {
+   "when": "if the values are whole numbers and the sum stays below 2 to the power 24",
+   "use": "astcenc-042",
+   "result": "exact sums gave 17.6-30.9x with equal results everywhere, the fixed shape 3.91-4.85x"
+  }
+ ],
+ "bevy-002": [
+  {
+   "when": "when the items leave in another order than the list's",
+   "use": "envoy-011",
+   "result": "it ran at 0.69-1.44x of searching from the front; one compacting pass with a hash set gave 5.9-107x at 4,096 items"
+  }
+ ],
+ "bevy-004": [
+  {
+   "when": "if the ids lie in a small known range, from about 32 sets on",
+   "use": "duckdb-001",
+   "result": "one exact bit for each id gave 6.23-1,966x, the filter at most 2.82-4.16x"
+  },
+  {
+   "when": "for only a few sets, about 4",
+   "result": "comparing every pair ran 1.67-2.33x faster"
+  },
+  {
+   "when": "for so many ids that the filter fills up, such as 4,096 sets",
+   "result": "it gained nothing, 0.99-1.11x"
+  }
+ ],
+ "bevy-005": [
+  {
+   "when": "when all wanted keys are common",
+   "use": "filament-004",
+   "result": "it gained only 1.75-2.6x, a bit set of groups for each key 22-51x"
+  }
+ ],
+ "bevy-007": [
+  {
+   "when": "when half or more of the nodes have changed",
+   "use": "bevy-033",
+   "result": "computing all nodes ran 1.27-3.03x faster; switching to the full pass above a limit avoids that loss, 0.91-1.31x"
+  },
+  {
+   "when": "if the tree can be stored in depth-first order",
+   "use": "box2d-001",
+   "result": "sorted changes with index ranges ran 1.04-3.2x faster up to 0.1% changed, 1.25-1.72x at 5%"
+  }
+ ],
+ "bevy-017": [
+  {
+   "when": "for tiny triangles, in boxes of about 4 pixels",
+   "result": "it tied with testing every pixel, 0.94-1.03x"
+  },
+  {
+   "when": "for round triangles of 16 to 64 pixels with wide vector units",
+   "result": "stepping the edges along each row and testing all pixels was up to 1.7x faster"
+  }
+ ],
+ "bevy-019": [
+  {
+   "when": "when nearly all boxes are inside the view",
+   "use": "filament-036",
+   "result": "testing 8 single boxes at once gave 5.46-9.3x, the hierarchy 4.03-6.2x"
+  }
+ ],
+ "bevy-020": [
+  {
+   "when": "for a branching recursion whose late levels add little",
+   "use": "cycles-022",
+   "result": "for equal error it gave 0.08-5.08x, a cheap estimate behind the last level 9.00-298x"
+  },
+  {
+   "when": "if each step has its own random value and the weight falls slowly",
+   "result": "the scatter was 1.35 to 5.1 times that of full chains at equal cost"
+  },
+  {
+   "when": "when a step costs little",
+   "result": "the random test ate much of the gain, 0.61-5.24x"
+  }
+ ],
+ "bevy-021": [
+  {
+   "when": "for scenes with thin obstacles",
+   "use": "ffx-005",
+   "result": "32 coarse steps missed them on 20-21% of the rays; a pyramid was wrong on at most 1%, at 1.09-4.3x over small equal steps"
+  }
+ ],
+ "bevy-022": [
+  {
+   "when": "for flat trees",
+   "result": "repeated passes over all nodes ran 1.12-1.30x faster"
+  },
+  {
+   "when": "if the tree keeps its shape, so that nodes can be stored in order",
+   "use": "box2d-001",
+   "result": "one sweep over nodes stored in order ran 2.6-7.7x faster than the queue"
+  }
+ ],
+ "bevy-023": [
+  {
+   "when": "when each output uses about half of a large graph",
+   "result": "the plain loop over all nodes ran 3.33-4.76x faster, because it is vectorised"
+  }
+ ],
+ "bevy-024": [
+  {
+   "when": "for few groups, about 30",
+   "use": "meshopt-078",
+   "result": "two maps ran at 0.44-1.54x of comparing every pair; placing the owners by counting gave 4.92-25x"
+  },
+  {
+   "when": "for many groups, such as 10,000",
+   "use": "meshopt-078",
+   "result": "lists built by counting ran 7.3-29x faster than the maps"
+  }
+ ],
+ "bevy-025": [
+  {
+   "when": "for parts above about a tenth of the mesh",
+   "result": "arrays for the whole mesh ran 3.85-25x faster"
+  },
+  {
+   "when": "for many parts one after the other",
+   "result": "keeping and clearing the map instead of making a new one was 1.15-2.13x faster"
+  }
+ ],
+ "bevy-026": [
+  {
+   "when": "over a prepared query that already compares sizes first",
+   "result": "it gained only 0.97-1.5x"
+  }
+ ],
+ "bevy-027": [
+  {
+   "when": "when everything changed, or the writes are spread over all blocks",
+   "result": "it tied with looking at every stamp, 0.79-1.60x"
+  },
+  {
+   "when": "for very few changes, such as 0.05% of a million",
+   "use": "pebble-041",
+   "result": "bits for changed elements gave 52.3-449x, stamps for blocks 3.36-226x"
+  },
+  {
+   "when": "when two readers each need marks of their own",
+   "use": "libuv-020",
+   "result": "two bits in one byte gave 0.88-2.95x over two maps, times and block stamps 0.54-2.85x"
+  }
+ ],
+ "bevy-030": [
+  {
+   "when": "for very many elements of which a fifth changes at random, such as 20% of a million",
+   "result": "it gained nothing, 0.76-1.07x, because the jump is hard to predict"
+  }
+ ],
+ "bevy-031": [
+  {
+   "when": "when half or more of the values change",
+   "result": "copying everything ran 1.10-1.52x faster"
+  },
+  {
+   "when": "for large tables with about 10% changed, such as 500,000 values",
+   "use": "pebble-041",
+   "result": "copying everything ran 1.54-1.69x faster; bits for the changed values gave 1.13-4.68x"
+  },
+  {
+   "when": "for few changes, up to 1%",
+   "use": "pebble-041",
+   "result": "stamps gave 1.39-4.2x, bits 8.8-36.6x at 1%"
+  }
+ ],
+ "bevy-033": [
+  {
+   "when": "once half or more of the elements change every time",
+   "result": "it only avoids a loss: 0.91-1.31x of the plain full pass"
+  }
+ ],
+ "bevy-041": [
+  {
+   "when": "for large changed blocks that lie in runs",
+   "result": "it gave no gain over joining each run into one upload, 821 against 916 us in a model with assumed costs"
+  }
+ ],
+ "bevy-045": [
+  {
+   "when": "with up to about 2,000 groups, if new groups arrive before each query",
+   "use": "bevy-005",
+   "result": "starting from the rarest key gave 43-57.6x at 100 groups, the kept result 1.25-2.1x"
+  }
+ ],
+ "bevy-050": [
+  {
+   "when": "on a single thread with many hits per cell",
+   "result": "a growing map with a fast hash was up to 18x faster; the flat table won with 4 threads, where it needs no lock"
+  }
+ ],
+ "bevy-051": [
+  {
+   "when": "when all nodes or the outer width change",
+   "result": "it gained nothing, 0.86-1.10x"
+  },
+  {
+   "when": "from about 10% changed nodes on",
+   "use": "box2d-001",
+   "result": "keeping only each node's own height and summing in one pass gave 5.88-10.2x against 3.0-5.0x"
+  }
+ ],
+ "bevy-056": [
+  {
+   "when": "when only about a tenth of the nodes have curves",
+   "result": "it gave 1.65-9.7x, since it visits every node; keeping the place of the curve beside the node gave 26-164x"
+  }
+ ],
+ "bevy-058": [
+  {
+   "when": "for tables of very few rows, about 4",
+   "result": "it ran at 0.67-1.17x of following the list"
+  },
+  {
+   "when": "for rows of 64 bytes, except a million in mixed order",
+   "result": "it ranged from 0.44x to 2x"
+  },
+  {
+   "when": "when a tenth of the rows is missing from the list",
+   "result": "it gained little, 0.88-1.61x"
+  }
+ ],
+ "bevy-061": [
+  {
+   "when": "if the existing digit loop already works without building a new text",
+   "result": "it was no faster, 6.1-8.72x against 6.8-9.2x; only digits from a table of 256 were, 14.8-19.2x"
+  }
+ ],
+ "bevy-063": [
+  {
+   "when": "for lookups that often miss among dense ids, such as 50,000",
+   "use": "meshopt-006",
+   "result": "the library hash ran 7.14-9.09x faster; folding high bits down before the multiply gave 1.66-2.27x over it"
+  },
+  {
+   "when": "for keys that are multiples of a large power of two, such as 65,536",
+   "use": "meshopt-006",
+   "result": "it ran at 0.06-0.44x of the library hash, folding high bits down at 2.08-5.7x"
+  }
+ ],
+ "bevy-064": [
+  {
+   "when": "when all elements changed, in a small table of about 4,096",
+   "result": "it gained nothing, 0.92x at worst"
+  }
+ ],
+ "bevy-069": [
+  {
+   "when": "for matrices whose rotation has drifted through rounding, by about 0.001",
+   "result": "the inverse was off by 0.2, against 0.00001 with the general formula"
+  },
+  {
+   "when": "if the general formula already uses the known last row",
+   "result": "it tied, 0.98-1.19x"
+  }
+ ],
+ "bevy-070": [
+  {
+   "when": "for very many directions, about a million, where memory limits",
+   "result": "it gained nothing reliable, 0.40-5.0x"
+  }
+ ],
+ "bevy-071": [
+  {
+   "when": "when an error of 0.009 radian is too large",
+   "use": "speexdsp-029",
+   "result": "a fitted square with a root had an error of 0.000014; this was 1.63-1.87x faster in a base build but only 1.01-1.29x native"
+  },
+  {
+   "when": "when the angle is only compared with a limit",
+   "use": "filament-030",
+   "result": "comparing cosines without any arc cosine ran 3.1-5.4x faster"
+  }
+ ],
+ "bevy-079": [
+  {
+   "when": "if the loop over single records is already inlined, as for position plus velocity",
+   "result": "it tied, 0.75-1.14x"
+  }
+ ],
+ "bevy-083": [
+  {
+   "when": "for a small changing record stored with a large body in files",
+   "use": "uv-093",
+   "result": "a file of its own ran at 0.45-0.81x of writing both again; the record at the end of the file gave 1.00-1.92x"
+  },
+  {
+   "when": "when all elements changed, or few did in a base build",
+   "result": "it gained little or lost, 0.97-1.47x and from 0.77x"
+  }
+ ],
+ "bevy-084": [
+  {
+   "when": "if the user of the id can store the row position itself",
+   "use": "entt-021",
+   "result": "a stored index gave 1.99-6.56x, the final address in the id table 1.50-2.05x"
+  }
+ ],
+ "bevy-091": [
+  {
+   "when": "when few of the items are visible, about 1%",
+   "use": "croaring-001",
+   "result": "two hash sets ran 2.04-8.33x faster; a set in chunks gave 2.6-30x over those"
+  }
+ ]
+}

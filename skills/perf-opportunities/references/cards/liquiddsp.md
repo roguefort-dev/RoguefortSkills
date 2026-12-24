@@ -1,6 +1,6 @@
 # liquid-dsp — technique cards (52)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### liquiddsp-NNN " liquiddsp.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### liquiddsp-NNN " liquiddsp.md
 
 ### liquiddsp-001 — Remove processing stages that do not change the outcome enough
 Lens: algorithms · Source: liquid-dsp · Also: astc-encoder

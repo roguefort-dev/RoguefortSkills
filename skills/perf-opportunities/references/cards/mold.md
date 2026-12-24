@@ -1,6 +1,6 @@
 # mold — technique cards (45)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mold-NNN " mold.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### mold-NNN " mold.md
 
 ### mold-001 — Estimate the number of distinct keys with a small sketch before sizing a table
 Lens: algorithms · Source: mold

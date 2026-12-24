@@ -1,6 +1,6 @@
 # ispc — technique cards (22)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ispc-NNN " ispc.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### ispc-NNN " ispc.md
 
 ### ispc-001 — Give each lane its own histogram and its own part of the input
 Lens: algorithms · Source: ispc

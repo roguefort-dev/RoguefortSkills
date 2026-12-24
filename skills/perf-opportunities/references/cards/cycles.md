@@ -1,6 +1,6 @@
 # Cycles — technique cards (19)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### cycles-NNN " cycles.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### cycles-NNN " cycles.md
 
 ### cycles-002 — Collect every partial blocker in one search instead of restarting behind each one
 Lens: algorithms · Source: Cycles

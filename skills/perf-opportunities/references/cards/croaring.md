@@ -1,6 +1,6 @@
 # CRoaring — technique cards (53)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### croaring-NNN " croaring.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### croaring-NNN " croaring.md
 
 ### croaring-001 — Split a big set into chunks and give each chunk the cheapest representation
 Lens: algorithms · Source: CRoaring · Also: Tantivy, VictoriaMetrics, Lucene

@@ -1,6 +1,6 @@
 # DuckDB — technique cards (135)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### duckdb-NNN " duckdb.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### duckdb-NNN " duckdb.md
 
 ### duckdb-001 — Replace hashing with direct addressing when the key domain is small and dense
 Lens: algorithms · Source: DuckDB · Also: libuv, memcached, fmt, mold, Cap'n Proto, Polars, DataFusion, Lucene, HarfBuzz, Velox, Apache Arrow, libjxl, Go, .NET, Mesa, NumPy

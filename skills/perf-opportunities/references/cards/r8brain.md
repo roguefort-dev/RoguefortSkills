@@ -1,6 +1,6 @@
 # r8brain-free-src — technique cards (7)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### r8brain-NNN " r8brain.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### r8brain-NNN " r8brain.md
 
 ### r8brain-001 — Do the first reductions with short, relaxed filters and the steep filter last
 Lens: algorithms · Source: r8brain-free-src

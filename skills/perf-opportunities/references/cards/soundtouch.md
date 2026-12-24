@@ -1,6 +1,6 @@
 # SoundTouch — technique cards (10)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### soundtouch-NNN " soundtouch.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### soundtouch-NNN " soundtouch.md
 
 ### soundtouch-001 — Scan a search range coarsely, then refine around the two best hits
 Lens: algorithms · Source: SoundTouch

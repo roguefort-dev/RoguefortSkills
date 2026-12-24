@@ -1,6 +1,6 @@
 # OpenBLAS — technique cards (19)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### openblas-NNN " openblas.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### openblas-NNN " openblas.md
 
 ### openblas-003 — Build a complex product from three real products
 Lens: algorithms · Source: OpenBLAS

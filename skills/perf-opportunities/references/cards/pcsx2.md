@@ -1,6 +1,6 @@
 # PCSX2 — technique cards (181)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pcsx2-NNN " pcsx2.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### pcsx2-NNN " pcsx2.md
 
 ### pcsx2-001 — Generate a specialized inner loop per configuration and cache it by key
 Lens: jit-interpreters · Source: PCSX2 · Also: Dolphin, ares, Mesa

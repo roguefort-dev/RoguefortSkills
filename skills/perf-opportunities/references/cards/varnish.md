@@ -1,6 +1,6 @@
 # Varnish — technique cards (101)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### varnish-NNN " varnish.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### varnish-NNN " varnish.md
 
 ### varnish-002 — Crit-bit (radix) tree over fixed-length keys for read-mostly lookup
 Lens: algorithms · Source: Varnish

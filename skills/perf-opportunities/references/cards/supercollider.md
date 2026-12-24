@@ -1,6 +1,6 @@
 # SuperCollider — technique cards (15)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### supercollider-NNN " supercollider.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### supercollider-NNN " supercollider.md
 
 ### supercollider-002 — Evaluate a sum of equally strong harmonics as one quotient of sines
 Lens: algorithms · Source: SuperCollider

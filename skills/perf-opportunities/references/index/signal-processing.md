@@ -28,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-082 | Test for an all-zero tail and replace the transform by a fill | In a separable transform, a row or column whose elements are all zero except the first has a constant result.
 - jpegturbo-084 | Produce a smaller result directly from the low-frequency part of the data | When the consumer needs a reduced version, use a representation that already separates coarse from fine detail and evaluate only the coarse part at the target size.
 - kfr-052 | Use a self-sorting variant when a scratch buffer is affordable | Some in-place algorithms leave the result scrambled and need a final reordering.
-- kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp, libvips, Eigen, Csound)
+- kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp, libvips, Eigen, Csound, SLEEF)
 - kfr-054 | Precompute the part of a sum that cannot change within the block | A partitioned convolution sums products of filter partitions with past input blocks.
 - kfr-055 | Change the sample rate by using different forward and inverse transform sizes | For ratios that are powers of two and long filters, transform a block, shape the spectrum, then invert at a different size. (also: r8brain-free-src)
 - kfr-056 | Compute only the outputs you keep and only the inputs that are non-zero | Rate conversion by L/M is defined as inserting zeros, filtering and discarding. (also: r8brain-free-src)

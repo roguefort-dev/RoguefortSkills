@@ -1,6 +1,6 @@
 # speexdsp — technique cards (39)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### speexdsp-NNN " speexdsp.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### speexdsp-NNN " speexdsp.md
 
 ### speexdsp-001 — Run the expensive linear system once on an impulse, then superpose
 Lens: algorithms · Source: speexdsp

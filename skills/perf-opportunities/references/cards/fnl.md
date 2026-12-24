@@ -1,6 +1,6 @@
 # FastNoiseLite — technique cards (9)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### fnl-NNN " fnl.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### fnl-NNN " fnl.md
 
 ### fnl-001 — Replace chained random-table reads by one multiply-and-mix hash
 Lens: algorithms · Source: FastNoiseLite

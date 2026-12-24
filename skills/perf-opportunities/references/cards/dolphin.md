@@ -1,6 +1,6 @@
 # Dolphin — technique cards (209)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### dolphin-NNN " dolphin.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### dolphin-NNN " dolphin.md
 
 ### dolphin-002 — Store the cache index in the source slot itself
 Lens: lookup-tables · Source: Dolphin

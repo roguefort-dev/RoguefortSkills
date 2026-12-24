@@ -1,6 +1,6 @@
 # Polars — technique cards (38)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### polars-NNN " polars.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### polars-NNN " polars.md
 
 ### polars-001 — Trim the empty ends of a selection before choosing a path
 Lens: algorithms · Source: Polars

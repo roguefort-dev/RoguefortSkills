@@ -1,6 +1,6 @@
 # libjpeg-turbo — technique cards (53)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### jpegturbo-NNN " jpegturbo.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### jpegturbo-NNN " jpegturbo.md
 
 ### jpegturbo-001 — Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one
 Lens: algorithms · Source: libjpeg-turbo · Also: Cap'n Proto, Snappy, libjxl

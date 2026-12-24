@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-105 | Make threads span all processor groups on big machines | Some systems put logical CPUs into groups of at most 64, and a process may start with only one group. (also: Stockfish)
 - blake3-043 | When the widest kernel is missing, loop over the next best one, not the portable one | A new bulk operation often exists for one instruction set only.
 - boringssl-131 | Let the operating system leave a mark instead of asking on every call | To find out whether a process has been duplicated, reserve one memory page that the kernel clears in the child.
-- box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version.
+- box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version. (also: SLEEF)
 - capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
 - clickhouse-121 | Avoid a memory mapping per small stack | With thousands of fibers, do not map each stack with its own guard page.
 - csound-101 | Reuse the enclosing error handler instead of setting one up per block | If the caller already has a place where fatal errors land, an inner routine that runs very often does not need its own.

@@ -1,6 +1,6 @@
 # uWebSockets — technique cards (10)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### uws-NNN " uws.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### uws-NNN " uws.md
 
 ### uws-003 — Remember how far you got in the source instead of queueing the unsent rest
 Lens: laziness · Source: uWebSockets

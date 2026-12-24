@@ -1,6 +1,6 @@
 # SQLite — technique cards (163)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### sqlite-NNN " sqlite.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### sqlite-NNN " sqlite.md
 
 ### sqlite-001 — Hunt down hidden quadratic work
 Lens: algorithms · Source: SQLite · Also: H2O, TigerBeetle, HAProxy, curl, Netty, Seastar, NATS, Velox, Go

@@ -1,6 +1,6 @@
 # Oxc — technique cards (18)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### oxc-NNN " oxc.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### oxc-NNN " oxc.md
 
 ### oxc-013 — Label strongly connected groups before searching for cycles
 Lens: algorithms · Source: Oxc · Also: .NET

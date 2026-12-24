@@ -1,6 +1,6 @@
 # mimalloc — technique cards (39)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mimalloc-NNN " mimalloc.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### mimalloc-NNN " mimalloc.md
 
 ### mimalloc-002 — Look at a few candidates and take the best, instead of first fit or full search
 Lens: algorithms · Source: mimalloc

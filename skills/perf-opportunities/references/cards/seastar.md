@@ -1,6 +1,6 @@
 # Seastar — technique cards (95)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### seastar-NNN " seastar.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### seastar-NNN " seastar.md
 
 ### seastar-001 — Use a power-of-two ring buffer as the default queue
 Lens: algorithms · Source: Seastar · Also: Caffeine, Go

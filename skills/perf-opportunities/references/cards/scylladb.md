@@ -1,6 +1,6 @@
 # ScyllaDB — technique cards (26)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### scylladb-NNN " scylladb.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### scylladb-NNN " scylladb.md
 
 ### scylladb-002 — Let the search tell whether it met an equal key
 Lens: algorithms · Source: ScyllaDB

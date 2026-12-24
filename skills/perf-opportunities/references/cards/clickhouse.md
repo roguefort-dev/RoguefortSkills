@@ -1,6 +1,6 @@
 # ClickHouse — technique cards (56)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### clickhouse-NNN " clickhouse.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### clickhouse-NNN " clickhouse.md
 
 ### clickhouse-002 — Presize before inserting one hash table into another in slot order
 Lens: algorithms · Source: ClickHouse · Also: QuestDB

@@ -67,7 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
-- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl)
+- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl, SLEEF)
 - faust-076 | Cut a block into small steps only while a control is moving | Smooth control changes need small processing steps, but a constant control does not.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)

@@ -1,6 +1,6 @@
 # zlib-ng — technique cards (29)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### zlibng-NNN " zlibng.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### zlibng-NNN " zlibng.md
 
 ### zlibng-004 — Replace a heap by sorted input plus a queue when new items appear in rising order
 Lens: algorithms · Source: zlib-ng · Also: libdeflate, Brotli

@@ -1,6 +1,6 @@
 # Rayon — technique cards (46)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### rayon-NNN " rayon.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### rayon-NNN " rayon.md
 
 ### rayon-001 — Let a source report its exact length and take the direct path when it does
 Lens: algorithms · Source: Rayon · Also: .NET

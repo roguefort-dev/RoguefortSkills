@@ -1,6 +1,6 @@
 # LMDB — technique cards (31)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### lmdb-NNN " lmdb.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### lmdb-NNN " lmdb.md
 
 ### lmdb-002 — Search for the exact split point only when a count-based one could fail
 Lens: algorithms · Source: LMDB

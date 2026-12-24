@@ -1,20 +1,20 @@
 # Technique library
 
-7544 distinct optimization techniques mined from the commit histories of 130 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8388 cross-project duplicates folded).
+7560 distinct optimization techniques mined from the commit histories of 131 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8420 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1216 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| algorithms | 1220 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 483 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 197 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 336 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 178 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
-| branching-fast-paths | 283 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 750 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| lookup-tables | 179 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| branching-fast-paths | 284 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
+| cpu-microopt | 759 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 244 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 376 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| simd | 377 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 646 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 438 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 503 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
@@ -139,6 +139,7 @@
 | simdjson | simdjson | 68 |
 | simdutf | simdutf | 42 |
 | Skia | skia | 33 |
+| SLEEF | sleef | 16 |
 | Snappy | snappy | 22 |
 | Snes9x | snes9x | 103 |
 | SoundTouch | soundtouch | 10 |

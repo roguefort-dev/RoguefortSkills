@@ -1,6 +1,6 @@
 # DataFusion — technique cards (38)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### datafusion-NNN " datafusion.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### datafusion-NNN " datafusion.md
 
 ### datafusion-004 — Replace a bitmap by one number if the marked rows are always a suffix
 Lens: algorithms · Source: DataFusion

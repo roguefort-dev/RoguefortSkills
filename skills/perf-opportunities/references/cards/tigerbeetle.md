@@ -1,6 +1,6 @@
 # TigerBeetle — technique cards (120)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tigerbeetle-NNN " tigerbeetle.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### tigerbeetle-NNN " tigerbeetle.md
 
 ### tigerbeetle-001 — Use one hash probe per check-and-insert, and pick the map shape for how it is iterated
 Lens: algorithms · Source: TigerBeetle · Also: QuestDB, Apache Arrow, Oxc

@@ -1,6 +1,6 @@
 # LZ4 — technique cards (38)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### lz4-NNN " lz4.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### lz4-NNN " lz4.md
 
 ### lz4-001 — Copy a repeating pattern by doubling the already-written span
 Lens: algorithms · Source: LZ4 · Also: Brotli, Apache Arrow, Go, CPython, NumPy

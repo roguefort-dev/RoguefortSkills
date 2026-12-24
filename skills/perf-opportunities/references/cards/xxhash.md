@@ -1,6 +1,6 @@
 # xxHash — technique cards (25)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### xxhash-NNN " xxhash.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### xxhash-NNN " xxhash.md
 
 ### xxhash-001 — Find duplicates by filtering first and storing only the suspects
 Lens: algorithms · Source: xxHash
@@ -123,12 +123,12 @@ Watch out: The bound must not overflow: "end + 32" can wrap when lengths approac
 Seen in xxHash: a39b22e01b 2019-06-07 Indexing the key by the loop counter instead of advancing its pointer takes the scalar path from 20 to 24 GB/s with Apple LLVM 10. • 9b6fa1067f 2019-10-03 The scalar accumulate loop is rewritten in a plain indexed form because neither GCC nor Clang could follow the previous one. • 755445db88 2023-01-11 The 129 to 240 byte loop uses the unchanged length as its upper bound, removing a pair of shifts on x86 and some on AArch64. • Also seen in Apache Arrow (arrow-087): 98f677af3c 2024-01-02 The decoder that sets a pointer for every fixed-size value now uses the index. The message says that the old loop was not vectorized.
 
 ### xxhash-027 — Declare functions without side effects so repeated calls can be merged
-Lens: compiler-build · Source: xxHash · Also: BoringSSL
+Lens: compiler-build · Source: xxHash · Also: BoringSSL, SLEEF
 Principle: If a function only reads its arguments and the memory they point to, state that in its declaration. The compiler may then merge repeated calls with the same inputs or move them out of loops, even without seeing the body.
 Why it is faster: A call to an external function must normally be assumed to change any memory. That blocks merging and forces values to be reloaded after the call. The annotation removes the assumption at no run-time cost.
 Applies elsewhere: Native / systems: length, hash, compare and lookup functions exported from a shared library. • Audio / DSP / graphics: math helpers kept in a separate translation unit. • Embedded: accessor functions for configuration tables.
-Watch out: A wrong annotation gives silent miscompilation: calls whose result is unused can vanish, along with any logging or counter inside. Functions that write through a pointer do not qualify.
-Seen in xxHash: 08aff8bfd0 2021-12-11 The one-shot hash, digest and canonical conversion functions are declared pure. • 74eafa97ca 2021-12-11 The stricter form, for results that depend on the arguments alone, goes on the version function. The message says it does not affect much but is a starting point. • Also seen in BoringSSL (boringssl-069): 15b1f9c6a4 2023-09-07 Ties the library initialization to a getter for the processor capability bits that is marked pure, after a tower of alternatives had begun to emit one initialization call per test. The author confirmed that the AES key set-up then called the helper once; the message gives no timing.
+Watch out: A wrong annotation gives silent miscompilation: calls whose result is unused can vanish, along with any logging or counter inside. Functions that write through a pointer do not qualify. Declaring that a vector version exists, or giving the body in a header, also lets loops with calls become vector loops.
+Seen in xxHash: 08aff8bfd0 2021-12-11 The one-shot hash, digest and canonical conversion functions are declared pure. • 74eafa97ca 2021-12-11 The stricter form, for results that depend on the arguments alone, goes on the version function. The message says it does not affect much but is a starting point. • Also seen in BoringSSL (boringssl-069): 15b1f9c6a4 2023-09-07 Ties the library initialization to a getter for the processor capability bits that is marked pure, after a tower of alternatives had begun to emit one initialization call per test. The author confirmed that the AES key set-up then called the helper once; the message gives no timing. • Also seen in SLEEF (sleef-031): 1aca1207ab 2017-10-30 Adds the declaration "result depends only on the arguments" to the functions in the public header, where it had been missing. • 135e9b5408 2020-07-23 Generates headers that contain the vector functions as inline code, as an option at build time that is off by default. The project documents say inlining should in theory equal link-time optimisation, but is better in reality. • 6f1189c8af 2021-02-04 Adds the OpenMP declaration of a vector version to the scalar functions; it is active only on request and for some compilers and targets.
 
 ### xxhash-029 — Sort plain keys with a sort that inlines the comparison
 Lens: compiler-build · Source: xxHash · Also: HarfBuzz, .NET

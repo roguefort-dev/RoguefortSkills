@@ -1,6 +1,6 @@
 # Bun — technique cards (8)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### bun-NNN " bun.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### bun-NNN " bun.md
 
 ### bun-001 — Walk a tree once with a set of active pattern positions
 Lens: algorithms · Source: Bun

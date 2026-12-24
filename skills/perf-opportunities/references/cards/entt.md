@@ -1,6 +1,6 @@
 # EnTT — technique cards (32)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### entt-NNN " entt.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### entt-NNN " entt.md
 
 ### entt-002 — Update a list and drop finished items in one backward pass
 Lens: algorithms · Source: EnTT · Also: Cycles

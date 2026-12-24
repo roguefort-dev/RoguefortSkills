@@ -1,6 +1,6 @@
 # Aeron — technique cards (90)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### aeron-NNN " aeron.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### aeron-NNN " aeron.md
 
 ### aeron-003 — Pass messages between threads as inline records in a pre-allocated byte ring
 Lens: algorithms · Source: Aeron · Also: mGBA, LMAX Disruptor

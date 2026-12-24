@@ -1,6 +1,6 @@
 # uv — technique cards (10)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### uv-NNN " uv.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### uv-NNN " uv.md
 
 ### uv-011 — Move an item forward in a search when it keeps causing conflicts
 Lens: algorithms · Source: uv

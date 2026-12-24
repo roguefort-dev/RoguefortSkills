@@ -1,6 +1,6 @@
 # Jolt Physics — technique cards (37)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### jolt-NNN " jolt.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### jolt-NNN " jolt.md
 
 ### jolt-001 — Exploit that links point backwards to label and group everything in linear passes
 Lens: algorithms · Source: Jolt Physics

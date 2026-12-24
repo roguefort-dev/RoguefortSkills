@@ -1,6 +1,6 @@
 # curl — technique cards (80)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### curl-NNN " curl.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### curl-NNN " curl.md
 
 ### curl-001 — Size hash tables to the population they will actually hold
 Lens: algorithms · Source: curl · Also: Mesa, Faust

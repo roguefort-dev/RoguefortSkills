@@ -1,4 +1,4 @@
-# Lens: cpu-microopt (750 techniques)
+# Lens: cpu-microopt (759 techniques)
 
 Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks.
 
@@ -139,8 +139,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-061 | Merge the values themselves when the question is whether any is non-zero | The OR of integers is zero only if all of them are zero.
 - eigen-062 | Protect a norm from overflow with one scale per block | Squares of large or tiny numbers leave the number range.
 - eigen-063 | Scale by a power of two instead of by the exact maximum | To bring data near one, only the exponent matters.
-- eigen-064 | Multiply by a huge power of two in balanced factors | The factor 2^e may be out of range although the product is not.
-- eigen-065 | Keep the lost digits of a critical product in a second variable | A power is computed as 2 to the product of exponent and logarithm. (also: Csound)
+- eigen-064 | Multiply by a huge power of two in balanced factors | The factor 2^e may be out of range although the product is not. (also: SLEEF)
+- eigen-065 | Keep the lost digits of a critical product in a second variable | A power is computed as 2 to the product of exponent and logarithm. (also: Csound, SLEEF)
 - embree-034 | Prefetch a line for writing when you will change it | If a memory line will be read and then modified, request it in the exclusive state from the start.
 - embree-040 | Drop a normalisation whose factor cannot change the answer | Before normalising a vector, check what the result is used for. (also: astc-encoder, Bevy)
 - embree-042 | Shrink the bin scale slightly so that the largest value needs no clamp | When mapping a value range to bin numbers, use a scale one percent below the exact one.
@@ -185,7 +185,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-112 | Use the narrowest multiply that is provably sufficient, in the form the CPU has an instruction for | Do not widen to 64-bit when the operands and result fit 32 bits; when only the high half of a product is needed use a multiply-high; add a cheap range test to take a native-width path; and phrase…
 - ffmpeg-113 | Get magnitudes' bit length from an OR-reduction and a leading-zero count | When only the number of significant bits of the largest absolute value is needed (to choose a shift or a code width), OR all absolute values together and take the position of the highest set bit with the…
 - ffmpeg-114 | Add the rounding constant once, to a term that is already there | Rounding after a shift needs "+ half" on every output. (also: libvips)
-- ffmpeg-115 | Negate or conditionally negate floats by XOR on the sign bit | Changing a float's sign is a single bit flip. (also: ispc, NumPy)
+- ffmpeg-115 | Negate or conditionally negate floats by XOR on the sign bit | Changing a float's sign is a single bit flip. (also: ispc, NumPy, SLEEF)
 - ffmpeg-116 | Replace a per-item modulo with a compare, and compute the remainder only when it is needed | Wrapping counters are usually checked with "expected = (last + 1) mod N" on every item.
 - ffmpeg-117 | Cross-multiply to test a ratio in integers | A tolerance test such as |a − b| / b ≤ 0.05 can be rewritten as |a − b| × 20 ≤ b. (also: libdeflate, Embree, SVT-AV1, BoringSSL, libsodium)
 - ffmpeg-118 | Replace division-based integer algorithms with shift/subtract and bit scans | Greatest common divisor by repeated remainder can be done with subtract and shift (remove common factors of two using count-trailing-zeros).
@@ -271,18 +271,18 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-034 | Probe a hash table in batches: hash all, prefetch all, then collect misses without branching | Process lookups in groups. Compute every bucket address first and prefetch it, then test all first choices. Append the index of each miss to a list by always writing and only advancing on a miss. Visit second…
 - highway-035 | Run independent streams in separate passes if together they do not fit in the registers | If an algorithm keeps several independent states, choose between one pass holding all of them and one pass per state according to the register count.
 - highway-036 | Pad unused slots with a sentinel so the hot path never reads the element count | If empty slots can never match, the search result needs no clamping to the number of valid entries.
-- highway-039 | Evaluate polynomials as a tree rather than as one chain | Horner evaluation makes each multiply-add depend on the previous one. (also: Eigen, ispc, Mesa, r8brain-free-src)
+- highway-039 | Evaluate polynomials as a tree rather than as one chain | Horner evaluation makes each multiply-add depend on the previous one. (also: Eigen, ispc, Mesa, r8brain-free-src, SLEEF)
 - highway-041 | Zero the destination of instructions that merge into their old output | Some instructions write only part of their destination or merge under a mask. (also: LuaJIT)
 - highway-042 | Move a value between register files directly instead of through a store and reload | To read one element of a vector, shift it to the lowest position and use a register move.
 - highway-044 | Get the middle of three values by XORing them all with the minimum and maximum | If the smallest and largest of three values are known, the middle one is whatever is left: x XOR y XOR z XOR min XOR max.
 - highway-046 | Choose hash steps by what the vector unit does cheaply: xor-shift and one-width multiplies | Build a hash from reversible steps: xor with a shifted copy, and multiply by an odd constant.
 - highway-048 | Use a float division for integer quotients that fit in the mantissa | If numerator and denominator are exactly representable as floats and the range is small enough, the truncated float quotient equals the integer quotient.
-- highway-049 | Round floats and build powers of two by adding a magic constant | Adding 1.5 * 2^23 to a small float pushes all fraction bits out of the mantissa, so the sum is rounded to an integer. (also: Apache Arrow)
+- highway-049 | Round floats and build powers of two by adding a magic constant | Adding 1.5 * 2^23 to a small float pushes all fraction bits out of the mantissa, so the sum is rounded to an integer. (also: Apache Arrow, SLEEF)
 - highway-050 | Replace a piecewise coefficient table with one global rational fit after removing the pole | Use symmetry to express the function in x^2, multiply out its known singularities, and fit a small rational function to the smooth remainder over the entire range. (also: Skia)
 - highway-051 | Order the operands first so that one division covers all cases | If a reduction would invert a quotient that is above one, divide the smaller by the larger from the start.
-- highway-053 | Shift the range-reduction boundaries so that the critical point lies inside an interval | For a logarithm, reduce the mantissa to [0.75, 1.5) instead of [1, 2), and expand around z = y - 1. (also: Eigen)
+- highway-053 | Shift the range-reduction boundaries so that the critical point lies inside an interval | For a logarithm, reduce the mantissa to [0.75, 1.5) instead of [1, 2), and expand around z = y - 1. (also: Eigen, SLEEF)
 - highway-054 | Evaluate narrow-format functions in the next wider format and round once | For half-precision inputs, convert to single precision, call the existing single-precision function, and convert back.
-- highway-056 | Convert integers to floating point by inserting them into the mantissa of a large constant | If you put a 32-bit integer into the low mantissa bits of 2^52, the resulting double has the value 2^52 plus the integer.
+- highway-056 | Convert integers to floating point by inserting them into the mantissa of a large constant | If you put a 32-bit integer into the low mantissa bits of 2^52, the resulting double has the value 2^52 plus the integer. (also: SLEEF)
 - highway-057 | Split off the sign bit to use an unsigned-by-signed multiply without overflow | If only an unsigned-times-signed byte multiply with pairwise add is available, write a signed byte as a = low7 - high, where both parts are valid unsigned bytes.
 - highway-058 | Emulate a carry-less multiply by spreading bits so that carries fall into gaps | Divide each operand into four parts that contain every fourth bit. (also: BoringSSL)
 - ispc-018 | Let a float subtraction normalise small half-precision numbers | To widen a 16-bit float, shift its bits and correct the exponent.
@@ -615,6 +615,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - skia-072 | Factor out shared weights so each multiply is done once | A bilinear mix written as four weighted corners multiplies the same row weights several times.
 - skia-073 | Compute floor by converting to integer and back | If the values fit in an integer, truncate by conversion, convert back and subtract one where the result came out too large. (also: Faust, Csound)
 - skia-077 | Use the simple closed form when the matrix class is known | Most matrices in practice are translations or scale plus translation.
+- sleef-018 | Rearrange a formula so that a small input is never added to a large constant | log(1+x) loses the digits of a small x when the sum is formed.
+- sleef-019 | Give common special parameters their own kernel | 2ˣ can be computed as exp(x·ln 2), but the product has to be formed with additional digits and is then reduced again by the same constant.
+- sleef-021 | Search for good constants after they have been rounded to the real number format | The best coefficients in exact arithmetic are not the best after rounding.
+- sleef-022 | Use the short exact addition where the order of size is known | The rounding error of a sum can be recovered in six operations for any two numbers, or in three if the first is at least as large as the second.
+- sleef-023 | Spend additional precision only on the last steps | In a polynomial for small x, the rounding errors of the high terms are multiplied by powers of x and vanish.
+- sleef-024 | Iterate in cheap precision and take a single exact step at the end | Methods that double the number of right digits in each step do not need high precision at the start.
+- sleef-025 | Split the exponent and iterate toward the reciprocal to avoid divisions | For a cube root, divide the exponent by three, look up the factor 1, 2^(1/3) or 2^(2/3) for the remainder, and treat only a mantissa in a short range.
+- sleef-026 | Remove many bits of the quotient in each step of a long remainder | The exact remainder of x and d can need a quotient with thousands of bits.
+- sleef-027 | Keep the exponent as a separate whole number during a long calculation | Split each number into a mantissa of ordinary size and an integer exponent.
 - snappy-033 | Give the first tries of an adaptive loop their own plain loop | A loop whose step adapts often starts with a phase in which the step is constant.
 - snappy-035 | Take the next bytes from words that are already loaded | If a computed length tells where the next read starts, that read waits for the length.
 - snappy-039 | Shift the next tag out of the word that was just loaded | When an item is short, the word loaded for its payload already contains the first byte of the next item.

@@ -1,6 +1,6 @@
 # Caffeine — technique cards (23)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### caffeine-NNN " caffeine.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### caffeine-NNN " caffeine.md
 
 ### caffeine-002 — Compare two regions by gain per unit of space inside one sample, not by total before and after
 Lens: algorithms · Source: Caffeine

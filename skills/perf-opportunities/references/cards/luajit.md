@@ -1,6 +1,6 @@
 # LuaJIT — technique cards (70)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### luajit-NNN " luajit.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### luajit-NNN " luajit.md
 
 ### luajit-001 — Hash a fixed number of samples from a long key
 Lens: algorithms · Source: LuaJIT

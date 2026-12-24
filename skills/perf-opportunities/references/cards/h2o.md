@@ -1,6 +1,6 @@
 # H2O — technique cards (78)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### h2o-NNN " h2o.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### h2o-NNN " h2o.md
 
 ### h2o-002 — Intern well-known strings once, then compare by identity
 Lens: algorithms · Source: H2O · Also: Netty, mold, NumPy

@@ -1,6 +1,6 @@
 # PPSSPP — technique cards (192)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### ppsspp-NNN " ppsspp.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### ppsspp-NNN " ppsspp.md
 
 ### ppsspp-003 — Defer and merge many small submissions into one batch
 Lens: gpu-rendering · Source: PPSSPP · Also: Dolphin, Flycast, DuckStation

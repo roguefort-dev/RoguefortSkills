@@ -1,6 +1,6 @@
 # RE2 — technique cards (58)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### re2-NNN " re2.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### re2-NNN " re2.md
 
 ### re2-001 — Evaluate one representative per equivalence class and share the answer
 Lens: algorithms · Source: RE2 · Also: libjxl, Vectorscan

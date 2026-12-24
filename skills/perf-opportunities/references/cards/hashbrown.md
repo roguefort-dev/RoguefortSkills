@@ -1,6 +1,6 @@
 # hashbrown — technique cards (30)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### hashbrown-NNN " hashbrown.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### hashbrown-NNN " hashbrown.md
 
 ### hashbrown-004 — Step between groups by growing strides that still visit every group once
 Lens: algorithms · Source: hashbrown

@@ -1,6 +1,6 @@
 # NumPy — technique cards (7)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### numpy-NNN " numpy.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### numpy-NNN " numpy.md
 
 ### numpy-003 — Compute the bin of a value directly and correct it by at most one
 Lens: algorithms · Source: NumPy

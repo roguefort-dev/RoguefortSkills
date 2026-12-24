@@ -1,6 +1,6 @@
 # Go — technique cards (28)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### golang-NNN " golang.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### golang-NNN " golang.md
 
 ### golang-001 — Summarise each part of a bitmap by its first, longest and last free run
 Lens: algorithms · Source: Go

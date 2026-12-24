@@ -1,6 +1,6 @@
 # simdjson — technique cards (68)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### simdjson-NNN " simdjson.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### simdjson-NNN " simdjson.md
 
 ### simdjson-001 — Split the work into a wide indexing pass and a narrow building pass
 Lens: algorithms · Source: simdjson · Also: Bun

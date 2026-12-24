@@ -1,6 +1,6 @@
 # Tokio — technique cards (78)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tokio-NNN " tokio.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### tokio-NNN " tokio.md
 
 ### tokio-001 — Use a fixed-capacity, power-of-two, single-producer ring instead of a general concurrent deque
 Lens: algorithms · Source: Tokio

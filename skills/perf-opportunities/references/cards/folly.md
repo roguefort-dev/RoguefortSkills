@@ -1,6 +1,6 @@
 # Folly — technique cards (70)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### folly-NNN " folly.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### folly-NNN " folly.md
 
 ### folly-001 — Count displaced keys per bucket instead of leaving tombstones
 Lens: algorithms · Source: Folly

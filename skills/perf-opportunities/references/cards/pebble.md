@@ -1,6 +1,6 @@
 # Pebble — technique cards (96)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### pebble-NNN " pebble.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### pebble-NNN " pebble.md
 
 ### pebble-003 — Share unchanged structure between versions (copy-on-write, persistent trees)
 Lens: algorithms · Source: Pebble · Also: ScyllaDB, Oxc, Go, V8

@@ -1,6 +1,6 @@
 # SVT-AV1 — technique cards (30)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### svtav1-NNN " svtav1.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### svtav1-NNN " svtav1.md
 
 ### svtav1-002 — Search only the part no earlier window covered
 Lens: algorithms · Source: SVT-AV1

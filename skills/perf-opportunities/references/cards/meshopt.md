@@ -1,6 +1,6 @@
 # meshoptimizer — technique cards (76)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### meshopt-NNN " meshopt.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### meshopt-NNN " meshopt.md
 
 ### meshopt-001 — Choose among encodings by measuring size, then encode once
 Lens: algorithms · Source: meshoptimizer
@@ -219,12 +219,12 @@ Watch out: If sampling depends on direction, results change slightly. Sharing ac
 Seen in meshoptimizer: 9f5f9cf51b 2026-02-25 First version passes corner samples down the recursion so that they are partly reused. • 843d510837 2026-03-06 Shares edge samples in the last level, 9 instead of 12; rasterisation about 15% faster.
 
 ### meshopt-031 — Decide per-stream settings from a sample of blocks
-Lens: laziness · Source: meshoptimizer
+Lens: laziness · Source: meshoptimizer · Also: SLEEF
 Principle: A global choice such as a predictor or channel mode does not need every block. Evaluate the candidates on every k-th block and apply the winner to the entire stream.
 Why it is faster: Analysis cost drops by the skip factor while the final encoding pass is unchanged. It relies on blocks having similar statistics; the result is always valid data and at worst slightly larger.
 Applies elsewhere: Web / backend: Choosing image or text compression settings from sampled chunks. • Native / systems: Query-planner statistics, dictionary-versus-plain decisions in column files. • Audio / DSP / graphics: Selecting stereo mode or predictor family per file. • Embedded: Auto-ranging a sensor from sparse samples.
-Watch out: Periodic data can line up with the skip distance. Keep a full-analysis mode to measure how much the sampling loses.
-Seen in meshoptimizer: d5380d9aad 2024-12-19 Channel mode estimation looks at a subset of blocks; almost the same compression on a variety of files, with much higher throughput at levels 2 and 3.
+Watch out: Periodic data can line up with the skip distance. Keep a full-analysis mode to measure how much the sampling loses. When candidates are timed with several threads, take at least two parts per thread so that every thread has work.
+Seen in meshoptimizer: d5380d9aad 2024-12-19 Channel mode estimation looks at a subset of blocks; almost the same compression on a variety of files, with much higher throughput at levels 2 and 3. • Also seen in SLEEF (sleef-043): 9e9d1af51a 2025-03-19 The new planner for 2D transforms times 2 rows without threads, or twice as many rows as threads with them, and scales the time to the full height. It compares 8 finished candidates for each direction, with and without threads, and measures the transposition separately.
 
 ### meshopt-032 — Mark exhausted tree branches so that later searches skip them
 Lens: laziness · Source: meshoptimizer

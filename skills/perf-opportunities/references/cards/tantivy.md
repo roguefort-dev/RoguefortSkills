@@ -1,6 +1,6 @@
 # Tantivy — technique cards (40)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### tantivy-NNN " tantivy.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### tantivy-NNN " tantivy.md
 
 ### tantivy-004 — Ask an iterator whether it contains a value instead of moving it to the next match
 Lens: algorithms · Source: Tantivy

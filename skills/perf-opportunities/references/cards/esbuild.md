@@ -1,6 +1,6 @@
 # esbuild — technique cards (31)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### esbuild-NNN " esbuild.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### esbuild-NNN " esbuild.md
 
 ### esbuild-002 — Remember the last suffix tried for each colliding name
 Lens: algorithms · Source: esbuild · Also: Oxc

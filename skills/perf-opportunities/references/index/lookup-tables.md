@@ -1,4 +1,4 @@
-# Lens: lookup-tables (178 techniques)
+# Lens: lookup-tables (179 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -20,7 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-035 | Count upward normally and reverse the bits at the end, rather than incrementing a reversed number | Bit-reversed order can be produced by an ordinary counter followed by a bit reversal from a byte table or a CPU instruction.
 - brotli-036 | Replace a table over two keys by two small tables whose entries are OR-ed | If a function of two bytes can be written as bits from the first combined with bits from the second, store one 256-entry table for each and combine them.
 - cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1, CPython)
-- cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its…
+- cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its… (also: SLEEF)
 - cpython-064 | Handle the long tail of type pairs with a table of guard and action | Give only the most common operand pairs their own fast variant.
 - croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count. (also: Stockfish)
 - datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once. (also: Go)
@@ -153,6 +153,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-019 | Compress an irregular mapping into a tiny table with a cheap hash | If a character map consists of a few ranges, each shifted by a constant, find a cheap function that gives every range its own small index, and look up the offset (and a validity bound) with that.
 - skia-056 | Keep a bitmap of values for which the expensive rule never applies | A complicated rule engine often has a large set of inputs for which the answer is trivial.
 - skia-057 | Transpose a sparse table and store few-valued rows with 2-bit codes | State tables are full of zeros and repeats.
+- sleef-008 | Look up only the digits of a long constant that can still matter | For x·C modulo a small number with a huge x, most digits of C produce whole multiples that vanish.
 - snappy-014 | Take the simple case out of the lookup table | If one kind of item can be decoded by a single shift, test for it first and compute it.
 - snes9x-026 | Precompute a function over the full input range of a quantized difference | When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup.
 - snes9x-032 | Fold a clamp into a small lookup table | If a value is added and then clamped to a ceiling that changes rarely, build a table indexed by the unclamped sum that already holds the clamped result.

@@ -1,6 +1,6 @@
 # Lucene — technique cards (50)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### lucene-NNN " lucene.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### lucene-NNN " lucene.md
 
 ### lucene-001 — Find the best bit width with a histogram of widths and not with the largest values
 Lens: algorithms · Source: Lucene

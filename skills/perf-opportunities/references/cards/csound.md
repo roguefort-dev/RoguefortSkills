@@ -1,6 +1,6 @@
 # Csound — technique cards (11)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### csound-NNN " csound.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### csound-NNN " csound.md
 
 ### csound-008 — Use an adaptive sort for data that arrives almost in order
 Lens: algorithms · Source: Csound

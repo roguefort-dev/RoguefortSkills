@@ -1,6 +1,6 @@
 # memchr — technique cards (24)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### memchr-NNN " memchr.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### memchr-NNN " memchr.md
 
 ### memchr-001 — Filter candidates by testing two positions of the pattern across a whole vector
 Lens: algorithms · Source: memchr · Also: RE2, ClickHouse, Velox, Go, .NET

@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadLibrary, REFS } from './library.mjs';
+import { loadLibrary, REFS, LIMITS_PREFIX } from './library.mjs';
 import { NEW_PROJECTS } from './prepare-dedupe.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -37,11 +37,12 @@ export function cardLines(c) {
     `Applies elsewhere: ${c.applies}`,
     `Watch out: ${c.pitfall}`,
     `Seen in ${c.source}: ${c.evidence}`,
+    ...(c.limits ? [LIMITS_PREFIX + c.limits] : []),
   ];
 }
 
 export function cardsFileText(project, prefix, cards) {
-  return `# ${project} — technique cards (${cards.length})\n\nEach card is exactly 7 lines. Fetch one with: grep -A 6 "^### ${prefix}-NNN " ${prefix}.md\n\n` +
+  return `# ${project} — technique cards (${cards.length})\n\nEach card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### ${prefix}-NNN " ${prefix}.md\n\n` +
     cards.map((c) => cardLines(c).join('\n')).join('\n\n') + '\n';
 }
 

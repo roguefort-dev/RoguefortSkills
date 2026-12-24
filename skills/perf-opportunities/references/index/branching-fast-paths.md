@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (283 techniques)
+# Lens: branching-fast-paths (284 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -22,7 +22,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - boringssl-040 | Undo a subtraction by adding a masked constant instead of selecting a result | To bring a value from 0..2m into 0..m, subtract m and look at the top bit.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree, Mesa)
-- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia, Mesa, NumPy)
+- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia, Mesa, NumPy, SLEEF)
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
@@ -69,7 +69,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
 - faust-031 | Raise to a variable power with one select per bit of the exponent | For whole bases and a small range of exponents, square the base once per bit and multiply the result by the square or by 1.
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
-- ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264, ispc, SuperCollider, Csound)
+- ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264, ispc, SuperCollider, Csound, SLEEF)
 - ffmpeg-078 | Use a conditional-select decoder where the bit is data, a branching one where the caller branches on it anyway | Provide two forms of the same primitive.
 - ffmpeg-079 | Compute with flag bits and comparison results instead of branching on them | Treat booleans as 0/1 integers: multiply or mask a constant by a condition, add comparison results into an index, OR several flag words before one test, and combine cheap side-effect-free tests with bitwise…
 - ffmpeg-081 | Test the loop's exit condition every N iterations, then back up to the exact point | When the termination test is a noticeable part of a tight iteration and overshooting is harmless and reversible, run N iterations unconditionally, test once, and on exit replay or rewind to find the exact…
@@ -120,7 +120,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-028 | Perform the common action first and undo it in the rare branch | Do the work for the usual case unconditionally, then test for the exception and reverse the effect there.
 - jpegturbo-031 | Let the special first step install the handler for all following steps | If the first element needs different treatment, begin with a special function that replaces the function pointer by the general one when it finishes.
 - kfr-018 | Use index symmetry to give every iteration the same work | An involutive permutation usually needs a three-way test: swap, already swapped, or fixed point.
-- kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once.
+- kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once. (also: SLEEF)
 - kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max. (also: Embree)
 - libdeflate-028 | Test the common case first and guard all rare cases with one shared flag | Give every unusual entry a common "exceptional" bit, set when the table is built.
 - libdeflate-030 | Split the loop where a safety check becomes always true | Some checks can only fail near the start, for example "does this back-reference point before the buffer" when the distance has a maximum.
@@ -230,6 +230,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-030 | Patch rare corrections one by one, dense ones with a whole-block select | After computing a mask of elements to correct, choose by its popcount: for a few set bits, store each correction on its own; above a threshold, blend the replacement over the entire block.
 - skia-058 | Snap almost-full and almost-empty values to the fast case | If later code has shortcuts for exactly 0 and exactly full, values a few steps away from them miss the shortcut for a difference nobody can see.
 - skia-060 | Check a batch for NaN and infinity with one accumulated product | Zero times a finite number is zero; zero times infinity or NaN is NaN.
+- sleef-011 | Lift the rare inputs into the normal range, then use one direct method | Numbers below the normal range have no exponent in their bits.
 - snappy-019 | Return what the exit path already knows | A function often leaves through different exits for different kinds of results.
 - snappy-020 | Build both short encodings from one word and select the difference | If two formats of an item share most of their fields, compute the common word first.
 - snappy-027 | Skip the fast path where the context already rules it out | A fast path has an entry fee: the checks that decide whether it applies.

@@ -9,6 +9,10 @@
 //            the same technique on two cards; the duplicate is folded into the canonical card
 //        tools/perf-retrieval/verdicts/snippets/*.json  { "<card id>": { before, after } }
 //            language-neutral before/after pseudocode, stored as the card's "Generic form" example
+//        tools/perf-retrieval/verdicts/limits/*.json    { "<card id>": [{ when, use, result }] }
+//            cases in which the technique does not help, for the card's "Where it doesn't help" line; `use` is the
+//            id of the technique that does better there, or left out. An entry replaces the first measured
+//            sentence in the card's pitfall. Links to a card that was folded or dropped follow its replacement
 // Writes references/cards/<prefix>.md, references/examples/<prefix>.md, references/benchmarks.md
 //
 //            winner may be "original": the technique was slower than the plain code
@@ -18,7 +22,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadLibrary, REFS } from './library.mjs';
+import { loadLibrary, REFS, limitLinks } from './library.mjs';
 import { cardsFileText } from './add-projects.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -113,6 +117,40 @@ for (const [id, s] of load('snippets').flatMap((o) => Object.entries(o))) {
   sec.blocks = [block, ...rest]; exTouched.add(c.prefix); snippets++;
 }
 
+// 4. Limits: where a technique does not help, and what to use there.
+const successor = new Map();
+for (const { dup, canonical } of load('fold').flat()) successor.set(dup, canonical);
+for (const v of load('prune').flat()) if (v.winner !== 'original') successor.set(v.drop, v.winner);
+const living = (id) => {
+  for (const seen = new Set(); !byId.has(id) || removed.has(id); id = successor.get(id)) {
+    if (!successor.has(id) || seen.has(id)) return null;
+    seen.add(id);
+  }
+  return id;
+};
+const setLimits = (c, text) => { if (c.limits !== text) { c.limits = text; touched.add(c.prefix); return true; } return false; };
+let limits = 0;
+const limitText = (id, entries) => entries.map(({ when, use, result }) => {
+  const to = use && living(use);
+  if (use && !to) console.log(`limits: ${id} links to ${use}, which has no card; link left out`);
+  return `${when}: ${to && to !== id ? `use \`${to}\` (${byId.get(to).title}); ` : ''}${result}`;
+}).join(' • ');
+for (const [id, entries] of load('limits').flatMap((o) => Object.entries(o))) {
+  const c = byId.get(id);
+  if (!c || removed.has(id) || !entries.length) continue;
+  // The first measured sentence is the old form of the limit; sentences after it are advice and stay.
+  const [plain, measured = ''] = c.pitfall.split(/\s*Measured for this catalogue[^:]*: /);
+  const advice = measured.split(/(?<=[.)]) (?=[A-Z])/).slice(1).join(' ');
+  const pitfall = [plain, advice].filter(Boolean).join(' ') || '—';
+  if (pitfall !== c.pitfall) { c.pitfall = pitfall; touched.add(c.prefix); }
+  if (setLimits(c, limitText(id, entries))) limits++;
+}
+// Links in cards whose target has gone since.
+for (const c of byId.values()) {
+  if (removed.has(c.id) || !c.limits) continue;
+  for (const to of limitLinks(c.limits)) if (!byId.has(to) || removed.has(to)) console.log(`limits: ${c.id} still links to ${to}, which has no card`);
+}
+
 // Write.
 const writes = new Map();
 for (const prefix of touched) {
@@ -133,5 +171,5 @@ writes.set(join(REFS, 'benchmarks.md'),
   `# Head-to-head results (${lines.length})\n\nWhen two techniques optimise the same starting point, both were implemented against the same naive function and timed; ` +
   'the loser has no card. Format: `winner beat loser | shared starting point | measured result`.\n\n' + lines.join('\n') + '\n');
 
-console.log(`${folded} folded, ${dropped} dropped after benchmarks, ${snippets} generic snippets written, ${writes.size} files ${dry ? 'would change' : 'written'}`);
+console.log(`${folded} folded, ${dropped} dropped after benchmarks, ${snippets} generic snippets written, ${limits} "where it doesn't help" lines written, ${writes.size} files ${dry ? 'would change' : 'written'}`);
 if (!dry) for (const [path, text] of writes) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); }

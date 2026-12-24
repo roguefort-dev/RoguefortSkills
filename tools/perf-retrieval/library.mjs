@@ -48,6 +48,9 @@ export const LENSES = [
 const LENS_NAMES = new Set(LENSES.map(([n]) => n));
 
 const FIELD_PREFIX = ['### ', 'Lens: ', 'Principle: ', 'Why it is faster: ', 'Applies elsewhere: ', 'Watch out: ', 'Seen in '];
+// Optional eighth line. Entries are joined with ' • '; ids in backticks link to the technique that does better there.
+export const LIMITS_PREFIX = "Where it doesn't help: ";
+export const limitLinks = (s) => [...s.matchAll(/`([a-z0-9]+-\d{3,})`/g)].map((m) => m[1]);
 const INDEX_PRINCIPLE_MAX = 210;
 const INDEX_FIRST_SENTENCE_MIN = 40;
 
@@ -71,7 +74,9 @@ export function parseCardsFile(path, prefix) {
     for (let k = 1; k < 7; k++) {
       if (!(block[k] ?? '').startsWith(FIELD_PREFIX[k])) errors.push(`${where}: ${id} line ${k + 1} should start with "${FIELD_PREFIX[k]}"`);
     }
-    if (lines[i + 7] !== undefined && lines[i + 7] !== '') errors.push(`${where}: ${id} is not followed by a blank line (card must be exactly 7 lines)`);
+    const hasLimits = (lines[i + 7] ?? '').startsWith(LIMITS_PREFIX);
+    const size = hasLimits ? 8 : 7;
+    if (lines[i + size] !== undefined && lines[i + size] !== '') errors.push(`${where}: ${id} is not followed by a blank line (a card is 7 lines, or 8 with "${LIMITS_PREFIX.trim()}")`);
     const meta = (block[1] ?? '').slice('Lens: '.length).split(' · ');
     const lens = meta[0];
     const source = (meta.find((m) => m.startsWith('Source: ')) ?? '').slice('Source: '.length);
@@ -87,8 +92,9 @@ export function parseCardsFile(path, prefix) {
       applies: (block[4] ?? '').slice('Applies elsewhere: '.length),
       pitfall: (block[5] ?? '').slice('Watch out: '.length),
       evidence: seen ? seen[2] : '',
+      limits: hasLimits ? lines[i + 7].slice(LIMITS_PREFIX.length) : '',
     });
-    i += 7;
+    i += size;
   }
   const ids = new Set();
   for (const c of cards) { if (ids.has(c.id)) errors.push(`${prefix}.md: duplicate id ${c.id}`); ids.add(c.id); }
@@ -149,6 +155,11 @@ function main() {
   const cmd = process.argv[2];
   const projects = loadLibrary();
   const errors = projects.flatMap((p) => p.errors);
+  const known = new Set(projects.flatMap((p) => p.cards).map((c) => c.id));
+  for (const c of projects.flatMap((p) => p.cards)) for (const to of limitLinks(c.limits)) {
+    if (!known.has(to)) errors.push(`${c.id}: "${LIMITS_PREFIX.trim()}" links to ${to}, which has no card`);
+    if (to === c.id) errors.push(`${c.id}: "${LIMITS_PREFIX.trim()}" links to itself`);
+  }
   const total = projects.reduce((n, p) => n + p.cards.length, 0);
 
   if (cmd === 'json') {

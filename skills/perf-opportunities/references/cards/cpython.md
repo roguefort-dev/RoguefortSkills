@@ -1,6 +1,6 @@
 # CPython — technique cards (27)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### cpython-NNN " cpython.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### cpython-NNN " cpython.md
 
 ### cpython-001 — Analyse up to 64 variables in one pass with a bit mask
 Lens: algorithms · Source: CPython

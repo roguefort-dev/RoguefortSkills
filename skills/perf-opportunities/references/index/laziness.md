@@ -125,7 +125,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faust-012 | Test once per block whether the smoothers have settled, then run a shorter loop | Smoothed controls spend most of their life at a fixed point, where an update gives back the same value.
 - faust-018 | Stop computing a released source when its level falls under a limit | Sound sources, particles or animations fade out after they are released. (also: Csound)
 - ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4, CPython)
-- ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
+- ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output. (also: SLEEF)
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
 - ffmpeg-037 | Keep parsed data in compact stream order and expand it only right before use | When a bitstream delivers values in an order different from how they are consumed, store the compact tokens as read and convert them to the working representation immediately before the stage that needs it,…
 - ffmpeg-038 | Build border/guard data only on the sides and to the depth the consumer will read | Edge extension and edge emulation exist for readers that step outside the valid area. (also: dav1d, libjxl)
@@ -233,7 +233,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesen2-153 | Skip rendering frames that would never be displayed | When the simulation runs faster than the display, as in fast-forward, rendering every frame wastes time on pictures that will be overwritten before anyone sees them. (also: ares, DuckStation)
 - mesen2-159 | Run a subsystem only when a deadline could be crossed | For a component whose output matters only at certain moments, keep a cheap per-tick check of whether any of those moments falls inside the time not yet run.
 - mesen2-163 | Record raw state in a ring buffer and format it only when viewed | Logging every event as formatted text is slow.
-- meshopt-031 | Decide per-stream settings from a sample of blocks | A global choice such as a predictor or channel mode does not need every block.
+- meshopt-031 | Decide per-stream settings from a sample of blocks | A global choice such as a predictor or channel mode does not need every block. (also: SLEEF)
 - meshopt-032 | Mark exhausted tree branches so that later searches skip them | If items in a static search tree are consumed over time, let the search itself notice a leaf whose items are all gone and mark it empty.
 - meshopt-033 | Leave dead entries in a heap and discard them when they surface | If items in a priority queue can become irrelevant, do not search for and remove them. (also: libjxl)
 - mgba-003 | Cache a direct pointer to the current partition | When nearly every lookup lands in the same partition, keep a base pointer and mask for that partition and recompute them only when the key moves to a different one.
@@ -459,7 +459,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - vectorscan-051 | Switch off candidates whose answer is already given | Count the open consumers of each group. When the last one is done, clear the bit of the group, and let all stages test this bit first.
 - vectorscan-056 | Clear a large set by clearing one word | Let a summary bit mean "the word is valid", not "the word has members".
 - velox-049 | Look into a compressed row set per batch and do not expand it first | A set of row numbers stored as sorted arrays, runs and bitmaps can stay in this form.
-- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc, Vectorscan)
+- volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc, Vectorscan, SLEEF)
 - wasmtime-016 | Leave a cheap note and build the full context only when someone asks | If each call sets up a context that is hardly ever read, store only a few words that suffice to create it later. (also: CPython)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.

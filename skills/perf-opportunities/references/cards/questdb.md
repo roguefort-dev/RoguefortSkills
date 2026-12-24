@@ -1,6 +1,6 @@
 # QuestDB — technique cards (23)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### questdb-NNN " questdb.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### questdb-NNN " questdb.md
 
 ### questdb-001 — Run only the radix passes that the range of the values needs
 Lens: algorithms · Source: QuestDB · Also: Lucene

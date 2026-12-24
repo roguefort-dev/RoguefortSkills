@@ -1,6 +1,6 @@
 # nginx — technique cards (124)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### nginx-NNN " nginx.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### nginx-NNN " nginx.md
 
 ### nginx-001 — Freeze known key sets into a read-only hash built once at startup
 Lens: algorithms · Source: nginx · Also: .NET

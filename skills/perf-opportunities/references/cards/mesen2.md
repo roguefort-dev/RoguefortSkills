@@ -1,6 +1,6 @@
 # Mesen2 — technique cards (105)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### mesen2-NNN " mesen2.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### mesen2-NNN " mesen2.md
 
 ### mesen2-001 — Replace range-check cascades and switches with a precomputed table
 Lens: lookup-tables · Source: Mesen2 · Also: PCSX2, SQLite, Pebble, SVT-AV1, fasthttp

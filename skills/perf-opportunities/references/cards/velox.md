@@ -1,6 +1,6 @@
 # Velox — technique cards (16)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### velox-NNN " velox.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### velox-NNN " velox.md
 
 ### velox-002 — Fill an open-addressing table less when many lookups miss
 Lens: algorithms · Source: Velox

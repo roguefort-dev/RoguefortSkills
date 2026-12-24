@@ -1,6 +1,6 @@
 # libvips — technique cards (36)
 
-Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### libvips-NNN " libvips.md
+Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### libvips-NNN " libvips.md
 
 ### libvips-002 — Build all smaller levels while the base level streams past
 Lens: algorithms · Source: libvips
