@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (237 techniques)
+# Lens: gpu-rendering (238 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -11,6 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element.
 - bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word.
 - bevy-153 | Draw random samples once into tiles and let neighbours share a tile | Before the main pass, choose for example 128 tiles of 1,024 random lights and store all their data packed.
+- csound-092 | Let GPU threads add straight into the output instead of storing every part | When thousands of threads each compute one contribution to a shared output, they can add it with an atomic operation.
 - dolphin-022 | Reuse resources instead of destroying and recreating them | Creating a texture or device buffer allocates driver memory, validates it and possibly syncs. (also: DuckStation, PPSSPP, mGBA, Flycast, Bevy)
 - dolphin-025 | Upload in the narrowest format and let the GPU build mipmaps | Expanding single-channel data to RGBA on the CPU quadruples the bytes decoded, copied and uploaded.
 - dolphin-058 | Filter redundant state uploads with a shadow copy and one memcmp | Driver calls are expensive. Keep a shadow copy of what was last sent and skip the call when nothing changed. Do the comparison as a single `memcmp` over the whole range and the update as one `memcpy`, not as… (also: PCSX2, libuv, memcached)

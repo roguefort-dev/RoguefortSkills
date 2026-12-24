@@ -1,4 +1,4 @@
-# Before/after examples for duckstation cards (204 cards)
+# Before/after examples for duckstation cards (205 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## duckstation-NNN /{p=1;print;next} /^## /{p=0} p' duckstation.md
@@ -2298,6 +2298,25 @@ function column(x, width_shift):             // width_shift = log2(width), store
     return x >> width_shift                  // x must not be negative, or rounding differs
 // the shift: 14x (native build 34x) over a division by a variable in a loop
 // the copy: no gain for bytes, where the compiler vectorises the loop; more for costly arithmetic
+```
+
+## duckstation-158 — Write results in place instead of via a temporary copy
+
+### Generic form
+Before:
+```text
+fn set_member(items, index, name, value) {
+    let copy = clone(items[index])      // every member
+    copy[name] = value
+    items[index] = clone(copy)          // every member again
+}
+```
+After:
+```text
+// nobody holds a reference to items[index] that must keep the old value
+fn set_member(items, index, name, value) {
+    items[index][name] = value
+}
 ```
 
 ## duckstation-160 — Size lookup tables to the reachable domain and drop the bounds check

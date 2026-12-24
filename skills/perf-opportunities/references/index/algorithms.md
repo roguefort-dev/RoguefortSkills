@@ -1,4 +1,4 @@
-# Lens: algorithms (1198 techniques)
+# Lens: algorithms (1200 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -6,7 +6,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - abseil-001 | Avoid tombstones by proving that no probe ever passed over the slot | In open addressing, an erased slot must stay marked only if some search may have continued past it. (also: hashbrown)
 - abseil-002 | Grow a one-group table by copying it shifted, not by rehashing | While the whole table fits in one probe group, the position of an element inside it carries no meaning: a lookup scans the entire group anyway.
-- abseil-003 | When doubling, place unprobed elements directly in one of two known positions | Doubling a power-of-two table adds one hash bit to the position.
+- abseil-003 | When doubling, place unprobed elements directly in one of two known positions | Doubling a power-of-two table adds one hash bit to the position. (also: Csound)
 - abseil-004 | Make triangular probing complete for sizes that are not powers of two | Adding steps of 1, 2, 3... groups visits every group only when the group count is a power of two. Stop growing the step at n minus one group: that step is equal to going back one group modulo n, so from there…
 - abseil-006 | Visit occupied slots by group mask and stop when the count is used up | To process all elements of a sparse array, fetch the "occupied" mask of a whole group and loop over its set bits, counting down from the known number of elements. (also: hashbrown)
 - abseil-007 | Start with the simplest search and switch algorithm when it wastes too much work | Substring search is fastest with "find the first byte, check the last byte, compare the middle", but this is quadratic on repetitive input. (also: QuestDB, Go, V8, CPython)
@@ -154,6 +154,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-018 | Compact an array in linear time with a map from old to new index | To remove holes from an array whose elements refer to each other by index, first give each live element its rank among the live ones, then rewrite all references through this map, and finally move the…
 - crossbeam-001 | Look at the head and take it only if it is ready | In a queue whose entries become ready in about the order of insertion, test the oldest entry in place and remove it only if the condition holds.
 - crossbeam-003 | Remember the highest level in use and start searches there | Multi-level structures reserve the maximum number of levels but use only about the logarithm of the size.
+- csound-008 | Use an adaptive sort for data that arrives almost in order | Event lists are usually written nearly in time order.
+- csound-011 | Unwrap phases with one correction per step | Neighbouring phase values are known only up to full turns.
 - curl-001 | Size hash tables to the population they will actually hold | The bucket count should follow the expected number of entries in each context. (also: Mesa, Faust)
 - curl-002 | Specialize the hash function and key comparison to the key type | A generic byte-string hash with function-pointer callbacks is the slowest way to hash an integer. (also: Polars)
 - curl-010 | Scan once, search with `memchr`, and anchor matches where they must be | Merge scattered validation passes into one up-front scan, locate special bytes with `memchr` rather than per-byte loops, search forward when any hit will do, and compare at the fixed offset when a token can… (also: uv, CPython, SuperCollider)
@@ -259,7 +261,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-005 | Add long inputs as a tree of blocks to gain accuracy without slowing down | Split the range in halves until a block is small, sum that block with the fast loop, and add the partial sums on the way back.
 - eigen-006 | Simplify a permutation of axes before choosing a loop | Remove axes of length one and join neighbouring axes that stay neighbours.
 - eigen-007 | Combine several reflections into one block update | A product of reflections can be written as the identity minus one product of three matrices, with a small triangle in the middle.
-- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop. (also: OpenBLAS, Stockfish)
+- eigen-008 | Merge several updates of one matrix into a single pass | Several updates that touch the same items can share one loop. (also: OpenBLAS, Stockfish, Csound)
 - eigen-009 | Accumulate many small rotations and apply them as one product | A sweep produces rotations of row pairs.
 - eigen-010 | Solve small diagonal triangles and leave the rest to products | Cut a triangular solve into blocks. Solve the small triangle on the diagonal, then subtract the effect of these results from all remaining rows as a plain product. (also: OpenBLAS)
 - eigen-011 | Cut a chain where the connection is too small to matter | If the entry that links two parts is negligible against the size of the whole problem, set it to zero.
@@ -355,7 +357,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-017 | Build a multiplicative lookup table with a sieve instead of calling the expensive function per entry | If f(a*b) can be derived from f(a) and f(b), fill the table by walking multiples of primes the way a prime sieve does, so the slow library function runs only for the primes.
 - ffmpeg-019 | Gather all pairwise statistics in one pass, then score candidates from the table | If a greedy selection loop rescans the raw data once per chosen candidate, replace the rescans with a single pass that fills a small co-occurrence table.
 - ffmpeg-021 | Start an iterative search from the previous answer and cache per-step costs | Rate control and similar searches run every frame on data that changes slowly. (also: Jolt Physics, Box2D, uv)
-- ffmpeg-022 | Iterate over a worklist of frontier items instead of rescanning the whole grid each pass | Propagation algorithms that repeatedly sweep every cell looking for ones adjacent to already-solved cells should keep an explicit list of candidates. (also: HarfBuzz, Oxc, Go, V8, Mesa)
+- ffmpeg-022 | Iterate over a worklist of frontier items instead of rescanning the whole grid each pass | Propagation algorithms that repeatedly sweep every cell looking for ones adjacent to already-solved cells should keep an explicit list of candidates. (also: HarfBuzz, Oxc, Go, V8, Mesa, Csound)
 - ffmpeg-023 | Provide a reduced search as a selectable tier and run the extra pass only when its output is wanted | Keep a simpler variant of an expensive optimisation loop for speed-sensitive uses, make a statistics-gathering second pass conditional on the option that consumes it, and use the cheapest adequate primitive…
 - ffmpeg-024 | Skip the duplicate search while keys keep arriving in increasing order | When inserting keyed items into an unsorted list requires checking for an existing key, track one flag: "all keys so far were strictly increasing".
 - ffmpeg-025 | Handle a long run in one step instead of iterating through it | When a state machine knows it will do the same trivial thing for the next k items (skip k bytes, repeat a value k times, apply the same increment over many passes), advance by k at once and use a bulk… (also: SuperCollider)
@@ -703,7 +705,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-112 | Prove a term redundant and delete it | In very hot code, look for boolean or algebraic identities that make some sub-terms redundant.
 - mgba-114 | Use the most specialized math routine | General routines like `pow` handle many edge cases.
 - mgba-146 | Accumulate raw counts in the loop and scale once at the end | Keep the inner loop to the minimum state change plus counting. (also: PPSSPP, Faust)
-- mgba-168 | Grow hash tables geometrically; move keys during rehash | A fixed-size hash table degrades to O(n) chains.
+- mgba-168 | Grow hash tables geometrically; move keys during rehash | A fixed-size hash table degrades to O(n) chains. (also: Csound)
 - mgba-186 | Producer writes native-rate data into a ring; consumer resamples on pull with a precomputed kernel | Doing rate conversion on the producer's hot thread charges it for every sample, including ones nobody plays.
 - mgba-197 | Put a tiny bloom-style bitset in front of a membership scan | If a hot path asks "is X in this set?" and the answer is almost always no, a few fixed-size words, each hashed from a different slice of the key, reject most queries with some shifts and ANDs. (also: LuaJIT, uWebSockets, HarfBuzz, V8, .NET)
 - mgba-216 | Add an index together with every new lookup key | A new query predicate without an index turns each lookup into a full table scan.
@@ -816,7 +818,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-015 | Learn which state gives the most relief per second of I/O | When several components could write state to disk, score each by the memory it freed, for how long, divided by the I/O time spent.
 - polars-016 | Pull conditions shared by all branches out of an OR | Rewrite `(a and b) or (a and c)` to `a and (b or c)`.
 - polars-019 | Produce yes/no answers for all rows directly from the join probe | For "is this key in that set", let the probe write one bit per input row in input order. (also: DataFusion)
-- postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg, libjpeg-turbo, Dragonfly, Valkey)
+- postgresql-002 | Keep O(1) handles: tail pointers, stored lengths and back links | Store whatever lets the common container operations run in constant time: a tail pointer for appends, a cached length, and a back pointer for unlinking. (also: FFmpeg, libjpeg-turbo, Dragonfly, Valkey, Csound)
 - postgresql-004 | Make recursive rewrites visit each node once | Recursive transforms must reuse the results they have already computed for a subtree and must not re-walk regions they did not change. (also: esbuild, DataFusion, Oxc, Git, Go, Faust)
 - postgresql-006 | Prefer contiguous arrays and direct indexing over linked structures and searches | Store sequences in growable arrays, and when keys come from a dense bounded domain, index an array by key instead of searching a list, a tree or a sorted table.
 - postgresql-007 | Engineer the hash table: a well-mixing hash, power-of-two buckets, open addressing | Use a hash function that mixes all input bits, size tables as powers of two so bucket selection is a mask, and for hot paths use a flat open-addressing table specialized at compile time for the key type. (also: Cap'n Proto)
@@ -913,7 +915,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-032 | Let a failed lookup report the next entry so that callers can jump ahead | A binary search that misses knows where the next larger entry starts.
 - redis-001 | Do one lookup per logical operation, not two | "Check, then act" sequences (find then delete, add-fails-then-find, exists-then-insert) traverse the index twice. (also: Flycast, Seastar, Envoy, Kafka, Varnish, Dolphin, DuckStation, Snes9x, Abseil, hashbrown, crossbeam, EnTT, Valkey, Velox, Vectorscan, Stockfish, Go, V8, .NET, Mesa, Faust)
 - redis-002 | Keep a handle to your container node for O(1) removal | When an object belongs to a linked structure, store a pointer to its node in the object at insert time (or embed the links in the object itself). (also: curl, Envoy, PCSX2, Valkey)
-- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox, uv, Git, V8, CPython, SuperCollider)
+- redis-003 | Replace linear scans with a hashed or sorted index | Any lookup by name or membership test that scans a list or array is O(N) per call. (also: PostgreSQL, HAProxy, Varnish, DuckDB, Aeron, Kafka, PPSSPP, Mesen2, Envoy, Dolphin, NATS, mold, Velox, uv, Git, V8, CPython, SuperCollider, Csound)
 - redis-004 | Approximate exact policies by sampling: sampled LRU/LFU with a persistent candidate pool | Exact LRU needs a linked list that every access updates. (also: Caffeine, .NET)
 - redis-005 | Augment ordered indexes with counts for O(log N) rank, count and offset | Store at each link or inner node how many elements it skips (span or subtree count). (also: Dragonfly, Valkey)
 - redis-006 | Pick the algorithm per call from cheap metadata (cost model, input ratio) | When competing algorithms win in different regions of the input space, estimate the cost of each from cardinalities you already know and dispatch per call. (also: NATS, RE2, Skia, Go)
@@ -1121,7 +1123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - varnish-012 | Normalize large rule sets, then match by binary search over a sorted table | Before compiling a rule list, drop rules contained in broader ones and merge adjacent ones; for very large sets, emit non-overlapping entries as a sorted table searched by binary search instead of generating… (also: fmt, Go)
 - varnish-013 | Build a temporary index only for a bulk phase | If a structure is ideal for steady state but terrible for a bulk pattern (many keyed lookups into an ordered list), overlay an auxiliary index that exists only during the bulk phase and only supplies a…
 - varnish-014 | Two indexes for two access patterns | One structure keyed by a mutable value (a count) cannot also find entries by identity.
-- varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early. (also: Git)
+- varnish-018 | Order linear lists so scans hit usable entries first | If a list must be scanned linearly, arrange it so likely matches are near the head: move active entries to the front, park in-progress entries at the tail, and keep it sorted so a search can stop early. (also: Git, Csound)
 - vectorscan-001 | Search for many strings at once with one table per distance and a few buckets | Put the strings into a small number of buckets and keep one bit for each bucket.
 - vectorscan-002 | Check candidates with one hash of a masked word | Take the last bytes of the candidate as one integer, keep the bits that all patterns of the bucket define, and multiply to get a slot.
 - vectorscan-003 | Divide items among buckets by expected cost, not by number | Sort the items by the property that drives the cost, define the cost of a bucket from its worst item and its size, and find the best cuts with dynamic programming.

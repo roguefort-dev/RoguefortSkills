@@ -1,4 +1,4 @@
-# Lens: platform (126 techniques)
+# Lens: platform (127 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -15,6 +15,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version.
 - capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
 - clickhouse-121 | Avoid a memory mapping per small stack | With thousands of fibers, do not map each stack with its own guard page.
+- csound-101 | Reuse the enclosing error handler instead of setting one up per block | If the caller already has a place where fatal errors land, an inner routine that runs very often does not need its own.
 - dolphin-130 | Back shared memory mappings with a RAM filesystem | Mapping a file from a disk-backed directory to get shared memory can cause the kernel to write the pages back to disk. (also: PPSSPP)
 - dolphin-132 | Keep JIT tables within reach of short addressing | On x86-64, code can reach data with a 32-bit absolute or RIP-relative displacement only if the data is within about 2 GB. (also: PCSX2, melonDS)
 - dolphin-184 | Swap in a native primitive when the portable one is slow on a platform | Standard-library primitives vary widely in quality between implementations. (also: Netty)

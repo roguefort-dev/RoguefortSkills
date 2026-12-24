@@ -275,12 +275,12 @@ Watch out: The shift by eight times the length must stay below the word width. B
 Seen in CRoaring: 32edef2bd3 2026-11-03 Part of a repair of the 64-bit lookup, which had become 20-25% slower after a redesign. The node type is dispatched inline as well. • Also seen in Oxc (oxc-046): 6e4fcdeca4 2026-12-17 Hashes only the first 8 bytes of a word and halves the table to 4 KiB. The message gives no proven gain in speed, since both intervals include zero. • a3571bdd78 2026-11-08 Simplifies the hash that chooses the candidate; the message reports about 1%. • feee05dcdd 2026-09-29 Compares keywords this way in the separate lexer crate, after a hash has chosen the candidate.
 
 ### croaring-057 — Expose only the hot fields so accessors can be inlined
-Lens: compiler-build · Source: CRoaring
+Lens: compiler-build · Source: CRoaring · Also: Csound
 Principle: Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one. Header accessors read the fields directly, and the rest of the layout stays private.
 Why it is faster: A call across a library border costs several cycles and hides the value from the optimiser. For a one-field read in a loop, this is larger than the work itself. The fixed offset becomes part of the binary interface.
 Applies elsewhere: Web / backend: Expose hot values of a WebAssembly module through shared memory instead of an exported getter. • Native / systems: Plugin interfaces and language bindings with per-item getters. • Audio / DSP / graphics: Let the host read parameter values from a shared struct, not by a call per sample. • Embedded: Header-only register accessors compile to a single load or store.
 Watch out: Published fields cannot be moved in later versions. Keep exported functions for programs linked against the old library.
-Seen in CRoaring: 3850ea0345 2026-08-21 Together with the word cache, full iteration went from 3.270 to 2.198 ns per value on a list-heavy data set and from 5.021 to 2.362 on a dense one. • 26680475da 2016-01-26 Bitmap get and set had been moved into the header much earlier. • cfbd4148a7 2025-11-26 Moved more hot helpers into headers.
+Seen in CRoaring: 3850ea0345 2026-08-21 Together with the word cache, full iteration went from 3.270 to 2.198 ns per value on a list-heavy data set and from 5.021 to 2.362 on a dense one. • 26680475da 2016-01-26 Bitmap get and set had been moved into the header much earlier. • cfbd4148a7 2025-11-26 Moved more hot helpers into headers. • Also seen in Csound (csound-037): 02f54ea42d 2013-03-29 Replaced calls through the engine's function table for sample rate and block size with direct access in many opcode files.
 
 ### croaring-059 — Copy a small input aside so the fast out-of-place kernel can run
 Lens: simd · Source: CRoaring

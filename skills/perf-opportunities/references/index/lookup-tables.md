@@ -123,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-016 | Prove that a pointer is yours with a back-reference table | Store in each block header a small index into a table whose entry points back to that header.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
-- opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR, SuperCollider)
+- opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR, SuperCollider, Csound)
 - opus-025 | Store weights derived from a codebook entry in a table next to it | If weights derived from a codebook entry are a pure function of that entry, precompute them and ship them as a constant table indexed like the codebook, used by both encoder and decoder.
 - oxc-035 | Look up the binding strength in a table that covers every token | After each operand, an expression parser asks whether the next token is an operator that binds tightly enough.
 - pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast, Snes9x)
@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-267 | Memoize the result of a brute-force geometric search | If an offset is found by scanning a 2-D grid until an address matches, and the same pairs of surfaces come up again and again, cache the answer keyed on both surfaces' parameters.
 - pcsx2-289 | Store hash chains as contiguous arrays ended by a sentinel | A linked hash chain costs a cache miss per hop.
 - pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory. (also: DuckStation)
-- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn. (also: libvips, SuperCollider)
+- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn. (also: libvips, SuperCollider, Csound)
 - ppsspp-062 | Precompute shift/mask pairs for table-driven decoding | A decoder that walks nested tables should store each level's field extraction ready to use: a shift and a ready-made mask, not a bit count to turn into a mask each step.
 - ppsspp-083 | Prefer branch-free arithmetic to a large lookup table | A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes.
 - ppsspp-095 | Table-driven side effects instead of per-entry callbacks | When most handlers in a dispatch table only mark something dirty, store the dirty mask as data in the table.
@@ -176,7 +176,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length.
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.
 - x264-035 | Look up a whole group of codes with one table index | If a short bit pattern fully determines a sequence of output codes, precompute their concatenation and total length.
-- x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit.
+- x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit. (also: Csound)
 - yyjson-014 | Trim trailing zeros by looking up the last digit pair | When digits are produced in pairs, a 100-entry table gives the number of trailing zeros of each pair.
 - yyjson-016 | Turn options into a choice of table made once, before the loop | Put the effect of configuration flags in the data of a lookup table and pick the table pointer at the start.
 - yyjson-017 | Rework two algorithms so that they share one table | When reading and writing need similar large constants, choose algorithms or derivations that use the same table, even if one of them needs a small extra computation.

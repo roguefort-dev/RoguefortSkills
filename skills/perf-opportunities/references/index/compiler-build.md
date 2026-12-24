@@ -1,4 +1,4 @@
-# Lens: compiler-build (243 techniques)
+# Lens: compiler-build (244 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -33,8 +33,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-055 | Pack relative relocations and export no symbols from an executable | A position-independent program patches every stored pointer at start.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size… (also: BoringSSL)
 - cpython-098 | Generate machine code by copying prepared pieces and filling in the holes | Let an ordinary optimising compiler produce, at build time, one piece of machine code per small operation, with marked holes for constants and addresses.
-- croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
+- croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one. (also: Csound)
 - crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
+- csound-044 | Bind call parameters to the caller's storage once instead of copying them every call | When a call site is fixed and runs again and again, the inner code can be pointed at the caller's variables during set-up.
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
 - dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate, BoringSSL)
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy. (also: V8, .NET)
@@ -83,7 +84,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.
 - ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
 - ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration. (also: Git)
-- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer, ispc, BoringSSL, Mesa)
+- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer, ispc, BoringSSL, Mesa, Csound)
 - ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc, dav1d, BoringSSL)
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…

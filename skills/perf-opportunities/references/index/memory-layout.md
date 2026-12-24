@@ -120,7 +120,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-132 | Map the same memory twice to drop software write checks | Map one shared-memory object at two virtual addresses.
 - duckstation-134 | Store pre-biased pointers in a translation table | A page table normally stores the page's base pointer, so each lookup needs `base + (addr & mask)`. (also: Snes9x)
 - duckstation-144 | Order struct fields so hot ones stay in short-offset range | Load and store instructions encode only a limited immediate offset: 4 KB on ARM32, scaled 12-bit on ARM64. (also: SQLite, FFmpeg)
-- duckstation-158 | Write results in place instead of via a temporary copy | The pattern “copy the struct into a local, modify it, copy it back” moves the whole struct twice per call.
+- duckstation-158 | Write results in place instead of via a temporary copy | The pattern “copy the struct into a local, modify it, copy it back” moves the whole struct twice per call. (also: Csound)
 - duckstation-160 | Size lookup tables to the reachable domain and drop the bounds check | If upstream code already clamps the key range, a table sized for a wider range wastes memory and cache, and a per-lookup range test re-checks a guarantee that already holds.
 - duckstation-162 | Bulk-copy ring-buffer ranges with memcpy for trivial types | Popping N elements from a circular buffer one at a time costs a modulo and a branch per element. (also: Snes9x)
 - duckstation-179 | Size and share buffers by actual need, not worst case | Buffers sized for the largest possible configuration, and multiplied across N history slots, waste a lot of memory. (also: Aeron, NATS, Flycast, FFmpeg, libvips, Git)
@@ -394,7 +394,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-034 | Shrink the objects you allocate per request or connection | Any object that exists once per unit of concurrency should be as small as possible. (also: Netty, Seastar, Pebble)
 - nginx-038 | Key on compact binary forms, not text, and store only what the index does not already hold | Use the native binary form of a key (a 4-byte IPv4 address, a 16-byte digest) instead of its text form.
 - nginx-039 | Use the free low bits of aligned pointers as tags | Aligned pointers always have zero low bits. (also: jemalloc, Redis, Highway, Folly, LuaJIT, uWebSockets, Embree, Valkey, .NET)
-- nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies. (also: Valkey)
+- nginx-040 | Use length-counted string slices and end-pointer-returning writers | Represent strings as `{len, ptr}` views into existing buffers, not NUL-terminated copies. (also: Valkey, Csound)
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
 - nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element. (also: Folly)
 - nginx-043 | Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows | In a large first-level index array, store only a pointer per slot and leave it NULL when the bucket is empty.
@@ -446,7 +446,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-077 | Edit the shared byte buffer directly when lengths do not change | If a replacement is as long as what it replaces, offsets and lengths stay valid. (also: ClickHouse, Apache Arrow)
 - postgresql-067 | Give the hottest struct a hard size budget | When one struct is touched on every step of a hot loop, such as an interpreter instruction, keep it within one cache line. (also: Varnish)
 - postgresql-068 | Compute addresses from layout instead of storing pointers | If an object always sits at a known offset (base + index*size, or right after its header), compute its address rather than storing a pointer or a pointer table. (also: memcached, Abseil)
-- postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header. (also: ScyllaDB)
+- postgresql-069 | Size headers and arrays to the actual value | Most variable-length values are small, so give them a short header. (also: ScyllaDB, Csound)
 - postgresql-070 | Use a slimmer format where some fields are not needed | Data that never leaves memory (sort buffers, hash tables, spill files) does not need the fields that only persistent storage uses.
 - postgresql-071 | Strip in-memory alignment padding when writing out | Alignment padding helps CPU access but is useless on disk or in an index.
 - postgresql-072 | Precompute field offsets and decode records in one pass | For records with variable-width fields, cache the constant byte offsets of the leading fixed-width columns.
@@ -614,7 +614,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - v8-152 | Put permanent objects into a small, fixed range of addresses | Objects that never move, never change and never die can lie in one block at the start of the heap, with addresses fixed when the program is built. (also: .NET)
 - v8-154 | Number repeated records in the order in which they appear | In a stream with shared records, let the first appearance be the definition, and let its number be its position among the definitions.
 - valkey-071 | Give each hash bucket one cache line with a presence mask and a tag byte per slot | Store a small set of slots, a bit mask of used slots and one spare hash byte per slot together in one cache line.
-- varnish-038 | Split hot bookkeeping fields away from the bulky object | Fields read or written by housekeeping on many objects (index positions, LRU links, timestamps, owner pointers) belong in a small, always-resident handle. (also: CPython)
+- varnish-038 | Split hot bookkeeping fields away from the bulky object | Fields read or written by housekeeping on many objects (index positions, LRU links, timestamps, owner pointers) belong in a small, always-resident handle. (also: CPython, Csound)
 - varnish-041 | Keep phase-specific state out of long-lived structs | State used during one phase of an object's life (hashing, idling in the event loop, a backend connection) should live on the stack, be passed in a context argument, or be reserved from the object's arena only… (also: BoringSSL)
 - varnish-043 | Pack booleans into bit-fields, and partition flag words by the lock that guards them | Store many independent booleans as one-bit fields generated from a single table.
 - varnish-044 | Keep a presence bitmap for optional attributes | When attributes are stored out of line or behind an abstraction, keep a small bitmap in the hot handle of which ones exist.

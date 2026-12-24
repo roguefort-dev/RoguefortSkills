@@ -1,4 +1,4 @@
-# Lens: simd (373 techniques)
+# Lens: simd (374 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -66,6 +66,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-066 | Decode bits to indices with a compress and a store of exactly the valid lanes | Keep a vector holding 0 to 63, pack the entries whose bit is set in the word, widen, add a running base and store them. (also: Stockfish)
 - croaring-067 | Get neighbour values with an overlapping load instead of a carry | If each element needs the one before it, load a second vector from an address one element earlier.
 - croaring-070 | Decode with the fast narrow kernel into scratch, then widen | If a well-tuned kernel produces 32-bit output and 64-bit output is needed, decode into a small scratch buffer with it and widen in a second loop.
+- csound-053 | Turn a one-pole recursion into a weighted sum when only its last value is needed | A smoothing filter of the form y = a*y + b*x can be unrolled over a block.
 - datafusion-081 | Replace a hash lookup by comparisons with all candidates when there are few | For up to about a cache line or two of constants, compare each value with all of them and select the matching index without a branch.
 - datafusion-085 | Compute the edit distance a column at a time in machine words | Neighbouring cells of the distance table differ by at most one.
 - dav1d-046 | Test several small neighbours with one wide integer load | If a decision needs "are all n adjacent bytes equal to X" or "is any bit set", load them as one 16, 32 or 64-bit integer and compare with a repeated constant.

@@ -1906,5 +1906,9 @@
  "simdjson-106": {
   "before": "// chooses the best rate per item in long runs\nlet best = methods[0]\nfor m in methods {\n  if m.group_cost * best.group < best.group_cost * m.group { best = m }\n}",
   "after": "// chooses the lowest total cost over the sizes seen in practice\nfn total_cost(m) {\n  let sum = 0\n  for s in typical_sizes {\n    sum += m.setup + (((s + m.group - 1) / m.group) * m.group_cost)\n  }\n  return sum\n}\nlet best = methods[0]\nfor m in methods {\n  if total_cost(m) < total_cost(best) { best = m }\n}"
+ },
+ "duckstation-158": {
+  "before": "fn set_member(items, index, name, value) {\n    let copy = clone(items[index])      // every member\n    copy[name] = value\n    items[index] = clone(copy)          // every member again\n}",
+  "after": "// nobody holds a reference to items[index] that must keep the old value\nfn set_member(items, index, name, value) {\n    items[index][name] = value\n}"
  }
 }

@@ -179,12 +179,12 @@ Watch out: variance replaces determinism; fine for heuristics, wrong for anythin
 Seen in jemalloc: 8edfc5b170 2021-01-31 `ticker_geom_t` with a 64-entry table: "maintaining per-arena data in each thread scales quadratically ... These tickers are often a cache miss down tcache flush pathways". • c259323ab3 2021-01-31 Arena decay ticks from the thread cache use it (net 146 lines removed).
 
 ### jemalloc-027 — Buffer many small writes into few large ones
-Lens: amortization · Source: jemalloc
+Lens: amortization · Source: jemalloc · Also: Csound
 Principle: Wrap a write callback that may be a raw syscall in a buffered writer with the same signature, and fall back to unbuffered output if the buffer cannot be allocated.
 Why it is faster: A syscall per tiny printf (each tab and newline) dominates the cost of report generation; buffering amortizes it over kilobytes. Keeping the same callback signature makes it a drop-in change.
 Applies elsewhere: Web / backend: Buffered socket and file writers; batching `console.log` in Node CLIs. • Embedded: Log appenders that flush a RAM buffer to UART or flash in blocks. • Data / databases: WAL buffers flushed per commit group.
 Watch out: buffered output is lost on crash unless flushed; flush on exit and on error paths.
-Seen in jemalloc: 7fc6b1b259 2019-06-07 Added the buffered writer; 28ed9b9a51 2019-07-18 `malloc_stats_print` previously paid an expensive write "for every single printf". • ad3f7dbfa0 2019-08-07 1c6742e6a0 2020-04-13 Profiling log and dump output migrated to it; f81341a48b 2020-01-13 falls back to unbuffered output when out of memory.
+Seen in jemalloc: 7fc6b1b259 2019-06-07 Added the buffered writer; 28ed9b9a51 2019-07-18 `malloc_stats_print` previously paid an expensive write "for every single printf". • ad3f7dbfa0 2019-08-07 1c6742e6a0 2020-04-13 Profiling log and dump output migrated to it; f81341a48b 2020-01-13 falls back to unbuffered output when out of memory. • Also seen in Csound (csound-087): 511971f5e6 2012-08-09 Collected at least about 512 frames in the file output opcode before writing, with a flush when the note ends. • b1f6ea0892 2012-08-09 Read ahead in blocks of up to 512 frames in the file input opcode, or of one engine block when that is larger.
 
 ### jemalloc-028 — Store the value the hot path needs where its first lookup lands
 Lens: memory-layout · Source: jemalloc · Also: Folly, Box2D, SVT-AV1, .NET

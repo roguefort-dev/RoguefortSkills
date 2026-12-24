@@ -1,4 +1,4 @@
-# Lens: laziness (481 techniques)
+# Lens: laziness (482 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -53,6 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-007 | In long loops refresh the critical section, and write only if something has changed | A long-running reader must let go of the old epoch now and then.
 - crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
 - crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
+- csound-016 | Count the nonzero values in a moving window and skip the work when there are none | Keep a counter that rises when a nonzero value enters the window and falls when one leaves.
 - curl-039 | Reset logically and skip teardown that frees nothing | Reset a container by setting its count to zero when stale slots are never read, clear a string buffer by writing its first byte, and do not walk a structure in a destructor if walking it frees nothing. (also: hashbrown, crossbeam, EnTT, Oxc)
 - datafusion-039 | Cut the batch to the part that can survive before you convert and append it | If only the last n rows matter, at most the last n rows of a batch can be in the result.
 - datafusion-040 | Apply a selection only to the columns that the next expression reads | Before you evaluate an expression on some of the rows, find out which columns it reads.
@@ -122,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-027 | Compute pairwise values when asked instead of filling the matrix | An algorithm with early exits may use only a small part of a pairwise matrix.
 - faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read. (also: astc-encoder)
 - faust-012 | Test once per block whether the smoothers have settled, then run a shorter loop | Smoothed controls spend most of their life at a fixed point, where an update gives back the same value.
-- faust-018 | Stop computing a released source when its level falls under a limit | Sound sources, particles or animations fade out after they are released.
+- faust-018 | Stop computing a released source when its level falls under a limit | Sound sources, particles or animations fade out after they are released. (also: Csound)
 - ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4, CPython)
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
@@ -183,7 +184,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-027 | Skip no-op writes, empty items and repeated transitions; scope follow-up work to what changed | If the persisted or derived state would not change, do not write, track, send or log.
 - kafka-029 | Remove redundant pipeline stages: duplicate shuffles and double serialization | Rewrite a dataflow so each expensive stage (repartition, changelog copy, serialize/deserialize) happens once; reuse an existing source where it already serves the purpose.
 - kfr-007 | Touch only the range where the operation is not trivial | A gain curve or mask is often exactly 1 in one region and 0 in another.
-- kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment. (also: Eigen)
+- kfr-009 | Build the whole expression first, then evaluate it in one pass | Represent element-wise operations as lightweight descriptions and run them only on assignment. (also: Eigen, Csound)
 - libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
 - libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass. (also: astc-encoder)
 - libjxl-020 | Ask whether a whole region decodes to one value, then fill it | Some coded regions can only produce one value, because the code in use has a single symbol.
@@ -351,7 +352,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input. (also: esbuild)
 - ppsspp-111 | Load tree nodes on demand | Walking a whole hierarchical structure at open time costs I/O proportional to its total size.
 - ppsspp-116 | Defer a decision until the information that settles it exists | Doing an expensive step early, before you know whether it is needed, means sometimes doing it for nothing. (also: BoringSSL)
-- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation, Skia, Mesa, SuperCollider)
+- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation, Skia, Mesa, SuperCollider, Csound)
 - ppsspp-168 | Don't verify what you already know | Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it. (also: Git)
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation, Polars, Mesa)
@@ -387,7 +388,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-016 | Defer position counters until a result needs them | If line or record numbers are shown only for hits, remember how far you have counted and count the skipped stretch when a hit is reported.
 - ripgrep-017 | Classify input from a prefix and from the parts you touch anyway | When a whole-file property only decides how to treat a file, check a bounded prefix plus the regions that are about to be used, rather than scanning everything first.
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
-- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation, Oxc, Mesa)
+- rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation, Oxc, Mesa, Csound)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene, Velox, uv, Go)
 - rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it. (also: Bevy)
@@ -415,7 +416,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice. (also: Bevy)
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
-- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion, Apache Arrow, libjxl, Wasmtime, .NET, fasthttp)
+- sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion, Apache Arrow, libjxl, Wasmtime, .NET, fasthttp, Csound)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics, Velox, uv)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly, Velox, uv, fasthttp)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.

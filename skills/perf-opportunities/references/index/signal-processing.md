@@ -1,10 +1,12 @@
-# Lens: signal-processing (42 techniques)
+# Lens: signal-processing (44 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - astcenc-101 | Clamp a vertical filter once per row, not per pixel | For the vertical pass, the number of rows cut off at the top or bottom is the same for all pixels of a row.
+- csound-095 | Update a sliding Fourier transform from the entering and leaving sample | If the analysis window moves by one sample, each frequency bin changes only by the difference of the new and the oldest sample, followed by a fixed rotation.
+- csound-098 | Solve a least-squares fit once and apply it as fixed weights | Fitting a polynomial to equally spaced samples is linear in the samples.
 - faiss-109 | Replace a dense random matrix with sign flips and butterflies | A random rotation spreads energy evenly over the dimensions.
 - ffmpeg-273 | Fold scale, normalisation and rounding constants into coefficients that are already applied | If a pipeline multiplies by a table and later multiplies or shifts by a constant, multiply the table by that constant at init. (also: KFR, PFFFT, Filament, SoundTouch, Highway, libjpeg-turbo, Embree, astc-encoder, libjxl, r8brain-free-src)
 - ffmpeg-275 | Use transform structure: split-radix recursion and compute only the non-redundant half | Choose the factorisation with the lowest operation count (split-radix for power-of-two FFTs) and exploit output symmetry: an inverse MDCT of N outputs contains only N/2 independent values, so compute those…
@@ -26,7 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-082 | Test for an all-zero tail and replace the transform by a fill | In a separable transform, a row or column whose elements are all zero except the first has a constant result.
 - jpegturbo-084 | Produce a smaller result directly from the low-frequency part of the data | When the consumer needs a reduced version, use a representation that already separates coarse from fine detail and evaluate only the coarse part at the target size.
 - kfr-052 | Use a self-sorting variant when a scratch buffer is affordable | Some in-place algorithms leave the result scrambled and need a final reordering.
-- kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp, libvips, Eigen)
+- kfr-053 | Pack real data into a half-size complex transform | A real sequence of length N can be reinterpreted as N/2 complex values, transformed once and separated afterwards. (also: speexdsp, libvips, Eigen, Csound)
 - kfr-054 | Precompute the part of a sum that cannot change within the block | A partitioned convolution sums products of filter partitions with past input blocks.
 - kfr-055 | Change the sample rate by using different forward and inverse transform sizes | For ratios that are powers of two and long filters, transform a block, shape the spectrum, then invert at a different size. (also: r8brain-free-src)
 - kfr-056 | Compute only the outputs you keep and only the inputs that are non-zero | Rate conversion by L/M is defined as inserting zeros, filtering and discarding. (also: r8brain-free-src)
@@ -39,9 +41,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - r8brain-032 | Trade waiting time for less work with longer transform blocks | Block filtering throws away as many outputs of each transform as the filter is long.
 - skia-123 | Write a ring buffer twice so windows are contiguous | Store each new sample at position p and at p + size.
 - soundtouch-021 | Weight the fixed side of a repeated correlation once | When one block is compared with many shifted blocks under the same weights, multiply the weights into the fixed block before the loop.
-- speexdsp-055 | Use the transposed form so a recursive filter keeps one state array | The direct form of a recursive filter keeps past inputs and past outputs.
+- speexdsp-055 | Use the transposed form so a recursive filter keeps one state array | The direct form of a recursive filter keeps past inputs and past outputs. (also: Csound)
 - speexdsp-056 | When splitting into two bands, compute only kept samples and share the products | A band split followed by keeping every second sample wastes half the filtering.
-- speexdsp-060 | Run a long filter as equal blocks in the frequency domain | Cut a long impulse response into pieces of one block each and transform every piece once. (also: SuperCollider)
+- speexdsp-060 | Run a long filter as equal blocks in the frequency domain | Cut a long impulse response into pieces of one block each and transform every piece once. (also: SuperCollider, Csound)
 - svtav1-125 | Compute only the outputs that are kept | If only the low part of a transform is used, leave out all operations that lead to the other outputs, in both directions.
 - svtav1-126 | Measure dropped data before reordering it | If part of the data is only summed and then discarded, do the sum before a costly reordering.
 - svtav1-128 | Derive neighbouring results in one pass | If the results for left and right neighbours use the same intermediate values one step apart, compute the values once and use each of them twice.

@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "csound-005",
+  "winner": "sqlite-052",
+  "start": "the objects of a list with repeats are wanted once each, and each is compared with all found before",
+  "result": "link field used as a mark against comparing: 0.78-1.02x for 8 pointers, 2.93-8.23x for 32 or 200, 49.3-93.8x for 5,000; the number of the round stored in the object (sqlite-052, meshopt-013) 1.01-1.15x, 4.55-9.77x and 66.6-154x, and 1.72-2.70x over the link field for 100,000 (base and native, 4 runs)"
+ },
+ {
+  "drop": "csound-093",
+  "winner": "ffmpeg-120",
+  "start": "floats are scaled by a power of two with ldexp",
+  "result": "exponent field of each value edited in place against ldexp: 1.98-2.67x for normal floats, 0.80-1.11x if many fade into tiny numbers; a product with a power built in the exponent field (ffmpeg-120) 7.45-30.7x in 64 bits and 14.6-43.7x in 32 bits, in all 8 cases with the same results (base and native, 4 runs)"
+ }
+]

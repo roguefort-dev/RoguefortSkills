@@ -1,4 +1,4 @@
-# Lens: scheduling (231 techniques)
+# Lens: scheduling (232 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -23,6 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cpython-155 | Let each finished task report itself through a queue | To process results in the order in which they are completed, give each task one callback that puts it into a queue, and take from the queue.
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
+- csound-079 | Let a blocked task watch one unfinished predecessor at a time | A task that waits for several others sits in the watch list of just one that is unfinished.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait. (also: H2O)
 - curl-022 | Keep running the state machine until it would actually block | After a transition that needed no I/O, run the next state immediately in the same call.
 - curl-024 | Arm timers only when they change, can matter, and are not for yourself | Notify the application's timer only when the earliest deadline actually changes, keep a "check again in X" only if it is earlier than what is already pending, never arm a wakeup for the task that is currently…
@@ -51,7 +52,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there. (also: OpenBLAS)
 - eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts. (also: Mesa)
 - embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
-- entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
+- entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes. (also: Csound)
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
 - envoy-125 | Validate by constructing once, then commit the same object | Do not build a throwaway object just to validate config and then build it again to apply it.
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
@@ -66,10 +67,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faust-076 | Cut a block into small steps only while a control is moving | Smooth control changes need small processing steps, but a constant control does not.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
-- ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
+- ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA, Csound)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly, Go)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
-- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8, Wasmtime, SuperCollider, Faust)
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8, Wasmtime, SuperCollider, Faust, Csound)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv, Go, V8)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
@@ -186,7 +187,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold, Bevy)
-- ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls.
+- ripgrep-055 | Let idle workers sleep briefly rather than spin on an empty queue | If a queue offers no blocking wait, or finishing is signalled separately, back off with a short sleep between polls. (also: Csound)
 - scylladb-090 | Start another reader only when all present ones wait | Admit a new unit of work only if every active one is blocked on something other than the processor.
 - seastar-015 | Poll while busy, then switch sources to wake-up mode and sleep when idle | After a short idle period, ask every event source to arm a wake-capable notification (any source can veto if work raced in), then block. (also: Tokio, libuv)
 - seastar-016 | Bound cooperative run time with a time quota, not a task count | A cooperative scheduler should yield to I/O polling when a fixed time slice has elapsed, measured by a timer that sets a flag, rather than after N tasks or continuations. (also: Wasmtime)
