@@ -235,12 +235,12 @@ Watch out: In floating point, fusing changes rounding, which matters for reprodu
 Seen in libjpeg-turbo: c9da78525b 2014-12-20 AltiVec DCT: precomputed constants and combined multiply and add operations by using the accumulator operand. • 1db93c2959 2026-06-19 RISC-V vector code: added the rounding constant to the shared terms rather than to all outputs, used multiply-accumulate and segmented loads. Reported compression gains were 9.7-16.6% (average 12.9%) with GCC 14 and 1.3-8.0% (average 3.5%) with Clang 20.
 
 ### jpegturbo-044 — Advance a quadratic function along a grid with two additions per step
-Lens: cpu-microopt · Source: libjpeg-turbo
+Lens: cpu-microopt · Source: libjpeg-turbo · Also: SuperCollider
 Principle: On an evenly spaced grid the difference between successive values of a quadratic is itself linear. Keep the value and its current increment, and update both by addition.
 Why it is faster: Per grid point, one or more multiplications and a subtraction become two additions on values in registers. In three dimensions, the partial sums of the outer axes are carried along, so only one axis changes in the inner loop.
 Applies elsewhere: Web / backend: Heat-map and distance-field generation over regular grids. • Native / systems: Polynomial evaluation at equidistant points by forward differences. • Audio / DSP / graphics: Rasterising circles, radial gradients and parabolic envelopes. Chirp phases are quadratic as well. • Embedded: Motor ramps with constant acceleration are generated in this way in step-motor drivers.
 Watch out: Exact with integers. In floating point the error accumulates, so restart regularly. The loop becomes dependent on its predecessor, so for SIMD use one starting value per lane and a larger step. Measured for this catalogue on a Ryzen 9 7900X: for filling an array with squares, the compiler's vectorised multiply loop was 1.8x to 5.4x faster.
-Seen in libjpeg-turbo: 36a4ccccd3 1994-09-24 Version 5 uses Thomas's incremental method to compute the distances from a palette entry to all cells of a box. The inner loop consists of a comparison and two additions.
+Seen in libjpeg-turbo: 36a4ccccd3 1994-09-24 Version 5 uses Thomas's incremental method to compute the distances from a palette entry to all cells of a box. The inner loop consists of a comparison and two additions. • Also seen in SuperCollider (supercollider-055): f0d4f47a33 2002-09-06 Present since the import: the smooth random signal generator solves for the second difference at each new random target and then adds twice per sample.
 
 ### jpegturbo-045 — Form several small multiples of a value by repeated addition of its double
 Lens: cpu-microopt · Source: libjpeg-turbo

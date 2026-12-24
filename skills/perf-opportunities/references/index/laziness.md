@@ -1,4 +1,4 @@
-# Lens: laziness (478 techniques)
+# Lens: laziness (479 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -246,7 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-079 | Bound event frequency by the observation rate, not the simulated rate | If a high-frequency process is only observed at discrete points, schedule one event at the next point where its effect becomes visible.
 - mgba-080 | Classify state as "can't affect output" and short-circuit it | Track a cheap derived flag that says whether a unit's output can change (silent, constant or active).
 - mgba-082 | Compare before storing so unchanged writes don't invalidate anything | A spurious invalidation (cache flush, notification, re-render) usually costs far more than one comparison. (also: PostgreSQL, Snes9x, PPSSPP, DuckStation)
-- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR, Redis, PPSSPP, Dolphin, Valkey, Velox, Wasmtime)
+- mgba-083 | Set a dirty flag on write and rebuild derived data on read | When a derived table depends on inputs that change more often than the table is consumed, don't rebuild it on every change. (also: Flycast, Snes9x, DuckStation, KFR, Redis, PPSSPP, Dolphin, Valkey, Velox, Wasmtime, SuperCollider)
 - mgba-086 | Don't draw what an opaque layer will cover | Before rendering a lower layer, subtract the regions an opaque upper layer will overwrite.
 - mgba-089 | Bypass generic dispatch when the target is known | A hot internal path that always hits the same sink shouldn't go through a polymorphic, decode-everything entry point.
 - mgba-104 | Coalesce UI mutations into the paint pass; remove items in bulk or from the end | Updating a widget per item triggers layout and paint per item.
@@ -349,7 +349,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-107 | Memoize expensive external queries | Font measurement, filesystem probes and name lookups often return the same answer for the same input. (also: esbuild)
 - ppsspp-111 | Load tree nodes on demand | Walking a whole hierarchical structure at open time costs I/O proportional to its total size.
 - ppsspp-116 | Defer a decision until the information that settles it exists | Doing an expensive step early, before you know whether it is needed, means sometimes doing it for nothing. (also: BoringSSL)
-- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation, Skia, Mesa)
+- ppsspp-144 | Rebuild derived objects only when their inputs changed | UI menus, loaders and other derived objects are often rebuilt on every event even when nothing they depend on changed. (also: Snes9x, DuckStation, Skia, Mesa, SuperCollider)
 - ppsspp-168 | Don't verify what you already know | Change detection costs real work. Data known to be immutable can skip the check. Data known to change every time, such as video frames, can be assumed changed without hashing it. (also: Git)
 - ppsspp-183 | Derive state once per state change, not once per item | If a per-vertex or per-pixel routine keeps reading raw configuration and deriving things from it (enable bits, colour factors, function IDs, masks), compute a compact derived struct once when the state… (also: PCSX2, ares)
 - ppsspp-211 | Cache derived results, with explicit or scoped invalidation | If something expensive is derived from inputs that rarely change, keep it. (also: DuckStation, Polars, Mesa)
@@ -422,6 +422,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
 - stockfish-028 | Produce candidates in stages and stop when one suffices | If the consumer usually stops after a few candidates, do not create, score and sort all of them first.
+- supercollider-016 | Leave a large delay buffer uncleared and return zero for places never written | A new delay line should sound silent. Instead of clearing the memory, count how many samples have been written and return zero for reads beyond them. Once the buffer has been filled, switch to the version…
 - svtav1-028 | Compare with a constant without filling a block | If a prediction is one value for the whole block, keep that value in a register and compare the source directly with it.
 - tantivy-025 | Thread the current candidate through construction | Creating an iterator often includes positioning it on its first match, which can be expensive.
 - tantivy-027 | Rank by a cheap internal key and convert only the winners | Rank by the raw stored representation as long as its order equals the order of the final value: an order-preserving integer, or a term number in a sorted dictionary.

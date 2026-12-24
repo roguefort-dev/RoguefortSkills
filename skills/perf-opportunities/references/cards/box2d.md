@@ -59,12 +59,12 @@ Watch out: This is a change of behaviour. Announce it, compare with reference sc
 Seen in Box2D: 8c65dcb91a 2026-04-30 The biased pass of the contact solver no longer applies friction, described in the message as a behaviour change and an "almost free perf gain".
 
 ### box2d-010 — Use open addressing with a power-of-two capacity and delete by shifting back
-Lens: algorithms · Source: Box2D
+Lens: algorithms · Source: Box2D · Also: SuperCollider
 Principle: Store keys directly in one flat array, probe linearly, and keep the load at or below one half. On deletion, move later members of the probe run into the gap instead of leaving a marker.
 Why it is faster: A lookup usually touches one line, with a mask in place of a division. Without deletion markers the probe runs do not grow over time, so a table with constant insertion and removal never needs cleaning up by rehashing.
 Applies elsewhere: Web / backend: Deduplication sets and connection tables with constant turnover. • Native / systems: Symbol tables, page tables in software, flow tables in packet processing. • Audio / DSP / graphics: Vertex welding and spatial hashing of particles. • Embedded: One static array and no allocation; easy to verify.
 Watch out: Linear probing needs a good hash function; with a weak one, runs grow long. Entries move on removal, so keep no pointers into the table. Reserve one key value as empty. Measured for this catalogue on a Ryzen 9 7900X: a SIMD-probed table was 1.7x to 4x faster up to 30000 keys and about equal in lookups at 800000, where shifting back ran at 0.78x to 0.85x of tombstones
-Seen in Box2D: ec0e21c8a3 2024-08-11 The pair set uses linear probing, a power-of-two capacity, growth at half load and removal that shifts entries back. • d1ce06b274 2025-09-11 Dropped the stored copy of the hash from each entry, leaving only the 64-bit key. • 5e6cedd2fb 2025-09-05 Compared the set with the Verstable library and kept its own, since there were no significant gains.
+Seen in Box2D: ec0e21c8a3 2024-08-11 The pair set uses linear probing, a power-of-two capacity, growth at half load and removal that shifts entries back. • d1ce06b274 2025-09-11 Dropped the stored copy of the hash from each entry, leaving only the 64-bit key. • 5e6cedd2fb 2025-09-05 Compared the set with the Verstable library and kept its own, since there were no significant gains. • Also seen in SuperCollider (supercollider-007): f0d4f47a33 2002-09-06 Present since the import: after a removal, a helper walks to the next empty slot and moves each entry whose search now ends at an earlier slot. The tables are kept at most half full.
 
 ### box2d-011 — Find connected components with union-find over edge arrays instead of a graph search
 Lens: algorithms · Source: Box2D

@@ -35,12 +35,12 @@ Watch out: Cached geometry must be rebuilt whenever the size changes. Keep it in
 Seen in PFFFT: c1f9c6d 2026-12-11 Removed two integer divides per pass, each 10-26 cycles depending on the core.
 
 ### pffft-005 — Index a sine table with a wrapping integer phase
-Lens: lookup-tables · Source: PFFFT · Also: libvips
+Lens: lookup-tables · Source: PFFFT · Also: libvips, SuperCollider
 Principle: Represent phase as an unsigned integer in which the full range is one turn. The top bits index the table and overflow wraps the phase for free. Extend the table by a quarter period so that cosine is a fixed offset into the same data.
 Why it is faster: No comparison or modulo is needed to wrap, and phase never loses precision over time. A 5/4-length table serves both functions with no second mask or table.
 Applies elsewhere: Web / backend: Round-robin or consistent-hash positions kept as wrapping integers. • Native / systems: Angles in games stored as integer turns. • Audio / DSP / graphics: Wavetable oscillators and direct digital synthesis. • Embedded: Standard timer-interrupt sine generation for motors and tones.
 Watch out: Table size limits spectral purity. Interpolate or dither if the spurs are audible or out of spec. This works for any fixed shift: repeat the first entries behind the end, as many as the shift is long.
-Seen in PFFFT: 29eb847 2020-11-11 The decimating down-converter in pf_cic.cpp drives its mixer with a 64-bit fixed-point phase and a table of 5/4 period. • Also seen in libvips (libvips-035): 4d758af087 2014-03-24 Added the line form of the Hough transform with a table of sines. • ce1f236c4d 2018-02-02 Doubled the table so that the cosine index needs no remainder: "another 2x" faster.
+Seen in PFFFT: 29eb847 2020-11-11 The decimating down-converter in pf_cic.cpp drives its mixer with a 64-bit fixed-point phase and a table of 5/4 period. • Also seen in libvips (libvips-035): 4d758af087 2014-03-24 Added the line form of the Hough transform with a table of sines. • ce1f236c4d 2018-02-02 Doubled the table so that the cosine index needs no remainder: "another 2x" faster. • Also seen in SuperCollider (supercollider-056): f0d4f47a33 2002-09-06 Present since the import: oscillators keep a fixed-point phase with 16 fraction bits; the pulse-train, saw and square units get the numerator phase by an integer multiplication with the harmonic count.
 
 ### pffft-006 — Give the "loop runs once" case its own code
 Lens: branching-fast-paths · Source: PFFFT · Also: Embree

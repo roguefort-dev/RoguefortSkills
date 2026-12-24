@@ -1,4 +1,4 @@
-# Lens: compiler-build (241 techniques)
+# Lens: compiler-build (243 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -188,7 +188,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-157 | Hoist invariant products and use the smallest matrix that does the job | In nested loops, compute a product that only depends on the outer index once per outer iteration.
 - ppsspp-218 | Write loops the autovectorizer can handle | Compilers vectorize simple reductions and element-wise loops, but only if element types are narrow and consistent and the pointers provably don't alias.
 - ppsspp-246 | Mark impossible switch defaults unreachable | A dense switch compiles to a jump table guarded by a range check. (also: DuckStation)
-- ppsspp-247 | Read every source into temporaries before writing any destination | When source and destination are elements of the same array, the compiler must assume the first store may change the next load. (also: Abseil)
+- ppsspp-247 | Read every source into temporaries before writing any destination | When source and destination are elements of the same array, the compiler must assume the first store may change the next load. (also: Abseil, SuperCollider)
 - ppsspp-286 | A final pass that rewrites code into interpreter-friendly variants | Run a last lowering pass that specializes common shapes into cheaper opcodes, such as a two-operand form when the destination equals the source.
 - rayon-024 | Pass whole runs between pipeline stages, not single items | Give each stage of a push pipeline a "consume this whole run" operation next to "consume one item", and implement it in every stage.
 - rayon-027 | Combine many parts as a balanced tree rather than a chain | When a macro, template or builder joins n components with a two-way operation, group them so that the nesting depth is log n and not n. (also: V8, CPython)
@@ -226,6 +226,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-092 | Replace a huge unrolled switch with compact rules, then force inlining | Thousands of lines of generated case code blow out the instruction cache.
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
+- supercollider-061 | Compile literal blocks of control messages as jumps in the same function | If a language writes conditions and loops as calls with function arguments, look at the arguments during compilation.
+- supercollider-063 | Reuse the frame of the caller for a call in tail position | If a call is the last thing a function does, nothing of its frame is needed afterwards.
 - svtav1-067 | Serve the other axis through a transpose | If two families of kernels differ only by exchanging rows and columns, keep one and transpose its output for the other.
 - tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto, Go)
 - tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT, Apache Arrow, Oxc, .NET)

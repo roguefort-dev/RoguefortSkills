@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "supercollider-036",
+  "winner": "original",
+  "start": "a tone of n equal harmonics needs one division by a sine for each sample",
+  "result": "over a library cosine for each harmonic: table of reciprocals with a mark 8.54-8.71x (n=4), 128-132x (n=50), 897-922x (n=400), sines from a table and a plain division 9.25-9.39x, 146-148x, 966-978x; native 21.8-22.0x, 244-250x, 2052-2063x against 23.2-23.5x, 272-279x, 2142-2154x; the table is also less exact (3.6e-5 against 1.8e-7 of the peak at n=4)"
+ },
+ {
+  "drop": "supercollider-047",
+  "winner": "opus-058",
+  "start": "a second-order recursion on one signal moves its state by copying after every sample",
+  "result": "three steps written out 1.00-1.04x over the plain loop in all 4 cases, base and native, because the compiler removes the copies; opus-058 (newest state last) 2.37-2.59x"
+ }
+]

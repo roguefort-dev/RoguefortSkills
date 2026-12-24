@@ -107,12 +107,12 @@ Watch out: Do not use this if the check has a visible effect, such as raising an
 Seen in LuaJIT: 5ff994fa37 2010-05-08 "Add weak guards", used first for table allocations. • 54978e481b 2011-03-07 "Make overflow guards weak."
 
 ### luajit-020 — Swap the meaning of a mark instead of clearing all marks
-Lens: amortization · Source: LuaJIT
+Lens: amortization · Source: LuaJIT · Also: SuperCollider
 Principle: Use two values for "not visited in this round" and alternate between them. Changing the current value makes all old marks stale at once.
 Why it is faster: Resetting a flag on every object needs a pass over all of them. Here the switch is one assignment, and the sweep repaints survivors while it visits them anyway.
 Applies elsewhere: Web / backend: Generation numbers for cache invalidation: raise the global number instead of clearing the map. • Native / systems: Visited stamps in graph searches, epoch-based reclamation. • Audio / DSP / graphics: Frame counters as "drawn in this frame" marks. • Embedded: Alternating sequence bits in protocols and log sectors.
 Watch out: Every old mark must be repainted before the value is used again. With counters, think about wrap-around. Measured for this catalogue on a Ryzen 9 7900X: with 1% of objects marked in a baseline build, it ran at 0.89x to 0.90x of clearing all marks; a generation number per object was 2.1x to 2.2x faster.
-Seen in LuaJIT: 55b1695971 2009-12-08 Objects have two white colours. The collector flips the current one at the end of marking, so that objects created during the sweep are not mistaken for dead ones.
+Seen in LuaJIT: 55b1695971 2009-12-08 Objects have two white colours. The collector flips the current one at the end of marking, so that objects created during the sweep are not mistaken for dead ones. • Also seen in SuperCollider (supercollider-021): f0d4f47a33 2002-09-06 Present since the import: object colours are byte values relative to the current black, and the flip adds four to it, so former black objects read as white. • 148ebcb61b 2004-08-01 Only the major flips advance the colours from then on; survivors of minor cycles stay black.
 
 ### luajit-021 — Record the changed container once, not each stored value
 Lens: amortization · Source: LuaJIT · Also: V8
@@ -315,12 +315,12 @@ Watch out: Signed right shifts copy the sign bit, so the rule for b holds for un
 Seen in LuaJIT: 455917fa0a 2011-10-25 Adds the rules (i & k1) shift k2 to (i shift k2) & (k1 shift k2), and the removal of a mask that a shift makes redundant. • cf8a5bea89 2017-04-30 Adds the rules for mixed AND and OR with constants.
 
 ### luajit-071 — Build a random float by filling the mantissa bits
-Lens: cpu-microopt · Source: LuaJIT · Also: ispc, libjxl
+Lens: cpu-microopt · Source: LuaJIT · Also: ispc, libjxl, SuperCollider
 Principle: Put random bits into the mantissa of a double with a fixed exponent for [1, 2), then subtract 1. All results are equally spaced in [0, 1).
 Why it is faster: It needs a mask, an OR and one subtraction, with no conversion from a 64-bit integer and no division. The conversion of unsigned 64-bit integers is a multi-instruction sequence on many machines.
 Applies elsewhere: Web / backend: Fast noise in WebAssembly, or with typed array views of the same buffer. • Native / systems: Simulation and sampling loops. • Audio / DSP / graphics: Dither and noise generators; for 32-bit floats use 23 random bits. • Embedded: Avoids a soft-float division per random number.
 Watch out: The result has 52 random bits, not 53. If the low bits of the generator are weak, use the high bits. Measured for this catalogue on a Ryzen 9 7900X: in a native build it tied with dividing the integer, 0.94x to 1.02x, and numbers drawn one by one gained nothing in either build.
-Seen in LuaJIT: 1d1fed48a0 2009-12-08 The generator step returns a double in "the range 1.0 <= d < 2.0", made from 52 random bits, and the caller subtracts 1. • a44f53acf5 2020-06-15 The step moves to a shared module and returns the raw bit pattern, for use by the interpreter and by compiled code. • Also seen in ispc (ispc-017): a2996ed5d9 2011-08-03 Builds the random float from 23 random bits this way. Before, it converted 24 bits and divided, so the resolution drops by one bit. • Also seen in libjxl (libjxl-048): ff09371267 2019-12-27 `jxl/noise.cc` in the import makes its random image rows this way, a whole batch from the generator at a time.
+Seen in LuaJIT: 1d1fed48a0 2009-12-08 The generator step returns a double in "the range 1.0 <= d < 2.0", made from 52 random bits, and the caller subtracts 1. • a44f53acf5 2020-06-15 The step moves to a shared module and returns the raw bit pattern, for use by the interpreter and by compiled code. • Also seen in ispc (ispc-017): a2996ed5d9 2011-08-03 Builds the random float from 23 random bits this way. Before, it converted 24 bits and divided, so the resolution drops by one bit. • Also seen in libjxl (libjxl-048): ff09371267 2019-12-27 `jxl/noise.cc` in the import makes its random image rows this way, a whole batch from the generator at a time. • Also seen in SuperCollider (supercollider-057): f0d4f47a33 2002-09-06 Present since the import: the random generator header builds its uniform, bipolar and coin values from exponent constants and the upper random bits.
 
 ### luajit-072 — Print integers from the front, in groups, by multiplication
 Lens: cpu-microopt · Source: LuaJIT
@@ -459,12 +459,12 @@ Watch out: Debuggers, collectors and checkers must know the convention. The offs
 Seen in LuaJIT: bb0384c366 2010-02-10 Functions store the address of their bytecode instead of a reference to the prototype. Prototype fields are read at a negative offset. • d5a46621f9 2010-02-08 The separate bytecode pointer is dropped, because the bytecode directly follows its header. • 6194b1c896 2010-02-08 All arrays of a prototype are placed in one allocation, which makes these derived addresses possible.
 
 ### luajit-097 — Store the type tag inside the unused bit patterns of a double
-Lens: memory-layout · Source: LuaJIT
+Lens: memory-layout · Source: LuaJIT · Also: SuperCollider
 Principle: A double has a huge number of not-a-number patterns, and hardware produces only one of them. Use the others to hold a type tag plus a pointer or small value, so that every value fits in 8 bytes.
 Why it is faster: Values shrink from 16 bytes to 8, which halves the memory traffic for arrays and stacks. Numbers need no unpacking, because the bits already are the double, and one compare separates numbers from everything else.
 Applies elsewhere: Web / backend: Dense typed arrays of doubles that mark missing or special entries with distinct NaN payloads. • Native / systems: Interpreters, spreadsheet cells and JSON trees that hold mixed values. • Audio / DSP / graphics: Mark "no automation value here" inside a float stream without a second array. • Embedded: The same idea fits 32-bit floats with 22 payload bits, for small indices.
 Watch out: Inputs from outside can contain arbitrary NaN patterns, so canonicalise them first. Address spaces above 47 bits break the pointer encoding.
-Seen in LuaJIT: 55b1695971 2009-12-08 lj_obj.h defines 8-byte values whose upper half is a type tag for all non-number types: "The FPU only generates one type of NaN". • cb481ddc8f 2015-01-03 Extends the scheme to 64-bit references: "Actually NaN tagging with 47 bit pointers and 13+4 bit tags."
+Seen in LuaJIT: 55b1695971 2009-12-08 lj_obj.h defines 8-byte values whose upper half is a type tag for all non-number types: "The FPU only generates one type of NaN". • cb481ddc8f 2015-01-03 Extends the scheme to 64-bit references: "Actually NaN tagging with 47 bit pointers and 13+4 bit tags." • Also seen in SuperCollider (supercollider-069): f0d4f47a33 2002-09-06 Present since the import: a slot is a union of a double and two 32-bit words, and tag values in the upper word lie in the range of NaN patterns. 64-bit builds used a separate tag field from 2009 (60bb2887fb) until 2025 (3aa5009397), when the tags inside NaN came to them too.
 
 ### luajit-101 — Store many small records as one flat typed array
 Lens: memory-layout · Source: LuaJIT · Also: EnTT, .NET

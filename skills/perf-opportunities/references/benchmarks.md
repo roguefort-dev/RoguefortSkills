@@ -1,4 +1,4 @@
-# Head-to-head results (107)
+# Head-to-head results (109)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -82,6 +82,8 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat snappy-050 | does a left shift lose bits | 0.49-0.89x of shifting there and back when half lose bits, 0.49-0.52x chained, 0.66-1.03x in a reader of numbers; 1 in 100: 1.01-1.13x base, where a mask made with a shift is as fast, 0.8-0.83x native
 - the plain original beat snappy-054 | short appends with a room test in each round | 0.89-0.97x of one test at the loop head with pieces from 300 bytes, 0.94-1.06x with pieces of 30 bytes (middle below 1)
 - the plain original beat stockfish-025 | bring a short list into the order of a list of keys | inner loop one place later against the loop from the own place: 0.93-1.18x (3, 8 records, random order), 0.81-1.15x (30, 100), 0.04-0.18x already in order, 0.47-0.89x with one record moved; a table of places (luajit-014) gives 4.07-16.8x at 30-100 records in random order (6 runs, base and native)
+- the plain original beat supercollider-036 | a tone of n equal harmonics needs one division by a sine for each sample | over a library cosine for each harmonic: table of reciprocals with a mark 8.54-8.71x (n=4), 128-132x (n=50), 897-922x (n=400), sines from a table and a plain division 9.25-9.39x, 146-148x, 966-978x; native 21.8-22.0x, 244-250x, 2052-2063x against 23.2-23.5x, 272-279x, 2142-2154x; the table is also less exact (3.6e-5 against 1.8e-7 of the peak at n=4)
+- opus-058 beat supercollider-047 | a second-order recursion on one signal moves its state by copying after every sample | three steps written out 1.00-1.04x over the plain loop in all 4 cases, base and native, because the compiler removes the copies; opus-058 (newest state last) 2.37-2.59x
 - onetbb-064 beat svtav1-012 | results of parallel work arrive in any order and must leave in order | ring by number against the heap: 0.97-1.45x in order, 1.23-1.43x up to 4 away, 4.26-23.2x otherwise; a ring that doubles when needed, without a known bound: 0.98-19.3x over all cases
 - the plain original beat svtav1-062 | the cheapest of a few rounded values is chosen by squared error plus weighted bits | d(d-2t) against totals less a common base: 0.89-1.05x one by one, 0.93-1.10x in a chain, 0.86-1.11x in lanes; against whole totals 0.79-1.10x
 - the plain original beat svtav1-070 | rows of a constant length a little above a multiple of the vector are copied | cut in two against one constant copy, 68 to 516 bytes: mostly 0.9-1.1x, 0.70-1.29x over ten runs; overlapping vectors (mimalloc-027) 0.73-1.40x, no steady gain either

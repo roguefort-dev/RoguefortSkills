@@ -1,4 +1,4 @@
-# Lens: lookup-tables (175 techniques)
+# Lens: lookup-tables (177 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -86,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-025 | Fold a two-range lookup into one table with a computed shift | If a mapping repeats its pattern at a coarser scale, use one small table for both ranges.
 - libjxl-030 | Resolve special codes into a table once per setup | Short codes often stand for values that depend on a setting, such as distances that depend on the row width.
 - libjxl-032 | Clamp a value to a small range and look up its class | If a chain of thresholds on one number decides the outcome, every number past the outer thresholds has the same outcome.
-- libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1)
+- libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1, SuperCollider)
 - libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number. (also: ispc, Mesa)
 - libvips-036 | Look up an angle from a few top bits of both coordinates | When only a rough direction is needed, keep the top four bits of each signed component and join them to one 8-bit index.
 - liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate, Go)
@@ -123,7 +123,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-016 | Prove that a pointer is yours with a back-reference table | Store in each block header a small index into a table whose entry points back to that header.
 - opus-020 | Precompute a bounded two-parameter recurrence into a constant table | When an algorithm repeatedly needs entries of a recurrence over two small bounded integers, compute the whole reachable triangle once, offline or at first use, and index it directly instead of regenerating…
 - opus-022 | Index a lookup cache on geometrically spaced levels instead of every integer | When callers can accept a coarser set of input values, restrict inputs to logarithmically spaced levels, cache only those, and map level index to value with a cheap formula.
-- opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR)
+- opus-023 | Exploit symmetry to halve trig and odd-function lookup tables | Store only a quarter-wave cosine table and read sines from mirrored indices, apply a small fixed phase offset as a cheap separate rotation, and for odd functions such as tanh store only the non-negative half… (also: KFR, SuperCollider)
 - opus-025 | Store weights derived from a codebook entry in a table next to it | If weights derived from a codebook entry are a pure function of that entry, precompute them and ship them as a constant table indexed like the codebook, used by both encoder and decoder.
 - oxc-035 | Look up the binding strength in a table that covers every token | After each operand, an expression parser asks whether the next token is an operator that binds tightly enough.
 - pcsx2-031 | Precompute offset tables for swizzled or tiled addressing | Addressing tiled or swizzled memory involves bit shuffling for every pixel. (also: Flycast, Snes9x)
@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-267 | Memoize the result of a brute-force geometric search | If an offset is found by scanning a 2-D grid until an address matches, and the same pairs of surfaces come up again and again, cache the answer keyed on both surfaces' parameters.
 - pcsx2-289 | Store hash chains as contiguous arrays ended by a sentinel | A linked hash chain costs a cache miss per hop.
 - pcsx2-296 | Index cached surfaces by memory page | To find which cached textures a memory write invalidates, keep one list of surfaces per page of guest memory. (also: DuckStation)
-- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn. (also: libvips)
+- pffft-005 | Index a sine table with a wrapping integer phase | Represent phase as an unsigned integer in which the full range is one turn. (also: libvips, SuperCollider)
 - ppsspp-062 | Precompute shift/mask pairs for table-driven decoding | A decoder that walks nested tables should store each level's field extraction ready to use: a shift and a ready-made mask, not a bit count to turn into a mask each step.
 - ppsspp-083 | Prefer branch-free arithmetic to a large lookup table | A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes.
 - ppsspp-095 | Table-driven side effects instead of per-entry callbacks | When most handlers in a dispatch table only mark something dirty, store the dirty mask as data in the table.
@@ -167,6 +167,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-018 | Pick a full table or an interpolated one by comparing their sizes | If a parameter takes only a few distinct values, store the exact coefficients for each one.
 - speexdsp-019 | Divide out the steep part so a tiny table is enough | If a costly function has a singular or steep factor that is cheap to compute, tabulate only the smooth remainder.
 - stockfish-052 | Find a multiplier that turns scattered bits into an index | A function depends only on a few scattered bits of a word.
+- supercollider-035 | Store each table segment as a line that fits the way the fraction is produced | Linear interpolation in a table needs two neighbours, a difference and a fraction.
+- supercollider-038 | Overlay sparse dispatch rows in one array by giving each row an offset | A table with a row per method name and a column per class is almost empty.
 - tantivy-048 | Look up the length class of a byte in a 16-entry table | When the leading bits of a byte determine a length, index a tiny table with its high four bits.
 - v8-083 | Combine a table with a short polynomial | Split the argument into a coarse part, looked up in a table, and a tiny rest, for which a few terms of a series are enough. (also: r8brain-free-src)
 - vectorscan-065 | Test membership in any set of bytes with small tables | Store the 256 membership bits as two tables of 16 bytes, one for each value of the top bit.

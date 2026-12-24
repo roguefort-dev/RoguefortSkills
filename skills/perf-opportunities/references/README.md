@@ -1,23 +1,23 @@
 # Technique library
 
-7465 distinct optimization techniques mined from the commit histories of 123 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7852 cross-project duplicates folded).
+7480 distinct optimization techniques mined from the commit histories of 124 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7924 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1193 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 478 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1195 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 479 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 196 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 331 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 175 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| caching | 332 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 177 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 282 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 744 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 241 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| cpu-microopt | 746 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 243 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 372 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 642 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 436 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 499 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| memory-layout | 643 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 438 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 501 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 230 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 304 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 204 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
@@ -139,6 +139,7 @@
 | speexdsp | speexdsp | 39 |
 | SQLite | sqlite | 163 |
 | Stockfish | stockfish | 20 |
+| SuperCollider | supercollider | 15 |
 | SVT-AV1 | svtav1 | 30 |
 | Tantivy | tantivy | 40 |
 | TigerBeetle | tigerbeetle | 120 |

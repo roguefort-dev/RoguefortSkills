@@ -51,12 +51,12 @@ Watch out: With three leading bits the class is less than 25% under the true cos
 Seen in Caffeine: 56bf6392a2 2021-06-02 Adds the CAMP policy to the simulator. Costs are rounded to a configured number of leading bits, each rounded cost has its own list, and a tree orders the lists only. • 2f494fd30a 2021-04-12 Rewrites a related policy, GDWheel, in the simulator with circular lists in an array of queues, so that its steps are constant.
 
 ### caffeine-014 — Compute the next occurrence of each element by one pass from the end
-Lens: algorithms · Source: Caffeine
+Lens: algorithms · Source: Caffeine · Also: SuperCollider
 Principle: To know for each position where the same key comes again, go backwards and remember for each key the last position seen. Write the result next to the input, which can be a file that all users share.
 Why it is faster: One lookup per element replaces a list of positions per key. The only thing in memory is one entry per different key; the results can be read in order from disk.
 Applies elsewhere: Web / backend: Session analysis: when does this user come back. • Native / systems: Register allocation and offline cache studies. • Audio / DSP / graphics: Finding the next key frame or the next change of a parameter. • Embedded: Building jump tables for a script at build time.
-Watch out: The whole input must be known before the first result can be used. Read the file in blocks from the end and each block forwards; going back element by element is slow on disk.
-Seen in Caffeine: 1226a67963 2026-07-22 Writes the trace once to a temporary file and fills in the next use in blocks from the end. The message reports about twice the speed and about a quarter of the heap for a trace with a cache of 4M entries, with identical results.
+Watch out: The whole input must be known before the first result can be used. Read the file in blocks from the end and each block forwards; going back element by element is slow on disk. The last reader of a value is the first one met going backwards, which tells when its buffer can be reused.
+Seen in Caffeine: 1226a67963 2026-07-22 Writes the trace once to a temporary file and fills in the next use in blocks from the end. The message reports about twice the speed and about a quarter of the heap for a trace with a cache of 4M entries, with identical results. • Also seen in SuperCollider (supercollider-005): c10e79e39a 2011-06-29 The buffer allocation of the parallel server stores the last reader of each output in a map filled by a reverse pass; the message names the quadratic complexity it avoids. • 6a0431d8a0 2012-10-23 Reserves the list of buffers from the number of units. • 535647c0da 2012-10-23 The commit just before that one reserves the list of units to calculate, and adds a comment that the allocation as a whole is still quadratic, because each allocate call searches linearly.
 
 ### caffeine-016 — Skip the bookkeeping for a limit until the limit is in sight
 Lens: laziness · Source: Caffeine

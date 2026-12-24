@@ -115,12 +115,12 @@ Watch out: Advance the clock once for each hit, before the walk. The input graph
 Seen in libvips: dc21cfb06f 2025-01-26 Made a hit update the time stamps of all upstream operations. Before, the source image could be forced out by the operations performed on it, although it was still in use.
 
 ### libvips-033 — Read an expensive function from a table and interpolate
-Lens: lookup-tables · Source: libvips · Also: SVT-AV1
+Lens: lookup-tables · Source: libvips · Also: SVT-AV1, SuperCollider
 Principle: If the argument lies in a known range, store the function at evenly spaced points. At run time take the two neighbours and mix them by the fraction.
 Why it is faster: A cube root or a power takes many times longer than two loads, a multiplication and an addition. Interpolation makes the error fall with the square of the step, so a moderate table is precise. A very large table would lose its gain to cache misses.
 Applies elsewhere: Web / backend: Precompute an easing curve. • Native / systems: Tabulate logarithms for a scoring loop. • Audio / DSP / graphics: Read sines, windows and waveshapers from tables. • Embedded: Linearise a sensor with a small table in flash.
 Watch out: Check the error where the function is steep; near zero a root needs a finer step or a separate formula. The last point needs its own entry or a clamp. Measured for this catalogue on a Ryzen 9 7900X: near zero a root was far off with even steps; interpolating 8 to 16-bit input was 5 to 9x slower than a full ready table
-Seen in libvips: 5494f610e2 2007-08-29 In the first import, im_XYZ2Lab.c reads the cube root from a table of 100,000 entries with interpolation. The ChangeLog says 5x faster. • 63a06e5f81 2012-11-01 Used one table for all colour channels, with more points from float to integer and fewer the other way. • Also seen in SVT-AV1 (svtav1-046): 796bc3132d 2021-08-25 Computes log(1 + x) for the noise level with 32 entries per unit and linear interpolation, and a straight line for large inputs.
+Seen in libvips: 5494f610e2 2007-08-29 In the first import, im_XYZ2Lab.c reads the cube root from a table of 100,000 entries with interpolation. The ChangeLog says 5x faster. • 63a06e5f81 2012-11-01 Used one table for all colour channels, with more points from float to integer and fewer the other way. • Also seen in SVT-AV1 (svtav1-046): 796bc3132d 2021-08-25 Computes log(1 + x) for the noise level with 32 entries per unit and linear interpolation, and a straight line for large inputs. • Also seen in SuperCollider (supercollider-040): 5616d53aca 2010-06-03 Functions get a method that returns a sampled version of themselves: by default 80 points between 0 and 1, read with linear interpolation, and with the argument limited to the range.
 
 ### libvips-034 — Use the exponent and top bits of a float as the table index
 Lens: lookup-tables · Source: libvips · Also: ispc, Mesa

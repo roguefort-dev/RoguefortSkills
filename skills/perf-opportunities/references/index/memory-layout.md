@@ -1,4 +1,4 @@
-# Lens: memory-layout (642 techniques)
+# Lens: memory-layout (643 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -57,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - capnp-037 | Store each field as its difference from the default so a blank record is all zeros | Keep fields as `value XOR default`. A new record is then just zeroed memory, whatever the defaults are, and a getter costs one extra XOR with a constant known at compile time. Any reversible combination…
 - clickhouse-064 | Store a one-word state in the table slot that would hold its pointer | Generic grouping stores a pointer to an allocated state per key.
 - clickhouse-065 | Fill the hash table more densely before giving up on memory | A half-empty table wastes memory to keep probes short. (also: Stockfish)
-- clickhouse-070 | Keep positions and values of non-default rows only | When nearly all rows hold the default value, store the others with their row numbers. (also: Oxc)
+- clickhouse-070 | Keep positions and values of non-default rows only | When nearly all rows hold the default value, store the others with their row numbers. (also: Oxc, SuperCollider)
 - clickhouse-071 | Do not embed a process-wide statistics object in every small object | A type meant to exist once per process or thread, such as a table of all counters, becomes very expensive when it is embedded in something that exists per open file.
 - clickhouse-074 | Limit merged blocks by bytes as well as rows | Compute the average row width from the inputs and choose the number of rows per output block so that it stays near a byte target, with a small minimum. (also: Velox)
 - clickhouse-075 | Do not keep index columns that can never decide a search | In a sparse index over a compound key, measure how often each column changes between neighbouring entries.
@@ -174,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-072 | Store the scan bits and the remaining bits separately, each once | A two-stage search scans the leading bits of a code and refines with the full code.
 - fasthttp-055 | Keep the last bytes sent instead of a live compressor | To let each message refer to earlier ones, store only the last few KB of the text per connection.
 - ffmpeg-180 | Pad buffers and index spaces so inner loops need no edge or bounds checks | Allocate a guard region after input and output buffers so that reads and block copies may overrun by a bounded amount, and check limits once per chunk instead of per byte. (also: dav1d)
-- ffmpeg-183 | Merge the small tables a hot routine uses into one block addressed from a single base | When a routine indexes several separate global tables, lay them out back to back in one array and address each as base plus constant offset.
+- ffmpeg-183 | Merge the small tables a hot routine uses into one block addressed from a single base | When a routine indexes several separate global tables, lay them out back to back in one array and address each as base plus constant offset. (also: SuperCollider)
 - ffmpeg-185 | Produce sub-images by adjusting offset and stride, not by copying pixels | If the output is a rectangular or row-interleaved subset of the input, describe it as a new view: same storage, different start pointer, row step and dimensions.
 - ffmpeg-186 | Keep just the edge rows and columns a neighborhood filter needs, not a second frame | An in-loop filter that reads unfiltered neighbors across block boundaries seems to require a full unfiltered copy.
 - ffmpeg-187 | Fuse multiple scans into one pass and transform only the part you will read | A parser that scans for unit boundaries, then un-escapes each unit, then scans again for headers reads the data several times.
@@ -273,7 +273,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-052 | Carry lifecycle state in the record header, not in external file metadata | If a background process decides what to do with a record (expire it, drop it) from side metadata such as a file mtime, stamp the deciding value into the record's own header the first time it is processed.
 - kfr-040 | Fold a reordering pass into the pass that already loads and stores the data | If a computation pass is followed by a pure permutation, let the computation write its results straight to their final positions. (also: PFFFT)
 - kfr-042 | Decide at plan time which buffer each stage reads so no final copy is needed | A chain of stages alternating between output and scratch can end in the wrong one. (also: r8brain-free-src)
-- kfr-043 | Handle a circular buffer as at most two linear runs | Any span in a ring buffer consists of one run up to the end and one from the start.
+- kfr-043 | Handle a circular buffer as at most two linear runs | Any span in a ring buffer consists of one run up to the end and one from the start. (also: SuperCollider)
 - kfr-044 | Follow permutation cycles with a small bitmap to transpose in place | A rectangular matrix can be permuted in place by walking each cycle and moving elements along it.
 - kfr-045 | Store two-dimensional data in one flat block | Replace an array of separately allocated rows by one contiguous array with a shape.
 - libdeflate-068 | Store the next few nodes in each linked-list link | When a list is walked far more often than it is changed, let each node hold the next several nodes packed in one word.
@@ -290,7 +290,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-033 | Drop offsets and headers when all entries have the same size | If every key in a table has the same size and there is no separate value, store the keys as a plain array and keep the size once per table. (also: QuestDB)
 - luajit-094 | Count events in a small table indexed by a hash of the address | To find hot spots, hash the address of the site into a small fixed array of narrow counters instead of storing one counter per site.
 - luajit-096 | Store the pointer the hot path needs and derive the others from it | If a record holds a reference to an object and the hot path always follows it to reach a second address, store that second address instead.
-- luajit-097 | Store the type tag inside the unused bit patterns of a double | A double has a huge number of not-a-number patterns, and hardware produces only one of them.
+- luajit-097 | Store the type tag inside the unused bit patterns of a double | A double has a huge number of not-a-number patterns, and hardware produces only one of them. (also: SuperCollider)
 - luajit-101 | Store many small records as one flat typed array | Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types. (also: EnTT, .NET)
 - luajit-104 | Carry neighbouring values across iterations in locals | If an iteration reads an element that the previous one has read or written, keep it in a local variable. (also: CRoaring)
 - lucene-101 | Collect ids in a list first and change to a bit set at a threshold | The number of matches is unknown when collecting starts.
@@ -576,6 +576,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-064 | Use alignment padding as scratch space | Alignment holes in a struct are free storage.
 - stockfish-098 | Merge two running arrays that are only read as a sum | If two arrays are updated separately but every reader adds them element by element, keep only the sum and let both kinds of updates change it directly.
 - stockfish-099 | Reorder elements so that zeros fall into the same block | When blocks can be skipped only if all their elements are zero, the order of the elements decides how often that happens.
+- supercollider-068 | Assign temporary buffers by reference count so that few of them serve a long chain | In a list of operations in execution order, count how many inputs read each output.
 - svtav1-102 | Split ten-bit samples into an eight-bit and a two-bit plane | Store the upper 8 bits as normal bytes and the lower 2 bits packed four to a byte.
 - svtav1-106 | Pack results back to back when one thread writes | Fixed slots of the largest size are only needed when several workers write at the same time.
 - svtav1-107 | Share one entry between all inner cells | If a property of a grid cell depends only on whether it touches the right or bottom edge, store the inner case once plus one entry per edge cell.

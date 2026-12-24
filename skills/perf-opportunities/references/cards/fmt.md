@@ -371,12 +371,12 @@ Watch out: A field of 100 or more spills into its neighbour, so validate first. 
 Seen in fmt: 67cb2dad37 2021-09-10 Used the packed form for the `%F` date with zero-padded month and day. • 92614ecbf9 2021-09-13 Extended it to `%T` and `%D` with the separator as a parameter.
 
 ### fmt-080 — Jump to the next delimiter with a vectorised search
-Lens: simd · Source: fmt
+Lens: simd · Source: fmt · Also: SuperCollider
 Principle: When special bytes are rare in long text, use the platform's byte search to find the next one and handle everything before it as one block. If two bytes are special, search for the one that matters and check the skipped part for the other.
 Why it is faster: The library routine examines 16 to 64 bytes per step, compared with one per step and several branches in a character loop. The text between delimiters is then copied as a block.
 Applies elsewhere: Web / backend: Template engines, multipart boundaries and CSV with long fields. • Native / systems: Log scanning, line splitting and lexers skipping comments. • Audio / DSP / graphics: Finding the next event or marker in a mostly empty mask. • Embedded: Word-at-a-time search where no vector unit exists.
 Watch out: Set-up costs make it slower on short strings or dense delimiters. The second search must stay inside the first segment, or the pass becomes quadratic. Measured for this catalogue on a Ryzen 9 7900X: with a delimiter every 5 bytes it ran at 0.65x to 0.86x of the byte loop; testing for both bytes in one vector pass was up to 4.5x faster.
-Seen in fmt: e7e9578ed4 2018-07-14 Parsed with two byte searches per segment; the code comment gives up to 2.5 times the speed of a naive single pass on big format strings. • 5614289dd8 2018-09-09 Optimised and simplified the loop around these searches. • 3302fd1088 2020-11-08 Used the byte search for `%` in the printf-style parser.
+Seen in fmt: e7e9578ed4 2018-07-14 Parsed with two byte searches per segment; the code comment gives up to 2.5 times the speed of a naive single pass on big format strings. • 5614289dd8 2018-09-09 Optimised and simplified the loop around these searches. • 3302fd1088 2020-11-08 Used the byte search for `%` in the printf-style parser. • Also seen in SuperCollider (supercollider-009): 02be582b53 2012-06-20 The split method searches for the separator from an offset and copies ranges, and accepts longer separators and other sequences. The commit was reverted two months later (bf2f488a43) because it broke the splitting of strings, and the current source adds one character at a time again.
 
 ### fmt-082 — Leave the gap while writing instead of shifting afterwards
 Lens: memory-layout · Source: fmt
