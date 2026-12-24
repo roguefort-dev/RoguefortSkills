@@ -1,4 +1,4 @@
-# Before/after examples for libuv cards (47 cards)
+# Before/after examples for libuv cards (48 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## libuv-NNN /{p=1;print;next} /^## /{p=0} p' libuv.md
@@ -1117,6 +1117,27 @@ function close_watcher(poller, w):       // the kernel may keep the file longer 
     close(w.fd)
 // counted for watchers that stop and start again at once: 3x fewer system calls
 // no gain for watchers that stay stopped
+```
+
+## libuv-093 — Use the scalar syscall when there is exactly one item
+
+### Generic form
+Before:
+```text
+fn send_all(sock, buffers) {
+  let msg = { list: buffers.map(b => ({ base: b, len: b.length })), control: null };
+  return sys_send_message(sock, msg);        // structure is copied and checked
+}
+```
+After:
+```text
+fn send_all(sock, buffers) {
+  if (buffers.length == 1) {
+    return sys_send(sock, buffers[0], buffers[0].length);
+  }
+  let msg = { list: buffers.map(b => ({ base: b, len: b.length })), control: null };
+  return sys_send_message(sock, msg);
+}
 ```
 
 ## libuv-094 — Change descriptor flags with the fewest syscalls, and skip changes that change nothing

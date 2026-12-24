@@ -1,4 +1,4 @@
-# Lens: compiler-build (231 techniques)
+# Lens: compiler-build (233 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -26,14 +26,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-056 | Compute derivable tables at start-up or on first use instead of shipping them | If a large constant table can be produced by a few lines of code, leave it zero-initialised in the binary and fill it once.
 - capnp-029 | Bind the release function to the type instead of storing or looking it up per object | A general owning pointer carries a second word that says how to release the object, and calls it indirectly.
 - capnp-031 | Compile the protected call into the caller and share only the error translation | A helper that runs a callback and converts exceptions into a result is often built around an indirect call so that its code exists once.
-- clickhouse-054 | Place the functions that run at start next to each other | Trace which functions run between process start and the first result, and give the linker this order.
+- clickhouse-054 | Place the functions that run at start next to each other | Trace which functions run between process start and the first result, and give the linker this order. (also: .NET)
 - clickhouse-055 | Pack relative relocations and export no symbols from an executable | A position-independent program patches every stored pointer at start.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
 - croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
 - crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
 - dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate)
-- dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy. (also: V8)
+- dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy. (also: V8, .NET)
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity. (also: PPSSPP)
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
 - dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation. (also: Mesen2, melonDS, ares, PCSX2, Flycast, TigerBeetle, FFmpeg, Jolt Physics, DuckStation, Bevy, Wasmtime)
@@ -50,6 +50,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-316 | Reuse values already in registers instead of rematerialising or allocating temporaries | A code generator should check whether a needed value is already in some register, and whether the destination can double as scratch.
 - dolphin-330 | Spill choice by a cheap cost score with bounded lookahead | When a register must be freed, score each candidate: a dirty value costs a writeback, and a value needed soon costs a reload.
 - dolphin-339 | Template the decoder on its callback so handlers inline | A command-stream parser that calls virtual handlers pays an indirect call per command.
+- dotnet-132 | Look for the plain array behind a general sequence | A function that accepts any sequence should check once whether it was given an array or a growable list, and then loop over the memory directly.
+- dotnet-144 | Weigh the gain of a second copy against its size | Before you generate or write a specialised copy of a loop, estimate the cycles saved per call and divide them by the size of the copy.
 - duckstation-028 | Force-inline tiny accessors on hot paths | Compilers sometimes decline to inline small helpers, especially across translation units or in less-optimised builds. (also: zstd, ares, Dolphin, Snes9x, Mesen2, PCSX2)
 - duckstation-029 | Compile diagnostics out of hot functions | Even untaken logging or assertion code makes a function bigger. (also: Rayon)
 - duckstation-059 | Pass inputs and let the callee recompute derived values | At a call boundary, every argument costs a register move and keeps a value alive across the call.
@@ -129,7 +131,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libjxl-058 | Build only what a slow check needs | Builds with sanitizers or other instruments take several times longer.
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
-- lmdb-028 | Place rarely used functions in a separate code section | Mark setup, teardown, configuration and dump functions so that the linker puts them away from the hot ones.
+- lmdb-028 | Place rarely used functions in a separate code section | Mark setup, teardown, configuration and dump functions so that the linker puts them away from the hot ones. (also: .NET)
 - luajit-080 | Write the small helper on the caller's side of the language boundary | If the hot loop is in one language and calls a tiny function in another, move that function, or the loop, to the same side.
 - luajit-081 | Merge neighbouring initialisations into one range operation | When statements each set one slot of a consecutive range to the same value, extend the previous operation instead of emitting another.
 - luajit-083 | Fuse a producer into its only consumer | If a temporary result is created only to be passed to the next operation, replace the pair with a combined operation.
@@ -147,7 +149,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-096 | Hoist runtime-invariant choices out of hot loops with templates | A function pointer chosen once at setup time but called in an inner loop costs an indirect call per iteration, and the compiler can't inline through it.
 - memchr-020 | Return a bare result from the hot loop and do the bookkeeping in the caller | A scan loop should contain only the scan and return the smallest possible result.
 - mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo, Bevy, Wasmtime)
-- mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2, Folly, Vectorscan, Stockfish)
+- mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2, Folly, Vectorscan, Stockfish, .NET)
 - mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264, SVT-AV1, Oxc, uv, Git)
 - mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT, LZ4, melonDS, mGBA, Brotli, Eigen, SVT-AV1, Oxc)
@@ -206,7 +208,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-044 | Pass and return cursors by value so that they stay in registers | When a helper advances input and output pointers, take them by value and return the new ones. (also: Oxc)
 - skia-081 | Remove empty brackets and one-item layers from a recorded list | A recorded command list can be improved once and is then played many times.
 - skia-082 | Judge inlining by body size times number of calls | Copying a function body into its callers costs the size of the body for every call. (also: Wasmtime)
-- snappy-055 | Load a whole block before storing any of it | If source and target may overlap, read the block into a local value and then write it.
+- snappy-055 | Load a whole block before storing any of it | If source and target may overlap, read the block into a local value and then write it. (also: .NET)
 - snappy-059 | Decide the usual case first and give its loop a single exit test | If a loop tests both the end of the work and the end of the buffer, check before the loop which one comes first.
 - snes9x-011 | Fix a runtime-selectable format at compile time | Supporting several data formats through runtime dispatch puts an indirection or branch into every element operation. (also: ares, Opus)
 - snes9x-038 | A rolled loop can beat a manual unroll | Hand-unrolling a short fixed-count loop inside a macro that is expanded many times multiplies code size and puts pressure on the instruction cache. (also: SoundTouch, x264, libvips)
@@ -218,7 +220,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
 - svtav1-067 | Serve the other axis through a transpose | If two families of kernels differ only by exchanging rows and columns, keep one and transpose its output for the other.
 - tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto, Go)
-- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT, Apache Arrow, Oxc)
+- tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT, Apache Arrow, Oxc, .NET)
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete. (also: mGBA)
 - tokio-063 | Skip re-registering a callback that is identical to the stored one | When interest is re-registered on every poll, compare the new waker or callback with the stored one by identity and replace it only if it would wake something different.
 - tokio-064 | Lend a borrowed handle during a call; refcount only when it escapes | While a task is being polled, give it a non-owning waker that points at the task header and whose drop does nothing.
@@ -232,6 +234,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel. (also: libjpeg-turbo, Stockfish)
 - xxhash-025 | Derive every address from one counter and bound it by the raw length | Write loops with a single index, compute each pointer from it, and compare it with a value already at hand. (also: Apache Arrow)
 - xxhash-027 | Declare functions without side effects so repeated calls can be merged | If a function only reads its arguments and the memory they point to, state that in its declaration.
-- xxhash-029 | Sort plain keys with a sort that inlines the comparison | A sort routine that takes a comparison callback makes an indirect call for each comparison. (also: HarfBuzz)
+- xxhash-029 | Sort plain keys with a sort that inlines the comparison | A sort routine that takes a comparison callback makes an indirect call for each comparison. (also: HarfBuzz, .NET)
 - yyjson-042 | Let the compiler run the check when the argument is a constant | If an inlined helper is often called with literals, detect that the argument is a compile-time constant and run a full check in a form that the compiler can fold.
 - zlibng-042 | Tell the compiler that a library's own functions cannot be replaced from outside | In shared libraries on ELF systems, calls to exported functions may be redirected by the loader. (also: DuckStation)

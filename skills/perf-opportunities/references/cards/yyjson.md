@@ -99,12 +99,12 @@ Watch out: Every specialised loop needs the same tests, since they duplicate log
 Seen in yyjson: e6a8caae2b 2020-10-08 The reader picks read_root_pretty when two whitespace bytes follow the first bracket and read_root_minify otherwise. The pretty loop tests ",\n", ": " and pairs of spaces first and falls back to general whitespace handling. • 585678e11e 2026-10-07 The writer keeps space indentation as the likely branch with 4-byte copies, and handles tabs beside it.
 
 ### yyjson-023 — Encode parser state as the place in the code, not as a variable
-Lens: branching-fast-paths · Source: yyjson
+Lens: branching-fast-paths · Source: yyjson · Also: .NET
 Principle: Write each parser state as its own block with direct jumps to the next blocks. Give states that differ only by context, such as "after a value in an array" and "after a value in an object", their own copies.
 Why it is faster: A state variable costs a store, a load and an indirect or shared branch per token. With blocks, each jump site has its own prediction history, and the code can use what is already known, for example that a key must follow.
 Applies elsewhere: Web / backend: Generated lexers (re2c style) for protocols. • Native / systems: Threaded interpreters and protocol decoders; tail calls work as well as goto. • Audio / DSP / graphics: Envelope generators: one render loop per stage instead of a stage test for each sample. • Embedded: Coroutines written as resumable blocks.
-Watch out: Duplicated states need duplicated fixes. In languages without goto use tail calls or nested loops, and check that the compiler does not merge the branches again.
-Seen in yyjson: e6a8caae2b 2020-10-08 The document readers consist of labels such as arr_val_begin, arr_val_end, obj_key_begin, obj_key_end and obj_val_begin, joined by goto. The writer uses val_begin and ctn_end in the same way. • 315a2ef482 2025-01-15 The incremental reader keeps this form and stores a label number only when it must suspend.
+Watch out: Duplicated states need duplicated fixes. In languages without goto use tail calls or nested loops, and check that the compiler does not merge the branches again. If a later test repeats an earlier condition, each branch can continue in its own copy of the code between them.
+Seen in yyjson: e6a8caae2b 2020-10-08 The document readers consist of labels such as arr_val_begin, arr_val_end, obj_key_begin, obj_key_end and obj_val_begin, joined by goto. The writer uses val_begin and ctn_end in the same way. • 315a2ef482 2025-01-15 The incremental reader keeps this form and stores a label number only when it must suspend. • Also seen in .NET (dotnet-100): a568dccad5 2021-01-12 Added this to the compiler: when the outcome of a branch is fixed by an earlier branch and both outcomes can reach it, the predecessors jump directly to the right successor.
 
 ### yyjson-024 — Keep spare slots at the end so that a group of items needs one capacity check
 Lens: branching-fast-paths · Source: yyjson · Also: LuaJIT, V8

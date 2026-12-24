@@ -139,12 +139,12 @@ Watch out: If a field exceeds its width, addition carries into the next field an
 Seen in Snappy: 698af469b4 2013-01-04 Three ORs in the emission of copies become additions. The message explains the LEA instruction and the folding of the tag constants with the shifted negative constants, and reports 0.5-1.0% on the compression benchmarks on three CPUs.
 
 ### snappy-055 — Load a whole block before storing any of it
-Lens: compiler-build · Source: Snappy
+Lens: compiler-build · Source: Snappy · Also: .NET
 Principle: If source and target may overlap, read the block into a local value and then write it. With a fixed size this has a defined meaning, and it compiles to a load and a store.
 Why it is faster: A plain copy function forbids overlap, and the version that allows it chooses a direction at run time. The local block costs nothing, since the compiler keeps it in a register. The fast path becomes legal without losing speed.
 Applies elsewhere: Web / backend: Shift a small window in a buffer by a few bytes. • Native / systems: Move an element inside a node with a fixed-size load and store. • Audio / DSP / graphics: Copy a delay line onto itself, vector by vector. • Embedded: Swap or shift small register images through a local value.
 Watch out: It equals a move, not a byte-by-byte forward copy, so repeated patterns need another method. For large blocks the local copy no longer fits in registers.
-Seen in Snappy: 3c706d2230 2017-03-08 The 8-byte and 16-byte copies go through a local array, because the direct form is undefined when the ranges overlap. The message says there is no difference to plain unaligned loads and stores. • 597fa795de 2017-03-08 Removes the older copy helper in favour of this one.
+Seen in Snappy: 3c706d2230 2017-03-08 The 8-byte and 16-byte copies go through a local array, because the direct form is undefined when the ranges overlap. The message says there is no difference to plain unaligned loads and stores. • 597fa795de 2017-03-08 Removes the older copy helper in favour of this one. • Also seen in .NET (dotnet-170): 59a17b1ecb 2023-03-21 A memory move with a small constant length becomes a sequence of vector loads into registers followed by vector stores. The comment in the code shows 120 bytes with four 32-byte registers, the last one at an overlapping offset.
 
 ### snappy-059 — Decide the usual case first and give its loop a single exit test
 Lens: compiler-build · Source: Snappy

@@ -11,12 +11,12 @@ Watch out: Keys that differ only at unsampled positions all collide. An attacker
 Seen in LuaJIT: 420124372b 2010-07-21 Replaces the string hash by one that reads four words at fixed relative positions, so its cost does not depend on the length. • d05873ee0a 2010-07-21 The rotation constants of the mixing step are tuned afterwards. • ff34b48ddd 2020-06-23 The redesign keeps a keyed sparse hash as the first choice. The message says "Up to 40% faster on hash-intensive benchmarks."
 
 ### luajit-002 — Use a cheap hash first and a strong one only for crowded buckets
-Lens: algorithms · Source: LuaJIT
+Lens: algorithms · Source: LuaJIT · Also: .NET
 Principle: Start with a fast hash. When one bucket grows past a limit, mark it and rehash only its entries with a slower hash that reads the whole key and is seeded with a secret.
 Why it is faster: Normal data never pays for the strong hash, and hostile or unlucky data cannot degrade lookups to long linear scans. The mark sits in the bucket itself, so the test comes with a load that is needed anyway.
 Applies elsewhere: Web / backend: In-memory maps that hold user-supplied keys. • Native / systems: Connection tables and symbol tables that need resistance against flooding. • Audio / DSP / graphics: Asset caches that mix short names and very long paths. • Embedded: Keep the small hash in fast memory and the strong one in flash.
-Watch out: Each entry must record which hash it uses, or lookups and removals will miss it. The seed must not be visible from outside.
-Seen in LuaJIT: ff34b48ddd 2020-06-23 Chains with more than 32 collisions switch to a keyed dense hash, marked by the low bit of the chain pointer. Resizing decides again which chains need it.
+Watch out: Each entry must record which hash it uses, or lookups and removals will miss it. The seed must not be visible from outside. Rehashing the whole table once with the strong hash needs no mark per entry and wins when almost every key collides.
+Seen in LuaJIT: ff34b48ddd 2020-06-23 Chains with more than 32 collisions switch to a keyed dense hash, marked by the low bit of the chain pointer. Resizing decides again which chains need it. • Also seen in .NET (dotnet-011): 189e1aa8f9 2020-08-05 Extended this scheme of the string-keyed dictionary, until then used for the default comparer, to explicitly passed ordinal comparers with and without regard to case. • fe1607679b 2023-02-09 Introduced it in the concurrent dictionary for string keys. There the table is rebuilt under all of its locks.
 
 ### luajit-003 — Find free slots with one pointer that only moves down
 Lens: algorithms · Source: LuaJIT
@@ -171,12 +171,12 @@ Watch out: The wider version must read at run time what the narrow one had built
 Seen in LuaJIT: cecbe3c15f 2011-11-20 "Specialize to prototype for non-monomorphic functions. Solves the trace-explosion problem with closure-heavy programming."
 
 ### luajit-033 — Remember recent results of a recursive analysis in a few slots
-Lens: caching · Source: LuaJIT
+Lens: caching · Source: LuaJIT · Also: .NET
 Principle: When a recursive function visits a graph in which parts are shared, store recent answers in a small fixed array that is overwritten in turn. Even a few slots stop repeated walks.
 Why it is faster: Without memory, shared nodes are visited once per path, which can grow exponentially. A tiny linear array is faster than a hash table and needs no clean-up beyond a reset.
 Applies elsewhere: Web / backend: Memoise permission or layout computation within one request. • Native / systems: Alias queries, expression simplification, dependency checks. • Audio / DSP / graphics: Cache the last few computed window or filter tables. • Embedded: A few static slots in place of a map.
 Watch out: A result that was cut off by the depth limit says nothing about the node, so do not store it as a final answer. Clear the cache when the graph changes.
-Seen in LuaJIT: 55b1695971 2009-12-08 The narrowing pass remembers conversions it has already propagated in 16 slots that are filled round-robin. • 24402ede04 2010-03-15 The analysis of loop counters gets a cache entry with start, stop, step and direction, which other passes consult.
+Seen in LuaJIT: 55b1695971 2009-12-08 The narrowing pass remembers conversions it has already propagated in 16 slots that are filled round-robin. • 24402ede04 2010-03-15 The analysis of loop counters gets a cache entry with start, stop, step and direction, which other passes consult. • Also seen in .NET (dotnet-080): 81d3e24990 2026-09-24 A proof about vector masks in the compiler visited shared values once per path. Successful proofs are now stored for the length of a query, with a limit of 64 levels. For a chain of 25 steps, the median compile time fell from 5.59 s to about 0.29 ms. • 97c5d1f9a9 2026-07-14 The ahead-of-time compiler stores which method a virtual slot resolves to. A web API template project compiled in 6.2 instead of 7.4 s and a test for generic types in 2.09 instead of 2.45 s. • 1e95768041 2020-10-12 Stores the costly answer to whether the layout of a type is fixed, which is asked for the same type very often.
 
 ### luajit-036 — Match rewrite rules through a hash table computed at build time
 Lens: lookup-tables · Source: LuaJIT
@@ -251,12 +251,12 @@ Watch out: The gain is small per instruction. Try it only for code that is limit
 Seen in LuaJIT: db29a8cb04 2009-12-17 The interpreter's register assignment on x64 is changed to get shorter instructions. • 7b7c6ed754 2009-12-28 A second pass over the register choice for the same reason. • 55b1695971 2009-12-08 The type tags in lj_obj.h are small negative numbers, chosen for a shorter encoding of type comparisons with an 8-bit immediate. • Also seen in PPSSPP (ppsspp-192): `RiscVEmitter` gained the `Opcode16` quadrants and the `C_*` funct3 encodings (C.LW, C.ADDI, C.BEQZ, C.J, …). It can optionally compress ordinary emitted instructions automatically when they qualify. 08d82ec15b 2022-08 “riscv: Emit compressed instructions.”
 
 ### luajit-059 — Align a small loop only when its final size justifies it
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: .NET
 Principle: Align the start of a loop to a fetch block if the loop is short, and leave long loops alone. A generator that learns the size only at the end can record the wish and run the emission again.
 Why it is faster: A short loop that straddles two fetch blocks needs an extra fetch on each iteration. Alignment also lets the closing branch use its short form. Padding every loop would waste code space without a benefit.
 Applies elsewhere: Web / backend: Not controllable in script code. • Native / systems: Code generators and assembly kernels; compiler flags for loop alignment of hot functions. • Audio / DSP / graphics: Inner loops of filters and mixers that are only a few instructions long. • Embedded: Align hot loops to the flash line width to save wait states.
 Watch out: Padding that is executed costs cycles, so place it where control does not pass or use long no-ops.
-Seen in LuaJIT: 55b1695971 2009-12-08 lj_asm.c remembers the wanted loop position when the loop is short enough for a short branch, forces a retry, and then emits an aligned loop.
+Seen in LuaJIT: 55b1695971 2009-12-08 lj_asm.c remembers the wanted loop position when the loop is short enough for a short branch, forces a retry, and then emits an aligned loop. • Also seen in .NET (dotnet-117): 16c48d6a45 2021-01-11 Added alignment of inner loops to the compiler, with limits for the size and the weight of a loop. In its adaptive mode, the padding allowed depends on the number of blocks that the loop needs. • 4963df91bd 2021-09-30 On 64-bit ARM, methods that contain loops start at a 32-byte boundary, which the alignment of the loops builds on.
 
 ### luajit-060 — Compare strings one machine word at a time
 Lens: cpu-microopt · Source: LuaJIT · Also: V8
@@ -467,12 +467,12 @@ Watch out: Inputs from outside can contain arbitrary NaN patterns, so canonicali
 Seen in LuaJIT: 55b1695971 2009-12-08 lj_obj.h defines 8-byte values whose upper half is a type tag for all non-number types: "The FPU only generates one type of NaN". • cb481ddc8f 2015-01-03 Extends the scheme to 64-bit references: "Actually NaN tagging with 47 bit pointers and 13+4 bit tags."
 
 ### luajit-101 — Store many small records as one flat typed array
-Lens: memory-layout · Source: LuaJIT · Also: EnTT
+Lens: memory-layout · Source: LuaJIT · Also: EnTT, .NET
 Principle: Replace an array of small objects by a single block of fixed-layout records with the narrowest suitable field types. Access becomes base plus index times size.
 Why it is faster: Each small object carries a header, a key table or pointers, and its own allocation. A flat block removes these, the collector sees one object, and neighbouring records are neighbours in the cache.
 Applies elsewhere: Web / backend: Typed arrays or one binary buffer instead of arrays of objects. • Native / systems: Arrays of values, not arrays of pointers. • Audio / DSP / graphics: Pixels, vertices, particles, sample frames. • Embedded: Packed records in one static buffer.
 Watch out: Narrow fields truncate and wrap. If loops touch only one field, separate arrays per field may be better still.
-Seen in LuaJIT: e985aeda84 2011-01-20 The documentation compares both forms for a 400 x 400 pixel image. Memory falls from 22 Megabytes to 640 Kilobytes ("35x less"), and the time of the compiled code from 9.57 seconds to 0.48 seconds, "a factor of 20x faster". • Also seen in EnTT (entt-063): ab3abf23ed 2022-08-20 "avoid allocations for meta_template_node": the optional node became a plain member, and an arity of zero means it is absent. • 991f66e1a3 2025-06-16 The scheduler's vector holds its handlers by value instead of shared pointers, which removes one allocation for each attached process.
+Seen in LuaJIT: e985aeda84 2011-01-20 The documentation compares both forms for a 400 x 400 pixel image. Memory falls from 22 Megabytes to 640 Kilobytes ("35x less"), and the time of the compiled code from 9.57 seconds to 0.48 seconds, "a factor of 20x faster". • Also seen in EnTT (entt-063): ab3abf23ed 2022-08-20 "avoid allocations for meta_template_node": the optional node became a plain member, and an arity of zero means it is absent. • 991f66e1a3 2025-06-16 The scheduler's vector holds its handlers by value instead of shared pointers, which removes one allocation for each attached process. • Also seen in .NET (dotnet-190): c3bc3ed219 2026-08-31 Address corrections in Windows object files are now values of 12 bytes in the list and no longer objects of their own. According to the message, the compiler can hold tens of millions of them for a large file. The order and the output format stay the same.
 
 ### luajit-104 — Carry neighbouring values across iterations in locals
 Lens: memory-layout · Source: LuaJIT · Also: CRoaring
@@ -499,20 +499,20 @@ Watch out: Run it only when the buffer is not in use. Shrink and growth limits m
 Seen in LuaJIT: 7b629b7bcf 2013-04-21 The temporary buffer shrinks in the atomic phase of the collector, once per cycle. • 116cdd7e9a 2013-02-27 The shrink step in the buffer module halves the size when it exceeds twice the minimum. • 55b1695971 2009-12-08 The string table shrinks by half only when at most a quarter of it is used. The gap to the growth limit prevents repeated resizing.
 
 ### luajit-112 — Add up all lengths first, then fill one buffer
-Lens: allocation · Source: LuaJIT · Also: esbuild
+Lens: allocation · Source: LuaJIT · Also: esbuild, .NET
 Principle: To join N pieces, first compute the total length, then allocate once and copy each piece to its place.
 Why it is faster: Joining in pairs copies the first piece N-1 times, which gives quadratic work. Two passes copy each byte once and allocate once.
 Applies elsewhere: Web / backend: Collect the parts in an array and join them once. • Native / systems: Path building, message assembly, serialisers with a sizing pass. • Audio / DSP / graphics: Concatenate sample slices into one new buffer. • Embedded: One exact allocation instead of a series of growing ones.
 Watch out: The pieces must not change between the passes. Check the sum of the lengths for overflow. If the consumer can take the pieces one at a time, stream them and skip the join.
-Seen in LuaJIT: df94b81b2d 2013-03-25 Concatenation takes all adjacent strings and numbers together, sums the lengths and writes them into one buffer, without intermediate strings for the numbers. • 5f1781a127 2013-04-21 The same operation is compiled to buffer operations. • Also seen in esbuild (esbuild-042): 9d525f1933 2020-05-20 Added a joiner that records string and byte pieces with their offsets, measures the total and allocates once; the subject line reads "5x speedup to source map joining". • 67019709ba 2020-05-20 Used the same joiner for the JavaScript output, and advanced the line and column offset per piece instead of rescanning. • 5088c198b5 2025-09-17 Replaced repeated `+=` on a string with a string builder.
+Seen in LuaJIT: df94b81b2d 2013-03-25 Concatenation takes all adjacent strings and numbers together, sums the lengths and writes them into one buffer, without intermediate strings for the numbers. • 5f1781a127 2013-04-21 The same operation is compiled to buffer operations. • Also seen in esbuild (esbuild-042): 9d525f1933 2020-05-20 Added a joiner that records string and byte pieces with their offsets, measures the total and allocates once; the subject line reads "5x speedup to source map joining". • 67019709ba 2020-05-20 Used the same joiner for the JavaScript output, and advanced the line and column offset per piece instead of rescanning. • 5088c198b5 2025-09-17 Replaced repeated `+=` on a string with a string builder. • Also seen in .NET (dotnet-199): 8cfbf28f0c 2018-11-28 Formatted combined flag values this way: collect the indices of the names, sum the lengths, fill one string, and return the cached name if there is only one. • f1de95ede6 2020-11-01 Sent lists of strings through the existing exact-size join for arrays. • 7a4bdd9b90 2026-07-10 Added a fast path for lists to the concatenation of a sequence of strings.
 
 ### luajit-115 — Move allocations to the path where the object escapes
-Lens: allocation · Source: LuaJIT
+Lens: allocation · Source: LuaJIT · Also: .NET
 Principle: If an object is only read and written locally, keep its fields in variables. Build the real object on the rare path that needs it.
 Why it is faster: Short-lived objects cost an allocation, initialising stores and collector work, and force values through memory. Fields in registers cost nothing extra, and arithmetic on them can be optimised.
 Applies elsewhere: Web / backend: Avoid tuples and temporary objects in hot reducers. • Native / systems: Return small structs by value, reuse iterators. • Audio / DSP / graphics: Keep vectors and complex numbers as scalars inside loops. • Embedded: Avoids heap use in control loops.
 Watch out: Object identity must not matter. If the object is stored anywhere or passed to unknown code, it must exist.
-Seen in LuaJIT: 0af3f47ba0 2012-07-02 Adds allocation sinking and store sinking to the compiler. Exits recreate the objects from the snapshot. • d1236a4caa 2023-12-10 Preallocated tables with constant sizes can be sunk too.
+Seen in LuaJIT: 0af3f47ba0 2012-07-02 Adds allocation sinking and store sinking to the compiler. Exits recreate the objects from the snapshot. • d1236a4caa 2023-12-10 Preallocated tables with constant sizes can be sunk too. • Also seen in .NET (dotnet-212): 78fe54aaf7 2018-10-29 Added a first conservative analysis to the compiler for objects without references, behind a setting that was off by default until 2024. It does not look into called functions and treats a reference stored in any object as escaped. • 53a8a01fe1 2024-07-01 Turned it on by default and extended it to boxed values. The message gives 0.4-0.7 % more compile time and estimates that about 90 % of the boxes escape, against 99.8 % of the other objects. • 7d758783e7 2025-01-23 Added small arrays of fixed length without references, up to 528 bytes each. • f6c74b8df8 2025-02-04 If an object escapes only where a guess about a type fails, the compiler duplicates the code so that the good path has no escape.
 
 ### luajit-116 — Undo speculative work by cutting back an append-only log
 Lens: allocation · Source: LuaJIT · Also: Oxc, uv

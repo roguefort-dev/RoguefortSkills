@@ -283,12 +283,12 @@ Watch out: Bitsets cost memory and clearing time in proportion to the id range, 
 Seen in Box2D: ec0e21c8a3 2024-08-11 Contact state changes, enlarged bodies and awake islands are recorded in bitsets per worker, united after the parallel phase and iterated by counting trailing zeros. • d0bf5166fc 2025-01-19 Sensors use the same pattern: only sensors whose overlaps changed set a bit, and the serial part visits only those. • 8c65dcb91a 2026-04-30 Hit events moved to a bitset per worker plus a flag that tells whether the worker found any, so the common empty case skips the scan.
 
 ### box2d-074 — Limit the number of refinement steps per item and carry on
-Lens: scheduling · Source: Box2D
+Lens: scheduling · Source: Box2D · Also: .NET
 Principle: Event-driven refinement can loop almost without end in jammed situations. Count the steps per item and exclude an item that has reached its limit until the next cycle.
 Why it is faster: The worst case changes from unbounded to a fixed multiple of the number of items. Typical inputs stay far below the limit, so only pathological cases lose accuracy.
 Applies elsewhere: Web / backend: Limits on retries, redirects and rule cascades per request. • Native / systems: Bounded inlining or rewriting passes in compilers, spin limits in locks. • Audio / DSP / graphics: Fixed maximum of Newton steps per sample in circuit models. • Embedded: Upper limits per cycle are a precondition for proving that deadlines hold.
-Watch out: Count how often the limit is reached; if it happens regularly the method is wrong for the input. Leave a skipped item in a valid state.
-Seen in Box2D: c32f5e1f0a 2010-08-29 Limits time-of-impact sub-steps to 8 per contact with a counter, commented as preventing excessive sub-stepping. • e89828a1d0 2010-04-15 Allows only one time-of-impact event per contact between bullets and other moving bodies.
+Watch out: Count how often the limit is reached; if it happens regularly the method is wrong for the input. Leave a skipped item in a valid state. Count every node visited, not only the useful ones, or a fruitless search never reaches its limit.
+Seen in Box2D: c32f5e1f0a 2010-08-29 Limits time-of-impact sub-steps to 8 per contact with a counter, commented as preventing excessive sub-stepping. • e89828a1d0 2010-04-15 Allows only one time-of-impact event per contact between bullets and other moving bodies. • Also seen in .NET (dotnet-041): 20c7898a14 2026-11-02 For each branch, the compiler looked for earlier related comparisons all the way to the start of the method. It now inspects 128 at most. A generated method with about 62,000 branches took 1.5 s instead of 219.6 s to compile for 64-bit x86, and 5.8 s instead of 304.5 s for WebAssembly. With a limit of 64 the output of two test methods on each architecture became worse, which is why 128 was chosen.
 
 ### box2d-076 — Save and restore state as raw arrays guarded by a layout fingerprint
 Lens: io · Source: Box2D · Also: Dragonfly, Bevy

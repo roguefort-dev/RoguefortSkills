@@ -1,10 +1,10 @@
-# Lens: simd (369 techniques)
+# Lens: simd (370 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB, Velox, Apache Arrow, Go)
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB, Velox, Apache Arrow, Go, .NET)
 - abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter. (also: hashbrown)
 - abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND. (also: hashbrown, Stockfish)
 - abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true. (also: Apache Arrow)
@@ -31,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss, ispc)
 - box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record. (also: Embree)
 - caffeine-039 | Pack small saturating counters into words and halve a whole word with one shift | If counters only need a small range, such as 0 to 15, store several in one machine word.
-- capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour. (also: V8)
+- capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour. (also: V8, .NET)
 - clickhouse-057 | Compare a block with itself shifted by one to find runs, then look up once per run | Compare the keys of a 64-row window with their right neighbours in vector lanes and pack the results into one word: each set bit ends a run. (also: VictoriaMetrics)
 - clickhouse-058 | Assemble a compound key with one byte shuffle per column | Several narrow key columns form one 128-bit key.
 - clickhouse-060 | Gather the summaries of many blocks into columns before testing them | A min-max index can be tested block by block or all at once.
@@ -88,6 +88,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-307 | Process several packed fields with one masked operation (SWAR) | When fields that need the same transform can be lined up in one register, a single AND with a combined mask, plus a shift-or, handles all of them at once.
 - dolphin-310 | Zero memory with the widest store the CPU has | Clearing a fixed-size aligned block, such as a cache line, takes fewer instructions with 256-bit stores than with two 128-bit ones.
 - dolphin-335 | Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash | Initialise a function pointer to a resolver that detects CPU features, overwrites the pointer with the best implementation and forwards the call.
+- dotnet-158 | Decode hex digits without branches by taking the smaller of two candidates | Compute for every character its value as a decimal digit and its value as a letter, with subtractions that saturate, so that anything invalid becomes a large number.
 - duckstation-079 | Convert pixel formats with SIMD directly into mapped memory | Per-pixel channel swizzles are ideal for 128-bit SIMD, which handles 8 pixels per instruction. (also: PCSX2)
 - duckstation-151 | Transpose a matrix so inner products read contiguously, then use multiply-add pairs | A matrix multiply whose inner loop walks a column strides through memory and can't load a vector.
 - duckstation-152 | Vectorize per-pixel color conversion with fixed-point lanes | Color-space conversion applies the same integer formula to every pixel, which makes it ideal for SIMD. (also: libjxl)
@@ -132,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-168 | Use integer dot-product instructions, and split kernels so each half can use the best instruction set | Byte-wise multiply-accumulate instructions compute four products and their sum per 32-bit lane in one step. (also: dav1d, libdeflate, Stockfish)
 - ffmpeg-169 | Add a kernel that produces several adjacent outputs so shared inputs are loaded once | When consecutive calls of a line kernel read mostly the same source rows and recompute the same intermediates, add an entry point that produces two or three output lines per call (including any plain copy in…
 - ffmpeg-170 | Collapse any chain of byte-moving operations into a single table shuffle | A sequence such as unpack, reorder channels, swap endianness, widen with zero, set alpha to a constant only moves bytes or writes constants. (also: Dolphin, VOLK)
-- ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash, Highway, simdutf, CRoaring, Cap'n Proto, Eigen, Dragonfly)
+- ffmpeg-171 | Handle the row tail by re-running the vector kernel on the last full vector | For read-only or idempotent kernels, process the final partial block by moving the pointer back so the last vector ends exactly at the end of the row. (also: xxHash, Highway, simdutf, CRoaring, Cap'n Proto, Eigen, Dragonfly, .NET)
 - ffmpeg-172 | Keep indices in float form and gather with a biased base address | When table indices are computed in floating point and are small non-negative integers, add 2^23 so the float's bit pattern becomes 0x4B000000 + n.
 - ffmpeg-173 | When every output has its own input offset, compute several outputs together and transpose | When each output needs many taps at its own input offset, building one output vector by inserting scalars is slow.
 - ffmpeg-174 | Vectorise recursive filters across channels using a packed state layout | A recursive (IIR) filter cannot be vectorised along time because each output depends on the previous one.
@@ -140,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-176 | Use pairwise multiply-add and widening multiplies instead of widen-then-multiply | When two products are summed, interleave the operands and use the instruction that multiplies adjacent pairs and adds them into a wider lane. (also: Stockfish)
 - ffmpeg-177 | Fold several threshold tests into one comparison of a maximum | "a <= T and b <= T and c <= T" equals "max(a, b, c) <= T".
 - ffmpeg-178 | Use masks and known signs to merge code variants and drop corrective operations | Two code paths that differ by one term can be merged by masking that term to zero. (also: BLAKE3)
-- ffmpeg-179 | Compute CRCs by carry-less-multiply folding, with a size threshold for heavier variants | Fold the message 64 bytes (or more) at a time with carry-less multiplication and reduce at the end; where a dedicated CRC instruction exists, use it, and for large buffers combine several independent streams. (also: Highway, zlib-ng, libdeflate)
+- ffmpeg-179 | Compute CRCs by carry-less-multiply folding, with a size threshold for heavier variants | Fold the message 64 bytes (or more) at a time with carry-less multiplication and reduce at the end; where a dedicated CRC instruction exists, use it, and for large buffers combine several independent streams. (also: Highway, zlib-ng, libdeflate, .NET)
 - fftw-024 | Transpose two vectors in registers and store them whole | When results leave the kernel in the wrong lane order, combine two result vectors with a 2 x 2 transpose and write full aligned vectors.
 - fftw-025 | Finish an odd count with a vector step whose lanes alias | If the loop handles two items per vector and one is left, run the same kernel with a lane stride of zero.
 - fftw-026 | Use the three-operand form when inputs are needed again | Some instruction sets offer a masked form that overwrites an input and an unmasked form with a separate destination.
@@ -166,7 +167,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-078 | Rewrite a comparison into the form your instruction set has natively | Comparisons can be restated: a <= b is max(a, b) == b, count(a <= b) is n - count(a > b), and for integers a < x is a <= x - 1 if x > 0. (also: SVT-AV1)
 - highway-080 | Give each lane and thread its own non-overlapping random stream through jump-ahead | A generator with a linear state update can be advanced by a huge number of steps at once. (also: libjxl)
 - highway-081 | Turn a comparison result into a 64-bit integer with four bits per byte | If there is no instruction to collect one bit per lane, view the 16 mask bytes as eight 16-bit units, shift each right by four and keep the low byte. (also: Folly, Vectorscan, Go)
-- highway-082 | Reduce with cheap lane-wise operations until one special horizontal instruction finishes the job | For a minimum, maximum or sum over a vector, first combine the upper with the lower half lane by lane. (also: Eigen, astc-encoder)
+- highway-082 | Reduce with cheap lane-wise operations until one special horizontal instruction finishes the job | For a minimum, maximum or sum over a vector, first combine the upper with the lower half lane by lane. (also: Eigen, astc-encoder, .NET)
 - highway-083 | Serve signed, reversed and other variants with one kernel by flipping bits before and after | XOR with the sign bit maps signed order to unsigned order.
 - highway-084 | Emulate a missing narrow operation with a wider one and a mask | If shifts exist only for 16-bit lanes, shift those and clear the bits that crossed from the neighbouring byte.
 - highway-085 | Compare multi-word keys by combining per-word results and moving the result, not the inputs | For two-word keys: less = lt_high or (eq_high and lt_low).
@@ -182,7 +183,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ispc-052 | Add up bytes with the instruction for sums of absolute differences | The absolute difference to zero is the value itself.
 - ispc-056 | Replace a table by a short polynomial when every lane needs its own entry | A table lookup per lane is a gather, or a series of single loads.
 - jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D, Embree)
-- jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds.
+- jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds. (also: .NET)
 - jolt-045 | Move the selected lanes to the front with a few conditional shifts | To keep only lanes with a true flag, go from the last lane to the first and shift the later lanes down wherever a flag is false.
 - jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block. (also: SVT-AV1)
 - jpegturbo-053 | Split a constant above one into an integer part and a small remainder to stay in narrow lanes | A signed 16-bit multiply-high can only represent factors in a limited range.
@@ -211,11 +212,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-046 | Expand a short repeating pattern once in a register, then only store | A copy whose source is a few bytes behind its destination just repeats a small pattern. (also: zlib-ng, ClickHouse, Snappy)
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
-- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen, Valkey, V8)
+- memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen, Valkey, V8, .NET)
 - memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data. (also: Vectorscan)
 - memchr-024 | Write the vector algorithm once over an abstract vector and mask type | Express the kernel through a tiny interface (lane count, load, compare, any, first, last, count) and instantiate it for each instruction set.
 - memchr-025 | Step down to narrower vectors before falling back to scalar code | When an input is too short for the widest vector, try the next narrower one, and use scalar code only below the narrowest.
-- memchr-026 | Clear already-tested lanes in the overlapping last block when each hit is costly to verify | If the final block steps back over positions already examined, and every flagged lane triggers a verification, mask off the lanes that were covered before.
+- memchr-026 | Clear already-tested lanes in the overlapping last block when each hit is costly to verify | If the final block steps back over positions already examined, and every flagged lane triggers a verification, mask off the lanes that were covered before. (also: .NET)
 - memchr-027 | Count matches with a branch-free kernel instead of iterating over them | If a caller needs only how many elements match, do not find each one in turn.
 - mesen2-052 | Gather bits from two lanes with one mask | If the bits you need sit at fixed distances inside a wider word, shift once and mask with a pattern that selects all of them together, then fold the upper lane down with one more shift.
 - meshopt-070 | Turn a control byte into a shuffle mask with a lookup table | When a control byte describes how variable-length data maps to fixed output lanes, precompute the byte permutation and the number of input bytes consumed for each possible value.
@@ -286,7 +287,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - questdb-065 | Test a set of prefixes as pairs of mask and value | To ask whether a code begins with one of several prefixes, shift each prefix to its place and store it with a mask of the bits that count.
 - rayon-028 | Offer a byte-level scan for the ASCII-only case | Splitting text on Unicode whitespace has to decode characters and consult a property table. (also: Bevy)
 - re2-056 | While in the resting state, jump to the next interesting byte with a bulk search | If only one input value can leave the initial state, there is no point stepping through the others. (also: Vectorscan)
-- redis-130 | Process a word at a time (SWAR) and skip uniform words | Without vector instructions, ordinary 32/64-bit registers can still process 4-8 bytes per operation ("SIMD within a register"). (also: HarfBuzz)
+- redis-130 | Process a word at a time (SWAR) and skip uniform words | Without vector instructions, ordinary 32/64-bit registers can still process 4-8 bytes per operation ("SIMD within a register"). (also: HarfBuzz, .NET)
 - redis-131 | Ship wide-vector kernels with runtime CPU dispatch and size cutoffs | Compile vector variants of a hot kernel (POPCNT, AVX2, AVX-512, NEON) with per-function target attributes, choose one at runtime based on what the CPU supports, and keep a scalar fallback. (also: ripgrep, meshoptimizer)
 - redis-133 | Compute on quantized data with integer SIMD | Store vectors as int8 with one scale factor per vector, or as one bit per dimension, and compute distances with integer SIMD: widen to int16, multiply-add into int32 so nothing overflows, and apply the scale…
 - redis-134 | Feed fast kernels chunks big enough to use them | A vector or hardware-accelerated kernel only beats scalar code above a minimum input size.
@@ -305,7 +306,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdutf-049 | Overlap the output too when the tail maps one to one | A converter with variable-length output cannot usually overlap its last block, because it does not know where the earlier elements landed.
 - simdutf-050 | Shift a load so that its unused bytes fall on data already consumed | A kernel that needs 24 bytes but loads 28 stops early because the surplus lies past the end.
 - simdutf-054 | Compress the positions once, then gather every field with a permute | To collect several bytes for each of many variable-length elements, compress the vector 0,1,2,...
-- simdutf-055 | Pack only the deciding byte of wide elements before testing | If the class of a 16- or 32-bit element is decided by one byte, extract that byte from two or more vectors and pack them into one.
+- simdutf-055 | Pack only the deciding byte of wide elements before testing | If the class of a 16- or 32-bit element is decided by one byte, extract that byte from two or more vectors and pack them into one. (also: .NET)
 - simdutf-056 | Insert a value through an unused lane and a single shuffle | To insert a constant into a vector at a variable position, put it into a lane whose content is not needed and use a shuffle that moves it to the target position.
 - snes9x-014 | Shape per-sample DSP code so the compiler can vectorize it | Use the narrowest float type that meets quality needs, fold constant parameters out of the formula, and hoist loop-invariant loads.
 - snes9x-033 | Saturating arithmetic on packed fields within one integer (SWAR) | Several small fields packed into one machine word can be added or subtracted together if each field has a guard bit above it.
@@ -324,7 +325,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - svtav1-098 | Vectorise leftover columns across the positions | When the last columns of a block do not fill a vector, turn the loop: compare one source value with many positions at once.
 - uws-016 | Write the output a little to the left so that whole words cannot hurt the next record | A loop over whole words writes up to one word past the end of a record.
 - valkey-065 | Route through a tree node by comparing a few distinguishing bytes of all keys at once | In each inner node store the prefix that all separator keys share, plus the next 4 bytes of each key, laid out in columns: first bytes together, second bytes together and so on.
-- vectorscan-084 | Filter for many strings with 16-entry tables that live in registers | Group the strings, and for each of the first few bytes store which groups allow this low half and which allow this high half.
+- vectorscan-084 | Filter for many strings with 16-entry tables that live in registers | Group the strings, and for each of the first few bytes store which groups allow this low half and which allow this high half. (also: .NET)
 - vectorscan-089 | Do two small lookups in one wide register | When a block is only half as wide as the register, put the index for the first table in one half and the index for the second in the other.
 - vectorscan-092 | Use the variable form of an instruction, not a switch over constants | Some instructions take a constant only, so wrappers often hold a switch with one case for each value.
 - vectorscan-093 | Run a small state machine with register shuffles | With at most 16 states, store for each input the vector of next states.

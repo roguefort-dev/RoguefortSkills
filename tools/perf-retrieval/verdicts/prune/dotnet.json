@@ -1,0 +1,32 @@
+[
+ {
+  "drop": "dotnet-031",
+  "winner": "luajit-112",
+  "start": "the path of a node is built from links to its parent",
+  "result": "building during the return from recursion, with or without a stack buffer, was 0.19-0.95x of the best other variant in every case (depth 2 to 274, both builds, 5 runs); adding up lengths first (luajit-112) wins at medium depth, append then reverse at depth 274"
+ },
+ {
+  "drop": "dotnet-171",
+  "winner": "dolphin-310",
+  "start": "a block of known size is cleared",
+  "result": "unaligned ends with an aligned middle part of 16-byte stores were 0.51-1.01x of the best other variant (24 to 4,000 bytes, 32 KB and 64 MB, both builds, 3 runs)"
+ },
+ {
+  "drop": "dotnet-173",
+  "winner": "original",
+  "start": "an insertion into a full array makes it grow",
+  "result": "one copy with a gap was 0.91-1.08x of growing first and moving the tail; no case beat the best other variant (at most 1.02x, both builds, 3 runs)"
+ },
+ {
+  "drop": "dotnet-226",
+  "winner": "dolphin-298",
+  "start": "a pipe writer takes the lock for each piece it writes",
+  "result": "the lock only for the first piece and for new blocks was 0.07-1.15x (middle 0.58x) of the best other variant; no case was won in the middle of 5 runs; the ring, or a writer that keeps its room (aeron-065), was ahead or equal"
+ },
+ {
+  "drop": "dotnet-229",
+  "winner": "libuv-020",
+  "start": "two scans of different length both need to know what changed since they last looked",
+  "result": "folding cleared flags into a second map was 0.37-1.09x of the best other variant; its only win was 1.06-1.09x in one case of one build; two bits in one byte were usually as good or better (both builds, 5 runs)"
+ }
+]

@@ -19,12 +19,12 @@ Watch out: Check the product of the spans for overflow before it is used, and se
 Seen in Velox: 719915b91b 2021-08-08 The first import has three modes in velox/exec/HashTable.h: a general hash, an array for up to 2M entries (16 MB of pointers), and a normalized 64-bit key. Each key column keeps its range or its distinct values, and the table picks its mode from them. • 3792f28188 2023-09-05 A growing table in normalized-key mode does not compute the normalized keys again.
 
 ### velox-004 — Read short strings as integers so that number code can handle them
-Lens: algorithms · Source: Velox
+Lens: algorithms · Source: Velox · Also: .NET
 Principle: A string of up to seven bytes fits in a 64-bit number together with its length. Give each length its own range of numbers; ranges, sets and packed keys made for integers then work for these strings as well.
 Why it is faster: One integer replaces a pointer, a length and a byte loop. Codes, flags and short names are common keys, and most of them are this short. Longer strings still need the general path.
 Applies elsewhere: Web / backend: Country, currency and language codes as map keys. • Native / systems: Keywords in a parser, column values with few letters. • Audio / DSP / graphics: Four-character chunk and format tags. • Embedded: Compare command words with one integer compare.
 Watch out: The numbers sort first by length and not as text does. The snippet uses a dense numbering of all strings by length, which is simpler to state than a length field in the high bits; both keep "a" and "\0a" apart. It needs 57 bits for 7 bytes, so use a 64-bit type. Measured for this catalogue on a Ryzen 9 7900X: 0.85x with the length on top and 1.1x with dense numbers for 4-byte codes; codes of 1 or 2 bytes are fastest as an array index, 5.13-6.6x
-Seen in Velox: 719915b91b 2021-08-08 velox/exec/VectorHasher.h of the first import maps strings of up to 7 bytes to a 64-bit integer, with a separate range for each size, so that leading zero bytes count. Its largest range for a normalized key is 59 bits: 56 of data and 3 of length.
+Seen in Velox: 719915b91b 2021-08-08 velox/exec/VectorHasher.h of the first import maps strings of up to 7 bytes to a 64-bit integer, with a separate range for each size, so that leading zero bytes count. Its largest range for a normalized key is 59 bits: 56 of data and 3 of length. • Also seen in .NET (dotnet-104): 64e7991a12 2019-09-12 Widened the existing integer keys for JSON property names from the first six bytes plus two bytes of length to the first seven bytes plus one byte for the length, so that names of up to seven bytes fit completely.
 
 ### velox-009 — Combine values in pairs so that an interpreted function sees large batches
 Lens: algorithms · Source: Velox
@@ -83,12 +83,12 @@ Watch out: The rows are written in several visits, so the output must fit the ca
 Seen in Velox: 208603fb30 2023-09-22 Flat map decoding for simple values: a bitmap in row order is filled column by column, its set bits give the size and the order of the copies; 4 to 5 times faster. • 5906234195 2024-03-18 A reader for merged flat maps copies values in batches and in an order that suits the cache; the title says 3 times faster. • 1bad4cfb39 2024-04-16 The selective reader goes through presence bits and values one child at a time and reuses its vectors.
 
 ### velox-094 — Turn day numbers into dates with a fixed row of multiplications
-Lens: cpu-microopt · Source: Velox
+Lens: cpu-microopt · Source: Velox · Also: .NET
 Principle: Let the year begin in March, so that the leap day is the last day and month lengths follow a linear rule. Then century, year, month and day come out of a few multiplications, shifts and remainders, without tables, loops or branches.
 Why it is faster: Every step has a known short latency, and no branch depends on the date. A search for the year with a correction loop has both. The fixed sequence can also run in vector lanes.
 Applies elsewhere: Web / backend: Group events by month, format many timestamps. • Native / systems: Databases, log processing, file systems. • Audio / DSP / graphics: Not common; the same trick gives bar and beat from a tick count. • Embedded: Clock displays without a library, if 64-bit products are cheap.
 Watch out: The multipliers are exact only in a limited range; keep a check and a fallback, as the project does. Negative day numbers need the shift to a positive base first. Measured for this catalogue on a Ryzen 9 7900X: one date at a time only 0.33-1.0x of the closed formula (ares-096); within 200 years a table (duckdb-100) is 1.1-2.9x faster
-Seen in Velox: 7b55920934 2026-05-05 Date conversion with the algorithm of Neri and Schneider: 2.95 to 3.81 times for day number to date, 1.16 to 25.1 times for the reverse. Values outside the exact range keep the old code. • 9edecbb1f9 2024-06-11 Before that, a call to the C library's timegm in date_trunc was replaced by own code: 140.78 to 4.46 CPU days for some queries.
+Seen in Velox: 7b55920934 2026-05-05 Date conversion with the algorithm of Neri and Schneider: 2.95 to 3.81 times for day number to date, 1.16 to 25.1 times for the reverse. Values outside the exact range keep the old code. • 9edecbb1f9 2024-06-11 Before that, a call to the C library's timegm in date_trunc was replaced by own code: 140.78 to 4.46 CPU days for some queries. • Also seen in .NET (dotnet-119): 85beaecef7 2022-07-31 Computed year, month, day and day of the year from the tick count this way. The title gives 30% for these properties. • bf17dd65ff 2022-08-06 Worked further on the year and day-of-year properties a few days later.
 
 ### velox-097 — Skip difference-coded values by adding up the differences
 Lens: cpu-microopt · Source: Velox

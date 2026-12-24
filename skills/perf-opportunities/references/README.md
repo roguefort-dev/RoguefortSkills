@@ -1,24 +1,24 @@
 # Technique library
 
-7324 distinct optimization techniques mined from the commit histories of 116 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7064 cross-project duplicates folded).
+7352 distinct optimization techniques mined from the commit histories of 117 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7292 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1148 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 473 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
-| amortization | 194 | Batching, bulk operations, incremental work spread over time, growth policies. |
+| algorithms | 1159 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 474 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| amortization | 195 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 330 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 168 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| lookup-tables | 169 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 281 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 726 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 231 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 369 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 634 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 428 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
-| concurrency | 493 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
-| scheduling | 224 | Event scheduling, task queues, timers, pacing, latency and fairness. |
+| cpu-microopt | 728 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| compiler-build | 233 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| simd | 370 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 636 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 432 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| concurrency | 495 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
+| scheduling | 225 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 301 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
 | networking | 201 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
@@ -36,6 +36,7 @@
 
 | Project | Id prefix | Techniques |
 |---|---|---|
+| .NET | dotnet | 28 |
 | Abseil | abseil | 80 |
 | Aeron | aeron | 90 |
 | Apache Arrow | arrow | 26 |

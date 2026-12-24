@@ -1,4 +1,4 @@
-# Lens: scheduling (224 techniques)
+# Lens: scheduling (225 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -9,7 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it.
 - bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
 - bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache.
-- box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations.
+- box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations. (also: .NET)
 - caffeine-077 | Keep a single timer for the earliest deadline and leave it alone if it is close enough | A collection of items with deadlines needs only one real timer.
 - caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do.
 - caffeine-084 | Split a long test run over machines by a hash of each test name | Give each machine its number and the number of all machines.
@@ -40,6 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
+- dotnet-242 | Keep timers that are due soon apart from the others | Hold two unsorted lists: one with timers due before a threshold in the near future and one with all others.
 - dragonfly-094 | Run queued work early if it shares nothing with the work before it | A queue in strict order lets one slow or waiting item stop all others.
 - dragonfly-095 | Return a pooled object before you start to wait | End the use of a scarce object as soon as its work is done.
 - dragonfly-097 | Use a fence of bytes instead of waiting for an empty queue | Count all bytes that were ever queued and all bytes that were ever written.
@@ -116,7 +117,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-102 | Recompute the remaining timeout from real elapsed time after an interrupted wait | When a timed wait returns early (signal, spurious wakeup, chunked timeout), subtract the time actually elapsed from the deadline rather than restarting or subtracting the requested amount.
 - libuv-103 | Stop early timed-wait returns from turning into spin loops | If the clock is coarser than the wait primitive, credit the requested timeout to loop time when the wait timed out; if an API keeps returning slightly early, grow the residual timeout instead of re-waiting…
 - libuv-104 | Collect expired timers before running any callback | Move every currently expired timer out of the timer structure into a ready list, then run the callbacks from that list.
-- libvips-073 | Grow and shrink a pool by how many workers are blocked | Start a pipeline with part of the possible workers and look at it now and then.
+- libvips-073 | Grow and shrink a pool by how many workers are blocked | Start a pipeline with part of the possible workers and look at it now and then. (also: .NET)
 - libvips-075 | Run small low-priority jobs beside the main queue, not in it | When one shared worker group serves jobs of very different size, take the small single-threaded ones out.
 - libvips-076 | Do not let fast workers run more than one row ahead | When pieces are handed out in order over a source that only moves forward, limit how far the workers can spread.
 - libvips-077 | Ask for the largest of several overlapping areas first | If several inputs come from the same source with different margins, prepare the one with the widest margin first.
@@ -149,8 +150,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio, Caffeine)
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input. (also: H2O, Seastar, libuv)
 - netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy, libuv)
-- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl, Dragonfly)
-- netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly, Caffeine)
+- netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl, Dragonfly, .NET)
+- netty-021 | Schedule a per-key serial runner only on the empty-to-non-empty transition | For ordered execution per key (per connection, per entity), give each key a queue. (also: Folly, Caffeine, .NET)
 - netty-023 | Detect a spinning poller and rebuild it | If the blocking wait keeps returning immediately with nothing to do, the poller is broken (a JDK epoll bug, or an error storm).
 - onetbb-057 | Offer a task in two queues and settle ownership with one swap | A task may have a preferred worker, yet must not wait for it.
 - onetbb-058 | Remember which worker ran each chunk and send it there again | When the same loop runs many times over the same data, record who executed each chunk and use that record as the placement hint for the next run.
@@ -206,7 +207,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam)
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon, Box2D, OpenBLAS)
-- tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place.
+- tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place. (also: .NET)
 - tokio-020 | An elastic blocking pool: reuse idle threads, count notifications exactly, scan shards fairly | Run blocking jobs on a separate pool that keeps idle threads alive for a timeout and hands new jobs to an idle thread before spawning. (also: H2O, libvips)
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.
 - tokio-022 | Budget accounting rules: charge only for progress, after acquisition, and exempt watchdogs | Deduct from a fairness budget only when an operation actually made progress, and only after a fair resource has been granted.

@@ -1,4 +1,4 @@
-# Lens: amortization (194 techniques)
+# Lens: amortization (195 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -20,7 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-023 | Stop propagating a dirty mark at the first ancestor that already has it | When marks travel from leaf to root, an ancestor that is already marked guarantees that everything above it is marked too. (also: Bevy, Oxc)
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array. (also: Go)
 - caffeine-022 | Age a large table a slot at a time with a cursor instead of all at once | A structure that must halve all its counters every N updates can halve one word after every few updates and move a cursor on.
-- capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries.
+- capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries. (also: .NET)
 - capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length. (also: Go, V8)
 - croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time. (also: Eigen)
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
@@ -28,6 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-040 | Move maintenance sweeps out of the per-item path | Do not run an O(n) cleanup (expiry pruning, deduplication) on every lookup or every insert.
 - curl-044 | Batch tool invocations and detection work in the build and test pipeline | Spawning a process per file, compiling a probe per guess, or re-parsing the same test file per query all pay a fixed start-up cost many times. (also: Git)
 - datafusion-053 | Change a reservation by the difference and not by release and acquire | When the need for memory changes from step to step, adjust the reservation by the difference.
+- dotnet-060 | Fill a block with random bytes and mask each byte | To pick many items from at most 256 choices, ask the generator for a block of bytes and use one byte per item.
 - dragonfly-026 | Grow a table by splitting one segment, not by copying the table | Cut the table into segments of fixed size and reach them through a small directory that is indexed by the top hash bits.
 - dragonfly-031 | Walk over a range once and delete it in one step | To take the first k entries of an ordered structure, find the start once.
 - duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls. (also: DataFusion)
@@ -87,10 +88,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-035 | One file or store write per batch, not per item; throttle checkpoints by change volume | When a batch operation touches many items that share a persisted file or record, apply all changes in memory and write once.
 - kafka-036 | Compress whole batches once, at the producer | Compress many small records together into one block and keep it compressed at rest and on the wire, so compression is paid once by the writer and not per hop or per reader. (also: Valkey)
 - kafka-037 | Estimate a batch's final size with an EWMA of observed ratios | When a batch's compressed size is unknown until it is closed, estimate it from bytes written times a running average compression ratio (with a safety margin) so batches fill close to the target without…
-- kafka-039 | One lock acquisition and one wake-up per batch | Accept a collection and perform all inserts under a single lock acquisition with a single signal to the consumer, instead of locking and signalling per item. (also: Jolt Physics, ispc)
+- kafka-039 | One lock acquisition and one wake-up per batch | Accept a collection and perform all inserts under a single lock acquisition with a single signal to the consumer, instead of locking and signalling per item. (also: Jolt Physics, ispc, .NET)
 - kafka-041 | Bulk-load state through one reader, in write batches, with load-tuned storage settings | When rebuilding state from a log, restore all stores together, write records in large batches, and put the storage engine into a bulk-load mode, compacting once at the end.
 - kafka-042 | Lease blocks of identifiers from a central allocator | Have workers request a block of ids in one round trip and hand them out locally, prefetching the next block asynchronously before the current one runs out. (also: Varnish)
-- kafka-043 | Debounce bursts of triggers into one expensive reaction | When many events each trigger the same costly recomputation (rebalance, propagation, assignment), coalesce them: set a flag, wait for a quiet period or a maximum interval, and react once. (also: Snes9x)
+- kafka-043 | Debounce bursts of triggers into one expensive reaction | When many events each trigger the same costly recomputation (rebalance, propagation, assignment), coalesce them: set a flag, wait for a quiet period or a maximum interval, and react once. (also: Snes9x, .NET)
 - kfr-011 | Maintain sorted order on insert instead of sorting for each query | If queries need order statistics after nearly every insertion, insert each value in its place by binary search. (also: HarfBuzz)
 - libjxl-026 | Cut a decision tree down by what is known for the whole block | Some inputs of a decision tree are fixed for a row or block, such as the channel or the row number.
 - libvips-019 | Ask the stage before you for a block of lines, not for single lines | A stage that reads its input line by line should request several lines at once, up to a bounded block.
@@ -160,7 +161,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-023 | Build expensive immutable state once and clone handles to workers | Separate a compiled object into a shared immutable part and small mutable scratch. (also: Tantivy, Polars, Envoy, Apache Arrow, V8)
 - ripgrep-024 | Derive an item's key parts once and hand the bundle to every matcher | When many matchers inspect the same item, compute normalised path, base name and extension a single time into a small struct, and let each borrow the field it needs. (also: uv)
 - rocksdb-051 | Update long-lived derived state by diff, not by full rebuild | When the inputs to a long-lived structure change slightly (a few files added or removed), add and remove only the affected parts instead of rebuilding the whole structure. (also: Bevy, Stockfish, Git)
-- rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP, CRoaring, Box2D)
+- rocksdb-053 | Recompute derived state once per batch of mutations | When applying many mutations, recompute expensive derived state (scores, layouts, indexes) once at the end rather than after each one. (also: Envoy, PPSSPP, CRoaring, Box2D, .NET)
 - scylladb-024 | Reuse a recent result and return the time for which it holds | If many callers ask for the same expensive action, answer with the last result as long as it is young, and say up to which time it holds.
 - scylladb-027 | Apply decay to a counter when it is used | Store with each counter the number of the time window in which it was last brought up to date.
 - simdjson-016 | Process input in fixed-size blocks and carry only a few bits between them | Turn per-byte decisions into per-block word operations: consume a fixed block (64 bytes here) per iteration, make whole-block decisions with one test, and pass the minimum state (a carry bit, the last vector)…

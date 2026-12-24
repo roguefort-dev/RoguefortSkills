@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### rayon-NNN " rayon.md
 
 ### rayon-001 — Let a source report its exact length and take the direct path when it does
-Lens: algorithms · Source: Rayon
+Lens: algorithms · Source: Rayon · Also: .NET
 Principle: Give a generic pipeline an optional "my exact length is n" query that passes through length-preserving stages. When it answers, use the indexed path that writes to final positions. Otherwise fall back to segments.
 Why it is faster: The indexed path needs one allocation and no joining, but it must know every item position. Callers seldom know which of their pipelines qualify, so asking at run time gives the fast path to all of them. The query costs one call per pipeline, not per item. A range with a wide integer type can qualify as well, by driving it as an index from zero plus an offset.
 Applies elsewhere: Web / backend: Serialisers that set Content-Length and allocate once when the body size is known. • Native / systems: Generic collect, extend and copy routines with a size hint. • Audio / DSP / graphics: Effect chains that keep the block length can process in place; resamplers cannot. • Embedded: Known-length transfers go straight to DMA, others through a chunk buffer.
 Watch out: The length must be exact and not an estimate, because uninitialised slots may otherwise be exposed. Verify the written count before publishing the buffer.
-Seen in Rayon: 870bf5b 2016-11-21 Added the optional length query, which lets collecting into a vector use the indexed consumer when the iterator is exact. • 383af35 2018-06-18 Answered the query for ranges of 64-bit and 128-bit integers that fit the machine word, driving them as 0..len and mapping to the larger type. • a4070a7 2024-02-09 Moved the check down one layer, so that every collection built through segments also gets a single vector in the indexed case.
+Seen in Rayon: 870bf5b 2016-11-21 Added the optional length query, which lets collecting into a vector use the indexed consumer when the iterator is exact. • 383af35 2018-06-18 Answered the query for ranges of 64-bit and 128-bit integers that fit the machine word, driving them as 0..len and mapping to the larger type. • a4070a7 2024-02-09 Moved the check down one layer, so that every collection built through segments also gets a single vector in the indexed case. • Also seen in .NET (dotnet-025): 937d802fc8 2019-05-06 Merged a projection over a number range into one operator, which creates arrays and lists of the known size directly. • a683fd5bb9 2019-10-24 Used the known count to turn “skip the last n” into “take the first count - n”, without a queue of delayed elements.
 
 ### rayon-002 — Stop only the pieces that can no longer beat the best position found
 Lens: algorithms · Source: Rayon

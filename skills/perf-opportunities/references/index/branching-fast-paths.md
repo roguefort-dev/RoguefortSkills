@@ -86,7 +86,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-026 | Test several fields for their defaults with one comparison | When a fast path requires several fields to hold their default values, transform each so that its default becomes zero and combine them with OR. (also: HarfBuzz)
 - fmt-027 | Index a table of layouts instead of branching on the shape | When outputs differ only in where the pieces go, describe each shape by a few offsets in a table.
 - fmt-029 | Collect all rare cases behind a single test | Find one condition that is true for all ordinary inputs, and test only that on the hot path. (also: ispc)
-- fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask. (also: Skia, Go)
+- fmt-032 | Test membership in a small set with a shift and a mask | If the candidates are small integers below the word size, represent the set as a constant bit mask. (also: Skia, Go, .NET)
 - fmt-033 | Call the grow routine only after an inline comparison | Compare the free space with the need in line, and enter the reserve function only if it is too small. (also: LuaJIT, Git)
 - fmt-036 | Peek one token ahead for the usual short form | Within a parser, check whether the next characters form the most frequent complete construct, and finish it on the spot.
 - fmt-037 | Decode variable-length items with tables of masks and shifts | Read the maximum length at once, look the actual length up from the first byte, and use it to index masks and shifts.
@@ -195,7 +195,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice.
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
 - pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration. (also: Embree)
-- polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end. (also: Stockfish)
+- polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end. (also: Stockfish, .NET)
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
 - ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1, Skia)
@@ -206,7 +206,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
-- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan, V8)
+- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan, V8, .NET)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
 - questdb-047 | Put the source of a merged row in the top bit of its index | A merge plan says for each output row where it comes from.
@@ -254,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tantivy-053 | Assign all ids up front when the table is small | Creating per-group state at first sight puts a test in front of every update.
 - uws-012 | Count the terminator into the remaining length instead of giving it states | When every block ends in a terminator of fixed length, add that length to the number of bytes to skip.
 - v8-086 | Rule out most candidates with one mask and compare | Before a costly match, load a few characters as one number, keep only the bits that every possible match has in common and compare.
-- v8-087 | Handle the common case yourself and resume in the general code | A general routine that covers every language or format is slow for plain input.
+- v8-087 | Handle the common case yourself and resume in the general code | A general routine that covers every language or format is slow for plain input. (also: .NET)
 - v8-089 | Clear a fixed-size end first and write the data over it | If a block must have cleared padding after its data and the data will be written anyway, clear a constant number of bytes at the end first.
 - valkey-043 | Repeat a safety lookup only for back ends that can call back into you | After a call that might free the current object, code often looks the object up again by id.
 - vectorscan-070 | Let bytes outside the buffer pass a word test | If part of the word lies outside the available data and the check may give the benefit of the doubt, load what exists and clear the unknown bytes from the result.
@@ -278,7 +278,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - xxhash-009 | Count full blocks from length minus one so the last block is never empty | Splitting a length into full blocks plus a remainder creates a special case when the remainder is zero.
 - yyjson-019 | Skip overflow checks for as many steps as can never overflow | Work out how many digits (or items) always fit the accumulator. (also: Apache Arrow, Go)
 - yyjson-022 | Sniff the layout from a few bytes and dispatch to a loop tuned for it | Data often comes in two or three layouts, such as compact and pretty-printed.
-- yyjson-023 | Encode parser state as the place in the code, not as a variable | Write each parser state as its own block with direct jumps to the next blocks.
+- yyjson-023 | Encode parser state as the place in the code, not as a variable | Write each parser state as its own block with direct jumps to the next blocks. (also: .NET)
 - yyjson-024 | Keep spare slots at the end so that a group of items needs one capacity check | If items are appended in small groups, place the "full" mark a few slots before the real end. (also: LuaJIT, V8)
 - yyjson-027 | Always write the separator and repair the last one at the end | Write the separator after every element without asking whether another one follows.
 - yyjson-028 | Derive alternating roles from the parity of a counter | If items alternate between two roles, such as key and value, the remaining count already tells which one is next.

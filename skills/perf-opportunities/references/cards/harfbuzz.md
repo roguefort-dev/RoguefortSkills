@@ -195,12 +195,12 @@ Watch out: The estimate ignores how often each table is used. If use is very une
 Seen in HarfBuzz: b96622d15c 2022-06-05 Introduced cost functions for class tables, 1 for the array format and the bit length of the range count for the range format, and a per-lookup cache. • 8bdedb3b9e 2025-08-20 Limited separately allocated caches to 8 subtables per lookup.
 
 ### harfbuzz-081 — Trade table size for fewer lookup levels
-Lens: lookup-tables · Source: HarfBuzz
+Lens: lookup-tables · Source: HarfBuzz · Also: .NET
 Principle: A large sparse table is compressed by splitting the index into parts and sharing equal blocks. Each level saves space and adds a dependent load. Let the generator show size and depth, and choose fewer levels for hot tables.
 Why it is faster: Dependent loads cannot run in parallel, so each level adds its full latency. If the larger blocks still fit in the cache, removing two levels pays more than a few kilobytes cost.
 Applies elsewhere: Web / backend: Use a two-level table for character classes in a parser. • Native / systems: Use a flatter page table or radix tree for hot ranges. • Audio / DSP / graphics: Use a flat table for small gamma or window functions. • Embedded: Keep the packed form when flash is the limit and speed is not.
 Watch out: Measure in the real program, because a larger table can evict other hot data. Both forms are generated from the same source, so test them against it for every index. Measured for this catalogue on a Ryzen 9 7900X: slower than a table with moved blocks (duckstation-099) in most cases (0.83-1.11x); it needs only 55-79% of that room
-Seen in HarfBuzz: 03d516f860 2025-08-15 Lowered the compression level of the Unicode data tables from 5 to 3, 1% on Roboto for a binary about 3 kB larger according to the message. • 4ec30aec30 2011-06-28 Went the other way in an older script table and stored two properties of 4 bits in one byte.
+Seen in HarfBuzz: 03d516f860 2025-08-15 Lowered the compression level of the Unicode data tables from 5 to 3, 1% on Roboto for a binary about 3 kB larger according to the message. • 4ec30aec30 2011-06-28 Went the other way in an older script table and stored two properties of 4 bits in one byte. • Also seen in .NET (dotnet-084): d5cf88bee4 2018-11-15 Rebuilt the Unicode category and numeric tables as three stages, with a tool that prints the total size for different splits of the key. • f730517c88 2018-11-09 Turned the existing direct table for the first 256 characters, which is read before the staged tables, into constant data of the binary instead of an array object.
 
 ### harfbuzz-096 — Compute a record size without building its parts
 Lens: branching-fast-paths · Source: HarfBuzz

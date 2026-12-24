@@ -1894,5 +1894,9 @@
  "rocksdb-183": {
   "before": "t = now()\nparallel_for i in 0..10000 on n threads:\n    operation()\nreport(now() - t)                  // total, with uneven start and end",
   "after": "stop = false\nstart n - 1 threads: while not atomic_load(stop): operation()\nwait until all of them have done one operation\nfor sample in 0..samples:\n    t = now()\n    operation()\n    record(now() - t)              // time of one operation under load\natomic_store(stop, true)\njoin threads"
+ },
+ "libuv-093": {
+  "before": "fn send_all(sock, buffers) {\n  let msg = { list: buffers.map(b => ({ base: b, len: b.length })), control: null };\n  return sys_send_message(sock, msg);        // structure is copied and checked\n}",
+  "after": "fn send_all(sock, buffers) {\n  if (buffers.length == 1) {\n    return sys_send(sock, buffers[0], buffers[0].length);\n  }\n  let msg = { list: buffers.map(b => ({ base: b, len: b.length })), control: null };\n  return sys_send_message(sock, msg);\n}"
  }
 }

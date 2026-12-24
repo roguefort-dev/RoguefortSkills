@@ -1,4 +1,4 @@
-# Lens: lookup-tables (168 techniques)
+# Lens: lookup-tables (169 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -31,6 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-080 | Precompute per-address analysis flags and test them in the hot loop | Facts about static code or data, such as "a loop ends here", "this is an idle loop" or "this uses the FPU", can be computed once in an analysis pass and stored as flags. (also: HarfBuzz)
 - dolphin-275 | Build dispatch and size tables at compile time, and inline the lookups | A table built by an init function costs startup time, needs ordering care, and stops the compiler from treating its entries as constants. (also: Box2D, Go)
 - dolphin-284 | Direct-mapped table over a sparse key space, backed by lazily committed memory | If keys are bounded integers, a table indexed by the whole key needs no tag compare, no masking and no collision handling: a hit is one load.
+- dotnet-088 | Keep one byte of facts per memory region, indexed by the high bits | Divide the address or key space into equal regions with a power-of-two size and keep one byte of facts per region.
 - duckstation-050 | Use a software page table where you can't remap memory | If the platform can't reserve or remap address space (32-bit hosts, restricted OSes), a flat table of per-page host pointers is the next best thing.
 - duckstation-065 | Precompute derived masks when state is written, not when it is read | If a configuration value is written rarely but read for every pixel or element, do the arithmetic in the setter.
 - duckstation-099 | Two-level sparse table with pre-biased pointers | A flat table covering a huge, sparse key space wastes memory, and folding several regions into it needs compares and conditional moves. (also: mimalloc)
@@ -68,7 +69,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson, Velox, Go)
 - git-103 | Store the set of reachable items for chosen nodes as a bitmap | Number all items of a file and store, for some nodes, one bit per item that can be reached from there.
 - golang-072 | Find the range that contains an address through a table of buckets | For many ranges sorted by start, divide the address space into equal pieces and store for each piece the first range that touches it.
-- harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks.
+- harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks. (also: .NET)
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
 - highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough. (also: libjxl)
@@ -96,7 +97,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-092 | Direct-mapped lookup tables instead of hashing for dense keys | When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing.
 - melonds-108 | Precompute fixed-point weight tables for interpolation | Interpolation kernels such as cosine and cubic evaluate transcendental or polynomial functions of the fractional position. (also: ares, Mesen2, libvips)
 - melonds-125 | Convert a small palette once, then index it per pixel | If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table.
-- melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2, speexdsp, Skia)
+- melonds-126 | Build lookup tables at compile time with constexpr | If a table is computed at runtime, you pay an init call and an "initialised yet?" flag check, and you can't make the table `const`. (also: Opus, PCSX2, speexdsp, Skia, .NET)
 - mesen2-001 | Replace range-check cascades and switches with a precomputed table | When a function maps a small key to a result through a chain of comparisons or a big switch, compute every answer once at startup and store it in an array. (also: PCSX2, SQLite, Pebble, SVT-AV1)
 - mesen2-049 | Coarse presence table in front of an expensive lookup | When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits.
 - mesen2-053 | Flatten multi-step decode into tables indexed by a combined key | If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers.
@@ -136,7 +137,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
 - ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2, Git)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
-- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene, Vectorscan)
+- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene, Vectorscan, .NET)
 - re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
 - simdutf-015 | Look up what each element contributes from its top few bits | When an element's contribution to a total depends only on its leading bits, a 16- or 32-entry table held in a vector register turns several range comparisons into one lookup and one add.
 - simdutf-016 | Look up the whole rearrangement of a window by its boundary mask | For a small window of variable-length elements, the mask of element ends determines how all bytes must move and how much is consumed.

@@ -219,12 +219,12 @@ Watch out: The test must cover all loops that change the content of the buffer. 
 Seen in Eigen: bcf9bb5c1f 2015-02-26 Added the flag: only the rows are blocked, the depth and the columns fit in one block, so the right side is packed in the first pass only.
 
 ### eigen-035 — Separate the analysis of the structure from the work on the values
-Lens: caching · Source: Eigen
+Lens: caching · Source: Eigen · Also: .NET
 Principle: Many computations depend partly on structure and partly on values. If the structure stays the same over many calls, analyse it once and reuse the plan. Offer both steps as separate functions.
 Why it is faster: The analysis finds an order, sizes and dependencies, which can take a large part of the time. In simulations and Newton iterations only the values change.
 Applies elsewhere: Web / backend: Compile a query or a template once and run it with many parameters. • Native / systems: Reuse plans for communication, memory layout and task graphs. • Audio / DSP / graphics: Plan a filter graph once per configuration, not per block. • Embedded: Compute schedules at start or at build time.
 Watch out: The caller must know when the structure has changed; check at least the sizes. The plan may be poor if it was made without regard to the values, for example for pivoting. Measured for this catalogue on a Ryzen 9 7900X: where the numeric work dominates it saved little (1.0-1.4x); its larger gain is that a costly ordering is paid for once
-Seen in Eigen: eb168ef8ed 2012-02-27 Gave the iterative solvers and preconditioners separate functions for analysis and for factorization. • 15e8ad686c 2010-11-04 Added a built-in sparse Cholesky decomposition with an ordering routine in front of it. • 70f9119a43 2026-07-06 Circulant operators keep the transform of their column for all later products.
+Seen in Eigen: eb168ef8ed 2012-02-27 Gave the iterative solvers and preconditioners separate functions for analysis and for factorization. • 15e8ad686c 2010-11-04 Added a built-in sparse Cholesky decomposition with an ordering routine in front of it. • 70f9119a43 2026-07-06 Circulant operators keep the transform of their column for all later products. • Also seen in .NET (dotnet-078): effc9e5d92 2024-03-21 Stores the offset of each column with the metadata tables of mono. According to the message the summing loop took around 1 % of processor time in some WebAssembly start-up profiles, and the offsets need 9 bytes per table. • 3a9085e005 2020-06-05 Calls from the interpreter to compiled code keep the calling convention in a structure, so that most of the type processing at the time of the call is gone. • 46fa28fd94 2023-12-05 Computes the data for native calls ahead in the WebAssembly interpreter and avoids allocations at each call.
 
 ### eigen-043 — End the factorization as soon as the remaining part is noise
 Lens: branching-fast-paths · Source: Eigen

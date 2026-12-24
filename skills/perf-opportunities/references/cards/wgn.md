@@ -51,12 +51,12 @@ Watch out: Discarding a candidate too early only shows up as a wrong second valu
 Seen in webgl-noise: 49c55dc 2016-05-10 The 3x3 and 2x2 cellular functions select the two nearest squared distances this way, with comments tracking which vector may still hold a candidate.
 
 ### wgn-007 — Replace modulo by a constant with a reciprocal multiply, a floor and a subtraction
-Lens: cpu-microopt · Source: webgl-noise
+Lens: cpu-microopt · Source: webgl-noise · Also: .NET
 Principle: For a fixed divisor m, x mod m equals x - floor(x * (1/m)) * m. Store 1/m as a constant so that no division remains. It needs a number format precise enough for the quotient to floor correctly.
 Why it is faster: A general modulo contains a division, which is slower than a multiplication on most hardware and is not always simplified by the compiler. The rewrite has two multiplications, a floor and a subtraction, all of which run per lane.
 Applies elsewhere: Web / backend: Hot numeric loops in JavaScript that wrap indices or angles by a constant. • Native / systems: Vector code, where hardware offers packed multiply and floor but no packed modulo. • Audio / DSP / graphics: Phase wrapping in oscillators and tiling of texture coordinates. • Embedded: Cores with hardware multiply but software division.
-Watch out: Rounding of the reciprocal can make an exact multiple of m return m or a tiny negative value instead of 0. Test every multiple of m in the input range on the lowest precision you support.
-Seen in webgl-noise: 7acfc61 2011-08-13 "Hand optimized the mod() operations for additional speedup": the built-in modulo in the 2D, 3D and 4D simplex functions became an explicit reciprocal form. • e29258a 2011-08-03 Divisions by 41, 7 and 6 in the classic noise functions became multiplications by constant reciprocals. • 49c55dc 2016-05-10 The cellular noise files use the same form for modulo 7 as well as modulo 289.
+Watch out: Rounding of the reciprocal can make an exact multiple of m return m or a tiny negative value instead of 0. Test every multiple of m in the input range on the lowest precision you support. When the quotient is needed as well, x - q * b gives the remainder without another division, a merge many compilers do themselves.
+Seen in webgl-noise: 7acfc61 2011-08-13 "Hand optimized the mod() operations for additional speedup": the built-in modulo in the 2D, 3D and 4D simplex functions became an explicit reciprocal form. • e29258a 2011-08-03 Divisions by 41, 7 and 6 in the classic noise functions became multiplications by constant reciprocals. • 49c55dc 2016-05-10 The cellular noise files use the same form for modulo 7 as well as modulo 289. • Also seen in .NET (dotnet-121): 00b9c8d7ba 2016-11-15 Changed the quotient-and-remainder helper to this form, with a comment to return to the plain operators once the compiler merges them. • 5892ef2a55 2022-10-11 Used the merged form with a divisor of 100 in number formatting.
 
 ### wgn-008 — Reduce the input range once at the entrance and drop the guards inside the hot helper
 Lens: cpu-microopt · Source: webgl-noise
