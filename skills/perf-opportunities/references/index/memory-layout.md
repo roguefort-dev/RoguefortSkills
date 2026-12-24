@@ -1,4 +1,4 @@
-# Lens: memory-layout (639 techniques)
+# Lens: memory-layout (640 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -172,6 +172,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-070 | Read large records in place and gather only small ones | Copying scattered records into a contiguous buffer helps small records, because the copy is cheap and later access is sequential.
 - faiss-071 | Size per-request tables by what is visited | If a request touches only P of L partitions, do not allocate one entry per partition.
 - faiss-072 | Store the scan bits and the remaining bits separately, each once | A two-stage search scans the leading bits of a code and refines with the full code.
+- fasthttp-055 | Keep the last bytes sent instead of a live compressor | To let each message refer to earlier ones, store only the last few KB of the text per connection.
 - ffmpeg-180 | Pad buffers and index spaces so inner loops need no edge or bounds checks | Allocate a guard region after input and output buffers so that reads and block copies may overrun by a bounded amount, and check limits once per chunk instead of per byte. (also: dav1d)
 - ffmpeg-183 | Merge the small tables a hot routine uses into one block addressed from a single base | When a routine indexes several separate global tables, lay them out back to back in one array and address each as base plus constant offset.
 - ffmpeg-185 | Produce sub-images by adjusting offset and stride, not by copying pixels | If the output is a rectangular or row-interleaved subset of the input, describe it as a new view: same storage, different start pointer, row step and dimensions.
@@ -561,7 +562,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-048 | Pass the summary the reader needs instead of the raw data | Before copying an array between components, look at what the receiver does with it.
 - speexdsp-049 | Size each history buffer by how far back it is really read | Give each delay line the length of its furthest look-back plus one block, instead of one generous common size.
 - speexdsp-050 | Keep high precision for updating and a narrow copy for reading | State that is built from many tiny increments needs many bits, but the loop that applies it may not.
-- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT, nginx, Oxc, Stockfish)
+- sqlite-054 | Shrink hot structs: group fields by size and put hot fields first | Order fields so the compiler inserts no padding, put the fields the hot path touches (or copies, or must initialize) at the front, and move build-time-only or rarely used fields out of runtime objects. (also: NATS, DuckStation, LuaJIT, EnTT, nginx, Oxc, Stockfish, fasthttp)
 - sqlite-055 | Overlap mutually exclusive fields and move rare fields to side objects | If two fields are never valid at the same time, store them in a union with a tag. (also: libuv, jemalloc, TigerBeetle, curl, Brotli, LMDB, Valkey, Vectorscan, Go, .NET)
 - sqlite-056 | Pack booleans into a flag word and size each field to its range | Store related booleans as bits of one integer, use the narrowest integer type that holds the field's real range, and group flags that are copied together so one assignment moves them. (also: curl, DuckStation, Netty, jemalloc, .NET)
 - sqlite-057 | Encode each stored value in the fewest bytes, and omit what can be inferred | Offer enough size classes that each value uses the smallest width that holds it, store sorted IDs as deltas, and leave out bytes the reader can reconstruct (terminators, counts, trailing defaults).

@@ -1,6 +1,6 @@
 # Technique library
 
-7394 distinct optimization techniques mined from the commit histories of 119 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7435 cross-project duplicates folded).
+7398 distinct optimization techniques mined from the commit histories of 120 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (7533 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
@@ -9,14 +9,14 @@
 | algorithms | 1173 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
 | laziness | 474 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 195 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 330 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 331 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 172 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 282 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 732 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 237 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
-| simd | 371 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
-| memory-layout | 639 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
-| allocation | 432 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
+| simd | 372 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
+| memory-layout | 640 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
+| allocation | 433 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
 | concurrency | 497 | Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology. |
 | scheduling | 226 | Event scheduling, task queues, timers, pacing, latency and fairness. |
 | io | 303 | File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead. |
@@ -66,6 +66,7 @@
 | Envoy | envoy | 108 |
 | esbuild | esbuild | 31 |
 | Faiss | faiss | 72 |
+| fasthttp | fasthttp | 4 |
 | FastNoiseLite | fnl | 9 |
 | FFmpeg | ffmpeg | 214 |
 | FFTW | fftw | 33 |

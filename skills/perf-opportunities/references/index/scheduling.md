@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - boringssl-112 | Run attackable checks only after the sender has proved the data genuine | If one check has a cost that the sender can drive up and another one proves the origin of the data at fixed cost, do the proof first.
 - box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations. (also: .NET)
 - caffeine-077 | Keep a single timer for the earliest deadline and leave it alone if it is close enough | A collection of items with deadlines needs only one real timer.
-- caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do.
+- caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do. (also: fasthttp)
 - caffeine-084 | Split a long test run over machines by a hash of each test name | Give each machine its number and the number of all machines.
 - capnp-056 | If the awaited work is next in line anyway, run it and carry on without suspending | Before a task suspends on a result, check whether the event that would resume it is already the next one to run.
 - clickhouse-099 | Merge fewer files at a time when the number of files nears the limit | Background merging trades write amplification against the number of files.
@@ -213,7 +213,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-021 | Cooperative preemption: a per-task operation budget in a thread-local counter | Without preemption, a task whose inputs are always ready never yields.
 - tokio-022 | Budget accounting rules: charge only for progress, after acquisition, and exempt watchdogs | Deduct from a fairness budget only when an operation actually made progress, and only after a fair resource has been granted.
 - tokio-023 | Yield to a deferred list that is flushed after the event driver runs | A task that yields voluntarily (or is out of budget) should go behind pending I/O and timer events.
-- tokio-104 | Register a timer only when someone actually waits on it | Creating a timeout should only record the deadline.
+- tokio-104 | Register a timer only when someone actually waits on it | Creating a timeout should only record the deadline. (also: fasthttp)
 - tokio-106 | Reset an existing timer instead of dropping it and creating a new one | A periodic or repeatedly re-armed timeout should reuse its timer entry by changing the deadline in place.
 - tokio-108 | Give each worker its own timer structure; send cross-thread changes as messages | A single shared timer structure behind one lock serializes every core that creates or cancels timers.
 - tokio-109 | Hold one global timer for a whole collection of deadlines | A container that tracks many deadlines (a cache's TTLs, a retry queue) should keep its own local timer structure and hold a single registration with the global timer, for its earliest deadline. (also: NATS)

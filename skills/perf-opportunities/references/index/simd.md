@@ -1,4 +1,4 @@
-# Lens: simd (371 techniques)
+# Lens: simd (372 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -32,7 +32,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss, ispc)
 - box2d-047 | Write back only the part of a record that the step modified | Arrange fields so that everything an operation changes sits together in one half of the record. (also: Embree)
 - caffeine-039 | Pack small saturating counters into words and halve a whole word with one shift | If counters only need a small range, such as 0 to 15, store several in one machine word.
-- capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour. (also: V8, .NET)
+- capnp-035 | Fold ASCII case four or eight letters at a time with carry-free additions | A range test on every byte of a word can be done with two additions, provided the top bit of each byte is cleared first so that no byte carries into its neighbour. (also: V8, .NET, fasthttp)
 - clickhouse-057 | Compare a block with itself shifted by one to find runs, then look up once per run | Compare the keys of a 64-row window with their right neighbours in vector lanes and pack the results into one word: each set bit ends a run. (also: VictoriaMetrics)
 - clickhouse-058 | Assemble a compound key with one byte shuffle per column | Several narrow key columns form one 128-bit key.
 - clickhouse-060 | Gather the summaries of many blocks into columns before testing them | A min-max index can be tested block by block or all at once.
@@ -116,6 +116,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-059 | Compare a block with the threshold, then visit only the set bits | In a top-k or range scan most candidates fail.
 - faiss-062 | Let packed bits act directly as a lane mask | To sum the floats whose bit is set, do not test bits one at a time through a helper function.
 - faiss-063 | Keep the running minimum in registers instead of storing all distances | When only the nearest item is needed, do not write all distances to a buffer and scan them afterwards. (also: astc-encoder)
+- fasthttp-047 | Carry "start of a part" from byte to byte with a shift | To write names as "Content-Type", a letter is upper case if the byte before it was a dash.
 - ffmpeg-148 | Vectorise running sums and neighbour predictors by restructuring the dependency | Loops where each output depends on the previous one (prefix sums, left/median prediction) look unvectorisable. (also: ClickHouse)
 - ffmpeg-149 | Keep vector lanes as narrow as the arithmetic allows | Every doubling of lane width halves elements per register. (also: SVT-AV1, ispc)
 - ffmpeg-150 | Build simple vector constants in registers and pick the instruction that needs none | All-ones, all-zeros and constants derived from them by a shift or add can be generated with two register-only instructions instead of loading from memory.
@@ -214,7 +215,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-047 | Raise stale entries in one vectorised pass so that the main loop needs no staleness test | If an index may hold entries that are too old to use, sweep it once and replace them by a harmless value: readable, yet still rejected by a test the loop performs anyway.
 - melonds-044 | SIMD within a register: process packed channels in one integer | When the fields are narrow and you leave guard bits between them, one 32- or 64-bit multiply or shift updates several fields at once.
 - memchr-021 | OR the comparison results of several vectors and branch once per block | When hits are rare, a scan loop only needs to know whether anything in a block matched. (also: Highway, CRoaring, Eigen, Valkey, V8, .NET)
-- memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data. (also: Vectorscan)
+- memchr-022 | Cover the unaligned head and the short tail with overlapping vector loads | If re-examining an element is harmless, process one unaligned block at the start, jump to the next aligned address, and finish with one unaligned block that ends exactly at the end of the data. (also: Vectorscan, fasthttp)
 - memchr-024 | Write the vector algorithm once over an abstract vector and mask type | Express the kernel through a tiny interface (lane count, load, compare, any, first, last, count) and instantiate it for each instruction set.
 - memchr-025 | Step down to narrower vectors before falling back to scalar code | When an input is too short for the widest vector, try the next narrower one, and use scalar code only below the narrowest.
 - memchr-026 | Clear already-tested lanes in the overlapping last block when each hit is costly to verify | If the final block steps back over positions already examined, and every flagged lane triggers a verification, mask off the lanes that were covered before. (also: .NET)
@@ -292,7 +293,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-131 | Ship wide-vector kernels with runtime CPU dispatch and size cutoffs | Compile vector variants of a hot kernel (POPCNT, AVX2, AVX-512, NEON) with per-function target attributes, choose one at runtime based on what the CPU supports, and keep a scalar fallback. (also: ripgrep, meshoptimizer)
 - redis-133 | Compute on quantized data with integer SIMD | Store vectors as int8 with one scale factor per vector, or as one bit per dimension, and compute distances with integer SIMD: widen to int16, multiply-add into int32 so nothing overflows, and apply the scale…
 - redis-134 | Feed fast kernels chunks big enough to use them | A vector or hardware-accelerated kernel only beats scalar code above a minimum input size.
-- ripgrep-038 | Count matching bytes in a whole word with exact zero-byte arithmetic | To count one byte value, XOR a machine word with that byte repeated, turn each zero byte into one flag bit and add the population count.
+- ripgrep-038 | Count matching bytes in a whole word with exact zero-byte arithmetic | To count one byte value, XOR a machine word with that byte repeated, turn each zero byte into one flag bit and add the population count. (also: fasthttp)
 - rocksdb-130 | Test many candidates per instruction instead of branching per candidate | When a query checks several independent positions (filter probe bits, hash-table slots), compute and test them all at once with vector instructions and combine the results, instead of a loop that exits early… (also: Jolt Physics, Box2D, Apache Arrow)
 - rocksdb-131 | Work a machine word at a time (SWAR, popcount, parity) | Treat a 64-bit integer as eight bytes or 64 flags: compare, test and count many elements per ordinary integer instruction, with `ctz`, `popcount` and parity finishing the job. (also: simdutf, Stockfish, Go)
 - scylladb-057 | OR all bytes together and test the result once | To check that no byte has a certain bit, OR the data word by word and look at the bit at the end. (also: Apache Arrow)

@@ -98,7 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison. (also: QuestDB)
 - folly-045 | Merge several validity checks into one compare | If a fast path has to verify initialisation, presence and bounds, keep one cached value whose default fails every check.
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
-- folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser. (also: Skia, uv)
+- folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser. (also: Skia, uv, fasthttp)
 - folly-051 | Encode states as single bits to test for groups of states | Give each state its own bit instead of a running number.
 - golang-080 | Stop a carry loop as soon as nothing is carried | Adding a small value to a long number changes the first word and rarely more.
 - harfbuzz-096 | Compute a record size without building its parts | To step to the next record, code built views of all optional parts and added their sizes.

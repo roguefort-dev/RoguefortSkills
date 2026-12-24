@@ -763,12 +763,12 @@ Watch out: —
 Seen in Flycast: When the x64 dynarec rewrites a faulting fast-memory call, it now computes `u8 *retAddr = *(u8**)context.rsp - 5;`, checks that the address is inside the code buffer, and calls `jit_set_exec(retAddr, 16, false/true)`. Previously it toggled the entire free space of `codeBuffer`. The same change enabled vmem on UWP. c7d030c2e 2025-01 “uwp: enable vmem. fix dynarec crash. windows: dll loading utility”
 
 ### flycast-198 — Bound the producer–consumer queue and drop stale frames
-Lens: concurrency · Source: Flycast
+Lens: concurrency · Source: Flycast · Also: fasthttp
 Principle: An unbounded queue between the emulation and render threads lets the producer run arbitrarily far ahead, which builds latency and drift. Merge duplicate commands and cap the queue depth by discarding the oldest frame-present request, which is safe to drop.
 Why it is faster: —
 Applies elsewhere: video pipelines that drop late frames, input queues that coalesce mouse moves, mailbox-style channels.
-Watch out: —
-Seen in Flycast: `PvrMessageQueue::enqueue` already deduplicated Render, RenderFramebuffer and Stop messages. It now also caps the queue at `MAX_QUEUE_DEPTH = 4` by erasing the oldest `Present`. `rend_term_renderer` drains the queue before teardown. f6f5927e1 2026-05 “pvr: bound render-message queue and drain it on renderer term to fix libretro audio drift (#2322)”
+Watch out: A dropped request still needs an error reply, so that its caller does not wait until the time limit.
+Seen in Flycast: `PvrMessageQueue::enqueue` already deduplicated Render, RenderFramebuffer and Stop messages. It now also caps the queue at `MAX_QUEUE_DEPTH = 4` by erasing the oldest `Present`. `rend_term_renderer` drains the queue before teardown. f6f5927e1 2026-05 “pvr: bound render-message queue and drain it on renderer term to fix libretro audio drift (#2322)” • Also seen in fasthttp (fasthttp-086): 316adc4782 2016-04-03 When its queue is full, the client removes the oldest waiting request with an error and queues the new one.
 
 ### flycast-203 — Move heavy implementations out of widely included headers
 Lens: compiler-build · Source: Flycast · Also: fmt, ares, H2O
