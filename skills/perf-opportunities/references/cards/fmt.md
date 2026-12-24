@@ -62,12 +62,12 @@ Seen in fmt: 6397095ca4 2021-08-21 Passed each code point together with its posi
 Where it doesn't help: for strings of about 8 bytes: byte-wise pushes ran 1.08-1.32x faster • when every fourth byte is special: byte-wise pushes ran 1.16-1.30x faster • for removing backslashes from texts of 1,000 bytes and more: use `simdjson-095` (Unescape strings by copying whole blocks unconditionally and patching only at escapes); copying blocks and patching at escapes gave 2.4-33x over growing byte by byte, runs 0.93-20.7x
 
 ### fmt-010 — Collect all needed results in a single pass
-Lens: algorithms · Source: fmt
+Lens: algorithms · Source: fmt · Also: SPIRV-Tools
 Principle: When several properties of the same data are needed, compute them in one traversal. In particular, remember the byte position while counting rather than converting a count back to a position later. Stop as soon as the answer is known.
 Why it is faster: Each further pass decodes the data again. Variable-length data makes this worse, since positions cannot be computed directly.
 Applies elsewhere: Web / backend: Truncating text with an ellipsis without a second measuring pass. • Native / systems: Minimum, maximum and sum in one table scan. • Audio / DSP / graphics: Peak and loudness from the same loop over a block. • Embedded: Checksum and copy in one loop over external memory.
-Watch out: Loops that do too much can prevent vectorisation. If the first result often makes the second unnecessary, keep them apart.
-Seen in fmt: 067bc479b4 2025-06-20 Returned the byte offset directly from the pass that measures the width. • 2fa3e1a1bb 2025-07-04 Computed the size and the display width of escaped text in the same traversal.
+Watch out: Loops that do too much can prevent vectorisation. If the first result often makes the second unnecessary, keep them apart. First work out which questions need an answer at all, and skip the walk if there are none.
+Seen in fmt: 067bc479b4 2025-06-20 Returned the byte offset directly from the pass that measures the width. • 2fa3e1a1bb 2025-07-04 Computed the size and the display width of escaped text in the same traversal. • Also seen in SPIRV-Tools (spirv-014): 6057b057a0 2026-09-30 Merged three walks over the parts of a type into one, with an early return if there is nothing to look for. The message gives a steady gain of 2% and says that the function is called for very many types.
 
 ### fmt-012 — Copy a configuration only if this call modifies it
 Lens: laziness · Source: fmt

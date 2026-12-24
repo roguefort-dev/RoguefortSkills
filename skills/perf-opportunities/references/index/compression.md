@@ -1,4 +1,4 @@
-# Lens: compression (135 techniques)
+# Lens: compression (136 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -48,7 +48,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
 - ffmpeg-262 | Make the adaptive binary arithmetic decoder branch-free and reshape its state for fewer operations | The most-probable / least-probable decision in an adaptive binary decoder is unpredictable by design.
 - ffmpeg-263 | Turn a small fixed decision tree walk into straight-line nested tests | A generic "walk tree nodes until a leaf" loop is flexible but slow for a tiny tree that never changes.
-- ffmpeg-264 | Make the per-read safety check cheap and branch-free, and let callers that are safe by construction opt out | Guard a low-level reader by clamping its index to the buffer size with a min operation rather than a branch to an error path. (also: Cycles)
+- ffmpeg-264 | Make the per-read safety check cheap and branch-free, and let callers that are safe by construction opt out | Guard a low-level reader by clamping its index to the buffer size with a min operation rather than a branch to an error path. (also: Cycles, SPIRV-Tools)
 - ffmpeg-265 | Choose lookup-table index width by measurement on each target | A multi-level decode table trades first-level size against how often a second lookup is needed.
 - ffmpeg-267 | Test for the most frequent symbol before entering the general decoder | In a variable-length decoder, one outcome (zero, "same as above", end of run) usually dominates.
 - ffmpeg-268 | Decode several variable-length symbols per table lookup | Index a table with a fixed-width chunk of the bitstream and let each entry hold every complete symbol found in that chunk plus the leftover state.
@@ -104,6 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - simdjson-100 | Write short decoded strings straight into the destination's inline buffer | When the target string type has small-buffer optimisation, fill its inline storage directly for short, escape-free strings; otherwise decode into scratch space and roll the scratch pointer back afterwards.
 - simdutf-061 | Turn a per-element state machine into bit masks shifted against each other | Produce one bit per element for each class in a block of 64, then express "must be followed by" rules as shifts of those masks, with the bits that fall off the top carried into the next block.
 - skia-122 | Write relative and rounded numbers in text formats | In JSON or similar formats the length of each number matters.
+- spirv-084 | Derive numbers from content so that related files compress together | Many formats refer to entries by running numbers.
 - stockfish-129 | Step through all subsets of a mask with one subtraction | To visit each subset of the set bits of a mask, start with the empty set and compute the next subset as (s - mask) & mask.
 - tantivy-103 | Extract several packed values from each word load | When a run of consecutive bit-packed values is wanted, one eight-byte load often holds two, four or eight of them.
 - tantivy-104 | Store distances from a fitted line instead of the values | Offsets, timestamps and counters grow almost linearly. (also: QuestDB, Lucene)

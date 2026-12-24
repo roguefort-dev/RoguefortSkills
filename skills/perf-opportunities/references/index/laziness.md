@@ -1,4 +1,4 @@
-# Lens: laziness (483 techniques)
+# Lens: laziness (484 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -110,7 +110,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-260 | Defer startup work until first use, and make it thread-safe with call_once | Work done at construction is paid even when the feature is never used. (also: FFmpeg, Tantivy, BoringSSL)
 - duckstation-267 | Invalidate only the parts that changed | A full model reset forces every view to rebuild its layout and caches. (also: Cycles)
 - duckstation-291 | Invalidate only the affected cache entries instead of flushing everything | When a small memory range changes, invalidate only the cache lines whose tags match that range. (also: ares)
-- duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage. (also: Cycles)
+- duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage. (also: Cycles, SPIRV-Tools)
 - duckstation-311 | Answer reads by computing a projected value instead of advancing the simulation | If a counter grows linearly between events, a read can return `counter + elapsed * rate` without mutating state.
 - duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations. (also: Polars)
 - eigen-027 | Compute just the diagonal when only the diagonal of a product is read | If the caller reads only a few entries of a large result, evaluate these entries from the formula.
@@ -283,7 +283,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nats-019 | Offer a cheap summary call next to the expensive full state | Split state queries into an O(1) summary (counters, bounds) and a detailed version that builds lists.
 - nats-020 | Derive values arithmetically from invariants instead of tracking or scanning | When a quantity follows from known invariants, compute it. (also: Velox, Caffeine)
 - nats-021 | Use exact lookup when the pattern has no wildcard | Check once whether a filter contains wildcards. (also: Git)
-- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy, Lucene, HarfBuzz, uv)
+- nats-024 | Provide existence and count queries that build no result set | Many callers of a matcher only need "any match?" or "how many?". (also: RocksDB, PostgreSQL, CRoaring, Tantivy, Lucene, HarfBuzz, uv, SPIRV-Tools)
 - nats-025 | Let hints go stale and correct them when a lookup finds them wrong | Keeping a hint exact on every delete (such as "first block containing key X") can be expensive.
 - nats-026 | Iterate live entries, not positions, and remember where the last pass stopped | On sparse data, use a "next live entry" primitive that skips deleted ranges inside the store instead of probing every position. (also: CRoaring)
 - netty-027 | Do not produce completion results nobody will read | If a caller does not care about the outcome of an operation (fire-and-forget writes), do not allocate a future or promise or register a listener for it.
@@ -307,7 +307,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - oxc-016 | Compute the column only for the last line of a chunk | If only the position at the end of a piece of output is needed, the columns of all complete lines in it are irrelevant.
-- oxc-018 | Record problems as small codes and write the message at the end | While processing, store only a code and the positions of a problem.
+- oxc-018 | Record problems as small codes and write the message at the end | While processing, store only a code and the positions of a problem. (also: SPIRV-Tools)
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed. (also: uv, Faust)
 - pcsx2-103 | Detect invariants early and pick the cheaper variant | When a check made before dispatch proves a general feature has no effect, such as a value clamped to a constant, flip the selector bits so the specialised kernel without that feature runs.
 - pcsx2-106 | Memoise expensive derived maps by a packed key | If a costly structure is a pure function of a few small parameters, pack those parameters into one integer key and cache the result in a hash map. (also: Flycast)
@@ -369,7 +369,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do… (also: Valkey)
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
 - redis-041 | Stream results straight to the output; skip intermediate collections | "Collect into a temp list or dict, then iterate it to emit" doubles the passes and allocates per element. (also: Netty, Valkey, Wasmtime)
-- redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value. (also: libjxl, Vectorscan, Git, V8)
+- redis-042 | Hoist loop-invariant and duplicated small computations | Small pure helpers (`strlen`, header-length decode, digit count, slot hash) look free but add up when called N times per command or twice per value. (also: libjxl, Vectorscan, Git, V8, SPIRV-Tools)
 - redis-043 | Make disabled features and instrumentation cost nothing | Accounting, tracing and safety hooks that matter only when a feature is enabled should be skipped behind a cheap flag, installed only around the code they guard, and run at the coarsest granularity that still… (also: RocksDB, curl, Folly, Valkey)
 - redis-044 | Remove steps the semantics do not require | Ask what each step is for in this context. (also: H2O, Valkey, Git)
 - redis-045 | Defer initialization and representation upgrades until something needs them | Keep the cheap or compact form until an input actually forces the expensive one. (also: SVT-AV1, Git)
@@ -395,7 +395,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it. (also: Bevy)
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
 - seastar-033 | Drop work that has already expired before doing it | Keep queued work in an explicit queue that you control, and discard items whose deadline has passed instead of sending or processing them. (also: fasthttp)
-- seastar-034 | Compute only what the caller asked for | When hot callers need one field of an expensive snapshot, provide a narrow getter for that field instead of materializing the whole struct. (also: NATS, BoringSSL)
+- seastar-034 | Compute only what the caller asked for | When hot callers need one field of an expensive snapshot, provide a narrow getter for that field instead of materializing the whole struct. (also: NATS, BoringSSL, SPIRV-Tools)
 - simdjson-009 | Convert a value only when the caller asks for it, in the type they ask for | Index the input cheaply, then hand the caller a cursor; decode a value only when it is requested, using the requested type to pick the decoder directly. (also: Velox, .NET)
 - simdjson-010 | Skip unwanted subtrees by counting depth over the index | To discard a nested value, walk only the precomputed delimiter positions and track depth until it returns to the parent level; nothing inside is decoded.
 - simdjson-012 | Search forward from where you are, with a cheap checkpoint for misses | Assume keys are requested in storage order and search forward from the current position; on a miss, restore a saved cursor instead of re-walking from the start. (also: yyjson)
@@ -417,11 +417,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-012 | Rank by index first; build state only for the winners | In a beam or n-best search, let the inner loop record only a score, a parent number and a choice. (also: Bevy)
 - speexdsp-014 | Record side data only where a consumer provided a place | If one component keeps a full buffer just in case another asks for it later, turn the relation round.
 - speexdsp-015 | Clear each output byte when you reach it, not the whole buffer | A bit writer that ORs bits into place needs zeros ahead of it, but only in the byte it is about to fill.
+- spirv-021 | Look for the last write only when a read asks for it | To find which write reaches a read, walk backwards from the read until a block writes the variable.
 - sqlite-040 | Create expensive resources on first real use | Don't open files, allocate buffers, load pages or build structures when an object is created. (also: libuv, simdjson, Varnish, Flycast, Tokio, PostgreSQL, mGBA, LZ4, Highway, RE2, DuckStation, ripgrep, Cap'n Proto, libvips, DataFusion, Apache Arrow, libjxl, Wasmtime, .NET, fasthttp, Csound, Bun)
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics, Velox, uv)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly, Velox, uv, fasthttp)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
-- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder, Git, Go, V8, CPython)
+- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder, Git, Go, V8, CPython, SPIRV-Tools)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back. (also: Apache Arrow, fasthttp)
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
@@ -460,7 +461,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - vectorscan-056 | Clear a large set by clearing one word | Let a summary bit mean "the word is valid", not "the word has members".
 - velox-049 | Look into a compressed row set per batch and do not expand it first | A set of row numbers stored as sorted arrays, runs and bitmaps can stay in this form.
 - volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc, Vectorscan, SLEEF)
-- wasmtime-016 | Leave a cheap note and build the full context only when someone asks | If each call sets up a context that is hardly ever read, store only a few words that suffice to create it later. (also: CPython)
+- wasmtime-016 | Leave a cheap note and build the full context only when someone asks | If each call sets up a context that is hardly ever read, store only a few words that suffice to create it later. (also: CPython, SPIRV-Tools)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.

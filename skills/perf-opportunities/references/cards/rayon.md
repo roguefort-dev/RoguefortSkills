@@ -251,12 +251,12 @@ Watch out: Capacity that is never returned can pin the memory of one huge batch,
 Seen in Rayon: a400e30 2016-09-12 Made the by-value vector iterator set the length to zero first and move items out through a raw slice, which removed the need for a drop flag. • 3dcc07e 2020-08-16 Added parallel drains, which move out a range or everything and leave the collection usable.
 
 ### rayon-042 — Make n minus one copies and move the original into the last slot
-Lens: allocation · Source: Rayon
+Lens: allocation · Source: Rayon · Also: SPIRV-Tools
 Principle: To fill n places with the same value, copy it n - 1 times and give the original away for the last one. When repeating work is split, pass the original on with one part and do not copy it for an empty part.
 Why it is faster: Copying and then dropping the original wastes one deep copy and one free. That is small for large n, but it is the entire cost for n = 1, a common case. For values that own memory, each avoided copy also avoids an allocation.
 Applies elsewhere: Web / backend: Fanning a message out to subscribers: the last one gets the original. • Native / systems: Broadcast channels, vector resize with a fill value, reference counts passed to n tasks. • Audio / DSP / graphics: Sending one buffer to several effect inputs. • Embedded: Zero-copy hand-off to the last consumer of a packet.
-Watch out: The original must not be used afterwards. If consumers may modify it, the moved one must be handed over last, after all copies have been made.
-Seen in Rayon: 81d38b8 2025-04-10 Reworked repeat_n under the title "Reduce clones in RepeatN", with a separate state for an empty remainder.
+Watch out: The original must not be used afterwards. If consumers may modify it, the moved one must be handed over last, after all copies have been made. In a tree walk hand the state to the last child and free it with its node; long chains then copy nothing.
+Seen in Rayon: 81d38b8 2025-04-10 Reworked repeat_n under the title "Reduce clones in RepeatN", with a separate state for an empty remainder. • Also seen in SPIRV-Tools (spirv-062): 6039eeff17 2025-05-13 Replaced recursion over the dominator tree by an explicit list, since deep trees could overflow the stack. Each entry got a copy of the map of its parent. • a7a77194b5 2026-10-24 Moves the map into the last child and clears the state of a finished block. In a synthetic chain, peak memory fell from 402.47 to 16.92 MiB with 4,096 blocks and from 1,572.44 to 29.88 MiB with 8,192, and time from 0.17 to 0.02 s and from 0.62 to 0.06 s (medians of 3 runs on macOS arm64).
 
 ### rayon-046 — Look at your own queue before telling everybody you are idle
 Lens: concurrency · Source: Rayon

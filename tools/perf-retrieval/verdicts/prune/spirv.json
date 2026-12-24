@@ -1,0 +1,32 @@
+[
+ {
+  "drop": "spirv-004",
+  "winner": "envoy-044",
+  "start": "users of each value are kept in lists, and an operand is replaced by another value again and again",
+  "result": "links inside the operands 1.88-181x against searching the lists, one sorted set of pairs 0.16-6.18x; the links were 11.1-39.2x as fast as the sorted set in every case (Ryzen 9 7900X, base and native, at least 3 runs)"
+ },
+ {
+  "drop": "spirv-017",
+  "winner": "esbuild-003",
+  "start": "a graph where a node names the same input many times is walked, and nodes may be entered again from another path",
+  "result": "finished nodes not entered again 2.32-22.5x against sorted inputs without repeats; if the result depends on the kind of the path, one bit for each node and kind (re2-010) 2.23-14.8x (Ryzen 9 7900X, base and native, at least 3 runs)"
+ },
+ {
+  "drop": "spirv-039",
+  "winner": "original",
+  "start": "a condition picks one of two constants and the next steps combine it with further constants",
+  "result": "0.76-1.74x against the steps as written, middle value 1.00x: the compiler folds both constants by itself (Ryzen 9 7900X, base and native, at least 3 runs)"
+ },
+ {
+  "drop": "spirv-061",
+  "winner": "datafusion-085",
+  "start": "the longest common part of two sequences with a table of large cells",
+  "result": "64 cells in one step 0.94-60.5x against cells of 4 bytes, with a 32nd of the memory and the same pairs (Ryzen 9 7900X, base and native, at least 3 runs)"
+ },
+ {
+  "drop": "spirv-082",
+  "winner": "original",
+  "start": "a small array of resources is indexed by a number known only at run time",
+  "result": "on the processor a switch with named resources ran at 0.10-1.01x of an index into the array, one test after the other at 0.15-0.98x; the project gives no measured gain and none was measured on a graphics card (Ryzen 9 7900X, base and native, at least 3 runs)"
+ }
+]

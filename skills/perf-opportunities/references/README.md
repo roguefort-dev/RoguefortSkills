@@ -1,19 +1,19 @@
 # Technique library
 
-7560 distinct optimization techniques mined from the commit histories of 131 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8420 cross-project duplicates folded).
+7569 distinct optimization techniques mined from the commit histories of 132 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8491 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1220 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 483 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1222 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 484 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 197 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 336 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| caching | 337 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 179 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 284 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
 | cpu-microopt | 759 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
-| compiler-build | 244 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
+| compiler-build | 247 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 377 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 646 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
 | allocation | 438 | Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing. |
@@ -23,9 +23,9 @@
 | networking | 204 | Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features. |
 | storage-engine | 164 | Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery. |
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
-| gpu-rendering | 239 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
+| gpu-rendering | 240 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 135 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 136 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 44 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 127 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -144,6 +144,7 @@
 | Snes9x | snes9x | 103 |
 | SoundTouch | soundtouch | 10 |
 | speexdsp | speexdsp | 39 |
+| SPIRV-Tools | spirv | 9 |
 | SQLite | sqlite | 163 |
 | Stockfish | stockfish | 20 |
 | SuperCollider | supercollider | 15 |

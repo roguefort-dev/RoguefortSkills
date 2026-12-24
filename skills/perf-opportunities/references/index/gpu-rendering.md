@@ -1,4 +1,4 @@
-# Lens: gpu-rendering (239 techniques)
+# Lens: gpu-rendering (240 techniques)
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
@@ -108,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-088 | Peel the first loop iteration when it has nothing to merge with | Loops that combine each step with the accumulated result need an empty initial state and a merge that does nothing on the first pass. (also: OpenBLAS)
 - filament-089 | Send a compact frame and derive the redundant vectors where they are used | An orthonormal frame has only three degrees of freedom.
 - filament-090 | Compute linear coordinates in the vertex stage and offsets in the sampler | Anything that is linear across a triangle, such as scaled or shifted coordinates, can be calculated at its corners and interpolated.
-- filament-091 | Compute in 16-bit floats and promote only coordinates and accumulators | Make low precision the default and list the quantities that truly need 32 bits: texture coordinates, positions, matrices, depth and sums of high-range values.
+- filament-091 | Compute in 16-bit floats and promote only coordinates and accumulators | Make low precision the default and list the quantities that truly need 32 bits: texture coordinates, positions, matrices, depth and sums of high-range values. (also: SPIRV-Tools)
 - filament-092 | Rewrite 1 − cos² as a squared cross product so half precision suffices | One minus a squared dot product cancels catastrophically when the vectors are nearly parallel.
 - filament-093 | Replace a two-square-root expression with an interpolation between its exact endpoints | When a costly function has simple closed forms at both ends of a parameter, blending these forms with that parameter can be a close enough stand-in.
 - filament-094 | Fit a low-degree polynomial that keeps the exact roots and endpoints | Replace a transcendental function over a bounded domain with a short polynomial. (also: FidelityFX, r8brain-free-src)
@@ -118,7 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-099 | Pack the guide signal next to the filtered value so later passes read one texture | Edge-aware blur and upsampling need a guide such as depth for every tap.
 - filament-100 | Compute the difference directly instead of converting two values and subtracting | If a filter compares two values after a non-linear conversion, derive the closed form of the converted difference.
 - filament-101 | Reduce a control map to tiles and choose the cheapest kernel per tile | Variable-radius effects have large regions where the radius is zero or constant.
-- filament-103 | Gate rare features with a specialization constant so they compile to nothing | Instead of a uniform branch or a precompiled variant per feature, use a constant that is set when the pipeline is created.
+- filament-103 | Gate rare features with a specialization constant so they compile to nothing | Instead of a uniform branch or a precompiled variant per feature, use a constant that is set when the pipeline is created. (also: SPIRV-Tools)
 - filament-105 | Fetch morph targets on the GPU by vertex index instead of rewriting vertex buffers | Store all deltas once in a texture array indexed by vertex and target.
 - filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight. (also: Oxc)
 - filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands.
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-071 | Use a minimal shader for depth-only passes | A pass that only writes depth doesn't need textures, lighting or blending. (also: Filament)
 - flycast-119 | Drop empty work items before they reach the GPU | Zero-length draws and empty passes still cost state changes and command overhead.
 - flycast-120 | Build indices in a separate pass and merge compatible strips | Don't emit indices while parsing. Do it in a later pass that can see neighboring primitives, so consecutive strips with identical state can be joined with repeated (degenerate) vertices into one draw. Invalid…
-- flycast-123 | Push constants for small per-draw parameters | Small per-draw values written straight into the command buffer as push constants need no buffer allocation, mapping or descriptor update for each draw.
+- flycast-123 | Push constants for small per-draw parameters | Small per-draw values written straight into the command buffer as push constants need no buffer allocation, mapping or descriptor update for each draw. (also: SPIRV-Tools)
 - flycast-125 | Linear tiling for small textures that change often | An optimally tiled image needs a staging copy and a layout transition on every update.
 - flycast-126 | Record uploads into one command buffer per frame | Every command buffer has its own allocation, begin/end and submission cost.
 - flycast-129 | Cache descriptor bindings by resource identity | Allocating and writing a descriptor set for every draw is expensive. (also: Bevy)
@@ -208,7 +208,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-222 | Simplify blend math using known value ranges | If an operand's range is known per batch (alpha is exactly 0 or 1, or two terms are equal), rewrite `(A−B)·C + D` into a simpler equivalent and drop modes that turn out to be no-ops. (also: Faust)
 - pcsx2-223 | Issue barriers only when a shader reads what it writes | GPU texture barriers serialise work and can split one draw into one draw per primitive.
 - pcsx2-224 | Use hardware modes when the emulated one is equivalent | If a general mode that needs shader emulation reduces, for the current parameters, to a mode the hardware supports natively, switch to the native mode.
-- pcsx2-225 | Pack scalar uniforms into vec4 padding | Uniform buffers are laid out in 16-byte slots, so a lone float in its own vec4 wastes 12 bytes and costs extra upload and comparison.
+- pcsx2-225 | Pack scalar uniforms into vec4 padding | Uniform buffers are laid out in 16-byte slots, so a lone float in its own vec4 wastes 12 bytes and costs extra upload and comparison. (also: SPIRV-Tools)
 - pcsx2-226 | Persist compiled shader binaries keyed by source hash | Compiling and linking shaders at runtime causes stutter and slows startup. (also: Dolphin, Filament)
 - pcsx2-227 | Pick memory types by access direction | CPU-to-GPU upload buffers should be write-combined and coherent, so no flushes are needed. (also: Flycast, Mesa)
 - pcsx2-269 | Keep several batches open and resume the one that matches | A guest that switches back and forth between a few render states forces a flush at every switch, which produces many tiny draws. (also: Mesa)
@@ -242,4 +242,5 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-084 | Wait for actual presentation to keep CPU and display in lockstep | Fences only report when the GPU has finished.
 - snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to. (also: Filament)
 - snes9x-088 | Declare the real row alignment of uploaded pixel data | OpenGL assumes 4-byte row alignment by default.
+- spirv-072 | Move a computation that both sides of a branch share in front of it | If both sides of a branch compute the same value, compute it once before the branch.
 - x264-089 | Replace a serial dependency by repeated parallel passes | On a wide processor, waiting for the left and top neighbours leaves most units idle.

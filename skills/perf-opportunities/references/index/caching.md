@@ -1,4 +1,4 @@
-# Lens: caching (336 techniques)
+# Lens: caching (337 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -131,8 +131,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-018 | Adjust other open iterators after a change instead of making them search again | Keep all iterators of a transaction on a list.
 - lmdb-019 | Read a block's state from its own version stamp instead of searching lists | Give every open transaction a work number above all committed versions, and write it into each block it makes writable.
 - lmdb-020 | Map aligned groups of pages on demand when the address space is small | If a file is larger than the address space, map it in aligned groups of pages and keep a sorted table of the mapped groups.
-- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there. (also: Dragonfly, Bevy, Wasmtime)
-- luajit-024 | Remember that an optional entry is missing | If a lookup for an optional feature usually finds nothing, cache the absence in a bit on the object.
+- luajit-022 | Keep one copy of each string and compare by address | Look up each new string in a global table and reuse the existing object if it is there. (also: Dragonfly, Bevy, Wasmtime, SPIRV-Tools)
+- luajit-024 | Remember that an optional entry is missing | If a lookup for an optional feature usually finds nothing, cache the absence in a bit on the object. (also: SPIRV-Tools)
 - luajit-028 | Store the compiled form of a source file | Save the output of the parsing step in a compact binary format, and load that instead of parsing the source again. (also: CPython)
 - luajit-030 | Give equal constants the same index | Look up a constant in a list of existing ones before you add it, and return the existing index. (also: V8)
 - luajit-031 | Recompute a cheap value instead of saving and reloading it | When storage runs short, prefer to drop values that can be recreated from constants with one or two instructions. (also: Wasmtime, Mesa)
@@ -254,7 +254,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-104 | Skip the cache layer for objects that are always resident | If a class of objects will be kept open anyway (unlimited open files), store direct pointers to them and skip the cache lookup, hash and lock on every access.
 - rocksdb-105 | Remember misses and recent results, not only hits | Cache the fact that something is absent, or the result of an expensive read, and keep a tiny victim cache of the most recent buffers, so repeated calls don't redo the same I/O. (also: PostgreSQL, FFmpeg, ClickHouse, ScyllaDB, VictoriaMetrics, Skia)
 - rocksdb-106 | Load each missing entry once, even under concurrent misses | On a miss, take a per-key striped lock and look up again before loading, so concurrent misses for the same key wait for one loader instead of all doing the same work. (also: Tantivy, oneTBB, Embree, VictoriaMetrics, Skia, uv, .NET)
-- rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2, HarfBuzz)
+- rocksdb-107 | Cache final results, and normalize keys so equivalent requests share an entry | For point lookups, cache the final key-to-value result above the block layer. (also: RE2, HarfBuzz, SPIRV-Tools)
 - rocksdb-108 | Add a compressed in-memory tier between RAM and storage | Keep a second cache tier of compressed blocks. (also: VictoriaMetrics)
 - rocksdb-109 | Erase entries whose backing object is gone | When the source of cached data is deleted, actively remove its entries (in the background, with tunable effort) instead of waiting for them to age out.
 - rocksdb-110 | Use fixed-size keys that are themselves well-mixed hashes | Derive a fixed-length (for example 16-byte) cache key from stable identifiers, and make it a reversible hash of the logical key, so the entry needs no separate hash field and no variable-length key compare.
@@ -274,9 +274,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - skia-046 | Do not cache items that are too large to be reused | A cache pays off for small results that recur. (also: Caffeine)
 - skia-049 | Mark objects that will be used only once | A cache keyed by object identity gains nothing from temporary objects; it only fills up.
 - snappy-012 | Prefetch both streams once a run has proved to be long | A comparison or a copy between two places usually ends early.
+- spirv-026 | Build derived data when first asked, and let each step say what it keeps valid | Keep lookups derived from a large structure in one shared place, each with a "valid" flag.
 - sqlite-080 | Cache the decoded form next to the raw data, and decode only as far as needed | When the same encoded record or page is read repeatedly, keep its parsed header and offsets with the cursor or cached page, decode lazily up to the furthest field requested, and compare or read in place when… (also: Lucene, uv)
 - sqlite-082 | Compute an expensive per-item value on first use and cache it behind a sentinel | Mark a derived value "unknown" (0 or -1) when the object is created, compute it the first time someone asks, and store it. (also: Netty, EnTT, Skia, Stockfish, Faust)
-- sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP, Oxc, V8)
+- sqlite-083 | Maintain cheap summary flags so the common "nothing to do" case skips work | Keep a precomputed bit or count that answers "does any item of this kind exist?" (listeners, special cursors, NOT NULL columns, shared caches, hooks), updated where items are added or the configuration… (also: Mesen2, PPSSPP, Oxc, V8, SPIRV-Tools)
 - sqlite-084 | Keep a small bounded cache of parsed or compiled objects, keyed by input identity | When the same input is parsed, compiled or opened repeatedly, keep the last few results in a tiny cache with LRU replacement. (also: Skia, V8, SuperCollider, Bun)
 - sqlite-085 | Cache large reassembled values, with invalidation scoped as narrowly as possible | When an expensive-to-build value (a large blob gathered from many pages) is often read more than once, cache the last one keyed by its location, only above a size threshold, and restrict the cache to cases…
 - sqlite-086 | Guess with a tiny hint, verify cheaply, fall back to the full search | Put a very small hint structure in front of an expensive lookup: a cached list of positions from an earlier walk, a likely next position, or a 16-entry hash-indexed array of likely slots. (also: LuaJIT, EnTT, uv, Git, V8)

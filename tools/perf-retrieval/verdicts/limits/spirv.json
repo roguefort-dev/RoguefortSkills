@@ -1,0 +1,85 @@
+{
+ "spirv-008": [
+  {
+   "when": "for many picks in deep trees or long chains",
+   "result": "links that skip many levels picked 2.87-66.2x faster than climbing with the counts"
+  },
+  {
+   "when": "for only about ten picks in a flat tree, if the counts are made just for them",
+   "result": "climbing the path twice without any table ran 6.95-7.75x faster"
+  }
+ ],
+ "spirv-020": [
+  {
+   "when": "for small inputs in which many elements are needed",
+   "result": "removing one element at a time took 100 test runs, large pieces first took 136 (40 of 100 needed)"
+  },
+  {
+   "when": "if later elements use earlier ones and pieces are tried from the front",
+   "result": "347-596 of 1,000 elements were left; trying pieces from the end left 24.8-211 in about as many runs"
+  }
+ ],
+ "spirv-021": [
+  {
+   "when": "if all reads are known before and the blocks can be visited in tree order",
+   "use": "zstd-056",
+   "result": "one table with undone changes ran 11.7-2184x faster"
+  },
+  {
+   "when": "for hundreds of questions in deep trees",
+   "use": "zstd-056",
+   "result": "one table with undone changes ran 4.54-7.14x faster than even a plain walk back"
+  }
+ ],
+ "spirv-047": [
+  {
+   "when": "if the pass must be quick and some missed constants do not matter",
+   "result": "folding and removing in turns ran 1.28-1.79x faster, but left 54.1-66.8% of the values unproved, not 44.6-57.1%"
+  },
+  {
+   "when": "for programs of any measured size, about 60 to 100,000 values",
+   "result": "the same hopeful rules in rounds over all blocks found the same facts and ran 1.16-2.25x faster than the walk along edges"
+  }
+ ],
+ "spirv-049": [
+  {
+   "when": "for cheap bodies with early returns that the compiler puts in place by itself",
+   "result": "a tie, 0.81-1.20x of the early returns"
+  },
+  {
+   "when": "for bodies with a loop inside",
+   "result": "no clear gain, 0.32-1.79x of plain calls"
+  }
+ ],
+ "spirv-050": [
+  {
+   "when": "if the common divisor proves nothing, but the two index ranges lie apart",
+   "result": "16.6-32.5% of the pairs that never meet stayed unproved; with a test of the ranges added 0.082-0.10%"
+  }
+ ],
+ "spirv-072": [
+  {
+   "when": "if most groups of lanes need the value on neither side",
+   "use": "box2d-030",
+   "result": "leaving the value on both sides ran 1.06-2.84x faster; hoisting it behind a test whether any lane needs it won"
+  },
+  {
+   "when": "for cheap values, or if all lanes of a group take the same side",
+   "result": "little or no gain, 0.90-1.30x and 0.98-1.11x"
+  }
+ ],
+ "spirv-084": [
+  {
+   "when": "for a file that is compressed alone",
+   "result": "it grew by about 5%, to 23129-24593 bytes from 21948-23364 with running numbers"
+  },
+  {
+   "when": "if readers keep tables indexed by the number",
+   "result": "65526-65529 places were needed, not 1799-1914"
+  },
+  {
+   "when": "if two files share only their types",
+   "result": "hardly a gain: 21748 bytes, not 22079"
+  }
+ ]
+}

@@ -459,12 +459,12 @@ Watch out: —
 Seen in Flycast: The gl4 per-pixel (A-buffer) renderer now does per-pixel sorting only for passes with `autosort`. Non-autosort passes are drawn in submission order without the sorted A-buffer shader. Earlier, the GL renderer gained a "Per Strip" sort option next to "Per Triangle" and "Per Pixel" (`settings.rend.PerStripSorting` → `SortPParams` instead of `GenSorted`). f7655091b 2020-01 “gl4: only use per-pixel sorting when needed” · 433590b61 2019-05 “rend: Add per-strip TR sort option”
 
 ### flycast-123 — Push constants for small per-draw parameters
-Lens: gpu-rendering · Source: Flycast
+Lens: gpu-rendering · Source: Flycast · Also: SPIRV-Tools
 Principle: Small per-draw values written straight into the command buffer as push constants need no buffer allocation, mapping or descriptor update for each draw.
 Why it is faster: —
 Applies elsewhere: WebGPU immediate data; Metal `setVertexBytes`; root constants in D3D12.
 Watch out: —
-Seen in Flycast: The Vulkan renderer moved per-polygon parameters (clip test mode, trilinear alpha and so on) into push constants. Uniform buffers keep only per-frame data, laid out to std140 rules. 5b35b52fd 2019-10 “vulkan: fix uniforms alignment. Use push constants for per-poly params”
+Seen in Flycast: The Vulkan renderer moved per-polygon parameters (clip test mode, trilinear alpha and so on) into push constants. Uniform buffers keep only per-frame data, laid out to std140 rules. 5b35b52fd 2019-10 “vulkan: fix uniforms alignment. Use push constants for per-poly params” • Also seen in SPIRV-Tools (spirv-081): 9292223bfc 2026-11-12 Added a pass that turns one uniform buffer, chosen by its name or by set and binding, into push constants while keeping the layout of the block. It is run by its own flags.
 
 ### flycast-125 — Linear tiling for small textures that change often
 Lens: gpu-rendering · Source: Flycast
@@ -771,12 +771,12 @@ Watch out: A dropped request still needs an error reply, so that its caller does
 Seen in Flycast: `PvrMessageQueue::enqueue` already deduplicated Render, RenderFramebuffer and Stop messages. It now also caps the queue at `MAX_QUEUE_DEPTH = 4` by erasing the oldest `Present`. `rend_term_renderer` drains the queue before teardown. f6f5927e1 2026-05 “pvr: bound render-message queue and drain it on renderer term to fix libretro audio drift (#2322)” • Also seen in fasthttp (fasthttp-086): 316adc4782 2016-04-03 When its queue is full, the client removes the oldest waiting request with an error and queues the new one.
 
 ### flycast-203 — Move heavy implementations out of widely included headers
-Lens: compiler-build · Source: Flycast · Also: fmt, ares, H2O
+Lens: compiler-build · Source: Flycast · Also: fmt, ares, H2O, SPIRV-Tools
 Principle: Code defined in a header is re-parsed and re-instantiated by every file that includes it. Moving a large class body into a single `.cpp` cuts compile time and rebuild fan-out without changing behaviour.
 Why it is faster: —
 Applies elsewhere: pimpl idiom, precompiled headers, forward declarations in public APIs.
 Watch out: For constants that change with each release, such as a version string: declare them extern and define them in one file, so a new version rebuilds only that file.
-Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers” • Also seen in fmt (fmt-071): 94edb1a71c 2017-12-06 Added a light header for the core interface. • e01d26e1a4 2020-11-09 Moved dynamic argument lists into their own header. • 79f1506fe3 2024-01-09 Introduced a smaller base header beneath the core one. • 4331abed26 2024-01-10 Moved the function that returns a string out of it. For 11.0 the changelog compares 100 files: 19.0 s before, 4.8 s after. • Also seen in ares (ares-111): `ares::Version`, `Name`, `SerializerSignature` and similar were `static const` in `ares/ares.hpp`. They are now `extern const`, defined in `ares/ares.cpp`. b7be6612b 2023-10 “ares: prevent rebuilding the entire project if only version constants change” • Also seen in H2O (h2o-081): d39b40be9f 2022-05-09 `h2o/version.h` was removed from `include/h2o.h` and is now included only in lib/core/config.c and src/main.c.
+Seen in Flycast: About 620 lines of the SH4 SSA optimizer (`SSAOptimizer::Optimize`, its passes and helpers) moved from `ssa.h` to a new `ssa.cpp`. Driver helpers became `static` and `ngen.h` lost four declarations. 30b42a8a7 2026-02 “sh4 dyna: lighter headers” • Also seen in fmt (fmt-071): 94edb1a71c 2017-12-06 Added a light header for the core interface. • e01d26e1a4 2020-11-09 Moved dynamic argument lists into their own header. • 79f1506fe3 2024-01-09 Introduced a smaller base header beneath the core one. • 4331abed26 2024-01-10 Moved the function that returns a string out of it. For 11.0 the changelog compares 100 files: 19.0 s before, 4.8 s after. • Also seen in ares (ares-111): `ares::Version`, `Name`, `SerializerSignature` and similar were `static const` in `ares/ares.hpp`. They are now `extern const`, defined in `ares/ares.cpp`. b7be6612b 2023-10 “ares: prevent rebuilding the entire project if only version constants change” • Also seen in H2O (h2o-081): d39b40be9f 2022-05-09 `h2o/version.h` was removed from `include/h2o.h` and is now included only in lib/core/config.c and src/main.c. • Also seen in SPIRV-Tools (spirv-051): 8903ea3e94 2026-11-19 Moved code from the most expensive headers of the optimizer and the checker into source files. The message gives 3 to 5% less total build time for each of the four steps.
 
 ### flycast-208 — Tag the page table's pointer bits with a handler id or mirror shift
 Lens: memory-layout · Source: Flycast

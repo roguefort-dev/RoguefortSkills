@@ -200,12 +200,12 @@ Seen in DataFusion: bc1be2c5a0 2026-11-07 Slices of the aggregate output with mo
 Where it doesn't help: when 300 or more of the values are in use: hashing the text of each row ran 1.10-3.23x faster, and marking each value at its first row was at least 1.3x faster than compacting • when the same long dictionary comes with every batch: use `duckdb-093` (Cache per-distinct-value results next to the dictionary, keyed by dictionary identity); keeping its hashes gave 14-24.3x over a hash for each row, compacting 0.31-3.59x
 
 ### datafusion-096 — Reorder all rows with one gather and give each target a slice
-Lens: memory-layout · Source: DataFusion
+Lens: memory-layout · Source: DataFusion · Also: SPIRV-Tools
 Principle: To split a batch over many targets, join the row lists of all targets to one permutation. Gather each column once with it. Every target then gets a view of its range.
 Why it is faster: A gather call has a fixed cost for type dispatch and allocation. With one call per column and target, this grows with the number of targets while the rows per call shrink.
 Applies elsewhere: Web / backend: Sort records by shard once and send ranges. • Native / systems: Sort instances by mesh once and draw ranges. • Audio / DSP / graphics: Sort events by track once and hand out ranges. • Embedded: Sort samples by channel once and pass pointers.
-Watch out: All targets keep the shared buffer alive until the last slice is dropped. If consumers run at different speeds or memory is charged per slice, separate copies are better.
-Seen in DataFusion: 1ab146ad6c 2026-05-15 Hash repartitioning concatenates the row indices of all partitions, calls `take_arrays` once per input batch and returns slices. • ace554cf8f 2026-12-04 Slices share buffers, and each was charged for the full batch. With a memory limit and preserved order, each partition now gets buffers of its own. The message shows a query that needed 1765 MB at 16 partitions.
+Watch out: All targets keep the shared buffer alive until the last slice is dropped. If consumers run at different speeds or memory is charged per slice, separate copies are better. Moving one element at a time behind its predecessor needs a search and a shift per element; a single gather replaces both.
+Seen in DataFusion: 1ab146ad6c 2026-05-15 Hash repartitioning concatenates the row indices of all partitions, calls `take_arrays` once per input batch and returns slices. • ace554cf8f 2026-12-04 Slices share buffers, and each was charged for the full batch. With a memory limit and preserved order, each partition now gets buffers of its own. The message shows a query that needed 1765 MB at 16 partitions. • Also seen in SPIRV-Tools (spirv-009): d51dc53d2c 2022-08-31 The function that puts blocks into their structured order now fills the vector anew from the computed order. Before, it moved each block behind its predecessor by a call that searched for it.
 Where it doesn't help: with only about 4 targets: it only tied with a gather for each target, 0.95-1.22x
 
 ### datafusion-098 — Return a view when the selected row numbers form an unbroken run

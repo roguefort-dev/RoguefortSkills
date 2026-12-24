@@ -203,12 +203,12 @@ Watch out: A group must be large enough to cover the memory latency and small en
 Seen in Highway: 84eb071647 2026-06-22 Adds the static cuckoo table with a batch query that prefetches all primary buckets and compacts misses without branches; the builder minimises the number of keys in secondary buckets. • 9c291a8bb4 2026-06-24 Uses the same two-pass query for the 16-bit variant. • 476ef01ba0 2026-07-24 Adds a faster local-search placement for cases where an optimal placement is not needed.
 
 ### highway-035 — Run independent streams in separate passes if together they do not fit in the registers
-Lens: cpu-microopt · Source: Highway
+Lens: cpu-microopt · Source: Highway · Also: SPIRV-Tools
 Principle: If an algorithm keeps several independent states, choose between one pass holding all of them and one pass per state according to the register count. Limit each pass to a chunk that fits in L1, so that later passes find the data there.
 Why it is faster: When live values exceed the registers, every loop iteration spills and reloads. Two passes over data in L1 cost only additional loads, which are cheap compared with the main work. With 32 registers a single pass is better, since it exposes more independent work to a pipelined unit.
 Applies elsewhere: Web / backend: Multi-lane checksums or hashes over request bodies. • Native / systems: Loop fission for kernels with many accumulators. • Audio / DSP / graphics: Processing stereo or RGB planes separately per block. • Embedded: Cores with 8 or 16 registers: split a wide loop in two.
 Watch out: Check the generated code for stack traffic rather than guessing. Inlining several passes into one function can bring the spills back, as one comment in the code warns.
-Seen in Highway: 16361f5d36 2026-10-12 Adds the two-stripe AES hash. Its comments say that separate passes of 128-bit vectors, 13 registers each, are twice as fast on Zen 3 as emulated 256-bit rounds. • 76696e4203 2026-12-04 Holds both stripes in one pass on targets with 32 registers and native AES: about 10% faster on Arm.
+Seen in Highway: 16361f5d36 2026-10-12 Adds the two-stripe AES hash. Its comments say that separate passes of 128-bit vectors, 13 registers each, are twice as fast on Zen 3 as emulated 256-bit rounds. • 76696e4203 2026-12-04 Holds both stripes in one pass on targets with 32 registers and native AES: about 10% faster on Arm. • Also seen in SPIRV-Tools (spirv-073): 9a5dd6fe88 2018-04-23 Added the pass. It splits a loop that contains no other loop when its register need is over a limit given by the user and the split is legal. It is run by its own flag; today's standard recipes do not contain it.
 
 ### highway-036 — Pad unused slots with a sentinel so the hot path never reads the element count
 Lens: cpu-microopt · Source: Highway

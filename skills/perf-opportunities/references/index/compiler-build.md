@@ -1,4 +1,4 @@
-# Lens: compiler-build (244 techniques)
+# Lens: compiler-build (247 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -46,7 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-089 | Template-unroll small variable-count loops behind a function table | A loop whose count is small and varies at run time (1 to 16) pays for loop control and per-element calls. (also: KFR, OpenBLAS)
 - dolphin-150 | Fuse common instruction pairs into one host operation | Look one instruction ahead for idioms the source ISA spells in two steps but the target does in one. (also: melonDS)
 - dolphin-156 | Track value properties so you can skip normalization | If analysis can prove a value is already in a canonical form (already rounded, top half equal to bottom half, high bit clear), the normalizing step is a no-op and can be dropped.
-- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy, HarfBuzz, astc-encoder, SVT-AV1, Stockfish, Go, V8, r8brain-free-src)
+- dolphin-163 | Copy globals into locals inside inner loops | A global or member that is read in a loop which also writes through pointers must be reloaded every iteration, because the compiler can't rule out aliasing. (also: zstd, Flycast, FFmpeg, PPSSPP, HAProxy, Aeron, simdjson, TigerBeetle, curl, Seastar, Opus, SQLite, mGBA, xxHash, zlib-ng, RE2, Abseil, Folly, fmt, LuaJIT, CRoaring, Jolt Physics, Faiss, ClickHouse, Dragonfly, Snappy, HarfBuzz, astc-encoder, SVT-AV1, Stockfish, Go, V8, r8brain-free-src, SPIRV-Tools)
 - dolphin-164 | Force inlining, or turn runtime flags into template parameters | Small accessors and hot lookup helpers only pay off once inlined, and some compilers silently refuse. (also: FidelityFX, xxHash, LZ4, yyjson, Box2D, SVT-AV1)
 - dolphin-165 | Make always-constant parameters actual constants | If a function is only ever called with one value for some argument, remove the argument and use a local constant. (also: speexdsp)
 - dolphin-244 | Match the container's exact element type when iterating by reference | A `std::map` stores `pair<const K, V>`. Binding `const pair<K, V>&` to that silently builds a converted temporary copy of every element. Use `auto&` or structured bindings so the reference binds directly. (also: Folly)
@@ -61,7 +61,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-028 | Force-inline tiny accessors on hot paths | Compilers sometimes decline to inline small helpers, especially across translation units or in less-optimised builds. (also: zstd, ares, Dolphin, Snes9x, Mesen2, PCSX2)
 - duckstation-029 | Compile diagnostics out of hot functions | Even untaken logging or assertion code makes a function bigger. (also: Rayon)
 - duckstation-059 | Pass inputs and let the callee recompute derived values | At a call boundary, every argument costs a register move and keeps a value alive across the call.
-- duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call. (also: EnTT, LMAX Disruptor)
+- duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call. (also: EnTT, LMAX Disruptor, SPIRV-Tools)
 - duckstation-067 | Force-inline hot leaf helpers and keep cold paths out of line | Inlining small helpers called per element removes call overhead and lets the compiler optimize across what were call boundaries. (also: PCSX2)
 - duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call. (also: libjxl)
 - duckstation-105 | Mark leaf classes final so calls can be devirtualized | The compiler can turn a virtual call into a direct (and inlinable) call only if it can prove nothing overrides the method.
@@ -99,7 +99,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-045 | Parallelize builds to the core count and keep per-target object directories | Set build parallelism from the machine's processor count instead of a hard-coded value. (also: Stockfish)
 - flycast-099 | Run SSA optimization passes on the IR before code generation | Version every register write (SSA). That makes constant propagation, dead-code removal and algebraic identities (a+0, a*1, a&0) simple and safe. Evaluate fully constant ops at compile time, using the same… (also: Dolphin, Cycles)
 - flycast-165 | Specialize on access width with templates, not a runtime size argument | A handler that takes `u32 sz` and branches on 1/2/4 pays that switch on every call, and it can't return a correctly typed value.
-- flycast-203 | Move heavy implementations out of widely included headers | Code defined in a header is re-parsed and re-instantiated by every file that includes it. (also: fmt, ares, H2O)
+- flycast-203 | Move heavy implementations out of widely included headers | Code defined in a header is re-parsed and re-instantiated by every file that includes it. (also: fmt, ares, H2O, SPIRV-Tools)
 - flycast-215 | Specialise the parser per record type and continue through a function pointer | Use template parameters for the record layout so each vertex format compiles to straight-line code.
 - fmt-060 | Erase argument types at the call and keep one shared worker | Let the generic function do nothing but turn its arguments into a uniform array of tagged values. (also: Cap'n Proto)
 - fmt-062 | Store one function pointer instead of a virtual interface | If an abstraction has a single overridable operation that is rarely called, keep its address as a plain field. (also: EnTT)
@@ -125,7 +125,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt, libjxl, libsodium)
 - ispc-032 | Resolve missing parts from the specific module, then from its parent | Variants of a module mostly share their content.
-- ispc-033 | Remove what nothing reaches before the expensive passes | Everything removed at the start is work saved in each later step. (also: Faust, Cycles, Bun)
+- ispc-033 | Remove what nothing reaches before the expensive passes | Everything removed at the start is work saved in each later step. (also: Faust, Cycles, Bun, SPIRV-Tools)
 - jpegturbo-049 | Determine the word size in the build system and verify that the fast path is compiled in | Code paths chosen by preprocessor macros fall back silently if a macro is missing on a platform. (also: CRoaring)
 - kfr-033 | Search for the shortest instruction sequence at build time | When a fixed transformation must be composed of a small set of cheap primitives, let a build-time search find the minimum chain.
 - libdeflate-052 | Move the hot loop into its own function that is never inlined | Put the performance-critical loop in a separate function that receives only what it needs, and pass rarely used state through a small context struct.
@@ -141,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-080 | Write the small helper on the caller's side of the language boundary | If the hot loop is in one language and calls a tiny function in another, move that function, or the loop, to the same side. (also: CPython)
 - luajit-081 | Merge neighbouring initialisations into one range operation | When statements each set one slot of a consecutive range to the same value, extend the previous operation instead of emitting another.
 - luajit-083 | Fuse a producer into its only consumer | If a temporary result is created only to be passed to the next operation, replace the pair with a combined operation. (also: CPython)
-- luajit-084 | Assign registers while emitting code backwards | Walk the operations from last to first and give a value a register at its last use, which is the first time you meet it.
+- luajit-084 | Assign registers while emitting code backwards | Walk the operations from last to first and give a value a register at its last use, which is the first time you meet it. (also: SPIRV-Tools)
 - luajit-085 | Specialise straight-line code for the path that really runs | Find hot loops with counters, record the operations of one actual iteration across all calls, and compile this linear sequence. (also: CPython)
 - luajit-086 | Extend the fast path where its exits are taken often | Count how often each guard fails. When one exit becomes hot, compile a path that starts with the state at that exit, and patch the exit to jump there directly.
 - luajit-087 | Split a fast region around an unsupported operation | If a hot region contains one operation the fast path cannot handle, run that operation in the general path and continue with a second fast region behind it.
@@ -157,9 +157,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mesa-076 | Remove min and max operands that can never decide the result | In nested min and max expressions, carry the range that the surrounding operations still let through.
 - mesa-077 | Replace a condition by its known value inside the branch | Inside the taken side of a test the condition is true, on the other side it is false.
 - mesa-083 | Build several variants and choose by estimated throughput | If a wider or more unrolled form can be faster or slower, build both and estimate the time of each with a simple model of the machine: how long each unit is busy per item.
-- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo, Bevy, Wasmtime, CPython)
+- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo, Bevy, Wasmtime, CPython, SPIRV-Tools)
 - mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2, Folly, Vectorscan, Stockfish, .NET)
-- mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
+- mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg, SPIRV-Tools)
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264, SVT-AV1, Oxc, uv, Git)
 - mesen2-051 | Split cold paths out of a hot function | Move large, rarely taken blocks (end-of-line processing, DMA transfers, slow modes) into separate non-inlined functions. (also: PFFFT, LZ4, melonDS, mGBA, Brotli, Eigen, SVT-AV1, Oxc)
 - mesen2-059 | Turn off runtime hardening in the hot module and default to LTO | Stack-cookie checks and control-flow-guard instrumentation add work to every function call and indirect call. (also: DuckStation, Stockfish)
@@ -179,7 +179,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-055 | Prefer inlinable intrinsics over opaque asm or generated routines | The compiler can't inline a hand-written assembly function or a pointer to runtime-generated code.
 - pcsx2-092 | Don't build position-independent code where nothing needs it | On 32-bit x86, PIC reserves a register for the GOT pointer and sends global accesses through an extra indirection.
 - pcsx2-137 | Prefer the platform memcpy over hand-rolled copy loops | Modern C libraries and compilers pick the best copy strategy for the CPU they run on, and they inline copies of constant size.
-- pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default. (also: Jolt Physics)
+- pcsx2-233 | Allow the compiler to fuse multiply-add | Some compilers keep `a*b+c` as two rounded operations by default. (also: Jolt Physics, SPIRV-Tools)
 - pffft-019 | Reshape a kernel when the compiler runs out of registers | If a kernel is much slower than its instruction count suggests, look for spills in the compiled code. (also: Eigen)
 - ppsspp-008 | Compile a format descriptor into a step-function list, and cache it | Interpreting a format description per element means re-testing the same flags millions of times. (also: memcached, LuaJIT, QuestDB, Bevy, Go)
 - ppsspp-035 | Normalize cache keys so irrelevant bits don't create variants | If a cache key includes fields that have no effect in the current mode, you get duplicate entries and repeated expensive builds. (also: PCSX2, Dolphin, Flycast, Filament)
@@ -227,6 +227,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-092 | Replace a huge unrolled switch with compact rules, then force inlining | Thousands of lines of generated case code blow out the instruction cache.
 - snes9x-118 | Compile one source file twice with renamed symbols | To run two instances of the same engine against different state, include the implementation twice, with macros that rename its globals and entry points the second time.
 - snes9x-124 | Policy templates for pixel kernels, picked once per batch | Express each kernel variant as a template combining small policy types (blend op × pixel plotter × tile walker). (also: Highway)
+- spirv-047 | Carry facts only along the paths that can run | Assume at the start that no block runs and no value is known.
+- spirv-049 | Give a function one exit so that it can be written in place | Replace early returns by a result variable and a structure in which all paths meet at the end.
+- spirv-050 | Prove with a divisor test that two accesses never meet | To reorder or join loops, you must know whether a write to `a*i + b` can hit a read of `c*j + d`.
 - supercollider-061 | Compile literal blocks of control messages as jumps in the same function | If a language writes conditions and loops as calls with function arguments, look at the arguments during compilation.
 - supercollider-063 | Reuse the frame of the caller for a call in tail position | If a call is the last thing a function does, nothing of its frame is needed afterwards.
 - svtav1-067 | Serve the other axis through a transpose | If two families of kernels differ only by exchanging rows and columns, keep one and transpose its output for the other.

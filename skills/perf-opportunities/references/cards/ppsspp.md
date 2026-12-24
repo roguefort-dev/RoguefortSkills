@@ -643,12 +643,12 @@ Watch out: —
 Seen in PPSSPP: The ARM JIT's `Comp_VRot` peeks at `js.compilerPC + 4`. If the next op is another `vrot` with the same source `vs`, it calls `SinCos` once, emits both shuffles (flipping the sign if `negSin` differs), and advances `compilerPC`. 80ce45f9fb 2014-12 “ARM Jit: Join adjacent vrot ops on ARM too”
 
 ### ppsspp-127 — Forward stored values to subsequent loads
-Lens: jit-interpreters · Source: PPSSPP
+Lens: jit-interpreters · Source: PPSSPP · Also: SPIRV-Tools
 Principle: A load from the same address you just stored to can be replaced by a register move of the stored value. That removes a memory round trip and turns a store→load chain into a cheap copy.
 Why it is faster: —
 Applies elsewhere: compiler mem2reg and store-to-load forwarding, or a Redux middleware returning the just-written value without re-reading the store.
 Watch out: Measured: 0.95-1.04x in an interpreter whose loads hit the cache.
-Seen in PPSSPP: An IR pass in `IRPassSimplify.cpp` remembers the previous instruction. On `Load32` at the same `src1`/`src2` as a preceding `Store32` or `StoreFloat`, it rewrites the load to `IROp::Mov` or `IROp::FMovToGPR` from the stored register, or drops it if the register is the same. a450a79f52 2016-05 “jit-ir: Optimize loads to transfers if possible.”
+Seen in PPSSPP: An IR pass in `IRPassSimplify.cpp` remembers the previous instruction. On `Load32` at the same `src1`/`src2` as a preceding `Store32` or `StoreFloat`, it rewrites the load to `IROp::Mov` or `IROp::FMovToGPR` from the stored register, or drops it if the register is the same. a450a79f52 2016-05 “jit-ir: Optimize loads to transfers if possible.” • Also seen in SPIRV-Tools (spirv-068): 7c8da66bc2 2017-05-18 Added the pass that removes loads and stores of function variables inside one block of straight-line code. • 268be6143d 2018-04-19 The same pass also removes a store that is followed by another store to the same variable in the block. The message says such leftovers hindered the pass for variables written once, and that the step lightens the work of the later rewrite. • f46f2d3e5d 2018-05-14 Removes a store of the value that was just loaded from the same variable, a pattern the message sees around function calls. Compile time for one set of shaders is given as 248 s before and 182 s after. • 2eb9bfb5b6 2018-06-25 A store of an undefined value is dropped, since the value already in memory is just as valid.
 
 ### ppsspp-128 — Constant and copy propagation over a linear IR
 Lens: jit-interpreters · Source: PPSSPP · Also: .NET
