@@ -1,0 +1,10 @@
+{"versions":["converted at each reading","kept in the unit of the reader (ares-097)","all in each step","each at its own rate (melonds-007)","ready if entry 0 is not 0","a flag of its own (dolphin-079)","key and text","key only (dolphin-107)","for each item","once around all (dolphin-189)","always tested","only if switched on (flycast-013)","left out by the compiler","division","shift (duckstation-300)"],"cases":{
+"a counter that is read in each step in another unit and changed in 1 of 64":{"unit":"ns","base":{"0":1.14,"1":0.3558},"native":{"0":1.13,"1":0.3533}},
+"four units in lock step, three of them slow":{"unit":"ns","base":{"2":1.352,"3":0.1173},"native":{"2":1.354,"3":0.0993}},
+"checksum of 16 bytes, table made at the first use":{"unit":"ns","base":{"4":24.39,"5":14.29},"native":{"4":23.59,"5":14.3}},
+"checksum of 4096 bytes, table made at the first use":{"unit":"ns","base":{"4":6213,"5":6194},"native":{"4":6194,"5":6181}},
+"the key of a program of 32 steps":{"unit":"ns","base":{"6":37.26,"7":0.5833},"native":{"6":39.95,"7":0.5732}},
+"an item, with a lock and a state that is saved and restored":{"unit":"ns","base":{"8":7.453,"9":0.3879},"native":{"8":8.846,"9":0.386}},
+"a call with a test for errors behind it":{"unit":"ns","base":{"10":18.82,"11":0.2762,"12":0.2757},"native":{"10":18.73,"11":0.3827,"12":0.3827}},
+"divide by 8, then take at least 0":{"unit":"ns","base":{"13":0.1907,"14":0.1548},"native":{"13":0.0668,"14":0.0574}}
+}}

@@ -1,0 +1,6 @@
+{"versions":["bit by bit","ispc-072","the same steps, worked out for each number","ispc-072, 8 lanes","ppsspp-186 bit extract instruction","ppsspp-186, lanes taken out and put back","snes9x-123 table for each half byte (adaptation)","mesen2-052 folds (adaptation)","luajit-122 one multiplication (adaptation)"],"cases":{
+"every second bit: ns per number":{"unit":"ns","base":{"0":21.55,"1":0.8044,"2":8.415,"3":0.1179,"4":0.1965,"5":0.1216,"6":1.678},"native":{"0":18.9,"1":0.7955,"2":7.405,"3":0.0939,"4":0.1951,"5":0.1224,"6":1.774}},
+"lower half of each byte: ns per number":{"unit":"ns","base":{"0":15.65,"1":0.6681,"2":8.453,"3":0.0705,"4":0.1947,"5":0.1235,"6":1.692,"7":0.5557},"native":{"0":15.84,"1":0.6498,"2":7.51,"3":0.0676,"4":0.1949,"5":0.1185,"6":1.779,"7":0.5649}},
+"one bit of each byte: ns per number":{"unit":"ns","base":{"0":9.37,"1":1.069,"2":8.493,"3":0.0796,"4":0.1953,"5":0.1471,"6":1.7,"8":0.4108},"native":{"0":9.476,"1":1.069,"2":7.507,"3":0.0743,"4":0.1956,"5":0.1501,"6":1.779,"8":0.4152}},
+"12 bits without a pattern: ns per number":{"unit":"ns","base":{"0":14.89,"1":1.129,"2":8.455,"3":0.1401,"4":0.1949,"5":0.1472,"6":1.701},"native":{"0":12.91,"1":1.121,"2":7.507,"3":0.1093,"4":0.1958,"5":0.1456,"6":1.776}}
+}}

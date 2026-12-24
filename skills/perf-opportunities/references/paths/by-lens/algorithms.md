@@ -1,4 +1,4 @@
-# Problems: algorithms (189)
+# Problems: algorithms (204)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -28,13 +28,28 @@ Format: `page | problem`. The page is ../<page>.md.
 - best-step-of-one-parameter | Find the best of 64 steps of one parameter, where the cost of a step needs a loop over all samples.
 - best-step-with-eight-at-once | Find the best of 64 steps of one parameter, with the cost of eight steps computed in one pass, one in each lane.
 - best-sums-over-several-lists | Find the k documents with the largest sum of scores over several lists sorted by document number.
+- bit-filter-for-an-unknown-number-of-keys | Build a Bloom filter of the right size for a stream of keys whose number is known only at the end.
+- bits-under-a-mask-from-outside | Pack together the bits of a word that a mask selects, with another mask for each word.
+- blank-tiles-of-an-image | Cut a picture into tiles and make, encode and store each one, though many may be blank paper.
 - block-in-a-file-without-an-index | Find the block with a given sample in a file of blocks of different sizes, each of which starts with the number of its first sample.
+- block-scaled-changed-and-divided | Scale samples, transform them in blocks of 8 x 8 as floats, scale again, divide by a step for each coefficient and round.
 - block-sizes-along-a-line | Cut a line into blocks of 1 to 64 units so that the blocks take the fewest bits.
+- blocks-that-may-hold-a-wanted-key | Find the blocks of a column, each with its smallest and largest value, that may hold one of many wanted keys.
 - blocks-with-few-values | Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
+- bounded-cache-asked-then-filled | A cache with a fixed number of places is asked for a key; after a miss the value is worked out and stored in the place of another one.
+- bounds-of-a-bent-mesh | Find a box around a mesh that is bent by moving parts (bones), new for each picture.
+- bounds-of-a-range-asked-again | Find the smallest and largest index in a part of an index buffer before each draw; parts often come again and the buffer is sometimes written.
+- box-with-soft-borders | Fill a box whose borders lie between pixels: each pixel gets the number of its 4 x 4 parts that the box covers.
 - boxes-in-a-view-volume | Find the boxes that touch a view volume of six planes, when each box has a matrix that places it.
 - boxes-in-the-world-in-a-view-volume | Find the boxes that touch a view volume of six planes, when the boxes already stand in world space.
+- bucket-from-hash-few-sizes | Turn a hash into the number of a bucket in a table whose size is chosen at run time from a short list, here of primes.
 - buckets-of-a-table-that-grows-in-steps | A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.
+- buffer-replaced-wherever-it-is-bound | A buffer gets new memory, and every place in the tables of bound buffers that names the old one must name the new one.
+- buffers-for-a-graph-of-units | Operations stand in a list in the order of work, each writes a result that later ones read; give each result a buffer.
+- busy-nodes-together | A finished search tree is walked many times; choose the order in which its nodes lie in memory.
+- bytes-as-hexadecimal-with-separators | Write bytes as hexadecimal digits, with a separator after every g bytes or none; groups are counted from the end.
 - cache-that-fills-up | A cache of computed entries has a fixed size; make room when it is full.
+- calls-with-details-until-hot | Every call of a function is counted and notes details for a later compiler, such as the kind of its argument.
 - candidates-after-improvement | A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
 - candidates-with-lower-bounds | Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
 - chains-that-may-be-hostile | Check a chain of certificates with names, limits of the issuers, dates and signatures, when the sender can drive up the cost of the names.
@@ -192,4 +207,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

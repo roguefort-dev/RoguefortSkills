@@ -1,0 +1,6 @@
+{"versions":["start: every part read","read with wide vectors","ppsspp-211","the same, only parts that were written are dropped","clickhouse-060 bounds of blocks","duckdb-015 tree of bounds"],"cases":{
+"the same 300 parts: ns per draw":{"unit":"ns","base":{"0":409.1,"1":78.95,"2":7.034,"3":7.509,"4":32.93,"5":27.87},"native":{"0":82.61,"1":83.2,"2":7.287,"3":7.508,"4":29.39,"5":26.04}},
+"always new parts: ns per draw":{"unit":"ns","base":{"0":443.5,"1":89.14,"2":48.41,"3":30.94,"4":42.29,"5":41.77},"native":{"0":91.56,"1":91.26,"2":78.73,"3":89.09,"4":38.68,"5":37.79}},
+"same parts, a write before every 50th: ns per draw":{"unit":"ns","base":{"0":405.3,"1":79.03,"2":84.36,"3":34.32,"4":34.59,"5":30.19},"native":{"0":80.81,"1":79.32,"2":86.23,"3":36.37,"4":30.46,"5":26.75}},
+"same parts, a write before every 2nd: ns per draw":{"unit":"ns","base":{"0":391.7,"1":81.53,"2":91.85,"3":252.2,"4":44.18,"5":48.95},"native":{"0":81.78,"1":82.91,"2":91.63,"3":264.1,"4":38.03,"5":34.85}}
+}}

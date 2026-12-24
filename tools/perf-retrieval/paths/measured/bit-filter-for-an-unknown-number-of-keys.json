@@ -1,0 +1,22 @@
+{"versions":["hashes kept, then the filter","lucene-104, large filter folded","scylladb-010, filled again from the keys","number known before"],"cases":{
+"1000 keys, 1 bits each, first filter 4 times too large":{"unit":"ns","base":{"0":2.197,"1":1.635,"2":2.752,"3":1.51},"native":{"0":2.089,"1":1.639,"2":2.854,"3":1.527}},
+"1000 keys, 1 bits each, first filter 4 times too large, memory while building":{"unit":"bytes per key","base":{"0":10.05,"1":10.24,"3":2.048},"native":{"0":10.05,"1":10.24,"3":2.048}},
+"1000 keys, 1 bits each, first filter 64 times too large":{"unit":"ns","base":{"0":2.14,"1":4.377,"2":2.793,"3":1.507},"native":{"0":2.008,"1":3.417,"2":2.891,"3":1.533}},
+"1000 keys, 1 bits each, first filter 64 times too large, memory while building":{"unit":"bytes per key","base":{"0":10.05,"1":133.1,"3":2.048},"native":{"0":10.05,"1":133.1,"3":2.048}},
+"1000 keys, 3 bits each, first filter 4 times too large":{"unit":"ns","base":{"0":2.906,"1":2.627,"2":4.635,"3":2.48},"native":{"0":2.739,"1":2.507,"2":4.691,"3":2.469}},
+"1000 keys, 3 bits each, first filter 4 times too large, memory while building":{"unit":"bytes per key","base":{"0":10.05,"1":10.24,"3":2.048},"native":{"0":10.05,"1":10.24,"3":2.048}},
+"1000 keys, 3 bits each, first filter 64 times too large":{"unit":"ns","base":{"0":2.905,"1":5.401,"2":4.676,"3":2.487},"native":{"0":2.739,"1":4.393,"2":4.749,"3":2.47}},
+"1000 keys, 3 bits each, first filter 64 times too large, memory while building":{"unit":"bytes per key","base":{"0":10.05,"1":133.1,"3":2.048},"native":{"0":10.05,"1":133.1,"3":2.048}},
+"100000 keys, 1 bits each, first filter 4 times too large":{"unit":"ns","base":{"0":3.498,"1":1.56,"2":2.998,"3":1.501},"native":{"0":2.995,"1":2.498,"2":3.132,"3":1.696}},
+"100000 keys, 1 bits each, first filter 4 times too large, memory while building":{"unit":"bytes per key","base":{"0":9.311,"1":6.554,"3":1.311},"native":{"0":9.311,"1":6.554,"3":1.311}},
+"100000 keys, 1 bits each, first filter 64 times too large":{"unit":"ns","base":{"0":3.342,"1":30.55,"2":2.897,"3":1.714},"native":{"0":2.963,"1":26.39,"2":2.732,"3":1.417}},
+"100000 keys, 1 bits each, first filter 64 times too large, memory while building":{"unit":"bytes per key","base":{"0":9.311,"1":85.2,"3":1.311},"native":{"0":9.311,"1":85.2,"3":1.311}},
+"100000 keys, 3 bits each, first filter 4 times too large":{"unit":"ns","base":{"0":4.322,"1":2.533,"2":4.983,"3":2.532},"native":{"0":3.904,"1":3.448,"2":4.986,"3":2.659}},
+"100000 keys, 3 bits each, first filter 4 times too large, memory while building":{"unit":"bytes per key","base":{"0":9.311,"1":6.554,"3":1.311},"native":{"0":9.311,"1":6.554,"3":1.311}},
+"100000 keys, 3 bits each, first filter 64 times too large":{"unit":"ns","base":{"0":4.173,"1":37.01,"2":4.808,"3":2.429},"native":{"0":3.86,"1":33.9,"2":4.553,"3":2.348}},
+"100000 keys, 3 bits each, first filter 64 times too large, memory while building":{"unit":"bytes per key","base":{"0":9.311,"1":85.2,"3":1.311},"native":{"0":9.311,"1":85.2,"3":1.311}},
+"20000000 keys, 1 bits each, first filter 4 times too large":{"unit":"ns","base":{"0":9.339,"1":14.02,"2":10.78,"3":8.839},"native":{"0":8.335,"1":12.26,"2":9.375,"3":7.195}},
+"20000000 keys, 1 bits each, first filter 4 times too large, memory while building":{"unit":"bytes per key","base":{"0":9.678,"1":8.389,"3":1.678},"native":{"0":9.678,"1":8.389,"3":1.678}},
+"20000000 keys, 3 bits each, first filter 4 times too large":{"unit":"ns","base":{"0":17.91,"1":23.55,"2":25.68,"3":14.74},"native":{"0":14.61,"1":22.62,"2":17.97,"3":14.15}},
+"20000000 keys, 3 bits each, first filter 4 times too large, memory while building":{"unit":"bytes per key","base":{"0":9.678,"1":8.389,"3":1.678},"native":{"0":9.678,"1":8.389,"3":1.678}}
+}}

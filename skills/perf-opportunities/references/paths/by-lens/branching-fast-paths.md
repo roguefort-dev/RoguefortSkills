@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (23)
+# Problems: branching-fast-paths (25)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -6,10 +6,12 @@ Format: `page | problem`. The page is ../<page>.md.
 - arc-sine-of-array | Compute the arc sine of many floats between -1 and 1.
 - base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters.
 - best-function-for-this-processor | Call the version of a short function that suits the processor on which the program runs.
+- bounds-of-numbers-that-may-be-bad | Find the smallest and largest of many floats and say whether one of them is NaN or infinite.
 - chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number.
 - change-only-the-lanes-that-a-mask-selects | Write only those of a group of neighbouring values that a mask selects.
 - columns-by-a-merge-plan | Build the columns of a merged table from a plan that says for each output row which of two sources it comes from.
 - differences-in-loose-words | Subtract numbers modulo 2^255 - 19 between products (formulas for points of a curve).
+- error-test-behind-each-call | An expensive question for errors follows every call to a library, though errors come only while the program is developed.
 - exponent-the-same-for-a-block | Turn whole numbers that share one decimal exponent into floats.
 - filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
 - first-of-equal-values-in-a-sorted-list | Find the first of several equal values in a sorted list.
@@ -26,4 +28,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, block-in-a-search-window, blur-both-ways, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, byte-that-takes-a-marker-behind-it, bytes-as-hexadecimal-with-separators, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes

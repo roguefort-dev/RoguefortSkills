@@ -29,5 +29,6 @@ Problem: A full cache gets a new key: does it go in, and which entry leaves for 
 
 - See the path `cache-eviction-policy` if every new key goes in and only the choice of the entry that leaves is open.
 - See the path `split-of-a-cache-for-changing-use` if the size of the window or of the safe part is open.
+- See the path `blocks-read-once-through-a-cache` if the entries are blocks that must be unpacked and scans read them once: time is compared there.
 - The counters, the bitmap and the remembered keys take room from the entries; the hits were counted at equal memory.
 - Not exactly the same result: within which keys stay in the cache: an answer from it is always right.

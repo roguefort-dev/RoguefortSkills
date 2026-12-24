@@ -1,0 +1,14 @@
+{"versions":["start: a new frame from a free list for every call","speexdsp-052 adapted: frames on one stack","supercollider-063: the frame of the caller goes back first","supercollider-063: arguments written into the frame","both: one stack, arguments written into the frame","sqlite-116 adapted: a jump for a call of itself","sqlite-116 adapted: the same with one instruction"],"cases":{
+"three functions in turn, 10 calls deep":{"unit":"ns","base":{"0":6.951,"1":6.329,"2":6.181,"3":5.06,"4":5.037},"native":{"0":7.243,"1":6.74,"2":5.807,"3":5.607,"4":5.477}},
+"three functions in turn, 10 calls deep, KB of frames":{"unit":"KB","base":{"0":0.7734,"1":0.7734,"2":0.07031},"native":{"0":0.7734,"1":0.7734,"2":0.07031}},
+"three functions in turn, 1000 calls deep":{"unit":"ns","base":{"0":8.248,"1":7.155,"2":6.617,"3":5.264,"4":5.315},"native":{"0":8.454,"1":7.827,"2":5.843,"3":5.84,"4":5.769}},
+"three functions in turn, 1000 calls deep, KB of frames":{"unit":"KB","base":{"0":70.38,"1":70.38,"2":0.07031},"native":{"0":70.38,"1":70.38,"2":0.07031}},
+"three functions in turn, 100000 calls deep":{"unit":"ns","base":{"0":10.32,"1":7.336,"2":6.521,"3":5.25,"4":5.179},"native":{"0":10,"1":7.428,"2":5.418,"3":5.529,"4":5.441}},
+"three functions in turn, 100000 calls deep, KB of frames":{"unit":"KB","base":{"0":7031,"1":7031,"2":0.07031},"native":{"0":7031,"1":7031,"2":0.07031}},
+"a function calls itself, 10 calls deep":{"unit":"ns","base":{"0":7.093,"1":6.432,"2":6.228,"3":5.111,"4":5.063,"5":7.271,"6":9.121},"native":{"0":6.955,"1":6.504,"2":5.557,"3":5.35,"4":5.358,"5":7.046,"6":8.865}},
+"a function calls itself, 10 calls deep, KB of frames":{"unit":"KB","base":{"0":0.7734,"1":0.7734,"2":0.07031,"5":0.07031},"native":{"0":0.7734,"1":0.7734,"2":0.07031,"5":0.07031}},
+"a function calls itself, 1000 calls deep":{"unit":"ns","base":{"0":8.216,"1":7.107,"2":6.63,"3":5.108,"4":5.266,"5":7.873,"6":9.915},"native":{"0":8.487,"1":7.635,"2":5.824,"3":5.653,"4":5.734,"5":14.59,"6":10.3}},
+"a function calls itself, 1000 calls deep, KB of frames":{"unit":"KB","base":{"0":70.38,"1":70.38,"2":0.07031,"5":0.07031},"native":{"0":70.38,"1":70.38,"2":0.07031,"5":0.07031}},
+"a function calls itself, 100000 calls deep":{"unit":"ns","base":{"0":10.23,"1":7.29,"2":6.466,"3":5.009,"4":5.238,"5":8.055,"6":9.916},"native":{"0":10.29,"1":7.777,"2":5.731,"3":5.707,"4":5.781,"5":15.26,"6":10.06}},
+"a function calls itself, 100000 calls deep, KB of frames":{"unit":"KB","base":{"0":7031,"1":7031,"2":0.07031,"5":0.07031},"native":{"0":7031,"1":7031,"2":0.07031,"5":0.07031}}
+}}

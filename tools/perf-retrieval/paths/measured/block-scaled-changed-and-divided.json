@@ -1,0 +1,12 @@
+{"versions":["ffmpeg-273 factors folded into the table","kfr-002 factors applied in the last pass","original, AVX2","ffmpeg-273 factors folded into the table, AVX2","kfr-002 factors applied in the last pass, AVX2","original: a pass for each scale, then a division","x264-055 reciprocal of 16 bits, bias first","x264-055 + speexdsp-033 the scale in the last shift","scaled, then divided"],"cases":{
+"floats, smooth: results off by one":{"unit":"percent + 0.001","base":{"0":0.001,"1":0.001,"2":0.001,"3":0.001,"4":0.001},"native":{"0":0.001,"1":0.001,"2":0.001,"3":0.001,"4":0.001}},
+"floats, smooth, 256 blocks: ns per block":{"unit":"ns","base":{"0":103.8,"1":96.46,"2":52.91,"3":66.75,"4":54.09,"5":109.3},"native":{"0":62.4,"1":61.94,"2":74.16,"3":69.5,"4":67.86,"5":69.27}},
+"whole numbers, smooth: results off by one":{"unit":"percent + 0.001","base":{"6":0.001,"7":0.1719},"native":{"6":0.001,"7":0.1719}},
+"whole numbers, smooth, 256 blocks: ns per block":{"unit":"ns","base":{"6":155.4,"7":142.1,"8":217.8},"native":{"6":214.8,"7":207.7,"8":252.3}},
+"floats, noisy: results off by one":{"unit":"percent + 0.001","base":{"0":0.0437,"1":0.0437,"2":0.001,"3":0.0437,"4":0.0437},"native":{"0":0.0437,"1":0.0437,"2":0.001,"3":0.0437,"4":0.0437}},
+"floats, noisy, 256 blocks: ns per block":{"unit":"ns","base":{"0":108.3,"1":100.6,"2":55.14,"3":69.43,"4":55.97,"5":114.4},"native":{"0":62.71,"1":62.17,"2":74.55,"3":69.54,"4":67.82,"5":69.36}},
+"whole numbers, noisy: results off by one":{"unit":"percent + 0.001","base":{"6":0.001,"7":0.6846},"native":{"6":0.001,"7":0.6846}},
+"whole numbers, noisy, 256 blocks: ns per block":{"unit":"ns","base":{"6":155.4,"7":141.6,"8":221.8},"native":{"6":215.4,"7":208.9,"8":256}},
+"floats, noisy, 65536 blocks: ns per block":{"unit":"ns","base":{"0":108.3,"1":100.8,"2":54.99,"3":69.53,"4":55.32,"5":113.6},"native":{"0":62.71,"1":62.12,"2":74.48,"3":69.72,"4":68,"5":69.22}},
+"whole numbers, noisy, 65536 blocks: ns per block":{"unit":"ns","base":{"6":156.8,"7":141.9,"8":337.8},"native":{"6":215.4,"7":208.2,"8":375.2}}
+}}

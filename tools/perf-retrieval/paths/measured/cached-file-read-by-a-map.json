@@ -1,0 +1,8 @@
+{"versions":["a read call","copy from the mapping, no test","victoriametrics-097 mapping if the pages are marked"],"cases":{
+"pieces of 100 bytes, 1 threads":{"unit":"ns","base":{"0":1949,"1":6.276,"2":8.002},"native":{"0":1946,"1":6.252,"2":7.865}},
+"pieces of 100 bytes, 8 threads":{"unit":"ns","base":{"0":45590,"1":98.48,"2":100.3},"native":{"0":45480,"1":98.68,"2":93.05}},
+"pieces of 4096 bytes, 1 threads":{"unit":"ns","base":{"0":2304,"1":92.1,"2":75.81},"native":{"0":2282,"1":94.62,"2":75.82}},
+"pieces of 4096 bytes, 8 threads":{"unit":"ns","base":{"0":48220,"1":462.4,"2":366.5},"native":{"0":51770,"1":450.8,"2":435.7}},
+"pieces of 65536 bytes, 1 threads":{"unit":"ns","base":{"0":5281,"1":1438,"2":1386},"native":{"0":5648,"1":1558,"2":1500}},
+"pieces of 65536 bytes, 8 threads":{"unit":"ns","base":{"0":74300,"1":4915,"2":4633},"native":{"0":76080,"1":5137,"2":4725}}
+}}

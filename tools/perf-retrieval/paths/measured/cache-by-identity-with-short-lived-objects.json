@@ -1,0 +1,14 @@
+{"versions":["every mesh kept (lmdb-013 when full)","skia-049 marked shapes not kept","rocksdb-096 kept at the second request","fftw-011 own table for marked shapes"],"cases":{
+"30% short-lived, lasting ones fit, meshes made for 100 requests":{"unit":"meshes","base":{"0":35.81,"1":30.67,"2":31.07,"3":30.67},"native":{"0":35.81,"1":30.67,"2":31.07,"3":30.67}},
+"30% short-lived, lasting ones fit, ns per request":{"unit":"ns","base":{"0":287.4,"1":109.6,"2":112.1,"3":182.7},"native":{"0":337.3,"1":120.8,"2":126.9,"3":243.7}},
+"80% short-lived, lasting ones fit, meshes made for 100 requests":{"unit":"meshes","base":{"0":90.89,"1":80.43,"2":80.99,"3":80.43},"native":{"0":90.89,"1":80.43,"2":80.99,"3":80.43}},
+"80% short-lived, lasting ones fit, ns per request":{"unit":"ns","base":{"0":791.9,"1":331.5,"2":295.6,"3":541.2},"native":{"0":841.8,"1":305.2,"2":310.9,"3":562.8}},
+"no short-lived shapes, meshes made for 100 requests":{"unit":"meshes","base":{"0":33.95,"1":33.95,"2":34.13,"3":33.95},"native":{"0":33.95,"1":33.95,"2":34.13,"3":33.95}},
+"no short-lived shapes, ns per request":{"unit":"ns","base":{"0":276.9,"1":276.6,"2":260.3,"3":270.9},"native":{"0":290.5,"1":300.3,"2":263.7,"3":297.1}},
+"30% short-lived, meshes made for 100 requests":{"unit":"meshes","base":{"0":67.25,"1":53.49,"2":53.44,"3":53.49},"native":{"0":67.25,"1":53.49,"2":53.44,"3":53.49}},
+"30% short-lived, ns per request":{"unit":"ns","base":{"0":569.5,"1":313.2,"2":281.1,"3":385.7},"native":{"0":648.5,"1":348.1,"2":308.9,"3":419}},
+"80% short-lived, meshes made for 100 requests":{"unit":"meshes","base":{"0":96.39,"1":87.19,"2":87.73,"3":87.19},"native":{"0":96.39,"1":87.19,"2":87.73,"3":87.19}},
+"80% short-lived, ns per request":{"unit":"ns","base":{"0":877.2,"1":356.9,"2":342.4,"3":701},"native":{"0":874,"1":355.2,"2":343.2,"3":653.3}},
+"30% short-lived, half of the lasting ones marked too, meshes made for 100 requests":{"unit":"meshes","base":{"0":67.32,"1":66.94,"2":53.67,"3":55.89},"native":{"0":67.32,"1":66.94,"2":53.67,"3":55.89}},
+"30% short-lived, half of the lasting ones marked too, ns per request":{"unit":"ns","base":{"0":588.7,"1":239.2,"2":294.9,"3":403.4},"native":{"0":640.7,"1":238.3,"2":326.5,"3":374.4}}
+}}

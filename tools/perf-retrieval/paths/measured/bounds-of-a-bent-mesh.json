@@ -1,0 +1,8 @@
+{"versions":["bevy-009 a box for each part: larger by","a ball for each part: larger by","start: all points","bevy-009 a box for each part, filament-001","bevy-009 a box for each part, 8 corners","a ball for each part"],"cases":{
+"500 points, 30 parts":{"unit":"%","base":{"0":5.218,"1":299.9},"native":{"0":5.218,"1":299.9}},
+"500 points, 30 parts (ns)":{"unit":"ns","base":{"2":1845,"3":124.5,"4":410.7,"5":100.3},"native":{"2":1789,"3":138.1,"4":539,"5":117.7}},
+"10000 points, 30 parts":{"unit":"%","base":{"0":2.506,"1":289.2},"native":{"0":2.506,"1":289.2}},
+"10000 points, 30 parts (ns)":{"unit":"ns","base":{"2":38500,"3":129.3,"4":428.7,"5":106.1},"native":{"2":35640,"3":138.2,"4":543,"5":117.5}},
+"200000 points, 100 parts":{"unit":"%","base":{"0":0.7576,"1":921.7},"native":{"0":0.7576,"1":921.7}},
+"200000 points, 100 parts (ns)":{"unit":"ns","base":{"2":771700,"3":426.2,"4":1427,"5":356.3},"native":{"2":717600,"3":457,"4":1822,"5":399.1}}
+}}

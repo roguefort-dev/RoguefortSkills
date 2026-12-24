@@ -1,4 +1,4 @@
-# Problems: allocation (28)
+# Problems: allocation (39)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,6 +7,16 @@ Format: `page | problem`. The page is ../<page>.md.
 - ancestors-that-match-a-pattern | For every node of a tree: does the path from the root to it match a pattern (kinds that must follow each other from the outside in, with others between them, the last one being the node)?
 - append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row.
 - attempts-that-are-undone | A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails.
+- bit-sets-of-every-block | Give every block of a program three sets of bits of one size, all cleared.
+- blocks-appended-to-a-growing-array | Threads make blocks of data and append them to one array that grows.
+- blocks-from-a-source-that-runs-low | Take many blocks from a source that gives neighbouring blocks for one request, or nothing if it has no run of that length.
+- buffers-borrowed-by-several-threads | Threads borrow buffers of a few sizes for a short time from a common pool and give them back.
+- buffers-for-a-chain-of-steps | A block of numbers goes through a chain of steps, and each step writes its result into a buffer.
+- buffers-of-mixed-sizes | Jobs of very different size take a buffer and give it back later, many at the same time.
+- buffers-of-waiting-connections | A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives.
+- bytes-passed-between-two-ends | Pass data from a file or connection on to another one without a change.
+- call-as-the-last-step-of-a-function | An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on.
+- calls-between-interpreted-functions | The main loop of an interpreter meets a call: arguments go to the called function, which needs room for its values.
 - chunks-of-items-from-a-source | Hand out the items of a source in chunks of a size that the caller gives; the source may end early.
 - constant-for-an-array-argument | Call a function that works on two arrays when one of the two is a constant.
 - decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
@@ -17,6 +27,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
 - items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size.
 - memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
+- message-in-pieces | Send a message that lies in memory in several pieces.
 - nested-lists-into-one-list | Turn nested lists of numbers into one flat list.
 - nested-text-assembly | Build a text with nested functions, where each puts the results of the inner ones into its own text.
 - nested-wrapper-allocation | Build a chain of small objects in which each one wraps and owns the one before, then release it.
@@ -31,4 +42,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

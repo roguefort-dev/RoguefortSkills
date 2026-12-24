@@ -1,0 +1,8 @@
+{"versions":["slot, two lookups","slot","published once","handle with lock","lookup that takes the entry lock because handles exist","plain lookup","decode under the lock","copy under the lock, decode outside"],"cases":{
+"1 threads, both parts of an entry read":{"unit":"ns per use over all threads","base":{"0":32.24,"1":16.67,"2":12.94,"3":7.541,"4":16.17,"5":12.28},"native":{"0":38.17,"1":19.02,"2":14.61,"3":8.14,"4":19.44,"5":14.11}},
+"1 threads, entry of 512 bytes decoded at each use":{"unit":"ns per use over all threads","base":{"6":311,"7":317.2},"native":{"6":356.3,"7":329}},
+"4 threads, both parts of an entry read":{"unit":"ns per use over all threads","base":{"0":24.13,"1":14.65,"2":14.03,"3":16.41,"4":16.43,"5":11.02},"native":{"0":28.48,"1":17.12,"2":11.78,"3":7.168,"4":16.78,"5":13.92}},
+"4 threads, entry of 512 bytes decoded at each use":{"unit":"ns per use over all threads","base":{"6":535.3,"7":134.4},"native":{"6":532.5,"7":124.8}},
+"12 threads, both parts of an entry read":{"unit":"ns per use over all threads","base":{"0":38.6,"1":22.66,"2":23.36,"3":12,"4":24.09,"5":18.06},"native":{"0":30.7,"1":23.93,"2":12.1,"3":9.818,"4":22.7,"5":16.45}},
+"12 threads, entry of 512 bytes decoded at each use":{"unit":"ns per use over all threads","base":{"6":628.8,"7":281.9},"native":{"6":594.2,"7":255.9}}
+}}

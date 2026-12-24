@@ -1,7 +1,13 @@
-# Problems: other (1)
+# Problems: other (7)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- counter-read-in-another-unit | A counter is read in every step in another unit than the one in which it is stored, and it changes rarely.
+- divide-then-at-least-zero | A signed number is divided by a power of two, and a negative result becomes 0.
+- key-without-its-text | A generator makes a text and the key of that text, and most callers need only the key.
+- lock-and-state-around-each-item | A loop takes a lock and saves and restores a state for every single item.
+- slow-units-in-lock-step | Several units are moved on in every step of a loop, though most of them change only every so many steps.
+- table-made-at-first-use | A table of a checksum is made at the first use, and each call tests whether it is ready.
 - uploads-that-come-in-bursts | Large pictures arrive in bursts, must be uploaded, and make single frames far too long.
 
 Pages in other lists that use a technique of this lens: chains-that-may-be-hostile

@@ -1,0 +1,9 @@
+{"versions":["integer minimum","float minimum","embree-042 scale 1% smaller"],"cases":{
+"64 values, bin numbers, ns per value":{"unit":"ns","base":{"0":0.1416,"1":0.1257,"2":0.0932},"native":{"0":0.0607,"1":0.0626,"2":0.0604}},
+"64 items, bounds per bin on 3 axes, ns per item":{"unit":"ns","base":{"0":6.307,"2":3.337},"native":{"0":3.116,"2":3.08}},
+"4000 values, bin numbers, ns per value":{"unit":"ns","base":{"0":0.1008,"1":0.073,"2":0.0502},"native":{"0":0.032,"1":0.0386,"2":0.0313}},
+"4000 items, bounds per bin on 3 axes, ns per item":{"unit":"ns","base":{"0":2.862,"2":2.845},"native":{"0":2.273,"2":2.258}},
+"200000 values, bin numbers, ns per value":{"unit":"ns","base":{"0":0.1008,"1":0.0756,"2":0.0611},"native":{"0":0.0612,"1":0.0636,"2":0.0601}},
+"200000 items, bounds per bin on 3 axes, ns per item":{"unit":"ns","base":{"0":3.502,"2":2.83},"native":{"0":2.841,"2":2.37}},
+"4000000 values, bin numbers, ns per value":{"unit":"ns","base":{"0":0.1697,"1":0.1678,"2":0.1689},"native":{"0":0.1425,"1":0.1469,"2":0.1525}}
+}}

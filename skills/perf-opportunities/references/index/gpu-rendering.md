@@ -36,7 +36,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-001 | Batch draw calls and flush only when state really changes | Every draw call costs driver and CPU time that does not depend on how many triangles it carries. (also: Flycast, Box2D, Bevy, SuperCollider)
 - duckstation-002 | Move per-draw parameters into vertex data so batches stay intact | If a parameter differs between draws and lives in a uniform, each change forces a new draw call. (also: PPSSPP)
 - duckstation-003 | Decode data on the fly in the shader instead of building derived copies | Building an intermediate resource for each source configuration (for example, a decoded texture per palette and page) costs passes and forces work to be split up. (also: Flycast)
-- duckstation-007 | Stream uploads through a ring buffer instead of temporary allocations | Allocating a temporary array for each upload and then handing it to the driver costs an allocation plus an extra copy. (also: PCSX2)
+- duckstation-007 | Stream uploads through a ring buffer instead of temporary allocations | Allocating a temporary array for each upload and then handing it to the driver costs an allocation plus an extra copy. (also: PCSX2) [path: buffer-rewritten-while-a-device-reads-it]
 - duckstation-008 | Upload raw data and convert it on the GPU | Converting pixel formats on the CPU doubles the bytes sent and runs serially. (also: Dolphin)
 - duckstation-009 | Shrink data on the GPU before reading it back | GPU→CPU readbacks stall the pipeline and are limited by bus bandwidth.
 - duckstation-070 | Convert every primitive type to triangles so draws batch together | Each primitive topology (lines, points, triangles) needs its own pipeline or draw call.
@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-166 | Read the framebuffer in the shader instead of splitting draws | Blend modes that fixed-function hardware can't express usually mean multiple passes, a separate depth/mask buffer, or one draw per primitive.
 - duckstation-167 | Copy within a resource instead of through a shadow copy | If the API allows copies within the same texture, do the copy directly when source and destination don't overlap.
 - duckstation-171 | Prune variant permutations that can never be used | Shader permutation counts multiply across dimensions. (also: Filament, Caffeine)
-- duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament, Mesa)
+- duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament, Mesa) [path: buffer-rewritten-while-a-device-reads-it]
 - duckstation-173 | Use integer texel fetches for exact lookups | When a shader wants an exact texel (palette lookups, unfiltered VRAM reads), converting to normalized float coordinates and going through the sampler costs a multiply and filtering setup, and risks rounding…
 - duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once.
 - duckstation-175 | Import host memory so the GPU reads into it directly | GPU-to-CPU readbacks normally land in a driver staging buffer and then get copied again into application memory.
@@ -137,7 +137,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-121 | Build derived textures on the GPU instead of computing and uploading them | When a table is consumed by the GPU and its generator is a pure function of position, evaluate it in a shader that writes directly to the table.
 - filament-122 | Round transient image sizes up to a granule so cached allocations match | When image sizes wobble from frame to frame, exact-size caching never hits.
 - filament-126 | Turn blending off when the destination content is irrelevant | A pass that overwrites a freshly allocated target gains nothing from blending.
-- filament-127 | Swap in fresh storage when an update replaces everything that can be read | Writing to a buffer that the GPU still reads forces a wait. (also: Mesa)
+- filament-127 | Swap in fresh storage when an update replaces everything that can be read | Writing to a buffer that the GPU still reads forces a wait. (also: Mesa) [path: buffer-rewritten-while-a-device-reads-it]
 - filament-130 | Do uploads before render passes and unbind stale resources | Drivers infer dependencies from bindings and from command order.
 - filament-132 | Drop explicit flushes and postpone deletes that force the GPU to finish | Some API calls look cheap but act as a sync point.
 - flycast-043 | Offer cheaper framebuffer formats and hardware-accelerated surfaces | Fill rate and bandwidth grow with bits per pixel.
@@ -165,7 +165,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - melonds-052 | Keep big data on the GPU; send it a small per-pixel recipe | If the CPU does the final composition, a high-resolution GPU image has to cross the bus every frame.
 - melonds-053 | Submit GPU work early and don't let presentation block the producer | GL drivers can hold commands in a client-side queue.
 - melonds-109 | Batch draw calls by sorting on a state key | GPU drivers charge per draw call and per state change. (also: Bevy, Mesa)
-- melonds-110 | Replace full pipeline drains with fences and double buffers | `glFinish`-style calls stall the CPU until the GPU has drained all queued work, which serializes the two processors. (also: Snes9x, mGBA)
+- melonds-110 | Replace full pipeline drains with fences and double buffers | `glFinish`-style calls stall the CPU until the GPU has drained all queued work, which serializes the two processors. (also: Snes9x, mGBA) [path: buffer-rewritten-while-a-device-reads-it]
 - melonds-111 | Lay out GPU-shared structs to the API's alignment rules | Uniform and constant buffers have strict alignment and size rules (std140: 16-byte multiples).
 - melonds-134 | Two-level tile binning with bitmasks | A tiled GPU rasteriser first assigns primitives to screen tiles so each tile only shades what touches it.
 - melonds-135 | Bucket GPU work by pipeline state with a counting sort, then dispatch per bucket | Branching on material or blend mode inside one shader causes divergence and register pressure. (also: Cycles)
@@ -221,7 +221,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ppsspp-031 | Tell tiled GPUs the old contents are garbage | Mobile tile-based GPUs must load the previous framebuffer contents into tile memory unless told they are irrelevant. (also: DuckStation, Dolphin)
 - ppsspp-033 | Coalesce many small uploads into one call | When all elements of an array-valued parameter changed, upload them in one call over a contiguous staging array instead of one call per element. (also: Dolphin)
 - ppsspp-070 | Push per-element fixups into the shader | A transformation applied to every element on the CPU before upload, such as a channel reorder or a sign flip, can usually be one swizzle or multiply in the shader, where it costs nothing.
-- ppsspp-072 | Remove false dependencies that force batches to be split | A batching pipeline often flushes on any state change, including changes that don't affect pending work. (also: Mesa)
+- ppsspp-072 | Remove false dependencies that force batches to be split | A batching pipeline often flushes on any state change, including changes that don't affect pending work. (also: Mesa) [path: buffer-rewritten-while-a-device-reads-it]
 - ppsspp-108 | Know metadata at generation time instead of querying the driver | If you generate code yourself, you already know which inputs it uses.
 - ppsspp-123 | Early-out in a shader when the effect would not be visible | A costly per-pixel filter is pointless when its output can't differ visibly from a plain sample.
 - ppsspp-138 | Stream GPU uploads through linear sub-allocated buffers | Creating a new image or memory allocation per upload is slow, and so is locking a resource the GPU may still be reading. (also: Filament)

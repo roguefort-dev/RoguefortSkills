@@ -1,0 +1,1198 @@
+== big-clear-beside-other-threads
+P Remove many entries that stand behind one lock while other threads need that lock for short requests.
+S same
+A in-parts | if others may never see a table that is cleared in part
+0 the whole clear under one lock
+1 {in-parts} `haproxy-023` 1,000 entries for each lock
+2 {in-parts} `haproxy-023` 30 entries for each lock
+3 {in-parts} one entry for each lock
+4 {in-parts} `haproxy-123` the lock is kept until one thread waits, from then on one entry for each lock
+5 {in-parts} `haproxy-123` the lock is kept until three threads wait, from then on one entry for each lock
+6 {in-parts} the lock is given back whenever one thread waits, then taken again and kept until the next one waits
+7 {in-parts} the lock is given back whenever three threads wait, then taken again
+> threads: nobody else needs the lock | ^nobody else
+> threads: 3 to 7 others, a request each 5 us or less often; use: the clear shall end soon | others, a request each (100|5) us: until
+> threads: 7 others that ask nearly all the time; use: the clear shall end soon | each 0.5 us: until
+> threads: 3 to 7 others; use: the others shall wait as short as possible | (longest wait|wait on average)$
+N The versions that look for waiting threads need a lock that knows how many wait, such as one that gives out numbers. They also need a fair lock: with an unfair one the clearing thread takes it again before anybody else.
+N Short waits have a price: if the others ask nearly all the time, a clear in single entries takes many times longer. 1,000 entries for each lock is the middle way.
+X backlog-under-a-lock | if each item is a piece of work, not only an entry to remove, and the lock shall be given back after a set time or number of items
+== bin-number-of-a-value
+P Scale values between a smallest and a largest one to the number of a bin; the largest value may not land one bin too high.
+S within the borders of the bins: C makes each bin about 1% wider, so a value in the lower part of a bin may land one bin lower; A and B are equal
+0 scaled, turned into a whole number, then the smaller of it and the last bin
+1 the smaller of the scaled value and the number of bins minus a half is taken as a float, then turned into a whole number
+2 `embree-042` the scale is made 1% smaller once; no limit for each value
+> size: up to a few 100,000 values; use: only the numbers of the bins | ^(64|4000|200000) values
+> size: millions of values, more than the caches hold; use: only the numbers of the bins | ^4000000 values
+> size: any; use: counts and bounds of each bin are updated at once, as in a tree build | items, bounds
+N The scale must shrink by less than one bin in all: 1% is right for about 32 bins; with some hundred bins it leaves the last ones empty, so take a smaller share.
+N In every version: leave out NaN, and test for a largest value equal to the smallest one before the scale is worked out.
+== bit-filter-for-an-unknown-number-of-keys
+P Build a Bloom filter of the right size for a stream of keys whose number is known only at the end.
+S same
+A known | if the number of keys is not known before
+A again | if the keys can be read only once
+0 the hashes of all keys are kept in a list; at the end the filter is sized and filled
+1 `lucene-104` a large filter is filled first; at the end its parts are joined by OR into one of the right size
+2 {again} `scylladb-010` a filter of a guessed size is filled; if the guess was wrong, the filter is built again from the keys
+3 {known} the filter is made in the right size and filled once
+> size: up to about 100,000 keys; rate: the first guess is wrong by about 4 times | ^(1000|100000) keys.* 4 times too large$
+> size: up to about 100,000 keys; rate: the first guess is wrong by 64 times | 64 times too large$
+> size: tens of millions of keys | ^20000000 keys.*too large$
+> use: memory while building counts; rate: the first guess is about 4 times too large | 4 times too large, memory | @bytes
+> use: memory while building counts; rate: the first guess is 64 times too large | 64 times too large, memory | @bytes
+N The parts can be joined only if the sizes are powers of two and a place is the hash under a mask.
+N The first filter of B must be at least as large as the right one: it can be made smaller at the end, not larger.
+N C was measured with a first filter that was too small and is always built twice; with a good guess it costs the same as D.
+== bit-planes-of-eight-bytes
+P Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all 8 bytes.
+S same
+0 two loops that move each of the 64 bits on its own
+1 `libsodium-065` three exchanges in the 64-bit word, each with one mask and one shift (by 7, 14 and 28)
+2 `simdjson-067` an instruction that collects the top bit of each byte, eight times, with a shift by one between
+3 {varies-time} a table of 256 words that spreads the bits of a byte, one look-up for each byte
+4 {bmi2} an instruction that collects the bits under a mask, once for each plane
+> use: many words that do not depend on each other | independent
+> use: each word needs the result of the one before | each waits
+X bit-planes-of-64-bytes | if 64 bytes or more are turned at once
+N The instruction of E is very slow on AMD processors before Zen 3.
+== bit-planes-of-64-bytes
+M bit-planes-of-eight-bytes
+P Turn blocks of 64 bytes into 8 planes of 64 bits.
+S within the order of the bits in a plane: D has byte 8 w + i at bit 8 w + i, the others at bit 8 i + w
+0 three loops that move each bit on its own
+5 `libsodium-065` 12 exchanges, each of bits between two of the eight words
+6 `libsodium-065` for each lane 8 bytes are collected into a word, turned by three exchanges and spread over the planes
+7 {layout} `simdjson-067` an instruction that collects the top bit of 16 bytes, four times for each plane, with a shift between the planes
+> use: one way only | ^64 bytes into 8 planes$
+> use: into planes, a calculation on them, and back | and back$
+X bit-planes-of-eight-bytes | if there are only 8 bytes
+N All planes must have the same order of bits: D cannot be mixed with the others.
+== bit-sets-of-every-block
+P Give every block of a program three sets of bits of one size, all cleared.
+S same
+0 three allocations for each block
+1 `sqlite-069` one allocation for each block, cut into its three sets
+2 `jpegturbo-072` chunks of up to 64 KB, each with the sets of many blocks, and a list of addresses
+3 `jpegturbo-072` one allocation for all sets; the place is worked out from the number of the block
+4 `jpegturbo-072` one allocation for all sets; three addresses are kept for each block
+> size: up to about 1 MB for all sets; shape: sets of up to 16 words | ^(20 blocks, (2|16) words|500 blocks, (2|16) words|20000 blocks, 2 words), used
+> size: up to about 1 MB for all sets; shape: sets of about 100 words | ^20 blocks, 100 words, used
+> size: more than 1 MB for all sets | ^(500 blocks, 100 words|20000 blocks, 16 words), used
+> use: the number of calls of the allocator counts | calls of the allocator | @calls
+U made and dropped | the sets are never used, which shows the allocator alone
+N Above about 1 MB the allocator of Windows gives fresh pages for each block of memory, and their first use costs more than the calls that are saved; chunks stay below that. Measure this again on other systems.
+N C, D and E can give the sets back only all together, or a chunk at a time.
+N Test the product of blocks, sets and words for overflow before one large allocation.
+== bits-each-number-needs
+P Find for each 32-bit number of an array how many bits it needs (0 for 0).
+S same
+0 a loop that shifts to the right until nothing is left
+3 `jpegturbo-033` two tests find the highest byte that is not 0, a table of 256 entries the bits in it
+1 `jpegturbo-033` the instruction that counts leading zeros, one number at a time
+2 the same instruction in a plain loop that the compiler may turn into lanes
+4 `ffmpeg-128` the number is turned into a 64-bit float and its exponent is read, one number at a time
+5 {avx2} `ffmpeg-128` eight numbers are turned into 32-bit floats and their exponents are read
+6 {avx2} `highway-024` two shuffles as tables for the half bytes, joined by a maximum over the four bytes
+> size: arrays of some thousand numbers or more | ^32 bits, .*(4096|65536) x
+> size: a few dozen numbers at a time | ^32 bits, .*24 x
+X bits-each-small-number-needs | if the numbers are below 4,096 and stand in 16 bits
+N A 32-bit float rounds numbers above 2^24, which can give one bit too many: shift large numbers to the right first and add the shift afterwards, or use a 64-bit float.
+N The time of A and the places that B reads depend on the numbers: not for secrets.
+U ^below 4096 in 16 bits | the numbers stand in 16 bits there: see the other page
+N In some languages the instruction that counts leading zeros has no defined result for 0: treat 0 apart there.
+== bits-each-small-number-needs
+M bits-each-number-needs
+P Find for each number below 4,096 in an array of 16-bit numbers how many bits it needs (0 for 0).
+S same
+0 a loop that shifts to the right until nothing is left
+7 `jpegturbo-033` a table with an entry for each of the 4,096 numbers
+1 `jpegturbo-033` the instruction that counts leading zeros, one number at a time
+2 the same instruction in a plain loop that the compiler may turn into lanes
+5 {avx2} `ffmpeg-128` the numbers are widened, turned into 32-bit floats, and their exponents are read
+8 {avx2} `highway-024` three shuffles as tables for the three half bytes, joined by a maximum
+> size: arrays of some thousand numbers or more | ^below 4096 .*(4096|65536) x
+> size: a few dozen numbers at a time | ^below 4096 .*24 x
+X bits-each-number-needs | if the numbers may be 4,096 or more
+N B and F are wrong for numbers of 4,096 or more; the others hold for all 16-bit numbers.
+U ^32 bits | the numbers stand in 32 bits there: see the other page
+N The time of A and the places that B reads depend on the numbers: not for secrets.
+N In some languages the instruction that counts leading zeros has no defined result for 0: treat 0 apart there.
+== bits-of-listed-rows
+P Build a bitmap from another one: bit i of the result is the bit of row index[i] of the source.
+S within the bits behind the last row in the last word: A and B leave them as they were, the others clear them
+A rising | if the list may fall or hold a row twice
+0 a branch for each row that sets or clears the bit in the result in memory
+1 `duckdb-095` each bit put into the word in memory with shifts and masks, no branch
+2 `ffmpeg-260` 64 bits are gathered in a register, then the word is stored
+3 `meshopt-050` 64 bits are written as bytes first; one multiplication packs eight of them
+4 {avx2} `ffmpeg-260` the word in a register, filled from eight gathered source words at a time
+5 {rising} `ffmpeg-260` `duckdb-101` first and last index of each 64 rows are compared: if nothing lies between, the word is made from two source words by a shift, else in a register
+> order: rows at random, or rising with gaps | (rows at random|gaps of 1 to 5)
+> order: rising, in unbroken runs of a few hundred rows | runs of 200 rows
+N The test of F is right only for a list that rises and holds no row twice; else first and last index may fit although the rows between do not.
+N Test each index against the length of the source, also in the gathered version.
+X three-valued-and-of-conditions | if several bitmaps are joined row by row, without a list of rows
+X three-valued-and-of-flag-bytes | if flags in bytes are joined, without a list of rows
+== bits-under-a-fixed-mask
+P Collect the bits of a 32-bit number that lie under a mask known to the program and move them together.
+S same
+A array | if there is only one number at a time
+0 a loop over all bits
+2 `ispc-072` five steps of mask and shift, their masks worked out from the mask again for each number
+1 `ispc-072` the same steps with masks worked out at compile time; empty steps drop out
+6 `snes9x-123` a table with 16 entries for each half byte of the number, results joined by OR
+7 `mesen2-052` two folds: x or x shifted by 4, then by 8 (mask 0x0f0f0f0f only)
+8 `luajit-122` one multiplication and one shift (mask 0x01010101 only)
+4 {bmi2} `ppsspp-186` the instruction that extracts the bits under a mask
+3 {array avx2} `ispc-072` the steps with constant masks for eight numbers at once
+5 {array avx2 bmi2} `ppsspp-186` a register of eight numbers is taken apart for the extract instruction and put together again
+> shape: every second bit, or bits without a pattern | ^(every second bit|12 bits)
+> shape: the lower half of each byte | ^lower half
+> shape: the lowest bit of each byte | ^one bit of each byte
+X bits-under-a-mask-from-outside | if the mask is different for each number
+N The extract instruction is very slow on AMD processors before Zen 3: take the steps with constant masks there.
+N The places that D reads depend on the number: not for secrets.
+== bits-under-a-mask-from-outside
+P Pack together the bits of a word that a mask selects, with another mask for each word.
+S same
+0 a loop over all bits with a branch on each bit of the mask
+1 the same loop without a branch: the place moves on by the bit of the mask
+2 `dolphin-173` a loop over the ones of the mask only
+3 a loop over the runs of ones in the mask, each moved in one piece
+4 five bits at a time by a table of 1 KB, until the mask is empty
+5 five bits at a time by a table of 1 KB, always six steps
+7 eight bits at a time by a table of 64 KB, always four steps
+6 `ispc-072` five rounds of mask and shift, worked out from each mask
+8 {bmi2} `ppsspp-186` the instruction that extracts the bits under a mask
+> size: any | ^mask with
+X bits-under-a-fixed-mask | if the mask is known when the program is compiled
+N The extract instruction is very slow on AMD processors before Zen 3: take H there.
+N If word or mask is secret, only B, H and I are candidates: the others branch on the mask or read a table at a place that depends on it. On old AMD processors the time of I depends on the mask, too.
+N F as measured takes words of 30 bits: a word of 32 bits needs one step more.
+== blank-tiles-of-an-image
+P Cut a picture into tiles and make, encode and store each one, though many may be blank paper.
+S within the test for blank: a tile that is left out may differ by two steps from the paper colour that is shown for it
+A gaps | if every tile must be stored
+A border | if nobody knows where the content lies
+0 every tile is made, encoded and stored
+1 {gaps} `libvips-017` a made tile is compared with the paper value by value; if all are near it, it is left out
+2 {gaps} `libvips-017` the same, but the largest difference of a whole line is tested once
+3 {border gaps} `libvips-005` tiles outside the known rectangle of the content are not even made
+4 {border gaps} `libvips-005` `libvips-017` the rectangle first, inside it the test for each line
+> shape: a blank border around the content | ^75% border
+> shape: blank tiles scattered everywhere | ^scattered
+> shape: hardly a blank tile | ^none blank
+N What reads the tiles must show paper for a tile that is missing.
+== blend-two-integers-by-a-weight
+P Work out (a * (64 - w) + b * w + 32) >> 6 for two whole numbers and a weight from 0 to 64.
+S same
+A array | if the pairs come one at a time
+0 two products, one pair at a time
+1 `opus-045` one product, a + (((b - a) * w + 32) >> 6), one pair at a time
+2 {array} two products in a plain loop over arrays that the compiler turns into lanes
+3 {array} `opus-045` one product in a plain loop, 16-bit numbers
+5 {array} `opus-045` `dav1d-015` one product in a plain loop for bytes, all in 16 bits
+4 {avx2 array} `ffmpeg-176` a and b are interleaved; one instruction multiplies both by their weights and adds
+> shape: 16-bit numbers; size: about 64 pairs | ^16-bit, 64 items
+> shape: 16-bit numbers; size: hundreds of pairs or more | ^16-bit, (1000|65536|4194304) items
+> shape: bytes; size: about 64 pairs | ^8-bit, 64 items
+> shape: bytes; size: hundreds of pairs or more | ^8-bit, (1000|65536|4194304) items
+N For 16-bit numbers the pair instruction takes them as signed: flip the top bit of a and b first and add it back in the rounding term.
+N The shift must keep the sign in the version with one product: b - a may be negative.
+== block-in-a-search-window
+P Find the first position with the smallest sum of absolute differences for a block of 16 x 16 samples in a search window.
+S same
+A sums | if the sums of all boxes of the reference picture are not stored
+2 one position at a time, all 16 rows, each row by one instruction
+3 the same, with a test against the best after 8 rows
+4 {sums} `x264-001` the difference of the two block sums is tested first; if it is not below the best, the position is skipped
+5 {sums} `x264-001` the same with the sums of the four quarters
+6 `x264-065` four neighbouring positions for each load of a row of the block
+7 {avx2} sums for 8 neighbouring positions at once, then a test for each of them
+8 {avx2} `eigen-080` 8 positions at once, the smallest of them by one instruction; its place is looked for only if it is better
+9 {avx2} `x264-038` `x264-067` 8 positions at once, all complete; cost and position are joined in one number and only minima are kept
+10 {avx2} `svtav1-049` 8 positions at once; after 8 rows the group is dropped if its smallest sum is not below the best
+11 {sums avx2} `x264-001` difference of the block sums for 8 positions at once; the group is skipped if none is below the best
+12 {sums avx2} `x264-001` the same with the sums of the four quarters
+> shape: a flat or a very noisy picture | ^(flat|noisy), 
+> shape: a smooth picture or one with clear detail | ^(smooth|detail), 
+U ^making the box sums | this is the price of the sums, paid once for each reference picture
+N The sums of all boxes are made once for each reference picture: they pay if many blocks are looked for in it.
+N Start with the cost at a predicted place as the limit: every version with a test gains from it.
+N Sums of 16 x 16 bytes just fit into 16 bits: larger blocks or wider samples need wider lanes.
+N H keeps the position in 16 bits: the window may have up to 65,536 positions.
+N The versions with 8 positions at once read one byte more in each row than the blocks need: leave room at the right edge. The number of positions in a row must be a multiple of 8, and of 4 for E.
+== block-scaled-changed-and-divided
+P Scale samples, transform them in blocks of 8 x 8 as floats, scale again, divide by a step for each coefficient and round.
+S within one step, in the rare case that a value lies at a half
+5 a pass for each scale, then a division for each coefficient
+0 `ffmpeg-273` all scales and the reciprocal of the step in one table; one product for each coefficient
+1 `kfr-002` `ffmpeg-273` the same table, applied in the last pass of the transform before it stores
+2 {avx2} a pass for each scale and a division, compiled with AVX2
+3 {avx2} `ffmpeg-273` the table of factors, compiled with AVX2
+4 {avx2} `kfr-002` `ffmpeg-273` the table applied in the last pass, compiled with AVX2
+> size: any | ^floats, .*per block$
+X whole-number-block-divided-by-steps | if the transform works in whole numbers of 16 bits
+== whole-number-block-divided-by-steps
+M block-scaled-changed-and-divided
+P Divide the results of a transform in 16-bit whole numbers by a scale of 8 and by a step for each coefficient, with rounding.
+S within one step: C rounds once instead of twice, so less than 1% of the results differ by one from A and B
+8 a shift for the scale, then a division for each coefficient
+6 `x264-055` a shift for the scale, then half a step is added and the sum is multiplied by a 16-bit reciprocal
+7 {approximate} `x264-055` `speexdsp-033` no shift for the scale: the last shift after the multiplication is longer by it
+> size: any | ^whole numbers, .*per block$
+X block-scaled-changed-and-divided | if the transform works in floats
+N The reciprocal is exact only for a limited range: test every step in use with every value that can occur.
+N All three were measured compiled with AVX2.
+== blocks-appended-by-threads
+P Threads make blocks of data and put them into one array that has room for all of them.
+S within the order of the blocks, which is another one in each run
+0 the place is taken and the block is copied under one lock
+1 `postgresql-197` only the place is taken under the lock; the copy comes after it
+2 the place is taken with one atomic addition, no lock
+> size: blocks of about 64 bytes | blocks of 64 bytes, .*room for all
+> size: blocks of 4 KB or more | blocks of (4|64) KB, .*room for all
+X blocks-appended-to-a-growing-array | if the array must grow
+N After B and C a place may be taken but not yet filled: nobody may read the array before all writers have said that they are done.
+N Test the end of the taken range against the room: with C the counter goes on past the end.
+== blocks-appended-to-a-growing-array
+M blocks-appended-by-threads
+P Threads make blocks of data and append them to one array that grows.
+S within the order of the blocks: C keeps the order of their numbers, the others have another one in each run
+3 each block appended under one lock
+4 `varnish-031` a private buffer of 32 KB for each thread, appended under the lock when it is full
+5 `rayon-038` each block is an array of its own; at the end one thread adds up the lengths and copies all into one
+6 `duckdb-133` one growing array for each thread, joined at the end
+> size: blocks of about 64 bytes | blocks of 64 bytes, .*array that grows
+> size: blocks of 4 KB or more | blocks of (4|64) KB, .*array that grows
+X blocks-appended-by-threads | if the size of all blocks is known at the start
+N C and D hold all data twice for a moment, and the common array exists only at the end; with B it lags behind by one buffer for each thread.
+== blocks-from-a-source-that-runs-low
+P Take many blocks from a source that gives neighbouring blocks for one request, or nothing if it has no run of that length.
+S within the length of the pieces: A gets single blocks, the others pieces of up to 64 neighbours
+A plenty | if the free blocks may lie in short runs or run out
+0 one block for each request
+1 {plenty} always 64 blocks for each request; a refusal is taken as the end
+2 `seastar-047` 64 blocks; if that is refused, one single block, then 64 again
+3 `dotnet-211` 64 blocks; after each refusal half as many, down to one
+4 `dotnet-211` the same, but the next request starts with the size that worked; every 16th starts with 64 again
+5 `netty-061` the size is halved at each refusal and doubled only after four requests that worked at once
+> shape: plenty of free blocks in long runs | ^long runs: time
+> shape: free blocks in runs of 1 to 40 | ^runs of 1 to 40: time
+> shape: nearly nothing left, in runs of 1 to 6 | ^300 blocks left.*: time
+N These are counted requests with an assumed price: 1 us for a request, whether it works or not, and 0.05 us for a block.
+N Only a refused request for a single block means that nothing is left.
+== blocks-in-a-row-from-a-file
+P Read blocks of a file that lie one after the other.
+S same
+A end | if the end of the wanted range is not known
+0 a request to the disk for each block
+1 requests of 32 KB into a buffer from which the blocks are taken
+2 requests of 128 KB into a buffer
+3 {end} `rocksdb-143` requests of 128 KB, cut off at the end of the range
+4 {end} `rocksdb-143` requests of 1 MB, cut off at the end of the range
+5 `rocksdb-141` requests that double from 16 to 256 KB while the reads go on in order
+6 {end} `rocksdb-141` `rocksdb-143` the same, cut off at the end of the range
+> size: a single block of 2 to 20 KB | ^1 blocks in a row$
+> size: about 4 blocks in a row | ^4 blocks in a row$
+> size: dozens to hundreds of blocks in a row | ^(32|500) blocks in a row$
+> order: only every tenth block is wanted | ^every tenth block, 50 of them$
+> order: only every tenth block is wanted; use: the bytes read count | ^every tenth block.*KB read | @KB
+N Measured with reads past the cache of the system: with its cache in between, small requests cost far less.
+
+== own-block-tested-before-release
+M blocks-kept-in-a-list-by-the-allocator
+P An allocator keeps its live blocks in a linked list and shall notice when somebody gives back an address that is not its own.
+S within which wrong addresses are noticed: D notices none, C all that do not carry the marker
+A trusted | if callers may give back a wrong address
+A readable | if the memory in front of a wrong address may not be readable
+0 a walk through the list of all live blocks before each release
+3 a hash set of the live addresses beside the list
+2 {readable} `varnish-100` a fixed number in the header in front of the block is compared, no walk
+1 {trusted} `varnish-100` nothing is tested in the normal build; the walk is left to a debug build
+> size: about a hundred live blocks | , 100 live blocks$
+> size: thousands of live blocks | , (3000|30000) live blocks$
+U ^[1248] threads | the lock around the list is asked there: see the other page
+X blocks-kept-in-a-list-by-the-allocator | if several threads wait for the lock of the list
+N Clear the marker when the block is released, so that a second release is noticed too.
+
+== blocks-kept-in-a-list-by-the-allocator
+P An allocator keeps every live block in a linked list behind a lock, and several threads take and release blocks.
+S within the order of the list: with a list for each thread, blocks stand by thread, not by age
+A no-walk | if somebody has to find all live blocks, for a report or to free them together
+4 one lock is held while the system allocator is called and the block is linked
+5 `rocksdb-158` the system allocator is called before the lock is taken or after it is given back; the lock covers only the links
+6 `rocksdb-158` `dolphin-297` the same with a spin lock
+7 `duckdb-137` a list with a lock of its own for each thread; the block notes in its header to which list it belongs
+8 {no-walk} no list and no lock at all
+> threads: 1 | ^1 threads
+> threads: 2 to 8 | ^[248] threads
+U ^one thread, | the test of an address is asked there: see the other page
+X own-block-tested-before-release | if the walk through the list before a release is the slow part
+N A block may be released by another thread than the one that took it: the number of the list in the header finds the right lock.
+
+== blocks-of-uneven-size-as-tasks
+P Hand many tables of uneven length to a pool of threads, where every task costs a fixed amount to start.
+S same
+A even | if items cost different time, or if some threads may start late
+0 each table is cut into pieces of 64 items, each piece is a task
+1 `kfr-049` the size of a piece is worked out from all items and the number of threads, but is at least 64; each piece, however small, is a task
+2 `lucene-128` pieces of 64; tables that are shorter are collected until a task holds 64 items
+3 `kfr-049` `lucene-128` pieces of the worked-out size; shorter ones are collected into one task
+4 `kfr-049` `lucene-128` tables sorted by length, long ones cut, the rest packed into tasks
+5 `kfr-049` `box2d-067` all items are numbered through with a table of running sums; a task is a range of numbers and may begin and end inside a table
+6 {even} `eigen-122` one range of numbers for each thread, the lengths differ by one at most
+> shape: thousands of tables, most of them short; use: time until all is done | ^(2,000|3,000) tables.*finished after$ | @microseconds
+> shape: some long tables; use: time until all is done | ^20 tables of 10,000.*finished after$ | @microseconds
+> shape: a single short table; use: time until all is done | ^one table of 100.*finished after$ | @microseconds
+U plan made$ | making the list of tasks takes a few ns for each table, little beside the tasks
+N This is a counted model: 8 threads, 300 ns to start a task, 15 ns for each piece in it. Measure what a task costs in your pool.
+N Items must be independent of each other.
+
+== blocks-read-once-through-a-cache
+P Blocks are read and unpacked through a cache of limited size, and scans read many blocks that nobody asks for again.
+S same
+0 every block that is read goes into the cache, the one used longest ago leaves
+1 `rocksdb-096` a table counts misses for each block; a block is kept only at its second miss, the first time it is unpacked into a buffer of the reader
+2 `rocksdb-096` the first miss leaves an entry without data in a second list, the block is kept at the second one
+3 `rocksdb-095` new blocks enter the older half of the list, a hit moves them to the front
+4 `nats-075` a scan that goes on to its next block marks the last one as the next to leave
+5 no cache, each block is unpacked again
+> hits: some blocks are used often, scans run beside them | ^600 often used, .*(scans|in between reads)$
+> hits: scans only, no block comes back | ^scans only$
+> hits: every block comes exactly twice, soon after each other | ^every block exactly twice$
+> hits: far more blocks than places, some asked more often | ^5,000 blocks, some more often$
+> size: all blocks fit into the cache | ^all fit$
+N The table of misses in B needs a limit: clear it when it has a few times as many entries as the cache.
+N A reader who still holds a block must keep it alive when the cache drops it.
+X new-keys-in-a-full-cache | if the entries are single keys and only the share of hits counts: more ways to choose are compared there
+
+== blocks-that-may-hold-a-wanted-key
+P Find the blocks of a column, each with its smallest and largest value, that may hold one of many wanted keys.
+S within blocks that are read in vain: A to D pass exactly the blocks whose range holds a key, E to G pass some more, none loses a block
+A extra | if a block that is read in vain costs much
+A close | if the wanted keys are spread over the whole range of values: nearly every block passes then
+0 for each block a loop over all keys, with a branch for each
+2 `clickhouse-060` lowest and highest values stand in two arrays; each key is compared with all blocks in lanes
+1 `datafusion-028` the keys are sorted once; one binary search for each block finds the first key that is not below its lowest value
+3 `datafusion-028` sorted keys as before, but the search goes on from the place of the block before
+6 {extra} `duckdb-031` smallest and largest key, and a map of 65,536 parts between them that says where keys lie
+5 {extra} `duckdb-031` the same with a map of 1,024 parts
+4 {close extra} `duckdb-031` only the smallest and the largest key are compared with the range of the block
+> size: a handful of keys | ^5 keys
+> size: about a thousand keys; order: blocks rise with their values | ^1000 keys.*in order$
+> size: about a thousand keys; order: blocks in any order | ^1000 keys.*anywhere$
+> size: 100,000 keys | ^100000 keys
+N The times are those of the test alone. Reading a block costs far more than testing it: count how many blocks pass before you take E, F or G.
+N A block with missing values or with NaN needs a rule of its own.
+
+== blocks-with-an-equal-part
+P Look among the last blocks of 16 bytes for one that agrees with a given block in its upper n bits and in its mode bits.
+S same
+0 the fields are decoded and compared bit by bit
+1 the fields are compared byte by byte, the last part with a shift
+2 `astcenc-098` both blocks are joined with XOR and a mask for the upper n bits; the mode bits are compared apart
+3 `astcenc-098` one mask holds the upper n bits and the mode bits, so one test is left
+4 `astcenc-098` the same mask, but the upper 64 bits are compared first and the lower ones only if they fit
+5 {avx2} `astcenc-098` `simdjson-067` four blocks at a time are compared under the mask, the result is a bit for each
+> size: any | : ns per search$
+U ^combine two blocks | another job: see the other page
+X two-blocks-combined-at-a-bit | if two blocks shall be joined, not compared
+N n must lie between 1 and 128: a shift by the full width of the word is not defined.
+
+== two-blocks-combined-at-a-bit
+M blocks-with-an-equal-part
+P Join two blocks of 16 bytes: the upper n bits come from one, the rest from the other.
+S same
+0 bit by bit
+1 byte by byte, with a mask for the byte in which the border lies
+6 `astcenc-098` one mask for the whole block: (a and not mask) or (b and mask) on 128 bits
+> size: any | ^combine two blocks
+U : ns per search$ | another job: see the other page
+X blocks-with-an-equal-part | if blocks are compared up to a bit
+N n must lie between 1 and 128: a shift by the full width of the word is not defined.
+
+== blur-both-ways
+P Blur a picture of 8-bit pixels with a row of weights, first along the rows, then along the columns.
+S same
+0 for each pixel the loop over the weights tests whether it leaves the picture; the second pass walks down each column
+1 `dav1d-025` pixels near the border have a loop with tests, the middle has none; the second pass still walks down each column
+2 `snes9x-158` each row or column is copied into a line with filled ends, filtered there without tests and written back
+3 `snes9x-158` the same, but the first pass writes its rows as columns, so that both passes read along rows
+4 `snes9x-158` `fftw-029` the same, 16 rows at a time are turned in small squares
+5 `libvips-059` the second pass takes whole rows: for each weight it adds weight times row to a line of sums
+6 `libvips-059` `dav1d-061` the same, and only as many rows of the first pass are kept as there are weights
+> size: any | ns per pixel$
+N The sums fit into 16 bits only if the weights are not negative and add up to 256 at most.
+N G needs a few rows of extra memory, F a whole picture.
+
+== bodies-that-may-not-shrink
+P A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller.
+S within the bytes that are sent: every version gives the same body after unpacking
+A guess | if no body that would shrink may be sent whole
+0 every body is packed; the result is thrown away if it is longer
+1 `h2o-144` bodies below a least size and those with the label of a packed type are sent whole
+4 `zstd-021` every body is packed as in A, but the packer takes larger steps the longer it finds nothing
+3 {guess} `h2o-144` `pebble-110` the same as B, and for bodies without a label a running mean of the gain says whether to pack; one of eight is always packed to keep the mean up to date
+2 {guess} `h2o-144` `zstd-022` the same as B, and for bodies without a label the first few KB are packed on trial
+5 {guess} `h2o-144` `zstd-022` `zstd-021` trial and larger steps together
+> hits: most bodies are text | ^mostly text$
+> hits: most bodies are packed already; use: each body has a label | ^mostly pictures, labelled$
+> hits: half of the bodies are packed already; use: no label | ^no label, half packed$
+> hits: only the head of a body shrinks; use: no label | ^no label, text at the head only$
+> hits: a packed head with much text behind it; use: no label, few bytes shall be sent | ^no label, text behind a packed head, bytes sent$ | @%
+U ^no label, text behind a packed head$ | the fastest versions there send the text without packing it: no gain, but the work left undone
+N The trial of E and F looks at the head only: a body with a packed head and text behind it is sent whole, and all the gain is lost.
+N D sends some bodies whole that would shrink, if they come between many that do not.
+
+== counter-read-in-another-unit
+M bookkeeping-in-a-hot-loop
+P A counter is read in every step in another unit than the one in which it is stored, and it changes rarely.
+S same
+0 the counter is multiplied and divided at each reading
+1 `ares-097` the counter is stored in the unit of the reader; the factor is applied where it changes
+> rate: one change in about 64 readings | ^a counter that is read
+U ^(four units|checksum|the key|an item|a call|divide) | another job in the same program: it has a page of its own
+N If the division cuts something off, the sum of the converted steps can differ from the converted sum: keep the exact numerator or make sure that each step divides evenly.
+
+== slow-units-in-lock-step
+M bookkeeping-in-a-hot-loop
+P Several units are moved on in every step of a loop, though most of them change only every so many steps.
+S same
+2 every unit is updated in every step, the slow ones test a counter
+3 `melonds-007` an inner loop runs the fast unit as many steps as the slow ones rest; the slow ones are updated once behind it
+> rate: three of four units change once in many steps | ^four units in lock step
+U ^(a counter|checksum|the key|an item|a call|divide) | another job in the same program: it has a page of its own
+N Nothing in the inner loop may read the state of a slow unit in between, or it must work it out.
+
+== table-made-at-first-use
+M bookkeeping-in-a-hot-loop
+P A table of a checksum is made at the first use, and each call tests whether it is ready.
+S same
+4 ready is meant to be seen from the first entry, which is 0 also in the finished table, so the table is made at every call
+5 `dolphin-079` a flag of its own says that the table is ready
+> size: about 16 bytes for each call | ^checksum of 16 bytes
+U ^checksum of 4096 bytes | the work on 4 KB hides the test of the flag: both take the same time
+U ^(a counter|four units|the key|an item|a call|divide) | another job in the same program: it has a page of its own
+N With several threads the flag must be set after the table is written, with release and acquire, or by the once-function of the language.
+
+== key-without-its-text
+M bookkeeping-in-a-hot-loop
+P A generator makes a text and the key of that text, and most callers need only the key.
+S same
+6 the text is always made, also if only the key is asked
+7 `dolphin-107` a switch of the generator leaves out all work that serves only the text
+> use: only the key is wanted | ^the key of a program
+U ^(a counter|four units|checksum|an item|a call|divide) | another job in the same program: it has a page of its own
+
+== lock-and-state-around-each-item
+M bookkeeping-in-a-hot-loop
+P A loop takes a lock and saves and restores a state for every single item.
+S same
+A hold | if others wait for the lock, or if something between two items must see the restored state
+8 lock, save, work, restore, unlock for each item
+9 {hold} `dolphin-189` lock and save once before the loop, restore and unlock once behind it
+> size: any | ^an item, with a lock
+U ^(a counter|four units|checksum|the key|a call|divide) | another job in the same program: it has a page of its own
+N Middle way: give the lock back after some hundred items.
+
+== error-test-behind-each-call
+M bookkeeping-in-a-hot-loop
+P An expensive question for errors follows every call to a library, though errors come only while the program is developed.
+S within errors: B and C do not report them in normal use
+A unseen | if an error has to be noticed in normal use
+10 the question for errors stands behind every call
+12 {unseen} `flycast-013` the compiler leaves the question out of the normal build
+11 {unseen} `flycast-013` a flag, tested as unlikely, switches the question on at run time; the test itself is a function apart
+> size: any | ^a call with a test for errors
+U ^(a counter|four units|checksum|the key|an item|divide) | another job in the same program: it has a page of its own
+
+== divide-then-at-least-zero
+M bookkeeping-in-a-hot-loop
+P A signed number is divided by a power of two, and a negative result becomes 0.
+S same
+13 y / 8, then the maximum with 0
+14 `duckstation-300` y >> 3, then the maximum with 0
+> size: any | ^divide by 8
+U ^(a counter|four units|checksum|the key|an item|a call) | another job in the same program: it has a page of its own
+N Shift and division differ only for negative numbers, and those become 0 in both.
+
+== borders-between-tiles
+P Tiles are worked on by several threads, and each border between two tiles needs both of them finished.
+S same
+A costs | if nobody can say beforehand which tiles are dear
+0 all threads wait until every tile is done, then they share the borders
+1 `ffmpeg-220` one thread makes all borders after the tiles
+2 `ffx-031` the thread that finishes the last tile makes all borders at once
+3 `ffx-031` each border has a counter; the thread that finishes the second of its two tiles makes it
+4 {costs} `ffx-031` `faiss-094` the same, and the dearest tiles are handed out first
+> shape: many tiles for each thread, no very dear ones; threads: 2 to 8 | ^model, (equal tiles|costs from 0.2 to 1.8), 60 tiles | @percent
+> shape: few tiles for each thread, or a few very dear ones; threads: 2 to 8 | ^model, (a few tiles|costs from 0.2 to 1.8, 12) | @percent
+U ^threads, | the timings with real threads vary by half from run to run: take the model
+N The counter needs an operation that adds and returns in one step, and the results of the first tile must be visible to the second thread (release and acquire).
+
+== bounded-cache-asked-then-filled
+P A cache with a fixed number of places is asked for a key; after a miss the value is worked out and stored in the place of another one.
+S within which entries are still there: a miss works out the value again, a wrong value never comes
+A small-keys | if a key has more bits than the number of its line and the packed part together
+0 each key may lie in 8 places from any start, found with a division; after a miss the places are searched again for a victim
+1 `rocksdb-135` 8 places in one cache line, number of the line by division, searched again after a miss
+2 `rocksdb-135` `redis-001` the same, but the first search remembers the victim
+3 `rocksdb-135` `redis-001` `tigerbeetle-002` the same, and the line is found with a multiplication
+4 `rocksdb-135` `redis-001` `tigerbeetle-002` `tigerbeetle-085` keys and values lie apart; 8 keys are compared with one vector instruction
+5 {small-keys} `rocksdb-135` `redis-001` `tigerbeetle-002` three short keys are packed into one word, compared one by one
+6 {small-keys} `rocksdb-135` `redis-001` `tigerbeetle-002` `abseil-083` three keys in one word, compared together with integer arithmetic
+7 {memory} `valkey-071` a line holds a mask, a tag byte for each place and the numbers of the records, which lie elsewhere
+> size: 64 MB; hits: nearly all | ^64 MB, nearly all found$
+> size: 64 MB; hits: many missing | ^64 MB, many missing$
+> size: 512 KB, fits into the cache of the core; hits: nearly all | ^512 KB, nearly all found$
+> size: 512 KB, fits into the cache of the core; hits: many missing | ^512 KB, many missing$
+N Packed keys leave out the bits that the number of the line gives: this is right only if the key is mixed in a way that can be undone.
+N F and G miss more often: if a value is dear to work out, weigh that against the time of the search.
+N A to E keep the key plus one, and 0 marks an empty place: the largest key needs a case of its own.
+
+== bounds-of-a-bent-mesh
+P Find a box around a mesh that is bent by moving parts (bones), new for each picture.
+S within a larger box: B and C are a few percent larger, D several times, none is too small, but for rounding: add a tiny margin
+A loose | if the box must be exact
+A wide | if the box must be close: that of the balls is several times as large
+2 all points are bent, their smallest and largest values are taken
+4 {loose} `bevy-009` a box for each part made once; its 8 corners are moved with the part
+3 {loose} `bevy-009` `filament-001` a box for each part; its centre is moved, its half size is multiplied by the absolute matrix
+5 {wide loose} `bevy-009` a ball for each part; only its centre is moved
+> size: any | \(ns\)$
+N Right only if the weights of a point are not negative and add up to 1.
+N With balls the parts must not be stretched, or the radius must be scaled with the largest stretch.
+N Leave out parts to which no point belongs: their empty box makes the result infinite.
+
+== bounds-of-a-range-asked-again
+P Find the smallest and largest index in a part of an index buffer before each draw; parts often come again and the buffer is sometimes written.
+S same
+0 every part is read again, one number after the other
+1 {avx2} the same loop, compiled for wide vectors
+2 `ppsspp-211` results are kept in a hash map under start and length; a write to the buffer drops them all
+3 `ppsspp-211` the same, but a write drops only the parts that contain the written place
+4 `clickhouse-060` bounds of each block of 256 numbers are kept; a write makes its block unknown; only the ends of a part are read
+5 `duckdb-015` a tree of bounds with 16 children for each node, repaired at each write
+> hits: the same parts come again, no writes | ^the same 300 parts
+U ^always new parts | the test goes round in 6,400 parts and the maps live on between its rounds, so C and D find many parts again, how many is chance; no fair case for parts that never come again
+> rate: same parts, a write before every 50th question | every 50th
+> rate: same parts, a write before every second question | every 2nd
+N The map needs a greatest size: clear it when it is full.
+N C and D gain only from parts that come again. E and F also help with parts that are always new.
+N Every way to write into the buffer must reach the kept results, also copies and writes by a device.
+
+== bounds-of-numbers-that-may-be-bad
+P Find the smallest and largest of many floats and say whether one of them is NaN or infinite.
+S within the sign of zero: 0 and -0 may be exchanged
+0 each number is tested, then compared
+1 `skia-060` a product with 0 runs along, one number at a time; it stays 0 only if all numbers are finite
+2 `skia-060` the same in 8 lanes
+3 `sqlite-125` in 8 lanes the exponent bits get one added, so that a full exponent reaches the top bit; the results are joined with OR
+4 `opus-030` the sum is made in 8 lanes; only if it is not finite is every number tested
+5 a first loop tests all numbers and stops at a bad one, a second one finds the bounds in 8 lanes
+> size: about 8 numbers | ^8 numbers
+> size: a hundred or more; hits: none is bad, or the bad one stands far back | ^(100|10000|1000000) numbers, (none bad|bad one at the end)
+> size: a hundred or more; hits: a bad one stands near the start | ^(100|10000|1000000) numbers, bad one near the start
+N The product and the sum are wrong if the compiler may assume that there is no NaN (fast-math).
+N The bounds mean nothing once a bad number was found.
+N An empty list needs an answer of its own.
+
+== box-with-soft-borders
+P Fill a box whose borders lie between pixels: each pixel gets the number of its 4 x 4 parts that the box covers.
+S same
+0 16 points are tested for each pixel
+1 each quarter row is added along its length, with a part at both ends
+2 `skia-006` the cover of each column is worked out once and multiplied by the number of quarter rows
+3 `skia-006` `kfr-007` the same, but the middle of a row is filled with one value and only its ends pixel by pixel
+4 `skia-006` `pcsx2-235` the first full row is made, all others are copies of it
+> size: a few pixels each way | ^box of 3 x 3 
+> shape: narrow and high, a few pixels wide | ^box of 5 x 600 
+> size: from a dozen pixels each way | ^box of (16 x 12|200 x 100|1000 x 700) 
+N Leave out an empty box first: all versions but A expect at least one quarter each way.
+
+== bright-colours-in-32-bits
+P Keep three non-negative colour values with a wide range in four to six bytes.
+S within the rounding of the format: 16-bit floats are the most exact, the shared exponent comes next, floats of 11 and 10 bits last
+A coarse | if an error of more than a percent of a value can be seen
+A shared | if a weak colour beside a strong one must stay exact
+7 three 16-bit floats, 6 bytes
+8 {coarse} floats of 11, 11 and 10 bits in 4 bytes
+9 {shared} `bevy-099` three numbers of 9 bits with one exponent of 5 bits in 4 bytes; the scale is made from the exponent bits
+10 {shared} `bevy-099` `ffmpeg-070` the same, read with a table of the 32 powers of two
+> use: packing | ^pack 
+> use: unpacking into floats | ^unpack 
+> use: read and used at once | ^read and use 
+N Three plain floats are faster in all cases: pack only if memory or bandwidth counts.
+N Cut negative values, NaN and values above about 65,000 before packing.
+
+== broadcast-to-subscribers
+P Send each published message to all subscribers of its topic.
+S within the moment of sending: the bytes and their order are the same, B to E send them at the end of the turn of the loop
+A turn | if a message must leave at once
+0 a write call for each subscriber and message
+1 {turn} `aeron-028` each message is copied into a queue of each subscriber, sent at the end of the turn
+2 {turn} `nginx-060` each queue holds counted references to the messages, gathered into one buffer when it is sent
+3 {turn} `uws-007` each message stands once in a common list, the queues hold its number
+4 {turn} `uws-007` the same, and subscribers that follow each other with the same numbers get the same gathered bytes
+> rate: one message to a subscriber in a turn | topics, 1 of 
+> rate: several messages in a turn; shape: one topic for all | , 1 topics, (16|8) of 
+> rate: several messages in a turn; shape: many topics | , 50 topics, 
+N 16-bit numbers allow 65,536 messages in a turn: send in between when they run out.
+N The common list may be emptied only after every subscriber was served; a slow one needs a copy of what it did not take.
+
+== bucket-from-hash-few-sizes
+P Turn a hash into the number of a bucket in a table whose size is chosen at run time from a short list, here of primes.
+S within the numbers of the buckets: F and G give other ones than the remainder
+A powers | if the size is not a power of two, or the numbers of the buckets are fixed
+A mixed | if low bits of the hashes can be alike, as with addresses or multiples
+0 hash % size, a division
+1 a switch over the sizes with a constant in each branch; the compiler may turn it back into a division
+2 the same with the branches kept apart
+4 `mimalloc-028` a stored reciprocal gives the quotient, the remainder comes from a subtraction
+3 `mimalloc-028` hash times the stored reciprocal; the low half of the product times the size gives the remainder in its upper half
+5 {powers} `postgresql-007` the hash is mixed, then the low bits are taken
+6 {powers mixed} `postgresql-007` only the low bits are taken
+> size: 32-bit hashes, the bucket alone | ^(one size|runs of 64|random size), dependent
+> size: 64-bit hashes, the bucket alone | ^64-bit hash, 
+> order: whole lookups, keys random or one after the other | ^lookups, (sequential|random)
+> order: whole lookups, keys are multiples of a power of two | ^lookups, multiples of 1024
+U ^a column of | a whole column with one number of targets: see the other page
+X column-of-hashes-to-targets | if a whole column is mapped with the same number of targets
+N D and E are exact for 32-bit hashes with a reciprocal of 64 bits. For 64-bit hashes E was measured in another form: a reciprocal of 65 bits gives the quotient with a multiplication, an addition and a shift, and a subtraction gives the remainder.
+N A table of size 1 needs a case of its own: its reciprocal does not fit.
+
+== column-of-hashes-to-targets
+M bucket-from-hash-few-sizes
+P Give each hash of a whole column one of n targets, n is the same for the column.
+S within the numbers of the targets: B gives other ones than the remainder
+A others | if the targets must be those of the remainder, for example because other parts of the system use it
+0 hash % n, a division for each row
+8 {others} the upper half of hash times n
+7 `mimalloc-028` 32-bit hashes: a reciprocal is made once before the loop; a mask is used if n is a power of two
+9 `mimalloc-028` 64-bit hashes: a reciprocal of 128 bits made once; a mask if n is a power of two
+10 `mimalloc-028` 64-bit hashes: a reciprocal of 65 bits made once, a multiplication, an addition and a shift; a mask if n is a power of two
+> size: 32-bit hashes; shape: n is a power of two | 32-bit hashes, 16 targets
+> size: 32-bit hashes; shape: n is not a power of two | 32-bit hashes, (12|100) targets
+> size: 64-bit hashes; shape: n is a power of two | 64-bit hashes, 16 targets
+> size: 64-bit hashes; shape: n is not a power of two | 64-bit hashes, (12|100) targets
+U ^(one size|runs of 64|random size|64-bit hash,|lookups) | the size changes from call to call there: see the other page
+X bucket-from-hash-few-sizes | if the size can differ from call to call
+N The upper half needs hashes whose upper bits are well mixed.
+
+== buffer-replaced-wherever-it-is-bound
+P A buffer gets new memory, and every place in the tables of bound buffers that names the old one must name the new one.
+S same
+0 all tables are searched from end to end
+1 `mesa-027` each buffer remembers in which kinds of tables it was ever bound; only those are searched
+2 `dolphin-173` each table has a bit set of its used places; only those are compared
+3 each buffer has an exact list of its places, kept up to date by every binding
+> rate: about one binding for each replacement | , 1 bindings
+> rate: dozens of bindings for each replacement; shape: a buffer is bound in one kind of table, or a few | ^1 .*, 30 bindings
+> rate: dozens of bindings for each replacement; shape: a buffer is bound in every kind of table | ^every kind.*, 30 bindings
+N The new buffer takes over the memory of kinds or the list of the old one.
+N Unbinding must take the place out of the list too; a set of kinds may stay too large, that only costs time.
+
+== buffer-rewritten-while-a-device-reads-it
+P A program writes a buffer anew while the device may still have to read the old content.
+S same
+A whole | if only a part is written and the rest must keep its content
+0 all pending commands are sent, then the program waits until the device is idle
+1 `ppsspp-072` commands are sent only if one of them names the buffer; the program waits only until that one is done
+2 {whole memory} `filament-127` a busy buffer gets new memory, the old one is freed when the device is done
+3 {whole memory} `filament-127` the same, but memory that is idle again is taken first
+4 {whole memory} `filament-127` `lucene-141` the same, and after some answers "busy" in a row it no longer asks
+5 {whole memory} `duckstation-007` every write goes to the next place of a large ring
+6 `duckstation-172` the number of the last command that used the buffer decides: write directly, or let the device copy the new content in order
+7 {whole memory} `melonds-110` two copies of the buffer take turns
+8 {whole memory} `filament-072` three copies of the buffer take turns
+> rate: one large buffer written once a frame | ^one buffer of 1 MB.*us per frame$ | @us of the model
+> rate: one small buffer written hundreds of times a frame | ^4 KB written.*us per frame$ | @us of the model
+> rate: dozens of buffers, each written once a frame | ^40 buffers.*us per frame$ | @us of the model
+> rate: written buffers are rarely in use | ^written buffers rarely.*us per frame$ | @us of the model
+N This is a counted model with assumed costs for sending, waiting, new memory and copies.
+N The ring must wait when it comes round to a place that is still read.
+
+== buffers-at-equal-page-offsets
+P Several work buffers are read and written together in one loop, and all start at the same place of a memory page.
+S same
+0 every buffer starts at a page
+4 `dav1d-058` `pffft-010` each buffer starts one cache line further into its page than the one before
+2 `highway-091` each buffer starts four cache lines further than the one before
+3 `jemalloc-038` each buffer starts at a random cache line of its page
+1 the page is shared evenly: buffer j starts at j parts of it
+> size: 2 to 4 buffers | ^[24] buffers of 
+> size: 8 or more buffers | ^(8|12|16) buffers of 
+U ^copy of | a copy between two buffers: see the other page
+X copy-target-close-behind-source | if one buffer is copied or changed into another one
+N It costs up to a page of memory for each buffer.
+X rings-of-one-size-written-in-step | if the buffers are rings that are written a few bytes at a time
+
+== copy-target-close-behind-source
+M buffers-at-equal-page-offsets
+P A loop reads one buffer and writes another one on a different page; only the place of the target within its page can be chosen.
+S same
+6 the target starts 16 bytes behind the place of the source in the page
+11 the target starts 16 bytes before it
+7 the target starts 32 bytes behind it
+5 both start at the same place
+8 `dav1d-058` the target starts one cache line further
+9 `highway-091` the target starts four cache lines further
+10 the target starts half a page further
+> size: any | ^copy of 
+U buffers of | many buffers read together: see the other page
+X buffers-at-equal-page-offsets | if many buffers are read together
+N A load seems to depend on an earlier store if the last 12 bits of both addresses overlap; whole vectors at the same place do not.
+X rings-of-one-size-written-in-step | if several rings are written a few bytes at a time
+
+== buffers-borrowed-by-several-threads
+P Threads borrow buffers of a few sizes for a short time from a common pool and give them back.
+S same
+0 one lock around a stack for each size
+6 no pool: the allocator is asked for every loan
+1 `haproxy-124` the same stacks behind a spin lock that waits longer after each failure
+3 `mimalloc-018` a small stack with a lock for each core and size; other cores are asked if it is empty
+2 `dotnet-203` a slot for each thread and size, behind it a small stack for each core
+4 `haproxy-060` a list for each thread and size; if it is full or empty, one buffer moves to or from the common pool
+5 `jemalloc-021` a list for each thread and size; half of it moves with one lock
+> threads: 1 | ^1 threads, (one at a time|three at once)$
+> threads: 4 to 8; use: one buffer at a time, given back by its borrower | ^[48] threads, one at a time$
+> threads: 4 to 8; use: several buffers of a size at once, given back by their borrower | ^[48] threads, three at once$
+> threads: 4 to 8; use: another thread gives the buffer back | ^[48] threads, given back by the neighbour$
+N A buffer from a pool still holds the bytes of its last borrower: clear it if they are secret or if code expects zeros.
+N Buffers in the lists of threads lie idle; a thread that ends must give its list back.
+
+== buffers-for-a-chain-of-steps
+P A block of numbers goes through a chain of steps, and each step writes its result into a buffer.
+S same
+A lengths | if the length of a result is not known before its step runs
+0 a new buffer for each step and call
+1 `duckdb-078` a buffer for each step, kept from call to call
+3 {lengths} `kfr-042` the buffer of the caller and one more take turns; the first is chosen so that the last step ends in that of the caller
+2 {lengths} `kfr-042` two buffers take turns, each as large as the largest result that lands in it
+> size: any; use: time counts | ns for each number written$
+> size: any; use: memory counts | samples$ | @KB
+N Kept buffers belong to one chain at a time: two threads need two sets.
+N In C the buffer of the caller must hold the largest result that lands in it, not only the last one.
+
+== buffers-for-a-graph-of-units
+P Operations stand in a list in the order of work, each writes a result that later ones read; give each result a buffer.
+S same
+A few | if the list has more than a few hundred operations: the plan takes quadratic time
+0 a buffer of its own for each result
+3 {few} for each input a scan of all later operations looks for another reader; without one its buffer is free again
+4 `caffeine-014` one pass from the end finds the last reader of each result; its buffer is free after that
+1 `supercollider-068` readers are counted first; when the count of a result falls to 0, its buffer goes on a stack and is the next one taken
+2 `supercollider-068` the same with a queue, the buffer that is free longest is taken
+> size: up to a thousand operations; use: time of a run | ^(40|1000) operations: run
+> size: 20,000 operations; use: time of a run | ^20000 operations: run
+> size: any; use: memory counts | : buffers$ | @buffers
+U : time to plan$ | the plan is made once and takes a few ns for each operation, except for the scan of all later ones
+N The result may land in the buffer of an input that is read for the last time: if an operation cannot work in place, give the inputs back only after its result has a buffer.
+N Results that are wanted at the end count as read once more.
+
+== buffers-of-mixed-sizes
+P Jobs of very different size take a buffer and give it back later, many at the same time.
+S same
+1 a new buffer for each job
+0 {memory} one pool for all sizes; the last one given back is taken and grows if it is too small
+5 {memory} `kafka-057` the same pool with 16 places at most
+4 `kafka-058` the same pool; large buffers that were mostly empty are not kept
+2 {memory} `nats-062` a pool for each power of two, the next larger one is tried as well
+3 {memory} `nats-062` the same, but the size is not known when the buffer is taken, and that of the last job is assumed
+6 {memory} `nats-062` `jemalloc-044` four classes for each doubling
+7 `nats-062` `jemalloc-145` a pool for each power of two up to 1 MB, larger ones come from the system
+8 {memory} `nats-062` `dragonfly-073` a pool for each power of two; after each period those that were never needed are given back
+> shape: all sizes alike, within a factor of three | ^about 2 KB, .*once$
+> shape: sizes from 64 bytes to 256 KB, all alike frequent | ^64 bytes to 256 KB, .*once$
+> shape: small ones with a huge one now and then | one of 16 MB in 2,000, .*once$
+N Without a class for each size, small jobs end up with the largest buffers, and the pool only grows.
+N A buffer from a pool still holds the bytes of its last job.
+
+== buffers-of-waiting-connections
+P A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives.
+S same
+A brief | if a message is worked on for long, or beside the loop: the one buffer is not free then
+0 each connection owns a buffer of the largest size
+3 `redis-079` each connection owns a buffer whose size follows its last messages; it shrinks after a pause
+1 `libuv-069` a read of zero bytes waits for data; then a buffer is taken from a pool, and given back when it is empty
+2 `nginx-050` `kafka-163` the loop reports data, a buffer is taken from a pool and given back when it is empty
+4 {brief} `curl-068` all connections read into one buffer of the loop; only a message that is not complete is copied to a buffer of its own
+> use: memory counts; rate: a message for each connection every second or more often | ^a message each (100 ms|1 s), .*: memory (in the mean|at the peak)$ | @bytes a connection
+> use: memory counts; rate: a message for each connection every half minute | ^a message each 30 s, .*: memory (in the mean|at the peak)$ | @bytes a connection
+> use: the number of system calls counts | : calls$ | @a message
+N This is a counted model of 10,000 connections; nothing was timed.
+
+== burst-flush-limit
+P Messages come in bursts to a queue; decide after how many of them they are sent in one write.
+S same
+0 a write for each message
+1 `h2o-022` a write only when no more message waits
+2 a write after 8 messages, or when none waits
+3 a write after 64 messages, or when none waits
+4 a write after 1,024 messages, or when none waits
+5 `capnp-068` a write after 8 messages, then after 16, 32 and so on up to 1,024, or when none waits
+> size: bursts of up to 10 messages | ^burst of (1|10) messages.*simulated end$ | @units of simulated time
+> size: bursts of 100 to 1,000 messages; rate: a write costs about as much as 5 messages | ^burst of (100|1,000) messages, a write costs 5 and.*simulated end$ | @units of simulated time
+> size: bursts of 100 to 1,000 messages; rate: a write costs as much as 50 messages or more | ^burst of (100|1,000) messages, a write costs (50|500) and.*simulated end$ | @units of simulated time
+> size: bursts of 100,000 messages | ^burst of 100,000 messages.*simulated end$ | @units of simulated time
+N This is a simulation: a message costs one unit on each side, and the receiver works while the sender goes on.
+N Without a limit the queue grows with the burst: watch its memory.
+
+== busy-nodes-together
+P A finished search tree is walked many times; choose the order in which its nodes lie in memory.
+S same
+0 nodes lie where the allocator put them
+1 `box2d-049` the two children of a node lie side by side, the pairs anywhere
+2 `box2d-001` depth first, each node behind its parent
+3 `box2d-001` `box2d-049` pairs of children, depth first
+4 `box2d-049` pairs of children, breadth first
+5 `box2d-049` the 4,096 nodes with the largest boxes first, in pairs; the other pairs anywhere
+6 `box2d-001` `box2d-049` the 4,096 nodes with the largest boxes first; the other pairs depth first
+7 `box2d-001` `box2d-049` the 4,096 nodes with the most counted visits first; the other pairs depth first
+> size: a few thousand items | ^2000 items
+> size: 100,000 items or more | ^(100000|1000000) items
+N All numbers that point to nodes from outside must be changed with the order.
+
+== byte-flags-packed-to-bits
+P Pack flags of one byte each into bits, the first flag into the highest bit; every value but 0 counts as true.
+S same
+0 a branch for each flag sets a bit in the output
+1 each flag is compared with 0, shifted and joined with OR, no branch
+2 `luajit-122` 8 flags are read as one word, made 0 or 1, and gathered with one multiplication
+3 `simdjson-067` 8 flags are turned round, compared with 0, and the sign bits taken
+4 `simdjson-067` 16 flags at once, the bits are turned round in the mask
+5 {avx2} `simdjson-067` 64 flags at once in two vectors, turned round by a shuffle before the compare
+6 {avx512} `simdjson-067` 64 flags at once with one instruction that tests bytes into a mask
+> size: up to about 30 flags | ^(8|30) flags
+> size: hundreds of flags or more | ^(1000|65536|32000000) flags
+N The flags of the last, unfinished byte stand in its high bits, the rest is 0.
+N Shuffle and turned bits are needed only because the first flag goes into the highest bit.
+
+== byte-that-takes-a-marker-behind-it
+P Copy bytes to an output in which a zero must follow each byte 255.
+S same
+A room | if the output has no free bytes behind the last one: up to 32 more are written
+0 each byte is stored and tested
+1 {room} `highway-028` byte and zero are always written, the position moves by one or two
+2 {room} `highway-028` `jpegturbo-032` 8 bytes are tested as one word and stored in one piece; a word with a 255 goes through the loop that always writes both
+3 {room} `jpegturbo-032` the same, but a word with a 255 goes through the loop with a test
+4 {room avx2} `simdjson-095` 32 bytes are always copied; at the first 255 the zero is put in and the copy goes on behind it
+5 {room avx2} `simdjson-044` 8 bytes are spread by a shuffle from a table if one of them is 255; more take the loop
+N B writes only one byte behind the end, the others whole words or vectors.
+> hits: no 255, or about one in 256 bytes | ^(no 255|coded bytes, one in 256|one in 256, in groups)
+> hits: one 255 in about 40 bytes | ^one in 40
+> hits: one 255 in about 6 bytes | ^one in 6,
+
+== bytes-as-hexadecimal-with-separators
+P Write bytes as hexadecimal digits, with a separator after every g bytes or none; groups are counted from the end.
+S same
+0 two digits are appended for each byte, and each time the loop asks whether a separator follows
+1 the same, but the length is worked out first and the output has its size
+2 `mesen2-010` own loops for "no separator" and for each group; inside there is no question
+3 `mesen2-010` `mesen2-166` the same, both digits come from a table with 256 pairs
+4 `fmt-082` `mesen2-166` written from the end, so that the groups need no length of the first one; pairs from a table
+5 `duckstation-230` 16 bytes at a time become digits by a compare and an addition; separators are put between the groups afterwards
+6 `mesen2-010` `mesen2-166` `duckstation-230` the vector loop only without separators, else own loops with the table
+> shape: no separator | , no separator$
+> shape: separators; size: about 16 bytes | ^16 bytes, after 
+> shape: separators; size: hundreds of bytes or more | ^(200|100000) bytes, after 
+N The time of a table depends on the bytes: for secrets take the digits by comparison.
+N F and G take the table for the last bytes, F also for the first group: for secrets replace it there too.
+
+== bytes-gathered-into-blocks
+P A hash takes data in pieces of any length and works on blocks of 64 bytes.
+S same
+0 each byte is put into the buffer, with a test whether it is full
+1 `dolphin-315` as many bytes as fit are copied into the buffer at once; every block goes through it
+2 `dolphin-315` a block that was begun is filled, then whole blocks are taken from the input, only the rest is copied
+3 `dolphin-315` `highway-067` the same, the length of the rest is masked to 0 to 63 before the copy
+4 `dolphin-315` `highway-067` the same, the rest is copied by a small loop
+5 `dolphin-315` the same as C, the rest is copied with two loads that overlap
+> size: pieces of 1 to 8 bytes | ^pieces of 1 to 8 bytes$
+> size: pieces of 1 to 100 bytes, most of them small | ^pieces of 1 to 100 
+> size: pieces of a whole block or more | ^pieces of (64|65|4,096) bytes
+N The input of C to F may lie at any address: the block function must read it without alignment.
+N Some hashes must keep the last full block back for the end: test the order there.
+
+== bytes-of-numbers-in-streams
+P Put the first bytes of all numbers into one stream, the second bytes into the next one and so on, as a step before packing.
+S same
+0 number after number, each byte goes to its stream
+1 stream after stream, each reads one byte of every number
+2 `meshopt-073` blocks of 32 numbers; in each block one stream after the other
+3 `meshopt-073` the same with blocks of 128 numbers
+5 `fftw-029` 256 numbers go into a small buffer of streams first, then each piece is copied to its stream
+6 `cmsisdsp-039` squares of 8 x 8 bytes are turned with shifts and masks in eight words
+4 `meshopt-073` 16 numbers are loaded into vector registers and woven four times, then 16 bytes of each stream are stored
+> size: numbers of 4 or 8 bytes | ^split .* of [48] bytes$
+> size: numbers of 16 bytes | ^split .* of 16 bytes$
+U ^join | the way back: see the other page
+X streams-of-bytes-to-numbers | for the way back
+N The vectors are those that every x86-64 has. A few numbers at the end go one by one.
+N F needs numbers whose size is a multiple of 8 bytes or a loop for the rest, G a size that is a power of two.
+
+== streams-of-bytes-to-numbers
+M bytes-of-numbers-in-streams
+P Join streams of bytes to numbers again: byte k of each number comes from stream k.
+S same
+0 number after number, one byte from each stream
+1 stream after stream, each writes one byte of every number
+2 `meshopt-073` blocks of 32 numbers; in each block one stream after the other
+6 `cmsisdsp-039` squares of 8 x 8 bytes are turned with shifts and masks in eight words
+4 `meshopt-073` 16 bytes of each stream are loaded into vector registers and woven until whole numbers stand there
+> size: numbers of 4 bytes | ^join .* of 4 bytes$
+> size: numbers of 8 or 16 bytes | ^join .* of (8|16) bytes$
+U ^split | the way there: see the other page
+X bytes-of-numbers-in-streams | for the way there
+N D needs numbers whose size is a multiple of 8 bytes or a loop for the rest, E a size that is a power of two.
+
+== bytes-passed-between-two-ends
+P Pass data from a file or connection on to another one without a change.
+S same
+A file | if the system has no direct transfer between these two ends, for example because the source is not a file
+A direct | if the program must see or change the bytes, or if the system cannot move pages between the two ends without a copy
+0 blocks of 32 KB are read, copied into the writer's buffer of 4 KB, and that is written
+1 `tokio-045` the same, but a block that is larger than the buffer is written directly
+2 `haproxy-149` the data is read straight into the buffer of 4 KB
+3 `haproxy-149` the buffer is emptied first, then blocks of 32 KB go past it
+4 `tokio-045` the buffer is emptied first, then blocks of 256 KB go past it
+7 a direct transfer exists, but a wrapper around the writer hides it, so blocks of 32 KB are copied
+8 {file direct} `tantivy-060` the wrapper is taken off, the system moves the data itself
+5 {file direct} `libuv-088` the system moves the data itself, 4 MB for each call
+6 {file direct} `ripgrep-056` the system moves the data itself, up to 1 GB for each call
+9 {file direct} `h2o-041` `tokio-045` the system moves the data itself from 16 KB on, less is copied through the buffer
+10 {direct} `haproxy-149` a pipe of 64 KB is made; the system moves pages into it and out of it
+11 {direct} `haproxy-149` `ripgrep-056` the same with a pipe enlarged to 1 MB
+12 {direct} `haproxy-149` `h2o-049` a pipe of 64 KB comes from a pool
+13 {direct} `haproxy-149` `h2o-049` a pipe of 1 MB comes from a pool
+> size: some hundred bytes | ^500 bytes passed on: time
+> size: about 20 KB | ^20 KB passed on: time
+> size: 1 MB or more | ^(1|256) MB passed on: time
+U ^a message of | a message in pieces: see the other page
+X message-in-pieces | if the data lies in memory in several pieces
+N This is a counted model with assumed costs for a call, a copied KB and a moved page: measure them on your system.
+N What waits in the writer's buffer must be sent before data goes past it.
+N A pipe from a pool must be empty before it goes back; throw it away after an error.
+
+== message-in-pieces
+M bytes-passed-between-two-ends
+P Send a message that lies in memory in several pieces.
+S same
+14 a write call for each piece
+15 all pieces are copied into one buffer, then one call
+16 `tokio-045` pieces are collected in a buffer of 4 KB, larger ones are written directly
+17 `redis-156` one call gets a list of the pieces, up to 1,024 of them
+> size: pieces of some dozen to a hundred bytes | pieces of (100|40) bytes: time
+> size: pieces of about 16 KB | pieces of 16000 bytes: time
+U passed on: | data that is passed on: see the other page
+X bytes-passed-between-two-ends | if the data comes from a file or another connection
+N This is a counted model with assumed costs for a call and a copied KB.
+N The call may take only a part of the list: go on inside the piece where it stopped.
+
+== bytes-times-a-full-matrix
+P Multiply a vector of unsigned bytes (0 to 127) with a full matrix of signed bytes; the results have 32 bits.
+S same
+A small | if weights can lie outside -64 to 64: the sums of 16 bits overflow then
+1 two plain loops, the compiler may turn the inner one into lanes
+0 {avx2} for each output one running sum of 32-bit lanes, made with byte multiply-add and pairwise widening
+4 {avx2} `highway-082` the same, the lanes are added at the end by halves
+2 {avx2} `redis-116` three running sums for each output
+3 {small avx2} `highway-073` two products of 16 bits are added before they are widened
+8 {avx2} `cmsisdsp-020` four outputs at once share each load of the input, their sums are added up together
+9 {layout avx2} `liquiddsp-069` `opus-093` weights stored in columns of four inputs; four input bytes are spread and multiplied for all outputs
+10 {small layout avx2} `liquiddsp-069` `opus-093` `highway-073` the same, two products of 16 bits are added before they are widened
+5 {avx512} `ffmpeg-168` one running sum with the dot-product instruction
+6 {avx512} `ffmpeg-168` `redis-116` the dot-product instruction with three running sums
+7 {avx512} `ffmpeg-168` `redis-116` the dot-product instruction with four running sums
+11 {avx512} `ffmpeg-168` `cmsisdsp-020` the dot-product instruction, four outputs at once
+12 {avx512 layout} `ffmpeg-168` `liquiddsp-069` the dot-product instruction over columns of four inputs
+> shape: one output; size: 64 inputs | ^1 outputs, 64 inputs
+> shape: one output; size: a thousand inputs or more | ^1 outputs, (1024|4096) inputs
+> shape: 16 outputs; size: 32 inputs | ^16 outputs, 32 inputs
+> shape: 16 outputs; size: a hundred inputs or more | ^16 outputs, (128|1024|4096) inputs
+N Input bytes above 127 overflow the 16-bit products of byte multiply-add; the dot-product instruction has no such limit.
+N The dot-product instruction needs VNNI beside AVX-512 (or AVX-VNNI).
+N The loops expect a number of inputs that is a multiple of 32: fill up with zeros.
+N F and L take four outputs at a time, G, H and M were written for 16 outputs: treat other numbers of outputs apart.
+
+== cache-by-identity-with-short-lived-objects
+P Results are kept in a cache of limited size under the number of their object, and many objects are made for one use only.
+S same
+A marks | if nobody can say which objects are short-lived
+0 `lmdb-013` every result is kept; when the cache is full, the eighth used longest ago leaves
+1 {marks} `lmdb-013` `skia-049` objects made for one use carry a mark, their results are not kept
+2 `lmdb-013` `rocksdb-096` a small table remembers numbers seen once; a result is kept only at the second request
+3 {marks} `lmdb-013` `fftw-011` results of marked objects go into a table of their own that is emptied often
+> hits: no short-lived objects | ^no short-lived shapes, ns
+> hits: 30 to 80 of 100 requests are for short-lived objects | ^(30|80)% short-lived(, lasting ones fit)?, ns
+> hits: 30 of 100 are for short-lived objects, and half of the lasting ones carry the mark too | marked too, ns
+X blocks-read-once-through-a-cache | if the short-lived entries come from scans over stored blocks
+N The number of an object must never be used again for another one while its result is in the cache, and an object that changes needs a new number.
+
+== cache-entries-packed-by-use
+P Entries of a cache on disk are packed when they are stored, and the caller waits for it.
+S within the size on disk: every version gives the same entry after unpacking
+A helper | if no thread is idle beside the callers
+0 every new entry is packed with the strongest setting while the caller waits
+1 `duckstation-181` a quick setting for every entry, for good
+2 {helper} `duckstation-181` `wasmtime-082` quick first; after 8 uses a helper packs the entry again with the strongest setting
+3 {helper} `duckstation-181` `wasmtime-082` `dragonfly-101` the same, but at most 3 entries wait for the helper
+4 {helper} `duckstation-181` quick first, and a helper packs every entry again at once
+> use: the caller waits for a new entry | a caller waits for a new entry$
+> use: the time of all callers together, new entries and uses | : all callers$
+U : work of the helper$ | nobody waits for the helper
+N This is a counted model with assumed speeds for packing, unpacking and the disk.
+N C to E save disk space, not time: E keeps the files as small as A, but packs also what is never used again; C and D pack only what is used often.
+N The new file must take the place of the old one in one step.
+
+== cache-file-in-regions
+P A cache file of some GB on a disk holds pieces of 64 KB to 8 MB; choose what leaves when a new piece comes.
+S within which pieces are still there
+0 an exact order of use and a list of holes; the oldest pieces leave until a hole is large enough
+4 regions of 16 MB are filled one after the other; the one that was read longest ago is cleared
+3 `embree-026` the same regions, cleared in turn
+1 `velox-070` the region with the lowest count of reads is cleared; all counts fade from time to time; a new region starts at 0
+2 `velox-070` the same, a new region starts with the average count
+> hits: the same pieces stay popular; use: few bytes shall come from far away | ^same pieces popular.*far away$ | @%
+> hits: popular pieces change slowly; use: few bytes shall come from far away | ^popular pieces change slowly.*far away$ | @%
+> hits: popular pieces and a long scan; use: few bytes shall come from far away | ^popular pieces and one long scan.*far away$ | @%
+> hits: all pieces are asked for alike; use: few bytes shall come from far away | ^all pieces alike.*far away$ | @%
+> hits: any; use: few writes shall begin elsewhere on the disk | writes that jump$ | @%
+N These are counted shares, not times.
+N B to E keep one record for each region instead of one for each piece and hole.
+N With counts that start at 0 a new region is cleared at once when popular pieces change.
+
+== cache-whose-stored-total-is-wrong
+P A cache on disk keeps its total size as a number in a file; if the number is wrong, entries are deleted for nothing or too few leave.
+S within which entries are still there
+0 the stored number is trusted
+2 the entries are counted again at every start of the program
+1 `mesa-148` the number is tested: if it is negative or impossibly large, or if nothing is left to delete, the entries are counted again
+3 `harfbuzz-050` each of 256 folders has a number of its own, and each start counts one folder again
+> hits: the number is right; use: cost of a request | ^total right: cost of a request$ | @units
+> hits: the number is far too large; use: cost of a request | ^total 3 times the limit too large: cost of a request$ | @units
+> hits: the number drifts away at each stop of the program; use: cost of a request | ^total a little more too large at each start: cost of a request$ | @units
+> hits: the number is too small; use: the cache must keep its limit | too small.*: largest size$ | @% of the limit
+N This is a counted model: a miss costs 100, a hit 1 and each entry that is looked at 1. Counting again costs more if each entry is a call to the file system.
+N The test of C finds only impossible numbers; a number that is a little wrong stays.
+N Test first whether a new entry alone is larger than the limit: else the cache is emptied for it in vain.
+
+== cached-entry-hit-path
+P Several threads read entries that are already cached: find the entry, take a reference, use it, give it back.
+S same
+A own-handle | if a good part of the uses finds the entry by its key: each of them must then take the lock of the entry, as in C
+0 the reader is taken out of a slot under a lock and put back; each part of the entry is looked up apart
+1 the same slot, but both parts come from one lookup
+4 the entry is found in the map and its own lock is taken, because handles exist that may drop it
+2 `pebble-090` the entry is published once and never changed; a hit only counts a reference
+5 `pebble-092` no handles and no lock in the entry: a lookup in a map of shards and a counted reference
+3 {own-handle} a handle that skips the lookup, with a lock of its own and a weak reference
+> threads: 1 | ^1 threads, both parts
+> threads: 4 to 12 | ^(4|12) threads, both parts
+U entry of 512 bytes decoded | the decoding is asked there: see the other page
+X stored-entry-decoded-under-a-lock | if the entry must be decoded at each use
+N An entry that was published once must not be changed; a new version needs a new entry.
+N A handle keeps no entry alive: if the entry was dropped, look it up again.
+N D and E do nearly the same work, E a little less. With 4 threads the measured order of D, E and F differs between the builds, and the code shows no reason for it: measure on your machine.
+
+== stored-entry-decoded-under-a-lock
+M cached-entry-hit-path
+P Several threads find an entry of some hundred bytes behind one lock and decode it.
+S same
+6 the entry is decoded while the lock is held
+7 `nginx-071` the bytes are copied under the lock and decoded after it is given back
+> threads: 1 | ^1 threads, entry of 512 bytes
+> threads: 4 to 12 | ^(4|12) threads, entry of 512 bytes
+U both parts of an entry read$ | the way to the entry is asked there: see the other page
+X cached-entry-hit-path | if the entry can be used without decoding
+
+== cached-file-read-by-a-map
+P Read pieces at random places of a file whose pages are mostly in memory.
+S same
+A steady | if the file can be made shorter by others, or if a read error must come back as an error code
+A present | if pages may be missing from memory and the thread must not stand still
+0 a system call for each piece
+2 {steady} `victoriametrics-097` a bitmap notes the pages that were read; if all are marked, the piece is copied from the mapping, else by a call, which then sets the marks
+1 {present steady} the piece is copied from the mapping without a test
+> size: pieces of about 100 bytes; threads: 1 | ^pieces of 100 bytes, 1 threads
+> size: pieces of about 100 bytes; threads: 8 | ^pieces of 100 bytes, 8 threads
+> size: pieces of 4 KB or more | ^pieces of (4096|65536) bytes
+N Measured on Windows with all pages in memory and marked.
+N The system can drop a marked page again: clear the bitmap from time to time.
+
+== call-as-the-last-step-of-a-function
+P An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on.
+S same
+A frames-gone | if callers must show up in a stack trace, or if something still points into their frame
+0 every call takes a new frame from a free list
+1 `speexdsp-052` the frames lie one behind the other on one stack
+2 {frames-gone} `supercollider-063` the frame of the caller goes back to the free list before the new one is taken
+3 {frames-gone} `supercollider-063` the arguments are written into the frame of the caller, which is used again
+4 {frames-gone} `supercollider-063` `speexdsp-052` one stack, and the frame is used again
+5 {frames-gone} `sqlite-116` the compiler turns a call of the function itself into moves and a branch to its start
+6 {frames-gone} `sqlite-116` the same with one instruction for moves and branch
+> shape: several functions call each other | ^three functions in turn, \d+ calls deep$
+> shape: a function calls itself | ^a function calls itself, \d+ calls deep$
+N Read all arguments before the first one is written into the frame.
+N The compiler marks the calls whose result is returned at once; a frame that is still referred to gets a mark and is kept.
+N B and E as measured have a stack of fixed size and no test for its end: add one.
+N A frame that is used again still holds old values: set those that are no arguments to their start value.
+
+== callbacks-registered-by-many-threads
+P Threads register a callback at a common source and remove it soon after; the source can call them all.
+S within the order in which the callbacks are called
+A any-order | if callbacks must be called in one fixed order, or all under one lock
+0 one list behind one lock, a new node for each registration
+1 one list behind one lock, removed nodes are used again
+2 `jemalloc-096` one list; free nodes lie in stripes with locks of their own
+3 {any-order} `folly-132` a list, its lock and its free nodes for each stripe; the number of the processor chooses the stripe
+4 {any-order} `folly-132` the same, the number of the thread chooses the stripe
+> threads: 1 | ^1 threads, 
+> threads: 2 to 8 | ^[248] threads, 
+> use: all callbacks are called far more often than one is registered | ^call 1,000 callbacks$
+N If nodes are used again, the handle needs a number that changes, or an old handle removes a new registration.
+N Call the callbacks outside the lock if one of them may register or remove.
+
+== calls-between-interpreted-functions
+P The main loop of an interpreter meets a call: arguments go to the called function, which needs room for its values.
+S same
+A flat | if interpreted calls can nest deeply: each one uses the stack of the machine
+0 arguments are packed into a new list, a new record is made, and the main loop calls itself
+1 {flat} `cpython-123` the called function gets address and number of the arguments; the record is still new, the main loop calls itself
+2 {flat} `cpython-123` `speexdsp-052` the same, the records lie on one long stack in pieces
+3 `cpython-082` the main loop goes on with a new record from the allocator and does not call itself
+4 `cpython-082` `seastar-044` the same, records come from a list of free ones
+5 `cpython-082` `speexdsp-052` the same loop, the records lie on one long stack in pieces
+> size: any | ^(two calls|loop with|recursion)
+N Values of the called function that are no arguments must be set to their start value, because the room is used again.
+N Something that outlives the call, such as a closure or a stopped generator, needs a copy of its record.
+N A function whose record is larger than a piece of the stack needs a piece of its own: C and F as measured do not test for it.
+
+== calls-counted-until-hot
+P Every call of a function adds to a counter until the function is found hot.
+S within functions found hot too early or never (D), and counts lost when several threads add
+0 a counter goes up at every call, for ever
+1 a test before the counter: it goes up only below the limit
+2 `sqlite-137` the entry of the function leads to a counting piece; when the function is hot, the entry is changed to the function itself
+3 {approximate} the counters lie in a small table and are found by a hash; functions can share one
+> threads: 1 | , 1 threads$
+> threads: 8 | , 8 threads$
+X calls-with-details-until-hot | if each call also notes details, such as the kinds of the arguments
+N The entry must be changed with one atomic store.
+N A as measured finds a function hot again when its counter wraps.
+N With several threads two of them can find the same function hot at once: let an atomic exchange decide who starts the compiler.
+
+== calls-with-details-until-hot
+M calls-counted-until-hot
+P Every call of a function is counted and notes details for a later compiler, such as the kind of its argument.
+S within the details: B has none of the first calls
+A late | if details of the first calls are needed
+4 count and details at every call, for ever
+5 {late} `re2-005` `sqlite-137` only counted at first, details from half of the limit on; when the function is hot, its entry is changed and neither runs
+> threads: 1 | , 1 threads$
+> threads: 8 | , 8 threads$
+X calls-counted-until-hot | if only the number of calls is wanted
+N With several threads counts and details can get lost, and two threads can find the same function hot at once: let an atomic exchange decide.

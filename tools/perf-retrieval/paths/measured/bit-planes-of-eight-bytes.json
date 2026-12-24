@@ -1,0 +1,6 @@
+{"versions":["start: bit by bit","libsodium-065: three exchanges","simdjson-067 adapted: top bits, 8 times","table of 256 spread bytes","bit-gathering instruction","libsodium-065: exchanges between two words","libsodium-065: lanes collected, exchanges within a word","simdjson-067 adapted: in the order of the bytes"],"cases":{
+"8 bytes, independent":{"unit":"ns","base":{"0":3.056,"1":0.5467,"2":2.548,"3":1.82,"4":2.008},"native":{"0":1.144,"1":0.1597,"2":2.578,"3":2.036,"4":2.072}},
+"8 bytes, each waits for the last":{"unit":"ns","base":{"0":8.203,"1":3.381,"2":4.381,"3":2.949,"4":2.497},"native":{"0":8.657,"1":3.569,"2":4.888,"3":8.738,"4":2.639}},
+"64 bytes into 8 planes":{"unit":"ns","base":{"0":74.61,"5":4.842,"6":35.36,"7":8.581},"native":{"0":28.86,"5":3.318,"6":12.3,"7":10.92}},
+"64 bytes into planes, 4 rounds of a calculation, and back":{"unit":"ns","base":{"0":160.5,"5":13.93,"6":84.79},"native":{"0":78.71,"5":11.28,"6":43.75}}
+}}

@@ -1,4 +1,4 @@
-# Problems: compression (22)
+# Problems: compression (28)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -6,6 +6,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - arguments-that-are-mostly-small | Store a stream of operations, some with an argument that is nearly always below 256 and never above 65,535, and run through it.
 - array-of-small-numbers-from-a-file | Read an array of 16-bit numbers, most of them small, from a file.
 - best-n-of-small-whole-numbers | Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.
+- bit-planes-of-64-bytes | Turn blocks of 64 bytes into 8 planes of 64 bits.
+- bit-planes-of-eight-bytes | Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all 8 bytes.
+- bits-under-a-fixed-mask | Collect the bits of a 32-bit number that lie under a mask known to the program and move them together.
+- blocks-with-an-equal-part | Look among the last blocks of 16 bytes for one that agrees with a given block in its upper n bits and in its mode bits.
+- byte-flags-packed-to-bits | Pack flags of one byte each into bits, the first flag into the highest bit; every value but 0 counts as true.
 - column-of-mostly-defaults | Work on a column in which most rows hold 0: sum and minimum of a function, a filter, or an addition to another column.
 - comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second.
 - equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
@@ -22,7 +27,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - small-numbers-in-seven-bit-groups | Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows.
 - smallest-of-a-column-with-missing-values | Find the smallest value of a column in which a bitmap marks the missing ones.
 - tests-on-half-floats | Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
+- two-blocks-combined-at-a-bit | Join two blocks of 16 bytes: the upper n bits come from one, the rest from the other.
 - two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, dictionary-rows-in-small-batches, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, dictionary-rows-in-small-batches, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance

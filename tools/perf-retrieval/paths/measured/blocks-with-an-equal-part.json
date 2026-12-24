@@ -1,0 +1,9 @@
+{"versions":["bit by bit","byte by byte","astcenc-compare-parts-by-mask","astcenc-compare-parts-by-mask, mode in the mask","upper word first","simdjson-067 four blocks at once","astcenc-compare-parts-by-mask, combine"],"cases":{
+"match nearby, last 32 blocks: ns per search":{"unit":"ns","base":{"0":51.27,"1":28.43,"2":20.09,"3":10.77,"4":9.135,"5":12.31},"native":{"0":51.28,"1":28.49,"2":19.87,"3":10.31,"4":8.833,"5":11.8}},
+"match nearby, last 256 blocks: ns per search":{"unit":"ns","base":{"0":140.5,"1":56.75,"2":91.55,"3":32.34,"4":20.41,"5":25.37},"native":{"0":140.6,"1":56.64,"2":91.5,"3":32.75,"4":20.33,"5":24.76}},
+"match far away, last 256 blocks: ns per search":{"unit":"ns","base":{"0":267.7,"1":104.5,"2":144.6,"3":52.91,"4":28.67,"5":35.88},"native":{"0":296.9,"1":105.7,"2":145.8,"3":50.67,"4":28.28,"5":35.29}},
+"no match, last 4 blocks: ns per search":{"unit":"ns","base":{"0":15.21,"1":10.39,"2":6.793,"3":3.089,"4":2.868,"5":3.253},"native":{"0":14.45,"1":10.54,"2":6.949,"3":2.897,"4":3.266,"5":3.083}},
+"no match, last 32 blocks: ns per search":{"unit":"ns","base":{"0":114.9,"1":58.04,"2":44.07,"3":15.71,"4":9.411,"5":9.545},"native":{"0":116.9,"1":58.81,"2":44.55,"3":15.18,"4":9.314,"5":9.611}},
+"no match, last 256 blocks: ns per search":{"unit":"ns","base":{"0":489.6,"1":162.3,"2":339.4,"3":115.7,"4":55,"5":60.8},"native":{"0":508.7,"1":159.9,"2":349.3,"3":112.7,"4":55.14,"5":58.45}},
+"combine two blocks: ns per block":{"unit":"ns","base":{"0":55.55,"1":5.326,"6":2.11},"native":{"0":82.91,"1":5.301,"6":1.911}}
+}}

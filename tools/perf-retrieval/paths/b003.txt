@@ -109,6 +109,7 @@ S within which keys stay in the cache: an answer from it is always right
 X cache-eviction-policy | if every new key goes in and only the choice of the entry that leaves is open
 X split-of-a-cache-for-changing-use | if the size of the window or of the safe part is open
 N The counters, the bitmap and the remembered keys take room from the entries; the hits were counted at equal memory.
+X blocks-read-once-through-a-cache | if the entries are blocks that must be unpacked and scans read them once: time is compared there
 == new-tree-from-an-ordered-tree
 P Make a new balanced tree from an existing one, with the elements in reverse order or with every value changed so that the order stays.
 S within the shape: order and content are the same, but D keeps the shape of the old tree, which may be a few levels higher than a tree built anew

@@ -1,4 +1,4 @@
-# Problems: concurrency (33)
+# Problems: concurrency (38)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -6,7 +6,12 @@ Format: `page | problem`. The page is ../<page>.md.
 - add-to-several-locked-targets | Several threads each hold work for several targets, and each target has its own lock; every piece of work goes into its target once.
 - answers-in-a-small-shared-cache | Several threads ask a small cache for answers that can always be worked out again.
 - bag-of-items-for-several-threads | Several threads put items into a common store and take any item out of it.
+- big-clear-beside-other-threads | Remove many entries that stand behind one lock while other threads need that lock for short requests.
 - blocks-coded-by-threads-written-in-order | Cut the input into blocks, let threads code them, and write the results in the order of the input.
+- blocks-kept-in-a-list-by-the-allocator | An allocator keeps every live block in a linked list behind a lock, and several threads take and release blocks.
+- blocks-of-uneven-size-as-tasks | Hand many tables of uneven length to a pool of threads, where every task costs a fixed amount to start.
+- borders-between-tiles | Tiles are worked on by several threads, and each border between two tiles needs both of them finished.
+- callbacks-registered-by-many-threads | Threads register a callback at a common source and remove it soon after; the source can call them all.
 - commands-of-several-threads-under-a-deadline | Several threads send messages to one thread that has a deadline and must not wait.
 - count-keys-in-threads | Count the rows of each key with several threads.
 - counters-of-each-worker-in-a-table | Keep the current amount and the peak for each worker, for a report that is seldom read.
@@ -36,4 +41,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

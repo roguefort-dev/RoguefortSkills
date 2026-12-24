@@ -1,0 +1,14 @@
+{"versions":["start: one block for each request","always 64, a failure is the end, not in a card","seastar-047 adapted: 64, then single blocks","dotnet-211 halve a bulk request that fails","dotnet-211 halve, the size that worked is remembered","netty-061 adapted: halved at once, doubled after four"],"cases":{
+"long runs: requests":{"unit":"requests","base":{"0":4000,"1":63,"2":63,"3":63,"4":63,"5":63},"native":{"0":4000,"1":63,"2":63,"3":63,"4":63,"5":63}},
+"long runs: failed requests":{"unit":"requests","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"long runs: time for each block":{"unit":"us","base":{"0":1.05,"1":0.06575,"2":0.06575,"3":0.06575,"4":0.06575,"5":0.06575},"native":{"0":1.05,"1":0.06575,"2":0.06575,"3":0.06575,"4":0.06575,"5":0.06575}},
+"long runs: blocks not got though free":{"unit":"blocks","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"runs of 1 to 40: requests":{"unit":"requests","base":{"0":4000,"1":1,"2":7921,"3":249,"4":133,"5":150},"native":{"0":4000,"1":1,"2":7921,"3":249,"4":133,"5":150}},
+"runs of 1 to 40: failed requests":{"unit":"requests","base":{"0":0,"1":1,"2":3960,"3":124,"4":8,"5":25},"native":{"0":0,"1":1,"2":3960,"3":124,"4":8,"5":25}},
+"runs of 1 to 40: time for each block":{"unit":"us","base":{"0":1.05,"1":1,"2":2.03,"3":0.1123,"4":0.08325,"5":0.0875},"native":{"0":1.05,"1":1,"2":2.03,"3":0.1123,"4":0.08325,"5":0.0875}},
+"runs of 1 to 40: blocks not got though free":{"unit":"blocks","base":{"0":0,"1":4000,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":4000,"2":0,"3":0,"4":0,"5":0}},
+"300 blocks left in runs of 1 to 6: requests":{"unit":"requests","base":{"0":301,"1":1,"2":602,"3":784,"4":177,"5":161},"native":{"0":301,"1":1,"2":602,"3":784,"4":177,"5":161}},
+"300 blocks left in runs of 1 to 6: failed requests":{"unit":"requests","base":{"0":1,"1":1,"2":302,"3":655,"4":48,"5":32},"native":{"0":1,"1":1,"2":302,"3":655,"4":48,"5":32}},
+"300 blocks left in runs of 1 to 6: time for each block":{"unit":"us","base":{"0":1.053,"1":1,"2":2.057,"3":2.663,"4":0.64,"5":0.5867},"native":{"0":1.053,"1":1,"2":2.057,"3":2.663,"4":0.64,"5":0.5867}},
+"300 blocks left in runs of 1 to 6: blocks not got though free":{"unit":"blocks","base":{"0":0,"1":300,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":300,"2":0,"3":0,"4":0,"5":0}}
+}}
