@@ -1,0 +1,7 @@
+{"versions":["a parser that checks every value","arrow-032 nesting and quotes, byte by byte","arrow-032 the same by a table","arrow-032 by masks of 64 bytes (simdjson-046)","simdjson-017 line breaks only"],"cases":{
+"objects of 100 bytes, numbers and short texts":{"unit":"ns","base":{"0":1.511,"1":1.309,"2":1.041,"3":1.223,"4":0.4015},"native":{"0":1.439,"1":1.141,"2":1.059,"3":0.4781,"4":0.0978}},
+"objects of 1000 bytes, numbers and short texts":{"unit":"ns","base":{"0":0.9045,"1":0.7766,"2":0.6888,"3":0.7872,"4":0.3041},"native":{"0":1.487,"1":1.166,"2":1.173,"3":0.4465,"4":0.0751}},
+"objects of 20000 bytes, numbers and short texts":{"unit":"ns","base":{"0":0.8691,"1":0.7436,"2":0.6732,"3":0.7829,"4":0.3075},"native":{"0":1.385,"1":1.136,"2":1.055,"3":0.4413,"4":0.0729}},
+"objects of 1000 bytes, long texts":{"unit":"ns","base":{"0":0.7851,"1":0.639,"2":0.6585,"3":0.8364,"4":0.3132},"native":{"0":1.235,"1":0.8637,"2":0.9553,"3":0.4099,"4":0.0784}},
+"objects of 20000 bytes, long texts":{"unit":"ns","base":{"0":0.7681,"1":0.6218,"2":0.6466,"3":0.8287,"4":0.3063},"native":{"0":1.215,"1":0.9076,"2":1.028,"3":0.4054,"4":0.0729}}
+}}

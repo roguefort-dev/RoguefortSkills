@@ -1,18 +1,24 @@
 == absent-keys-and-table-fill
 P Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it.
+S same
 0 slots probed one after the other, table doubles only when 7/8 full
-1 `velox-002` the same probing, but the table doubles at about 70% full
-2 `velox-002` the same probing, never more than half full
+1 {memory} `velox-002` the same probing, but the table doubles at about 70% full
+2 {memory} `velox-002` the same probing, never more than half full
 3 `clickhouse-065` entries kept in the order of their hash, so a miss stops early; still 7/8 full
 4 `abseil-081` a byte of the hash for each slot, compared 8 or 16 at a time; up to 7/8 full
-5 `abseil-081` `velox-002` the same bytes, and the table doubles at about 70% full
-> table fits the caches (up to about 65,000 keys) => 5 ; 2\^1[06] keys
-> table far larger than the caches, most keys absent => 5 ; 2\^22 keys, 100%
-> table far larger than the caches, most keys present => 2 ; 2\^22 keys, 0% ; the byte array costs a second cache miss for each hit
+5 {memory} `abseil-081` `velox-002` the same bytes, and the table doubles at about 70% full
+> size: table fits the caches (up to about 65,000 keys) | 2\^1[06] keys
+> size: table far larger than the caches; hits: half or more of the keys absent | 2\^22 keys, (50|100)%
+> size: table far larger than the caches; hits: nearly all keys present | 2\^22 keys, 0% | The byte array costs a second cache miss for each hit
+X short-text-keys-in-a-table | if the keys are texts
+X keys-of-a-table-that-is-filled-once | if the table never grows and its size is given
+X hash-table-nearly-full | if the table must be nearly full because memory is short
+X hash-table-churn-deletions | if entries are also deleted all the time
 N What counts is how full the table really is: a table that doubles at 7/8 may be less than half full for the number of keys at hand, and then only the byte array gains.
 N Doubling earlier takes up to twice the memory for each key.
 == add-many-ids-to-a-set
 P Add batches of 32-bit ids to a set.
+S same
 0 a general hash set, one insert for each id
 1 `croaring-001` chunks of 65,536 ids, each a short sorted list or a bitmap; ids added one by one
 2 `croaring-001` `clickhouse-057` the same, but neighbouring ids of a batch that fall in one chunk look the chunk up once
@@ -20,34 +26,41 @@ P Add batches of 32-bit ids to a set.
 4 `croaring-009` the batch goes into the sorted array with one move from the back
 5 `croaring-029` the batch is merged with the sorted array in one pass
 6 one sorted array for all ids
-> ids close together, batches sorted => 2 ; dense in places, batches sorted
-> ids close together, batches in any order => 1 ; dense in places, batches in any
-> one long run of ids => 5 ; in a row
-> ids far apart (one in 1,000 or fewer), and only speed counts => 0 ; one in 1,000|anywhere, batches ; a sorted array then takes the least memory
+> shape: one long run of ids | ^in a row
+> shape: ids close together; order: batches sorted | ^dense in places, batches sorted
+> shape: ids close together; order: batches in any order | ^dense in places, batches in any
+> shape: ids far apart (one in 1,000 or fewer); use: speed counts | ^(one in 1,000|anywhere), batches
+> shape: ids far apart (one in 1,000 or fewer); use: memory counts | ^(one in 1,000|anywhere), batches | @bytes per id
+X insert-a-sorted-batch-into-a-sorted-list | if the ids must stay in one sorted array
 N Sharded sets: choose the shard by the block number of the id (`victoriametrics-063`), not by a hash, or dense blocks are torn apart and take about 15x the memory.
 == any-entry-taken-until-none-is-left
 P Take any entry out of a table, again and again, until it is empty.
+S within the order: every entry is taken once, but which one comes first differs
 0 looks for the first filled slot from the front every time
 1 `rocksdb-002` starts where the last search ended
-2 starts at a random slot
+2 `rocksdb-002` starts at a random slot
 3 `folly-003` remembers the lowest slot that can be filled
 4 `jemalloc-002` one bit for each slot, with a summary level
 5 `haproxy-012` a list of the filled slots; the last one is taken
 6 `entt-049` packed list with the place of each entry, taken in random order
-> any case => 5 ; .
+> size: any | slots
+X few-records-for-many-numbers | if the entries are found by number and looped over, not only taken out
 N Without room for the list, a remembered place (`rocksdb-002`) is the smallest change; it is as fast in tables of about 1,000 slots.
 == ascii-lowercase
 P Change ASCII letters to lower case, other bytes unchanged.
+S same
 0 a test and a branch for each byte, or a loop the compiler cannot vectorize
 1 a range test for each byte in a loop that the compiler vectorizes
 2 a table with 256 entries
 3 `abseil-084` one signed compare and an XOR for each byte
 4 `capnp-035` eight letters in one 64-bit word
-> texts of 20 bytes or more, blocks of text => 3 ; ^length (20|4096)
-> texts of 4 to 8 bytes, build with AVX2 or better => 4 ; native:^length [48]\.\.
-> texts of a few bytes of any length => 4 ; ^length 1\.\.
+> size: texts of up to about 60 bytes | ^length (4\.|8\.|1\.|20\.)
+> size: blocks of thousands of bytes | ^length 4096
+X text-column-in-one-piece | if many texts lie one after the other in one block
+X lower-case-header-name | if illegal bytes must be found as well
 == best-hits-by-score-and-number
 P Keep the k best (score, number) pairs out of many.
+S same
 0 a heap of pairs, compared by score and then by number
 1 `lucene-080` the heap starts full of losing placeholders
 2 `faiss-106` score and number packed into one whole number
@@ -57,14 +70,15 @@ P Keep the k best (score, number) pairs out of many.
 6 `faiss-106` `faiss-059` packed key; a block of scores is compared with the worst kept one, only winners go on
 7 `faiss-106` `duckdb-095` packed key, candidate always written
 8 `faiss-106` `tantivy-010` packed key; candidates appended to a buffer of 2k that is cut at the median when full
-> thousands of hits or more and k of about 100 or less => 6 ; ^(2000|100000|4000000) hits, (random|falling|50 values|a little rising), k = 100?\]?$
-> k of about 1,000, up to 100,000 hits => 8 ; ^(20|2000|100000) hits.*k = 1000
-> k of about 1,000, millions of hits => 6 ; 4000000 hits, random, k = 1000
-> scores that rise all the time, small k => 3 ; 100000 hits, rising, k = 10$
-> a few dozen hits => 8 ; ^20 hits
+> size: thousands of hits or more; use: k up to about 100; order: scores do not rise all the time | ^(2000|100000|4000000) hits, (random|falling|50 values|a little rising), k = 100?$
+> size: thousands of hits or more; use: k up to about 100; order: scores rise all the time | ^100000 hits, rising, k = 10$
+> size: 2,000 to 100,000 hits; use: k of about 1,000 | ^(2000|100000) hits.*k = 1000$
+> size: millions of hits; use: k of about 1,000 | ^4000000 hits.*k = 1000$
+> size: a few dozen hits | ^20 hits
 N Invert the number in the packed key, so that the smaller number still wins among equal scores.
 == blocks-with-few-values
 P Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
+S within the choice of parameters: the total error is the same, but another set with that error may be chosen
 0 the full search for every block
 1 `zstd-003` the search stops when a candidate has no error
 2 `astcenc-007` blocks with all values equal get their answer directly
@@ -72,83 +86,92 @@ P Search the best parameters for many small blocks, some of which are simple (al
 4 `astcenc-029` exact answer from a table of small ranges, tried until the first miss
 5 `astcenc-029` the same, all values looked up
 6 `astcenc-029` `zstd-003` table first, then a search that stops at error 0
-> a mixture of blocks, or blocks with few values => 6 ; mixture|few values
-> most blocks have all values equal => 2 ; all equal
-> spans that the exact path always covers => 3 ; base:span up to 15 ; with AVX2 or better the search that stops at error 0 is as good
-> wide noise only => 0 ; wide noise|span of 20 ; nothing to gain, all versions are within a few percent of each other
+> shape: a mixture of blocks, or two or three values far apart | mixture|few values
+> shape: all values of a block equal | all equal
+> shape: spans that the exact path always covers | span up to 15
+> shape: many values over a wide span | wide noise|span of 20 | Nothing to gain: all versions are close together
 N The tests stack: all equal first (`astcenc-007`), then the table, then the search with a stop.
 == both-ends-of-a-range
 P Find both ends of a range in a sorted array.
+S same
 0 two binary searches with branches, one after the other
 1 the second search starts at the first result
 2 `croaring-003` the second search doubles its steps from the first result
 3 `folly-044` two searches without branches
-4 `tigerbeetle-080` without branches, both possible next places requested ahead
+4 `folly-044` `tigerbeetle-080` without branches, both possible next places requested ahead
 5 `croaring-044` both searches in lockstep with prefetch hints
 6 `croaring-044` `folly-044` both searches in lockstep without branches
-> up to about 64,000 keys => 6 ; ^(1000|64000) keys
-> millions of keys, short ranges => 2 ; 16777216 keys in an array, short
-> millions of keys, ranges of any length => 5 ; 16777216 keys in an array, any
-> small tree leaves, always the same few => 6 ; the same 8 leaves
-> small tree leaves, many different ones => 0 ; many leaves
+> size: up to about 64,000 keys | ^(1000|64000) keys
+> size: millions of keys; shape: short ranges | 16777216 keys in an array, short
+> size: millions of keys; shape: ranges of any length | 16777216 keys in an array, any
+> size: tree leaves of 15 to 61 entries; use: always the same few leaves | the same 8 leaves
+> size: tree leaves of 15 to 61 entries; use: many different leaves | many leaves
 == candidates-after-improvement
 P A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
+S same
 0 every candidate of the mask gets the exact test
 1 `embree-004` the mask is computed again after each improvement
 2 `faiss-059` the bound is compared once more right before the exact test
 3 `jolt-004` the candidate with the lowest bound goes first
-> exact test of about 20 steps or more, few blocks => 3 ; ^4 blocks, exact test of (20|140)
-> cheap exact test, or many blocks => 2 ; ^4 blocks, exact test of 3 steps, (near bounds|far bounds), ns|256 blocks.*(near|far) bounds, ns
-> cheap exact test and candidates that improve all the time => 0 ; test of 3 steps, near bounds, falling
+> size: few blocks; use: exact test of about 20 steps or more | ^4 blocks, exact test of (20|140)
+> size: few blocks; use: cheap exact test; order: bounds in no order | ^4 blocks, exact test of 3 steps, (near|far) bounds, ns
+> size: hundreds of blocks; use: costly exact test, or bounds in no order | ^256 blocks, exact test of ((20|140) steps|3 steps, (near|far) bounds, ns)
+> use: cheap exact test; order: each candidate improves the result | exact test of 3 steps, near bounds, falling
+X candidates-with-lower-bounds | if the exact test is a loop over the few points of a group (nearest point)
 == candidates-with-lower-bounds
-P Up to 8 candidates come with lower bounds, then each one gets an exact test.
+P Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
+S same
 0 every candidate that beat the old best is tested
 1 `x264-001` the bound is compared again when its turn comes
 2 `embree-004` the mask is computed again after a gain
 3 `jolt-004` the lowest bound first
-> compact groups, or groups of about 32 points => 3 ; small clusters|32 points
-> wide groups of a few points => 0 ; wide clusters of 4 points
+> shape: compact groups, or groups of about 32 points | small clusters|32 points
+> shape: wide groups of a few points | wide clusters of 4 points
+X candidates-after-improvement | if the exact test is one chain of steps that depend on each other
 == changed-places-of-a-small-board
-P List the places where two short byte arrays differ.
+P List the places where two byte arrays of the same length differ.
+S same
 0 a test and a branch for each byte
 1 `duckdb-095` the place is always written, the count grows by the result of the test
 2 `redis-130` words of 8 bytes, equal words skipped
 3 `simdjson-067` vector compare to a bit mask, then a loop over the set bits
 4 `croaring-034` mask, then a table of positions for each byte of it
-5 `croaring-066` mask, then a compress instruction
-> with AVX-512 => 5 ; . ; when nearly always nothing differs, D is as good
-> without AVX-512, few places differ => 3 ; no place|1 to 4| 0% differ|0\.5% differ ; !5
-> without AVX-512, many places differ => 4 ; 6 to 14|30 to 50|30% differ ; !5
+5 {avx512} `croaring-066` mask, then a compress instruction
+> hits: few or no places differ | no place|1 to 4| 0% differ|0\.5% differ
+> hits: a tenth of the places or more differ | 6 to 14|30 to 50|30% differ
 == common-ids-of-several-lists
 P Find the ids that stand in all of several sorted lists.
+S same
 0 a general loop asks each list through an interface for its next id; each list searches by halving
 1 `croaring-003` the same loop, each list searches with doubled steps
 2 `rocksdb-111` a loop written for the known kind and number of lists
 3 lists intersected two at a time, shortest first
 4 `tantivy-006` a window of ids at a time as bits, combined with AND
 5 `tantivy-006` bits for the dense lists, a walk for the others
-> all lists dense => 5 ; ids to .*\[(2, 3, 5|4, 4, 4, 4, 4, 4|20, 20, 20)\]
-> one list much shorter than the others => 3 ; ids to .*\[(100|5000), 10, 2\]
-N For two lists alone see the path `intersect-two-sorted-lists`.
+> shape: all lists dense | ^ids to .*\[(2, 3, 5|4, 4, 4, 4, 4, 4|20, 20, 20)\]
+> shape: one list much shorter than the others | ^ids to .*\[(100|5000), 10, 2\]
+X intersect-two-sorted-lists | if there are only two lists
+X groups-that-have-all-keys | if each group (table, document) can be asked for its keys
 == cost-in-bits-of-several-symbols
 P The cost in bits of a group of symbols: a sum of logarithms.
+S within 0.05 bits for a group
 0 a library logarithm for each symbol
 1 `astcenc-050` the chances multiplied first, one library logarithm for the product
-2 `ffmpeg-128` a logarithm read from the bits of the float, for each symbol
-3 `astcenc-050` `ffmpeg-128` product first, then one logarithm from the float bits
-4 a table by the first bits of the float, for each symbol
-5 `brotli-051` the logarithm of the total taken out of the sum, the others from a small table
-6 `brotli-051` `ffmpeg-069` a table for all possible counts
-7 `x264-036` bit scan and a table for the next 7 bits
-8 `libdeflate-049` bit scan only
-> whole-number counts => 5 ; native:counts.*ns per group
-> whole-number counts, build without AVX2 => 6 ; base:counts.*ns per group
-> chances as floats, groups of 4 or more => 3 ; chances as floats, groups of [48]: ns
-> exact result needed, chances as floats => 1 ; chances as floats.*ns per ; !2,3,4
-N C, D, E and H are off by up to 0.05 bits for a group, F by up to 0.005 bits with large counts; B and G are exact. The bit scan alone (I) is off by whole bits and changes some choices.
-N If the product itself is wanted, or it leaves the number range, see the path `product-of-many-factors`.
+2 {approximate} `ffmpeg-128` a logarithm read from the bits of the float, for each symbol
+3 {approximate} `astcenc-050` `ffmpeg-128` product first, then one logarithm from the float bits
+4 {approximate} a table by the first bits of the float, for each symbol
+5 {approximate} `brotli-051` the logarithm of the total worked out once; those of small counts read from a table, of large counts from the float bits
+6 `brotli-051` `ffmpeg-069` the logarithm of the total worked out once; those of all possible counts read from a table
+7 {approximate} `x264-036` bit scan and a table for the next 7 bits
+> use: whole-number counts | counts.*ns per group
+> use: chances as floats | ^chances as floats.*ns per
+X product-of-many-factors | if the product itself is wanted, or it leaves the number range
+N A table by count is only possible for whole-number counts with a known limit.
+N F is exact for small counts and nearly exact for large ones.
+N A bit scan alone (`libdeflate-049`), without a table for the next bits, is off by whole bits and changes some choices.
 == dictionaries-merged-into-one
 P Join parts of a column that each have codes and a dictionary of their own.
+S within the new dictionary: it may hold words that no row uses, and in another order; every row keeps its text
 0 every row becomes its text, which is looked up in the new dictionary
 1 `questdb-041` each code is translated through a map that is filled when a code first appears
 2 whole dictionaries merged, the index of the result built anew for each part
@@ -156,66 +179,79 @@ P Join parts of a column that each have codes and a dictionary of their own.
 4 `arrow-026` `envoy-077` the same, and an identical map is noticed so the codes are copied
 5 `arrow-026` `envoy-077` `duckdb-093` the same, and a dictionary at the same address reuses its map
 6 `arrow-026` `datafusion-093` long dictionaries are first cut down to the words in use
-> dictionaries not much longer than the parts => 5 ; 1000 words
-> dictionaries longer than the parts => 1 ; equal copies of a long one|few words used
+> size: dictionaries shorter than the parts | 1000 words
+> size: dictionaries longer than the parts | equal copies of a long one|few words used
+X dictionary-rows-in-small-batches | if each row only needs a value worked out from its text
 == dictionary-rows-in-small-batches
 P Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
+S same
 0 the work is done for each row
 1 `duckdb-067` once for each word of the dictionary, for every batch again
 2 `duckdb-067` `duckdb-093` the results are kept while the dictionary stays the same
 3 `duckdb-093` kept, each word worked out when a row first needs it
 4 `duckdb-093` kept, row by row if the dictionary is longer than the batch
 5 `datafusion-093` words not in use dropped, then once for each word
-> the same dictionary for many batches, up to a few thousand words => 2 ; ^(10|1000) texts.*the same
-> the same long dictionary, all its words in use over time => 2 ; ^100000 texts.*the same
-> a long dictionary of which a batch or the column uses few words => 3 ; ^100000 texts.*of them in a batch
-> a new dictionary for each batch => 4 ; a new dictionary
+> size: up to a few thousand words; use: the same dictionary for many batches | ^(10|1000) texts.*the same
+> size: far more words than rows in a batch; use: the same dictionary, all its words in use over time | ^100000 texts.*the same
+> size: far more words than rows in a batch; use: the same dictionary, only few of its words in use | ^100000 texts.*of them in a batch
+> use: a new dictionary for each batch | a new dictionary
+X dictionaries-merged-into-one | if the parts must end up with one common dictionary
 == distinct-values-per-group
 P Count the distinct values of each group.
+S same
+A range | if the range of the values is not known
 0 a hash set for each group
 1 `datafusion-102` one set of (group, value) pairs and a counter for each group
-2 `datafusion-020` first group by the pair, then count the pairs of each group; one thread
-3 `datafusion-020` the same on several threads
-4 a bitmap for each group
+2 `datafusion-020` first the different pairs (group, value), then the pairs of each group counted; one thread
+3 {threads} `datafusion-020` the same on several threads
+4 {range memory} a bitmap for each group
 5 `tantivy-073` a hash set that turns into a bitmap when it is dense
 6 `rocksdb-004` the pairs collected in an array and sorted once
-> many groups, several threads free => 3 ; ^(10000|200000) groups
-> many groups, one thread => 6 ; ^(10000|200000) groups ; !3
-> up to about 100 groups, values of a known range with many in use => 4 ; ^(1|100) groups, values below 65536|^1 groups, values below 50
-> 100 groups with few values each, one thread => 0 ; ^100 groups, values below 50 ; !3
-N Bitmaps take 8 to 98x the memory of the sets with thousands of groups; one set of pairs takes about as much as the sets.
+> size: thousands of groups or more | ^(10000|200000) groups
+> size: up to about 100 groups; hits: many different values, or a single group | ^(1|100) groups, values below 65536|^1 groups, values below 50
+> size: about 100 groups; hits: few different values | ^100 groups, values below 50
+N One bitmap for each group takes far more memory than the sets when there are thousands of groups; one set of pairs takes about as much as the sets.
 == elements-read-from-a-shared-list
 P Threads read elements of a list that another thread changes now and then.
+S within the age of an element: a reader may still see one that was replaced a moment ago
+A short-use | if a reader keeps the element after the read
 0 a lock and a reference count for each read
 1 a lock for many readers, and a reference count
 2 `varnish-118` no lock: read, then check that nothing has changed
-3 `filament-067` `crossbeam-007` no lock; memory is freed when all readers have passed the epoch
-4 `embree-079` a counter for each reader thread, checked by the writer
+3 {short-use} `filament-067` `crossbeam-007` no lock; memory is freed when all readers have passed the epoch
+4 {short-use} `embree-079` a counter for each reader thread, checked by the writer
 5 `duckdb-146` `aeron-051` the whole list is copied for a change, readers hold a counted snapshot
 6 `nats-071` a private copy for each reader, renewed when a generation number moves
-> several readers, or frequent changes => 3 ; 4 readers|every 1 us
-> one reader, changes seldom => 6 ; ^1 readers, (no|a change every 20)
-N D holds only while the reader stays inside its epoch: an element that is kept longer still needs a count of its own.
+> threads: several readers, or one reader and very frequent changes | ^4 readers|every 1 us
+> threads: one reader; rate: changes seldom or never | ^1 readers, (no|a change every 20)
+X readers-of-rarely-replaced-data | if the data is replaced as a whole and seldom
+N D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
+N A reader of F sees the list as it was when it took the snapshot.
 == entries-between-two-clean-ups
 P Keep entries in order between periodic passes that visit all of them and drop some.
+S same
 0 one ordered tree, built anew at each pass
 1 one ordered tree, dead entries taken out
 2 `v8-147` survivors in a sorted array, new entries in a small tree
 3 `v8-147` `croaring-029` survivors in a sorted array, new entries in a small sorted array
 4 `croaring-009` one sorted array, new entries put in 64 at a time
 5 `rocksdb-004` a hash set, sorted at each pass
-> few look-ups for each entry, few new entries (or a small set) => 3 ; ^1000 entries, .* 0 look|100000 entries, 1 new
-> few look-ups for each entry, many new entries in a large set => 2 ; ^100000 entries, 30 new for 100, 0 look
-> many look-ups for each entry and many new entries => 5 ; 30 new for 100, 10 look
-> many look-ups, few new entries => 4 ; 1 new for 100, 10 look
+> use: few look-ups for each entry; rate: few new entries, or a small set | ^1000 entries, .* 0 look|^100000 entries, 1 new for 100, 0 look
+> use: few look-ups for each entry; size: large set; rate: many new entries between two passes | ^100000 entries, 30 new for 100, 0 look
+> use: many look-ups for each entry; rate: many new entries | 30 new for 100, 10 look
+> use: many look-ups for each entry; rate: few new entries | 1 new for 100, 10 look
+X insert-a-sorted-batch-into-a-sorted-list | if a whole batch is added at once and nothing is dropped
 == few-records-for-many-numbers
 P A record for some of many possible numbers, with look-ups by number and loops over all records.
+S within the order in which a loop meets the records
 0 an array with a pointer (or empty) for every number
 1 `haproxy-012` the same and a list of the numbers in use
 2 `jemalloc-002` the same and one bit for each number
 3 `duckstation-099` two levels, blocks made when needed
 4 `entt-049` records packed side by side, and an array from number to place
 5 `folly-080` records packed side by side, and a hash table from number to place
-> loops and look-ups both matter => 4 ; (loop over all|look-up|fill and empty) ; for look-ups alone in a small table, A is as fast
-> memory matters and few numbers have a record => 5 ; loop over all ; it takes 2 to 34x less memory than D when 10% or fewer are in use, look-ups are slower
-N If nothing loops over the records, see the path `map-from-small-codes`.
+> use: speed counts | (loop over all|look-up|fill and empty)$
+> use: memory counts; hits: a tenth of the numbers or fewer have a record | (0\.5|10)% with.*memory$ | @bytes a number
+X map-from-small-codes | if nothing loops over the records
+X any-entry-taken-until-none-is-left | if entries are only put in and taken out, in any order
+N For look-ups alone in a small table, the plain array of pointers is as fast.

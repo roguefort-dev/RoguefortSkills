@@ -12,14 +12,17 @@ Problem: The length (2-norm) of a vector without squares that leave the number r
 - **F** `eigen-062` + `eigen-063`: block by block, power of two
 - **G** `eigen-062` + `eigen-063`: the same in blocks of 256
 - **H** `opus-030`: a plain sum of squares, checked at the end; the safe way only if the check fails
-- **I**: a plain sum of squares, not safe
-- **J**: (many complex sizes) hypot for each number
-- **K**: (many complex sizes) scaled by the larger part
-- **L** `opus-030`: (many complex sizes) plain square roots, the peak checked at the end
+- **I**: a plain sum of squares, not safe. Goes wrong for some inputs.
 
 ## Go straight to
 
-- ordinary values, any length: **H** (`opus-030`). Faster than A 3.3-142x, B 1.37-18x, C 1.99-10x, D 1.88-3.9x, E 2.3-9.6x, F 1.47-4.0x, G 1.1-4.5x.
-- very large or very small values are common: **F** (`eigen-062` + `eigen-063`). Faster than A 1.24-65x, B 0.94-25x, C 1.07-4.6x, D 0.9-1.37x, E 1.11-4.2x, G 0.75-1.33x, H 1.07-2.3x. Slower in some cases than G (most in "20000000 floats, near 1e-200", all instructions).
-- complex sizes, ordinary values: **L** (`opus-030`). Faster than J 2.7-8.8x, K 1.83-6.0x.
-- complex sizes, very large values are common: **K** (as described above). Faster than J 1.45-1.47x, L 1.61-1.79x.
+- use: values of ordinary size: **H** (`opus-030`). Gain over A 3.3-143x, B 1.37-18x, C 1.99-10x, D 1.88-3.9x, E 2.3-9.6x, F 1.47-4.0x, G 1.10-4.5x, I 0.85-1.03x. Slower than I in "4 floats, ordinary" (compiled with AVX-512).
+- use: very large or very small values are common; size: a few values: **B**. Gain over A 0.66-3.2x, C 1.48-1.76x, D 1.09-1.71x, E 1.65-2.1x, F 1.63-1.93x, G 1.65-2.0x, H 1.77-4.1x. Slower than A in "4 floats, one of 1e200" (compiled for plain x86-64).
+- use: very large or very small values are common; size: up to millions of values: **D** (`eigen-063`). Gain over A 1.32-66x, B 0.99-24x, C 1.09-4.6x, E 1.13-4.3x, F 0.97-1.11x, G 0.95-1.37x, H 1.09-2.6x.
+- use: very large or very small values are common; size: far larger than the caches: **G** (`eigen-062` + `eigen-063`). Gain over A 15-51x, B 3.3-8.4x, C 2.2-3.0x, D 1.13-1.83x, E 2.2-2.4x, F 1.10-1.33x, H 1.63-2.3x.
+- Anything else: **H** (`opus-030`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `sizes-of-complex-numbers` if there are many pairs, each with a length of its own.
+- Not exactly the same result: within rounding (a billionth of the value); I only while no square leaves the number range.

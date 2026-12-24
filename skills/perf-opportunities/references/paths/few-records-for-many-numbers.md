@@ -13,9 +13,12 @@ Problem: A record for some of many possible numbers, with look-ups by number and
 
 ## Go straight to
 
-- loops and look-ups both matter: **E** (`entt-049`). Faster than A 0.79-629x, B 0.8-26x, C 0.82-27x, D 1.16-541x, F 0.86-8.0x. Slower in some cases than A (most in "2000 numbers, 80% with a record of 96 bytes: look-up", all instructions), B (most in "2000 numbers, 80% with a record of 96 bytes: look-up", all instructions), C (most in "2000 numbers, 80% with a record of 96 bytes: look-up", all instructions), F (most in "200000 numbers, 0.5% with a record of 96 bytes: fill and empty", plain x86-64). For look-ups alone in a small table, A is as fast.
-- memory matters and few numbers have a record: **F** (`folly-080`). Faster than A 1.16-658x, B 1.07-19x, C 1.24-25x, D 1.21-567x, E 0.88-1.05x. Slower in some cases than E (most in "200000 numbers, 80% with a record of 96 bytes: loop over all", all instructions). It takes 2 to 34x less memory than D when 10% or fewer are in use, look-ups are slower.
+- use: speed counts: **E** (`entt-049`). Gain over A 0.79-629x, B 0.80-26x, C 0.82-27x, D 1.16-541x, F 0.86-8.0x. Slower than A in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), B in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), C in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), F in "200000 numbers, 0.5% with a record of 96 bytes: fill and empty" (compiled for plain x86-64).
+- use: memory counts; hits: a tenth of the numbers or fewer have a record (fewest bytes a number): **F** (`folly-080`). Gain over A 1.76-67x, B 1.80-68x, C 1.77-68x, D 1.76-50x, E 1.25-34x.
 
 ## Notes
 
-- If nothing loops over the records, see the path `map-from-small-codes`.
+- See the path `map-from-small-codes` if nothing loops over the records.
+- See the path `any-entry-taken-until-none-is-left` if entries are only put in and taken out, in any order.
+- For look-ups alone in a small table, the plain array of pointers is as fast.
+- Not exactly the same result: within the order in which a loop meets the records.

@@ -2,7 +2,7 @@
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - astcenc-101 | Clamp a vertical filter once per row, not per pixel | For the vertical pass, the number of rows cut off at the top or bottom is the same for all pixels of a row.
 - csound-095 | Update a sliding Fourier transform from the entering and leaving sample | If the analysis window moves by one sample, each frequency bin changes only by the difference of the new and the oldest sample, followed by a fixed rotation.

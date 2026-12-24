@@ -1,0 +1,7 @@
+{"versions":["start: a task for each tree","one thread, no tasks","bevy-120 inner nodes through a queue, leaves swept","bevy-120, half of the own nodes given away when others wait","embree-069 subtrees below a depth as tasks","box2d-001 each level split"],"cases":{
+"one tree, families of 10":{"unit":"ns","base":{"0":6.987,"1":8.709,"2":4.231,"3":3.324,"4":2.564,"5":3.251},"native":{"0":5.397,"1":5.426,"2":3.251,"3":2.057,"4":1.817,"5":1.882}},
+"one tree, 16 long chains":{"unit":"ns","base":{"0":19.82,"1":19.75,"2":35.95,"3":13.46,"4":6.464,"5":7.322},"native":{"0":13.8,"1":14.52,"2":35.41,"3":14.15,"4":4.368,"5":5.794}},
+"1,000 trees of 200":{"unit":"ns","base":{"0":2.455,"1":6.997,"2":2.74,"3":2.667,"4":2.233,"5":2.682},"native":{"0":2.069,"1":6.01,"2":2.4,"3":2.324,"4":2.023,"5":2.176}},
+"one tree, deep and uneven":{"unit":"ns","base":{"0":22.81,"1":22.7,"2":25.48,"3":9.143,"4":10.13,"5":11.63},"native":{"0":17.47,"1":15.35,"2":26.44,"3":8.553,"4":7.786,"5":8.566}},
+"one tree, nearly all below one of 100 children":{"unit":"ns","base":{"0":8.135,"1":7.763,"2":4.046,"3":2.874,"4":8.335,"5":2.905},"native":{"0":5.873,"1":6.07,"2":3.413,"3":2.048,"4":5.604,"5":1.733}}
+}}

@@ -1,0 +1,5 @@
+{"versions":["a new array for each batch","duckdb-078 one buffer, filled for each batch","datafusion-059 filled once, a view for each batch","duckdb-111 a loop that takes the value"],"cases":{
+"batches of 100":{"unit":"ns","base":{"0":0.4607,"1":0.244,"2":0.1669,"3":0.1312},"native":{"0":0.6,"1":0.2595,"2":0.2144,"3":0.1231}},
+"batches of 8192":{"unit":"ns","base":{"0":0.3157,"1":0.2852,"2":0.2026,"3":0.1886},"native":{"0":0.3319,"1":0.3004,"2":0.1965,"3":0.1453}},
+"batches of 100000":{"unit":"ns","base":{"0":0.3508,"1":0.3493,"2":0.2561,"3":0.1907},"native":{"0":0.3219,"1":0.316,"2":0.2208,"3":0.1426}}
+}}

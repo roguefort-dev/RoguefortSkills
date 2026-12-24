@@ -10,9 +10,9 @@ Problem: Write groups of short bit fields.
 - **D** `x264-094`: joined fields, bits kept in a register and stored when full
 - **E** `astcenc-095`: fields merged into five writes
 - **F** `astcenc-095`: the whole group merged, one write
-- **G** `astcenc-095`: the whole group merged with the bit deposit instruction (BMI2)
+- **G** `astcenc-095`: the whole group merged with the bit deposit instruction (BMI2). Needs BMI2.
 
 ## Go straight to
 
-- BMI2 at hand: **G** (`astcenc-095`). Faster than A 2.7-5.9x, B 3.7-10x, C 2.2-5.0x, D 1.76-3.5x, E 2.0-5.5x, F 1.1-1.71x.
-- without BMI2: **F** (`astcenc-095`). Faster than A 2.0-4.4x, B 2.8-7.6x, C 1.67-3.8x, D 1.3-2.6x, E 1.51-5.0x.
+- size: any: **G** (`astcenc-095`). Gain over A 2.7-5.9x, B 3.7-10x, C 2.2-5.0x, D 1.76-3.5x, E 2.0-5.5x, F 1.10-1.71x.
+  - On a processor without BMI2: **F** (`astcenc-095`). Gain over A 2.0-4.4x, B 2.8-7.6x, C 1.67-3.8x, D 1.30-2.6x, E 1.51-5.0x.

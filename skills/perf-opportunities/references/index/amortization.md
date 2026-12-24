@@ -2,7 +2,7 @@
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-024 | Purge tombstones in place by relabelling states instead of allocating a new table | When a table is full of deleted markers rather than elements, rebuild it inside its own memory: turn every special byte to empty and every full byte to "pending", then walk the pending elements and put each… (also: hashbrown, Jolt Physics, Go)
 - aeron-028 | Coalesce small messages into one transmission unit up to a size cap | Scan forward over as many ready, contiguous small items as fit in one unit (an MTU, a frame, a page) and emit them in a single operation, without waiting on a timer to accumulate more. (also: NATS, Dolphin)
@@ -21,10 +21,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array. (also: Go)
 - bun-021 | Go on where the decoder stopped instead of starting over | A conversion into a guessed amount of memory can run out of room.
 - caffeine-022 | Age a large table a slot at a time with a cursor instead of all at once | A structure that must halve all its counters every N updates can halve one word after every few updates and move a cursor on.
-- capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries. (also: .NET)
+- capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries. (also: .NET) [path: hash-table-churn-deletions]
 - capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length. (also: Go, V8, CPython, Bun)
 - cpython-044 | Give a decoder of unknown demand growing portions | If several compressed parts follow each other and the decoder tells only afterwards how much of the input it has used, give it small portions that double in size.
-- croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time. (also: Eigen)
+- croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time. (also: Eigen) [path: add-many-ids-to-a-set, entries-between-two-clean-ups, insert-a-sorted-batch-into-a-sorted-list]
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
 - crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
 - curl-040 | Move maintenance sweeps out of the per-item path | Do not run an O(n) cleanup (expiry pruning, deduplication) on every lookup or every insert.
@@ -71,7 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-047 | Process a batch in one context and flush only at the end | When a stateful transformation (compression, encoding) has a per-flush cost, feed it everything available and flush once per batch instead of once per chunk.
 - haproxy-048 | Coalesce small pieces whenever you copy them anyway | If a message made of many tiny blocks is being copied or defragmented anyway, merge adjacent blocks during that copy so every later pass pays per-block overhead fewer times.
 - harfbuzz-060 | Do not meter work of constant size | A validator charges each checked range to a work budget.
-- hashbrown-017 | When a rebuild is needed near the limit, grow a full step instead of refitting | A structure that fills with dead entries needs a rebuild now and then.
+- hashbrown-017 | When a rebuild is needed near the limit, grow a full step instead of refitting | A structure that fills with dead entries needs a rebuild now and then. [path: hash-table-churn-deletions]
 - hashbrown-018 | Find the slot first, and grow only if that slot would use up a free one | A full budget does not always mean that there is no room.
 - hashbrown-019 | Reserve half the expected count when many keys may already exist | Before a bulk insert the source tells how many items will come, but not how many are new.
 - hashbrown-020 | Move entries to a new table with a reduced insert, and set the counters once | During a rebuild the target has no deleted markers, has enough room, and all keys are distinct. (also: V8)
@@ -140,7 +140,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-033 | Amortize full snapshots against accumulated deltas | For a log of edits that is periodically compacted into a fresh snapshot, trigger the rewrite when the accumulated edit volume is comparable to the snapshot size. (also: CPython)
 - pffft-004 | Compute loop geometry once at setup, not on every call | Counts and strides that depend only on the configured size should be stored in the plan object.
 - polars-031 | Replace a reused scratch table once it is far too big | Reusing a hash set across groups saves allocations, but clearing it costs time proportional to its capacity.
-- polars-032 | Validate encoding once for the whole batch | Append raw bytes for many fields to one buffer and check the buffer once at the end, plus a cheap test that each field starts on a character boundary. (also: ClickHouse)
+- polars-032 | Validate encoding once for the whole batch | Append raw bytes for many fields to one buffer and check the buffer once at the end, plus a cheap test that each field starts on a character boundary. (also: ClickHouse) [path: utf-8-test-of-a-text-column]
 - postgresql-060 | Replace one query per object with one query for all objects | When a client needs data about many objects, fetch it with one set-based query (or batches of a tuned size) and match it locally, instead of one round trip or lookup per object; replace many point probes with… (also: Kafka, uv, Git)
 - postgresql-063 | Pay setup once per batch, plan or command, not per item | Expensive per-operation setup (opening a table's indexes, building a deparse context, creating helper objects, constructing invariant output prefixes) should be done once for the whole batch and reused for… (also: FFmpeg, HarfBuzz, Velox, Mesa)
 - questdb-032 | Hold the newest rows back in a sorted side area | If rows arrive slightly out of order, do not merge the newest ones into the main store yet.

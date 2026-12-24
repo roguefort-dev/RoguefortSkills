@@ -1,0 +1,21 @@
+# Quoted length of a text column
+
+Problem: The total length of all texts of a column, lying in one block of bytes, when each text is quoted and each quote in it doubled.
+
+## Versions
+
+- **A**: quotes counted in each text
+- **B** `duckdb-110`: the whole block asked first for a quote
+- **C** `polars-077`: one running count over the block
+
+## Go straight to
+
+- hits: no quote in the whole block: **B** (`duckdb-110`). Gain over A 3.9-167x, C 1.79-2.7x.
+- hits: at least one quote: **C** (`polars-077`). Gain over A 1.97-87x, B 1.97-88x.
+- Anything else: **C** (`polars-077`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `text-column-in-one-piece` if the letters are changed.
+- See the path `utf-8-test-of-a-text-column` if the bytes are tested.
+- Only the sum over the column was measured, not a length for each text.

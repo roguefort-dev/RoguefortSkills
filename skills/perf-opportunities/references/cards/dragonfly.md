@@ -9,7 +9,7 @@ Why it is faster: With plain probing the length of a run grows quickly as the ta
 Applies elsewhere: Web / backend: An in-process cache with millions of small entries, where memory matters as much as time. • Native / systems: Symbol tables and connection tables that must have a bounded lookup time. • Audio / DSP / graphics: A spatial hash of particles or voxels with a fixed number of slots per cell and a shared overflow. • Embedded: A fixed table in static memory that must work at 90 % load.
 Watch out: The insert fails when both buckets and the stash are full, even if other buckets have room. A grow or an eviction step must be ready for that case.
 Seen in Dragonfly: ff9e13c1c5 2022-02-24 Added the hash table in core/dash_internal.h. A lookup checks the home bucket, then its right neighbour, then the stash buckets of the segment. The repository's docs/dashtable.md describes 56 regular and 4 stash buckets of 14 slots, and gives 1.0 GB against 1.73 GB for 20 million entries compared with Redis 6.
-Where it doesn't help: when speed matters more than memory, for builds and for keys that are present: use `abseil-081` (Filter hash table candidates with a dense array of 7-bit tags, a group at a time); a table with tags found keys 1.52-4.17x faster and was built 1.85-8.33x faster; this one gains a fill of 94-98% before it grows
+Where it doesn't help: when speed matters more than memory, for builds and for keys that are present: see the path `hash-table-nearly-full`; a table with tags found keys 1.52-4.17x faster and was built 1.85-8.33x faster; this one gains a fill of 94-98% before it grows
 
 ### dragonfly-002 — Choose the emptier of two buckets and push one entry aside if both are full
 Lens: algorithms · Source: Dragonfly

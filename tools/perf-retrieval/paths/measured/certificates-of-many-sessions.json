@@ -1,0 +1,8 @@
+{"versions":["start: a copy for each session","nginx-044","the same with tags in the table (abseil-061)","ppsspp-214 adapted: recent ones first, then the table","boringssl-088","shared data found by its digest"],"cases":{
+"50 senders, a connection":{"unit":"ns","base":{"0":119.4,"1":62.23,"2":60.58,"3":34.07,"4":632.5,"5":183.3},"native":{"0":109,"1":54.48,"2":54.8,"3":31.9,"4":628.6,"5":182.8}},
+"50 senders: held for a session":{"unit":"bytes","base":{"0":1252,"1":11.07,"2":11.07,"3":11.07,"4":32,"5":11.07},"native":{"0":1252,"1":11.07,"2":11.07,"3":11.07,"4":32,"5":11.07}},
+"2,000 senders, a connection":{"unit":"ns","base":{"0":131.3,"1":81.33,"2":80.38,"3":68.1,"4":661.9,"5":214.4},"native":{"0":206.1,"1":126.7,"2":124.5,"3":95.63,"4":823.9,"5":287.1}},
+"2,000 senders: held for a session":{"unit":"bytes","base":{"0":1357,"1":137.3,"2":137.3,"3":137.3,"4":32,"5":137.3},"native":{"0":1357,"1":137.3,"2":137.3,"3":137.3,"4":32,"5":137.3}},
+"60,000 senders, nearly all different, a connection":{"unit":"ns","base":{"0":281.9,"1":359.1,"2":342.7,"3":348.4,"4":853.6,"5":490.3},"native":{"0":233.9,"1":322.9,"2":310,"3":312.5,"4":728.6,"5":441.9}},
+"60,000 senders, nearly all different: held for a session":{"unit":"bytes","base":{"0":1328,"1":1211,"2":1211,"3":1211,"4":32,"5":1211},"native":{"0":1328,"1":1211,"2":1211,"3":1211,"4":32,"5":1211}}
+}}

@@ -2,7 +2,7 @@
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-028 | Interpolate an expensive clock from a cheap counter | Sample the system clock every couple of seconds together with the cycle counter. (also: Valkey)
 - abseil-029 | Cache a configuration decision at each call site and push updates | For checks such as "is verbose logging on for this file", keep an atomic integer next to the check. (also: CPython)
@@ -14,14 +14,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-026 | Keep a derived array and patch only what a change touches | When a loop adjusts single elements of a small grid and each step needs the values interpolated from it, compute all interpolated values once. (also: SVT-AV1)
 - astcenc-027 | Store derived values with the entry, and reorder only indices | In a move-to-front or recently-used list, keep the entries in fixed places and move small indices.
 - bevy-044 | Remember where a change of shape leads | Objects with the same set of fields share a layout.
-- bevy-045 | Keep a prepared query and add only what is new | Preparing a query means matching it against every group that exists.
+- bevy-045 | Keep a prepared query and add only what is new | Preparing a query means matching it against every group that exists. [path: groups-that-have-all-keys]
 - bevy-050 | Cache by position in a flat hash table with a check value | Quantise position and direction to a cell, hash it to an index and store a second hash as check value.
 - bevy-051 | Keep the result of each subtree with the input it was computed for | A recursive layout or measuring pass can store its output in every node together with the constraint it received. (also: Git)
 - brotli-032 | Use the previous block's model for the next block instead of building one first | When neighbouring blocks have similar statistics, process a block with the model derived from the block before it while collecting counts for the next. (also: Bevy)
 - brotli-033 | Cache the result of accessors that return a fresh copy on each call | Some language features look like field reads but clone an array every time, such as listing the values of an enum.
 - caffeine-024 | Let a new cache entry in only if it is used more than the one it would push out | When a cache is full, a new entry costs an old one.
-- caffeine-025 | Give new entries a short stay in a small window before they must prove their frequency | Put each new key into a small region that keeps the most recent ones.
-- caffeine-027 | Let the program find a tuning value itself by moving it and watching the result | If the best split between two regions depends on the load, measure the hit rate over a sample of requests, move the split a step, and measure again.
+- caffeine-025 | Give new entries a short stay in a small window before they must prove their frequency | Put each new key into a small region that keeps the most recent ones. [path: split-of-a-cache-for-changing-use]
+- caffeine-027 | Let the program find a tuning value itself by moving it and watching the result | If the best split between two regions depends on the load, measure the hit rate over a sample of requests, move the split a step, and measure again. [path: split-of-a-cache-for-changing-use]
 - caffeine-029 | Note the first sighting of a key in a bitmap and count only from the second on | In many streams most keys appear once. Put a one-bit-per-key filter in front of the counters: the first sighting sets bits there, later ones go to the counters. An estimate is the counter plus one if the…
 - caffeine-030 | Set one bit on a hit and do the ordering work only when something is evicted | Instead of moving an entry to the front of a list on each hit, set a visited flag. (also: CPython, Cycles)
 - caffeine-032 | Reuse boxed values through an array with one slot per hash | When an interface forces you to wrap numbers in objects, keep recent wrappers in an array of a power-of-two size. (also: V8)
@@ -46,8 +46,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-032 | Use the position in a bucket as the age of an entry | Keep the slots of each bucket in order of use.
 - dragonfly-039 | Copy to disk early but keep the memory until it is needed | Write cold entries to disk before memory is short.
 - duckdb-092 | Cache expensive-to-build handles, artifacts and learned state across calls | Reflection handles, module imports, database instances, grammar matchers, inverse lookup maps and adaptive tuning state are costly to derive and change rarely. (also: libuv)
-- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy, DataFusion, HarfBuzz)
-- duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars, VictoriaMetrics, Vectorscan, V8, .NET, fasthttp, Faust, Bun)
+- duckdb-093 | Cache per-distinct-value results next to the dictionary, keyed by dictionary identity | When consecutive batches share a dictionary (same storage segment or file page), give it a cheap identity and reuse the results computed from it (entry hashes, entry-to-group mappings, probe results) until… (also: Tantivy, DataFusion, HarfBuzz) [path: dictionaries-merged-into-one, dictionary-rows-in-small-batches]
+- duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars, VictoriaMetrics, Vectorscan, V8, .NET, fasthttp, Faust, Bun) [path: voice-with-controls-that-settle]
 - eigen-032 | Notice when the prepared inner block never changes and keep it | Nested block loops prepare one side again for every outer step.
 - eigen-035 | Separate the analysis of the structure from the work on the values | Many computations depend partly on structure and partly on values. (also: .NET)
 - embree-023 | Keep the structure and refresh only its values when just the values changed | If items moved but none was added or removed, keep the old tree and recompute the stored values from the leaves up. (also: Cycles)
@@ -146,13 +146,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-060 | Bound the victim search and skip anything busy | Look at only a few entries from the eviction tail. (also: RocksDB, ClickHouse)
 - memcached-061 | Keep eviction from getting stuck on pinned or leaked entries | If the eviction tail fills with entries that are referenced but not evictable, move them to the head (with a large separate try budget) so the scan reaches evictable entries.
 - memcached-062 | Keep short-lived entries in their own unpromoted list | Route entries whose TTL is about to expire into a separate list.
-- memcached-063 | Size recency segments by idle age, not only by fixed percentages | Cap each protected segment by how long its tail entry has been idle compared with the cold segment's tail age, so memory leaves segments whose entries aren't being reused.
+- memcached-063 | Size recency segments by idle age, not only by fixed percentages | Cap each protected segment by how long its tail entry has been idle compared with the cold segment's tail age, so memory leaves segments whose entries aren't being reused. [path: split-of-a-cache-for-changing-use]
 - memcached-064 | Promote from a slower tier only for proven-hot entries, and only a sample of them | Bring an entry back from the slower tier (flash) into RAM only if it is linked, was hit at least twice and was touched recently.
 - memcached-065 | Keep the cache warm across restarts with a file-backed arena and one-pass pointer fixup | Place the item arena in a shared mmap of a memory-backed file. (also: V8)
 - mesen2-098 | Memoize per-key match results, and skip empty ranges in bulk | When each item has to be checked against a long rule list, and the same items come up again and again, cache the list of matching rules per item key, including "no matches". (also: VictoriaMetrics)
 - mimalloc-017 | Let a saturating score decide how much to keep warm | Raise a small counter by several points when keeping an entry paid off and lower it by one when it did not.
 - mimalloc-018 | Recycle rare heavy objects through a few atomic slots | Keep a small fixed array of pointers. To release an object, put it in an empty slot with compare-and-swap; to acquire one, take it out of a full slot in the same way. If no slot fits, use the normal slow path. (also: QuestDB, .NET)
-- nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache. (also: libvips, Go, V8, Wasmtime)
+- nats-071 | Private per-thread caches invalidated by a global generation counter | Give each reader its own lock-free cache. (also: libvips, Go, V8, Wasmtime) [path: elements-read-from-a-shared-list, readers-of-rarely-replaced-data]
 - nats-072 | Know when a cache does not pay: skip negatives, opt out under churn, drop unbounded memos | Cache only results likely to be reused. Do not cache negative results for sprayed keys, let high-churn or low-hit structures disable caching, remove memoization keyed by unbounded input when recomputing is…
 - nats-073 | Evict before inserting, evict minimally, recycle the evicted entry, and let one pruner run | When a bounded cache is full, evict first and then insert, so the new entry cannot be its own victim.
 - nats-074 | Expire idle caches by last access, and keep small metadata longer than bulk data | Expire a loaded cache only if it has not been used since a timer was armed, tracked with an access timestamp or generation counter. (also: V8)
@@ -222,7 +222,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - postgresql-116 | Precompute at build or plan time what execution keeps asking | Turn repeated questions into precomputed answers: membership bitmaps, flags discovered by an earlier pass, and invariant output prefixes, computed once before the hot phase. (also: Wasmtime)
 - postgresql-117 | Persist a snapshot of hot cache entries for warm starts | Save a file with the cache entries every new process needs, and load it at startup instead of rebuilding them from source tables.
 - postgresql-118 | Carry hot reference data with the object that needs it | Embed small, frequently consulted data in the object that is checked against it, such as a snapshot holding its live subtransaction IDs, so checks don't reach into a shared or on-disk structure.
-- questdb-041 | Join dictionary columns by translating the codes, not by comparing text | Two tables can hold the same text under different codes. (also: Lucene, Apache Arrow)
+- questdb-041 | Join dictionary columns by translating the codes, not by comparing text | Two tables can hold the same text under different codes. (also: Lucene, Apache Arrow) [path: dictionaries-merged-into-one]
 - questdb-042 | Keep the bounds of the last time bucket and test them first | When rows come nearly in time order, the next one usually falls in the same day, month or hour as the last. (also: V8, .NET)
 - re2-038 | When a rebuildable cache fills up, drop all of it and keep only the live entries | If every entry can be recomputed and the working set shifts over time, skip per-entry recency tracking.
 - re2-040 | Cache the set-up result per small context, not per call | If the initial state of a computation depends only on a handful of context bits, index a small table by those bits and fill each slot on first use.

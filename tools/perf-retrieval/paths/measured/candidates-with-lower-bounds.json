@@ -1,0 +1,14 @@
+{"versions":["all candidates of the old mask","bound tested again at its turn","embree-004 mask again after a gain","lowest bound first"],"cases":{
+"small clusters of 4 points, 1 groups, ns per group":{"unit":"ns","base":{"0":66.11,"1":68.03,"2":72.83,"3":30.52},"native":{"0":74.17,"1":66.61,"2":72.45,"3":38.06}},
+"wide clusters of 4 points, 1 groups, ns per group":{"unit":"ns","base":{"0":64.43,"1":84.23,"2":95.19,"3":65.22},"native":{"0":73.86,"1":85.45,"2":95.41,"3":72.42}},
+"small clusters of 4 points, 8 groups, ns per group":{"unit":"ns","base":{"0":15.6,"1":16.15,"2":21.09,"3":12.46},"native":{"0":16.6,"1":16.53,"2":22.06,"3":12.57}},
+"wide clusters of 4 points, 8 groups, ns per group":{"unit":"ns","base":{"0":27.33,"1":31.23,"2":38.78,"3":35.68},"native":{"0":29.72,"1":32.94,"2":40.4,"3":36.66}},
+"small clusters of 4 points, 200 groups, ns per group":{"unit":"ns","base":{"0":4.207,"1":3.89,"2":7.335,"3":4.003},"native":{"0":2.729,"1":2.57,"2":6.359,"3":2.564}},
+"wide clusters of 4 points, 200 groups, ns per group":{"unit":"ns","base":{"0":20.06,"1":20.54,"2":22.13,"3":23.68},"native":{"0":19.13,"1":19.64,"2":22.22,"3":22.36}},
+"small clusters of 32 points, 1 groups, ns per group":{"unit":"ns","base":{"0":234.5,"1":130.8,"2":136.6,"3":68.53},"native":{"0":215.8,"1":116.9,"2":123.5,"3":70.83}},
+"wide clusters of 32 points, 1 groups, ns per group":{"unit":"ns","base":{"0":236.3,"1":172.4,"2":188,"3":135.9},"native":{"0":165.4,"1":137.7,"2":156.3,"3":108.5}},
+"small clusters of 32 points, 8 groups, ns per group":{"unit":"ns","base":{"0":47.05,"1":32.8,"2":36.48,"3":22.95},"native":{"0":40.17,"1":28.78,"2":32.26,"3":21.26}},
+"wide clusters of 32 points, 8 groups, ns per group":{"unit":"ns","base":{"0":81.85,"1":73.5,"2":80.25,"3":71.61},"native":{"0":82.38,"1":75.22,"2":80.81,"3":74.66}},
+"small clusters of 32 points, 200 groups, ns per group":{"unit":"ns","base":{"0":4.707,"1":3.976,"2":6.585,"3":3.795},"native":{"0":4.154,"1":3.54,"2":7.145,"3":3.303}},
+"wide clusters of 32 points, 200 groups, ns per group":{"unit":"ns","base":{"0":46.7,"1":46.6,"2":48.12,"3":50.53},"native":{"0":47.29,"1":46.83,"2":50.22,"3":49.91}}
+}}

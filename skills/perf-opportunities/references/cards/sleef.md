@@ -133,7 +133,7 @@ Why it is faster: The floating-point steps need no tests for range and no rescal
 Applies elsewhere: Web / backend: Multiply many probabilities as mantissa and exponent, not as sums of logarithms. • Native / systems: Count very large quantities with a mantissa and a unit. • Audio / DSP / graphics: Use block floating point: one exponent for a block of samples. • Embedded: Add 16-bit mantissas with a common shift per block.
 Watch out: Additions need equal exponents and therefore a shift, so the method suits products best. Mantissas still grow and have to be brought back from time to time.
 Seen in SLEEF: a0537162e0 2019-01-24 The quadruple-precision library keeps each number inside a function as three doubles for the mantissa and a separate exponent, since the exponent range of a double is too small for this format. Addition and multiplication start with a test whether the exponents of all lanes are in the ordinary range. Results are packed by a short step if all exponents are ordinary.
-Where it doesn't help: for factors between 1e-6 and 1, in vector lanes: use `eigen-062` (Protect a norm from overflow with one scale per block); a look at the size after each 16 factors ran 1.06-1.49x faster; one product at a time they tied
+Where it doesn't help: for factors between 1e-6 and 1, in vector lanes: see the path `product-of-many-factors`; a look at the size after each 16 factors ran 1.06-1.49x faster; one product at a time they tied
 
 ### sleef-036 — Use the operand order of an instruction so that one special case needs no test
 Lens: simd · Source: SLEEF

@@ -2,7 +2,7 @@
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-112 | Skip the atomic decrement when you are the only owner | If a reference count reads one, no other thread can hold a reference, so nobody can change it. (also: Folly)
 - abseil-114 | Spin for a target time, not for a fixed number of rounds | Before sleeping on a lock it pays to spin about as long as a sleep and wake-up would cost. (also: Folly, DuckStation, .NET, Faust)
@@ -32,7 +32,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ares-139 | Prefetch the predicted next item on a background thread | If the next input can usually be predicted, decode it on a worker thread while the current one is used. (also: uv)
 - astcenc-087 | Seed the history of each work item from samples of its own data | Algorithms with a history, such as recently used values or adaptive counts, block parallel work, because each part needs the state after the one before.
 - bevy-115 | Let the worker that finishes a job run the scheduler | Do not wake a coordinator thread for each finished job.
-- bevy-120 | Share inner tree nodes through a queue and sweep the leaves flat | Workers take chunks of nodes from a queue and put the children that have children themselves back. (also: uv)
+- bevy-120 | Share inner tree nodes through a queue and sweep the leaves flat | Workers take chunks of nodes from a queue and put the children that have children themselves back. (also: uv) [path: one-large-tree-on-threads]
 - bevy-124 | Read shared state once before the loop | If a helper reads an atomic counter and validates its state on each call, split it: do both once before the loop and pass the value to an unchecked inner function.
 - blake3-036 | Let workers compute partitions at their own offset and merge the small results | If the position in the input is an explicit parameter and the merge rule is fixed, separate machines or processes can each compute a complete subtree.
 - blake3-037 | Write the recursion once and pass in how two halves are joined | Divide-and-conquer code differs between serial and parallel forms in one place only: how the two halves are run.
@@ -60,7 +60,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-061 | After a failed unlink go on from the link you were given instead of restarting | When a traversal helps to remove a dead node and loses the race, the compare-and-swap returns the current link.
 - crossbeam-062 | Delete by setting a spare pointer bit, and unlink during later traversals | Aligned addresses have zero low bits. Set one of them in the node's next pointer to mark the node as removed; that is a single atomic step without searching for the predecessor. Traversals that pass by unlink…
 - crossbeam-064 | Do not raise the version when a locked section changed nothing | If a thread takes the write side of a versioned lock but in the end does not modify the data, for example after a failed compare or a fallback read, let it restore the old version on release.
-- crossbeam-066 | Split a read-mostly lock into shards: read one, write all | Use several complete reader-writer locks, each on its own cache line.
+- crossbeam-066 | Split a read-mostly lock into shards: read one, write all | Use several complete reader-writer locks, each on its own cache line. [path: readers-of-rarely-replaced-data]
 - csound-072 | Hand over the latest value through three slots and one atomic index | If the receiver only needs the newest state, use three slots: one owned by the writer, one by the reader and one in exchange.
 - curl-105 | Do check, modify and clean-up in one critical section | When an operation needs several steps on shared state (look up, check staleness, take a reference, enforce limits, prune), do them in one lock acquisition instead of several lock/unlock pairs. (also: jemalloc, Tokio)
 - cycles-082 | Let one owner write shared borders in a first pass and fill the insides in a second | Neighbouring patches share border points, and patches processed in parallel would write the same points.
@@ -104,7 +104,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-142 | Hunt down the remaining serial phases | After the main loop is parallel, profile for single-threaded tails (checkpoints, data generation, destructors, memsets, schema inference, mask building, materialization) and turn each one into tasks. (also: Jolt Physics)
 - duckdb-144 | Make sequential-looking work splittable: search for split points, resync at boundaries | Find independent split points so threads need no coordination during the work. (also: Git)
 - duckdb-145 | Replace locked ordered structures with a concurrent queue plus lazy invalidation | Instead of keeping an exact LRU list under a global lock, push (weak handle, version) entries onto a lock-free queue on each use.
-- duckdb-146 | Copy-on-write snapshots so maintenance does not block readers or writers | Do not mutate a shared structure in place under a lock.
+- duckdb-146 | Copy-on-write snapshots so maintenance does not block readers or writers | Do not mutate a shared structure in place under a lock. [path: elements-read-from-a-shared-list, readers-of-rarely-replaced-data]
 - duckdb-148 | Give each thread its own copy of internally locked or shared objects | Library objects that lock internally (regex engines, RNGs, formatters) or are shared through atomic refcounts serialize threads. (also: CPython)
 - duckdb-149 | Cache- and NUMA-affine work assignment | On many-socket machines, give each worker the morsels whose data sits in its caches or on its memory node.
 - duckstation-040 | Use one ring buffer between producer and consumer, and notify outside the lock | A queue of fixed-size buffers adds latency, because data waits until a whole buffer is full, and it needs bookkeeping. (also: Stockfish)
@@ -123,9 +123,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-326 | Produce directly into the shared ring buffer, and move heavy transforms to the consumer thread | Have the producer write into the consumer's ring buffer through a begin/end-write span.
 - eigen-114 | Prepare common data in parts and start with your own part | If all threads need the same prepared data, let each prepare one part in a shared buffer. (also: OpenBLAS)
 - eigen-116 | Keep data per thread in a small insert-only hash table | Use the thread's identity as the key in a table with more slots than threads. (also: SLEEF)
-- embree-069 | Update a tree in parallel by subtrees and finish the top serially | For a bottom-up pass, collect the nodes at a fixed small depth.
+- embree-069 | Update a tree in parallel by subtrees and finish the top serially | For a bottom-up pass, collect the nodes at a fixed small depth. [path: one-large-tree-on-threads]
 - embree-076 | Partition chunks separately, then swap only what landed on the wrong side | To partition an array in parallel and in place, let each task partition its own chunk and report how many items went left.
-- embree-079 | Give each reader thread its own counter and let the writer check them all | For data that is read all the time and replaced rarely, let each thread announce its reading in a counter of its own.
+- embree-079 | Give each reader thread its own counter and let the writer check them all | For data that is read all the time and replaced rarely, let each thread announce its reading in a counter of its own. [path: elements-read-from-a-shared-list, readers-of-rarely-replaced-data]
 - entt-069 | Make synchronisation opt-in when most users run a single thread | A library that uses atomics for safety makes every user pay for them. (also: Cycles)
 - envoy-109 | Build shared state once on a coordinator, publish immutable snapshots to per-thread slots | Construct config, routing tables and derived structures on the main thread, freeze them, and post a pointer to every worker, which installs it in a thread-local slot. (also: memcached)
 - envoy-110 | Take shared locks at setup time, not on the request path | If an operation needs a global lock (interning a name, registering a metric), do it when the long-lived object is created and hand the request path a resolved handle. (also: Wasmtime)
@@ -160,7 +160,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon, Eigen)
 - filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon, Box2D, ClickHouse, Lucene, ispc, Velox, FLAC)
 - filament-063 | Run an urgently needed job on the waiting thread and cancel obsolete ones | If a thread needs a result whose job is still queued, waiting for a worker adds the whole queue delay.
-- filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal. (also: LMDB, .NET, CPython)
+- filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal. (also: LMDB, .NET, CPython) [path: elements-read-from-a-shared-list]
 - flac-042 | Turn a step that must stay serial into a job that one worker at a time takes over | A running hash or another ordered step cannot be split, but it need not run in the thread that feeds the others.
 - flycast-010 | Decouple producer and renderer with a single-slot queue that drops when busy | Run rendering on its own thread and give it one pending-work slot.
 - flycast-033 | Split the output into bands, one per thread, with all mutable state per thread | Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band.
@@ -263,7 +263,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-058 | Take the lock-free path first; use a shared/exclusive lock only for the rare conflicting operation | If frequent operations only need to exclude a rare one, not each other, give the frequent ones a shared lock and the rare one an exclusive lock. (also: Velox)
 - libuv-064 | Create helper threads lazily, with explicit stacks reserved rather than committed | Don't start a thread until its feature is used. (also: dav1d, zstd, uv)
 - libvips-071 | Use the ready pieces, compute one missing piece, then look again | A request that needs several cache entries should not take them in fixed order.
-- lmdb-044 | Give each reader thread its own cache-line-sized slot and keep it | Readers of a versioned structure only have to announce which version they use. (also: QuestDB)
+- lmdb-044 | Give each reader thread its own cache-line-sized slot and keep it | Readers of a versioned structure only have to announce which version they use. (also: QuestDB) [path: readers-of-rarely-replaced-data]
 - lz4-057 | Make a sequential stream parallel by priming each segment with the preceding window | If the state at any point depends only on the last W items, a segment can start anywhere: rebuild its state from the W items before it, and then process the segment.
 - lz4-058 | Start workers only when a job finds all existing ones busy | The requested thread count is an upper limit, not a target. (also: Apache Arrow, V8, Mesa)
 - lz4-060 | Give a sequential stage its own thread next to the parallel one | Some stages must see the data in order, such as a stream checksum, and cannot be split. (also: Bevy)
@@ -485,14 +485,14 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - v8-174 | Collect counts in a small private table before adding them to shared ones | Threads that update shared counters should collect the additions locally. (also: Mesa)
 - varnish-103 | Split one hot lock into many: stripes, shards and per-purpose locks | Replace a global lock with N independent locks, chosen by hashing the key or the thread (striping), by pool (sharding), or by which fields an operation touches (lock splitting). (also: memcached, Embree, Lucene, .NET)
 - varnish-108 | Accept approximate answers to stay off the lock: trylock-or-skip, rate-limited updates | For updates that are only advisory (LRU recency, round-robin position, statistics), skip the update when its lock is busy, or when it was done recently. (also: memcached, Caffeine)
-- varnish-109 | Lease from the global, serve locally: per-thread cached references and ID blocks | For shared resources that change rarely (the active configuration) or that can be handed out in ranges (IDs), take a reference or a block once under the global lock and keep it in the thread. (also: Velox, Go, fasthttp)
+- varnish-109 | Lease from the global, serve locally: per-thread cached references and ID blocks | For shared resources that change rarely (the active configuration) or that can be handed out in ranges (IDs), take a reference or a block once under the global lock and keep it in the thread. (also: Velox, Go, fasthttp) [path: readers-of-rarely-replaced-data]
 - varnish-111 | Thread pool: reuse the hottest idle thread, grow from observed demand, back off at the limit | Park idle workers LIFO so the most recently used (warm cache, warm stack) runs next. (also: Folly, ClickHouse, Valkey, .NET, fasthttp)
 - varnish-112 | Priority classes with reserved threads, so dependent work cannot deadlock the pool | When some tasks depend on others (a client request waits for a backend fetch), give the providers a higher priority and keep idle threads reserved for them.
 - varnish-113 | Shed new work early, protect cheap in-flight work, and cap thread-monopolizing tasks | When the backlog passes a threshold, refuse new work immediately and count it. (also: NATS, Envoy, fasthttp)
 - varnish-114 | Hand work straight to a parked thread, or run it yourself; chain tasks without stack growth | To dispatch, copy the small argument into an idle worker's arena and wake it. (also: oneTBB)
 - varnish-115 | Keep serial threads thin: push every movable step to the parallel workers | Any thread that all work passes through (acceptor, dispatcher) caps throughput at its own speed. (also: FFmpeg, dav1d, esbuild)
 - varnish-117 | Reference counts instead of global tracking lists, with cheap add-ref and an opt-out for immortal objects | Track object lifetime with per-object reference counts rather than global "active/cooling" lists that need global locks and sweeps. (also: CPython, NumPy)
-- varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change. (also: CPython)
+- varnish-118 | Read shared structures without the lock: optimistic reads, pinned boundaries, deferred reclamation | Let readers traverse without the lock and fall back to locking only when they detect a concurrent change. (also: CPython) [path: elements-read-from-a-shared-list]
 - varnish-119 | Measure lock contention cheaply before optimizing it | Wrap all mutexes in one layer. Count contention with "trylock first; if busy, increment a counter, then block", and aggregate by lock class into shared counters rather than logging each event. (also: HAProxy)
 - victoriametrics-076 | Read a frozen set without a lock and collect additions beside it | Publish the set as an immutable snapshot behind an atomic pointer. (also: Go)
 - victoriametrics-079 | Publish a high estimate before measuring, so that others do not repeat the test | Before a query measures an operation that is unknown or due for a new measurement, it stores the old or a very high estimate under the key.

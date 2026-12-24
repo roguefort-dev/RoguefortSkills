@@ -12,7 +12,7 @@ Problem: Give each different short text a number with a hash table.
 - **F** `duckdb-007` + `duckdb-011`: the hash kept in the slot next to the number
 - **G** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same with the hash for short texts
 - **H** `duckdb-007` + `duckdb-011` + `xxhash-005` + `arrow-115`: the same, large tables filled more
-- **I** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same, table made for the expected number of texts
+- **I** `duckdb-007` + `duckdb-011` + `xxhash-005`: the same, table made for the expected number of texts. Takes more memory.
 - **J** `duckdb-007`: 16 bits of the hash packed with the number
 - **K** `clickhouse-065`: 7/8 full, in the order of the hash
 - **L** `abseil-081`: tags for eight slots in one word
@@ -22,6 +22,12 @@ Problem: Give each different short text a number with a hash table.
 
 ## Go straight to
 
-- up to a few hundred texts: **I** (`duckdb-007` + `duckdb-011` + `xxhash-005`). Faster than A 1.15-1.83x, B 1.13-1.74x, C 1.04-1.17x, D 1.03-1.15x, E 1.11-1.19x, F 1.01-1.18x, G 1.12-1.17x, H 1.03-1.16x, J 1.02-1.18x, K 1.46-1.92x, L 1.1-1.21x, M 1.13-1.27x, N 1.13-1.26x, O 1.06-1.18x.
-- about 10,000 texts: **O** (`abseil-081` + `tigerbeetle-085`). Faster than A 1.29-1.75x, B 1.22-1.66x, C 1.05-1.2x, D 1.03-1.16x, E 1.05-1.16x, F 1.02-1.1x, G 1.0-1.11x, H 1.0-1.11x, I 1.38-1.56x, J 0.96-1.04x, K 1.33-1.49x, L 1.03-1.11x, M 1.06-1.13x, N 1.06-1.12x.
-- hundreds of thousands of texts: **N** (`abseil-081` + `arrow-114` + `arrow-115`). Faster than A 1.47-1.73x, B 1.45-1.63x, C 1.17-1.22x, D 1.12-1.18x, E 1.13-1.2x, F 1.04-1.12x, G 1.07-1.11x, H 0.97-1.01x, I 1.15-1.24x, J 1.12-1.21x, K 1.21-1.25x, L 1.05-1.07x, M 1.07-1.13x, O 1.01-1.06x.
+- size: up to a few hundred different texts: **I** (`duckdb-007` + `duckdb-011` + `xxhash-005`). Gain over A 1.15-1.83x, B 1.13-1.74x, C 1.04-1.17x, D 1.03-1.15x, E 1.11-1.19x, F 1.01-1.18x, G 1.12-1.17x, H 1.03-1.16x, J 1.02-1.18x, K 1.46-1.92x, L 1.10-1.21x, M 1.13-1.28x, N 1.13-1.26x, O 1.06-1.18x.
+  - If memory is tight: **J** (`duckdb-007`). Gain over A 1.12-1.59x, B 1.10-1.50x, C 0.98-1.04x, D 0.98-1.02x, E 0.99-1.12x, F 0.99-1.02x, G 0.98-1.13x, H 0.98-1.01x, K 1.31-1.64x, L 0.98-1.16x, M 1.02-1.15x, N 1.01-1.14x, O 0.96-1.05x.
+- size: about 10,000 different texts: **J** (`duckdb-007`). Gain over A 1.31-1.69x, B 1.24-1.61x, C 1.08-1.17x, D 1.07-1.16x, E 1.07-1.14x, F 1.04-1.09x, G 1.02-1.10x, H 1.01-1.08x, I 1.33-1.63x, K 1.32-1.53x, L 0.99-1.16x, M 1.03-1.17x, N 1.02-1.17x, O 0.97-1.05x.
+- size: hundreds of thousands of different texts: **L** (`abseil-081`). Gain over A 1.39-1.64x, B 1.36-1.53x, C 1.10-1.15x, D 1.07-1.11x, E 1.07-1.14x, F 1.00-1.05x, G 1.02-1.05x, H 0.93-0.95x, I 1.10-1.17x, J 1.07-1.15x, K 1.14-1.17x, M 1.00-1.08x, N 0.93-0.95x, O 0.94-1.02x.
+- Anything else: **J** (`duckdb-007`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `absent-keys-and-table-fill` if the keys are numbers of a fixed size.

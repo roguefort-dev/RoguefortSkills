@@ -12,6 +12,11 @@ Problem: Change ASCII letters to lower case, other bytes unchanged.
 
 ## Go straight to
 
-- texts of 20 bytes or more, blocks of text: **D** (`abseil-084`). Faster than A 12-196x, B 0.99-1.45x, C 1.32-14x, E 0.84-7.4x. Slower in some cases than E (most in "length 20..=60", all instructions).
-- texts of 4 to 8 bytes, build with AVX2 or better: **E** (`capnp-035`). Faster than A 13-19x, B 2.2-2.7x, C 1.4-1.64x, D 2.1-2.7x.
-- texts of a few bytes of any length: **E** (`capnp-035`). Faster than A 4.3-4.4x, B 1.21-1.22x, C 0.95-1.15x, D 1.17-1.2x.
+- size: texts of up to about 60 bytes: **E** (`capnp-035`). Gain over A 4.3-19x, B 0.82-2.7x, C 0.87-1.64x, D 0.76-2.7x. Slower than B in "length 8..=8" (compiled for plain x86-64), C in "length 4..=4" (compiled for plain x86-64), D in "length 8..=8" (compiled for plain x86-64).
+- size: blocks of thousands of bytes: **D** (`abseil-084`). Gain over A 157-196x, B 0.99-1.45x, C 12-14x, E 6.3-7.4x.
+- Anything else: **D** (`abseil-084`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `text-column-in-one-piece` if many texts lie one after the other in one block.
+- See the path `lower-case-header-name` if illegal bytes must be found as well.

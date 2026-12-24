@@ -2,7 +2,7 @@
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - aeron-114 | Use a memory-mapped shared log as the IPC channel | Let producer and consumer processes map the same file and exchange data by writing into and reading from that shared memory.
 - aeron-117 | Skip the readiness-notification layer when there are only a few sockets | Below a small descriptor count, call non-blocking receive on each socket directly instead of going through `select`/`epoll`, and do not even register those sockets with epoll until the count crosses the…

@@ -2,13 +2,13 @@
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-032 | Permute the tables, not the data | If data must be byte-swapped before and after a table-driven transform, change which byte selects which table and rotate the table entries accordingly.
 - ares-019 | Flatten address decoding into direct-indexed tables | Replace a search over mapped ranges with a precomputed table indexed by the full address, storing a handler id and a translated offset.
 - ares-073 | Table-driven translation with a likely fast path for the common mode | For address or permission translation, index a small precomputed table by the top bits and return it directly in the common mode.
 - ares-140 | Precompute resampling weights once | Resampling weights depend only on the source and destination sizes, not on pixel data.
-- astcenc-029 | Solve inputs with a small value range exactly by table | If the values of an item span a small range and the format has enough precision, an exact representation may exist.
+- astcenc-029 | Solve inputs with a small value range exactly by table | If the values of an item span a small range and the format has enough precision, an exact representation may exist. [path: blocks-with-few-values]
 - astcenc-031 | Compute packed sizes from a scale and a divisor in a table | The size of n values with a fractional number of bits each is ceil(n·a / b), with b depending on the kind of code.
 - bevy-054 | Index the value directly when it is no larger than the index | A sparse set maps an id to a dense position and then to the value.
 - bevy-055 | Precompute integrals over the few variables they depend on | Look for the smallest set of variables that decide an integral, for example height and angle in a round atmosphere.
@@ -21,9 +21,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-036 | Replace a table over two keys by two small tables whose entries are OR-ed | If a function of two bytes can be written as bits from the first combined with bits from the second, store one 256-entry table for each and combine them.
 - cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1, CPython)
 - cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its… (also: SLEEF)
-- cpython-064 | Handle the long tail of type pairs with a table of guard and action | Give only the most common operand pairs their own fast variant.
-- croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count. (also: Stockfish)
-- datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once. (also: Go)
+- cpython-064 | Handle the long tail of type pairs with a table of guard and action | Give only the most common operand pairs their own fast variant. [path: operations-on-values-of-mixed-types]
+- croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count. (also: Stockfish) [path: changed-places-of-a-small-board, mostly-zero-bytes-times-a-small-matrix, one-record-for-each-set-bit, positions-of-matching-slots]
+- datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once. (also: Go) [path: value-for-each-constant]
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.
 - dav1d-015 | Shift, negate or halve table values so they fit the narrowest type | Look at the range of a constant table. Subtracting from a constant, changing the sign convention or indexing by i/2 often makes the values fit in 8 bits. Undo the mapping in the arithmetic, where it is often…
 - dav1d-018 | Precompute the answers for a fixed recursive structure | If a recursive traversal always follows the same shape and each node needs facts derived from its position, build a static tree of answers once.
@@ -38,7 +38,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dotnet-088 | Keep one byte of facts per memory region, indexed by the high bits | Divide the address or key space into equal regions with a power-of-two size and keep one byte of facts per region.
 - duckstation-050 | Use a software page table where you can't remap memory | If the platform can't reserve or remap address space (32-bit hosts, restricted OSes), a flat table of per-page host pointers is the next best thing.
 - duckstation-065 | Precompute derived masks when state is written, not when it is read | If a configuration value is written rarely but read for every pixel or element, do the arithmetic in the setter.
-- duckstation-099 | Two-level sparse table with pre-biased pointers | A flat table covering a huge, sparse key space wastes memory, and folding several regions into it needs compares and conditional moves. (also: mimalloc)
+- duckstation-099 | Two-level sparse table with pre-biased pointers | A flat table covering a huge, sparse key space wastes memory, and folding several regions into it needs compares and conditional moves. (also: mimalloc) [path: few-records-for-many-numbers]
 - duckstation-133 | Route address-decoded accesses through a per-page handler table | Replace a cascade of range comparisons (`if addr < X … else if …`) with an array of function pointers indexed by `addr >> PAGE_SHIFT`.
 - duckstation-278 | Replace a register-select switch with a table of (pointer, mask) pairs | When each case of a switch just reads or writes a different variable, and maybe applies a mask, put that variable's address and its mask in a constexpr table indexed by the selector.
 - duckstation-279 | Put per-opcode metadata next to the handler pointer in a constexpr table | If every handler starts by checking "do I have enough input yet?" against a per-opcode constant, store that constant in the dispatch table beside the function pointer.
@@ -49,7 +49,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-037 | Build a table of subset sums from smaller subsets | A 16-entry table holding the sum of every subset of four values does not need a loop over the bits of each index. (also: SVT-AV1)
 - ffmpeg-067 | Precompute the encoder's symbol-to-code mapping, escapes and trailing bits included | On the encoding side, index a table by the symbol tuple (run, level, last) and get back the finished bit pattern and its length, including sign or offset bits and any escape form. (also: libdeflate, libjxl)
 - ffmpeg-068 | Extend a lookup table so the edge-case branch or clamp disappears | If a table index must be clamped, or a special case is tested before the lookup, enlarge the table instead: pad both ends with the saturated values, add a row or column for the special case, or bake… (also: x264, libjpeg-turbo, ClickHouse, Lucene, Stockfish)
-- ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step.
+- ffmpeg-069 | Tabulate small-domain math: log2, square root, powers, digit conversion | When a function is evaluated on a small integer domain, or can be reduced to one by normalisation, read it from a table and finish with at most one correction step. [path: cost-in-bits-of-several-symbols]
 - ffmpeg-070 | Index the lookup table directly by the natural input and size it to the reachable range | Choose the table's domain so the hot path does a plain index with no scaling, clamp or sign handling, and derive its size from the parameters at setup. (also: astc-encoder)
 - ffmpeg-071 | Store coefficient tables in the order the kernel reads them | If a kernel reads a constant table through a permutation, stride or interleave, bake that pattern into the table at init time so the hot loop reads it with a plain unit-stride load. (also: KFR, astc-encoder, libjxl, Stockfish, r8brain-free-src)
 - fftw-013 | Replace a big table by two square-root-sized ones | If f(a + b) can be derived from f(a) and f(b), split the index into high and low bits and store one table for each. (also: fmt)
@@ -138,7 +138,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-062 | Precompute shift/mask pairs for table-driven decoding | A decoder that walks nested tables should store each level's field extraction ready to use: a shift and a ready-made mask, not a bit count to turn into a mask each step.
 - ppsspp-083 | Prefer branch-free arithmetic to a large lookup table | A lookup table looks free, but a big one evicts useful data from cache and gathers poorly into SIMD lanes.
 - ppsspp-095 | Table-driven side effects instead of per-entry callbacks | When most handlers in a dispatch table only mark something dirty, store the dirty mask as data in the table.
-- ppsspp-156 | Memoize parameter-only tables | If an expensive table depends only on a few small parameters, pack those parameters into an integer key and cache the table in a map.
+- ppsspp-156 | Memoize parameter-only tables | If an expensive table depends only on a few small parameters, pack those parameters into an integer key and cache the table in a map. [path: whole-power-with-a-varying-exponent]
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
 - ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2, Git)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
@@ -178,7 +178,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length.
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number.
 - x264-035 | Look up a whole group of codes with one table index | If a short bit pattern fully determines a sequence of output codes, precompute their concatenation and total length.
-- x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit. (also: Csound)
+- x264-036 | Replace log2 and exp2 by a bit scan and small tables | The integer part of a base-2 logarithm is the position of the top bit. (also: Csound) [path: cost-in-bits-of-several-symbols]
 - yyjson-014 | Trim trailing zeros by looking up the last digit pair | When digits are produced in pairs, a 100-entry table gives the number of trailing zeros of each pair.
 - yyjson-016 | Turn options into a choice of table made once, before the loop | Put the effect of configuration flags in the data of a lookup table and pick the table pointer at the start.
 - yyjson-017 | Rework two algorithms so that they share one table | When reading and writing need similar large constants, choose algorithms or derivations that use the same table, even if one of them needs a small extra computation.

@@ -2,7 +2,7 @@
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-033 | Pack a condition bit above a counter so one compare tests both | When a hot path is allowed only if "counter > 0 and flag set", keep the flag as the bit just above the counter in the same field.
 - abseil-034 | Give the first round of a match loop its own branch hint | A loop over candidates often has a very likely first round and a very unlikely second.
@@ -31,7 +31,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-035 | Narrow a search to one small block, then compare the whole block at once | Binary search over the last element of each fixed block, using conditional moves and three probes per round, until one block is left. (also: QuestDB)
 - croaring-037 | Advance both merge cursors with comparison results | In a merge of two sorted lists, write the smaller value and add the results of `x <= y` and `y <= x` to the two cursors. (also: Rayon)
 - croaring-038 | Compare whole blocks before merging element by element | Before single steps, test whether four values of one list all lie below the other list's next value, or whether the next four are equal on both sides.
-- croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies.
+- croaring-042 | Duplicate a loop body so the branch history tells the cases apart | If a hard-to-predict branch depends on what happened in the last round, write one copy of the body for each previous outcome and jump between the copies. [path: intersect-two-sorted-lists]
 - dav1d-021 | Unroll a loop into straight decisions when the bound is always the same | If all callers satisfy a fixed relation between the parameters, a variable-length loop runs a small known number of steps.
 - dav1d-022 | Hoist an optional feature test out of the loop and simplify the common path | If a per-element table or weight is usually absent, test this once and run a loop without it. (also: Embree)
 - dav1d-024 | Split a filter by which parameters are zero and simplify each version | A kernel with several optional terms has common cases where one term is zero. (also: astc-encoder, SVT-AV1)
@@ -50,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-205 | Test for rare inputs only when the result is rare | If an exceptional input always produces an exceptional output (NaN in gives NaN out), compute first and check the inputs only when the output is exceptional. (also: libvips)
 - dolphin-267 | Replace per-field conditionals with bit arithmetic | "If bit i is set, add 1" over many flags is just a popcount of a mask.
 - dolphin-304 | Null object instead of null checks | If a pointer may be "nothing", install a do-nothing implementation instead of null. (also: LMAX Disruptor)
-- dragonfly-040 | Write a hint in the home bucket when an entry goes to the overflow | Keep a few fingerprints of overflowed entries in the home bucket, plus a counter for those that did not fit.
+- dragonfly-040 | Write a hint in the home bucket when an entry goes to the overflow | Keep a few fingerprints of overflowed entries in the home bucket, plus a counter for those that did not fit. [path: hash-table-nearly-full, buckets-of-a-table-that-grows-in-steps]
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
 - duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli, Vectorscan, Faust, Csound)
@@ -62,12 +62,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-301 | Go branchless where the outcome is data-dependent and unpredictable | A saturation branch costs nothing when it's almost always taken one way, and about 15 cycles each time it mispredicts.
 - duckstation-312 | Early-out when an increment doesn't cross any threshold | The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary.
 - eigen-043 | End the factorization as soon as the remaining part is noise | With full pivoting, the largest remaining entry bounds everything that is left.
-- embree-028 | Walk a hit mask by its set bits, with short paths for one and two hits | A wide test gives one bit for each lane that passed. (also: ispc)
+- embree-028 | Walk a hit mask by its set bits, with short paths for one and two hits | A wide test gives one bit for each lane that passed. (also: ispc) [path: lanes-that-a-mask-selects-in-memory, change-only-the-lanes-that-a-mask-selects, visit-hit-children]
 - embree-030 | Choose the near and far side once from the sign, not with a minimum in every test | When testing a direction against many ranges, its sign alone decides which end of a range comes first.
 - entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
 - entt-031 | Check one key against the smallest extent, then use unchecked lookups | When the same key is looked up in several tables, compare it with the smallest table size once.
 - faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
-- faust-031 | Raise to a variable power with one select per bit of the exponent | For whole bases and a small range of exponents, square the base once per bit and multiply the result by the square or by 1.
+- faust-031 | Raise to a variable power with one select per bit of the exponent | For whole bases and a small range of exponents, square the base once per bit and multiply the result by the square or by 1. [path: whole-power-with-a-varying-exponent]
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
 - ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264, ispc, SuperCollider, Csound, SLEEF)
 - ffmpeg-078 | Use a conditional-select decoder where the bit is data, a branching one where the caller branches on it anyway | Provide two forms of the same primitive.
@@ -96,7 +96,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fnl-010 | Turn a sign test into a +1/-1 factor and a mask with integer conversion | For a fraction with a known small range, truncating a shifted value to an integer gives 0 or -1.
 - folly-042 | Compare directly when a container holds at most one element | If a hash table has zero or one entries, answer a lookup by comparing with that entry and never compute the hash.
 - folly-043 | Let the find-first-set result double as the emptiness test | Counting trailing zeros of an empty mask can be defined to give the word width.
-- folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison. (also: QuestDB)
+- folly-044 | Choose branching or branch-free search by predictability and cache state | A branch-free binary search avoids mispredictions but makes each load wait for the previous comparison. (also: QuestDB) [path: both-ends-of-a-range, many-keys-searched-in-one-sorted-list]
 - folly-045 | Merge several validity checks into one compare | If a fast path has to verify initialisation, presence and bounds, keep one cached value whose default fails every check.
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
 - folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser. (also: Skia, uv, fasthttp)
@@ -121,7 +121,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jpegturbo-031 | Let the special first step install the handler for all following steps | If the first element needs different treatment, begin with a special function that replaces the function pointer by the general one when it finishes.
 - kfr-018 | Use index symmetry to give every iteration the same work | An involutive permutation usually needs a three-way test: swap, already swapped, or fixed point.
 - kfr-019 | Select coefficients per lane and run one polynomial for all cases | When a function uses a different formula per input region but all formulas have the same shape, choose the coefficients by mask and evaluate once. (also: SLEEF)
-- kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max. (also: Embree)
+- kfr-021 | Sort small fixed sets with min/max networks | For a small constant number of elements, use a fixed sequence of compare-exchange steps made of min and max. (also: Embree) [path: visit-hit-children]
 - libdeflate-028 | Test the common case first and guard all rare cases with one shared flag | Give every unusual entry a common "exceptional" bit, set when the table is built.
 - libdeflate-030 | Split the loop where a safety check becomes always true | Some checks can only fail near the start, for example "does this back-reference point before the buffer" when the distance has a maximum.
 - libdeflate-031 | Fill unused table slots with valid entries so the loop needs no error test | Map impossible or unused keys to some legitimate entry when the table is built.
@@ -137,7 +137,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-048 | Return to the general path when a rare phase needs full state | If a specialised path would need a lot of extra code to support a rare event, let it leave to the general implementation, which already handles the event. (also: CPython)
 - luajit-049 | Index two related arrays around one midpoint | Put items of kind A below a fixed bias and items of kind B above it in one index space.
 - luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
-- lucene-080 | Fill the queue with placeholders so that it is always full | A queue for the k best results starts with k entries that lose against everything.
+- lucene-080 | Fill the queue with placeholders so that it is always full | A queue for the k best results starts with k entries that lose against everything. [path: best-hits-by-score-and-number]
 - lz4-028 | Peel the first iteration out of a loop that usually runs once | When a loop most often ends at its first test, write that first step as straight code with its own branch, and keep the loop for the rest.
 - lz4-029 | Select between two memory regions with a conditional move | When an index falls unpredictably into one of two regions, compute the base address with a data selection and do one load, instead of branching to two copies of the code. (also: zlib-ng, Snappy)
 - lz4-030 | Skip a validity check on the path whose own condition already implies it | A fast path often tests something stricter than the general validity rule. (also: hashbrown, EnTT)
@@ -186,7 +186,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - openblas-020 | Apply the output factor once, then only add | For a blocked update of the form c = beta * c + alpha * sum, scale the output in a first pass and let every block only add.
 - openblas-023 | Copy the whole block and repair the few special items afterwards | When only a few items of a block need special values, copy the block without any tests.
 - opus-027 | Keep values away from zero at the source instead of testing every use | Floor values with a tiny epsilon where they are produced, add an epsilon instead of clamping, or take one early return for tiny inputs, so consumers can drop per-element zero tests and divisor checks.
-- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars, Eigen, OpenBLAS)
+- opus-030 | Replace per-element range checks with one block-level test | Instead of guarding every sample against NaN or out-of-range values, compute one cheap aggregate over the block (a sum of squares, a min/max during an existing pass) and run the corrective or stricter path… (also: Polars, Eigen, OpenBLAS) [path: length-of-long-vector, sizes-of-complex-numbers]
 - opus-031 | Peel the first argmax iteration and mark the update branch unlikely | In an argmax search, compute element 0 before the loop and start the best value from it instead of a sentinel, then mark the rarely taken "new best" branch with a branch-expectation hint.
 - oxc-045 | Switch to a simpler loop as soon as a question is answered | A scan often answers a yes/no question on the way, such as whether the text contains a line break.
 - oxc-049 | Remember the next special position and take the short way before it | If special items such as comments are rare and come in order, keep the position of the next one. (also: SuperCollider)
@@ -275,7 +275,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-042 | Mark invalid entries so that a sign test detects them | Bias valid scores to stay non-negative and give impossible states a value with the top bit set.
 - x264-044 | Treat zero displacement as its own fast path | In predictive data the most common displacement is zero.
 - x264-045 | Replace mode tests by loops over small static lists | A sequence of conditions that decides which options to try can be stored as a list per situation, ended by a marker.
-- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end. (also: Abseil, Apache Arrow)
+- xxhash-005 | Read short inputs with two overlapping loads instead of a byte loop | Any length between w and 2w bytes is covered by one w-byte load at the start and one at the end. (also: Abseil, Apache Arrow) [path: short-text-keys-in-a-table]
 - xxhash-006 | Cover a range of lengths by nesting thresholds and reading from both ends | For medium inputs, consume blocks in pairs, one from the front and one from the back, and let a few nested comparisons decide how many pairs run.
 - xxhash-007 | Finish the tail with small loops, not a fully unrolled jump table | A switch over every possible remainder replaces several loop branches by one indirect jump, but it replicates the tail code for each case.
 - xxhash-009 | Count full blocks from length minus one so the last block is never empty | Splitting a length into full blocks plus a remainder creates a special case when the remainder is zero.

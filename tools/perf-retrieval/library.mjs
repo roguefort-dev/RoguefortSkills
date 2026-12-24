@@ -123,8 +123,16 @@ function indexPrinciple(principle) {
   return s;
 }
 
+/** Pages of references/paths/ for each card, written by paths.mjs build. */
+const ON_PAGES = join(HERE, 'paths', 'on-pages.json');
+function pageMark(id, on) {
+  const p = on[id];
+  return !p ? '' : p.length > 8 ? ` [on ${p.length} paths: search the id in ../paths/]` : ` [path: ${p.join(', ')}]`;
+}
+
 function render(projects) {
   const out = new Map();
+  const on = existsSync(ON_PAGES) ? JSON.parse(read(ON_PAGES)) : {};
   const all = projects.flatMap((p) => p.cards);
   // One "Also seen in <Project> (<id>)" marker per card folded into another.
   const folded = all.reduce((n, c) => n + (c.evidence.match(/• Also seen in /g) ?? []).length, 0);
@@ -132,9 +140,9 @@ function render(projects) {
   for (const [lens, covers] of LENSES) {
     const cards = all.filter((c) => c.lens === lens);
     if (!cards.length) continue; // a lens with no cards yet gets no index file
-    const lines = cards.map((c) => `- ${c.id} | ${c.title} | ${indexPrinciple(c.principle)}${c.also.length ? ` (also: ${c.also.join(', ')})` : ''}`);
+    const lines = cards.map((c) => `- ${c.id} | ${c.title} | ${indexPrinciple(c.principle)}${c.also.length ? ` (also: ${c.also.join(', ')})` : ''}${pageMark(c.id, on)}`);
     out.set(join('index', `${lens}.md`),
-      `# Lens: ${lens} (${cards.length} techniques)\n\n${covers}\n\nFormat: \`id | title | principle (first sentence)\`. The id prefix names the cards file: \`../cards/<prefix>.md\`.\n\n${lines.join('\n')}\n`);
+      `# Lens: ${lens} (${cards.length} techniques)\n\n${covers}\n\nFormat: \`id | title | principle (first sentence)\`. \`[path: x]\` names the page of \`../paths/\` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: \`../cards/<prefix>.md\`.\n\n${lines.join('\n')}\n`);
   }
 
   const byName = [...projects].sort((a, b) => a.project.toLowerCase().localeCompare(b.project.toLowerCase()));

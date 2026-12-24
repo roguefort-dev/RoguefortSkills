@@ -11,6 +11,12 @@ Problem: A cheap test of a block leaves several candidates; each gets an exact t
 
 ## Go straight to
 
-- exact test of about 20 steps or more, few blocks: **D** (`jolt-004`). Faster than A 1.39-3.9x, B 1.29-3.2x, C 1.21-2.7x.
-- cheap exact test, or many blocks: **C** (`faiss-059`). Faster than A 1.07-2.2x, B 0.81-1.38x, D 0.93-2.5x. Slower in some cases than B (most in "256 blocks, exact test of 20 steps, far bounds, ns per block", all instructions).
-- cheap exact test and candidates that improve all the time: **A** (as described above). Faster than B 1.01-3.8x, C 1.1-2.1x, D 1.66-2.7x.
+- size: few blocks; use: exact test of about 20 steps or more: **D** (`jolt-004`). Gain over A 1.39-3.9x, B 1.29-3.2x, C 1.20-2.7x.
+- size: few blocks; use: cheap exact test; order: bounds in no order: **C** (`faiss-059`). Gain over A 1.10-1.23x, B 1.18-1.38x, D 1.08-1.63x.
+- size: hundreds of blocks; use: costly exact test, or bounds in no order: **B** (`embree-004`). Gain over A 0.88-2.3x, C 0.86-1.24x, D 0.92-2.6x. Slower than A in "256 blocks, exact test of 20 steps, near bounds, falling, ns per block" (compiled with AVX-512), C in "256 blocks, exact test of 3 steps, near bounds, ns per block" (compiled for plain x86-64).
+- use: cheap exact test; order: each candidate improves the result: **A**. Gain over B 1.01-3.8x, C 1.10-2.1x, D 1.66-2.7x.
+- Anything else: **D** (`jolt-004`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `candidates-with-lower-bounds` if the exact test is a loop over the few points of a group (nearest point).

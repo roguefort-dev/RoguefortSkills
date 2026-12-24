@@ -1,0 +1,14 @@
+{"versions":["start: two maps marked by every write","not in a card: second change map for a running scan","libuv-020 adapted: two bits in one byte","bevy-027: times, and the newest of each block"],"cases":{
+"16384 parts, 500 writes between tasks, scan during 3 of 10":{"unit":"ns","base":{"0":5.95,"1":6.36,"2":6.988,"3":10.66},"native":{"0":5.535,"1":5.36,"2":6.083,"3":3.756}},
+"16384 parts, 500 writes alone":{"unit":"ns","base":{"0":0.6948,"1":0.7417,"2":0.7158,"3":0.7453},"native":{"0":0.5298,"1":0.406,"2":0.402,"3":0.4558}},
+"16384 parts, 500 writes between tasks, scan during 10 of 10":{"unit":"ns","base":{"0":8.156,"1":8.848,"2":7.912,"3":15.77},"native":{"0":6.52,"1":6.62,"2":6.348,"3":4.011}},
+"16384 parts, 50000 writes between tasks, scan during 3 of 10":{"unit":"ns","base":{"0":1.108,"1":1.034,"2":1.101,"3":0.8542},"native":{"0":0.6758,"1":0.6484,"2":0.6752,"3":0.4578}},
+"16384 parts, 50000 writes alone":{"unit":"ns","base":{"0":0.745,"1":0.3947,"2":0.3933,"3":0.427},"native":{"0":0.4169,"1":0.3923,"2":0.3933,"3":0.4197}},
+"16384 parts, 50000 writes between tasks, scan during 10 of 10":{"unit":"ns","base":{"0":0.7964,"1":0.699,"2":0.6442,"3":0.5522},"native":{"0":0.6692,"1":0.679,"2":0.657,"3":0.455}},
+"1048576 parts, 500 writes between tasks, scan during 3 of 10":{"unit":"ns","base":{"0":144.9,"1":153.5,"2":154.6,"3":120.3},"native":{"0":108.9,"1":99.32,"2":102.9,"3":39.05}},
+"1048576 parts, 500 writes alone":{"unit":"ns","base":{"0":0.9599,"1":0.7681,"2":0.7689,"3":0.8952},"native":{"0":0.7137,"1":0.4375,"2":0.4351,"3":0.5784}},
+"1048576 parts, 500 writes between tasks, scan during 10 of 10":{"unit":"ns","base":{"0":144.2,"1":158,"2":149.6,"3":133},"native":{"0":110.9,"1":119.4,"2":102.9,"3":44.76}},
+"1048576 parts, 50000 writes between tasks, scan during 3 of 10":{"unit":"ns","base":{"0":6.162,"1":5.626,"2":6.38,"3":10.15},"native":{"0":4.378,"1":4.048,"2":4.724,"3":2.85}},
+"1048576 parts, 50000 writes alone":{"unit":"ns","base":{"0":0.848,"1":0.45,"2":0.4191,"3":0.8194},"native":{"0":0.6853,"1":0.3974,"2":0.402,"3":0.5663}},
+"1048576 parts, 50000 writes between tasks, scan during 10 of 10":{"unit":"ns","base":{"0":4.946,"1":4.662,"2":4.295,"3":7.14},"native":{"0":4.545,"1":4.421,"2":4.122,"3":2.697}}
+}}

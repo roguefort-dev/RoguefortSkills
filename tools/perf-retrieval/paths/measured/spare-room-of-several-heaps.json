@@ -1,0 +1,20 @@
+{"versions":["start: a share of the live data","the same room for each","v8-173 share memory by the square root","the same without the speed","caffeine-002 adapted: room moves to where it gains"],"cases":{
+"2 heaps, one large and slow, one small and busy, memory 1.5 times the live data: cleaning":{"unit":"s","base":{"0":198.5,"1":11.75,"2":12.16,"3":31.84,"4":18.72},"native":{"0":198.5,"1":11.75,"2":12.16,"3":31.84,"4":18.72}},
+"2 heaps, one large and slow, one small and busy, memory 1.5 times the live data: highest":{"unit":"times live","base":{"0":2.324,"1":2.323,"2":2.46,"3":2.312,"4":2.62},"native":{"0":2.324,"1":2.323,"2":2.46,"3":2.312,"4":2.62}},
+"2 heaps, one large and slow, one small and busy, memory 1.5 times the live data: average reached":{"unit":"times live","base":{"0":1.491,"1":1.494,"2":1.498,"3":1.498,"4":1.49},"native":{"0":1.491,"1":1.494,"2":1.498,"3":1.498,"4":1.49}},
+"2 heaps, one large and slow, one small and busy, memory 3 times the live data: cleaning":{"unit":"s","base":{"0":40.41,"1":2.287,"2":2.31,"3":5.973,"4":7.34},"native":{"0":40.41,"1":2.287,"2":2.31,"3":5.973,"4":7.34}},
+"2 heaps, one large and slow, one small and busy, memory 3 times the live data: highest":{"unit":"times live","base":{"0":5.24,"1":5.291,"2":5.853,"3":5.352,"4":5.53},"native":{"0":5.24,"1":5.291,"2":5.853,"3":5.352,"4":5.53}},
+"2 heaps, one large and slow, one small and busy, memory 3 times the live data: average reached":{"unit":"times live","base":{"0":3.002,"1":3.002,"2":3,"3":3,"4":3.026},"native":{"0":3.002,"1":3.002,"2":3,"3":3,"4":3.026}},
+"4 heaps of any kind, memory 1.5 times the live data: cleaning":{"unit":"s","base":{"0":182.6,"1":133.7,"2":71.48,"3":91.28,"4":88.25},"native":{"0":182.6,"1":133.7,"2":71.48,"3":91.28,"4":88.25}},
+"4 heaps of any kind, memory 1.5 times the live data: highest":{"unit":"times live","base":{"0":2.38,"1":2.124,"2":2.358,"3":2.212,"4":2.231},"native":{"0":2.38,"1":2.124,"2":2.358,"3":2.212,"4":2.231}},
+"4 heaps of any kind, memory 1.5 times the live data: average reached":{"unit":"times live","base":{"0":1.5,"1":1.496,"2":1.5,"3":1.497,"4":1.499},"native":{"0":1.5,"1":1.496,"2":1.5,"3":1.497,"4":1.499}},
+"4 heaps of any kind, memory 3 times the live data: cleaning":{"unit":"s","base":{"0":63.54,"1":67.67,"2":34.24,"3":50.87,"4":43.07},"native":{"0":63.54,"1":67.67,"2":34.24,"3":50.87,"4":43.07}},
+"4 heaps of any kind, memory 3 times the live data: highest":{"unit":"times live","base":{"0":5.742,"1":4.994,"2":5.811,"3":5.151,"4":5.66},"native":{"0":5.742,"1":4.994,"2":5.811,"3":5.151,"4":5.66}},
+"4 heaps of any kind, memory 3 times the live data: average reached":{"unit":"times live","base":{"0":3.005,"1":3,"2":3.003,"3":3.006,"4":3.001},"native":{"0":3.005,"1":3,"2":3.003,"3":3.006,"4":3.001}},
+"12 heaps, most small, memory 1.5 times the live data: cleaning":{"unit":"s","base":{"0":592.7,"1":779.6,"2":303.5,"3":457.6,"4":416.3},"native":{"0":592.7,"1":779.6,"2":303.5,"3":457.6,"4":416.3}},
+"12 heaps, most small, memory 1.5 times the live data: highest":{"unit":"times live","base":{"0":2.208,"1":1.976,"2":2.206,"3":2.075,"4":2.014},"native":{"0":2.208,"1":1.976,"2":2.206,"3":2.075,"4":2.014}},
+"12 heaps, most small, memory 1.5 times the live data: average reached":{"unit":"times live","base":{"0":1.5,"1":1.5,"2":1.5,"3":1.5,"4":1.5},"native":{"0":1.5,"1":1.5,"2":1.5,"3":1.5,"4":1.5}},
+"12 heaps, most small, memory 3 times the live data: cleaning":{"unit":"s","base":{"0":131.8,"1":150.2,"2":64.34,"3":94.51,"4":84.13},"native":{"0":131.8,"1":150.2,"2":64.34,"3":94.51,"4":84.13}},
+"12 heaps, most small, memory 3 times the live data: highest":{"unit":"times live","base":{"0":5.122,"1":4.326,"2":5.058,"3":4.505,"4":4.537},"native":{"0":5.122,"1":4.326,"2":5.058,"3":4.505,"4":4.537}},
+"12 heaps, most small, memory 3 times the live data: average reached":{"unit":"times live","base":{"0":2.999,"1":3,"2":3,"3":3.001,"4":3},"native":{"0":2.999,"1":3,"2":3,"3":3.001,"4":3}}
+}}

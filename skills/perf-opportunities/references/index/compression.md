@@ -2,16 +2,16 @@
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-125 | Store the allocation size in the spare values of a one-byte type tag | If a node header has a one-byte type and only a few types exist, let all remaining values mean "data block of size class k".
 - arrow-169 | Decode run-length flags straight into the bitmap | If the source stores flags as runs and packed bits, and the target wants packed bits, go directly: fill a range for a run and copy bits for a packed group.
-- astcenc-095 | Merge the fields of a group and write them at once | If a group of values is stored as alternating short fields, split the writer by kind of group before the loop.
+- astcenc-095 | Merge the fields of a group and write them at once | If a group of values is stored as alternating short fields, split the writer by kind of group before the loop. [path: pack-groups-with-shared-codes]
 - astcenc-097 | Move the last wide load back so that it stays in the buffer | Near the end of a short buffer, load the last full word that lies inside it, and correct the shift for the bits skipped.
 - astcenc-098 | Compare parts of a packed block through a mask | If two fields of a packed block together fill it, such as "top n bits" and "the rest", build a mask from n and compare or combine blocks with bitwise operations.
 - boringssl-128 | Track recently seen sequence numbers as bits relative to the highest one | Store the highest number seen and one bit for each of the last W numbers.
 - brotli-081 | Keep the next unread bit at bit zero of the accumulator | Consume bits by shifting the accumulator down rather than advancing a separate bit offset that every peek must apply.
-- brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there.
+- brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there. [path: pack-groups-with-shared-codes]
 - bun-093 | Reject poor matches with a bit-parallel common subsequence | The length of the longest common subsequence of two short words can be computed with one addition and a few bit operations per character.
 - bun-094 | Mark the usual case with a bit and store only the exceptions | Tables of related columns often change in step.
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
@@ -23,7 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-087 | Convert input once when it enters the window, not at every use | If each decode step inverts, swaps or biases the same buffered state, store the state in the converted form.
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
 - dragonfly-116 | Store ASCII text with seven bits per character | The top bit of each ASCII byte is zero. Remove it and store eight characters in seven bytes. Keep a mark that says whether the text is packed, because other text must stay as it is.
-- duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse, QuestDB, Velox)
+- duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse, QuestDB, Velox) [path: dictionary-rows-in-small-batches]
 - duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics, Lucene, FLAC)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits. (also: .NET)
 - duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB, Lucene, Velox, Bevy, Apache Arrow)
@@ -36,9 +36,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-077 | Compress floats by exploiting their structure: XOR with similar neighbours, or recover hidden decimals (Chimp/Patas, ALP) | Consecutive floats share sign, exponent and high mantissa bits, so XOR each value with a well-matching recent value and store only the meaningful bits. (also: QuestDB, VictoriaMetrics, Apache Arrow)
 - eigen-123 | Count matching lanes with a mask and a population count | Compare all lanes at once, move one bit per lane to an integer, and count its bits.
 - eigen-125 | Compare packed floats through their bit patterns | Floats are stored as sign and magnitude, and larger magnitudes have larger bit patterns. (also: SLEEF)
-- faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. (also: Valkey)
+- faiss-103 | Count bits with a 16-entry shuffle and reduce once | Without a vector popcount instruction, split bytes into nibbles, look both up in a 16-entry table of bit counts, and add. (also: Valkey) [path: nearest-pattern-of-a-grouping, ones-in-a-bitmap]
 - faiss-104 | Store small integers as bit planes and multiply with AND and popcount | To compute dot products between a one-bit vector and a vector of few-bit integers, rearrange the integers into planes, where plane j holds bit j of every element. (also: Lucene)
-- faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order. (also: Lucene)
+- faiss-106 | Convert a float to a short unsigned key that sorts the same way | To pack a distance with an id or to sort by integers, convert the float's bits to an unsigned number with the same order. (also: Lucene) [path: best-hits-by-score-and-number]
 - faiss-107 | Number a constrained set of vectors by counting instead of listing | When only vectors with a certain property occur, for example a fixed sum of squares, give each a consecutive number. (also: Vectorscan)
 - faiss-108 | Compute the position in a packed layout once per record | Accessor functions for interleaved layouts often derive block, lane and byte from the record number on every field.
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position. (also: libvips)
@@ -70,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-081 | Do not store address bits that are always zero | Offsets of aligned objects have low bits that are always zero.
 - jolt-082 | Drop the largest component of a unit vector and rebuild it from the others | The squares of a unit vector sum to one, so one component follows from the rest.
 - jpegturbo-076 | Accumulate variable-length codes in the widest register and drain several bytes at once | Collect output bits in the largest integer the machine holds in one register, and only move data to memory when a good part of that register is full.
-- jpegturbo-079 | Build a bitmap of non-zero elements and jump between them with a trailing-zero count | For a small, mostly empty array, first compute one bit per element that says whether it is non-zero.
+- jpegturbo-079 | Build a bitmap of non-zero elements and jump between them with a trailing-zero count | For a small, mostly empty array, first compute one bit per element that says whether it is non-zero. [path: mostly-zero-bytes-times-a-small-matrix]
 - libdeflate-077 | Read virtual zeros past the end and check for overread once | A decoder with lookahead often asks for more bits than remain, even in valid input. (also: libjxl)
 - libdeflate-079 | Compute the exact output size first, then write without checks | The size of an encoded block follows from symbol counts and code lengths, before any byte is written.
 - libdeflate-080 | Limit the largest item so more items fit in one batch | Choose format parameters so that several worst-case items fit in one machine word.
@@ -89,7 +89,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-097 | Encode clustered positions as a base plus bitmaps | Sorted, aligned positions that come in dense runs need far less than one word each.
 - mold-098 | Give the shortest codes to the most frequent entries | In a format with variable-length integers, the numbering of a table is free to choose.
 - opus-114 | Store layer weights as 8-bit integers in a blocked layout | Store a large weight matrix as 8-bit integers in small interleaved blocks, quantise the input vector to 8 bits, accumulate in a scaled integer domain and rescale once at the end.
-- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey, DataFusion, Velox, Apache Arrow)
+- polars-116 | Walk set bits a word at a time, and treat full words as a range | To visit the positions selected by a bitmap, load a whole word, skip it when zero, extract set bits one by one when mixed, and emit a plain counted loop when it is all ones. (also: Valkey, DataFusion, Velox, Apache Arrow) [path: one-record-for-each-set-bit, positions-of-matching-slots]
 - polars-117 | Combine a mask of a mask with a bit-deposit, not through index lists | When a second mask describes only the items that passed a first mask, expand it into the positions of the first mask's ones, a word at a time.
 - scylladb-107 | Read a variable-length number with one wide load | When the first byte tells how many bytes follow, load eight bytes at once and shift away those that do not belong to the number.
 - scylladb-108 | Write the usual short number and its padding with one store | When a number nearly always fits in two bytes and is followed by padding, compute both bytes with a few bit operations and write them together with the zero padding in one wide store.
@@ -117,9 +117,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-108 | Record the planned sampling time while the real one stays close to it | A periodic job fires a few milliseconds early or late.
 - victoriametrics-109 | Write length-prefixed nested messages backwards | In formats where each nested message starts with its length, fill the buffer from the end.
 - victoriametrics-110 | Limit the number of distinct keys with a bitmap of fixed size | To allow at most n distinct keys per period, set a few hashed bits per key in a bitmap.
-- x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
-- x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
-- x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number. (also: FLAC)
+- x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask. [path: mostly-zero-bytes-times-a-small-matrix]
+- x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol. [path: pack-groups-with-shared-codes]
+- x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number. (also: FLAC) [path: pack-groups-with-shared-codes]
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end. (also: DataFusion)
 - yyjson-063 | Validate a multi-byte sequence with one word load, a mask and a pattern | Load the whole candidate sequence as one integer.
 - zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate, libjxl, Go)

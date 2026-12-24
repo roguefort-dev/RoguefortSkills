@@ -12,8 +12,9 @@ Problem: Several garbage-collected heaps, or caches with clean-ups, share the me
 
 ## Go straight to
 
-- many heaps, or heaps of any kind: **C** (`v8-173`). Faster than A 1.86-17x, B 0.97-2.6x, D 1.28-2.6x, E 1.23-3.2x.
+- size: any: **C** (`v8-173`). Gain over A 1.86-17x, B 0.97-2.6x, D 1.28-2.6x, E 1.23-3.2x.
 
 ## Notes
 
 - These are times of a model, not of a real collector.
+- Not exactly the same result: within the split of the memory: all versions use the same amount on average, but give each heap another share.

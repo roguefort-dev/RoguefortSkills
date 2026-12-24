@@ -7,11 +7,12 @@ Problem: A move-to-front list of up to 256 symbols.
 - **A**: entries moved back one by one
 - **B** `croaring-009`: one block move
 - **C**: overlapping blocks of 16, from the end
-- **D** `meshopt-072`: the first 16 places in a register, turned by a shuffle
+- **D** `meshopt-072`: the first 16 places in a register, turned by a shuffle. Needs AVX2.
 
 ## Go straight to
 
-- any stream: **D** (`meshopt-072`). Faster than A 2.2-9.0x, B 1.11-12x, C 1.54-9.5x.
+- size: any: **D** (`meshopt-072`). Gain over A 2.2-9.0x, B 1.11-12x, C 1.54-9.5x.
+  - On a processor without AVX2: **B** (`croaring-009`). Gain over A 0.75-3.3x, C 0.78-1.57x. Slower than A in "places 0 to 3: ns per symbol" (compiled for plain x86-64), C in "places 0 to 3: ns per symbol" (compiled for plain x86-64).
 
 ## Notes
 

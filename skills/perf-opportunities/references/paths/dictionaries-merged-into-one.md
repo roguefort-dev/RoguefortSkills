@@ -14,5 +14,11 @@ Problem: Join parts of a column that each have codes and a dictionary of their o
 
 ## Go straight to
 
-- dictionaries not much longer than the parts: **F** (`arrow-026` + `envoy-077` + `duckdb-093`). Faster than A 4.3-328x, B 1.08-67x, C 2.4-54x, D 0.98-38x, E 0.92-23x, G 0.88-37x. Slower in some cases than G (most in "half in common: 1000 words, 40 parts of 8192 rows", all instructions).
-- dictionaries longer than the parts: **B** (`questdb-041`). Faster than A 0.9-1.1x, C 2.5-194x, D 1.43-80x, E 1.42-79x, F 1.41-3.3x, G 1.32-1.51x.
+- size: dictionaries shorter than the parts: **F** (`arrow-026` + `envoy-077` + `duckdb-093`). Gain over A 4.3-328x, B 1.08-67x, C 2.4-54x, D 0.98-38x, E 0.92-23x, G 0.88-37x. Slower than G in "half in common: 1000 words, 40 parts of 8192 rows" (compiled with AVX-512).
+- size: dictionaries longer than the parts: **A**. Gain over B 0.91-1.11x, C 2.3-214x, D 1.35-89x, E 1.34-87x, F 1.33-3.7x, G 1.36-1.46x.
+- Anything else: **F** (`arrow-026` + `envoy-077` + `duckdb-093`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `dictionary-rows-in-small-batches` if each row only needs a value worked out from its text.
+- Not exactly the same result: within the new dictionary: it may hold words that no row uses, and in another order; every row keeps its text.

@@ -1,6 +1,6 @@
 # Candidates with lower bounds
 
-Problem: Up to 8 candidates come with lower bounds, then each one gets an exact test.
+Problem: Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
 
 ## Versions
 
@@ -11,5 +11,10 @@ Problem: Up to 8 candidates come with lower bounds, then each one gets an exact 
 
 ## Go straight to
 
-- compact groups, or groups of about 32 points: **D** (`jolt-004`). Faster than A 0.92-3.4x, B 0.92-2.2x, C 0.95-2.5x.
-- wide groups of a few points: **A** (as described above). Faster than B 1.02-1.31x, C 1.1-1.48x, D 0.98-1.31x.
+- shape: compact groups, or groups of about 32 points: **D** (`jolt-004`). Gain over A 0.92-3.4x, B 0.92-2.2x, C 0.95-2.5x.
+- shape: wide groups of a few points: **A**. Gain over B 1.02-1.31x, C 1.10-1.48x, D 0.98-1.31x.
+- Anything else: **D** (`jolt-004`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `candidates-after-improvement` if the exact test is one chain of steps that depend on each other.

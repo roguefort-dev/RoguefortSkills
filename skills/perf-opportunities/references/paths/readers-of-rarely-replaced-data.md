@@ -15,10 +15,14 @@ Problem: Many threads read data that is replaced seldom.
 
 ## Go straight to
 
-- data replaced seldom: **G** (`nats-071` + `varnish-109`). Faster than A 1.34-62x, B 1.34-1.57x, C 1.7-295x, D 1.92-184x, E 2.1-2.5x, F 3.5-407x, H 1.06-1.25x.
-- data replaced after a few hundred reads, several threads: **H** (`lmdb-044`). Faster than A 16-44x, B 1.33-1.55x, C 68-195x, D 32-98x, E 1.89-4.9x, F 85-349x, G 0.94-2.0x.
+- rate: replaced seldom (after 20,000 reads or more) or never: **G** (`nats-071` + `varnish-109`). Gain over A 1.34-62x, B 1.34-1.57x, C 1.70-295x, D 1.92-184x, E 2.1-2.5x, F 3.5-407x, H 1.06-1.25x.
+- threads: one reader; rate: replaced after a few hundred reads: **G** (`nats-071` + `varnish-109`). Gain over A 1.53-1.74x, B 1.47-1.49x, C 1.69-1.83x, D 1.95-2.1x, E 2.1-2.4x, F 3.4-3.9x, H 1.10-1.21x.
+- threads: several readers; rate: replaced after a few hundred reads: **H** (`lmdb-044`). Gain over A 16-44x, B 1.33-1.55x, C 68-195x, D 32-98x, E 1.89-4.9x, F 85-349x, G 0.94-2.0x.
+- Anything else: **H** (`lmdb-044`), the best over all measured cases without special needs.
 
 ## Notes
 
+- See the path `elements-read-from-a-shared-list` if single elements of a list are replaced.
 - The old data lives until each thread has read again (G); with H the writer knows when it can go.
 - In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
+- Not exactly the same result: within the age of the data: a reader may still see the version that was replaced a moment ago.

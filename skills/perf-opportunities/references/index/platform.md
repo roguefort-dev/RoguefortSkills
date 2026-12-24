@@ -2,7 +2,7 @@
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-126 | Choose the kernel at run time once, with a good default for unknown CPUs | Detect the CPU model for hand-tuned settings, but base the default on feature bits rather than on a safe minimum.
 - ares-059 | Target a portable JIT IR instead of one host ISA | A JIT written straight to x86 encodings runs at interpreter speed on every other CPU.

@@ -2,13 +2,13 @@
 
 Avoiding heap traffic: pools, arenas, reuse, stack and inline storage, sizing.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-105 | Double small arrays, grow large ones by a quarter | Doubling keeps reallocation rare, but the last doubling leaves up to half of a big array unused. (also: Faiss, NumPy)
 - abseil-107 | Take worst-case scratch space from the stack in size steps | If scratch memory has a known maximum but usually needs little, round the request up to one of a few constant sizes and call a non-inlined function for that size, which holds the array in its own frame and… (also: NumPy)
 - aeron-047 | Reserve space in the destination and encode in place (claim, write, commit) | Instead of building a message in a scratch buffer and copying it into a log or queue, reserve a slot in the destination, encode directly into it, and publish it with a single commit store. (also: SoundTouch, LMDB, uWebSockets, QuestDB, fasthttp)
 - aeron-048 | Gather multi-part messages straight into the destination | When a message is a header plus a body (or several pieces), accept the pieces as a vector and copy each directly into its final position, instead of concatenating them into a temporary buffer first.
-- aeron-051 | Iterate plain arrays by index; replace them copy-on-write when membership changes | On hot paths, hold collections as plain arrays iterated with indexed loops. (also: .NET, LMAX Disruptor)
+- aeron-051 | Iterate plain arrays by index; replace them copy-on-write when membership changes | On hot paths, hold collections as plain arrays iterated with indexed loops. (also: .NET, LMAX Disruptor) [path: elements-read-from-a-shared-list]
 - aeron-056 | Keep primitives unboxed | Compare enums by identity instead of boxed integers by `equals`. (also: Flycast)
 - aeron-058 | Allocate and copy only on the branch that needs it, and drop references early | Do not decode, copy or allocate data that most callers never use.
 - aeron-060 | In C and C++, never construct, copy or relocate what you may not need | Pass callables by reference or perfect-forward them, embed members by value, look up before emplacing, move rather than copy, and grow buffers with `realloc`.
@@ -42,7 +42,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-070 | Choose initial capacity from measured distributions | Set the initial capacity of inline arrays and tables so the measured common case never grows, and bound how later growth proceeds. (also: libuv, Wasmtime)
 - datafusion-098 | Return a view when the selected row numbers form an unbroken run | Operators often build a list of row numbers and copy those rows.
 - datafusion-101 | When a vector is split, copy the shorter part and hand over the buffer with the longer one | To take the first n values out of a vector, one of the two parts needs a new buffer.
-- datafusion-102 | Keep one set of (group, value) pairs in place of a set per group | For distinct values per group, put the group number into the key and use a single hash set.
+- datafusion-102 | Keep one set of (group, value) pairs in place of a set per group | For distinct values per group, put the group number into the key and use a single hash set. [path: distinct-values-per-group]
 - datafusion-106 | Rewrite a tree in place when you own it | Pass the tree by ownership through the rewrite.
 - dav1d-070 | Free and allocate instead of reallocating when the old contents are dead | A resize that preserves data is only right if the data is still needed. (also: Oxc)
 - dolphin-040 | Store values contiguously and skip temporary strings | A vector of pointers to small structs costs one heap allocation per element plus a pointer chase on every access. (also: Mesen2)
@@ -98,7 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-072 | Recycle instead of reallocating: scratch buffers, free lists and bounded pools | Keep output scratch buffers, queues that keep their capacity and bounded pools of expensive objects, and reuse them rather than allocating fresh ones each time. (also: RocksDB, Pebble, Varnish, curl, Tokio, FFmpeg, Tantivy, libvips, Dragonfly, HarfBuzz, Go, fasthttp)
 - envoy-074 | Bound buffered bytes with high/low watermarks and backpressure | Give every buffer a high and a low watermark; above high, stop reading from the source; below low, resume; and stop reading entirely while waiting on an async dependency or when buffering is only speculative.
 - envoy-075 | Account buffer memory per stream and reclaim from the largest first | Charge buffered bytes to per-stream accounts kept in log2 size-class buckets, move an account only when its class changes, and under pressure reset the largest consumers first with a cap per pass.
-- envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish, curl, Eigen, Apache Arrow, .NET, Bun)
+- envoy-077 | Transform or allocate only when the input actually needs it | Scan read-only first to decide whether canonicalization is needed, and short-circuit identity operations (joining with an empty value) to return the original. (also: Varnish, curl, Eigen, Apache Arrow, .NET, Bun) [path: dictionaries-merged-into-one]
 - esbuild-049 | Turn garbage collection off in a process that is about to exit | A command that runs once and exits can let memory grow and leave cleanup to the operating system.
 - esbuild-050 | Release per-job state when a job ends, including on cancellation | A long-lived process must drop everything tied to a job on success, failure and cancel.
 - faiss-075 | Free the source while the target grows | When converting one large structure into another, avoid holding both completely. (also: Polars)
@@ -415,7 +415,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - v8-165 | Put data that is likely to last straight into long-term storage | A generational design assumes that most new data dies soon.
 - v8-169 | After a round with many survivors, move everything straight to its final place | If objects are normally copied to a waiting area first and to the long-term area later, watch how many survive.
 - v8-170 | Hand over a page that is mostly full instead of copying its contents | When live objects are to move from one area to another, look at how full each page is.
-- v8-173 | Give spare memory by the square root of the size, not in proportion | Several heaps or caches share the memory of a machine.
+- v8-173 | Give spare memory by the square root of the size, not in proportion | Several heaps or caches share the memory of a machine. [path: spare-room-of-several-heaps]
 - valkey-084 | Give pages of a retired array back in slices as you pass them | While a large array is being drained from front to back, tell the operating system every few pages that the drained pages are no longer needed.
 - varnish-054 | Reserve the rest of the arena, write in place, commit the actual length | When an output's size is unknown but bounded, reserve all remaining arena space, format or receive directly into it, then release everything past the bytes actually written. (also: Pebble, Cap'n Proto, Go)
 - varnish-055 | Snapshot and roll back the arena around bounded scopes | Record the arena pointer before a scoped operation (a script call, an include, a protocol frame, a failed attempt) and reset to it afterwards.

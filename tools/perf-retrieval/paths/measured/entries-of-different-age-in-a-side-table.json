@@ -1,0 +1,12 @@
+{"versions":["start: every entry is tested","dotnet-035 age entries of a side table","pebble-041 adapted: bits with a word above","haproxy-012 adapted: bits for each age","rocksdb-004 adapted: a list of the new entries"],"cases":{
+"4096 entries, 4 new ones a round at random places":{"unit":"ns","base":{"0":836.7,"1":321.8,"2":51.22,"3":77.75,"4":41.57},"native":{"0":729.7,"1":107.1,"2":45.21,"3":59.25,"4":30.55}},
+"4096 entries, 200 new ones a round at random places":{"unit":"ns","base":{"0":3506,"1":5139,"2":1412,"3":1284,"4":1215},"native":{"0":812.3,"1":875,"2":922,"3":857,"4":798}},
+"4096 entries, 4 new ones a round next to each other":{"unit":"ns","base":{"0":1555,"1":213.3,"2":78.44,"3":118.5,"4":78.12},"native":{"0":725,"1":56.41,"2":39.39,"3":47,"4":29.9}},
+"4096 entries, 200 new ones a round next to each other":{"unit":"ns","base":{"0":1745,"1":672.3,"2":767.3,"3":745.3,"4":859},"native":{"0":803.7,"1":228.9,"2":435,"3":403,"4":549}},
+"1048576 entries, 4 new ones a round at random places":{"unit":"ns","base":{"0":218600,"1":15130,"2":8802,"3":13140,"4":6953},"native":{"0":188200,"1":8925,"2":6804,"3":8161,"4":4226}},
+"1048576 entries, 200 new ones a round at random places":{"unit":"ns","base":{"0":257200,"1":30080,"2":10510,"3":16660,"4":9547},"native":{"0":189800,"1":19250,"2":9499,"3":11470,"4":6202}},
+"1048576 entries, 4000 new ones a round at random places":{"unit":"ns","base":{"0":250500,"1":220300,"2":39060,"3":55500,"4":35670},"native":{"0":194700,"1":76390,"2":36390,"3":50000,"4":32950}},
+"1048576 entries, 4 new ones a round next to each other":{"unit":"ns","base":{"0":393100,"1":19930,"2":11690,"3":22060,"4":11440},"native":{"0":190800,"1":13100,"2":9494,"3":11470,"4":5354}},
+"1048576 entries, 200 new ones a round next to each other":{"unit":"ns","base":{"0":221600,"1":15600,"2":7816,"3":13100,"4":7553},"native":{"0":189100,"1":8798,"2":6956,"3":8418,"4":4879}},
+"1048576 entries, 4000 new ones a round next to each other":{"unit":"ns","base":{"0":320700,"1":21260,"2":17760,"3":21680,"4":18040},"native":{"0":201800,"1":19600,"2":22870,"3":23390,"4":21890}}
+}}

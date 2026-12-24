@@ -1,0 +1,18 @@
+{"versions":["start: library: greatest error","bevy-071 cheap arc cosine: greatest error","volk-050 folded, odd polynomial: greatest error","speexdsp-029 square fitted, then root: greatest error","libvips-033 table of 1,025 points: greatest error","start: library","bevy-071 cheap arc cosine","volk-050 folded, odd polynomial","speexdsp-029 square fitted, then root","libvips-033 table of 1,025 points","filament-030: other answers than the library, by rounding","start: library, then compared","bevy-071 cheap arc cosine, then compared","filament-030 cosine compared with the cosine of the limit"],"cases":{
+"1000 cosines":{"unit":"millionths of a radian","base":{"0":0.145,"1":9013,"2":0.2639,"3":13.76,"4":13990},"native":{"0":0.145,"1":9013,"2":0.2639,"3":13.76,"4":13990}},
+"1000 cosines (ns)":{"unit":"ns","base":{"5":4.63,"6":0.2791,"7":0.9827,"8":0.5287,"9":2.105},"native":{"5":4.694,"6":0.1264,"7":0.283,"8":0.1479,"9":1.633}},
+"1000 cosines: angle below a limit?":{"unit":"items","base":{"10":0},"native":{"10":0}},
+"1000 cosines: angle below a limit? (ns)":{"unit":"ns","base":{"11":4.66,"12":0.3187,"13":0.0932},"native":{"11":4.835,"12":0.1349,"13":0.039}},
+"1000 cosines close to 1":{"unit":"millionths of a radian","base":{"0":0.007456,"1":98.85,"2":0.01413,"3":0.5138,"4":15630},"native":{"0":0.007456,"1":98.85,"2":0.01413,"3":0.5138,"4":15630}},
+"1000 cosines close to 1 (ns)":{"unit":"ns","base":{"5":4.614,"6":0.2811,"7":0.9857,"8":0.5292,"9":2.053},"native":{"5":4.497,"6":0.1258,"7":0.2844,"8":0.1488,"9":1.803}},
+"1000 cosines close to 1: angle below a limit?":{"unit":"items","base":{"10":0},"native":{"10":0}},
+"1000 cosines close to 1: angle below a limit? (ns)":{"unit":"ns","base":{"11":5.191,"12":0.3203,"13":0.0973},"native":{"11":5.075,"12":0.135,"13":0.0349}},
+"1000000 cosines":{"unit":"millionths of a radian","base":{"0":0.154,"1":9013,"2":0.2981,"3":14.06,"4":15630},"native":{"0":0.154,"1":9013,"2":0.2981,"3":14.06,"4":15630}},
+"1000000 cosines (ns)":{"unit":"ns","base":{"5":8.97,"6":0.2934,"7":1.004,"8":0.5273,"9":2.144},"native":{"5":8.774,"6":0.1892,"7":0.2759,"8":0.1498,"9":1.662}},
+"1000000 cosines: angle below a limit?":{"unit":"items","base":{"10":0},"native":{"10":0}},
+"1000000 cosines: angle below a limit? (ns)":{"unit":"ns","base":{"11":8.858,"12":0.3144,"13":0.0936},"native":{"11":8.651,"12":0.1288,"13":0.0319}},
+"1000000 cosines close to 1":{"unit":"millionths of a radian","base":{"0":0.007559,"1":107.8,"2":0.01559,"3":0.5204,"4":15630},"native":{"0":0.007559,"1":107.8,"2":0.01559,"3":0.5204,"4":15630}},
+"1000000 cosines close to 1 (ns)":{"unit":"ns","base":{"5":4.729,"6":0.2843,"7":0.9992,"8":0.5266,"9":2.1},"native":{"5":4.489,"6":0.1601,"7":0.2761,"8":0.1615,"9":1.706}},
+"1000000 cosines close to 1: angle below a limit?":{"unit":"items","base":{"10":3},"native":{"10":3}},
+"1000000 cosines close to 1: angle below a limit? (ns)":{"unit":"ns","base":{"11":5.29,"12":0.3174,"13":0.0948},"native":{"11":5.112,"12":0.1311,"13":0.0312}}
+}}

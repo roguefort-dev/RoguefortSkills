@@ -13,9 +13,11 @@ Problem: Find the ids that stand in all of several sorted lists.
 
 ## Go straight to
 
-- all lists dense: **F** (`tantivy-006`). Faster than A 8.7-15x, B 4.6-8.6x, C 1.64-3.0x, D 1.8-2.7x, E 0.98-1.27x.
-- one list much shorter than the others: **D** (as described above). Faster than A 3.8-15x, B 2.4-7.8x, C 0.9-1.56x, E 2.3-152x, F 1.49-5.7x. Slower in some cases than C (most in "ids to 2^23, one in [5000, 10, 2], ns per id of the shortest list", plain x86-64).
+- shape: all lists dense: **F** (`tantivy-006`). Gain over A 8.7-15x, B 4.6-8.6x, C 1.64-3.0x, D 1.79-2.7x, E 0.98-1.27x.
+- shape: one list much shorter than the others: **D**. Gain over A 3.8-15x, B 2.4-7.8x, C 0.90-1.56x, E 2.3-152x, F 1.49-5.7x. Slower than C in "ids to 2^23, one in [5000, 10, 2], ns per id of the shortest list" (compiled for plain x86-64).
+- Anything else: **D**, the best over all measured cases without special needs.
 
 ## Notes
 
-- For two lists alone see the path `intersect-two-sorted-lists`.
+- See the path `intersect-two-sorted-lists` if there are only two lists.
+- See the path `groups-that-have-all-keys` if each group (table, document) can be asked for its keys.

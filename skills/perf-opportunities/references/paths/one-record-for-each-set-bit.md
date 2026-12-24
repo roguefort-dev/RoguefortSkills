@@ -10,12 +10,18 @@ Problem: Write one record for each set bit of a word.
 - **D** `croaring-034`: a table of positions for each byte
 - **E** `croaring-034`: the same, empty bytes skipped
 - **F** `polars-116`: full bytes handled as a range
-- **G** `croaring-066`: a compress instruction on 16-bit lanes
-- **H** `croaring-066`: a compress on bytes, only valid lanes stored
+- **G** `croaring-066`: a compress instruction on 16-bit lanes. Needs AVX-512.
+- **H** `croaring-066`: a compress on bytes, only valid lanes stored. Needs AVX-512.
 
 ## Go straight to
 
-- with AVX-512: **G** (`croaring-066`). Faster than A 3.7-8.5x, B 23-88x, C 12-18x, D 2.6-5.2x, E 7.3-19x, F 3.6-17x, H 0.87-1.62x. Slower in some cases than H (most in "2 to 14 targets", all instructions).
-- without AVX-512, more than about 4 bits set: **D** (`croaring-034`). Faster than A 1.54-3.2x, B 6.1-34x, C 2.4-6.7x, E 1.58-6.6x, F 1.21-6.6x.
-- up to 4 bits set, build with AVX2 but without AVX-512: **D** (`croaring-034`). Faster than A 1.43x, B 8.6x, C 7.0x, E 4.3x, F 3.2x.
-- up to 4 bits set, build without AVX2: **A** (`dolphin-173`). Faster than B 6.7x, C 4.3x, D 1.16x, E 3.1x, F 2.3x.
+- hits: up to 4 bits set: **G** (`croaring-066`). Gain over A 3.7x, B 23-25x, C 16-18x, D 2.6-4.4x, E 11-12x, F 8.5-8.7x, H 1.00-1.17x.
+  - On a processor without AVX-512: **A** (`dolphin-173`). Gain over B 6.7x, C 4.3x, D 1.16x, E 3.1x, F 2.3x.
+- hits: more than about 4 bits set: **G** (`croaring-066`). Gain over A 5.8-8.5x, B 31-88x, C 12-18x, D 2.6-5.2x, E 7.3-19x, F 3.6-17x, H 0.87-1.62x. Slower than H in "2 to 14 targets" (compiled with AVX-512).
+  - On a processor without AVX-512: **D** (`croaring-034`). Gain over A 1.54-1.82x, B 6.1-17x, C 2.4-3.6x, E 1.58-4.3x, F 1.21-3.3x.
+- Anything else: **D** (`croaring-034`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `changed-places-of-a-small-board` if two arrays are compared.
+- See the path `positions-of-matching-slots` if the positions come from a long table and not from single words.

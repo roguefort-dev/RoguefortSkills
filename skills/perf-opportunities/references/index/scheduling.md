@@ -2,7 +2,7 @@
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - astcenc-092 | Spend a smaller search budget on easy items | When an early result is already close to the target, cap the rest of the search.
 - bevy-127 | Work out job conflicts once and test one bit set at run time | If the resources a job may touch are known in advance, compare all pairs when the schedule is built and store a conflict bit set per job.
@@ -68,7 +68,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
 - faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl, SLEEF)
-- faust-076 | Cut a block into small steps only while a control is moving | Smooth control changes need small processing steps, but a constant control does not.
+- faust-076 | Cut a block into small steps only while a control is moving | Smooth control changes need small processing steps, but a constant control does not. [path: voice-with-controls-that-settle]
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA, Csound)
@@ -132,7 +132,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-077 | Ask for the largest of several overlapping areas first | If several inputs come from the same source with different margins, prepare the one with the widest margin first.
 - lmdb-048 | Limit the search for a perfect fit, in proportion to the request | Searching the free list for a contiguous run may never succeed when it is fragmented.
 - lmdb-049 | Move the cleanup trigger away when a sweep finds nothing | Start sweeping a table well before it is full.
-- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits. (also: V8, CPython)
+- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits. (also: V8, CPython) [path: operations-on-values-of-mixed-types]
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lucene-128 | Put several small parts into one task and give large parts their own | Sort the parts by size. A part above a limit becomes a task of its own. Collect smaller ones into a group until the group reaches the limit or a maximum number of parts. (also: Bevy)
 - lucene-131 | Merge tiny new parts before readers open them, with a time limit | When a new view of the data is opened, choose very small parts and merge them at once.

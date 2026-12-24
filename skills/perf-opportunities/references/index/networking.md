@@ -2,7 +2,7 @@
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - aeron-135 | Back-pressure producers with a shared position limit, bounded by buffer geometry | Publish a "how far you may write" position that the producer checks with one load, refuse (do not block) when ahead, and cap the window at a fraction of the buffer so producer, consumer and cleaner never…
 - aeron-136 | Do not let the slowest receiver throttle a fan-out group | Choose the multicast flow-control strategy deliberately: follow the fastest receiver and let laggards repair, or follow the slowest but drop receivers that stay behind; and keep unrelated clients off shared…

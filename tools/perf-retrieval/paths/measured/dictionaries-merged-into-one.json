@@ -1,0 +1,8 @@
+{"versions":["each row to its text and back","questdb-041 keep dictionary codes","whole dictionaries, index built anew","arrow-026 keep the merged dictionary open","the same + envoy-077 detect the identity map","the same + duckdb-093 one map for the same memory","datafusion-093 long dictionaries cut down first"],"cases":{
+"the same memory: 1000 words, 40 parts of 8192 rows":{"unit":"ns","base":{"0":20.9,"1":4.291,"2":3.382,"3":2.359,"4":1.45,"5":0.0637,"6":2.345},"native":{"0":22.45,"1":4.709,"2":3.884,"3":2.73,"4":1.533,"5":0.0721,"6":2.658}},
+"equal copies: 1000 words, 40 parts of 8192 rows":{"unit":"ns","base":{"0":21.27,"1":4.563,"2":3.608,"3":2.588,"4":1.478,"5":1.474,"6":2.508},"native":{"0":22.04,"1":4.705,"2":3.701,"3":2.773,"4":1.522,"5":1.489,"6":2.66}},
+"equal copies of a long one: 8000 words, 40 parts of 2000 rows":{"unit":"ns","base":{"0":32.6,"1":29.64,"2":98.92,"3":57.01,"4":56.07,"5":56.66,"6":44.85},"native":{"0":42.04,"1":39.76,"2":97.94,"3":56.87,"4":56.35,"5":56.06,"6":56.98}},
+"half in common: 1000 words, 40 parts of 8192 rows":{"unit":"ns","base":{"0":22.73,"1":5.998,"2":17.92,"3":4.688,"4":4.594,"5":4.646,"6":4.685},"native":{"0":24.31,"1":6.779,"2":18.5,"3":5.103,"4":4.657,"5":4.525,"6":3.971}},
+"nothing in common: 1000 words, 40 parts of 8192 rows":{"unit":"ns","base":{"0":26.87,"1":6.757,"2":49.59,"3":6.107,"4":6.141,"5":6.23,"6":5.611},"native":{"0":27.84,"1":6.539,"2":52.72,"3":6.18,"4":5.127,"5":5.554,"6":6.064}},
+"the same memory, few words used: 100000 words, 40 parts of 500 rows":{"unit":"ns","base":{"0":51.24,"1":56.65,"2":10990,"3":4541,"4":4450,"5":187.3,"6":74.64},"native":{"0":62.34,"1":64.23,"2":11570,"3":4636,"4":4672,"5":204.6,"6":87.89}}
+}}

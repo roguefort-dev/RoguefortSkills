@@ -11,9 +11,13 @@ Problem: Find the table entry whose grouping of items disagrees least with a giv
 - **E** `astcenc-036` + `ffx-027`: the masks in an array of their own
 - **F** `astcenc-036` + `ffx-027` + `entt-049`: only valid entries, packed
 - **G** `astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`: the same, without entries that are equal under other labels
-- **H** `astcenc-036` + `astcenc-014` + `faiss-103`: the same, bits counted with a shuffle
+- **H** `astcenc-036` + `astcenc-014` + `faiss-103`: the same, bits counted with a shuffle. Needs AVX2.
 
 ## Go straight to
 
-- three or four groups, or a machine with a popcount instruction: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Faster than A 4.4-15x, B 1.68-4.1x, C 1.05-1.96x, D 1.1-1.6x, E 1.47-1.59x, F 1.42-1.46x.
-- two groups, no popcount instruction: **H** (`astcenc-036` + `astcenc-014` + `faiss-103`). Faster than A 103x, B 96x, C 20x, D 5.4x, E 5.0x, F 4.4x, G 1.81x.
+- size: two groups:
+  - Compiled for plain x86-64: **H** (`astcenc-036` + `astcenc-014` + `faiss-103`). Gain over A 103x, B 96x, C 20x, D 5.4x, E 5.0x, F 4.4x, G 1.81x.
+    - On a processor without AVX2: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 57x, B 53x, C 11x, D 3.0x, E 2.7x, F 2.4x.
+  - Compiled with AVX-512 allowed: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 71x, B 151x, C 15x, D 4.2x, E 4.5x, F 2.2x, H 1.37x.
+- size: three or four groups: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 4.4-15x, B 1.68-4.1x, C 1.05-1.96x, D 1.10-1.60x, E 1.47-1.59x, F 1.42-1.46x.
+- Anything else: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`), the best over all measured cases without special needs.

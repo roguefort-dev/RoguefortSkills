@@ -17,7 +17,7 @@ Why it is faster: With large numbers a multiplication by one costs as much as an
 Applies elsewhere: Web / backend: Reducing a list of large objects (matrices, big decimals, merged documents): start from the first element. • Native / systems: Matrix powers, polynomial products, string or rope concatenation. • Audio / DSP / graphics: Product of transforms along a scene graph path: start with the first matrix, not with the identity. • Embedded: Software floating point or big-number products, where each operation is a library call.
 Watch out: Skipping work depending on the exponent reveals its bits, so this form is for public exponents only. Handle the case in which no factor appears at all.
 Seen in BoringSSL: 7e2a8a34ba 2018-04-10 Modular exponentiation with public exponents copies the first window value instead of multiplying the encoded number one by it. RSA verification with the same key rose from 30640.6 to 33305.8 operations per second for 2048 bits and from 8264.2 to 8835.4 for 4096 bits.
-Where it doesn't help: for long exponents, such as an inverse modulo a prime of 255 bits: use `boringssl-010` (Plan a short multiplication chain for an exponent that never changes); saving one product gave 0.98-1.02x; a planned chain for the fixed exponent gave 2.14-2.26x
+Where it doesn't help: for long exponents, such as an inverse modulo a prime of 255 bits: see the path `inverses-modulo-a-prime`; saving one product gave 0.98-1.02x; a planned chain for the fixed exponent gave 2.14-2.26x
 
 ### boringssl-003 — Start a digit-by-digit algorithm after the steps that cannot change anything
 Lens: algorithms · Source: BoringSSL · Also: Cycles

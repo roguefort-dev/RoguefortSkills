@@ -1,0 +1,4 @@
+{"versions":["start: inverse, then root, bit by bit","inverse, then root, runs of squarings (boringssl-010)","libsodium-004, bit by bit","libsodium-004, runs of squarings","boringssl-009: one inverse for 16, then roots"],"cases":{
+"squares and products for each root":{"unit":"steps","base":{"0":1010,"1":531.4,"2":505.4,"3":266.4,"4":285.8},"native":{"0":1010,"1":531.4,"2":505.4,"3":266.4,"4":285.8}},
+"root of u / v":{"unit":"ns","base":{"0":9572,"1":4431,"2":4788,"3":2242,"4":2439},"native":{"0":9122,"1":4502,"2":4579,"3":2272,"4":2460}}
+}}

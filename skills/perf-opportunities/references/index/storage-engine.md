@@ -2,7 +2,7 @@
 
 Persistence, logs, compaction, LSM trees, on-disk formats, filters, replication and recovery.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - aeron-109 | Keep storage metadata work off the critical path: roll after writing, grow geometrically, never dirty pages on reads | Do expensive segment rollover right after a write completes rather than before the next one; grow a memory-mapped index by a fraction of its size rather than linearly; and serve read-only queries by copying…
 - aeron-110 | Delete storage incrementally and optimistically | Queue file deletions and perform one per duty cycle; attempt the delete directly and investigate (existence checks, alternate names) only if it fails, instead of renaming or stat-ing every file up front.

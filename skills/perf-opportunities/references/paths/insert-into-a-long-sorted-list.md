@@ -1,6 +1,6 @@
 # Insert into a long sorted list
 
-Problem: Insert keys into a long sorted list.
+Problem: Insert keys one at a time into a long sorted list.
 
 ## Versions
 
@@ -9,15 +9,16 @@ Problem: Insert keys into a long sorted list.
 - **C**: a chain of blocks of about 128 entries, end tried first
 - **D** `redis-015`: blocks of 128 entries below an index
 - **E** `redis-015`: a B-tree from the library
-- **F**: a batch inserted key by key
-- **G** `croaring-009`: a batch: blocks moved once, from the back
-- **H** `croaring-029`: a batch: merged into a new array
-- **I** `croaring-076`: a batch: old entries moved to the end of the buffer, then merged toward the front
 
 ## Go straight to
 
-- keys come in rising order: **B** (`sqlite-005`). Faster than A 6.0-12x, C 3.5-6.3x, D 11-20x, E 12-15x.
-- keys one at a time, 30,000 entries or more: **D** (`redis-015`). Faster than A 19-251x, B 19-248x, C 6.9-169x, E 1.61-4.1x.
-- keys one at a time, about 1,000 entries: **E** (`redis-015`). Faster than A 1.73-1.83x, B 1.75-1.85x, C 1.1-1.12x, D 1.15-1.16x. Reading the whole list takes 1.5 to 3.5x as long as with an array or blocks.
-- a batch of 1/16 of the list or more: **I** (`croaring-076`). Faster than F 1.42-165x, G 0.95-8.9x, H 0.97-1.19x.
-- a batch of a few keys: **G** (`croaring-009`). Faster than F 1.07-8.0x, H 4.6-31x, I 4.6-26x.
+- order: all keys come at the end: **B** (`sqlite-005`). Gain over A 6.0-12x, C 3.5-6.3x, D 11-20x, E 11-15x.
+- size: about 1,000 entries; order: most keys come at the end, some not: **B** (`sqlite-005`). Gain over A 2.4-3.2x, C 2.4-2.5x, D 4.1-4.3x, E 4.6-4.7x.
+- size: about 1,000 entries; order: keys in random places: **E** (`redis-015`). Gain over A 1.73-1.83x, B 1.75-1.85x, C 1.10-1.12x, D 1.15-1.16x.
+- size: 30,000 entries or more; order: keys in random places, or most but not all at the end: **D** (`redis-015`). Gain over A 2.2-251x, B 1.81-248x, C 0.87-169x, E 0.95-4.1x. Slower than C in "one at a time into 30000, 15 of 16 at the end" (compiled with AVX-512).
+- use: the whole list is read far more often than changed: **A**. Gain over B 1.00x, C 1.00-1.01x, D 0.99-1.00x, E 1.47-3.5x. All arrays and blocks are equal here, only the B-tree is slower.
+- Anything else: **D** (`redis-015`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `insert-a-sorted-batch-into-a-sorted-list` if several keys are at hand at once.

@@ -2,7 +2,7 @@
 
 Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - bevy-139 | Carry a mode flag per item instead of switching state | If items that need no texture stand between textured ones, leave the texture bound.
 - bevy-141 | Upload only changed elements and scatter them on the device | Pack changed elements tightly into a small staging buffer with a list of their target positions.

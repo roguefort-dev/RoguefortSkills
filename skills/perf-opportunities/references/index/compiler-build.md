@@ -2,7 +2,7 @@
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-067 | Compile the slow paths once and describe each type with a small table of facts | Generic containers get a full copy of every function for each element type. (also: hashbrown, HarfBuzz, Bevy, Oxc)
 - abseil-068 | Convert arguments to one canonical type before entering generic code | Generic functions called with a string object, a C string and a view are compiled three times although they do the same thing. (also: fmt, libjxl)

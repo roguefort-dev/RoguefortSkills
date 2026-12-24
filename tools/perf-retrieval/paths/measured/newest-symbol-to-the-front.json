@@ -1,0 +1,6 @@
+{"versions":["original: item by item","croaring-009 one block move (adapted)","overlapping blocks of 16, from the end","meshopt-072 first 16 places turned in a register (adapted)"],"cases":{
+"places 0 to 3: ns per symbol":{"unit":"ns","base":{"0":3.542,"1":4.741,"2":3.711,"3":0.3918},"native":{"0":3.607,"1":4.611,"2":3.693,"3":0.5444}},
+"small, few above 16: ns per symbol":{"unit":"ns","base":{"0":5.858,"1":4.996,"2":5.343,"3":0.8494},"native":{"0":5.753,"1":4.871,"2":5.081,"3":0.9091}},
+"places up to 40: ns per symbol":{"unit":"ns","base":{"0":8.245,"1":5.084,"2":7.961,"3":3.558},"native":{"0":7.761,"1":5.078,"2":7.7,"3":3.588}},
+"even, 0 to 255: ns per symbol":{"unit":"ns","base":{"0":27.51,"1":8.428,"2":11.42,"3":6.946},"native":{"0":27.61,"1":8.113,"2":11.3,"3":7.341}}
+}}

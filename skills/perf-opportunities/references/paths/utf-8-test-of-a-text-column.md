@@ -1,0 +1,21 @@
+# Utf 8 test of a text column
+
+Problem: Test whether every text of a column, lying in one block of bytes with a list of borders, is valid UTF-8.
+
+## Versions
+
+- **A**: each text tested
+- **B** `polars-032`: the block tested at once, then that no text starts inside a character
+- **C** `duckdb-110` + `polars-032`: first asked whether all bytes are below 128; if not, as B
+
+## Go straight to
+
+- hits: all bytes valid: **C** (`duckdb-110` + `polars-032`). Gain over A 1.01-260x, B 0.98-14x.
+- hits: often a wrong byte; size: texts of up to 40 bytes: **B** (`polars-032`). Gain over A 1.65-3.2x, C 0.96-1.21x.
+- hits: often a wrong byte; size: texts of hundreds of bytes: **A**. Gain over B 11x, C 8.7x. The test of single texts ends at the first wrong one.
+- Anything else: **C** (`duckdb-110` + `polars-032`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `text-column-in-one-piece` if the letters are changed.
+- See the path `quoted-length-of-a-text-column` if quotes are counted.

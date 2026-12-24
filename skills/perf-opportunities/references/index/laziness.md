@@ -2,7 +2,7 @@
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-020 | Leave extra bits in a match mask until someone asks for the second match | A byte-wise compare yields 0xFF per matching lane, while iterating needs one bit per lane.
 - abseil-021 | Keep a borrowed view and create the owning copy only for temporaries | An argument wrapper that accepts both references and temporaries needs an owned string only for the temporary.
@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - arrow-044 | Write rows in storage format only for keys that are new | Hash and compare directly on the input columns.
 - astcenc-019 | Do not rank candidates when all of them will be tried | Ranking chooses which candidates to keep.
 - astcenc-021 | Skip the indexed load when the array is constant | If a flag tells that all elements of an array are equal, use the one value and skip the lookup.
-- bevy-026 | Compare the generation first and leave before any other work | A cached view over growing data keeps the generation it was built for.
+- bevy-026 | Compare the generation first and leave before any other work | A cached view over growing data keeps the generation it was built for. [path: groups-that-have-all-keys]
 - bevy-027 | Keep the newest change stamp of a block to skip the block | Besides a stamp per element, store the newest stamp of the whole block.
 - bevy-030 | Separate a field that always changes from one that rarely does | Change tracking works per record. If one field of a record is rewritten each round, the record always looks changed. Put that field in a record of its own.
 - bevy-031 | Copy a value to its history only if the history is older | Keeping last round's value next to the current one normally means copying everything each round.
@@ -36,8 +36,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-007 | Save the inputs of the last step and decide its variant later | When a computation ends in one step that has several variants, stop just before that step and keep its inputs in a small record.
 - box2d-016 | Merge groups at once, smaller into larger, and postpone splits until they matter | Joining two groups is cheap if members of the smaller one are moved.
 - brotli-022 | Check once whether a selector map is constant, then use a loop that never evaluates the selector | If a table chosen per item turns out to be the same for every selector value, find that out when the map is loaded and run a loop with the table fixed.
-- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen, OpenBLAS, Vectorscan)
-- brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches.
+- brotli-023 | Branch around an operation whose operand is almost always zero | If a field is usually zero bits long, or a step usually has nothing to do, test for that and skip the read, the refill check and the arithmetic. (also: Eigen, OpenBLAS, Vectorscan) [path: mostly-zero-bytes-times-a-small-matrix]
+- brotli-025 | Detect regions that cannot benefit and route them around the expensive stage | Some embedded data, for example base64 text or already compressed payloads, never yields matches. [path: blocks-with-few-values]
 - caffeine-016 | Skip the bookkeeping for a limit until the limit is in sight | Usage records only matter when something must be evicted.
 - caffeine-021 | Describe what a class can do outside its instances, so that you can filter before you create | If a choice depends on properties of an implementation, make them readable without an instance, for example as static data next to the constructor.
 - capnp-009 | Once a placeholder has resolved, create new requests directly on the real target | A proxy for something not yet known has to accept requests in a general form.
@@ -50,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product. (also: HarfBuzz)
 - croaring-026 | Ask "is it empty" with a cheaper test than counting | After an operation that may leave nothing behind, test for emptiness directly.
 - croaring-028 | Drop shared blocks directly instead of making them private first | Before an operation takes a private copy of shared data, check whether the data survives the operation.
-- crossbeam-007 | In long loops refresh the critical section, and write only if something has changed | A long-running reader must let go of the old epoch now and then.
+- crossbeam-007 | In long loops refresh the critical section, and write only if something has changed | A long-running reader must let go of the old epoch now and then. [path: elements-read-from-a-shared-list]
 - crossbeam-008 | Give up an optional global scan as soon as it cannot succeed or someone else is doing it | If a task such as "check whether all threads have moved on" is only an attempt and will be repeated anyway, end it at the first counterexample.
 - crossbeam-010 | Enter the expensive section only when the count really reaches zero | Releasing a reference is a plain atomic decrement.
 - csound-016 | Count the nonzero values in a moving window and skip the work when there are none | Keep a counter that rises when a nonzero value enters the window and falls when one leaves.
@@ -88,7 +88,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dotnet-053 | Clean a block when it is next used, not at the end of the phase | After a phase that marks what is still in use, record only that the blocks need cleaning.
 - dragonfly-020 | Register a lock only when another task could see it | Work that starts at once and ends without a pause needs no entry in the lock table.
 - dragonfly-025 | Skip expensive storage for entries that expire soon | Before you move, compress or replicate an entry, look at its remaining life.
-- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB, VictoriaMetrics, DataFusion, Apache Arrow)
+- duckdb-049 | Evaluate each later step only on the rows still undecided | For `A AND B AND C`, evaluate B only on rows that passed A. (also: QuestDB, VictoriaMetrics, DataFusion, Apache Arrow) [path: value-for-each-constant]
 - duckdb-050 | Skip work whose result cannot change the output | Detect computations that are ignored or redundant (no-op updates, checks already done, reorders whose effect is never observed, re-renders of identical output), and choose a cheaper equivalent semantics when… (also: Seastar, .NET, Mesa)
 - duckdb-051 | Skip pipeline phases whose output will not be used | Requests that only need metadata (describe, bind-only), objects that already exist, and re-executions of prepared plans should bypass the planning, binding or optimization phases they cannot benefit from.
 - duckdb-052 | Keep summary flags so one check stands for many items | Track per-block facts such as "nothing deleted here" or "all rows written by the same transaction". (also: Dragonfly, VictoriaMetrics)
@@ -112,7 +112,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-291 | Invalidate only the affected cache entries instead of flushing everything | When a small memory range changes, invalidate only the cache lines whose tags match that range. (also: ares)
 - duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage. (also: Cycles, SPIRV-Tools)
 - duckstation-311 | Answer reads by computing a projected value instead of advancing the simulation | If a counter grows linearly between events, a read can return `counter + elapsed * rate` without mutating state.
-- duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations. (also: Polars)
+- duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations. (also: Polars) [path: rows-inside-time-window]
 - eigen-027 | Compute just the diagonal when only the diagonal of a product is read | If the caller reads only a few entries of a large result, evaluate these entries from the formula.
 - eigen-028 | Postpone wide updates and refresh only the column that is needed next | The next step often needs just one up-to-date column, not the whole matrix.
 - eigen-030 | Decide by cost whether to store an operand or compute it again | Lazy evaluation repeats the work for each read.
@@ -122,7 +122,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-025 | Enumerate the smallest sums in order and sort only what is reached | To find the k smallest sums that take one term from each of several lists, start from the sum of all minima.
 - faiss-027 | Compute pairwise values when asked instead of filling the matrix | An algorithm with early exits may use only a small part of a pairwise matrix.
 - faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read. (also: astc-encoder)
-- faust-012 | Test once per block whether the smoothers have settled, then run a shorter loop | Smoothed controls spend most of their life at a fixed point, where an update gives back the same value.
+- faust-012 | Test once per block whether the smoothers have settled, then run a shorter loop | Smoothed controls spend most of their life at a fixed point, where an update gives back the same value. [path: smoother-of-a-control-value, voice-with-controls-that-settle]
 - faust-018 | Stop computing a released source when its level falls under a limit | Sound sources, particles or animations fade out after they are released. (also: Csound)
 - ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4, CPython)
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output. (also: SLEEF)
@@ -321,7 +321,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-241 | Reschedule a periodic event only while something consumes it | A self-rescheduling event that fires whether or not its consumer is active turns into a busy loop that steals time from real work.
 - pcsx2-266 | Compute an expensive predicate once per unit of work | If a costly test is called from several places while handling one item, store its result in a `std::optional` member and reset it when the next item starts.
 - pcsx2-281 | Re-check flush conditions only when an input actually changed | If a check that decides whether to flush pending work runs on every incoming command, gate it on cheap change detection: a different primitive class, a dirty-register bit, or the first vertex that actually…
-- pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward. (also: Tantivy, VictoriaMetrics, Oxc, NumPy)
+- pebble-012 | Search from where you already are before searching from scratch | When successive operations target nearby positions, first check the current position and take a few cheap steps forward. (also: Tantivy, VictoriaMetrics, Oxc, NumPy) [path: many-keys-searched-in-one-sorted-list, window-edges-over-sorted-times]
 - pebble-013 | Remember the last answer and turn repeated operations into no-ops | Keep the inputs and result of the last positioning or lookup call. (also: Lucene, Git)
 - pebble-014 | Keep your current position and loaded state after a negative or same-place answer | A "not here" answer from a filter, or a seek that lands on the block already loaded, does not make the loaded state stale.
 - pebble-015 | Stop as soon as the answer cannot change (exhaustion, prefix and bound short-circuits) | Check early whether any further work could still produce a result.

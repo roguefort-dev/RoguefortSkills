@@ -1,0 +1,10 @@
+{"versions":["functions that call themselves","sqlite-014","esbuild-005 steps apart, own stack","duckdb-116 the card, children fetched ahead"],"cases":{
+"a wide structure, 1000 objects, per object":{"unit":"ns","base":{"0":8.805,"1":4.08,"2":8.12,"3":3.97},"native":{"0":8.8,"1":4.03,"2":8.28,"3":3.915}},
+"one long chain, 1000 objects, per object":{"unit":"ns","base":{"0":14.96,"1":5.23,"2":6.875,"3":5.39},"native":{"0":13.53,"1":4.985,"2":6.96,"3":5.09}},
+"a wide structure, laid out in order, 1000 objects, per object":{"unit":"ns","base":{"0":15.09,"1":6.42,"2":14.64,"3":6.6},"native":{"0":8.595,"1":3.79,"2":8.35,"3":3.725}},
+"a wide structure, 30000 objects, per object":{"unit":"ns","base":{"0":24.41,"1":14.86,"2":20.49,"3":12.66},"native":{"0":23.79,"1":14.73,"2":20.33,"3":12.63}},
+"one long chain, 30000 objects, per object":{"unit":"ns","base":{"0":20.05,"1":7.84,"2":8.41,"3":7.807},"native":{"0":17.94,"1":7.66,"2":8.243,"3":7.657}},
+"a wide structure, laid out in order, 30000 objects, per object":{"unit":"ns","base":{"0":20,"1":12.31,"2":17.9,"3":11.49},"native":{"0":20.25,"1":12.54,"2":18.49,"3":11.89}},
+"a wide structure, 600000 objects, per object":{"unit":"ns","base":{"0":54.3,"1":37.57,"2":41.95,"3":25.86},"native":{"0":45.75,"1":32.57,"2":44.96,"3":25.84}},
+"a wide structure, laid out in order, 600000 objects, per object":{"unit":"ns","base":{"0":26.31,"1":20.71,"2":27.05,"3":17.07},"native":{"0":32.68,"1":23.98,"2":33.44,"3":19.56}}
+}}

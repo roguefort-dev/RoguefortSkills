@@ -2,7 +2,7 @@
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
-Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
+Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - aeron-147 | Diagnostics must never back-pressure or disrupt the data path | If the event buffer is full, drop the event; claim space before encoding so a full buffer costs nothing; and on hot paths count an overflow instead of throwing an exception.
 - aeron-148 | Record each distinct error once with a count | Deduplicate errors by message and stack, store one entry with occurrence count and first/last timestamps, and keep per-request ids out of the dedup key.

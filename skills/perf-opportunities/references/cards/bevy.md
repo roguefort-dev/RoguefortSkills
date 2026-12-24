@@ -27,7 +27,7 @@ Why it is faster: The work depends on the rarest key and no longer on the number
 Applies elsewhere: Web / backend: Intersect posting lists beginning with the shortest. • Native / systems: Choose the most selective index for a filter with several conditions. • Audio / DSP / graphics: Find samples that carry all given tags. • Embedded: Look up devices by their rarest capability.
 Watch out: The index must follow every added or removed group. A query without required keys has no list to start from and needs the full scan.
 Seen in Bevy: ec4cf024f8 2024-08-05 Adds an index from component to archetypes and uses it when a query state is created or updated and when observer flags are set.
-Where it doesn't help: when all wanted keys are common: use `filament-004` (Keep a bitset of members per cell instead of a list of cells per member); it gained only 1.75-2.6x, a bit set of groups for each key 22-51x
+Where it doesn't help: when all wanted keys are common: see the path `groups-that-have-all-keys`; it gained only 1.75-2.6x, a bit set of groups for each key 22-51x
 
 ### bevy-007 — Find the topmost changed nodes and update only their subtrees
 Lens: algorithms · Source: Bevy
@@ -89,7 +89,7 @@ Why it is faster: Searching the whole list for the next node without open childr
 Applies elsewhere: Web / backend: Compute sizes of nested folders from a flat list. • Native / systems: Order build steps by their dependencies. • Audio / DSP / graphics: Order the nodes of an effect graph. • Embedded: Resolve a device tree from a flat table.
 Watch out: A cycle leaves its nodes unprocessed, so compare the number of results with the number of nodes. For nodes with several parents store a list of parents.
 Seen in Bevy: f512c853d7 2021-11-25 Replaces repeated scans of all scene nodes by an array of parents, a set of open children per node and a queue of finished ones. The message reports 40 s before and 200 ms after for loading one file. Later versions of the loader no longer contain this function.
-Where it doesn't help: for flat trees: repeated passes over all nodes ran 1.12-1.30x faster • if the tree keeps its shape, so that nodes can be stored in order: use `box2d-001` (Store the tree in depth-first order and refit it with one backward sweep); one sweep over nodes stored in order ran 2.6-7.7x faster than the queue
+Where it doesn't help: for flat trees: repeated passes over all nodes ran 1.12-1.30x faster • if the tree keeps its shape, so that nodes can be stored in order: see the path `parents-made-from-children`; one sweep over nodes stored in order ran 2.6-7.7x faster than the queue
 
 ### bevy-023 — Give each output its own list of the graph nodes it needs
 Lens: algorithms · Source: Bevy
@@ -187,7 +187,7 @@ Why it is faster: A fresh preparation costs time in proportion to all groups, al
 Applies elsewhere: Web / backend: Hold prepared statements per connection. • Native / systems: Keep compiled regular expressions outside the function. • Audio / DSP / graphics: Keep an FFT plan for the life of the plug-in. • Embedded: Resolve driver handles once at start-up.
 Watch out: A cache with one entry per query type grows if types are generated freely. If groups can be deleted, stored positions become stale.
 Seen in Bevy: 17de04c9f4 2026-12-19 Stores the query state of the despawn-all command in the world. • aa5a3e3134 2026-12-17 Takes the query of a per-frame screenshot system as a system parameter, whose state persists. • 325a57fe30 2026-12-16 Adds the benchmark: with 1, 1,000 and 4,000 archetypes a fresh query takes 403 ns, 6.49 µs and 25.3 µs, a reused one 135 to 139 ns.
-Where it doesn't help: with up to about 2,000 groups, if new groups arrive before each query: use `bevy-005` (Start a conjunctive search from the rarest required key); starting from the rarest key gave 43-57.6x at 100 groups, the kept result 1.25-2.1x
+Where it doesn't help: with up to about 2,000 groups, if new groups arrive before each query: see the path `groups-that-have-all-keys`; starting from the rarest key gave 43-57.6x at 100 groups, the kept result 1.25-2.1x
 
 ### bevy-050 — Cache by position in a flat hash table with a check value
 Lens: caching · Source: Bevy
@@ -483,7 +483,7 @@ Why it is faster: A task per tree is unbalanced if one tree is large. With a sha
 Applies elsewhere: Web / backend: Crawl a site with one shared frontier queue. • Native / systems: Copy a directory tree: directories through a queue, files in bulk. • Audio / DSP / graphics: Evaluate a scene graph with a shared work list and flat leaf arrays. • Embedded: Split a large tree into slices a cooperative scheduler can share.
 Watch out: Finding the end needs a count of nodes in flight: an empty queue does not mean that nobody will push. Push chunks, since single nodes make the queue the bottleneck.
 Seen in Bevy: eaeba0866d 2022-11-21 Propagates transforms in parallel, one task per root, and updates entities without a hierarchy in a flat loop. • dba1f7a7b6 2025-02-23 Shares inner nodes between workers through channels and computes the leaves in a second, wide pass; the message states 3 to 10x. The separate leaf pass was dropped by a later change. • Also seen in uv (uv-087): 6de869cc88 2025-12-11 The command that prints the size of the cache walks it with several threads, by default one per available processor. The message shows 1.059 s before and 413.8 ms after, while user CPU time rose from 0.171 to 5.789 s; the new program was a debug build.
-Where it doesn't help: for long chains and for many equal trees: one task for each tree ran 1.05-2.94x faster • if the tree can be stored level by level: use `box2d-001` (Store the tree in depth-first order and refit it with one backward sweep); splitting each stored level between the threads gave 1.21-3.7x, the queue 0.34-2.21x
+Where it doesn't help: for long chains and for many equal trees: one task for each tree ran 1.05-2.94x faster • if the tree can be stored level by level: see the path `one-large-tree-on-threads`; splitting each stored level between the threads gave 1.21-3.7x, the queue 0.34-2.21x
 
 ### bevy-124 — Read shared state once before the loop
 Lens: concurrency · Source: Bevy
