@@ -1,4 +1,4 @@
-# Lens: compression (131 techniques)
+# Lens: compression (132 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -72,6 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-080 | Limit the largest item so more items fit in one batch | Choose format parameters so that several worst-case items fit in one machine word.
 - libjxl-110 | Append one bit stream to another by whole shifted words | To put a finished stream after another one that ends in the middle of a byte, read whole words and shift each by the fixed bit offset.
 - libjxl-112 | Give every independent part its own statistics | When data is written in parts, build the code for each part from that part only.
+- libsodium-065 | Transpose a bit matrix by exchanging groups of bits | To turn 8 bytes with 8 bits into 8 bit planes, do not move single bits.
 - luajit-122 | Test or gather a property of all bytes with one multiplication | Pick one bit from each byte with a mask, then use a multiplication to spread or collect those bits.
 - luajit-123 | Encode small numbers in one byte and dispatch on the first byte | Use a prefix code in which the first byte tells the whole length: small values directly, a middle range in two bytes, and the rest in a marker plus a fixed 32-bit field. (also: Go)
 - lucene-145 | Pack a block for its common values and patch the few large ones afterwards | A few outliers should not set the width of a whole block.

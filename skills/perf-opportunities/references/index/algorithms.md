@@ -1,4 +1,4 @@
-# Lens: algorithms (1200 techniques)
+# Lens: algorithms (1201 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -79,10 +79,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - boringssl-003 | Start a digit-by-digit algorithm after the steps that cannot change anything | In a long division that brings down one bit at a time, no subtraction can happen while the partial remainder has fewer bits than the divisor.
 - boringssl-004 | Check a supplied result with the cheap inverse operation | If a caller supplies a value that is expensive to compute, such as an inverse, a root or a quotient, do not compute it again to compare.
 - boringssl-005 | Fit the depth of a cheap filter to the cost of the test behind it | A cheap pre-filter in front of an expensive test has falling returns: the first few checks reject most candidates, the last ones almost none.
-- boringssl-007 | Compute a sum of several products in one pass with shared doublings | To compute a*P + b*Q + c*R, run all factors through one double-and-add loop.
-- boringssl-008 | Recode a public factor so that most of its digits are zero | With odd signed digits, a factor can be written so that every non-zero digit is followed by several zeros.
-- boringssl-009 | Invert a whole batch with one inversion and three products per item | To divide by many different numbers, multiply them all together, invert the product once, and peel off the individual inverses from the last to the first with the stored partial products.
-- boringssl-010 | Plan a short multiplication chain for an exponent that never changes | For a constant exponent, work out by hand or by search which intermediate powers can be reused, and hard-code that sequence.
+- boringssl-007 | Compute a sum of several products in one pass with shared doublings | To compute a*P + b*Q + c*R, run all factors through one double-and-add loop. (also: libsodium)
+- boringssl-008 | Recode a public factor so that most of its digits are zero | With odd signed digits, a factor can be written so that every non-zero digit is followed by several zeros. (also: libsodium)
+- boringssl-009 | Invert a whole batch with one inversion and three products per item | To divide by many different numbers, multiply them all together, invert the product once, and peel off the individual inverses from the last to the first with the stored partial products. (also: libsodium)
+- boringssl-010 | Plan a short multiplication chain for an exponent that never changes | For a constant exponent, work out by hand or by search which intermediate powers can be reused, and hard-code that sequence. (also: libsodium)
 - boringssl-011 | Check many equations together through one random combination | Instead of checking n equations one by one, multiply each by a random weight, add them, and check the one sum.
 - boringssl-013 | Rotate by a hidden amount in one pass per bit of the amount | To rotate or shift an array by an amount that must not show in the memory accesses, make one pass per binary digit: rotate by 1, 2, 4 and so on, each time keeping the rotated or the unrotated copy by a mask.
 - boringssl-014 | Compute the smallest and largest possible length and pad only to those | If the running time must not show a hidden length, work has to be done for the longest possible case.
@@ -252,7 +252,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-296 | Special-case inputs where most of the work collapses to zero | Real data is often skewed toward degenerate cases: zero filter coefficients, or only the low-frequency corner of a transform being non-zero. (also: libjpeg-turbo)
 - duckstation-299 | Factor algebra to cut multiplies | Expressions like the 2D cross product `x0*y1 + x1*y2 + x2*y0 - x0*y2 - x1*y0 - x2*y1` regroup into `x0*(y1-y2) + x1*(y2-y0) + x2*(y0-y1)`. (also: Faust)
 - duckstation-303 | Compute shared terms once per larger unit | When several outputs share an input at lower resolution, as with chroma subsampled 2:1 under four luma blocks, process the whole unit together and compute the shared terms once. (also: libjpeg-turbo)
-- duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel.
+- duckstation-308 | Take the slow overlap-safe path only when the regions really overlap | Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel. (also: libsodium)
 - duckstation-310 | Don't reorder a priority queue for an update that ends where it started | Some "run now" operations move an event to the front of a sorted queue and then reschedule it back to roughly the same spot, which costs two linked-list walks for nothing.
 - duckstation-331 | Coalesce many small scattered writes into a few block writes at load time | If a script or patch list applies many individual writes to nearby addresses every frame, merge runs of them into masked block writes when it is parsed.
 - eigen-002 | Skip the preparation step when the data already sits in the nearest cache | Reordering the operands only pays when they would otherwise miss the cache. (also: OpenBLAS)
@@ -531,7 +531,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - kafka-018 | Bound worst-case complexity before doing exact work on untrusted input | Before running an algorithm whose cost depends on input shape (regex backtracking, arbitrary-precision conversion), add a cheap guard that caps the worst case. (also: BoringSSL, CPython)
 - kafka-019 | Integer, overflow-safe midpoint in binary search, with invariants preserved | Compute the midpoint as `(lo + hi) >>> 1` (or `lo + ((hi - lo) >> 1)`): one add and one shift, no floating point, no overflow.
 - kfr-001 | Split a transform around its permutation so both halves run on whole strides | A divide-and-conquer transform that ends in a scrambling permutation can be cut into two halves: decompose top-down before the permutation and bottom-up after it.
-- kfr-002 | Fuse an element-wise multiplication into the pass that consumes it | A stage that only multiplies each element by its own factor can be absorbed by the next stage that loads the same elements. (also: FFTW)
+- kfr-002 | Fuse an element-wise multiplication into the pass that consumes it | A stage that only multiplies each element by its own factor can be absorbed by the next stage that loads the same elements. (also: FFTW, libsodium)
 - kfr-003 | Reduce an awkward size to a convenient one through convolution | When a fast algorithm exists only for nice sizes, rewrite the awkward case in terms of a nice one. (also: FFTW)
 - kfr-004 | Update a sliding sum incrementally and resynchronise it regularly | A moving window sum changes by the entering value minus the leaving value. (also: SoundTouch)
 - kfr-005 | Build overlapping windows from shared subtotals | If several window lengths are evaluated at a fixed hop, reduce each hop to one subtotal and keep the subtotals in small rings.
@@ -551,6 +551,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libjxl-014 | Sweep a threshold by moving counts from one side to the other | To find the best split value, count per value once.
 - libjxl-017 | Record covered ranges as a difference array | To count how often each position is covered by ranges, add 1 at the start of a range and subtract 1 at its end.
 - libjxl-018 | Learn from the counter whether a key is new | A map that counts keys already knows which keys are new: the counter is 1 after the first increment.
+- libsodium-004 | Get the square root of a quotient from a single power | Modulo a prime p with p = 5 (mod 8), a square root of u / v can be written as u * (u*v)^((p-5)/8), up to a correction by a fixed constant.
 - libuv-002 | Pick the priority structure that makes the hottest query O(1) | If one query ("what is the earliest deadline?") runs every iteration and inserts and removes are rarer, choose the structure that makes that query constant time.
 - libuv-003 | Replace linear lists with intrusive balanced trees for keyed lookups | A keyed lookup on a linked list is O(n). (also: Go)
 - libuv-004 | Hash with chunked buckets whose first chunk is static, and size it to what is touched | For a map keyed by mostly sequential integers, hash with a cheap modulo and store each bucket as a linked list of small arrays.

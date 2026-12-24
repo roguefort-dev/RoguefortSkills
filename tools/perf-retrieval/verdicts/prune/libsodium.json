@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "libsodium-006",
+  "winner": "abseil-066",
+  "start": "random numbers below a bound: bits masked, draw again if too large",
+  "result": "over the start, bounds 6 to 4,096: abseil-066 2.25-6.11x, remainder form 1.11-3.88x; sizes of any magnitude 2.06-2.36x against 1.16-2.14x; bound 3 billion: the start wins, remainder form 0.69-0.91x, abseil-066 0.62-0.79x (base and native, 3 runs)"
+ },
+ {
+  "drop": "libsodium-033",
+  "winner": "highway-024",
+  "start": "square of a binary polynomial from three carry-less products",
+  "result": "over the start, 1,024 values or 16 MB: 16-entry tables in a register 1.66-1.83x, two products without cross terms 1.25-1.29x; chain of squares 1.07-1.09x against 1.03-1.11x, a tie (base and native, 3 runs)"
+ },
+ {
+  "drop": "libsodium-052",
+  "winner": "datafusion-081",
+  "start": "one string against a list of 7 to 256, entry by entry",
+  "result": "over the start: position by position 0.03-0.13x, with 7 strings known to the compiler 0.58-1.30x, with the list stored by position 0.04-1.97x; datafusion-081 (whole entries in registers, 16 packed at a time from 32 strings on) 0.64-4.00x, netty-088 0.56-2.70x; one of the two wins or ties in each case (base and native, 3 runs)"
+ }
+]

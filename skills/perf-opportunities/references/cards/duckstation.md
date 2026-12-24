@@ -1507,12 +1507,12 @@ Watch out: If all indexes of a vector are equal, one load and a broadcast replac
 Seen in DuckStation: For sprites, texture coordinates increase by 1 per pixel. Unless the texture window rearranges them, a 16-bit texture becomes one load and a 4-bit texture becomes one load plus the palette shuffle. 8-bit textures still gather. Sampling was split out of `ShadePixel()` so it can be bypassed. Reported as 25% faster 16-bit sprites, 20–45% faster 4-bit sprites, and up to 10% slower small 8-bit sprites. 96ecf13a0 2026-10 “GPU/SW: Load sequential texels for sprites” • Also seen in ispc (ispc-028): 2460fa5c83 2011-10-13 Follows index values through loop variables, so that an index that starts as “lane number” and grows by the lane count is known to be consecutive. The loop in the message used gathers before and vector loads after. • 1198520029 2011-10-11 Also recognises a consecutive sequence minus a value that is the same in all lanes. • a062653743 2012-03-19 Reasons about the shifts and masks that come from indexing blocked structure-of-arrays data, so more of those reads are seen as consecutive.
 
 ### duckstation-308 — Take the slow overlap-safe path only when the regions really overlap
-Lens: algorithms · Source: DuckStation
+Lens: algorithms · Source: DuckStation · Also: libsodium
 Principle: Like `memmove` versus `memcpy`, the reverse-copy path is only needed when source and destination overlap in the direction of travel. A loose condition such as "destination is to the right" pushes many safe copies onto the slow, non-vectorized path.
 Why it is faster: —
 Applies elsewhere: `memmove` implementations, 2D blitters and canvas `drawImage` onto itself, and in-place array shifts.
-Watch out: —
-Seen in DuckStation: `CopyVRAMImpl` went reverse whenever `src_x < dst_x`. Rows are always copied top to bottom, so the condition is now `same row && src_x < dst_x && dst_x < src_x + width`. A 320×240 copy to the right went from 40 µs to 2.4 µs. 3054fb0f0 2026-10 “GPU/SW: Only copy VRAM in reverse when necessary”
+Watch out: Equal addresses need no protective copy either, if the routine can work in place.
+Seen in DuckStation: `CopyVRAMImpl` went reverse whenever `src_x < dst_x`. Rows are always copied top to bottom, so the condition is now `same row && src_x < dst_x && dst_x < src_x + width`. A 320×240 copy to the right went from 40 µs to 2.4 µs. 3054fb0f0 2026-10 “GPU/SW: Only copy VRAM in reverse when necessary” • Also seen in libsodium (libsodium-021): 2a562f8986 2015-01-15 Corrects the overlap test of the encryption functions. Message: "memmove() was called when it was superfluous." • fbe3eb265f 2017-06-14 In the encryption functions of both variants (Salsa20 and XChaCha20) the comparisons change from "greater or equal" to "greater", so that equal addresses no longer cause a move. The title says "avoid a useless memmove() if the source and destination addresses are the same". • 4bbc34c09c 2020-03-11 Loup Vaillant applies the same change to the decryption functions of both variants.
 
 ### duckstation-310 — Don't reorder a priority queue for an update that ends where it started
 Lens: algorithms · Source: DuckStation

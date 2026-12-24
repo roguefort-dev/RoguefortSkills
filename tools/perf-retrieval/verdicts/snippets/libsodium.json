@@ -1,0 +1,6 @@
+{
+ "sqlite-115": {
+  "before": "fn run(state, x) {                  // one short step for each item\n  for i in 0..x.length {\n    state = step(state, x[i])\n  }\n  return state\n}",
+  "after": "// same order of steps, so any step function is allowed\nfn run(state, x) {\n  let i = 0\n  let full = x.length - (x.length % 4)\n  while i < full {                  // one loop test for four steps\n    state = step(state, x[i])\n    state = step(state, x[i + 1])\n    state = step(state, x[i + 2])\n    state = step(state, x[i + 3])\n    i += 4\n  }\n  while i < x.length { state = step(state, x[i]); i += 1 }\n  return state\n}"
+ }
+}

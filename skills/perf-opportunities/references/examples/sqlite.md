@@ -2812,6 +2812,34 @@ function get_one_byte(data, i): return data[i]
 
 ## sqlite-115 — Unroll small fixed-work loops, and process full blocks with a separate tail
 
+### Generic form
+Before:
+```text
+fn run(state, x) {                  // one short step for each item
+  for i in 0..x.length {
+    state = step(state, x[i])
+  }
+  return state
+}
+```
+After:
+```text
+// same order of steps, so any step function is allowed
+fn run(state, x) {
+  let i = 0
+  let full = x.length - (x.length % 4)
+  while i < full {                  // one loop test for four steps
+    state = step(state, x[i])
+    state = step(state, x[i + 1])
+    state = step(state, x[i + 2])
+    state = step(state, x[i + 3])
+    i += 4
+  }
+  while i < x.length { state = step(state, x[i]); i += 1 }
+  return state
+}
+```
+
 ### liquid-dsp 1763681da 2012-07-23 · `src/dotprod/src/sumsq.c` · `liquid_sumsqf`
 Signal: a simple reduction loop that accumulates one product per iteration into a scalar.
 Source: https://github.com/jgaeddert/liquid-dsp/commit/1763681da (MIT)

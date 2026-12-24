@@ -1,4 +1,4 @@
-# Lens: laziness (482 techniques)
+# Lens: laziness (483 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -188,6 +188,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libdeflate-013 | End an iterative refinement when its input repeats | If each pass depends only on a model derived from the previous result, an unchanged model means the next pass gives the same result.
 - libdeflate-014 | Stop optimising when a pass gains less than it is worth | Set a maximum number of passes and a minimum gain per pass. (also: astc-encoder)
 - libjxl-020 | Ask whether a whole region decodes to one value, then fill it | Some coded regions can only produce one value, because the code in use has a single symbol.
+- libsodium-009 | Clear sensitive memory once, and only what is really secret | Before clearing memory, ask three questions: can an outsider compute the content anyway, will it be cleared again later, and is it in memory at all?
 - libuv-017 | Ask only for the data you will use | When an API can return optional outputs (peer address, extra metadata), pass NULL or pick the narrowest variant, so the provider never computes or copies them.
 - libuv-018 | Stream results in caller-sized batches instead of materializing everything | Instead of an API that reads, allocates and sorts every result before returning, offer an iterator that fills a caller-provided array of N entries per call. (also: CRoaring, Apache Arrow, Go)
 - libvips-015 | Carry a finished analysis along with the data | If an input already contains the result of an expensive analysis, such as a colour table, keep it as metadata. (also: SVT-AV1)
@@ -302,7 +303,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting. (also: CPython)
 - openblas-010 | Collect row swaps and apply them to finished columns in one pass | Finished columns are not read again by the main algorithm.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
-- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1)
+- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1, libsodium)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - oxc-016 | Compute the column only for the last line of a chunk | If only the position at the end of a piece of output is needed, the columns of all complete lines in it are irrelevant.

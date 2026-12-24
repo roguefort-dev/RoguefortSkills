@@ -44,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-098 | Store unit vectors as two small numbers with the octahedral map | Project the unit vector onto an octahedron, unfold it to a square and store the two coordinates with 12 or 16 bits each.
 - bevy-099 | Pack three non-negative values with a common exponent | Take the exponent of the largest of three values and store all of them as 9-bit fractions of that power of two.
 - bevy-100 | Merge equal records and refer to them by index | Hash the bytes of each record. The first occurrence goes into the output list, and every later equal one only adds the index of the first.
-- blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail. (also: Mesa)
+- blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail. (also: Mesa, libsodium)
 - boringssl-080 | Store a large table packed and unpack only the entry that was chosen | Working formats often waste bits for the sake of fast arithmetic.
 - boringssl-088 | Store a digest if the data is only compared later | If data is kept only to recognize it again, store a collision-resistant digest and drop the data itself.
 - boringssl-090 | Keep a small window of numbered messages in an array indexed by the number | If only the next few sequence numbers are accepted, a message with number s belongs in slot s modulo window size.
@@ -96,7 +96,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-285 | Reserve big, commit on touch, and reset by remapping | A zero-initialised region that is large but mostly untouched can be reserved as anonymous virtual memory: the OS hands out zero pages on first access.
 - dolphin-305 | Shrink small value types to 16 bytes so they travel in registers | On common 64-bit ABIs, a trivially copyable struct of 16 bytes or less is passed and returned in two registers, while a larger one goes through memory.
 - dolphin-306 | Bit-pack cache keys | Keys that get hashed, compared and stored by the thousand should hold only information that is needed and cannot be derived, packed into the smallest bitfields.
-- dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR, xxHash, BLAKE3)
+- dolphin-315 | Process whole blocks straight from the input buffer | In block-based hashing or cipher code, copy into the staging block only to complete a partial block. (also: FFmpeg, KFR, xxHash, BLAKE3, libsodium)
 - dotnet-176 | Share the index part of an immutable map when only a value changes | Keep the hash index of an immutable map in arrays separate from keys and values.
 - dotnet-186 | Write one record with a set in place of one record per member | If an event regularly affects many items at once, store it as one record that contains a bit set of the items.
 - dragonfly-057 | Put a colliding entry into an empty neighbour bucket | If the bucket is taken but the bucket to its left or right is empty, store the entry there and mark it as displaced.
@@ -464,7 +464,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-007 | Hand over the source buffer when no conversion is needed | A staging copy is only needed when the layout changes. (also: x264, libjxl)
 - ppsspp-014 | Replace element-wise copy loops with one bulk copy | Copying arrays field by field in a loop leaves speed on the table compared with `memcpy`, which uses the widest moves and prefetch-friendly patterns.
 - ppsspp-017 | Ping-pong between scratch buffers to avoid in-place shuffling | Expanding data in place forces backwards iteration and temporary blocks to avoid overwriting unread input.
-- ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen, CPython)
+- ppsspp-028 | Write the first contributor instead of clearing and then accumulating | Zeroing a buffer and then adding every source into it costs one extra full pass. (also: Eigen, CPython, libsodium)
 - ppsspp-047 | Reset state by copying a prebuilt template | If an object goes back to the same initial state over and over, build that state once and restore it with a single `memcpy`. (also: x264, LuaJIT, ispc, CPython)
 - ppsspp-059 | Hold rarely used heavy members behind a pointer | An embedded container in every element of a large array costs construction, destruction and memory for every element, even when it is almost always empty. (also: H2O, memcached, Pebble, curl, Netty, Polars, ScyllaDB, DataFusion, Oxc, uv, V8, Mesa)
 - ppsspp-069 | Let the consumer read with a stride instead of repacking | If data sits inside a wider buffer, many APIs (GL unpack row length, `memcpy2D`, image views) can read it in place with a pitch. (also: astc-encoder)

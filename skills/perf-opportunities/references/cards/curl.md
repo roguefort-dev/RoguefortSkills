@@ -227,12 +227,12 @@ Watch out: Parsers that need contiguous bytes must handle data spanning chunk bo
 Seen in curl: e9e894905c 2011-09-05 After a partial send, the pingpong layer tracks `sendleft` instead of `memmove`-ing the unsent remainder to the front. • 61f52a97e9 2023-03-20 `lib/bufq.c`: n chunks of m bytes, `peek` for zero-copy access, `pass` to flush when full, a soft-limit option and a `bufc_pool` with `spare_max`. • 744dcf22fa 2023-03-30 HTTP/2 network and stream buffers moved onto bufq (16 KB chunks, spares sized to the window); 544abeea83 did HTTP/3 receive buffers. • 9e5292a003 2026-09-01 The HTTP/3 stream send-buffer cap cut from 10 MB to 10 chunks (~640 KB) while spares rose from 2 to 5.
 
 ### curl-066 — Validate first, allocate later
-Lens: allocation · Source: curl
+Lens: allocation · Source: curl · Also: libsodium
 Principle: Run every accept/reject check and every early return before allocating storage for the item.
 Why it is faster: Rejected or short-circuited input then costs no allocation, copy or free. It matters most where many inputs are discarded, such as cookies for other domains.
 Applies elsewhere: Web / backend: Check auth and headers before parsing and allocating request bodies. • Data / databases: Check constraints before materializing rows. • Embedded: Drop packets before copying them into socket buffers. • Native / systems: Parse into spans and allocate only on commit.
 Watch out: If validation needs the parsed form, parse into non-owning spans so it stays a single pass.
-Seen in curl: f27b8dba73 2023-11-24 `Curl_fopen` calls `dirslash()` only after the non-regular-file shortcut, avoiding "a superfluous malloc+free cycle". • 63ebc48b69 2024-09-09 The list of all content encodings, used only in an error message, is built only on error. • 524936fbeb 2025-12-07 Cookie parsing delays all allocations until the cookie is accepted, to avoid allocating for cookies that are discarded; c6e5dfa2c6 allocates the main cookie struct only after acceptance.
+Seen in curl: f27b8dba73 2023-11-24 `Curl_fopen` calls `dirslash()` only after the non-regular-file shortcut, avoiding "a superfluous malloc+free cycle". • 63ebc48b69 2024-09-09 The list of all content encodings, used only in an error message, is built only on error. • 524936fbeb 2025-12-07 Cookie parsing delays all allocations until the cookie is accepted, to avoid allocating for cookies that are discarded; c6e5dfa2c6 allocates the main cookie struct only after acceptance. • Also seen in libsodium (libsodium-059): 1f89fe5935 2026-12-20 When an encoded Argon2 string is checked, the output buffer is allocated only after the string has been decoded, and a buffer for additional data disappears. The title is "Argon2: delay mallocs".
 
 ### curl-068 — Borrow an idle or loop-owned scratch buffer instead of dedicating one
 Lens: allocation · Source: curl · Also: uWebSockets, Dragonfly, HarfBuzz

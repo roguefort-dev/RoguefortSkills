@@ -1,18 +1,18 @@
 # Technique library
 
-7502 distinct optimization techniques mined from the commit histories of 126 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8091 cross-project duplicates folded).
+7510 distinct optimization techniques mined from the commit histories of 127 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8148 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
-| algorithms | 1200 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 482 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| algorithms | 1201 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
+| laziness | 483 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 196 | Batching, bulk operations, incremental work spread over time, growth policies. |
-| caching | 332 | Memoization, result and object caches, invalidation, eviction, cache keys. |
-| lookup-tables | 177 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
+| caching | 333 | Memoization, result and object caches, invalidation, eviction, cache keys. |
+| lookup-tables | 178 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
 | branching-fast-paths | 283 | Fast paths for the common case, branch removal, specialisation, predictable control flow. |
-| cpu-microopt | 746 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
+| cpu-microopt | 749 | Instruction-level savings, inlining, code size, memory-level parallelism, prefetch, arithmetic tricks. |
 | compiler-build | 244 | Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser. |
 | simd | 374 | Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch. |
 | memory-layout | 645 | Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal. |
@@ -25,7 +25,7 @@
 | jit-interpreters | 167 | Interpreter dispatch, bytecode design, JIT/recompiler code generation, block caches. |
 | gpu-rendering | 238 | Draw-call and state batching, texture and shader caches, pipelines, presentation, UI redraw. |
 | query-planning | 56 | Cost-based choice of execution strategy, predicate handling, plan rewrites. |
-| compression | 131 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
+| compression | 132 | Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding. |
 | signal-processing | 44 | Transforms, filters, resampling and other numeric kernels over samples and pixels. |
 | batch-processing | 9 | Vectorised execution: batch-at-a-time loops, per-batch checks, typed arrays over boxed values. |
 | platform | 127 | OS- and hardware-specific features, per-platform paths, power and mobile constraints. |
@@ -93,6 +93,7 @@
 | libdeflate | libdeflate | 42 |
 | libjpeg-turbo | jpegturbo | 53 |
 | libjxl | libjxl | 30 |
+| libsodium | libsodium | 8 |
 | libuv | libuv | 49 |
 | libvips | libvips | 36 |
 | liquid-dsp | liquiddsp | 52 |

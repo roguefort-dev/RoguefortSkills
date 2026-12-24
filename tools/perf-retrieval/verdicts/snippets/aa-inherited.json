@@ -1910,5 +1910,17 @@
  "duckstation-158": {
   "before": "fn set_member(items, index, name, value) {\n    let copy = clone(items[index])      // every member\n    copy[name] = value\n    items[index] = clone(copy)          // every member again\n}",
   "after": "// nobody holds a reference to items[index] that must keep the old value\nfn set_member(items, index, name, value) {\n    items[index][name] = value\n}"
+ },
+ "ppsspp-056": {
+  "before": "// mix_into(dst, src): dst = f(dst xor src), the only form of the instruction\nfn update(s) {                        // new s[i] = f(s[i - 1]) xor s[i]\n  let r = [], n = s.length\n  for i in 0..n {\n    let t = copy_register(s[(i + n - 1) % n])     // also read in another step\n    mix_into(t, ZERO)\n    r.push(xor(t, s[i]))\n  }\n  return r\n}",
+  "after": "// mix_into(dst, src): dst = f(dst xor src), the only form of the instruction\nfn update(s) {                        // new s[i] = f(s[i - 1]) xor s[i]\n  let r = [], n = s.length\n  for i in 0..n {\n    let t = zero_register()           // a constant may be overwritten\n    mix_into(t, s[(i + n - 1) % n])\n    r.push(xor(t, s[i]))\n  }\n  return r\n}"
+ },
+ "sqlite-115": {
+  "before": "fn absorb(s, data) {                  // more(a, b): the loop test a <= b\n  let i = 0\n  while more(i + 1, data.length) {\n    update(s, data[i])\n    i += 1\n  }\n}",
+  "after": "fn absorb(s, data) {                  // more(a, b): the loop test a <= b\n  let i = 0\n  while more(i + 2, data.length) {\n    let x = data[i], y = data[i + 1]\n    update(s, x)\n    update(s, y)\n    i += 2\n  }\n  if more(i + 1, data.length) { update(s, data[i]) }\n}"
+ },
+ "ppsspp-145": {
+  "before": "// ref_index lives in another source file: a real call for every item\nfn run(v, start) {\n  let h = 0, n = v.length\n  for i in 0..n { h = mix(h, v[ref_index(i, start, n)]) }\n  return h\n}",
+  "after": "// private header, body visible in every file that uses it; 0 <= r, start < n\nfn ref_index_local(r, start, n) {\n  let i = start + r - n\n  if i < 0 { return i + n }\n  return i\n}\nfn run(v, start) {\n  let h = 0, n = v.length\n  for i in 0..n { h = mix(h, v[ref_index_local(i, start, n)]) }\n  return h\n}"
  }
 }

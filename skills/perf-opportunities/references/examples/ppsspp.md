@@ -1,4 +1,4 @@
-# Before/after examples for ppsspp cards (189 cards)
+# Before/after examples for ppsspp cards (190 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## ppsspp-NNN /{p=1;print;next} /^## /{p=0} p' ppsspp.md
@@ -817,6 +817,36 @@ function emit_return(e, cache):          // only for programs that keep to the c
 SCRATCH = [8, 9, 10, 11, 12, 13, 14, 15, 24, 25]
 // counted: no store for the temporary registers that are still in use
 // different on purpose: their places in memory keep old values. Hand-written code may read them: make it an option
+```
+
+## ppsspp-056 — Pick operand order and instruction form to avoid extra loads
+
+### Generic form
+Before:
+```text
+// mix_into(dst, src): dst = f(dst xor src), the only form of the instruction
+fn update(s) {                        // new s[i] = f(s[i - 1]) xor s[i]
+  let r = [], n = s.length
+  for i in 0..n {
+    let t = copy_register(s[(i + n - 1) % n])     // also read in another step
+    mix_into(t, ZERO)
+    r.push(xor(t, s[i]))
+  }
+  return r
+}
+```
+After:
+```text
+// mix_into(dst, src): dst = f(dst xor src), the only form of the instruction
+fn update(s) {                        // new s[i] = f(s[i - 1]) xor s[i]
+  let r = [], n = s.length
+  for i in 0..n {
+    let t = zero_register()           // a constant may be overwritten
+    mix_into(t, s[(i + n - 1) % n])
+    r.push(xor(t, s[i]))
+  }
+  return r
+}
 ```
 
 ## ppsspp-057 — Keep short vectors in SIMD registers and move them whole
@@ -2246,6 +2276,31 @@ function show_menu(menu, items, language):           // menu.items = none before
 ```
 
 ## ppsspp-145 — Move tiny hot methods into the header so they inline
+
+### Generic form
+Before:
+```text
+// ref_index lives in another source file: a real call for every item
+fn run(v, start) {
+  let h = 0, n = v.length
+  for i in 0..n { h = mix(h, v[ref_index(i, start, n)]) }
+  return h
+}
+```
+After:
+```text
+// private header, body visible in every file that uses it; 0 <= r, start < n
+fn ref_index_local(r, start, n) {
+  let i = start + r - n
+  if i < 0 { return i + n }
+  return i
+}
+fn run(v, start) {
+  let h = 0, n = v.length
+  for i in 0..n { h = mix(h, v[ref_index_local(i, start, n)]) }
+  return h
+}
+```
 
 ### Opus fd8fda99 2008-03-27 · `libcelt/entcode.h` · `ec_byte_bytes`
 Signal: One-statement getter or reset functions defined in a .c file and declared in a header, called from other compilation units.

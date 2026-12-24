@@ -141,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-042 | Deduplicate constants and flush instruction caches incrementally | In generated code, identical constants should share one literal-pool slot, which shrinks code and cache footprint.
 - ppsspp-054 | Build constants from values you already have | Loading an arbitrary 32-bit constant can take two instructions or a literal-pool read.
 - ppsspp-055 | Use semantics to emit less code | Generated code only has to preserve observable behavior.
-- ppsspp-056 | Pick operand order and instruction form to avoid extra loads | Many operations can be rewritten by swapping operands and flipping the condition (a<b is b>a), or replaced by an equivalent instruction with more flexible operands.
+- ppsspp-056 | Pick operand order and instruction form to avoid extra loads | Many operations can be rewritten by swapping operands and flipping the condition (a<b is b>a), or replaced by an equivalent instruction with more flexible operands. (also: libsodium)
 - ppsspp-126 | Fuse adjacent operations that share work | When two consecutive operations compute the same expensive intermediate value, such as the same sin/cos of the same input, a compiler can detect the pair and emit one computation feeding both outputs.
 - ppsspp-127 | Forward stored values to subsequent loads | A load from the same address you just stored to can be replaced by a register move of the stored value.
 - ppsspp-128 | Constant and copy propagation over a linear IR | Lowering to a simple IR makes it easy to run passes that track known constants and register copies. (also: .NET)
