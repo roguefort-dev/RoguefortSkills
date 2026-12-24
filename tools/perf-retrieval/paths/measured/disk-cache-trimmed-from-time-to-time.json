@@ -1,0 +1,14 @@
+{"versions":["daily, unused for 5 days","after growth by half, unused for 5 days","golang-062 after growth, never reused first","oldest use first, limit = golang's average","memcached-056/rocksdb-095 adapted: two segments, same limit"],"cases":{
+"no bursts: average size":{"unit":"MB","base":{"0":49710,"1":56170,"2":40030,"3":38610,"4":38630},"native":{"0":49710,"1":56170,"2":40030,"3":38610,"4":38630}},
+"no bursts: largest size":{"unit":"MB","base":{"0":58960,"1":73700,"2":52060,"3":42140,"4":42140},"native":{"0":58960,"1":73700,"2":52060,"3":42140,"4":42140}},
+"no bursts: made again":{"unit":"MB","base":{"0":0,"1":0,"2":7770,"3":0,"4":3253},"native":{"0":0,"1":0,"2":7770,"3":0,"4":3253}},
+"no bursts: looked at by cleaning":{"unit":"entries","base":{"0":1511000,"1":752200,"2":776300,"3":2371000,"4":2374000},"native":{"0":1511000,"1":752200,"2":776300,"3":2371000,"4":2374000}},
+"20 MB of one-off results per build: average size":{"unit":"MB","base":{"0":68480,"1":77460,"2":40570,"3":39510,"4":39520},"native":{"0":68480,"1":77460,"2":40570,"3":39510,"4":39520}},
+"20 MB of one-off results per build: largest size":{"unit":"MB","base":{"0":80700,"1":101500,"2":52500,"3":42710,"4":42710},"native":{"0":80700,"1":101500,"2":52500,"3":42710,"4":42710}},
+"20 MB of one-off results per build: made again":{"unit":"MB","base":{"0":0,"1":0,"2":10220,"3":127.2,"4":9843},"native":{"0":0,"1":0,"2":10220,"3":127.2,"4":9843}},
+"20 MB of one-off results per build: looked at by cleaning":{"unit":"entries","base":{"0":2076000,"1":1047000,"2":1083000,"3":3339000,"4":3398000},"native":{"0":2076000,"1":1047000,"2":1083000,"3":3339000,"4":3398000}},
+"200 MB of one-off results per build: average size":{"unit":"MB","base":{"0":218600,"1":246900,"2":46930,"3":46440,"4":46430},"native":{"0":218600,"1":246900,"2":46930,"3":46440,"4":46430}},
+"200 MB of one-off results per build: largest size":{"unit":"MB","base":{"0":255100,"1":320400,"2":61720,"3":49400,"4":49400},"native":{"0":255100,"1":320400,"2":61720,"3":49400,"4":49400}},
+"200 MB of one-off results per build: made again":{"unit":"MB","base":{"0":0,"1":0,"2":12740,"3":19590,"4":14370},"native":{"0":0,"1":0,"2":12740,"3":19590,"4":14370}},
+"200 MB of one-off results per build: looked at by cleaning":{"unit":"entries","base":{"0":6591000,"1":3364000,"2":3488000,"3":11120000,"4":11220000},"native":{"0":6591000,"1":3364000,"2":3488000,"3":11120000,"4":11220000}}
+}}

@@ -474,6 +474,7 @@ N B, C and E are right only if no value needs itself, directly or through others
 N The recursive form (C) can run out of stack on a long chain.
 N D and E need a list of the users of each value.
 N A and D begin with the highest number as cost of every value: the addition must stop there and not wrap round.
+X facts-spread-over-a-flow-graph | if values depend on each other in loops and joining only goes towards "unknown"
 == cheapest-of-several-strategies
 P Try several strategies on the whole input and take the one with the lowest cost.
 S within the choice: C and D may take a strategy that is not the cheapest

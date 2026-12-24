@@ -15,7 +15,7 @@
   "drop": "spirv-039",
   "winner": "original",
   "start": "a condition picks one of two constants and the next steps combine it with further constants",
-  "result": "0.76-1.74x against the steps as written, middle value 1.00x: the compiler folds both constants by itself (Ryzen 9 7900X, base and native, at least 3 runs)"
+  "result": "0.98-1.02x against the steps as written: the compiler makes the same machine code of both, for whole numbers and floats (Ryzen 9 7900X, base and native, at least 3 runs)"
  },
  {
   "drop": "spirv-061",

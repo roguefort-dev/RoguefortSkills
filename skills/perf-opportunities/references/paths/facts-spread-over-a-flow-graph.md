@@ -1,0 +1,24 @@
+# Facts spread over a flow graph
+
+Problem: Carry facts along the edges of a flow graph, joining them where edges meet, until nothing changes.
+
+## Versions
+
+- **A**: a stack of waiting nodes that starts with the first node; the node found last is taken next
+- **B** `stockfish-023`: the stack starts with all nodes, sorted so that the first in flow order is taken first; changed nodes are put on top
+- **C**: a queue of waiting nodes that starts with the first node; the node found first is taken next
+- **D** `curl-015`: one bit for each waiting node, numbered in flow order; the lowest is taken next
+- **E** `ffmpeg-022`: passes over all nodes in flow order; a node whose input has not changed is skipped
+
+## Go straight to
+
+- shape: branches that meet again, or ordinary loops: **E** (`ffmpeg-022`). Gain over A 1.24-3.5x, B 0.85-1.21x, C 1.49-2.1x, D 0.97-1.20x. Slower than B in "30 nodes, branches that meet again, per node" (compiled for plain x86-64).
+- shape: dispatch loops, where one node leads to hundreds of others and nearly all lead back: **C**. Gain over A 1.41-1.73x, B 1.74-2.0x, D 2.1-2.8x, E 1.17-1.29x.
+- Anything else: **E** (`ffmpeg-022`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `answers-spread-until-nothing-changes` if an entry only turns from "not known" to "won".
+- See the path `cheapest-form-of-shared-values` if each value depends on finished values and there are no loops.
+- Flow order: each node after all nodes that lead to it, except along the edges that go back in a loop. The times include working it out; keep it if the graph stays the same.
+- The result does not depend on the order only if joining facts can never go back and forth: a fact may change only towards "unknown".

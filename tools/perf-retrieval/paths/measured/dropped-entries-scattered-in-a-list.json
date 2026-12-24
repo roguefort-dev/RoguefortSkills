@@ -1,0 +1,11 @@
+{"versions":["start: walk from the old end","caffeine-006 a list of its own","tokio-004 bits for the places","pebble-012 go on from the last place"],"cases":{
+"1000 entries, 0.1% only remembered":{"unit":"ns","base":{"0":491.4,"1":10.78,"2":18.69,"3":174.5},"native":{"0":494.9,"1":11.36,"2":18.47,"3":174.7}},
+"1000 entries, 5% only remembered":{"unit":"ns","base":{"0":381.2,"1":10.45,"2":18.49,"3":109.8},"native":{"0":381.4,"1":11,"2":18.21,"3":109.6}},
+"1000 entries, half only remembered":{"unit":"ns","base":{"0":17.27,"1":17.25,"2":19.79,"3":18.36},"native":{"0":17.74,"1":17.57,"2":19.88,"3":18.55}},
+"20000 entries, 0.1% only remembered":{"unit":"ns","base":{"0":22960,"1":13.32,"2":43.94,"3":7534},"native":{"0":23030,"1":13.74,"2":37.35,"3":7650}},
+"20000 entries, 5% only remembered":{"unit":"ns","base":{"0":18100,"1":11.38,"2":35.07,"3":4374},"native":{"0":18230,"1":12.18,"2":32.02,"3":4319}},
+"20000 entries, half only remembered":{"unit":"ns","base":{"0":18.55,"1":19.47,"2":22.8,"3":19.13},"native":{"0":19.13,"1":19.92,"2":22.9,"3":20.12}},
+"200000 entries, 0.1% only remembered":{"unit":"ns","base":{"0":263400,"1":29.85,"2":268.4,"3":95290},"native":{"0":245000,"1":31.24,"2":226.3,"3":92150}},
+"200000 entries, 5% only remembered":{"unit":"ns","base":{"0":262300,"1":21.44,"2":181.4,"3":44760},"native":{"0":239200,"1":25.1,"2":159.1,"3":50540}},
+"200000 entries, half only remembered":{"unit":"ns","base":{"0":24.15,"1":27.32,"2":36.13,"3":23.97},"native":{"0":24.68,"1":27.72,"2":35.75,"3":24.63}}
+}}

@@ -207,7 +207,7 @@ Lens: jit-interpreters · Source: ares
 Principle: Writing generated code for one ABI and adding register shuffles to adapt it to another costs extra moves on every call. Instead, alias the argument registers per ABI at compile time and emit directly into them. Also avoid registers that are callee-saved only on some platforms, so prologues don't have to save them.
 Why it is faster: —
 Applies elsewhere: FFI stubs generated per platform (libffi), cross-platform assembly with macro-defined argument registers, Wasm runtimes emitting native-ABI trampolines.
-Watch out: Measured on x86-64 with 4 arguments: code made for the convention at hand ran at 0.83 to 1.3x of code that first moves its arguments, so no clear gain; the moves cost almost nothing. Not tested: saving extra registers that only one platform preserves.
+Watch out: Measured on x86-64 with 4 arguments, as the mean of 8 places of the code in memory: code made for the convention at hand was 1.05x faster alone and 1.10-1.14x among 20 other instructions; the moves cost little. Not tested: saving extra registers that only one platform preserves.
 Seen in ares: Recompilers assumed System V and, on Windows, emitted `mov r9,rcx; mov r8,rdx; …` plus a `push rsi/rdi`. They now use aliases `ra0…ra5` (for example `mov(ra1d, Rn)`) and no longer touch `rsi` or `rdi`. The commit reports roughly 10% smaller generated code on Windows. 3ca1f9ebb 2021-09 “recompiler: directly emit code for target ABI”
 
 ### ares-056 — Address state relative to a base register, biased so offsets fit in one byte

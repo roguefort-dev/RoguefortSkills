@@ -274,6 +274,7 @@ S same
 > size: any | ^equality,
 X order-of-short-texts | if the order is asked
 N The bytes behind a short text must be zero in every view, or equal texts look different.
+X equal-texts-in-an-arena | if the texts are not kept as views
 == order-of-small-counts
 P Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
 S same
@@ -545,6 +546,7 @@ X first-characters-of-each-text | if the first n characters are wanted as a text
 X column-in-16-bit-units | if the byte is known and the count of 16-bit units is wanted
 X clusters-of-a-text | if the characters that a user sees are counted
 X count-characters | if only the number of characters is wanted
+X display-width-of-a-text | if the columns on a terminal are wanted
 == points-at-the-same-place
 P Give each point the number of the first point at exactly the same place.
 S same
@@ -1033,6 +1035,7 @@ S same
 > size: any | keys$
 X buckets-of-a-table-that-grows-in-steps | if the table must not stop while it grows
 N The spare bits of a pointer last for some doublings; after that the keys must be hashed once more. Check that your system leaves the upper 16 bits free.
+X entries-hashed-again-on-growth | if the table has no room for bits of the hash
 == results-in-the-order-they-finish
 P Take the results of many tasks of an event loop in the order in which they finish.
 S within the order of results that finish in the same round of the loop or were done before the wait began

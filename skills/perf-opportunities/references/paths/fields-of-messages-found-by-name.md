@@ -25,4 +25,5 @@ Problem: A reader of messages finds, for each name in a message, the field of a 
 ## Notes
 
 - See the path `few-fields-by-name` if the names of each request are new and must first be stored.
+- See the path `few-texts-as-keys-of-a-map` if the names are not known in advance: many small maps, each with keys of its own.
 - Not exactly the same result: within the trust in a hash: H takes an unknown name for a field if their 64-bit hashes are equal, all others compare the texts.

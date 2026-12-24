@@ -1,0 +1,4 @@
+{"versions":["opened, a call for each fact","opened, one call for all facts","libuv-070/nginx-121 one call by name, not opened","dolphin-214 files kept open","standard library, by name","facts that come with the list of the folder","dolphin-214 facts kept in memory","opened and read each time","dolphin-214 handle kept","dolphin-214 header kept"],"cases":{
+"200 files, ns per file":{"unit":"ns","base":{"0":32400,"1":17230,"2":15420,"3":2591,"4":15510,"5":382.1,"6":0.0574},"native":{"0":32200,"1":17200,"2":15460,"3":2484,"4":15420,"5":380,"6":0.0277}},
+"a header of 16 bytes asked for, ns per question":{"unit":"ns","base":{"7":17320,"8":1184,"9":0.2597},"native":{"7":17350,"8":1192,"9":0.2589}}
+}}

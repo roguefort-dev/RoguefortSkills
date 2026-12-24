@@ -1,0 +1,426 @@
+== effect-with-equal-settings-for-each-voice
+P Several voices pass through the same linear effect with the same settings and are added up.
+S within the rounding of 32-bit floats
+A shared | if the settings of the voices differ or the result of each voice is needed
+0 each voice runs through its own copy of the effect with its own state; the results are added
+1 `opus-070` one loop works on two voices, whose states stand next to each other
+2 `ffmpeg-174` the states of eight voices stand side by side, and each step works on all eight
+3 {shared} `ffmpeg-127` the voices are added first; one effect runs over the sum
+> use: a short filter for each voice; size: 2 voices | ^filter, 2 voices
+> use: a short filter for each voice; size: 8 voices or more | ^filter, (8|16|64) voices
+> use: an effect with long delay lines; size: 2 voices | ^small room, 2 voices
+> use: an effect with long delay lines; size: 8 voices or more | ^small room, (8|16|64) voices
+> use: bytes for the states | memory of the states | @bytes
+N Adding first is right only for a linear effect. A limiter, a distortion or a gain that follows the level is not linear.
+N C always keeps eight lanes, also for two voices.
+== effort-for-each-pixel-of-an-average
+P Average random samples for every pixel of a picture until the noise is low enough.
+S within the noise of the average: E ends with a little more error than A, the versions with a condition with clearly more
+A looser | if the error must stay that of the full number of samples
+0 the same large number of samples for every pixel
+1 {looser} the same smaller number of samples for every pixel
+2 {looser} `cycles-016` a second sum takes every other sample; a pixel stops when both averages agree
+3 {looser} `cycles-016` the same with a stricter limit
+4 `cycles-016` the same, but a pixel goes on while one of its neighbours is not ready
+5 {looser} a running variance for each pixel; it stops when the error worked out from it is below a limit
+6 {looser} `ffx-007` a few samples for every pixel, then the rest of a fixed number goes to the tiles with the widest range of values
+> size: any | ns per pixel
+N A test on the same samples that make the average stops too early where rare samples are very bright; such pixels end too dark.
+N The tests take the root of the mean, so a sample must not be negative.
+== effort-for-functions-that-get-hot
+P Decide when a function gets good machine code, which is dear to make, instead of simple code.
+S same
+0 good code is made for every function when the program is loaded
+1 only simple code, for ever
+2 `melonds-057` good code is made at the first call, while the caller waits
+3 {threads} good code is made by a helper thread after a fixed number of calls
+4 {threads} `dolphin-217` good code is made after a fixed number of steps run in the function, by a helper thread
+5 {threads} `v8-198` the number of steps to wait for grows with the size of the function
+7 {threads} `v8-198` `luajit-118` the same, and the wait is longer after good code that rested on a wrong guess
+8 {threads} `v8-198` `luajit-118` the wait doubles after each wrong guess and has a random part; after some of them the function keeps its simple code
+9 {threads} `v8-198` `duckstation-091` the same wait as F also after a wrong guess, and no good code any more after three of them
+> size: a short run or a start with many functions | ^(a (short run|start with many functions, . helpers?)|the same, 1 helper, dear preparation): time | @million units
+> size: a long run; use: preparation of good code is dear | ^a long run: time | @million units
+> size: a long run; use: preparation of good code is cheap | ^(a long run|the same), cheap preparation: time | @million units
+> size: a long run; use: guesses in good code can fail | ^a long run, guesses fail.*: time | @million units
+N The values come from a counted model with assumed costs, not from a clock.
+N G, H and I are there to make fewer wrong guesses; look at the time as well.
+N In D to I a helper thread makes the good code, and simple code runs until it is ready.
+== element-of-an-object-by-number
+P Read elements of many objects; each access has the number of an object and an index in it.
+S same
+0 the object is loaded, its buffer pointer is read, and the index is multiplied by the size of an element
+1 one flat table with the address and the element size of each object
+2 `jpegturbo-023` the stored index is already multiplied by the element size
+3 `jpegturbo-023` `jolt-081` the same, without the low bits that are always zero
+4 {layout} the elements of all objects stand in one array, and one number names an element
+> size: 100 objects | ^100 objects
+> size: 50,000 objects | ^50000 objects
+N In C and D the multiplied index must still fit into its bits, and the plain index comes back only by a division. In E one number must reach the end of the whole array.
+N D needs elements whose size and start are multiples of the same power of two.
+N Leaving out the low zero bits (D) brings no time over C; it only makes room for larger indices.
+
+== empty-and-single-layers-in-a-list
+P Play back a recorded list of drawing commands with many layers that are empty or hold a single draw.
+S within one step of an 8-bit colour for each layer that is folded into its draw (D)
+1 the list is played as it was recorded
+3 the start of a layer is only counted; the layer is made at the first draw in it
+2 `flycast-119` pairs of start and end with nothing between them are taken out of the list once, before it is played
+0 `skia-081` also, a layer around one opaque draw becomes that draw with the opacity of the layer
+> shape: many empty layers | ^many empty brackets, played
+> shape: many layers around one opaque draw | opaque draw, played
+> shape: layers around one soft draw, or nothing to remove | ^(layers around one soft draw|nothing to improve), played
+N Fold a layer only around one opaque draw that lies inside the area of the layer.
+N Take out an empty layer only if it is mixed in the usual way (over the picture). Some ways of mixing change the picture below also where the layer is empty.
+== encode-a-block-of-numbers
+P Encode a block of 64-bit numbers of a time series small, and decode it again.
+S same
+A room | if the encoded blocks must be small
+0 differences of differences in variable length, always packed by a general compressor
+1 `duckdb-072` a first test finds blocks of one value or of one steady step and stores a mark for them
+2 `duckdb-068` a pass over the block picks first or second differences
+3 `rocksdb-063` the packed form is kept only if the block is long enough and it saves enough
+4 `duckdb-072` `duckdb-068` `rocksdb-063` all three
+5 `duckdb-072` `duckdb-068` `rocksdb-063` all three; one pass tests for equal values, another one for a steady step
+6 `duckdb-070` groups of 32; the smallest number is subtracted, and each rest takes as many bits as the largest one needs
+7 {room} `duckdb-111` a mark for one value or a steady step, else the plain 8-byte numbers
+> shape: all equal or a steady step | ^(all equal|steady step).*(encode|decode)$
+> shape: changing values; size: 8 numbers | ^(counter|gauge|random).* 8 numbers, (encode|decode)$
+> shape: changing values; size: 256 numbers or more; use: encode | ^(counter|gauge|random).* (256|8192) numbers, encode$
+> shape: changing values; size: 256 numbers or more; use: decode | ^(counter|gauge|random).* (256|8192) numbers, decode$
+> use: bytes for a number; shape: changing values; size: 256 numbers or more | ^(counter|gauge|random).* (256|8192) numbers, size$ | @bytes per number
+N The last group of G is filled up to 32 numbers.
+N A block must hold at least one number.
+== end-of-a-comment
+P Find the end of a block comment and tell whether there is a line break in it.
+S same
+0 a vector search for the next star or line break, which stops at each of them
+1 one byte at a time
+2 `oxc-045` after the first line break only stars are searched
+3 `oxc-045` after the first line break a star and the slash behind it are compared at once
+4 `memchr-011` the masks for ends and for line breaks are joined into one test
+5 both masks are made for each block, and line breaks do not stop the loop
+> size: 15 bytes | ^15 bytes
+> size: 60 bytes or more; shape: at most one line break | ^(60|400|3000|20000) bytes, (one line|a break)
+> size: 60 bytes; shape: many lines without other stars | ^60 bytes, lines of 40$
+> size: 60 bytes; shape: many lines that begin with a star | ^60 bytes, lines of 40 with stars
+N The vector loops read some bytes behind the end of the text, so the buffer needs room there.
+N The loops need a comment that is closed.
+> size: 400 bytes or more; shape: many lines without other stars | ^(400|3000|20000) bytes, lines of 40$
+> size: 400 bytes or more; shape: many lines that begin with a star | ^(400|3000|20000) bytes, lines of 40 with stars
+
+== end-of-a-head-that-arrives-in-pieces
+P Find the empty line that ends the head of a message while the message arrives in pieces.
+S same
+A late | if the end must be noticed as soon as it arrives
+0 the whole buffer is searched again byte by byte after each piece
+1 `nginx-020` `kafka-013` `haproxy-003` the place to go on from is remembered, three bytes back
+2 the number of end bytes matched so far is carried over to the next piece
+3 the whole buffer is searched again, 16 bytes at a time
+4 `nginx-020` `kafka-013` `haproxy-003` the place is remembered, and the search takes 16 bytes at a time
+5 {late} `ffmpeg-034` no search until the buffer is twice as long as at the last one, then byte by byte
+6 {late} `ffmpeg-034` the same, 16 bytes at a time
+> size: pieces of 100 bytes or more | pieces of (100|1460)$
+> size: pieces of 1 to 16 bytes | pieces of (1|16)$
+N F and G need one more search when no piece comes any more. A client that waits for the answer sends none.
+== end-of-a-name-in-source-text
+P Find where a name in source text ends.
+S same
+0 each byte is compared with the ranges of letters and digits, with the underscore and with the dollar sign
+1 `sqlite-100` a set of 128 bits in four words, tested for each byte
+2 `sqlite-100` the same set in two words
+3 `sqlite-100` a table of 256 entries, read for each byte
+4 `haproxy-086` eight bytes in a register; the ranges are tested by carries
+5 16 bytes compared with the ranges at once, from the start of the name
+6 `simdjson-037` 16 bytes at once; both halves of each byte are looked up in a small table in a register
+7 the byte loop with ranges for the first 16 bytes, then vectors
+8 `sqlite-100` the same with the table for the first bytes
+> size: names as in source text, few long ones | ^(names as|1 in 20)
+> size: all names long | ^all names
+X characters-of-a-set-in-16-bit-text | if the text has 16-bit units and the search is for a few characters
+N Here every byte above 127 ends the name.
+N G needs a shuffle of bytes by an index (SSSE3).
+== end-of-header-value
+P Find the end of a header value and refuse control characters in it.
+S same
+0 one pass finds the line break, a second pass tests the bytes
+1 the same two passes with the search of the library
+2 one pass does both
+3 `haproxy-087` a line break is written behind the text, so the loop needs no test for the end
+4 `haproxy-086` `haproxy-087` four bytes at a time in a register, the rest byte by byte
+5 `haproxy-086` `haproxy-087` the same with eight bytes
+6 `haproxy-086` `haproxy-087` eight bytes; the place is taken from the lowest mark in the word
+7 `postgresql-125` `haproxy-087` 16 bytes at a time
+> size: any | ns per value
+N D to H write a line break behind the text and read up to 16 bytes behind it, so the buffer must be writable and long enough.
+N All versions here refuse a tab too and let the byte 127 pass. HTTP allows a tab in a value and forbids the byte 127, so add both tests if you need them.
+X lower-case-header-name | if the letters of a name are made small
+== end-of-nested-comments
+P Find the end of a comment that can hold other comments.
+S same
+0 two characters are compared at every place
+1 the next opening and the next closing marker are both searched again at each marker
+2 `oxc-049` the places of the next opening and of the next closing marker are remembered; only the one that was used is searched again
+3 one search for whichever marker comes first
+4 bit masks for blocks of 64 bytes, one step for each marker
+5 `memchr-021` blocks of 64 bytes without any marker are skipped after one test, others are read one by one
+> shape: a marker about every 40 bytes | every 40$
+> shape: a marker about every 1,000 bytes | every 1000$
+> shape: a marker every 20,000 bytes or more | every 20000$
+N Decide what an unclosed comment means. Here the end of the text counts as its end.
+== ends-of-a-search-in-blocks
+P Search a byte in a text with vectors, and deal with the parts at both ends that do not fill a vector.
+S same
+A slack | if no byte behind the end of the text may be read
+0 byte by byte up to an aligned address, aligned blocks, then byte by byte
+1 byte by byte throughout
+2 blocks from the start at any address, the rest byte by byte
+3 {slack} `cmsisdsp-025` the last block reads behind the end, and its mask is cut
+4 `cmsisdsp-025` the rest is copied into a small buffer that is searched as one block
+5 `ffmpeg-171` `xxhash-005` the last block is moved back so that it ends with the text; short texts take two overlapping words
+6 `memchr-022` `xxhash-005` a first and a last block overlap the aligned blocks in the middle
+7 `libdeflate-036` `memchr-022` `ffmpeg-171` `xxhash-005` the same, but the middle is aligned only in long texts
+8 {avx512} `cmsisdsp-025` a masked load for the last block
+> size: under 40 bytes, many of them under 16 | ^1 to (15|40)
+> size: 16 to 100 bytes | ^(16 to 100|always 64)
+> size: about 200 to 2,000 bytes | ^200 to 2000
+> size: about 20,000 bytes or more | ^20,000
+N In long texts all versions with the plain block loop are level (A, C and E to I); differences up to 1.35x come from the place of the loop in the program. Take the simplest one.
+
+== ends-of-nested-blocks
+P An interpreter meets the start of a block that is not to be run and has to go to its matching end.
+S same
+0 the code is read on until the matching end
+1 {memory} `simdjson-023` a table made once has an entry for each place of the code with its end
+2 `simdjson-023` a pass before the run writes the end into the word that opens the block
+3 `sqlite-137` the end is searched at the first use and then written into the opening word
+4 a sorted list of pairs of start and end, searched for each block
+> use: blocks are often skipped in code that runs many times | left often, prepared before
+> use: blocks are rarely skipped in code that runs many times | left rarely, prepared before
+> use: the code runs once | run once
+N C and D need code that can be written and has room for a place in the opening word.
+N D writes while the code runs. Threads that share the code need an atomic write there.
+== entity-moved-to-another-table
+P Move an entity with its components to the table for its new set of components; each table has a column for each component.
+S same
+0 the target table is looked up by its list of components; each column is searched from the front of the sorted list; a value goes through a scratch record, and each column has its own length
+1 `bevy-044` the step from table to table is remembered with the added or removed component
+2 `bevy-044` `redis-018` the same, and both sorted column lists are walked together
+3 `bevy-044` `redis-018` `bevy-081` also, each value is copied straight to its new row
+4 `bevy-044` `redis-018` `bevy-081` `bevy-082` also, all columns of a table share one length and one capacity
+5 `bevy-044` `bevy-081` `bevy-082` the same as E, but each column is searched from the front of the sorted list
+6 `bevy-044` `bevy-081` `bevy-082` the same as E, but each column is found by a binary search
+7 `bevy-044` `bevy-081` `bevy-082` the same as E, but the pairs of columns to copy are kept with the remembered step
+> size: any | columns
+N Remembered steps must go when a table is removed.
+N The values are moved as plain bytes. A value that holds its own address needs a move of its own.
+N The last row of the old table fills the gap, so the order of its rows changes in all versions.
+== entries-hashed-again-on-growth
+P A hash table grows: every entry is put into a table of twice the size, and its hash is made from a key that lies elsewhere.
+S same
+0 one entry after the other: read the key, hash it, put it into its new bucket
+1 `haproxy-140` the keys of one bucket are read before any of them is used
+2 `haproxy-140` the same for four buckets
+3 the entries of four buckets are collected, and no key is read early
+4 `duckdb-116` a prefetch for each key of the next four buckets, then the work
+5 `duckdb-116` the same for eight buckets
+6 `haproxy-140` `duckdb-116` prefetches for the keys, then for the new buckets
+7 `haproxy-140` `duckdb-116` the keys are read first, and the new buckets get a prefetch
+> size: up to 100,000 entries | ^(5000|100000) entries
+> size: 2,000,000 entries | ^2000000 entries
+X resize-without-reading-keys | if the table can keep enough bits of each hash
+== entries-listed-in-order-of-names
+P List the entries of a hash table in the order of their names.
+S same
+A fixed | if names can occur that are not in a fixed set known before
+0 the text of each name is made, then the texts are sorted and each is looked up
+1 the same with texts that are ready
+2 `bun-008` references to the entries are sorted by the text of the name
+3 {fixed} `bun-008` each name has a stored rank, and references are sorted by it
+4 {fixed} `bun-008` rank and place stand in one number, and these numbers are sorted
+5 {fixed} `bun-008` a bit for each rank; the place of an entry is the number of set bits below its own
+6 {fixed} `stockfish-095` the place of an entry is the number of smaller ranks, counted by comparing with all
+7 {fixed} a slot for each rank and a mask of the filled slots
+> size: any | entries
+N Each name stands in the table once. The bit set and the slots need room for the largest rank. In E rank and place must fit into one number.
+== entries-of-a-new-period
+P Entries of an index are made anew for each day; do not make all of them in the same moment at midnight.
+S within which entries are made before the day changes
+0 an entry is made at the first sample of the new day
+3 in the last hour each sample also makes the entry for the next day
+2 in the last hour each sample makes the entry with a chance that grows with the time
+1 `victoriametrics-088` in the last hour the entry is made once the elapsed share of the hour exceeds a share taken from the hash of the key
+4 `redis-035` a job walks through the list of keys in the last hour and makes a few at a time
+5 `jemalloc-137` each key gets a random moment in the last hour, which is stored with it
+> use: entries made in the busiest second; hits: few keys end or begin in the last hour | , (0|5)% of the keys end, busiest second | @entries
+> use: entries made in the busiest second; hits: many keys end and as many new ones begin in the last hour | 30% of the keys end, busiest second | @entries
+N Counted, not timed.
+N Keys that end with the day get an entry that nobody uses.
+N The walk misses keys that come up after it has passed.
+== entries-of-a-saved-table
+P Open a saved table and look up entries in it.
+S same
+A format | if the file has to stay as it is
+3 the text is parsed, and all entries go into an ordered map
+4 {format} a binary image is decoded as a whole into an ordered map
+5 {format} `duckstation-243` the image is decoded into one sorted array
+6 {format} `mesen2-094` a hash map from the key to a place in the file; an entry is decoded at its first use
+7 {format} `mesen2-094` `sqlite-058` no map: the sorted list of keys in the file itself is searched; an entry is decoded at its first use
+8 {format} `mesen2-094` `sqlite-058` `sqlite-060` the same, and parts that can be worked out are not stored
+9 {format} `postgresql-078` `aeron-041` `sqlite-058` `sqlite-080` fixed offsets in the file; a search reads the fields in place
+10 {format} `postgresql-078` `aeron-041` `sqlite-058` `sqlite-080` `sqlite-060` the same without the parts that can be worked out
+> size: any | looked up$
+N Fields that are read in place need a fixed byte order, and all offsets must be tested when the file is opened.
+N D to H read from the file at each first use, so its bytes must stay in memory and must not change.
+== entries-of-different-length
+P Find the entry for a key in a sorted block of entries that have different lengths.
+S same
+0 the entries are read one after the other from the first one on
+1 `scylladb-007` a table behind the entries holds the start of each one, for a binary search
+2 `kafka-075` the start of every 16th entry is kept for a binary search, and the rest of the way is read
+3 `rocksdb-059` the part that an entry shares with the one before is left out, and every 16th entry is whole
+4 `pebble-047` `scylladb-007` eight bytes of the key stand beside each start
+> size: up to 64 entries; use: another entry each time | ^(8|64) entries, another
+> size: 1,000 entries or more; use: another entry each time | ^(1000|20000) entries, another
+> use: the same entry again and again | the same index
+N The table of starts must be made again when an entry grows.
+N E needs at least one entry in the block.
+== entries-ordered-by-a-hash
+P Find a name in a long list that is sorted by the hash of the names.
+S same
+0 a binary search that hashes both names at each comparison
+1 the wanted name is hashed once, the listed name at each comparison
+2 `pebble-047` the hash is stored with each entry beside a field for the kind
+3 `pebble-047` `scylladb-067` the same without the kind, which is the same for all entries
+4 `pebble-047` the hashes stand in an array of their own
+5 `pebble-047` the same, and the search has no branches
+6 `rocksdb-014` the place is guessed from the hash, then the search goes on near by
+7 `scylladb-053` a table with the top bits of the hash as index gives the range to search
+> size: 1,000 names | ^1000 names
+> size: 100,000 names or more | ^(100000|4000000) names
+X owner-of-a-place-among-equal-parts | if the hash only has to name one of a few equal parts
+N Names with equal hashes stand next to each other and must be compared as texts.
+N The guess and the table need hashes that are spread evenly.
+N Compare the name at the place that is found with the wanted one. If the wanted name is not in the list, the versions stop at different neighbours, some of them behind the last entry.
+== owner-of-a-place-among-equal-parts
+M entries-ordered-by-a-hash
+P The range of a hash is cut into equal parts; find the part that a hash belongs to.
+S same
+8 a binary search among the last places of the parts
+9 `scylladb-053` the top bits of the hash are the number; a branch deals with the case of one part
+10 `scylladb-053` the shift is done in two steps, so that one part needs no branch
+> size: any | ^owner
+X entries-ordered-by-a-hash | if a name has to be found in a sorted list
+N The number of parts must be a power of two.
+== entries-that-must-be-visible-at-once
+P Several threads add entries to a table that readers use without a lock; each entry must be visible when the call returns.
+S same
+0 each call makes a new table with its entry under one lock and publishes it
+1 `haproxy-120` entries go into a waiting list; whoever gets the lock publishes all of them, and the others keep trying
+2 `haproxy-120` entries are chained by one atomic exchange; the first thread is the leader and publishes for all, the others watch a mark
+3 `duckdb-122` the first thread publishes for all, and the others sleep until it is done
+> threads: 1 | , 1 threads
+> threads: 4 or 8 | , (4|8) threads
+N In B and C the waiting threads turn; use them only with fewer threads than processors.
+N An old table may be freed only when no reader uses it any more.
+N With 4 threads, a table of 5,000 entries and no pause between the calls, D was 1.3x faster than C. With little load all four are equal.
+
+== entry-about-to-be-removed
+P A thread meets an entry that another thread is about to remove and has to wait until it is gone.
+S same
+0 the thread turns in a loop until the entry is gone
+1 the thread takes the lock at once that the remover holds
+2 `rocksdb-173` a loop with a limited number of pauses, then the lock
+3 `rocksdb-173` a short loop with pauses, then a flag and a sleep; the remover wakes the sleepers
+4 `nginx-106` the number of pauses doubles up to a limit, then the thread gives way to others
+> rate: gone after a fraction of a microsecond; threads: 1 waits | 0\.2 us, 1 waiting: delay
+> rate: gone after a fraction of a microsecond; threads: 4 wait | 0\.2 us, 4 waiting: delay
+> rate: gone after 20 microseconds or more | (20|1000) us, . waiting: delay
+> use: processor time spent on waiting | : turning
+N Turning keeps a processor busy all the time.
+N With more threads than processors a thread that only turns (A) can keep the remover itself from running.
+== entry-in-both-of-two-unsorted-lists
+P Tell whether two unsorted lists of names have an entry in common.
+S same
+0 each name of one list is compared with each name of the other
+1 references to the shorter list are sorted; each name of the longer list is looked up in them
+2 references to the longer list are sorted; each name of the shorter list is looked up in them
+3 `kafka-011` both lists are sorted, then one walk goes through both
+4 `duckdb-030` a hash set of the shorter list, asked for each name of the longer one
+5 comparison of all pairs if there are few, else the shorter list is sorted
+6 `duckdb-030` comparison of all pairs up to 10,000 of them, else a hash set of the shorter list
+> size: up to 30,000 pairs of names (one length times the other) | ^(2 and 3|4 and 16|8 and 8|20 and 20|3 and 1000|30 and 1000|50 and 50|100 and 100) names
+> size: 90,000 pairs of names or more | ^(100 and 1000|300 and 300|1000 and 1000) names
+== entry-that-is-mostly-there
+P Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there.
+S same
+A stay | if entries can be removed while others read
+0 the new entry is made, the lock is taken, the key is found, and the new entry is thrown away
+1 {stay} `haproxy-118` the key is looked up without the lock first; only a miss makes an entry and takes the lock
+2 `duckstation-244` the lookup under the lock uses the borrowed text, and an entry is made only if the key is missing
+3 {stay} `haproxy-118` `duckstation-244` a look without the lock; after a miss a second look under the lock before the entry is made
+> hits: 99% or more are there; use: calls spread over many keys | ^(all there|99% there), \d threads
+> hits: all are there; use: half of the calls for one key | half for one key
+> hits: half are there | ^half there
+N The look without the lock needs links that are written with release and read with acquire order.
+N After a miss, B and D look again under the lock, because another thread may have added the key.
+N C can be slower than A when many threads want one key, because nearly all its work lies inside the lock.
+
+== equal-blocks-with-frequent-lines
+P Compare two texts: find the longest block of equal lines, then the same on both sides of it.
+S within the choice of blocks: B and D can miss the longest block if it is made of frequent lines
+A nearly | if the longest block must be found in every case
+0 a hash map gives the list of all places of a line; all of them are visited for each line
+1 {nearly} `clickhouse-016` lines that make up more than 1% of a long text are left out of the map and only make a found block longer
+2 `curl-015` each different line gets a small number, and the places stand in one array found by that number
+3 {nearly} `clickhouse-016` `curl-015` both
+> shape: 40% of the lines are frequent ones, such as empty lines | 40% frequent \(for each line\)
+> shape: few or no frequent lines | (5%|none) frequent \(for each line\)
+== equal-files-from-many-packages
+P Store the files of many packages; many files are equal, above all between versions of a package.
+S within the place of the bytes: B to E keep equal files once, so that packages share them
+A shared | if a package may change its files in place
+0 each file gets a new place
+1 {shared} `ppsspp-009` a hash of the content is looked up; a file that is known becomes a link
+2 {shared} `ppsspp-009` `uv-095` the same, but files under 100 bytes are kept with the package
+3 {shared} `ppsspp-009` `uv-095` the same with a limit of 4,096 bytes
+4 {shared} `ppsspp-009` `uv-095` `meshopt-007` tiny files are kept with the package; others are hashed only if a file of that length was seen before
+> use: time, in memory; hits: versions share most of their files | ^versions share.*400 files into a new store
+> use: time, in memory; hits: no large file comes twice | ^no large file twice, 400 files
+> use: bytes kept; hits: versions share most of their files | ^versions share.*bytes kept | @MB
+> use: links to make | links to the store | @links
+N The files are taken as equal if their hashes are. Use a cryptographic hash if others can write into the store.
+N The times are for memory. On a disk each new file or link costs far more.
+== equal-instructions-joined
+P Give each instruction of a program the number of the first one that is equal to it.
+S same
+0 the hash takes one field after the other; one search looks for the key, and a second one with a new hash inserts it
+1 `tigerbeetle-028` the hash of the search is passed on to the insertion
+2 `redis-001` `aeron-014` one call finds the entry or inserts it
+3 `filament-014` the fields are packed without gaps before they are hashed, still with two searches
+4 `filament-014` `redis-001` packed fields, and one call that finds or inserts
+5 `filament-014` `curl-002` `redis-001` the key is two words, compared at once; the hash is two multiplications; one call finds or inserts
+6 `filament-014` `curl-002` `redis-001` `tigerbeetle-050` the same, and the table has its full size from the start
+7 `redis-001` the map of the library with its entry call
+> size: up to 10,000 instructions | ^(200|10000) instructions
+> size: 1,000,000 instructions | ^1000000 instructions
+X equal-records-of-several-fields | if the records hold lists of different length
+N The packed key must hold every field that makes two instructions different.
+N G needs an upper limit for the number of different instructions before it starts.
+== equal-keys-from-several-inputs
+P Merge sorted inputs from producers with bounded buffers, and choose an input when several show the same key.
+S within the order of rows with equal keys
+A free | if rows with equal keys must come in the order of the inputs
+0 the input with the lowest number is taken
+1 {free} `datafusion-112` the input that was used least since the ties began is taken
+2 {free} the next input behind the last winner is taken
+3 {free} the input with the longest buffer is taken
+4 {free} `datafusion-112` `sqlite-052` a counter for each input with the number of the run of ties it belongs to
+5 {free} `datafusion-112` a counter for each input, cleared when the key changes
+> use: ticks for a row with slow producers; hits: 1,000 rows or more of each key | ^ticks for a row, . inputs, (all keys equal|1,000 rows) | @ticks
+> use: ticks for a row with slow producers; hits: few or no equal keys | ^ticks for a row, . inputs, (4 rows|all keys different) | @ticks
+> use: rows that wait in buffers; hits: 1,000 rows or more of each key | ^most buffered, . inputs, (all keys equal|1,000 rows) | @rows
+> use: time of the choice alone, all rows in memory; hits: at most a few equal keys | ^time of the choice, (few ties|groups of about 4)
+> use: time of the choice alone, all rows in memory; hits: about 1,000 rows of each key | ^time of the choice, groups of about 1,000
+N Ticks and buffered rows come from a counted model of the producers.
+N The number of the run can wrap. Clear the counters when it does.

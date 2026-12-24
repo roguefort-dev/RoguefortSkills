@@ -1,0 +1,9 @@
+{"versions":["start: bits spread one by one","stockfish-129","faiss-037: doubled","bit deposit","faiss-037: list doubled, then read","start: table cleared, seed at random","sqlite-052, seed at random","zstd-056, meshopt-009: written slots taken back, seed at random","seed at random","start: table cleared, nginx-085","sqlite-052, nginx-085","zstd-056, meshopt-009: written slots taken back, nginx-085","nginx-085","nginx-085: the factors themselves in the source"],"cases":{
+"subsets of 6 bits":{"unit":"ns","base":{"0":2.93,"1":0.3892,"2":0.3014,"3":0.246},"native":{"0":2.487,"1":0.435,"2":0.3051,"3":0.2154}},
+"subsets of 10 bits":{"unit":"ns","base":{"0":5.104,"1":0.388,"2":0.1509,"3":0.1944},"native":{"0":3.935,"1":0.4021,"2":0.1277,"3":0.1885}},
+"subsets of 14 bits":{"unit":"ns","base":{"0":7.254,"1":0.3955,"2":0.1466,"3":0.1926},"native":{"0":5.731,"1":0.4511,"2":0.1503,"3":0.1935}},
+"subsets of 14 bits visited, none kept":{"unit":"ns","base":{"0":7.442,"1":0.4777,"3":0.3822,"4":0.3991},"native":{"0":6.021,"1":0.4798,"3":0.384,"4":0.2049}},
+"subsets of 22 bits visited, none kept":{"unit":"ns","base":{"0":12.23,"1":0.5634,"3":0.3799,"4":0.5531},"native":{"0":9.073,"1":0.4774,"3":0.3799,"4":0.382}},
+"factors for 64 squares":{"unit":"ms","base":{"5":150.9,"6":85.54,"7":105.7,"9":3.034,"10":1.732,"11":2.119,"13":0.0573},"native":{"5":143.7,"6":81.22,"7":99.67,"9":2.901,"10":1.652,"11":2.021,"13":0.0576}},
+"trials for 64 squares":{"unit":"trials","base":{"8":896000,"12":17150,"13":64},"native":{"8":896000,"12":17150,"13":64}}
+}}

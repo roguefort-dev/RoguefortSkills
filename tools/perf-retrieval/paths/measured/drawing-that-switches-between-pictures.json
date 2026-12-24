@@ -1,0 +1,11 @@
+{"versions":["start: ended at each switch and each clear","ppsspp-162 neighbours joined","pcsx2-269","duckstation-164","several open, clears as rectangles","the same, ppsspp-198","the same, ppsspp-031 begins with a clear"],"cases":{
+"to and fro, read at the end: loaded and stored per frame":{"unit":"MB","base":{"0":1562,"1":1562,"2":66.73,"3":1533,"4":66.73,"5":66.73,"6":47.88},"native":{"0":1562,"1":1562,"2":66.73,"3":1533,"4":66.73,"5":66.73,"6":47.88}},
+"to and fro, read at the end: passes per frame":{"unit":"passes","base":{"0":89,"1":89,"2":9,"3":88.13,"4":9,"5":9,"6":9},"native":{"0":89,"1":89,"2":9,"3":88.13,"4":9,"5":9,"6":9}},
+"to and fro, read at the end: cleared by rectangles":{"unit":"million pixels","base":{"0":0,"1":0,"2":0,"3":3.629,"4":3.629,"5":3.629,"6":3.629},"native":{"0":0,"1":0,"2":0,"3":3.629,"4":3.629,"5":3.629,"6":3.629}},
+"small pictures read at once: loaded and stored per frame":{"unit":"MB","base":{"0":332.2,"1":332.2,"2":66.73,"3":303.1,"4":66.73,"5":66.73,"6":47.88},"native":{"0":332.2,"1":332.2,"2":66.73,"3":303.1,"4":66.73,"5":66.73,"6":47.88}},
+"small pictures read at once: passes per frame":{"unit":"passes","base":{"0":17,"1":17,"2":9,"3":16.13,"4":9,"5":9,"6":9},"native":{"0":17,"1":17,"2":9,"3":16.13,"4":9,"5":9,"6":9}},
+"small pictures read at once: cleared by rectangles":{"unit":"million pixels","base":{"0":0,"1":0,"2":0,"3":3.629,"4":3.629,"5":3.629,"6":3.629},"native":{"0":0,"1":0,"2":0,"3":3.629,"4":3.629,"5":3.629,"6":3.629}},
+"clears, no depth, no pixels: loaded and stored per frame":{"unit":"MB","base":{"0":332.2,"1":332.2,"2":195.6,"3":303.1,"4":46.33,"5":37.42,"6":31.2},"native":{"0":332.2,"1":332.2,"2":195.6,"3":303.1,"4":46.33,"5":37.42,"6":31.2}},
+"clears, no depth, no pixels: passes per frame":{"unit":"passes","base":{"0":17,"1":17,"2":9.5,"3":16.13,"4":5,"5":5,"6":5},"native":{"0":17,"1":17,"2":9.5,"3":16.13,"4":5,"5":5,"6":5}},
+"clears, no depth, no pixels: cleared by rectangles":{"unit":"million pixels","base":{"0":0,"1":0,"2":0,"3":3.629,"4":20.74,"5":20.74,"6":20.74},"native":{"0":0,"1":0,"2":0,"3":3.629,"4":20.74,"5":20.74,"6":20.74}}
+}}

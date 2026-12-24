@@ -533,6 +533,8 @@ S same
 N "False" wins over "missing": keep one bitmap for "no condition is false" and one for "all are present and true".
 N D works on whole words: the bits behind the last row have no meaning.
 X three-valued-and-of-flag-bytes | if each value and each "missing" mark is a byte
+N Do not let large arrays that are written together all start at the same place in a page: at some distances the loop took up to 8x as long.
+
 == three-valued-and-of-flag-bytes
 M three-valued-and-of-conditions
 P Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in one byte for each row.
@@ -704,6 +706,7 @@ A normal | if the result may leave the normal numbers, or x may be NaN or infini
 > shape: a list of numbers | ^list of
 > shape: each x depends on the result before | ^each waits
 N The own versions add the whole part of x to the exponent bits: test for large, small and special x before, or bring x into range.
+X exponential-of-array | if the base is e and a relative error of 0.0000001 is enough
 == undo-point-before-each-unit
 P A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
 S same
@@ -1034,6 +1037,7 @@ N Every block has one block before it here. Where paths join, a walk back has to
 N For a few questions the short list of writes of each block (E, F) is taken as given; making it is not in the time.
 N The walks back are recorded for flat and for deep programs; for 30,000 blocks in a deep program they were left out for every read, because each walk has thousands of steps.
 N The reads of a block stand before its writes here. A read behind a write of its own block must look there first.
+X equal-values-in-nested-scopes | if an equal item in the same or an outer scope is wanted
 == 16-bit-text-to-utf-8-in-a-new-buffer
 P Turn 16-bit text into UTF-8 in a new buffer of the right size.
 S same

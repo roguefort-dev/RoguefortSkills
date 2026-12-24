@@ -58,6 +58,7 @@ S within the trust in a hash: H takes an unknown name for a field if their 64-bi
 > size: about 5 fields | ^5 fields
 > size: about 20 fields or more | ^(20|100) fields
 X few-fields-by-name | if the names of each request are new and must first be stored
+X few-texts-as-keys-of-a-map | if the names are not known in advance: many small maps, each with keys of its own
 == files-below-a-remote-folder
 P List the files below a folder of a remote store that answers in pages.
 S same
@@ -303,19 +304,6 @@ S same
 > size: any | ^read,
 U ^build, | building has a page of its own
 X group-items-by-key | for the time to build the lists
-== group-numbers-of-mixed-columns
-P Give each row the number of its group, where the key is made of two number columns and one of texts.
-S within the trust in a hash: F takes two texts with the same 128-bit hash for one, all others compare the texts; E may number the new groups of a batch in another order
-0 every row is written into one key of bytes, cell by cell, and looked up
-1 `duckdb-005` every row is written into a key of bytes, one column after the other for a batch
-2 `arrow-044` hash and comparison work on the columns; a row is written as bytes only if its key is new
-3 `arrow-044` `duckdb-108` `duckdb-007` the same, the hashes are made column by column for a batch, and a slot holds some bits of the hash
-4 `duckdb-009` a batch is looked up at once: candidates for all rows, comparison column by column, and the rows without a match go round again
-5 {unsafe} `polars-022` a key of fixed size with both numbers and a wide hash of the text
-> hits: at most one row in ten starts a new group | (100|5000) groups
-> hits: most rows start a new group | 200000 groups
-X groups-by-two-small-keys | if all key columns are numbers
-X composite-group-key | if all rows are in memory and stay there
 == group-of-queries-against-boxes
 P Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
 S same
@@ -340,7 +328,7 @@ A ranges | if the smallest and largest value of both columns are not known in ad
 5 {ranges} `duckdb-001` an array of sums, indexed by both values
 > size: the product of both ranges is below about a million | ^(12 x 30 values|400 x 400 values|ranges that grow)
 > size: ranges of tens of thousands in both columns | ^30,000 x 30,000 values
-X group-numbers-of-mixed-columns | if one of the key columns holds texts
+X group-numbers-with-a-text-in-the-key | if one of the key columns holds texts
 N D marks an empty slot with one value of the key: count the pair that gives this value apart.
 N E: if the product of the ranges does not fit in 64 bits, hash both columns instead of one joined number.
 == groups-inside-sorted-batches
@@ -983,6 +971,7 @@ S same
 > shape: rows of all lists mixed one by one | mixed rows$
 X merge-sorted-inputs | if the output is a list of places, or an input can be empty
 X merge-rows-of-many-columns | if each row has many columns
+X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
 == merge-rows-of-many-columns
 P Merge sorted inputs whose rows have many columns.
 S same
@@ -1014,6 +1003,7 @@ U runs of plain numbers | plain numbers have a page of their own
 X merge-runs-of-plain-numbers | if only the numbers themselves are merged
 X merge-blocks-that-rarely-overlap | if the rows lie in blocks of which most do not overlap
 N The tests for a single input and for long stretches can stand in front of any of the merges.
+X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
 == merge-runs-of-plain-numbers
 M merge-sorted-inputs
 P Merge sorted runs of plain whole numbers into one sorted run.
@@ -1028,6 +1018,7 @@ S same
 U inputs | rows of inputs have a page of their own
 X merge-sorted-inputs | if the place of each row is wanted
 N The largest number as a mark for the end works only if it cannot occur in the data.
+X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
 == models-of-every-size
 P Predictors with 1, 2, 3 ... up to n coefficients are all wanted, each with its error.
 S same

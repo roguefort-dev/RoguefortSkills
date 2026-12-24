@@ -227,6 +227,7 @@ S same
 X ascii-lowercase | if no byte is illegal
 N D and E read past the end of the name and write the same bytes back: that memory must be readable and writable, and no other thread may change it.
 N All versions stop at the first illegal byte: one must stand behind the name, such as the colon.
+X end-of-header-value | if the end of a value is looked for
 == many-keys-searched-in-one-sorted-list
 P Find the places of many keys in one sorted list.
 S same

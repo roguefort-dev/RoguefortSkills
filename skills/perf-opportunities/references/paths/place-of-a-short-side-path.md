@@ -9,7 +9,7 @@ Problem: Generated code has a few instructions that run only if a condition hold
 
 ## Go straight to
 
-- rate: any share of the cases needs them; size: about three instructions: **B** (`dolphin-290`). Gain over A 1.00-17x.
+- rate: any share of the cases needs them; size: about three instructions: **B** (`dolphin-290`). Gain over A 1.00-2.5x.
 
 ## Notes
 

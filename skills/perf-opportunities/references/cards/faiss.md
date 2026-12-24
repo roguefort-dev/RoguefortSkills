@@ -103,7 +103,7 @@ Why it is faster: A tuned matrix product keeps operands in registers and caches 
 Applies elsewhere: Web / backend: Batch similarity queries into one matrix call. • Native / systems: Express joint counts or co-occurrences as a product. • Audio / DSP / graphics: Correlate many templates with many frames in one product. • Embedded: Precompute norms so that only the dot product remains at run time.
 Watch out: Choose block sizes so that the temporary matrix fits in a shared cache. Clamp negative results before taking a square root.
 Seen in Faiss: c670118a4e 2017-02-22 The initial import computes exhaustive L2 search in utils.cpp with blocks of 4,096 queries by 1,024 vectors and precomputed norms. • c62ab3a696 2021-04-16 Computed the table of distances between all codewords of a product quantiser with matrix products; for 128 dimensions, two sub-quantisers and 8 bits, the message shows 0.0055773 s falling to 0.0001361 s.
-Where it doesn't help: when direct distances can be computed in the same register tiles: it ran at 0.40-1.20x of them and was slower at 4 dimensions • for one query against a table larger than the cache, with 128 or more dimensions: stored norms with single rows gave 7.9-9.6x, with blocks of four rows only 2.9-5.8x
+Where it doesn't help: when direct distances can be computed in the same register tiles: it ran at 0.40-1.20x of them and was slower at 4 dimensions • for one query against a table larger than the cache, with 128 or more dimensions: stored norms with single rows gave 6.1-9.6x, with blocks of four rows only 2.7-5.1x
 
 ### faiss-017 — Split a formula by what each part depends on
 Lens: algorithms · Source: Faiss · Also: SVT-AV1

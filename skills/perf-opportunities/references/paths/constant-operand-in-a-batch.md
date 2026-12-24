@@ -14,9 +14,9 @@ Problem: Add or multiply two columns of a batch, either of which may be a consta
 
 ## Go straight to
 
-- size: any: **G** (`duckdb-109` + `duckdb-110` + `duckdb-112`). Gain over A 1.58-11x, B 0.93-32x, C 0.91-5.2x, D 0.66-5.4x, E 1.34-8.6x, F 0.95-5.8x. Slower than D in "(a + b) ^ b, 16 rows, array and constant" (compiled with AVX-512).
-  - If the function takes only arrays and cannot be changed: **D** (`datafusion-059`). Gain over B 0.93-12x, C 0.96-2.8x.
-    - If the constant changes from batch to batch: **C** (`duckdb-078`). Gain over B 0.88-7.1x. Slower than B in "(a + b) ^ b, 8192 rows, array and constant" (compiled with AVX-512).
+- size: any: **G** (`duckdb-109` + `duckdb-110` + `duckdb-112`). Gain over A 1.81-11x, B 0.97-47x, C 0.95-6.1x, D 0.68-3.6x, E 1.46-9.1x, F 0.96-5.9x. Slower than D in "a + b, 100 rows, two constants" (compiled for plain x86-64).
+  - If the function takes only arrays and cannot be changed: **D** (`datafusion-059`). Gain over B 0.97-13x, C 0.96-3.1x.
+    - If the constant changes from batch to batch: **C** (`duckdb-078`). Gain over B 0.87-8.6x. Slower than B in "(a + b) ^ b, 100000 rows, a mix of all" (compiled for plain x86-64).
 
 ## Notes
 

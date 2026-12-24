@@ -11,10 +11,11 @@ Problem: Several conditions, each true, false or missing for a row, are joined b
 
 ## Go straight to
 
-- size: any: **D** (`duckdb-101`). Gain over A 33-398x, B 40-157x, C 24-219x.
+- size: any: **D** (`duckdb-101`). Gain over A 54-674x, B 90-206x, C 51-370x.
 
 ## Notes
 
 - See the path `three-valued-and-of-flag-bytes` if each value and each "missing" mark is a byte.
 - "False" wins over "missing": keep one bitmap for "no condition is false" and one for "all are present and true".
 - D works on whole words: the bits behind the last row have no meaning.
+- Do not let large arrays that are written together all start at the same place in a page: at some distances the loop took up to 8x as long.

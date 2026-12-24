@@ -19,5 +19,6 @@ Problem: Check a short name for illegal bytes and make it lower case.
 ## Notes
 
 - See the path `ascii-lowercase` if no byte is illegal.
+- See the path `end-of-header-value` if the end of a value is looked for.
 - D and E read past the end of the name and write the same bytes back: that memory must be readable and writable, and no other thread may change it.
 - All versions stop at the first illegal byte: one must stand behind the name, such as the colon.

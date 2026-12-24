@@ -82,7 +82,8 @@ S same
 > size: more than 1 MB for all sets | ^(500 blocks, 100 words|20000 blocks, 16 words), used
 > use: the number of calls of the allocator counts | calls of the allocator | @calls
 U made and dropped | the sets are never used, which shows the allocator alone
-N Above about 1 MB the allocator of Windows gives fresh pages for each block of memory, and their first use costs more than the calls that are saved; chunks stay below that. Measure this again on other systems.
+N Above about 1 MB the allocator of Windows gives fresh pages for each block of memory, and their first use costs more than the calls that are saved; chunks mostly stay below that. Measure this again on other systems.
+N From some tens of KB on, the allocator of Windows can also give pages back at each free and fetch them again at the next allocation: in 3 of 48 runs C, D and E then took about 250 instead of 40 to 50 ns for each block (20 blocks, 100 words). Keep the memory and clear it if the sets are made again and again.
 N C, D and E can give the sets back only all together, or a chunk at a time.
 N Test the product of blocks, sets and words for overflow before one large allocation.
 == bits-each-number-needs
@@ -577,7 +578,7 @@ S same
 4 `clickhouse-060` bounds of each block of 256 numbers are kept; a write makes its block unknown; only the ends of a part are read
 5 `duckdb-015` a tree of bounds with 16 children for each node, repaired at each write
 > hits: the same parts come again, no writes | ^the same 300 parts
-U ^always new parts | the test goes round in 6,400 parts and the maps live on between its rounds, so C and D find many parts again, how many is chance; no fair case for parts that never come again
+> hits: parts that never come again, no writes | ^always new parts
 > rate: same parts, a write before every 50th question | every 50th
 > rate: same parts, a write before every second question | every 2nd
 N The map needs a greatest size: clear it when it is full.
@@ -1017,7 +1018,7 @@ N Input bytes above 127 overflow the 16-bit products of byte multiply-add; the d
 N The dot-product instruction needs VNNI beside AVX-512 (or AVX-VNNI).
 N The loops expect a number of inputs that is a multiple of 32: fill up with zeros.
 N F and L take four outputs at a time, G, H and M were written for 16 outputs: treat other numbers of outputs apart.
-
+X dot-of-four-floats | if the numbers are floats and the matrix has four rows
 == cache-by-identity-with-short-lived-objects
 P Results are kept in a cache of limited size under the number of their object, and many objects are made for one use only.
 S same
@@ -1096,7 +1097,8 @@ U entry of 512 bytes decoded | the decoding is asked there: see the other page
 X stored-entry-decoded-under-a-lock | if the entry must be decoded at each use
 N An entry that was published once must not be changed; a new version needs a new entry.
 N A handle keeps no entry alive: if the entry was dropped, look it up again.
-N D and E do nearly the same work, E a little less. With 4 threads the measured order of D, E and F differs between the builds, and the code shows no reason for it: measure on your machine.
+N Put each lock in a cache line of its own: packed, the lookup took up to 1.4x as long with 4 threads and 1.5x with 12.
+N Threads on two dies of one processor took about 2.5x as long as on one, for every version.
 
 == stored-entry-decoded-under-a-lock
 M cached-entry-hit-path

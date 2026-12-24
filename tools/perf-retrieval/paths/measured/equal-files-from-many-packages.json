@@ -1,0 +1,12 @@
+{"versions":["start: a new place for every file","ppsspp-009","the same + uv-095: under 100 bytes","the same with a limit of 4,096 bytes","meshopt-007: hash only if the length was seen + tiny ones left out"],"cases":{
+"versions share 80% of their files: bytes kept":{"unit":"MB","base":{"0":95.75,"1":47.47,"2":47.53,"3":49.02,"4":47.53},"native":{"0":95.75,"1":47.47,"2":47.53,"3":49.02,"4":47.53}},
+"versions share 80% of their files: entries in the store":{"unit":"entries","base":{"0":9272,"1":3678,"2":2748,"3":2012,"4":2748},"native":{"0":9272,"1":3678,"2":2748,"3":2012,"4":2748}},
+"versions share 80% of their files: links to the store":{"unit":"links","base":{"0":9272,"1":9272,"2":5518,"3":4079,"4":5518},"native":{"0":9272,"1":9272,"2":5518,"3":4079,"4":5518}},
+"versions share 80% of their files: bytes hashed":{"unit":"MB","base":{"0":0,"1":95.75,"2":95.65,"3":92.63,"4":76.13},"native":{"0":0,"1":95.75,"2":95.65,"3":92.63,"4":76.13}},
+"versions share 80% of their files, 400 files into a new store":{"unit":"ns","base":{"0":819.3,"1":1264,"2":1050,"3":1010,"4":835.8},"native":{"0":777.1,"1":1069,"2":937.6,"3":911.8,"4":774.8}},
+"no large file twice: bytes kept":{"unit":"MB","base":{"0":89.82,"1":89.82,"2":89.83,"3":89.83,"4":89.83},"native":{"0":89.82,"1":89.82,"2":89.83,"3":89.83,"4":89.83}},
+"no large file twice: entries in the store":{"unit":"entries","base":{"0":8683,"1":6917,"2":5270,"3":3912,"4":5270},"native":{"0":8683,"1":6917,"2":5270,"3":3912,"4":5270}},
+"no large file twice: links to the store":{"unit":"links","base":{"0":8683,"1":8683,"2":5270,"3":3912,"4":5270},"native":{"0":8683,"1":8683,"2":5270,"3":3912,"4":5270}},
+"no large file twice: bytes hashed":{"unit":"MB","base":{"0":0,"1":89.82,"2":89.73,"3":86.76,"4":8.659},"native":{"0":0,"1":89.82,"2":89.73,"3":86.76,"4":8.659}},
+"no large file twice, 400 files into a new store":{"unit":"ns","base":{"0":426.7,"1":1153,"2":1130,"3":1083,"4":371.5},"native":{"0":400.8,"1":1048,"2":1025,"3":976.9,"4":356.9}}
+}}

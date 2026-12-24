@@ -1,4 +1,4 @@
-# Problems: concurrency (45)
+# Problems: concurrency (52)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -23,7 +23,14 @@ Format: `page | problem`. The page is ../<page>.md.
 - counters-of-each-worker-in-a-table | Keep the current amount and the peak for each worker, for a report that is seldom read.
 - counters-of-many-objects | Each of many objects has a counter that several threads raise; any object may become the busy one.
 - data-of-each-thread-in-a-pool | A task finds the private data of the thread that runs it.
+- drawing-commands-shared-by-threads | Draw a list of blended rectangles into a picture; every pixel must see them in the order of the list.
+- due-work-for-one-thread | Many threads read a value that is due for renewal every 50 us; exactly one of them renews it, the others go on with the old one.
 - elements-read-from-a-shared-list | Threads read elements of a list that another thread changes now and then.
+- entries-hashed-again-on-growth | A hash table grows: every entry is put into a table of twice the size, and its hash is made from a key that lies elsewhere.
+- entries-that-must-be-visible-at-once | Several threads add entries to a table that readers use without a lock; each entry must be visible when the call returns.
+- entry-about-to-be-removed | A thread meets an entry that another thread is about to remove and has to wait until it is gone.
+- events-in-order-for-each-key | Several threads handle events; those of the same key must be handled one after the other and in order.
+- exclude-a-rare-operation | A frequent operation runs in many threads, and a rare one must not run at the same time as any of them.
 - files-below-a-remote-folder | List the files below a folder of a remote store that answers in pages.
 - item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
 - items-through-several-stages | Each item passes through three stages of work, the last of which needs the other two.
@@ -48,4 +55,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, drained-pages-given-back, entry-that-is-mostly-there, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

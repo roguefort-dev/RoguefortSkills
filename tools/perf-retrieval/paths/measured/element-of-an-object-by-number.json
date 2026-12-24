@@ -1,0 +1,6 @@
+{"versions":["object, buffer, index * stride","flat table of address and stride","embree-store-offsets-already-multiplied","jolt-081 the same without the zero bits","one array for all objects"],"cases":{
+"100 objects, at random":{"unit":"ns","base":{"0":1.907,"1":1.735,"2":1.311,"3":1.321,"4":0.976},"native":{"0":1.994,"1":1.534,"2":1.248,"3":1.253,"4":0.9913}},
+"100 objects, object by object":{"unit":"ns","base":{"0":1.6,"1":1.386,"2":1.034,"3":1.039,"4":0.7798},"native":{"0":1.648,"1":1.26,"2":1.009,"3":1.015,"4":0.7576}},
+"50000 objects, at random":{"unit":"ns","base":{"0":15.29,"1":6.221,"2":5.209,"3":5.21,"4":3.902},"native":{"0":15.04,"1":6.153,"2":4.934,"3":4.878,"4":3.549}},
+"50000 objects, object by object":{"unit":"ns","base":{"0":12.45,"1":5.228,"2":4.344,"3":4.394,"4":3.438},"native":{"0":13.44,"1":5.305,"2":4.426,"3":4.407,"4":3.389}}
+}}

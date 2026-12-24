@@ -1,0 +1,456 @@
+== equal-pieces-that-refer-to-each-other
+P Join pieces of code that are equal together with everything they call.
+S within cycles of calls: without them all find the same groups; with them C can leave equal pieces apart, and E also joins cycles that are equal as a whole
+A digest | if two different pieces must never be joined by mistake
+4 all pieces go through a hash table again and again until nothing changes; only the code is in the hash
+5 `mold-003` the same, and the groups of the called pieces are in the hash too
+2 `stockfish-023` called pieces come before their callers, so that one pass is enough
+6 `mold-003` the passes are repeated, and the hash of the code is kept
+3 {digest} `mold-003` each piece has a digest of its code; it is joined with the digests of the called pieces until the number of groups stays the same
+> shape: most pieces differ in their code; use: no cycles | ^\d+ pieces, \d+% copies$
+> shape: most pieces differ in their code; use: some calls form cycles | copies, cycles$
+> shape: most pieces have one of a few codes and differ in what they call | small stubs$
+N One pass in any order is not enough: pieces that call different copies of an equal piece stay apart.
+N E compares digests of 64 bits only. Compare the pieces of a group, or take a longer digest, before you join them.
+== equal-records-of-several-fields
+P Give each record of several fields and a list the number of the first record that is equal to it.
+S same
+0 each record is compared with all different ones so far
+1 a list of the different records for each value of one field; a record is compared with all of its list
+2 `redis-003` one hash set, but one field is missing in the hash
+3 `redis-003` one hash set with every field in the hash, a multiplication and an addition for each
+4 `redis-003` `abseil-061` the same with a hash that folds a wide product
+5 `redis-003` `abseil-061` `sqlite-003` the same; the hash is kept in the table and compared first
+> size: 4 records | ^4 records
+> size: 60 records; shape: the field of B has many values | ^60 records, (6 different ones|half of them different)
+> size: 60 records; shape: the field of B has one value | ^60 records, (different only|one code)
+> size: 2,000 records or more; hits: only a few different records | ^(2,000|20,000) records, 6 different ones
+> size: 2,000 records or more; hits: half of the records or more are different | ^(2,000|20,000) records, (half of them|different only|one code)
+X equal-instructions-joined | if every record has the same few small fields
+N A field that is missing in the hash gives a right result, but all records that differ only there meet in one place.
+== equal-texts-in-an-arena
+P Compare two texts of the same length that lie somewhere in large blocks of memory.
+S same
+A slack | if no byte behind the end of a text may be read
+0 byte by byte
+1 the comparison of the library
+2 {slack} `simdjson-021` 16 bytes at a time; the last load reads behind the end, and its mask is cut
+3 {slack} `luajit-060` words of eight bytes; the bytes behind the end are shifted out of the last one
+4 `folly-060` blocks of 16 and a last one that ends with the text; short texts take the first and the last word
+5 {slack} `h2o-077` 16 bytes at a time; the last load reads behind the end only if it stays in the same page of memory
+6 `memchr-013` loads of eight bytes, then of 4, 2 and 1
+> size: 1 to 15 bytes | ^1 to 15 bytes
+> size: 8 bytes | ^8 bytes
+> size: 16 to 40 bytes | ^16 to 40 bytes
+> size: 60 to 300 bytes; use: texts in the cache | ^60 to 300 bytes.*in cache
+> size: 60 to 300 bytes; use: texts from memory | ^60 to 300 bytes.*from memory
+X equality-of-secret-bytes | if one of the texts is a secret; here the time tells where they differ
+X equality-of-short-texts | if the texts are kept as a length with their first bytes beside it
+N C and D need 16 and 8 readable bytes behind the last text. F needs none, but tools that check memory accesses report it.
+== equal-things-behind-an-exact-test
+P Find the equal ones among many lists of numbers with a hash table and an exact comparison.
+S same
+A alike | if many lists of one length may differ in a few places only, or an attacker can choose the lists
+0 the hash is made from the whole content
+1 `sqlite-099` the same; the full hash is kept and compared before the content
+2 {alike} `vectorscan-034` the length alone is the hash
+3 {alike} `vectorscan-034` the hash is made from the length and four elements at fixed places
+> shape: lists of 50 to 2,000 items, hardly two of the same length | sizes 50 to 2,000
+> shape: many lists have the same length | (sizes 4 to 20|sizes 1,000 to 1,010|all of 200)
+N The lists must not be empty for D, or the length must be tested first.
+N Lists that differ only between the four places all meet in one chain of D; in C all lists of one length do.
+== equal-values-in-nested-scopes
+P Find for each item an equal one that stands earlier in the same scope or in a scope around it.
+S same
+0 each scope gets a copy of the table of its parent, filled entry by entry
+1 `hashbrown-006` the arrays of the parent's table are copied as blocks
+2 `zstd-056` one table; a list of the changes of each scope, which are undone at its end
+3 `wasmtime-006` one table; an entry holds its depth and a generation number, and counts while that depth still has the same number
+4 `mesa-005` one table; an entry holds the first and last number of the scopes inside its own, and counts if the present scope lies between them
+> size: any | items, about
+X write-that-reaches-a-read | if a read needs the last write of its variable in the blocks above it
+N C, D and E need the scopes to be walked one after the other, each one with all scopes inside it before the next.
+N E needs scopes that are numbered in the order of the walk, with the last number inside each scope known before.
+== equality-of-secret-bytes
+P Test whether two byte strings are equal, such as a token and the expected one.
+S same
+0 the differences are collected byte by byte, with a barrier for the compiler after each byte
+1 `boringssl-065` the same loop with one barrier behind it
+2 `netty-097` words of eight bytes, a barrier after each
+3 `netty-088` words of eight bytes, one barrier at the end
+4 `netty-088` 32 bytes at a time in four words, one barrier at the end
+5 {varies-time} the byte loop without any barrier
+6 {varies-time} `netty-167` the plain comparison of the language, which stops at the first difference
+> size: 16 to 64 bytes | ^(16|32|64) bytes
+> size: 1,000 bytes or more | ^(1000|65536) bytes
+X equal-texts-in-an-arena | if neither text is a secret
+N G is for public data only: its time tells how many bytes are right.
+N The time of F depends on the input only if the compiler adds an early exit, which it may do. Look at the machine code of A to E too, for each compiler.
+N Compare the lengths first: A to F look only at as many bytes as the first string has.
+N The length must not be a secret in any version.
+N C is ahead of D at 32 and 64 bytes only if the next step waits for the answer; for independent comparisons D is 1.2-1.5x ahead.
+
+== error-function-of-array
+P The error function of every number of a list, for numbers from 0 on.
+S within an absolute error of 0.0000004, for each version
+0 a short formula times the exponential of the library
+1 the same with a short exponential of its own
+2 {avx2} the same with 4 lanes written by hand
+3 `sleef-006` one polynomial, squared four times, and a division; no exponential
+4 {avx2} `sleef-006` the same with 4 lanes written by hand
+5 `sleef-006` `highway-039` the polynomial is evaluated in pairs instead of as one chain
+6 {avx2} `sleef-006` `highway-039` the same with 4 lanes written by hand
+7 a polynomial for each of three ranges, chosen by branches
+8 `ffmpeg-075` all three polynomials are worked out, then one result is selected
+9 {avx2} `ffmpeg-075` the same with 4 lanes written by hand
+10 `kfr-019` each coefficient is selected by the range, then one polynomial runs
+11 {avx2} `kfr-019` the same with 4 lanes written by hand
+12 `kfr-019` the coefficients come from a small array by the number of the range
+13 {avx2} `kfr-019` 4 lanes; the coefficients come from a shuffle inside a register
+14 `kfr-019` the coefficients of all ranges stand in one table that is read by index
+15 {avx2} `kfr-019` 4 lanes; the coefficients come from a gather
+> use: a list | ^list of
+> use: each number waits for the result before it; shape: numbers from 0 to 5 | ^each waits.*from 0 to 5
+> use: each number waits for the result before it; shape: most numbers below 1 | ^each waits.*mostly below 1
+N The error is absolute: results for numbers close to 0 have few right digits in all versions.
+N For a negative number take the value without its sign and give the result the sign back.
+N B and C are wrong for numbers above about 26, where their exponential leaves its range.
+N The versions with three polynomials give 1 for a number that is not a number.
+N Without AVX the compiler can turn the selects of K into branches; write them with masks.
+
+== error-landing-set-up-for-each-block
+P Small blocks of work can meet a rare fatal error that ends them from deep inside.
+S same
+A outer | if the caller has no place where such errors land, or the block must handle the error itself
+0 setjmp of the library before each block
+1 a few own instructions before each block save the registers that a call must keep, and the control words of the floating-point unit
+2 `pcsx2-206` the same without the control words
+3 the exceptions of the language, a guarded region for each block
+4 {outer} `csound-101` no landing for a block; the error goes to the one of the caller
+> size: a block takes a few nanoseconds | ^blocks of 1 steps
+> size: a block takes longer | ^blocks of (10|64) steps
+N In A to C a jump back leaves the functions in between without their clean-up.
+N In E the block must tell the caller what to clean up.
+N In C the control words of the floating-point unit are not saved. A block that changes them must put them back.
+== error-text-made-before-the-check
+P Look up a name and report an error with a helpful text if it is missing.
+S within the error: C makes the text only when it is printed, and D only says that nothing was found
+A borrowed | if the error must live longer than the name and the list that its text is made from
+A quiet | if the caller needs the reason of the failure
+0 the text of the error is made before the lookup
+1 `datafusion-049` the text is made in the branch of the failure
+2 {borrowed} `kafka-084` the error holds the parts of the text, and the text is made when it is printed
+3 {quiet} `datafusion-049` a miss is a normal result without any error
+> hits: the name is always there | , 0% not found
+> hits: half of the names are missing | , 50% not found
+X failures-in-a-column-of-texts | if a whole column of texts is turned into numbers and some are bad
+N In C the list must not change before the text is made.
+== errors-against-one-block
+P Compare one block of 16 x 16 pixels with many candidates by the variance of the differences.
+S same
+0 two sums in a loop over single pixels
+1 {avx2} 16 lanes: differences, their sum and one running sum of squares
+2 {avx2} `redis-116` the same with four running sums of squares
+3 {avx2} the difference without its sign in bytes, squares after widening
+4 {avx2} `x264-065` four candidates in one loop, so that a source row is loaded once for all
+5 {avx2} `faiss-017` the sums of the source are made once; for a candidate its own sums and the products with the source
+6 {avx512} `faiss-017` `svtav1-093` the same with byte products; the top bit of one factor is flipped, and the sum is put right
+7 {avx512} `highway-057` the difference in bytes as both factors; its top bit is split off for the signed side
+> size: 1 candidate for a block | ^1 candidates
+> size: 4 candidates for a block | ^4 candidates
+> size: 64 candidates for a block | ^64 candidates
+X guesses-at-whole-offsets | if the candidate still has to be made from a reference picture
+N G and H also need the instructions for byte products (AVX-512 VNNI).
+== guesses-at-whole-offsets
+M errors-against-one-block
+P Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error.
+S same
+8 the filter for fractions runs for every offset, with 16 lanes
+9 `x264-044` at a whole offset the block is copied without a filter
+10 `sqlite-071` `jpegturbo-064` at a whole offset the reader gets a pointer into the reference picture
+> hits: 60% or more of the offsets are whole | ^(100|60) percent
+> hits: 10% of the offsets are whole | ^10 percent
+X errors-against-one-block | if many ready candidates are compared with one block
+N In C the reader must take the line length together with the pointer, and nobody may write into the block.
+
+== errors-through-several-layers
+P An expected error, such as a timeout, goes up through several layers that each look at it.
+S within what the error can tell: F cannot name the request that failed
+A nameless | if the error must say which request failed
+A passive | if a layer in between must react to the error
+0 the error is thrown; each layer catches it, looks at it and throws it again
+1 the same with a picture of the stack in each new error
+2 {passive} the error is thrown once and caught by the last layer only
+3 `seastar-096` the error is part of the returned value
+4 `kafka-084` the error is returned as a pointer to an object of any type on the heap
+5 {nameless} `netty-084` one error object for each kind, made once, is returned
+> rate: no call fails | no call fails
+> rate: 1 call in 100 fails | 1 in 100 fails
+> rate: half of the calls or more fail | (half of the calls|all calls) fail
+N If no call fails, A to D and F are equal; small differences come from the place of the code.
+N B stores only the addresses of the calls; turning them into text costs about 13 microseconds.
+
+== escape-time-picture
+P For every point of a picture count the rounds of a small loop until the point leaves a circle.
+S same
+4 one point after the other
+5 {avx2} rows of 8 lanes; masks for the lanes that leave are kept and merged at the end
+6 {avx2} `ispc-037` lanes that leave are cleared from the live mask at once
+7 {avx2} `ispc-037` `ispc-038` the same, and the values of dead lanes are no longer kept by a blend
+8 {avx2} `ispc-037` `ispc-038` `ispc-042` the same with tiles of 4 x 2 points instead of rows
+9 {avx2} `ispc-037` `ispc-038` `simdjson-071` rows, two registers of lanes in each step
+10 {avx2} `ispc-037` `ispc-038` `ispc-042` `simdjson-071` tiles, two registers of lanes in each step
+11 {avx2} `ispc-037` `ispc-038` `embree-045` rows; the last live lane goes on in a scalar loop
+12 {avx2} `ispc-037` `ispc-038` `embree-045` rows; the last two live lanes go on in a scalar loop
+13 {avx2} a lane that is done gets the next point of the picture at once
+14 {avx2} the same as soon as three lanes are done
+> rate: many points take many rounds | ^(whole set|part of the edge|points in random order): ns per point
+> rate: all points leave after a few rounds | ^all leave soon: ns per point
+N Fused multiply-add changes the rounding, and with it the count of points near the edge.
+N Rows and tiles need a picture whose sides are multiples of them, or a loop for the rest.
+== evenly-spread-points-scrambled
+P Make evenly spread points for each pixel, scrambled with a seed so that neighbouring pixels do not use the same ones.
+S within the error of an average over the points: the points of each version are others. The error of A to E is the same, that of F and G is larger
+A repeats | if no two pixels of a large picture may use the same points
+A rougher | if the average must be as exact as with A
+0 a loop over all bits; each bit is flipped by a hash of the seed and all higher bits
+1 `cycles-094` the bits are reversed, a few multiplications mix them, and they are reversed back
+2 `cycles-094` `boringssl-003` the same, and the loop over the index ends at the highest bit that the run can use
+3 `cycles-094` four tables of 256 entries take the place of the loop over the bits of the index
+4 {repeats memory} 64 scrambled sets are stored, and the seed picks one
+5 {rougher} `ffx-015` one stored set is moved by a random amount for each pixel
+6 {rougher} `folly-012` plain random numbers from a hash of a counter
+> size: any | ns per point
+N C needs a number of points that is a power of two and known before.
+N E has only as many different pixels as stored sets. E and F have no more points than a stored set holds.
+N G is ahead of E only with AVX-512 DQ, which has the multiplication of 64-bit numbers in lanes.
+
+== event-list-that-came-back-full
+P An event loop asks for ready events with a list of limited length and has to decide when to ask again.
+S within the moment at which an event is handled; each event is handled once
+0 one call for each turn, list of 1,024 places
+1 `libuv-084` another call at once if the list came back full, at most 48 rounds
+2 `libuv-084` the same without a limit
+3 `haproxy-044` up to four more rounds as long as anything comes
+4 another call until nothing comes, at most 48 rounds
+5 one call for each turn, list of 16,384 places
+6 one call for each turn, list of 128 places
+7 `libuv-084` a list of 128 places, another call if it came back full
+> use: work of the thread for each event | work per event$
+> use: mean wait for the answer; rate: the thread has time left and no bursts come | ^events use (30|90).*mean wait for the answer$
+> use: mean wait for the answer; rate: events come in bursts | ^30 of 100, bursts.*mean wait for the answer$
+> use: mean wait for the answer; rate: the thread is almost full | ^events use 96.*mean wait for the answer$
+> use: wait of the slowest answers | 99 of 100 answers within$
+> use: longest wait of a timer; rate: the thread has much time left and no bursts come | ^events use 30.*longest time between
+> use: longest wait of a timer; rate: the thread is nearly full or events come in bursts | ^(events use 9|30 of 100, bursts).*longest time between
+> use: number of calls for events; rate: the thread is almost full or events come in bursts | ^(events use 96|30 of 100, bursts).*polls for 1,000 events$ | @polls
+N The values come from a counted model with assumed costs for a call, an event and the end of a turn.
+== events-due-soon
+P Keep events that are due within the next few places of a clock, and fire them when the clock moves on.
+S within the order of events that fire at the same move of the clock
+A many | if there are thousands of different events, or they have no small numbers
+0 a list sorted by the due place
+1 a heap
+2 {many} `tokio-003` a ring of slots, each a set of bits for the events; one word marks the filled slots, and the slots are walked
+3 {many} `tokio-003` the same; the next filled slot is found from the word by counting zeros
+4 `tokio-003` a ring of slots with lists of events, and a word for the filled slots
+5 `netty-015` a ring of slots with lists of events, walked slot by slot
+6 `aeron-009` a word for each event with a bit for each place to come
+> rate: about 10 events for each place | ^10 triggers
+> rate: one event for each place | ^one (trigger )?for each place
+> rate: one event every 8 places | ^one every 8 places
+> rate: one event every 200 places | ^one every 200 places
+X entries-with-own-lifetimes | if entries can be cancelled, or are due at any time and not only within a few places
+N In C to G no event may be due later than the ring, or the word of G, is long.
+N In C to F no event may be due at the present place: it would wait for a whole turn of the ring. Fire it at once.
+N An event that is added twice for one place fires once in every version here. Sets of bits cannot do it in another way.
+== events-in-order-for-each-key
+P Several threads handle events; those of the same key must be handled one after the other and in order.
+S within the order of events of different keys
+0 one queue for all keys, and one event at a time
+1 `netty-021` a chain for each key: an event waits only for the one before it with the same key, and any thread takes it
+2 `haproxy-136` each key belongs to one thread, chosen by its number
+> use: mean wait of an event | : wait on average$ | @model ms
+> use: wait of the slowest events | : wait, slowest 1%$ | @model ms
+N The values come from a counted model without threads. Handing an event over costs nothing there.
+== events-of-many-sources-in-order
+P Many state machines each report matches in rising order; give out all matches in order of place.
+S within the order of matches at the same place
+0 a heap: the earliest is taken out, its machine is loaded, moved on by one match, stored, and put back
+1 `rocksdb-006` the root of the heap is overwritten and sinks once
+2 `rocksdb-006` `clickhouse-010` the same, and the first machine goes on until the second one is due
+3 `clickhouse-009` a sorted array instead of the heap
+4 `clickhouse-009` `clickhouse-010` a sorted array, and the first machine goes on until the second one is due
+5 `tigerbeetle-003` a tree of losers
+> shape: one machine reports most matches | one machine reports most
+> size: 2 machines, or 12 whose matches come in bursts; shape: no machine reports most matches | ^(2 machines, (matches evenly|bursts)|12 machines, bursts)
+> size: 12 machines with evenly mixed matches, or 200; shape: no machine reports most matches | ^(12 machines, matches evenly|200 machines, (matches evenly|bursts))
+X merge-sorted-inputs | if the inputs are sorted rows in memory, and moving on to the next row costs almost nothing
+X merge-blocks-that-rarely-overlap | if whole blocks of rows can be copied
+X merge-runs-of-plain-numbers | if plain numbers in memory are merged
+== events-wanted-by-a-filter
+P Describe only those events that a filter of names, prefixes and patterns wants.
+S same
+A open | if new kinds of events can appear while the program runs
+0 the full text of each event is made, then its name is matched
+1 each event is copied for the consumer, who matches the name and makes the text
+2 `envoy-172` the name is matched first, and the text is made only for wanted events
+3 `envoy-172` `envoy-171` the same with cheap tests first: a table of first words, then prefixes; answers of the patterns are remembered
+4 {open} `aeron-151` `h2o-153` one bit for each kind of event, worked out when the filter is set
+> use: filter and text together; size: a filter of one to four rules | ^(one area|three patterns).*kept, ns per event
+> use: filter and text together; size: a filter of ten rules or more | ^(50 patterns|all but).*kept, ns per event
+> use: the decision alone; size: a filter of one to four rules | ^(one area|three patterns).*the decision alone
+> use: the decision alone; size: a filter of ten rules or more | ^(50 patterns|all but).*the decision alone
+N Work out the bits of E again when the filter changes.
+N The remembered answers of D must go when the filter changes.
+== events-with-a-few-values-copied-into-a-queue
+P Copy events that hold a few values each into a queue, and free them when they leave it.
+S same
+A unlimited | if an event may have more values than a block of fixed size holds
+A frozen | if the source changes its values after the copy, or its memory must not be kept
+0 each copy gets a block of its own from the allocator
+1 `rocksdb-073` room for seven values in the record, and a pointer to them or to a block
+2 `abseil-095` the values stand in the place of the pointer, and the count tells which form it is
+3 `duckdb-064` two values fit into the word of the pointer
+4 {unlimited memory} `folly-085` blocks of a fixed size from a list of free ones
+5 {frozen} the copy points at the values of the source, which have a counter of their users
+> size: 1 or 2 values | ^1 or 2 values, queue
+> size: 1 to 5 values | ^1 to 5 values, queue
+> size: mostly 1 to 5 values, a few events with 20 to 60 | ^5% with 20 to 60 values, queue
+> size: 20 to 60 values | ^20 to 60 values, queue
+> use: bytes that the queue holds; size: 1 or 2 values | ^1 or 2 values, bytes held | @bytes
+> use: bytes that the queue holds; size: up to 5 values in most events | ^(1 to 5 values|5% with 20 to 60 values), bytes held | @bytes
+N In B the pointer must be set again when a record moves.
+N E writes behind the end of its block if an event has more values than fit. Test the number, and take a block from the allocator for longer ones.
+N If several threads copy and free, the counter of F must be atomic. Here it is not.
+== everything-reached-from-a-few-nodes
+P Collect all nodes of a graph that can be reached from a few given ones.
+S within the order of the nodes
+0 a hash set of reached nodes, and an ordered set of open ones from which the smallest is taken
+1 `ffmpeg-022` the same hash set, and the open nodes on a stack
+2 a hash set, and the list of reached nodes is also the queue
+3 a stack, and a byte for each node of the graph, cleared for each call
+4 a stack, and a bit for each node of the graph, cleared for each call
+5 `sqlite-052` a stack, and for each node the number of the last call that reached it; nothing is cleared
+6 `sqlite-052` the same marks, and the list of reached nodes is also the queue
+7 `faiss-021` a byte for each node if the graph is small, else a hash set
+> size: 3,000 nodes | ^3000 nodes
+> size: 1,000,000 nodes; shape: about one link for each node, to any other node | ^1000000 nodes, about
+> size: 1,000,000 nodes; shape: about three links for each node, to nodes near by | ^1000000 nodes, 3 links
+N Clear the marks of F and G when the number of the call wraps.
+N Marks need room for every node, and each thread needs its own.
+N Measured with start nodes that come again, so the touched nodes were in the cache.
+
+== exact-enough-dot-product
+P The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have.
+S within the rounding of the sums, measured against the sum of the sizes of all products: A and B are nearly exact, C to F keep about as many digits as one 32-bit float has
+A digits | if the error must stay that of sums in 64 bits
+0 each item is converted, and all sums are done in 64 bits one by one
+1 the same with four vectors of 64-bit sums
+2 {digits} `openblas-039` runs of 32 items are summed in 32 bits with vectors; the runs are added in 64 bits
+3 {digits} `openblas-039` the same with runs of 128 items
+4 {digits} `openblas-039` the same with runs of 1,024 items
+5 {digits} `eigen-005` the list is halved until a part is short; parts and halves are summed in 32 bits
+> size: up to 2,048 items | , (32|2048)$
+> size: 65,536 items or more | , (65536|4000000)$
+N In C to F a product or a sum of a run that is too large for a 32-bit float becomes infinite, and a product that is too small becomes zero.
+== exact-key-in-sorted-texts
+P Look up a text in a sorted list of texts, and tell its place or that it is missing.
+S within which of several equal texts is found; the same if no text stands in the list twice
+A single | if the first one of several equal texts is wanted
+0 a search for the first text that is not less, then a test for equality
+1 the same, and the last test compares the order again
+2 `scylladb-002` the search notes that a comparison gave equal, so no test follows
+3 {single} the search stops at the first equal text it meets
+4 `pebble-047` `scylladb-002` the first eight bytes of each text stand in the list as a number, and equality is noted
+5 {single} `libdeflate-007` the length of the known equal start is carried along, and these bytes are not compared again
+6 {single} the binary search of the library
+> shape: texts that differ in their first bytes | random texts
+> shape: long texts with the same start | long texts, same start
+N E and F need texts that are sorted by the values of their bytes, not by the rules of a language.
+== exclude-a-rare-operation
+P A frequent operation runs in many threads, and a rare one must not run at the same time as any of them.
+S same
+A shared | if the frequent operations change data that they share with each other
+0 one plain lock for both
+1 {shared} `libuv-058` `nats-100` a read-write lock: the frequent operation shares it, the rare one takes it alone
+2 {shared} `libuv-058` each thread raises a flag of its own; the rare operation raises one for all and waits until the others are down
+> threads: 1 | , 1 threads | @ops/us
+> threads: 4 or more; size: the frequent operation takes about 10 ns | ^work of 10 ns, (4|12) threads | @ops/us
+> threads: 4 or more; size: the frequent operation takes 1 us or more | ^work of (1|20) us, (4|12) threads | @ops/us
+N C is right only if a thread raises its flag before it looks at the common one, both in sequentially consistent order.
+N Each thread of C needs a flag in a cache line of its own.
+== expired-hot-key
+P Many threads ask for one cached value; it expires, and getting it again takes long.
+S within the age of the value and of a failure: C hands out a value past its time, E a failure of a moment ago
+A old | if a value past its time must never be handed out
+A failed | if each request must ask an origin that has just failed
+0 each thread that finds the value expired fetches it
+1 `varnish-144` one thread fetches, and the others wait for it
+2 {old} `varnish-144` `nginx-073` a helper fetches, and all get the old value meanwhile
+3 `varnish-144` `h2o-062` the first thread that comes in the last quarter of the life fetches; the others still use the value
+4 {failed} `varnish-144` `varnish-076` one thread fetches; a failure is remembered for a short time and answers all that wait
+5 `varnish-144` `varnish-075` a marker says that the answer cannot be shared, so nobody waits for another thread's fetch
+> use: requests that wait; hits: the origin answers | the origin answers: waited more than | @requests
+> use: fetches from the origin; hits: the origin answers | the origin answers: fetches$ | @fetches in
+> use: age of the oldest value; hits: the origin answers | the origin answers: oldest value
+> use: longest wait; hits: the origin fails | the origin fails.*: longest wait
+> use: fetches from the origin; hits: the origin fails | the origin fails.*: fetches$ | @fetches in
+> use: answers given; hits: the answers cannot be shared | cannot be shared: answers$ | @answers in
+> use: longest wait; hits: the answers cannot be shared | cannot be shared: longest wait
+U the origin answers: longest wait | every version waits once for the very first value
+U (the origin fails.*|cannot be shared): oldest value | the age depends on the origin here, not on the version
+N If the early fetch of D fails, test the time of the old value again before it is handed out.
+N In F the marker must end after a while, because a later answer may be one that can be shared.
+== expired-rows-in-a-cache
+P A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
+S same
+0 every row that is read goes into the cache
+1 `scylladb-036` expired rows are left out of the cache
+2 `scylladb-036` the same, and the cache remembers that nothing alive lies between two rows
+3 `nginx-074` a row goes into the cache at its second use
+4 `duckstation-203` expired rows go in, and are dropped when a range meets them there
+> use: requests to the disk; hits: no row has expired | ^0% expired.*(ranges|ranges only|expired row)$ | @requests
+> use: requests to the disk, ranges and single reads; hits: 10% or more have expired | ^(10|50|90)% expired, (single reads and ranges|ranges only)$ | @requests
+> use: requests to the disk, single reads that also ask for expired rows; hits: up to half have expired | ^(10|50)% expired, single reads, one in five for an expired row$ | @requests
+> use: requests to the disk, single reads that also ask for expired rows; hits: most have expired | ^90% expired, single reads, one in five for an expired row$ | @requests
+N Counted, not timed.
+N A range that is short of an expired row in B goes to the disk again each time, because the cache cannot know that the row is dead.
+N In C the mark for a gap must go when a new row is written into it.
+N All versions have the memory of 5,000 rows; the bound of a gap or a key without its row counts as a fifth of a row.
+
+== exponential-line-between-two-levels
+P An envelope goes from one level to another by equal ratios; work out each of its samples.
+S within the rounding of the products: the versions in single precision drift in long segments
+A tiny | if a level can be below about 1e-38
+A drift | if long segments must stay exact
+0 the power function in single precision for each sample
+1 the power function in double precision for each sample
+2 `kfr-027` one running value, multiplied by the ratio at each sample, in double precision
+3 {drift} `kfr-027` the same in single precision
+4 `kfr-027` eight running values, each multiplied by the ratio of eight steps, in double precision
+5 {drift} `kfr-027` the same in single precision
+6 `kfr-027` eight running values in single precision, set anew from double precision every 64 samples
+7 `soundtouch-008` a table of the 64 ratios inside a block, and one running value for each block
+8 {tiny} `cmsisdsp-028` a polynomial of the exponent for each sample
+9 `v8-083` a table of 64 entries and a short polynomial for each sample
+> size: segments of 64 samples | ^segments of 64$
+> size: segments of 4,800 samples or more | ^(segments of (4800|480000)$|down to 1e-42)
+N Both levels must be above zero.
+N Below about 1e-38 32-bit floats lose their digits, and the exponent bits that I writes leave their range.
+== exponential-of-array
+P e to the power of x for every item of a list.
+S within a relative error of 0.0000001 for 64-bit floats and 0.000003 for 32-bit floats, for x between -80 and 80
+A normal | if x can be very large or very small, infinite or not a number, and is not tested before
+0 the function of the library
+1 {approximate normal} `cmsisdsp-028` the power of two is split off with a rounding function, and a polynomial does the rest
+2 {approximate normal} `cmsisdsp-028` `highway-049` the same; adding a large constant rounds and builds the power of two
+3 {approximate normal} `cmsisdsp-028` `highway-049` `highway-039` the same, with the polynomial evaluated in pairs
+4 {approximate normal} `v8-083` `highway-049` a table of 2,048 steps and a polynomial of a few terms
+5 {approximate normal} `cmsisdsp-028` `highway-049` the polynomial for 32-bit floats
+> size: 64-bit floats; use: a list | ^64 bits, \d+ items
+> size: 64-bit floats; use: each result feeds the next | ^64 bits, each result
+> size: 32-bit floats; use: a list | ^32 bits, \d+ items
+> size: 32-bit floats; use: each result feeds the next | ^32 bits, each result
+X two-to-the-power-of-x | if the base is 2, or an error of about one unit in the last place is needed
+N B to F write the exponent bits directly: outside the range of normal numbers the result is wrong without any sign of it.

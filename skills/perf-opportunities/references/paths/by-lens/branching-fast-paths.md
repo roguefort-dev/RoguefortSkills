@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (30)
+# Problems: branching-fast-paths (33)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -16,6 +16,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - count-up-to-a-limit | Count how often a byte occurs in a text, but at most up to a limit; often there is no limit.
 - counter-of-twelve-or-more-bytes | Add one to a counter of 8 to 32 bytes or more, lowest byte first, as for the number of a message.
 - differences-in-loose-words | Subtract numbers modulo 2^255 - 19 between products (formulas for points of a curve).
+- end-of-a-comment | Find the end of a block comment and tell whether there is a line break in it.
+- end-of-nested-comments | Find the end of a comment that can hold other comments.
+- error-function-of-array | The error function of every number of a list, for numbers from 0 on.
 - error-test-behind-each-call | An expensive question for errors follows every call to a library, though errors come only while the program is developed.
 - exponent-the-same-for-a-block | Turn whole numbers that share one decimal exponent into floats.
 - filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
@@ -33,4 +36,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, block-in-a-search-window, blur-both-ways, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, byte-that-takes-a-marker-behind-it, bytes-as-hexadecimal-with-separators, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, class-of-each-sample-by-a-tree, code-checked-and-then-translated, codes-of-zeros-and-low-bits-read, comments-beside-nodes, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, block-in-a-search-window, blur-both-ways, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, byte-that-takes-a-marker-behind-it, bytes-as-hexadecimal-with-separators, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, class-of-each-sample-by-a-tree, code-checked-and-then-translated, codes-of-zeros-and-low-bits-read, comments-beside-nodes, doubles-that-are-mostly-whole-as-text, ends-of-a-search-in-blocks, error-sum-with-a-limit, few-bytes-around-a-hit, formulas-on-a-stack-machine, guesses-at-whole-offsets, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes

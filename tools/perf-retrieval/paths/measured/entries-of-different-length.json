@@ -1,0 +1,9 @@
+{"versions":["entries one after the other","scylladb a start for each entry","kafka-075 a start for every 16th, then a scan","rocksdb-059 shared starts of keys left out, every 16th whole","pebble-047 eight bytes of the key beside each start"],"cases":{
+"8 entries, another index each time":{"unit":"ns","base":{"0":81.74,"1":96.88,"2":149.5,"3":166.3,"4":82.2},"native":{"0":74.67,"1":69.72,"2":98.33,"3":107.1,"4":58.87}},
+"64 entries, another index each time":{"unit":"ns","base":{"0":226.4,"1":178.5,"2":240.3,"3":271,"4":152.6},"native":{"0":322.7,"1":290.5,"2":368,"3":406.1,"4":228}},
+"1000 entries, another index each time":{"unit":"ns","base":{"0":1375,"1":481.9,"2":449.8,"3":486.3,"4":500.3},"native":{"0":1429,"1":517.2,"2":472.5,"3":542.4,"4":502.6}},
+"20000 entries, another index each time":{"unit":"ns","base":{"0":29620,"1":728.1,"2":643.8,"3":662.2,"4":797.9},"native":{"0":27080,"1":751,"2":613.2,"3":684.1,"4":791.9}},
+"8 entries, the same index":{"unit":"ns","base":{"0":17.57,"1":14.07,"2":21.98,"3":46.22,"4":16.38},"native":{"0":17.12,"1":14.06,"2":22.86,"3":48.28,"4":17.55}},
+"64 entries, the same index":{"unit":"ns","base":{"0":89.13,"1":33.4,"2":47.96,"3":86.15,"4":32.97},"native":{"0":88.03,"1":33.21,"2":48.35,"3":86.88,"4":31.73}},
+"1000 entries, the same index":{"unit":"ns","base":{"0":1108,"1":82.71,"2":92.04,"3":133.8,"4":78.97},"native":{"0":1114,"1":82.78,"2":90.66,"3":134.5,"4":81.32}}
+}}

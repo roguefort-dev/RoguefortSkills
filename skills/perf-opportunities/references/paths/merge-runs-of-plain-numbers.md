@@ -19,4 +19,5 @@ Problem: Merge sorted runs of plain whole numbers into one sorted run.
 ## Notes
 
 - See the path `merge-sorted-inputs` if the place of each row is wanted.
+- See the path `events-of-many-sources-in-order` if moving a source on is costly, because its state is loaded and stored each time.
 - The largest number as a mark for the end works only if it cannot occur in the data.

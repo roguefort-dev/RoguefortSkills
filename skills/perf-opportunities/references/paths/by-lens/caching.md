@@ -1,4 +1,4 @@
-# Problems: caching (37)
+# Problems: caching (44)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -26,7 +26,14 @@ Format: `page | problem`. The page is ../<page>.md.
 - date-in-each-response | Write the current date as text into every response of a server.
 - dictionaries-merged-into-one | Join parts of a column that each have codes and a dictionary of their own.
 - dictionary-rows-in-small-batches | Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
+- disk-cache-trimmed-from-time-to-time | Remove old entries from a cache of build results on disk.
+- doubles-that-are-mostly-whole-as-text | Write 64-bit floats as the shortest text that gives the same number again.
+- drop-cached-results-of-group | Keep computed values in a cache, and drop those of a group when the input of that group changes.
+- edges-for-many-modes | Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths.
 - entries-not-used-for-a-while | A cache drops the entries that were not used for some time.
+- expired-hot-key | Many threads ask for one cached value; it expires, and getting it again takes long.
+- expired-rows-in-a-cache | A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
+- field-read-where-shapes-vary | Read a field by its name at one place in a program; the list of names belongs to the shape of the object.
 - group-by-two-dictionary-columns | Number the groups of rows by two text columns that are stored as codes and a dictionary in each block; every block has dictionaries of its own.
 - new-keys-in-a-full-cache | A full cache gets a new key: does it go in, and which entry leaves for it?
 - record-of-an-id | From the id of an object to its record, when objects lie in groups and tables and an id may be gone.
@@ -40,4 +47,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - values-joined-to-an-index-list | Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
 - voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample.
 
-Pages in other lists that use a technique of this lens: answers-in-a-small-shared-cache, apply-many-rotations, backlog-under-a-lock, bases-kept-while-chains-are-read, batches-read-ahead-of-use, buffers-borrowed-by-several-threads, cache-that-fills-up, chain-of-array-operations, characters-of-a-set-in-16-bit-text, check-of-types-with-shared-parts, codes-for-a-picture-in-parts, columns-encoded-by-threads, constant-operand-in-a-batch, contexts-while-values-change, count-by-metric-name, count-per-hashed-key, curves-cut-by-a-window, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: answers-in-a-small-shared-cache, apply-many-rotations, backlog-under-a-lock, bases-kept-while-chains-are-read, batches-read-ahead-of-use, buffers-borrowed-by-several-threads, cache-that-fills-up, chain-of-array-operations, characters-of-a-set-in-16-bit-text, check-of-types-with-shared-parts, codes-for-a-picture-in-parts, columns-encoded-by-threads, constant-operand-in-a-batch, contexts-while-values-change, count-by-metric-name, count-per-hashed-key, curves-cut-by-a-window, descriptions-compared-again-and-again, does-a-group-fit-on-the-line, due-work-for-one-thread, elements-read-from-a-shared-list, end-of-a-name-in-source-text, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, equal-instructions-joined, export-called-through-a-handle, extremes-of-a-recording-for-each-pixel, factor-that-separates-all-subsets, facts-about-a-deep-tree, facts-asked-again-after-each-edit, facts-that-hold-along-branches, field-that-is-a-text-or-a-list, fields-of-a-tag-byte, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance

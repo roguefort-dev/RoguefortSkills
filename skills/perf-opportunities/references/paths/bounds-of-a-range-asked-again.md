@@ -13,9 +13,10 @@ Problem: Find the smallest and largest index in a part of an index buffer before
 
 ## Go straight to
 
-- hits: the same parts come again, no writes: **C** (`ppsspp-211`). Gain over A 11-58x, B 11x, D 1.03-1.07x, E 4.0-4.7x, F 3.6-4.0x.
-- rate: same parts, a write before every 50th question: **F** (`duckdb-015`). Gain over A 3.0-13x, B 2.6-3.0x, C 2.8-3.2x, D 1.14-1.36x, E 1.14-1.15x.
-- rate: same parts, a write before every second question: **E** (`clickhouse-060`). Gain over A 2.2-8.9x, B 1.85-2.2x, C 2.1-2.4x, D 5.7-6.9x, F 0.92-1.11x.
+- hits: the same parts come again, no writes: **C** (`ppsspp-211`). Gain over A 11-52x, B 9.9-11x, D 0.97-1.05x, E 4.0-4.1x, F 3.6x.
+- hits: parts that never come again, no writes: **F** (`duckdb-015`). Gain over A 2.4-10x, B 2.1-2.4x, C 2.4-2.6x, D 2.4-2.6x, E 0.99-1.02x.
+- rate: same parts, a write before every 50th question: **F** (`duckdb-015`). Gain over A 3.0-13x, B 2.6-3.0x, C 2.7-3.1x, D 1.14-1.34x, E 1.11-1.13x.
+- rate: same parts, a write before every second question: **E** (`clickhouse-060`). Gain over A 2.2-9.6x, B 1.87-2.1x, C 2.1-2.4x, D 5.9-7.2x, F 0.93-1.12x.
 - Anything else: **F** (`duckdb-015`), the best over all measured cases without special needs.
 
 ## Notes

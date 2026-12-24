@@ -31,6 +31,7 @@ Problem: In a program whose blocks form a tree, find for a read the last write o
 
 ## Notes
 
+- See the path `equal-values-in-nested-scopes` if an equal item in the same or an outer scope is wanted.
 - Every block has one block before it here. Where paths join, a walk back has to follow all of them and may find several writes.
 - For a few questions the short list of writes of each block (E, F) is taken as given; making it is not in the time.
 - The walks back are recorded for flat and for deep programs; for 30,000 blocks in a deep program they were left out for every read, because each walk has thousands of steps.

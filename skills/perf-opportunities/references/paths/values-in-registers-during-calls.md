@@ -9,7 +9,7 @@ Problem: Generated code keeps values in registers that a called helper may overw
 
 ## Go straight to
 
-- size: any: **B** (`duckstation-057`). Gain over A 1.17-1.24x.
+- size: any: **A**. Gain over B 0.94-0.95x.
 
 ## Notes
 

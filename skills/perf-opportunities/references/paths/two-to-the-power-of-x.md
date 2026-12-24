@@ -33,5 +33,6 @@ Problem: 2 to the power of x for every 64-bit float of a list.
 
 ## Notes
 
+- See the path `exponential-of-array` if the base is e and a relative error of 0.0000001 is enough.
 - The own versions add the whole part of x to the exponent bits: test for large, small and special x before, or bring x into range.
 - Not exactly the same result: within about one unit in the last place; B, C and D far more for large x.

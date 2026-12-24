@@ -1,0 +1,10 @@
+{"versions":["a pipe in each connection","a pipe made for each read","curl-068 one pipe of the loop","uws-023 one adapter that points at the data"],"cases":{
+"200 bytes a read, 1 connections, ns per read":{"unit":"ns","base":{"0":40.29,"1":65.4,"2":40.72,"3":37.02},"native":{"0":41.07,"1":65.97,"2":41.67,"3":37.81}},
+"200 bytes a read, 500 connections, ns per read":{"unit":"ns","base":{"0":43.57,"1":67.24,"2":41.69,"3":39.04},"native":{"0":44.28,"1":67.85,"2":42.71,"3":39.05}},
+"200 bytes a read, 20000 connections, ns per read":{"unit":"ns","base":{"0":79.23,"1":103.3,"2":59.16,"3":61.72},"native":{"0":79.49,"1":109.4,"2":58.68,"3":59.8}},
+"1400 bytes a read, 1 connections, ns per read":{"unit":"ns","base":{"0":79.49,"1":102.4,"2":73.57,"3":75.26},"native":{"0":71.76,"1":98.24,"2":78.95,"3":59.91}},
+"1400 bytes a read, 500 connections, ns per read":{"unit":"ns","base":{"0":89.92,"1":107.1,"2":77.43,"3":69.48},"native":{"0":85.16,"1":111.8,"2":74.87,"3":65.25}},
+"1400 bytes a read, 20000 connections, ns per read":{"unit":"ns","base":{"0":240.5,"1":196.1,"2":165.8,"3":166.7},"native":{"0":241.8,"1":189.4,"2":158.5,"3":158.5}},
+"16384 bytes a read, 1 connections, ns per read":{"unit":"ns","base":{"0":577.1,"1":636.5,"2":584.6,"3":399.8},"native":{"0":477.9,"1":535.8,"2":482.2,"3":305.1}},
+"16384 bytes a read, 500 connections, ns per read":{"unit":"ns","base":{"0":869.6,"1":853.2,"2":749.4,"3":567.4},"native":{"0":762.4,"1":669.1,"2":636.6,"3":484.9}}
+}}

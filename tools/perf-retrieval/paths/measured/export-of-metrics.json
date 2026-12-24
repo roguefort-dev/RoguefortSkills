@@ -1,0 +1,6 @@
+{"versions":["list first, a string for each","envoy-167 walk the store, size known","raw buffer, labels escaped each time","seastar-157 labels escaped once","seastar-157 the same from a copied list","seastar-157 and unused series left out (other output)"],"cases":{
+"200 series, 0% never used, ns per series":{"unit":"ns","base":{"0":1303,"1":760.3,"2":49.63,"3":24.58,"4":387},"native":{"0":1291,"1":779.2,"2":49.73,"3":24.58,"4":379.7}},
+"5000 series, 0% never used, ns per series":{"unit":"ns","base":{"0":1247,"1":795.8,"2":70.68,"3":36.2,"4":356.2},"native":{"0":1254,"1":802.8,"2":71.12,"3":33.79,"4":352.6}},
+"5000 series, 90% never used, ns per series":{"unit":"ns","base":{"0":1238,"1":784.3,"2":54.64,"3":20.28,"4":360.5,"5":4.099},"native":{"0":1191,"1":768.4,"2":54.18,"3":18.77,"4":329.7,"5":3.918}},
+"100000 series, 0% never used, ns per series":{"unit":"ns","base":{"0":1565,"1":913.4,"2":136.7,"3":71.99,"4":517.9},"native":{"0":1620,"1":961,"2":143.9,"3":72.02,"4":545.3}}
+}}

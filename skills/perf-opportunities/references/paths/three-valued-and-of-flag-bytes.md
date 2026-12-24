@@ -12,8 +12,8 @@ Problem: Several conditions, each true, false or missing for a row, are joined b
 
 ## Go straight to
 
-- size: any: **E** (`duckdb-101`). Gain over A 3.0-132x, B 0.62-6.0x, C 0.62-4.5x, D 0.37-3.5x. Slower than B in "bytes, 4 conditions, 1048576 rows, 0% missing, 99% true: ns per row" (compiled with AVX-512), C in "bytes, 4 conditions, 1048576 rows, 0% missing, 99% true: ns per row" (compiled with AVX-512), D in "bytes, 4 conditions, 1048576 rows, 0% missing, 99% true: ns per row" (compiled with AVX-512).
-  - If the answer has to be bytes: **C** (`duckdb-095`). Gain over A 4.8-79x, B 0.99-3.1x.
+- size: any: **E** (`duckdb-101`). Gain over A 13-139x, B 3.5-4.9x, C 1.15-2.0x, D 2.2-3.7x.
+  - If the answer has to be bytes: **C** (`duckdb-095`). Gain over A 8.9-100x, B 2.1-3.6x.
 
 ## Notes
 

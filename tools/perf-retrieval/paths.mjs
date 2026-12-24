@@ -110,6 +110,7 @@ if (fs.existsSync(kf)) for (const i of read(kf).split(/\s+/).filter(Boolean)) if
 // rule 2: links in "Where it doesn't help" go to the page that holds both cards
 const cardFiles = {}; let turned = 0, left = 0
 for (const f of fs.readdirSync(path.join(refs, 'cards'))) { let id; cardFiles[f] = read(path.join(refs, 'cards', f)).split('\n').map(l => { const m = l.match(/^### (\S+) /); if (m) id = m[1]; if (!l.startsWith("Where it doesn't help: ")) return l; return l.replace(/use `([a-z0-9]+-\d{3,})` \((?:[^()]|\([^()]*\))*\)/g, (s, to) => { const p = (on[id] || []).filter(x => (on[to] || []).includes(x)); if (!p.length) { left++; return s } turned++; return `see the path \`${p[0]}\`` }) }).join('\n') }
+for (const f in cardFiles) for (const m of cardFiles[f].matchAll(/see the path `([a-z0-9-]+)`/g)) if (!text[m[1]]) err(null, `cards/${f} names the page ${m[1]}, which does not exist`)
 if (cmd === 'check' && turned) err(null, `${turned} card links can go to a page: run build`)
 console.log(`${Object.keys(text).length} pages, ${Object.keys(on).length} cards on them, ${bad} errors; ${left} links from card to card are left (no page holds both)`)
 if (args.includes('--print')) for (const s of args.slice(1)) if (text[s]) console.log(text[s]); if (bad) process.exit(1)

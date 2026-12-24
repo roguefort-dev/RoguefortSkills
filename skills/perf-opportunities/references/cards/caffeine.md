@@ -36,7 +36,7 @@ Why it is faster: Trimming takes the head of the queue, a constant step, where t
 Applies elsewhere: Web / backend: Expired sessions or soft-deleted rows in a larger list. • Native / systems: Dirty pages that wait to be written back. • Audio / DSP / graphics: Finished voices or dead particles among live ones. • Embedded: Free blocks linked through a list of all blocks.
 Watch out: The queue drops the entry that has been a ghost the longest, which need not be the oldest in the list. An entry that comes back to life must leave the queue at once.
 Seen in Caffeine: a0702aaceb 2015-09-25 Replaces a scan of the LIRS stack in the simulator by a queue of entries that are no longer resident. The message says the linear scans were slow on large workloads and that the hit rate did not change.
-Where it doesn't help: when about half of the list has the state that is searched for: walking the list was as fast or up to 1.37x faster
+Where it doesn't help: when about half of the list has the state that is searched for: walking the list was as fast or up to 1.16x faster
 
 ### caffeine-008 — Try many settings on a small copy fed with a sample of the keys
 Lens: algorithms · Source: Caffeine

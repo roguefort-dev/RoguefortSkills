@@ -12,16 +12,15 @@ Problem: Give every block of a program three sets of bits of one size, all clear
 
 ## Go straight to
 
-- size: up to about 1 MB for all sets; shape: sets of up to 16 words: **D** (`jpegturbo-072`). Gain over A 6.4-17x, B 2.7-5.9x, C 0.76-1.70x, E 0.91-1.44x. Slower than C in "20000 blocks, 2 words, used" (compiled with AVX-512).
-- size: up to about 1 MB for all sets; shape: sets of about 100 words:
-  - Compiled for plain x86-64: **D** (`jpegturbo-072`). Gain over A 3.1x, B 1.60x, C 1.11x, E 1.09x.
-  - Compiled with AVX-512 allowed: **B** (`sqlite-069`). Gain over A 1.87x, C 3.5x, D 3.2x, E 3.3x.
-- size: more than 1 MB for all sets: **C** (`jpegturbo-072`). Gain over A 1.34-8.1x, B 1.27-3.3x, D 2.7-6.6x, E 2.8-6.7x.
+- size: up to about 1 MB for all sets; shape: sets of up to 16 words: **D** (`jpegturbo-072`). Gain over A 6.0-19x, B 2.7-6.3x, C 0.78-1.39x, E 0.95-1.50x. Slower than C in "20000 blocks, 2 words, used" (compiled for plain x86-64).
+- size: up to about 1 MB for all sets; shape: sets of about 100 words: **D** (`jpegturbo-072`). Gain over A 3.3-4.7x, B 1.52-1.77x, C 1.09-1.26x, E 1.00-1.05x.
+- size: more than 1 MB for all sets: **C** (`jpegturbo-072`). Gain over A 2.8-8.8x, B 1.74-3.5x, D 2.8-7.3x, E 2.7-7.4x.
 - use: the number of calls of the allocator counts (fewest calls): **D** (`jpegturbo-072`). Gain over A 61-60000x, B 21-20000x, C 3.0-120x, E 2.0x.
 - Anything else: **C** (`jpegturbo-072`), the best over all measured cases without special needs.
 
 ## Notes
 
-- Above about 1 MB the allocator of Windows gives fresh pages for each block of memory, and their first use costs more than the calls that are saved; chunks stay below that. Measure this again on other systems.
+- Above about 1 MB the allocator of Windows gives fresh pages for each block of memory, and their first use costs more than the calls that are saved; chunks mostly stay below that. Measure this again on other systems.
+- From some tens of KB on, the allocator of Windows can also give pages back at each free and fetch them again at the next allocation: in 3 of 48 runs C, D and E then took about 250 instead of 40 to 50 ns for each block (20 blocks, 100 words). Keep the memory and clear it if the sets are made again and again.
 - C, D and E can give the sets back only all together, or a chunk at a time.
 - Test the product of blocks, sets and words for overflow before one large allocation.

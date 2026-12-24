@@ -1,4 +1,4 @@
-# Problems: allocation (45)
+# Problems: allocation (49)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -27,9 +27,13 @@ Format: `page | problem`. The page is ../<page>.md.
 - compute-then-write-strips | Compute a result strip by strip and write each strip to a file.
 - contexts-that-are-rarely-read | Give each nested call a context that depends on all its callers, although hardly any call reads it.
 - decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
+- drained-pages-given-back | Read a table of many megabytes once from front to back, and give its memory back to the system.
+- entry-that-is-mostly-there | Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there.
+- feed-library-that-reads | Hand received data to a library that reads through a stream object of its own.
 - first-characters-of-each-text | Take the first n characters of every UTF-8 text of a column.
 - first-in-first-out-queue | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
 - free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
+- guesses-at-whole-offsets | Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error.
 - history-of-changing-values | At the start of each round, make the previous value of every item equal to its current one; some of the items have changed.
 - implementation-chosen-by-its-properties | Among many implementations, find those with a certain property and create them.
 - integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
@@ -48,4 +52,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

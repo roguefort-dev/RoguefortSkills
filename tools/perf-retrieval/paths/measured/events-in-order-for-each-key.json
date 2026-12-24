@@ -1,0 +1,14 @@
+{"versions":["start: one queue for all","netty-021 a chain for each key","haproxy-136 a worker owns its keys","no order"],"cases":{
+"5,000 a second: wait on average":{"unit":"model ms","base":{"0":0.05083,"1":0.000072,"2":0.007355,"3":0.000036},"native":{"0":0.05083,"1":0.000072,"2":0.007355,"3":0.000036}},
+"5,000 a second: wait, slowest 1%":{"unit":"model ms","base":{"0":0.358,"1":0,"2":0.099,"3":0},"native":{"0":0.358,"1":0,"2":0.099,"3":0}},
+"5,000 a second: out of order":{"unit":"events","base":{"0":0,"1":0,"2":0,"3":11},"native":{"0":0,"1":0,"2":0,"3":11}},
+"30,000 a second: wait on average":{"unit":"model ms","base":{"0":667.6,"1":0.02959,"2":0.1586,"3":0.02948},"native":{"0":667.6,"1":0.02959,"2":0.1586,"3":0.02948}},
+"30,000 a second: wait, slowest 1%":{"unit":"model ms","base":{"0":1323,"1":0.223,"2":0.915,"3":0.218},"native":{"0":1323,"1":0.223,"2":0.915,"3":0.218}},
+"30,000 a second: out of order":{"unit":"events","base":{"0":0,"1":0,"2":0,"3":51},"native":{"0":0,"1":0,"2":0,"3":51}},
+"5,000 a second, a slow key: wait on average":{"unit":"model ms","base":{"0":2.081,"1":0.000506,"2":0.2933,"3":0.00007},"native":{"0":2.081,"1":0.000506,"2":0.2933,"3":0.00007}},
+"5,000 a second, a slow key: wait, slowest 1%":{"unit":"model ms","base":{"0":19.86,"1":0,"2":13.18,"3":0},"native":{"0":19.86,"1":0,"2":13.18,"3":0}},
+"5,000 a second, a slow key: out of order":{"unit":"events","base":{"0":0,"1":0,"2":0,"3":13},"native":{"0":0,"1":0,"2":0,"3":13}},
+"30,000 a second, a busy key: wait on average":{"unit":"model ms","base":{"0":666,"1":0.0269,"2":0.3203,"3":0.02461},"native":{"0":666,"1":0.0269,"2":0.3203,"3":0.02461}},
+"30,000 a second, a busy key: wait, slowest 1%":{"unit":"model ms","base":{"0":1317,"1":0.203,"2":3.145,"3":0.181},"native":{"0":1317,"1":0.203,"2":3.145,"3":0.181}},
+"30,000 a second, a busy key: out of order":{"unit":"events","base":{"0":0,"1":0,"2":0,"3":476},"native":{"0":0,"1":0,"2":0,"3":476}}
+}}

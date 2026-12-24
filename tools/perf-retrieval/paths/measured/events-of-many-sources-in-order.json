@@ -1,0 +1,11 @@
+{"versions":["original: pop and push","rocksdb-006 overwrite the heap root","clickhouse-010 run the first until the second","clickhouse-009 sorted array","sorted array, first runs until the second","tigerbeetle-003 loser tree"],"cases":{
+"2 machines, matches evenly mixed: ns per match":{"unit":"ns","base":{"0":12.97,"1":12.55,"2":8.523,"3":12.94,"4":8.661,"5":12.02},"native":{"0":11.86,"1":11.6,"2":8.816,"3":12.09,"4":8.825,"5":11.57}},
+"2 machines, bursts of 20: ns per match":{"unit":"ns","base":{"0":11.24,"1":11.35,"2":1.915,"3":11.33,"4":1.998,"5":11.06},"native":{"0":13.16,"1":12.93,"2":1.874,"3":13,"4":1.934,"5":12.59}},
+"2 machines, one machine reports most: ns per match":{"unit":"ns","base":{"0":11.37,"1":11.42,"2":1.547,"3":11.23,"4":1.621,"5":11.12},"native":{"0":13.02,"1":13.03,"2":1.518,"3":12.9,"4":1.536,"5":12.47}},
+"12 machines, matches evenly mixed: ns per match":{"unit":"ns","base":{"0":16.55,"1":14.63,"2":15.06,"3":16.86,"4":17.31,"5":9.609},"native":{"0":17.44,"1":14.45,"2":14.91,"3":18.81,"4":18.33,"5":12.11}},
+"12 machines, bursts of 20: ns per match":{"unit":"ns","base":{"0":13.38,"1":11.49,"2":6.255,"3":11.88,"4":6.41,"5":10.89},"native":{"0":14.2,"1":12.89,"2":6.23,"3":13.51,"4":6.821,"5":12.55}},
+"12 machines, one machine reports most: ns per match":{"unit":"ns","base":{"0":13.01,"1":11.67,"2":1.84,"3":11.4,"4":1.875,"5":11.36},"native":{"0":13.31,"1":13.2,"2":1.775,"3":13.08,"4":1.764,"5":12.37}},
+"200 machines, matches evenly mixed: ns per match":{"unit":"ns","base":{"0":26.84,"1":24.79,"2":25.84,"3":41.42,"4":42.48,"5":16.34},"native":{"0":29.12,"1":25.04,"2":26.46,"3":43.75,"4":43.61,"5":20.13}},
+"200 machines, bursts of 20: ns per match":{"unit":"ns","base":{"0":22.48,"1":15.74,"2":17.42,"3":30.45,"4":31.52,"5":11.08},"native":{"0":24.23,"1":16.08,"2":17.34,"3":33.67,"4":33.45,"5":14.18}},
+"200 machines, one machine reports most: ns per match":{"unit":"ns","base":{"0":18.53,"1":18.02,"2":2.423,"3":19.38,"4":2.544,"5":18.58},"native":{"0":15.25,"1":13.87,"2":2.457,"3":19.22,"4":2.557,"5":15.42}}
+}}

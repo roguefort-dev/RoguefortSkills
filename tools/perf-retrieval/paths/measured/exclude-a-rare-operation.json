@@ -1,0 +1,11 @@
+{"versions":["one lock for all","shared for the frequent one (libuv-058, nats-100)","a flag for each thread (libuv-058, no lock)"],"cases":{
+"work of 10 ns, 1 threads":{"unit":"ops/us","high":1,"base":{"0":82.03,"1":110.1,"2":102.6},"native":{"0":90.01,"1":100.7,"2":94.91}},
+"work of 10 ns, 4 threads":{"unit":"ops/us","high":1,"base":{"0":16.5,"1":26.47,"2":345.2},"native":{"0":16.43,"1":26.05,"2":333.5}},
+"work of 10 ns, 12 threads":{"unit":"ops/us","high":1,"base":{"0":14.65,"1":16.42,"2":887},"native":{"0":15.22,"1":16.48,"2":892.1}},
+"work of 1 us, 1 threads":{"unit":"ops/us","high":1,"base":{"0":1.225,"1":1.247,"2":1.255},"native":{"0":1.242,"1":1.261,"2":1.262}},
+"work of 1 us, 4 threads":{"unit":"ops/us","high":1,"base":{"0":0.8544,"1":4.504,"2":5.037},"native":{"0":0.896,"1":4.431,"2":5.014}},
+"work of 1 us, 12 threads":{"unit":"ops/us","high":1,"base":{"0":0.9318,"1":12.22,"2":13.31},"native":{"0":0.9338,"1":12.24,"2":13.28}},
+"work of 20 us, 1 threads":{"unit":"ops/us","high":1,"base":{"0":0.0595,"1":0.0595,"2":0.0634},"native":{"0":0.0595,"1":0.0602,"2":0.064}},
+"work of 20 us, 4 threads":{"unit":"ops/us","high":1,"base":{"0":0.0614,"1":0.2317,"2":0.2298},"native":{"0":0.0608,"1":0.2349,"2":0.2278}},
+"work of 20 us, 12 threads":{"unit":"ops/us","high":1,"base":{"0":0.0672,"1":0.6368,"2":0.5837},"native":{"0":0.0666,"1":0.6298,"2":0.5677}}
+}}

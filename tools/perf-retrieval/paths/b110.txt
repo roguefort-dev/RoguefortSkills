@@ -1,0 +1,565 @@
+== disk-cache-trimmed-from-time-to-time
+P Remove old entries from a cache of build results on disk.
+S within which old entries are gone: a missing one is made again
+A rebuild-allowed | if making an old result again is dear
+0 once a day, all entries are looked at; those not used for 5 days go
+1 the same when the cache has grown by half since the last time
+2 {rebuild-allowed} `golang-062` when it has grown by half: entries that were never used again go after 90 minutes, the others after 5 days without use
+> use: average room on the disk counts | average size | @MB
+> use: largest room on the disk counts | largest size | @MB
+> use: the work of the cleaning counts | looked at by cleaning | @entries
+N The numbers come from a model of 60 days of builds, not from a real cache.
+N With C some results had to be made again in the model; with A and B none.
+N If a limit in MB can be set: at the same average room, dropping the oldest use first had fewer results made again than C, unless much was used only once.
+== display-width-of-a-text
+P Compute how many columns each text of a list takes on a terminal.
+S same
+0 each character is decoded and its width read from a table
+1 `sqlite-111` each character is decoded; a comparison answers for plain ASCII, the table for the others
+2 `duckdb-105` one loop over the bytes asks whether all are plain; then the width is the length, else the table for every character
+3 `duckdb-105` `sqlite-111` the same question, asked for eight bytes at once in a 64-bit word
+4 the plain bytes at the start are counted, the table is used from the first other byte on
+5 `duckdb-105` one question for the whole column, whose texts lie in one block; if one byte is not plain, a question for each text
+> hits: all texts are plain ASCII | all plain
+> hits: one text in 20 has other characters; size: up to about 40 bytes | ^(1 to 8|10 to 40) bytes, 5% not plain
+> hits: one text in 20 has other characters; size: hundreds of bytes | ^500 to 1,500 bytes, 5% not plain
+> hits: nearly every text has another character near its end; size: up to 8 bytes | ^1 to 8 bytes, one wide
+> hits: nearly every text has another character near its end; size: 10 bytes or more | ^(10 to 40|500 to 1,500) bytes, one wide
+> hits: nearly all characters are not ASCII | East Asian
+X clusters-of-a-text | if the characters that a user sees are wanted, not columns
+X column-in-16-bit-units | if a place in the line is wanted as a number of 16-bit units
+X place-of-the-nth-character | if a position in the text is wanted, not a width
+N Plain means the bytes 32 to 126. Control characters have another width and must go to the table.
+N All versions add up the widths of single characters. A picture joined from several characters takes less room than this sum.
+== distances-to-listed-rows
+P Compute the squared distances of one vector to the rows of a table whose numbers are in a list.
+S within rounding
+0 row by row, one running sum
+1 `liquiddsp-058` row by row, 4 sums side by side
+2 `liquiddsp-058` row by row, 16 sums side by side
+3 `liquiddsp-058` row by row, 32 sums side by side
+4 `duckdb-116` `liquiddsp-058` 16 sums; before, the first cache line of each listed row is prefetched
+5 `duckdb-116` `liquiddsp-058` 16 sums; before, the first 8 cache lines of each listed row are prefetched
+6 `x264-065` four rows in one loop, one sum for each
+7 `x264-065` `liquiddsp-058` four rows in one loop, 8 sums for each
+> size: rows of about 32 numbers; use: the table fits in the cache | ^1 MB, .* rows of 32 listed
+> size: rows of 128 numbers or more; use: the table fits in the cache | ^1 MB, .* rows of (128|768) listed
+> size: rows of about 32 numbers; use: the table is much larger than the cache | ^400 MB, .* rows of 32 listed
+> size: rows of 128 numbers or more, 8 or more rows in the list; use: the table is much larger than the cache | ^400 MB, (8|32) rows of (128|768) listed
+> size: rows of hundreds of numbers, one row in the list; use: the table is much larger than the cache | ^400 MB, 1 rows of 768 listed
+X distances-to-one-vector | if all rows are read one after the other
+N The row length must be a multiple of the number of sums, or the rest needs a loop of its own.
+N G and H as measured fill up a group of fewer than four rows with the last row again. For a list of one row that is the work of four: take such rows one by one.
+== distances-to-one-vector
+P Compute the cosine distances of one vector to all rows of a table.
+S within rounding
+A rows-rarely-change | if rows change between two searches
+0 for each row one loop with three sums: the product, the squares of the query and the squares of the row
+1 the squares of the query are summed once, before the rows
+2 the same, the sums of a row are split over 16 lanes
+3 `x264-065` four rows in one loop, one lane for each row
+4 `x264-065` four rows in one loop, a register of 8 lanes for each row
+5 {rows-rarely-change} `faiss-016` the sum of squares of each row is stored; only the product is computed, in 16 lanes
+6 {rows-rarely-change} `faiss-016` `x264-065` stored sums, and four rows in one loop with a register for each
+> size: rows of about 4 numbers | ^4 dimensions
+> size: rows of 32 numbers or more; use: the table fits in the cache | ^(32|128|768) dimensions, \d+ rows \((16|512) KB\)
+> size: rows of about 32 numbers; use: the table is much larger than the cache | ^32 dimensions, \d+ rows \(131072 KB\)
+> size: rows of 128 numbers or more; use: the table is much larger than the cache | ^(128|768) dimensions, \d+ rows \(131072 KB\)
+X distances-to-listed-rows | if only some rows, given by a list, are compared
+N A row or a query of zeros gives a division of zero by zero in every version.
+N F and G need 4 bytes more for each row, written together with the row.
+N From memory, D, E and G lose at 128 numbers or more in a row: the processor fetches one long run of addresses ahead much better than four short ones. Prefetch instructions hardly helped.
+
+== distinct-codes-in-a-column
+P Count how many of the codes of a dictionary occur in a column.
+S same
+0 all codes go into a hash set
+1 `re2-002` the same, but the loop ends when the set holds as many codes as the dictionary has
+2 `duckdb-001` an array with one byte for each code; every row sets its byte, the bytes are counted at the end
+3 `duckdb-001` the same with one bit for each code
+4 `duckdb-001` `croaring-025` bytes, new ones are counted without a branch; after each 1,024 rows the loop ends if all are set
+5 `duckdb-001` `croaring-025` bytes, each row tests its byte; the loop ends at the last new code
+> hits: all codes occur soon; size: up to 1,000 codes | (10|1000) entries, all used
+> hits: one code never occurs, or only at the end; size: up to 1,000 codes | (10|1000) entries, (one entry unused|last code)
+> hits: all codes occur; size: about 100,000 codes | 100000 entries, all used
+> hits: one code never occurs, or only at the end; size: about 100,000 codes | 100000 entries, (one entry unused|last code)
+> size: a million codes or more | 1000000 entries
+N Every code must be below the size of the dictionary: C to F write to the place of the code.
+N B, E and F do not read the rest of the column, so a wrong code there stays unseen.
+== distinct-items-in-order-with-counts
+P List the different items in the order in which they first occur, each with its number.
+S same
+0 a set is asked, then the item is put into it; a map counts
+1 the insertion into the set tells whether the item is new; a map counts
+2 `libjxl-018` only the map: a counter that has just become 1 means a new item
+3 the map holds the place in the output list, and the count stands there beside the item
+4 `duckdb-001` an array of counters with a place for each possible value; 1 means a new item
+> shape: whole numbers from a range not much larger than the list | numbers below (10|30|1000|300000):
+> shape: whole numbers from a wide range | numbers below (1000000|1000000000):
+> shape: texts | texts,
+N E needs the largest value before it starts. Clearing its array costs time for each possible value.
+N In C and E a counter that wraps round to 1 would report its item a second time: it must be wide enough for the length of the list.
+== distinct-values-of-many-lists
+P Join many short lists of 32-bit numbers into one sorted list without repeats.
+S same
+0 each value is looked up in the sorted result and inserted at its place
+1 all values go into an ordered tree
+2 `rocksdb-004` all values are appended to one array, sorted once, equal neighbours are dropped
+3 `rocksdb-004` the same with a stable merge sort
+4 `rocksdb-004` every value is written, the place moves on only if it differs from the one before; if all came in rising order, nothing is sorted
+5 `mold-015` a hash set keeps the first of each value, then the rest is sorted
+6 `rocksdb-004` `croaring-063` appended and sorted; equal neighbours are found for four values at once by comparing the vector with itself moved by one
+7 `duckdb-001` one bit for each number up to the largest, then the set bits are listed
+> shape: values from a range far larger than their number | nearly all different|each list sorted
+> hits: only about 50 different values; size: 2,000 values or more | ^(2000|200000) values, 50 different ones
+> shape: all values below about twice their number | from a range twice as large
+> order: each list goes on where the one before ended | lists follow
+N The vectors of G compare 4 values with SSE2, which every 64-bit x86 processor has.
+N H needs room for the largest value: set a limit before it is chosen.
+> hits: only about 50 different values; size: about 60 values | ^60 values, 50 different ones
+N E must not have a branch at "equal to the one before": with repeats at random places it is often guessed wrong.
+
+== divide-by-one-run-time-number
+P Divide many sums by one number that is only known at run time, with rounding to the nearest: the average of blocks of pixels.
+S same
+A pixel-average | if the divisor is 1 or above 255, or a sum can be above 255 times the divisor
+0 a whole-number division for each sum
+1 {pixel-average} `jpegturbo-041` times 2^24 / d, rounded up, in 32 bits, then a shift by 24
+2 `mgba-157` times 2^32 / d in 64 bits, then a shift by 32
+3 `mimalloc-028` times 2^64 / d in 128 bits, the upper half is the result
+4 {pixel-average} `jpegturbo-041` factor, correction and shift come from a small recipe for the divisor; all in 32 bits
+5 {pixel-average} `liquiddsp-036` turned into a float, times 1 / d, plus a small number, cut to a whole number
+6 {pixel-average} `highway-048` turned into a float, divided by d as a float, cut to a whole number
+> size: any | ^average
+U ^quantise | another job, on a page of its own
+X quantise-by-one-run-time-step | if signed 16-bit numbers are divided
+N All versions were tested for every divisor from 2 to 255 and every sum up to 255 times the divisor.
+N C is right while the sum plus half the divisor, times the divisor, stays below 2^32. D is right for all 32-bit sums and divisors from 2 on; for divisor 1 its factor does not fit in 64 bits.
+== quantise-by-one-run-time-step
+M divide-by-one-run-time-number
+P Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.
+S same
+A small-product | if the step is 1 or above 256, or magnitude plus offset, times the step, can reach 65,536
+0 a whole-number division for each number
+5 {small-product} `liquiddsp-036` turned into a float, times 1 / step, plus a small number, cut to a whole number
+3 `mimalloc-028` times 2^64 / step in 128 bits, the upper half is the result
+2 {small-product} `mgba-157` times 2^20 / step in 32 bits, then a shift by 20
+7 {small-product} `x264-055` magnitude plus offset in 16 bits, times a 16-bit factor, the upper half of the product is the result
+> size: any | ^quantise
+U ^average | another job, on a page of its own
+X divide-by-one-run-time-number | if unsigned sums of blocks are divided
+N Outside of the range of its condition the quotient of E can be wrong by one. Inside, E was tested for all steps and magnitudes.
+N B and D were only tested for a step of 31 and magnitudes up to 2,047. D also needs a quotient below 4,096, else its product leaves 32 bits.
+N C is right for all steps from 2 on; for step 1 its factor does not fit in 64 bits.
+== divide-floats-by-one-number
+P Divide all numbers of a list of floats by the same number.
+S within the last digit
+A normal-divisor | if the divisor can be so small or so large that its reciprocal is not a normal number
+0 a division for each item
+1 the divisor is tested once; if its reciprocal is safe, each item is multiplied by it, else divided
+2 {normal-divisor} `liquiddsp-036` the reciprocal is stored with the divisor, each item is multiplied by it, no test
+> size: up to about 16 floats of 32 bits; shape: ordinary divisor | ^32 bits, (3|16) items, ordinary
+> size: up to about 16 floats of 64 bits; shape: ordinary divisor | ^64 bits, (3|16) items, ordinary
+> size: 100 items or more; shape: ordinary divisor | (100|4096|2000000) items, ordinary
+> shape: the divisor is so small that its reciprocal overflows | tiny divisor
+X lists-divided-by-another-list | if each place has a divisor of its own, used for several lists
+X numbers-brought-near-one | if the divisor is the largest item and only the size of the numbers matters
+N With a reciprocal a quotient that should be a whole number can come out just below it: do not cut it to an integer afterwards.
+== lists-divided-by-another-list
+M divide-floats-by-one-number
+P Divide three lists of floats, item by item, by a fourth list.
+S within the last digit
+A normal-divisors | if a divisor can be so small or so large that its reciprocal is not a normal number
+3 three divisions for each place
+4 {normal-divisors} `pcsx2-101` one reciprocal for each place, then three multiplications
+> size: up to thousands of places | three lists by a fourth, 256
+> size: lists larger than the cache | three lists by a fourth, 500000
+X divide-floats-by-one-number | if there is a single divisor
+N With a reciprocal a quotient that should be a whole number can come out just below it: do not cut it to an integer afterwards.
+== numbers-brought-near-one
+M divide-floats-by-one-number
+P Scale a list of positive floats so that its largest item is near 1.
+S within a factor of two: C divides by the power of two at or below the largest item, so the largest becomes 1 to 2
+5 each item is divided by the largest
+6 the reciprocal of the largest, then a multiplication for each item
+7 `eigen-063` the bits of the exponent of the largest give a power of two; each item is multiplied by its reciprocal
+> size: about 16 items | bring 16 items
+> size: thousands of items | bring 4096 items
+X divide-floats-by-one-number | if the divisor is any number and the quotient itself is needed
+N C loses no digit, so scaling back gives the same numbers again, except for items so small that the result is no longer a normal number. A and B round.
+N The largest item must be a normal number: zero, infinity and very small numbers need a test first.
+== divisions-that-may-fail
+P Divide two lists of unsigned 32-bit numbers item by item, or report the place of the first divisor that is zero.
+S within what the output holds after a failure: the results before the zero are not always there
+A fault-handler | if the program cannot install a handler for faults of the processor
+0 a test before each division
+1 {fault-handler} `envoy-104` no test; the processor traps on a zero, and a handler sends the thread to the error exit of the loop
+2 `scylladb-057` one loop looks for a zero in all divisors, then a loop divides without tests
+3 `scylladb-057` the same in blocks of 64
+4 a zero is replaced by one and a flag is set; the flag is tested at the end
+> rate: no zero, or one in 100 lists | no zero|1 of 100 lists
+> rate: a zero in every second list | every second list
+N In a compiled language B needs assembler: the compiler may assume that no division by zero happens.
+N With signed numbers there is a second bad pair, the smallest number divided by -1: x86 traps there too, so every version needs a test for it.
+N The handler of B must know the error exit of the thread that trapped: keep it for each thread. Some processors give 0 and do not trap.
+N B gains nothing even without zeros, because the test costs no time beside a division, and each trap takes as long as about a thousand divisions.
+
+== do-two-conditions-agree-anywhere
+P Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true.
+S same
+0 all pairs of ranges are intersected, the common true parts are collected, then their number is tested
+1 `nats-024` `curl-014` all pairs, and the function returns at the first common true part
+2 `redis-038` `nats-024` the same, but the outcome is tested before the bounds, so false ranges are skipped at once
+3 `kafka-011` `nats-024` one walk through both sorted lists; the range that ends first moves on
+4 `kafka-011` `redis-038` `nats-024` the same walk, false ranges are skipped without comparing bounds
+5 `embree-003` `kafka-011` `redis-038` `nats-024` the lowest and highest true version of each condition are stored and compared first, then that walk
+> size: 2 to 4 ranges | , (2|4) ranges
+> size: 16 ranges or more; hits: up to half of the ranges are true | , (16|64) ranges, (10|50)% true
+> size: 64 ranges or more; hits: nearly all ranges are true | , 64 ranges, 90% true
+N The walk needs ranges that are sorted and do not overlap.
+N The bounds of F are made together with the condition, outside of the measured time; make them again when it changes.
+== does-a-group-fit-on-the-line
+P Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line.
+S same
+0 at each question the widths of the parts of the group are added up, until they are too much
+4 `embree-016` each group stores its width while the document is made
+5 `embree-016` one walk over the finished document stores the width of each group, then it is printed
+6 `postgresql-111` the first question computes the width of a group and of all groups in it, and stores them
+> shape: groups nested hundreds deep, and lines so long that nothing is broken | deep chain, lines of 10000, making and printing
+> shape: other documents | (flat|usual code), lines of \d+, making and printing|deep chain, lines of 80, making and printing
+U , printing$ | the same versions without the time for making the document
+N A stored width is wrong after a change inside of the group: change the document before the widths are stored.
+N These widths count a possible line break as one blank. A break that is always made needs a width that never fits.
+X facts-asked-again-after-each-edit | if the tree is edited between the questions
+== does-a-picture-have-few-colours
+P List the colours of a picture of 32-bit pixels if there are at most 256, else say "too many".
+S same
+A no-alpha | if the pixels use all 32 bits, as with alpha
+A may-give-up | if a picture with few colours must never be called "too many"
+0 each pixel goes into a hash set of the library, until it holds more than 256
+1 `faiss-021` a hash set of its own: 1,024 places in an array, the next free one after a collision, and a list of the colours
+2 {no-alpha} `faiss-021` one bit for each possible colour of 24 bits; new colours go into a list, and their bits are cleared at the end
+3 `highway-003` `faiss-021` about 512 pixels from all over the picture go into the small hash set first; only if they have few colours, all pixels follow
+4 {may-give-up} `libjxl-007` a table of 65,536 places without a search for a free one: two colours at one place mean "too many"
+5 {may-give-up avx2} `libjxl-007` the same with eight pixels at once: places by a vector, table read with a gather, read again after a write
+> hits: few colours, or few until near the end; size: about a million pixels | , 1000000 pixels: ns per pixel
+> hits: few colours; size: about 16,000 pixels | , 16384 pixels: ns per pixel
+> hits: thousands of colours from the start, as in a photo | ^photo
+N E and F gave up on about one in five pictures with 200 colours. They never say "few" wrongly.
+N B, D, E and F mark an empty place with colour 0: treat it apart if it can occur.
+N C takes 2 MB for colours of 24 bits. As measured it ignores the upper 8 bits, so two colours that differ only there count as one.
+== dot-of-four-floats
+P Compute the dot product of vectors of four floats.
+S same
+0 one instruction that does all of it (dpps)
+1 `jolt-043` a multiplication, then swap, add, swap, add
+2 a multiplication and two horizontal additions
+3 the four products and three additions, one after the other
+4 `cmsisdsp-020` four rows of a matrix with one vector: four multiplications, then the sums of all four rows by three horizontal additions
+5 {layout} `liquiddsp-069` the matrix is stored by columns; each number of the vector is spread over a register and multiplied with a column
+> use: many products that do not need each other | ^independent
+> use: each product needs the result of the one before | ^each needs
+> use: a matrix of four rows times a vector | ^four rows and one vector
+X bytes-times-a-full-matrix | if a vector of bytes is multiplied by a matrix of bytes
+N All versions add in the order (1 + 2) + (3 + 4). Another order changes the last digit.
+N A needs SSE4.1, C and E need SSE3.
+
+== dot-of-halved-floats
+P Compute the dot product of two lists of numbers that are the upper 16 bits of 32-bit floats (bfloat16).
+S within rounding: the versions with blocks add in another order
+0 both lists are widened into new arrays, with sign, exponent and fraction decoded one by one; then multiply and add
+1 `openblas-042` new arrays too, but the 16 bits are moved to the upper half of a 32-bit word that is read as a float
+2 `faiss-068` blocks of 64 numbers are decoded into arrays on the stack
+3 `faiss-068` `openblas-042` blocks of 64 numbers, widened by moving the bits
+4 `faiss-068` blocks of 1,024 numbers are decoded into arrays on the stack
+5 `faiss-068` `openblas-042` blocks of 1,024 numbers, widened by moving the bits
+6 `openblas-042` no arrays: the bits are moved in the register, just before the multiplication
+> size: any | ^dot product
+U ^shared list | another job, on a page of its own
+X one-halved-list-against-many | if one list is multiplied by many others
+== one-halved-list-against-many
+M dot-of-halved-floats
+P Compute the dot products of one list of bfloat16 numbers with many other lists.
+S same
+7 the shared list is widened into a new array for each of the others
+8 `jolt-035` `openblas-042` the shared list is widened once, before the loop over the others
+9 `jolt-035` `openblas-042` the same from 3 uses on; for fewer uses as in A
+> use: a single other list | , 1 uses
+> use: 2 or more other lists | , (2|4|64) uses
+U ^dot product | another job, on a page of its own
+X dot-of-halved-floats | if both lists are used only once
+== doubles-that-are-mostly-whole-as-text
+P Write 64-bit floats as the shortest text that gives the same number again.
+S same
+A known-bulk | if the program cannot tell a long pass over new numbers from normal use
+0 the general search for the shortest digits for every number
+1 `yyjson-029` a number that is unchanged by a turn into a 32-bit integer and back is written as an integer, digit by digit from the end
+2 `yyjson-029` `luajit-072` the same test; the integer is written from the front in groups of four digits, by multiplications
+3 `yyjson-029` `luajit-072` `fmt-020` the same, and whole numbers below 1,000 are copied from a table of texts
+4 `caffeine-032` the texts of recent numbers are kept in 1,024 places, found by a hash of the bits
+5 `yyjson-029` `caffeine-032` whole numbers as in B, the others with the kept texts
+6 {known-bulk} `caffeine-032` `rocksdb-097` as E, but a long pass over new numbers neither asks nor fills the kept texts
+> shape: whole numbers below 1,000 | ^whole, below 1,000
+> shape: larger whole numbers, few with a fraction | ^whole up to 100,000|^whole, 9 to 10
+> shape: ever new numbers with a fraction | ^all with fractions
+> hits: a few hundred numbers with fractions, again and again | ^300 numbers with fractions
+> hits: a few hundred numbers again and again, and long passes over new ones between them | ^the 300 numbers and long passes over new ones$
+N All versions write minus zero as "0". If the sign counts, test for it before the turn into an integer.
+N One place of the kept texts holds the bits and the text; compare all 64 bits before the text is used. An empty place needs a mark that no input can have.
+N In C and C++ the turn of a number outside the range of the integer, or of NaN, is undefined: test the range first.
+== drained-pages-given-back
+P Read a table of many megabytes once from front to back, and give its memory back to the system.
+S same
+0 one call at the end frees all of it
+1 `valkey-084` after every 16 KB that were read, these pages are given back
+2 `valkey-084` the same after every 256 KB
+3 `valkey-084` the same after every 4 MB
+4 {threads} `redis-141` another thread makes the one call at the end
+5 {threads} `mold-102` four threads give back a quarter each at the end, and the owner waits for them
+> use: the longest pause counts | longest pause
+> use: the time of the whole pass counts | all time
+> use: the most memory counts, while a new table is filled | most memory | @MB
+N With B, C and D nobody may read an earlier part again: its pages are gone.
+N Measured on Windows, where pages are given back with VirtualFree; other systems have madvise.
+N The time of E is that of the reader; the other thread still gives the memory back after it.
+== draw-list-in-groups
+P Group a list of items to draw by their state: item numbers in the order of the states, and one entry with start and count for each state.
+S same
+A narrow-state | if the fields of a state do not fit into 64 bits together
+3 wide records are sorted by comparing three fields one after the other
+4 {narrow-state} `haproxy-050` `filament-003` the three fields are packed into one 64-bit key; small records of key and item number are sorted
+5 {narrow-state} `filament-003` key, place and item number in one word of 128 bits, sorted as whole numbers
+6 `envoy-017` a hash map with a list for each state; only the states are sorted
+7 `envoy-017` `duckdb-078` the same, but map and lists are kept for the next picture and only emptied
+8 `meshopt-078` states get numbers from a hash map and are counted; the counts become start places, then each item is put at its place
+> hits: a list holds nearly all states, each with several items or more | ^100 items, 5 states, [a-z ]+$|^3000 items, 5 states, [a-z ]+$|^3000 items, 500 states, any order$|^100000 items, (5|500) states, [a-z ]+$
+> hits: nearly every item has its own state, in any order | nearly all different, any order$
+> hits: a list holds only a part of hundreds of states, each in runs of about 20 items; size: up to about 3,000 items | ^100 items, nearly all different, in runs$|^3000 items, 500 states, in runs$
+X draw-calls-for-a-list | for the number of calls that each order gives
+N Items of one state keep their order: A and B need a stable sort for that, C does not, because the place is part of its word.
+N E keeps lists of states that no longer occur; drop them from time to time.
+N D, E and F were measured with the state packed into 64 bits as key of the hash map; with a wider key only the hashing changes.
+== draw-calls-for-a-list
+M draw-list-in-groups
+P Send a list of items to draw with few calls.
+S within the order of drawing
+A any-order | if the picture depends on the order of the draws, as with blending
+0 one call for each item
+1 `duckstation-001` the items keep their order, here from near to far; neighbours with the same state go into one call
+2 {any-order} `melonds-109` items are ordered by their state first, then equal neighbours go into one call
+> size: any; use: the number of calls counts | : calls$ | @calls
+U ^\d+ items | the time for making the groups, on a page of its own
+X draw-list-in-groups | for the fastest way to make the groups
+N Drawing in state order loses the order from near to far, which lets the depth test skip hidden pixels.
+== drawing-commands-shared-by-threads
+P Draw a list of blended rectangles into a picture; every pixel must see them in the order of the list.
+S same
+0 one thread draws one rectangle after the other
+1 `ispc-005` one thread; each tile of 64 x 64 pixels gets a list of the rectangles that touch it, then tile after tile is drawn
+2 {threads} `flycast-033` each of 4 threads reads all commands and draws only its quarter of the rows
+3 {threads} `pcsx2-293` the same, but a thread has every fourth group of 8 rows
+4 {threads} `ispc-005` lists for tiles; each thread takes the next tile from a shared counter
+5 {threads} `melonds-134` a bit for each command in coarse tiles, then in fine ones; each thread takes the next tile from a shared counter
+> shape: rectangles spread evenly, or some that cover much of the picture | ^(small, all over|12 that cover|small ones and 1% large)
+> shape: most small rectangles in one corner | ^small, most in one corner
+N The lists and bits of the tiles are made by one thread, and that time is included.
+N The four threads wait spinning between two pictures; threads that sleep need longer to start.
+== drawing-that-switches-between-pictures
+P Run a list of draws and clears that go to several pictures, some of which are read later, in as few render passes as possible.
+S same
+0 a pass ends at each change of the picture and at each clear
+1 `ppsspp-162` a new pass is joined with the last one if both have the same picture and nothing between them read or needs it
+2 `pcsx2-269` one open pass for each picture; it is sent when somebody reads the picture or changes one that it reads
+3 `duckstation-164` a clear in the middle of a pass is drawn as a rectangle, so the pass goes on
+4 `pcsx2-269` `duckstation-164` several open passes, and clears as rectangles
+5 `pcsx2-269` `duckstation-164` `ppsspp-198` the same; a colour or depth picture that no draw of the pass touches is neither loaded nor stored
+6 `pcsx2-269` `duckstation-164` `ppsspp-198` `ppsspp-031` the same, and a pass that begins with a clear does not load the old content
+> use: bytes loaded and stored count; shape: draws go to and fro between pictures | (to and fro|small pictures).*loaded and stored | @MB
+> use: bytes loaded and stored count; shape: clears in the middle, draws without depth or pixels | ^clears.*loaded and stored | @MB
+> use: the number of passes counts | passes per frame | @passes
+N The numbers are counted in a model of a device that draws in tiles; no graphics card was used.
+N A clear as a rectangle fills its pixels again, which costs time on some devices.
+N G is only right if the clear covers the whole picture; a clear of a part, or of colour without depth, still needs the old content of the rest.
+== draws-that-change-a-few-settings
+P Send the changed ones of 32 settings to a device before each draw.
+S same
+A known-slots | if it is not known which settings the current program reads
+0 each setting is sent at once when it is set
+1 `dolphin-123` a copy of all values is kept; an equal value is dropped, another one is sent at once
+2 `mgba-121` setting stores the value and a flag; at the draw all 32 flags are tested, and set ones are sent
+3 `mgba-121` `dolphin-123` the same, but an equal value sets no flag
+4 `mgba-121` `dolphin-123` `dolphin-173` the same, set flags are found by counting zero bits
+5 `mgba-121` `dolphin-123` `dolphin-173` `lmdb-054` the same, and neighbouring settings are sent with one header
+6 `mgba-121` `dolphin-123` `dolphin-173` `lmdb-054` the same, the flag is set without a branch
+7 `dolphin-058` at the draw the whole block is compared with the copy sent last, and sent as a whole if it differs
+8 `lmdb-054` at the draw each value is compared with the one sent last; neighbours that differ are sent with one header
+9 {known-slots} `ppsspp-067` `mgba-121` `dolphin-123` `dolphin-173` `lmdb-054` as G, but only flags of settings that the program reads are sent; the others wait
+> use: words sent to the device count | words per draw | @words
+> use: time for making the commands counts; size: 1 to 3 settings between two draws | ^1 to 3 set.*ns per draw
+> use: time for making the commands counts; size: about 10 settings between two draws | ^about 10 set.*ns per draw
+> use: time for making the commands counts; size: all 32 settings between two draws | ^all set.*ns per draw
+N What a word costs the device was not measured. If the device or its driver is slow, the words count more than the time.
+N The copy must hold what the device has: fill it before the first draw, and make it invalid when somebody else changes the settings.
+== draws-with-changing-pictures
+P Draw a list of rectangles that use different pictures, with few calls and few bindings.
+S same
+0 a new call at each change of the picture, which is bound each time
+1 `dolphin-123` the same, but 8 places are remembered, and a picture that is still in one is not bound again
+2 `melonds-135` a draw joins an earlier call with the same picture if it overlaps nothing in between
+3 `skia-120` one call takes draws with up to 4 pictures; the shader chooses the picture for each draw
+4 `skia-120` the same with up to 8 pictures
+5 `skia-120` `dolphin-123` up to 8 pictures, and 8 places are remembered
+6 `skia-120` `melonds-135` up to 8 pictures, and a draw joins an earlier call if it overlaps nothing in between
+> hits: up to about 12 pictures, each used often | 400 draws, (3|12) pictures.*, time | @ns by the model
+> hits: hundreds of pictures, few used twice in a row | 200 pictures.*, time | @ns by the model
+> size: few but large draws | 60 large draws.*, time | @ns by the model
+> hits: a single picture | one picture, time | @ns by the model
+N The times come from a model with assumed costs: 1,000 ns for a call, 500 ns for a binding, 1 ns for a pixel and 0.15 ns more if the shader chooses. With other costs another version can win.
+N C and G as measured look back over 32 calls at most. Draws may only share a call if all their other settings are equal too.
+== drop-cached-results-of-group
+P Keep computed values in a cache, and drop those of a group when the input of that group changes.
+S same
+A key-rule | if the keys of a group cannot be worked out from the group
+0 a change empties the whole cache
+1 `ares-077` one number for the whole cache; a change adds one, and an entry made under another number is not valid
+2 `sqlite-087` a number for each group; a change adds one, and an entry is valid if it holds the number of its group
+3 {key-rule} `duckstation-291` a change walks over the keys of the group, which follow from a rule, and drops them
+4 `sqlite-088` the number of its group is stored with each entry; a change compares it for all entries and drops those of the group
+5 `sqlite-088` each group has a list of its filled entries; a change drops these
+6 no cache, each value is computed again
+> use: a value costs about 5 ns; rate: fewer reads between two changes than a group has members; size: about 16 groups | in 16 groups, 1 reads.*cheap|^16,384 entries in 16 groups, 100 reads.*cheap
+> use: a value costs about 5 ns; rate: more reads, or about 1,000 groups | ^256 entries in 16 groups, (100|10,000) reads.*cheap|^16,384 entries in 16 groups, 10,000 reads.*cheap|in 1,024 groups.*cheap
+> use: a value costs much more than a look into the cache | dear entries
+N The numbers of B and C must not come round to an old value while an entry still holds it: use enough bits. An empty entry needs a number that is never valid.
+N The value must be read and stored with the number that was valid before its computation began.
+
+== dropped-entries-scattered-in-a-list
+P A list holds live entries and others that are only remembered. When there are too many of the latter, drop the oldest.
+S within what "oldest" means: B drops the entry that has been remembered longest, the others the one that lies nearest to the old end of the list
+0 a walk from the old end over live entries to the first remembered one
+1 `caffeine-006` remembered entries are also linked in a queue of their own; its first one is dropped
+2 `tokio-004` each entry has a rising number of its place; a ring of bits marks the remembered ones and is searched 64 places at a time
+3 `pebble-012` the walk goes on where the last one ended, or from an entry before it that has become a remembered one since
+> hits: up to about 5% of the entries are only remembered | (0.1|5)% only remembered
+> hits: about half of the entries are only remembered | half only remembered
+N An entry that comes back to life must leave the queue of B and lose its bit in C.
+N The ring of C must be longer than the span of numbers in use.
+== due-work-for-one-thread
+P Many threads read a value that is due for renewal every 50 us; exactly one of them renews it, the others go on with the old one.
+S same
+0 a thread that finds the work due takes a lock, looks again and claims it
+1 `varnish-108` the lock is only tried; a thread that does not get it goes on
+2 `nginx-073` a flag beside the time is set with a compare-and-swap, then the time is read again
+3 `jolt-062` the lowest bit of the time says "claimed" and is set with one compare-and-swap on the time that was read
+> threads: 1 to 4 | (1|4) threads$
+> threads: 8 or more | 8 threads$
+N The time that was read decides nearly always: one read in thousands finds the work due, so the versions are close.
+N If the renewal fails, the claim must be taken back, or nobody renews the value again.
+N D loses the lowest bit of the time.
+== duplicate-pairs-under-one-parent
+P Drop repeated pairs of parent and child from a list in which all children of a parent stand together; the first of each stays, in order.
+S same
+A dense-ids | if the ids of the children are not small whole numbers with a known limit
+1 a hash set of the library holds all pairs
+0 `dolphin-125` a hash set of its own holds all pairs, each packed into one 64-bit number
+2 `harfbuzz-037` a hash set of children only, emptied for each parent through a list of its filled places
+3 `harfbuzz-037` the same; for up to 12 children no set, the children kept so far are compared one by one
+4 {dense-ids} `meshopt-013` an array over all children holds the number of the last parent that had this child
+> size: up to about 20,000 pairs; shape: lists of similar length | ^(200|20000) edges, lists
+> size: a million pairs; shape: 1 to 6 children for each parent | ^1000000 edges, lists of 1 to 6
+> size: a million pairs; shape: 30 children or more for each parent | ^1000000 edges, lists of (30|3,000)
+> shape: one parent has nearly all pairs | one list of nearly all
+N Each parent may come only once. If its children stand at several places, only the sets of whole pairs are right.
+N Store the number of the parent plus one in the array, so that 0 means "never".
+N The mark for an empty place must not be a possible pair: in B the pair of the two largest 32-bit numbers would be lost.
+== durable-append
+P Append records of 200 bytes to a log, each one safe on the disk before the next.
+S same
+A honest-disk | if the disk may ignore the write-through flag
+A reserved-space | if the log cannot be laid out before
+0 write, then a sync call; the file grows
+1 {reserved-space} `tigerbeetle-124` the same, but the file is filled with zeros before
+2 {honest-disk} `tigerbeetle-115` the file is opened as write-through, no sync call; the file grows
+3 {reserved-space honest-disk} `tigerbeetle-115` `tigerbeetle-124` opened as write-through, and the file is filled with zeros before
+4 {reserved-space honest-disk} `tigerbeetle-115` `tigerbeetle-124` the same, and whole sectors are written past the cache of the system
+> use: every record must be safe before the next one is written | each forced to the disk before the next
+N First ask whether records may wait for each other, as when many clients write at once: collect them and force them with one write, opened and laid out as in D. Already with 8 records for each write this saves more than any version here.
+N If the last moments may be lost in a crash, write without force and let a second thread call sync at fixed times.
+N In a file that was filled before, the end of the log is not the end of the file: each record needs a length and a checksum.
+N Measured on Windows with one NVMe disk; test the write-through flag on your own system.
+== earliest-timer-of-a-list
+P In each turn of a loop, tell when the next of many timers fires, while timers are set and removed.
+S within the order of timers that fire in the same turn; C may also wake the loop too early, when nothing is due
+0 all timers are compared in each turn
+1 the earliest timer is remembered; if it is moved to a later time or removed, all are compared again
+2 `kafka-007` a time is kept that is never later than the first timer; all are compared only when this time has come
+3 `libuv-002` a binary heap, and each timer knows its place in it
+4 `haproxy-018` a tree ordered by time
+> rate: in most turns no timer fires | (nothing changes|one set later|16 set later|a new first comes or goes), per turn
+> rate: a timer fires in every turn; size: up to about 4 timers | ^4 timers, the first fires
+> rate: a timer fires in every turn; size: 32 timers or more | ^(32|1000|10000) timers, the first fires
+N With C the loop must accept a turn without work.
+== edge-between-two-nodes
+P Find the edge from one node to another in a graph that does not change.
+S same
+A many-searches | if the graph changes before there were a few searches for each edge
+3 a loop over the edges of the node
+4 the same loop compares 16 edges at once, in a form that the compiler turns into vectors
+5 {many-searches memory} a copy of each list is sorted by the other end and searched by halves
+6 {many-searches memory} a hash map of the library with both ends as key
+1 {many-searches memory} `embree-019` one open hash table for all edges, both ends packed into one 64-bit key
+2 {many-searches memory} `envoy-012` the same table only for nodes with more than 24 edges; the others are searched by the loop
+> size: about 4 edges for each node, the graph in the cache | ^4 edges for each node: ns per search
+> size: about 4 edges for each node, a graph larger than the cache | ^4 edges, many nodes: ns per search
+> size: about 30 edges for each node | ^30 edges.*: ns per search
+> size: hundreds of edges for a node, or a few nodes with thousands | ^(hubs|300 edges).*: ns per search
+U make the index | the cost of building, paid once; the condition says when it pays
+N Between two nodes there may be several edges: all versions give the first one. A table must not replace it by a later one.
+N The index must be made again when the graph changes.
+N With hundreds of edges for a node an index pays sooner, with fewer searches than edges. The time for sorting in C was not measured.
+N If memory is tight, take the loops, A or B, as for few searches.
+N If the index is made again, use the memory of the last one: memory that is new from the system costs extra at its first use.
+
+== edges-for-many-modes
+P Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths.
+S same
+0 the edge is collected and smoothed again for each mode
+1 the edge is collected once and smoothed for each mode
+2 collected once; the last smoothed edge is kept with its strength
+3 `x264-027` collected once; each strength is smoothed when it is first needed and kept
+4 collected once, and all three strengths are smoothed before the loop
+5 `x264-029` smoothed samples are made one at a time when needed; the store holds value + 1, and 0 means "not made"
+> size: about 4 modes; hits: most modes want a smoothed edge | , 4 modes, (any strength|one strength mostly)
+> size: 12 modes or more; hits: most modes want a smoothed edge | , (12|56) modes, (any strength|one strength mostly)
+> hits: most modes want the plain edge | mostly none
+N Kept edges are only right for one block and one size: forget them at the next block.
+== edges-to-a-shared-node
+P Keep for each node which parents point to it, and answer how many edges come in and whether there is more than one parent.
+S same
+0 a list with an entry for each edge
+1 `harfbuzz-131` a small hash map from parent to number of edges, and two counters: edges and parents
+2 `harfbuzz-131` a list of parents with the number of edges of each, searched from the front
+> size: up to about 8 edges for a node | ^(1 or 2 edges|8 parents) for a node
+> size: about 1,000 edges for a node; use: edges are only added | ^1,000 (parents for a node|edges from 3 parents), only built
+> size: about 1,000 edges for a node; use: edges are also removed, or questions asked | ^1,000 (parents for a node|edges from 3 parents), (half questions|only moved)
+N No version keeps the order of the edges when one is removed: A as measured moves the last entry into the gap. If the order counts, take A and move up all later entries.
+N The map of B stores the number of the parent plus one, so that 0 means "empty": the largest number cannot be a parent.
+N If the parents come in random order, the search of C ends at a place that the processor often guesses wrong, even with three parents. If they come in turn, C is about as fast as B or faster.
+
+== edit-distance-of-short-texts
+P Compute the edit distance (insert, delete, replace) of two short texts, byte by byte.
+S same
+A one-word | if both texts can be longer than 64 bytes, or the constant one
+0 the full table of distances is filled
+1 only one row of the table is kept
+2 equal bytes at both ends are cut off first, then one row
+3 {one-word} `datafusion-085` a column of the table is held as bits in two 64-bit words; for each byte value the places in the shorter text are marked, and all 256 marks are cleared for each pair
+4 {one-word} `datafusion-085` the same, but only the marks that were used are cleared
+5 {one-word} `datafusion-085` equal ends are cut off first, then as E
+6 {one-word} `datafusion-085` `duckdb-096` the marks of a constant text are made once, before the loop over the column
+> use: pairs of texts; size: up to 5 bytes | ^pairs of up to 5 bytes
+> use: pairs of texts; size: 12 to 60 bytes | ^pairs of up to (12|30|60) bytes
+> use: one constant text of up to 60 bytes against a column | ^one text against a column
+N In D to F the shorter text must have at most 64 bytes, in G the constant 1 to 64: treat an empty constant apart.
+N Bytes are compared, not characters: a changed character that is not ASCII can count more than once.
+N In B and C the compiler may make a branch of the minimum; for texts with nothing in common it is often guessed wrong, and then neither is faster than A from about 30 bytes on. It helped to take the left cell last in the minimum.

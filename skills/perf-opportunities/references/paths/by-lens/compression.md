@@ -1,8 +1,10 @@
-# Problems: compression (34)
+# Problems: compression (38)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - aggregate-with-missing-values | Add up a column of numbers in which a bitmap marks the missing ones.
+- all-subsets-of-a-mask-in-a-list | Write down all subsets of the set bits of a 64-bit mask, in rising order.
+- all-subsets-of-a-mask-visited | Go through all subsets of the set bits of a 64-bit mask in rising order and use each one once.
 - arguments-that-are-mostly-small | Store a stream of operations, some with an argument that is nearly always below 256 and never above 65,535, and run through it.
 - array-of-small-numbers-from-a-file | Read an array of 16-bit numbers, most of them small, from a file.
 - best-n-of-small-whole-numbers | Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.
@@ -19,6 +21,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - columns-with-gaps-to-rows | Turn many columns with missing values into a list of (column, value) for each row.
 - comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second.
 - csv-block-to-columns | Read a block of text with rows of cells, some in quotes, into typed columns.
+- element-of-an-object-by-number | Read elements of many objects; each access has the number of an object and an index in it.
+- encode-a-block-of-numbers | Encode a block of 64-bit numbers of a time series small, and decode it again.
 - equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 - letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
 - mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
@@ -37,4 +41,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, dictionary-rows-in-small-batches, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance

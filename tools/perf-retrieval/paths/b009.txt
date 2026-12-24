@@ -175,18 +175,6 @@ S same
 > size: any | parts in arrays of their own | @ns
 X complex-array-multiply | if the two parts of a number stand side by side
 N The rest that does not fill a block needs the plain form.
-== composite-group-key
-P Number the groups of rows that are equal in a number and a text column; all rows are in memory and stay there.
-S within an accident that does not happen by chance: C takes two texts with the same 128-bit hash as equal
-A harmless | if someone may choose the texts in order to make two hashes equal
-0 `duckdb-005` a byte string for each row that sorts like the columns (number with the highest byte first, text with an end mark)
-1 `seastar-008` a byte string for each row: the number as it is, the length and the text
-2 {harmless} `polars-022` a key of fixed size: the number and a 128-bit hash of the text
-3 no key: one hash over all columns, on a match the columns themselves are compared
-> size: about 1,000 rows | ^1,000 rows
-> size: 50,000 rows or more | ^(50,000|1,000,000) rows
-X group-numbers-of-mixed-columns | if the rows come in batches that are not kept
-N Take A only if the keys are also sorted. A hash with a secret start value makes C safe against chosen texts.
 == compressor-called-for-small-inputs
 P Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
 S same

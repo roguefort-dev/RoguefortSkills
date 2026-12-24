@@ -9,7 +9,7 @@ Problem: Generate a function that is called by compiled code with the calling co
 
 ## Go straight to
 
-- size: any: **A**. Gain over B 1.00-1.20x.
+- size: any: **A**. Gain over B 0.88-0.95x. Slower than B in "generated function with 4 arguments, 20 instructions around" (compiled for plain x86-64).
 
 ## Notes
 

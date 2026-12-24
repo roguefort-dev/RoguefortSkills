@@ -1,0 +1,9 @@
+{"versions":["shortest digits for all","yyjson-029 treat whole numbers as integers, one digit at a time","whole numbers by groups of four digits (luajit-072)","the same, below 1,000 from a table (fmt-020)","caffeine-032 remember the text of recent numbers","whole numbers as integers, others remembered","rocksdb-097 keep bulk work out of the shared cache"],"cases":{
+"whole, below 1,000":{"unit":"ns","base":{"0":32.5,"1":7.8,"2":6.333,"3":1.68,"4":10.12,"5":8.044},"native":{"0":32.57,"1":7.611,"2":6.644,"3":1.717,"4":9.883,"5":7.867}},
+"whole up to 100,000, 1 in 10 with a fraction":{"unit":"ns","base":{"0":42.77,"1":14.95,"2":13.4,"3":12.85,"4":32.8,"5":15},"native":{"0":42.83,"1":15.1,"2":13.65,"3":12.95,"4":32.77,"5":15.15}},
+"whole, 9 to 10 digits":{"unit":"ns","base":{"0":41.83,"1":10.25,"2":6.767,"3":7.011,"4":43.7,"5":10.68},"native":{"0":41.77,"1":11.12,"2":7.4,"3":8.183,"4":43.57,"5":10.92}},
+"all with fractions":{"unit":"ns","base":{"0":64.93,"1":65.47,"2":65.17,"3":65.27,"4":67.27,"5":67.93},"native":{"0":65.03,"1":65,"2":64.93,"3":64.87,"4":67.7,"5":67.6}},
+"300 numbers with fractions, again and again":{"unit":"ns","base":{"0":57.43,"1":58.3,"2":57.9,"3":58.1,"4":5.358,"5":5.633},"native":{"0":57.73,"1":57.8,"2":57.73,"3":57.5,"4":5.317,"5":5.6}},
+"the 300 numbers and long passes over new ones: found among the 300":{"unit":"%","high":1,"base":{"4":74.97,"6":95.1},"native":{"4":74.97,"6":95.1}},
+"the 300 numbers and long passes over new ones":{"unit":"ns","base":{"0":57.07,"1":57.8,"2":57.57,"3":57.6,"4":45.37,"5":46.07,"6":39.4},"native":{"0":56.83,"1":57.53,"2":56.93,"3":56.83,"4":45.33,"5":43.3,"6":38.8}}
+}}

@@ -1,0 +1,7 @@
+{"versions":["a hash map, copied at each branch","a flat array, copied at each branch","pebble-003 share map nodes and skip them when merging","kafka-118 adapted: shared nodes with 16 children","esbuild-024 keep one global table and sparse overrides","one table and a log of what to undo"],"cases":{
+"64 values, 3 new facts at a time":{"unit":"ns","base":{"0":34.4,"1":1.415,"2":10.33,"3":5.939,"4":10.93,"5":4.066},"native":{"0":35.25,"1":1.316,"2":8.639,"3":5.781,"4":6.804,"5":3.228}},
+"1,000 values, 3 new facts at a time":{"unit":"ns","base":{"0":531.2,"1":4.314,"2":20.61,"3":12.35,"4":11.18,"5":4.216},"native":{"0":516.2,"1":4.216,"2":20.94,"3":12.12,"4":11.21,"5":4.148}},
+"1,000 values, branches up to 12 deep":{"unit":"ns","base":{"0":487.6,"1":4.33,"2":22.7,"3":12.5,"4":19.71,"5":7.762},"native":{"0":470.8,"1":3.898,"2":22.92,"3":12.5,"4":20.67,"5":7.67}},
+"20,000 values, 3 new facts at a time":{"unit":"ns","base":{"0":11540,"1":88.06,"2":69.72,"3":32.36,"4":12.85,"5":5.983},"native":{"0":11790,"1":90.93,"2":63.52,"3":29.55,"4":13.45,"5":6.136}},
+"1,000 values, 60 new facts at a time":{"unit":"ns","base":{"0":43.3,"1":0.9851,"2":15.54,"3":6.48,"4":8.149,"5":3.695},"native":{"0":32.94,"1":0.9635,"2":12.14,"3":6.123,"4":11.64,"5":3.988}}
+}}

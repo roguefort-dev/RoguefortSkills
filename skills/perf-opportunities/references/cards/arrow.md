@@ -107,7 +107,7 @@ Why it is faster: In grouping most rows belong to a group that already exists. F
 Applies elsewhere: Web / backend: Serialize an object for the cache only after a miss. • Native / systems: Intern a string from a view and copy it only when it is new. • Audio / DSP / graphics: Build a pipeline state object only when its description is unknown. • Embedded: Write a configuration record to flash only if it differs.
 Watch out: The same new key can appear several times in one batch, so the insertion has to look again. Comparing two formats needs careful treatment of null and padding.
 Seen in Apache Arrow: 92712af84e 2021-08-30 Compares the columns with the stored rows and encodes only the selected rows that open new groups. The same change also moved hashing to columns, so the gains in its table belong to both.
-Where it doesn't help: with few groups, up to about 5,000: it tied with writing every row, 0.94-0.99x at 100 groups and 0.99-1.15x at 5,000 • if a 128-bit hash may stand for the text without comparing it: see the path `group-numbers-of-mixed-columns`; the hash in place of the text ran 1.13-2.11x faster
+Where it doesn't help: with few groups and texts up to 60 bytes: against writing every row it ran at 0.79-0.96x with 50 to 100 groups and 0.92-1.11x with 5,000 (with texts of 150 to 450 bytes it gained 1.11-1.22x) • if a 128-bit hash may stand for the text without comparing it: see the path `group-numbers-with-a-text-in-the-key`; the hash in place of the text ran 1.13-2.27x faster
 
 ### arrow-053 — Gather values at full width, then choose the storage width per group
 Lens: amortization · Source: Apache Arrow

@@ -1,0 +1,7 @@
+{"versions":["start: nothing kept, a search for each column","bevy-044 remember layout transitions","and redis-018 merge walk over sorted columns","and bevy-081 move straight to the destination","and bevy-082 one length for parallel columns (all four)","all, search in place of the walk","all, binary search","all, column pairs kept with the edge"],"cases":{
+"3 columns, tables of 200 rows":{"unit":"ns","base":{"0":111,"1":46.09,"2":45.53,"3":38.5,"4":38.24,"5":38.76,"6":41.35,"7":41.43},"native":{"0":109,"1":45.69,"2":44.73,"3":37.36,"4":36.13,"5":38.13,"6":40.19,"7":40.57}},
+"10 columns, tables of 200 rows":{"unit":"ns","base":{"0":220.6,"1":111.3,"2":99.29,"3":76.08,"4":73.22,"5":87.08,"6":85.43,"7":76.2},"native":{"0":216.1,"1":107.6,"2":94.14,"3":72.06,"4":69.58,"5":85.71,"6":85.06,"7":74.17}},
+"40 columns, tables of 200 rows":{"unit":"ns","base":{"0":854.1,"1":612.7,"2":334.6,"3":239.6,"4":231.2,"5":497.3,"6":329,"7":229.8},"native":{"0":848,"1":611.1,"2":320.7,"3":225,"4":205.8,"5":465.6,"6":326.6,"7":213.8}},
+"10 columns, tables of 16384 rows":{"unit":"ns","base":{"0":311.9,"1":197.7,"2":188,"3":160.9,"4":139.2,"5":158.6,"6":154.1,"7":134.5},"native":{"0":330.2,"1":203.4,"2":186.8,"3":153.3,"4":134.6,"5":162.4,"6":158.5,"7":148.1}},
+"40 columns, tables of 4096 rows":{"unit":"ns","base":{"0":1312,"1":1094,"2":624.6,"3":533.8,"4":433.3,"5":911.1,"6":580.1,"7":457.3},"native":{"0":1413,"1":1176,"2":684,"3":562.5,"4":479.7,"5":949.8,"6":670.7,"7":501.2}}
+}}

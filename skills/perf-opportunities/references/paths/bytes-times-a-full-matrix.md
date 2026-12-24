@@ -39,6 +39,7 @@ Problem: Multiply a vector of unsigned bytes (0 to 127) with a full matrix of si
 
 ## Notes
 
+- See the path `dot-of-four-floats` if the numbers are floats and the matrix has four rows.
 - Input bytes above 127 overflow the 16-bit products of byte multiply-add; the dot-product instruction has no such limit.
 - The dot-product instruction needs VNNI beside AVX-512 (or AVX-VNNI).
 - The loops expect a number of inputs that is a multiple of 32: fill up with zeros.

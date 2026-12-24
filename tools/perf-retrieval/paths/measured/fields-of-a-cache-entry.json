@@ -1,0 +1,5 @@
+{"versions":["start: all fields and a state","haproxy-050 all fields, narrow and without holes","envoy-040 only the fields in use","needed fields, seastar-039 special values","needed fields, redis-071 spare bits","value in a second object, the key in both","the same, nginx-039 state in the low bits","the same, tigerbeetle-041 the key once"],"cases":{
+"bytes for each entry":{"unit":"bytes","base":{"0":72,"1":48,"2":32,"3":24,"4":24,"5":40,"6":40,"7":32},"native":{"0":72,"1":48,"2":32,"3":24,"4":24,"5":40,"6":40,"7":32}},
+"10000 entries":{"unit":"ns","base":{"0":1.457,"1":1.525,"2":1.425,"3":1.344,"4":1.379,"5":1.78,"6":1.748,"7":1.834},"native":{"0":1.494,"1":1.535,"2":1.44,"3":1.343,"4":1.371,"5":1.745,"6":1.766,"7":1.919}},
+"1000000 entries":{"unit":"ns","base":{"0":10.03,"1":10.15,"2":9.497,"3":8.565,"4":9.323,"5":18.8,"6":18.87,"7":20.59},"native":{"0":10.66,"1":11.02,"2":10.34,"3":8.557,"4":9.409,"5":19.07,"6":19.47,"7":20.16}}
+}}

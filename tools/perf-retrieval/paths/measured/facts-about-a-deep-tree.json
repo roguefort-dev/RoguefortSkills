@@ -1,0 +1,14 @@
+{"versions":["a walk for each node","datafusion the type comes up with the child","a map by address","postgresql-111 kept on the node","a map for each pass","datafusion one map for all passes","no memo, facts come up with the walk","level by level","datafusion, re2-067 one walk with a stack","postgresql-004 only the topmost node builds"],"cases":{
+"types, chain of 11":{"unit":"ns","base":{"0":21.98,"1":17.11,"2":62.28,"3":18.17},"native":{"0":33.61,"1":27.15,"2":88.15,"3":29.5}},
+"ten passes, chain of 11":{"unit":"ns","base":{"3":21.02,"4":64.65,"5":41.42,"6":30.47},"native":{"3":33.12,"4":103.4,"5":68.29,"6":47.5}},
+"unions, chain of 11":{"unit":"ns","base":{"7":60.17,"8":24.47,"9":11.35},"native":{"7":94.81,"8":32.25,"9":16.7}},
+"types, chain of 101":{"unit":"ns","base":{"0":91.21,"1":19.53,"2":63.87,"3":21.7},"native":{"0":117.8,"1":28.7,"2":97.54,"3":29.69}},
+"ten passes, chain of 101":{"unit":"ns","base":{"3":9.419,"4":55.84,"5":21.23,"6":14.09},"native":{"3":9.39,"4":57.01,"5":33.77,"6":15.01}},
+"unions, chain of 101":{"unit":"ns","base":{"7":107,"8":8.274,"9":5.461},"native":{"7":167.5,"8":10.91,"9":7.926}},
+"types, chain of 1,001":{"unit":"ns","base":{"0":1008,"1":22.27,"2":91.83,"3":25.62},"native":{"0":1082,"1":33.28,"2":104.4,"3":32.51}},
+"ten passes, chain of 1,001":{"unit":"ns","base":{"3":9.705,"4":75.73,"5":22.94,"6":14.52},"native":{"3":11.92,"4":66.06,"5":24.17,"6":14.69}},
+"unions, chain of 1,001":{"unit":"ns","base":{"7":523.9,"8":4.874,"9":5.35},"native":{"7":553.5,"8":5.9,"9":5.824}},
+"types, balanced tree of 1,023":{"unit":"ns","base":{"0":61.17,"1":33.09,"2":114.9,"3":37.26},"native":{"0":58.1,"1":30.73,"2":106.3,"3":37.01}},
+"ten passes, balanced tree of 1,023":{"unit":"ns","base":{"3":8.065,"4":68.8,"5":21.43,"6":12.83},"native":{"3":13.49,"4":91.62,"5":31.44,"6":16.49}},
+"unions, balanced tree of 1,023":{"unit":"ns","base":{"7":98.22,"8":6.131,"9":5.477},"native":{"7":100,"8":4.77,"9":4.218}}
+}}

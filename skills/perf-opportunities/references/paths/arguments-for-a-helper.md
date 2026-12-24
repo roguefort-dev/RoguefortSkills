@@ -9,7 +9,7 @@ Problem: Generated code hands a few arguments to a helper function.
 
 ## Go straight to
 
-- size: any: **B** (`pcsx2-187`). Gain over A 1.20x.
+- size: any: **B** (`pcsx2-187`). Gain over A 1.20-1.21x.
 
 ## Notes
 

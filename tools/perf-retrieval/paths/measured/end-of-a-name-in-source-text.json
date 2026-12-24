@@ -1,0 +1,5 @@
+{"versions":["start: ranges","sqlite-100, 4 words of 32 bits","sqlite-100, 2 words of 64 bits","sqlite-100 table of bytes","haproxy-086 8 bytes in a register","16 bytes at a time from the start","simdjson-037 halves of bytes looked up","byte loop with ranges for 16 bytes, then vectors","byte loop with a table for 16 bytes, then vectors"],"cases":{
+"names as in source text":{"unit":"ns","base":{"0":11.44,"1":8.104,"2":8.06,"3":6.44,"4":3.352,"5":1.216,"6":1.762,"7":11.44,"8":7.397},"native":{"0":11.95,"1":8.4,"2":8.542,"3":6.651,"4":3.602,"5":1.313,"6":0.8347,"7":12.1,"8":8}},
+"1 in 20 names of 40 to 200 letters":{"unit":"ns","base":{"0":15.91,"1":10.38,"2":10.37,"3":7.698,"4":5.296,"5":2.456,"6":2.558,"7":12.45,"8":8.343},"native":{"0":16.95,"1":10.96,"2":10.98,"3":8.209,"4":5.404,"5":2.093,"6":1.605,"7":13.27,"8":9.746}},
+"all names of 40 to 200 letters":{"unit":"ns","base":{"0":101.6,"1":51.64,"2":51.47,"3":29.14,"4":25.84,"5":11.51,"6":7.594,"7":26.07,"8":12.74},"native":{"0":102.9,"1":49.42,"2":49.53,"3":28.93,"4":25.62,"5":9.767,"6":7.221,"7":26.8,"8":14.44}}
+}}

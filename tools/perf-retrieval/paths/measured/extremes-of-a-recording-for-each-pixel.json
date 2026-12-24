@@ -1,0 +1,9 @@
+{"versions":["start: every sample of a pixel","every sample, 16 lanes (not in a card)","supercollider-033, groups of 256","duckdb-015, filament-108 adapted: levels of 16","two overlapping spans of groups (not in a card)"],"cases":{
+"picture with 50 samples for each pixel":{"unit":"ns","base":{"0":12380,"1":5384,"2":6155,"3":7509,"4":6138},"native":{"0":12230,"1":4614,"2":5380,"3":6388,"4":5527}},
+"picture with 700 samples for each pixel":{"unit":"ns","base":{"0":244800,"1":36460,"2":25700,"3":13520,"4":25910},"native":{"0":243400,"1":35500,"2":25270,"3":12350,"4":25630}},
+"picture with 3000 samples for each pixel":{"unit":"ns","base":{"0":1072000,"1":141500,"2":29240,"3":19280,"4":26800},"native":{"0":1071000,"1":142000,"2":28580,"3":19310,"4":25800}},
+"picture with 4194 samples for each pixel":{"unit":"ns","base":{"0":1522000,"1":197500,"2":30590,"3":17740,"4":26800},"native":{"0":1498000,"1":195500,"2":29950,"3":15030,"4":26360}},
+"bytes beside the samples":{"unit":"bytes","base":{"2":131100,"3":2237000,"4":1704000},"native":{"2":131100,"3":2237000,"4":1704000}},
+"build of the whole":{"unit":"ns","base":{"2":235800,"3":1134000,"4":629000},"native":{"2":230800,"3":835000,"4":636400}},
+"repair after an edit of 5,000 samples":{"unit":"ns","base":{"2":424.2,"3":836.3,"4":8076},"native":{"2":299.2,"3":825.1,"4":6996}}
+}}

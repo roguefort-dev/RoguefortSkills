@@ -1,0 +1,9 @@
+{"versions":["write, then sync, file grows","write, then sync, file laid out before","opened as write-through, file grows","opened as write-through, laid out before","same, whole sectors past the system cache","batch of 8, one write-through write, laid out before","batch of 64, one write-through write, laid out before","batch of 1024, one write-through write, laid out before","write each, sync by a helper thread every 50 ms","write each, no sync at all","own file per short-lived record: create, sync, delete"],"cases":{
+"records of 200 bytes, each forced to the disk before the next":{"unit":"us per record","base":{"0":2013,"1":1985,"2":67.48,"3":32.16,"4":34.79},"native":{"0":2000,"1":1957,"2":56.04,"3":25.49,"4":28.18}},
+"records of 200 bytes, forced to the disk in batches of 8":{"unit":"us per record","base":{"5":4.965},"native":{"5":3.404}},
+"records of 200 bytes, forced to the disk in batches of 64":{"unit":"us per record","base":{"6":0.6036},"native":{"6":0.4807}},
+"records of 200 bytes, forced to the disk in batches of 1,024":{"unit":"us per record","base":{"7":0.1138},"native":{"7":0.0921}},
+"records of 200 bytes, forced to the disk every 50 ms":{"unit":"us per record","base":{"8":2.754},"native":{"8":2.736}},
+"records of 200 bytes, never forced to the disk":{"unit":"us per record","base":{"9":2.044},"native":{"9":1.663}},
+"records of 200 bytes, a file for each one":{"unit":"us per record","base":{"10":4153},"native":{"10":4052}}
+}}

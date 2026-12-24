@@ -1,0 +1,5 @@
+{"versions":["start: library setjmp for each block","all registers saved for each block","pcsx2-206 without control words","tables, a guarded region for each block","csound-101 landing of the caller"],"cases":{
+"blocks of 1 steps":{"unit":"ns","base":{"0":4.954,"1":4.589,"2":3.257,"3":2.868,"4":2.867},"native":{"0":4.972,"1":4.587,"2":3.329,"3":2.921,"4":2.921}},
+"blocks of 10 steps":{"unit":"ns","base":{"0":13.64,"1":13.65,"2":13.64,"3":13.17,"4":13.16},"native":{"0":13.58,"1":13.71,"2":13.77,"3":13.09,"4":13.09}},
+"blocks of 64 steps":{"unit":"ns","base":{"0":74.89,"1":74.89,"2":74.89,"3":74.89,"4":74.89},"native":{"0":74.89,"1":74.89,"2":74.86,"3":74.86,"4":74.86}}
+}}

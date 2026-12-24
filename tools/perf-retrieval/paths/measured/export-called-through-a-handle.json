@@ -1,0 +1,8 @@
+{"versions":["three look-ups for each call","haproxy-081","mgba-084 resolved, with the number of the last change","curl-015 one number into one table","boxed values and a general layer","seastar-080","the caller knows the types and calls the register entry"],"cases":{
+"size of a handle":{"unit":"bytes","base":{"0":16,"1":16,"2":40,"3":8},"native":{"0":16,"1":16,"2":40,"3":8}},
+"12 handles, calls independent, per call":{"unit":"ns","base":{"0":6.995,"1":4.556,"2":4.521,"3":5.117},"native":{"0":6.525,"1":4.688,"2":4.669,"3":5.247}},
+"12 handles, each call needs the result before, per call":{"unit":"ns","base":{"0":6.854,"1":4.541,"2":4.503,"3":5.063},"native":{"0":6.446,"1":4.627,"2":4.588,"3":5.163}},
+"200,000 handles, calls independent, per call":{"unit":"ns","base":{"0":10.9,"1":6.951,"2":6.689,"3":8.541},"native":{"0":11.11,"1":6.871,"2":6.957,"3":8.753}},
+"200,000 handles, each call needs the result before, per call":{"unit":"ns","base":{"0":10.94,"1":6.954,"2":6.699,"3":8.582},"native":{"0":11.15,"1":6.965,"2":6.752,"3":8.853}},
+"arguments in an array, per call":{"unit":"ns","base":{"4":50.87,"5":4.719,"6":2.056},"native":{"4":50.23,"5":4.482,"6":1.618}}
+}}

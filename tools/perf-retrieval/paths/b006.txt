@@ -366,6 +366,7 @@ N The order must be there already: the time to find it is not in the figures for
 N This holds for answers that only change in one direction (from "not known" to "won"). If an answer can be taken back, the order of the sweeps may change the result.
 N Successors were four numbers in the entry itself. If working out the successors is dear, the list (F to H) gains more.
 X cheapest-form-of-shared-values | if each entry has a cost made from the costs of others (a sum, or the lowest)
+X facts-spread-over-a-flow-graph | if a fact is more than yes or no and is joined where paths meet
 == any-item-passes-a-test
 P Does any item of a list pass a test (here: is any number zero)?
 S same

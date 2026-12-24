@@ -28,6 +28,7 @@ Problem: Each entry has a lifetime of its own; take it out when it is due, or ea
 
 ## Notes
 
+- See the path `events-due-soon` if all events are due within a few places of the clock and none is cancelled.
 - An entry that is found by a key can also be tested for its due time when it is read; then a late removal only costs memory.
 - The wheels of F reach about two years (2^36 milliseconds); keep later entries apart.
 - Not exactly the same result: within how late a due entry leaves: D, E and G are up to a second late, H up to some seconds, the others go at the next look at the clock.

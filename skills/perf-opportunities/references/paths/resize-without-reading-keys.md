@@ -16,4 +16,5 @@ Problem: Double or halve a hash table whose slots point to text keys.
 ## Notes
 
 - See the path `buckets-of-a-table-that-grows-in-steps` if the table must not stop while it grows.
+- See the path `entries-hashed-again-on-growth` if the table has no room for bits of the hash.
 - The spare bits of a pointer last for some doublings; after that the keys must be hashed once more. Check that your system leaves the upper 16 bits free.

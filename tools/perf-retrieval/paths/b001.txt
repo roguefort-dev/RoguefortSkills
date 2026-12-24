@@ -340,6 +340,7 @@ S same
 > shape: several separate characters; size: texts of about 30 characters or more | ^(five|twelve), (30|1000|1000000) units
 N The two tables of 16 entries need SSSE3.
 N Packing turns units from 0x8000 up into 0, so the packed versions must not search for the character 0.
+X end-of-a-name-in-source-text | if the end of a name in byte text is wanted
 == checks-of-nested-headers
 P Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
 S within files that use up the budget: A refuses some that B still reads
@@ -890,6 +891,7 @@ A late | if a due entry must leave within milliseconds
 U late on average | how late an entry leaves, given in the line on the results
 N An entry that is found by a key can also be tested for its due time when it is read; then a late removal only costs memory.
 N The wheels of F reach about two years (2^36 milliseconds); keep later entries apart.
+X events-due-soon | if all events are due within a few places of the clock and none is cancelled
 == error-sum-with-a-limit
 P Find the candidate with the smallest sum of squared errors against one block.
 S same

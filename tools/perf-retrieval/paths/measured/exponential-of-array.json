@@ -1,0 +1,10 @@
+{"versions":["library","eigen polynomial, rounding function","eigen polynomial, highway-049 rounding","highway-039 polynomial as a tree","v8-083 combine a table with a short polynomial","cmsisdsp-028 polynomial in lanes"],"cases":{
+"64 bits, 256 items":{"unit":"ps","base":{"0":2216,"1":1624,"2":1198,"3":925.7,"4":744.4},"native":{"0":2200,"1":698.5,"2":293.8,"3":321.3,"4":390.8}},
+"64 bits, 8192 items":{"unit":"ps","base":{"0":2220,"1":1617,"2":1203,"3":926.1,"4":727.9},"native":{"0":2241,"1":699.8,"2":294.4,"3":322.5,"4":404.3}},
+"64 bits, 1048576 items":{"unit":"ps","base":{"0":2218,"1":1635,"2":1220,"3":928.7,"4":734},"native":{"0":2229,"1":709.4,"2":303.1,"3":330.4,"4":408.4}},
+"64 bits, each result feeds the next":{"unit":"ps","base":{"0":9448,"1":12470,"2":13040,"3":8691,"4":10010},"native":{"0":9493,"1":9871,"2":10390,"3":7841,"4":8687}},
+"32 bits, 256 items":{"unit":"ps","base":{"0":1433,"5":562.6},"native":{"0":1411,"5":150}},
+"32 bits, 8192 items":{"unit":"ps","base":{"0":1426,"5":559.6},"native":{"0":1408,"5":145.6}},
+"32 bits, 1048576 items":{"unit":"ps","base":{"0":1446,"5":562.3},"native":{"0":1432,"5":146}},
+"32 bits, each result feeds the next":{"unit":"ps","base":{"0":8689,"5":13040},"native":{"0":8771,"5":10870}}
+}}

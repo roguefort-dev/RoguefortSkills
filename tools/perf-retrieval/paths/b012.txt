@@ -1,0 +1,516 @@
+== export-called-through-a-handle
+P Call an exported function, again and again, through a handle that a host program keeps for it.
+S same
+A fixed | if the exports of an instance can change after the handle was made
+0 the handle holds the numbers of the instance, the type and the export; each call looks up all three
+1 {fixed} `haproxy-081` the handle holds the address of the code and the layout of the type; a call tests only that the handle belongs to this store
+2 `mgba-084` the same, and the version of the instance; if the instance has another version now, the handle is looked up again
+3 `curl-015` one table with the code and layout of all functions of the store; the handle holds one number
+> size: a few handles, all in the caches | ^12 handles
+> size: hundreds of thousands of handles, called in any order | ^200,000 handles
+> use: the size of a handle counts | size of a handle | @bytes
+X arguments-passed-through-a-general-layer | for the way the arguments reach the function
+N B, C and D still test the number of the store, so a handle of another store is refused as before.
+N C is right only if every change of an instance raises its version. The instance must stay in its place.
+N D needs an entry in the table for each function when an instance is made.
+N In D a changed export needs its new code in the one entry of the table; no handle has to be touched.
+N The handles of C take 40 bytes against 16: when all data no longer fits the last cache, C was about 1.3x slower than B.
+
+== arguments-passed-through-a-general-layer
+M export-called-through-a-handle
+P Call a function of four arguments whose types are described at run time.
+S same
+A typed | if the types are known only at run time
+4 every argument is put into a value with a type tag, the values into a new list; the result comes back in another new list
+5 `seastar-080` a second entry for each function takes an array of plain 64-bit words and writes the result into it
+6 {typed} the caller knows the types and calls the function itself, with its arguments in registers
+> size: any | arguments in an array
+X export-called-through-a-handle | for the way from the handle to the function
+N B and C do not test the types at the call: compare the types of the function once, when the caller gets the handle.
+== export-of-metrics
+P Write all metrics of a store as lines of text, again and again.
+S within the lines of metrics that were never used: F leaves them out
+A shorter | if every metric must have a line, also one that was never used
+0 all metrics are copied into a list, a text is made for each, and the texts are joined
+1 `envoy-167` a walk over the store under its lock; a text for each metric is added to one buffer that is large enough
+2 the walk writes names, labels and numbers straight into one buffer that is kept between exports; labels are escaped each time
+3 `seastar-157` name and escaped labels are made into one text when the metric is created; the walk copies it and writes the number
+4 `seastar-157` the same finished texts, but the metrics are copied into a list first
+5 {shorter} `seastar-157` finished texts, and a metric whose value is still zero is left out
+> hits: all metrics in use | , 0% never used
+> hits: most metrics never used | , 90% never used
+N B, C, D and F hold the lock of the store while the text is made. Take E if writers must not wait so long.
+N The finished text must be made again if a label changes.
+N F tests for the value zero: a metric that was used and is back at zero is left out too. Keep a flag if that matters.
+N D, E and F keep the finished text of every metric beside its labels.
+== expression-for-each-row
+P Evaluate an arithmetic and logical expression for each row of a table.
+S same
+A known | if the expression is known only at run time
+0 a recursive walk over the tree of the expression for each row
+1 `postgresql-034` a flat list of steps with a small stack of values, gone through for each row
+2 `postgresql-034` the same list, but a step takes a column or a constant as its right side in one go
+3 a closure for each node, made once; columns and constants are bound into the closure of their parent
+4 `postgresql-034` `postgresql-036` the same list of steps, but each step runs over 1,024 rows before the next one starts
+5 {known} `postgresql-042` a loop written for exactly this expression
+> shape: one comparison of a column with a constant | expression of 3 nodes
+> shape: several operations | expression of (11|35) nodes
+N E runs every step for all 1,024 rows. If the right side of an AND must not be evaluated for some rows (it can fail there), those rows must be left out of the step.
+N B, C and E need a stack with a place for the deepest expression: work out its depth when the list is made. In E each place is a buffer of 1,024 values.
+N E is for many rows at a time; the smallest table here had 100 rows.
+== expressions-simplified-while-built
+P Fold constants, join equal expressions and apply simple rules in a list of expressions in which operands come before their users.
+S within the numbers of the expressions that are left; D can also leave some that another pass would remove
+0 three passes over all expressions (constants, equal ones, rules), again until a round changes nothing
+1 `wasmtime-009` each expression is simplified when it is added, then looked up in a table of the existing ones; only a new one is stored
+2 `ffmpeg-022` after the first walk only the users of changed expressions are looked at again
+3 {approximate} `flycast-004` each of the three passes runs once
+4 the three passes as in A, but after each change the scan starts again at the first expression
+> size: any | per expression$
+N B needs finished operands. In a loop, an operand that comes later has to be looked at again.
+N The rules here are for whole numbers. With real numbers x + 0 and x * 0 have other results for -0, NaN and infinity.
+N A, C and D go on after a change, see `ispc-003`. E was measured with the shortest lists only: its time for each expression grows with the length of the list.
+== extremes-of-a-recording-for-each-pixel
+P Draw a long recording: find the smallest and the largest sample of the span behind each pixel.
+S within the sign of a zero
+A again | if the recording is drawn only once, or most of it changes between two pictures
+0 all samples of the span, one after the other
+1 all samples of the span, 16 at a time in vector registers
+2 {again} `supercollider-033` smallest and largest value of each group of 256 samples are stored; a pixel joins its whole groups and searches the samples at both ends
+3 {again} `duckdb-015` `filament-108` stored extremes in levels of 16, 256, 4,096 and 65,536 samples; a pixel climbs up and down again
+4 {again} stored extremes of 1, 2, 4, 8 ... groups of 256 from each group on; two of them that overlap cover all whole groups of a pixel
+> size: about 50 samples for a pixel | with 50 samples
+> size: 700 or more samples for a pixel | with (700|3000|4194) samples
+U ^(build|repair) | A and B store nothing, so there is no such work to compare with
+N C takes the least memory and is the fastest to make and to repair after an edit. E is dear to repair, because long spans overlap every edited place.
+N After an edit, repair the groups it touches. The time to make the stored values is not in the gains.
+N Samples that are no numbers (NaN) are passed over by all versions.
+N D has many short loops. At about 3,000 samples for a pixel, a single picture after other work can take twice as long as with E.
+
+== factor-that-separates-all-subsets
+P Search by trial a multiplier for each of 64 masks that sends all subsets of the mask to places in a table without a conflict.
+S within the factor that is found: another start of the random numbers finds another one, which is as good
+A fixed | if the masks are not known when the program is written
+5 random start; the whole table is cleared before each trial
+6 `sqlite-052` random start; beside each slot stands the number of the trial that wrote it, and nothing is cleared
+7 `zstd-056` `meshopt-009` random start; after a conflict only the slots that the trial has written are cleared
+9 {fixed} `nginx-085` a start for each mask that was found good before is in the source; the table is cleared before each trial
+10 {fixed} `nginx-085` `sqlite-052` good starts in the source, and trial numbers beside the slots
+11 {fixed} `nginx-085` `zstd-056` `meshopt-009` good starts in the source, and only written slots cleared
+13 {fixed} `nginx-085` the factors themselves are in the source; the tables are only filled
+> size: any | factors for 64 squares
+X all-subsets-of-a-mask-in-a-list | for the list of the subsets
+N A, C, D and F take the value 0 as an empty slot, so no stored answer may be 0.
+N When the counter of the trials wraps, the numbers beside the slots must be cleared once.
+N In B and E the slots that the good factor does not reach still hold old answers. That is harmless as long as only subsets of the mask are looked up.
+N A search by trial never ends if there is no such factor for this size of table: give it a limit, then take a larger table.
+N D, E and F are right only with the same random numbers, masks and answers as when the starts were found.
+== all-subsets-of-a-mask-in-a-list
+M factor-that-separates-all-subsets
+P Write down all subsets of the set bits of a 64-bit mask, in rising order.
+S same
+0 for each number from 0 up, its bits are put one by one into the places of the mask
+1 `stockfish-129` the next subset is (s - mask) & mask, until it is 0 again
+2 `faiss-037` the list is doubled for each bit of the mask: the new half is the old half with the bit set
+3 {bmi2} the bit deposit instruction puts each number into the places of the mask
+> size: masks of about 6 bits | ^subsets of 6 bits$
+> size: masks of 10 to 14 bits | ^subsets of (10|14) bits$
+U visited, none kept | another job, on the page all-subsets-of-a-mask-visited
+X all-subsets-of-a-mask-visited | if the subsets are used at once and not kept
+N On AMD processors before Zen 3 the bit deposit instruction is slow.
+== all-subsets-of-a-mask-visited
+M factor-that-separates-all-subsets
+P Go through all subsets of the set bits of a 64-bit mask in rising order and use each one once.
+S same
+0 for each number from 0 up, its bits are put one by one into the places of the mask
+1 `stockfish-129` the next subset is (s - mask) & mask, until it is 0 again
+4 {memory} `faiss-037` a list of all subsets is made by doubling it for each bit, then read
+3 {bmi2} the bit deposit instruction puts each number into the places of the mask
+> size: masks of about 14 bits | ^subsets of 14 bits visited
+> size: masks of about 22 bits | ^subsets of 22 bits visited
+U ^subsets of \d+ bits$ | another job, on the page all-subsets-of-a-mask-in-a-list
+X all-subsets-of-a-mask-in-a-list | if the list is needed anyway
+N On AMD processors before Zen 3 the bit deposit instruction is slow.
+== factors-of-every-pass
+P Go through all passes of a fast Fourier transform; every item is multiplied by its factor.
+S within rounding: the versions with vector registers use a fused multiply-add
+0 one table of factors for all passes; the place of each factor is worked out with two shifts, one item at a time
+1 the same table; an inner loop over each run of items with the same factor
+2 {memory} `cmsisdsp-003` a table for each pass, in the order in which the loop needs the factors
+3 {avx2} one table; four items at a time, their factors loaded one by one
+4 {avx2} one table; four items at a time, their factors read with a gather instruction
+5 {avx2 memory} `cmsisdsp-003` a table for each pass, four items at a time
+6 {avx2 memory} `cmsisdsp-003` the same, and the tables hold each real and each imaginary part twice, side by side, as the vector needs them
+7 {avx2} `melonds-076` one table; the pass that reads neighbouring factors has a loop of its own, the others use a gather
+8 {avx2} `melonds-076` one table; a loop of its own for each distance: neighbouring factors are loaded together, pairs are doubled, and longer runs load one factor for all four items
+> size: any | ns per number and pass
+N A table for each pass takes as many times the memory as there are passes, with every part stored twice also twice that.
+N The passes here are of size 2 and have the same form each. In other transforms the distances between the factors differ, so list them first.
+N The versions for four items need the fused multiply-add instructions beside AVX2, and a transform of at least 8 numbers.
+== facts-about-a-deep-tree
+P Give every node of a tree a fact, such as its type, that follows from the facts of its children.
+S same
+0 at each node a function walks the whole part of the tree below it to work out the type
+1 `embree-016` the recursive call returns the type of the child with its result, and the node uses it
+2 a map from the address of a node to its type, filled at the first question
+3 `postgresql-111` a field in each node keeps the type after the first question
+> size: any; shape: chains and balanced trees | ^types,
+X facts-asked-again-after-each-edit | if several passes ask and change the tree in between
+X does-a-group-fit-on-the-line | if the fact is a width that decides where a printed line ends
+N The entry in the map (C) or the field (D) must be cleared if the node or one below it changes or is freed.
+N All versions call themselves for each level: very deep trees need a stack of their own.
+== facts-asked-again-after-each-edit
+M facts-about-a-deep-tree
+P Several passes ask for a fact of every node of a tree; after each pass one node is replaced, and the nodes above it are made new.
+S same
+4 a new map from address to fact for each pass
+5 `postgresql-111` one such map for all passes
+3 `postgresql-111` a field in each node keeps the fact; new nodes start with an empty field
+6 `embree-016` nothing is kept: each pass works out all facts in one walk from the leaves up
+> size: any; shape: chains and balanced trees | ^ten passes
+X facts-about-a-deep-tree | if one pass needs the fact once
+X does-a-group-fit-on-the-line | if the tree is a document to print and no longer changes
+N B and C are right only if a node never changes after it was made: an edit must make new nodes up to the root.
+N In B the old trees must stay alive as long as the map, or a new node can get the address of an old one.
+== nested-unions-made-into-one
+M facts-about-a-deep-tree
+P Turn unions that stand inside unions into one node with all inputs in order.
+S same
+7 from the bottom up: each union joins the lists of its inputs into a new list and works out its own columns
+8 `re2-067` one walk with a stack of open nodes collects all inputs; one node is built at the end
+9 `postgresql-004` only the topmost union builds a node; the ones below add their inputs to its list
+> size: any; shape: chains and balanced trees | ^unions,
+N C calls itself for each level: very deep trees need the stack of B.
+== facts-about-many-files
+P Find size and kind of each of 200 files in a folder.
+S within symbolic links (C and F tell the facts of the link itself, the others those of the file it leads to) and the order: F gives the files in the order of the folder
+A whole | if only a few files of a large folder are asked for
+A listed | if the system lists only names and kinds of files, not their sizes (Linux and most others except Windows)
+A replaced | if a file can be replaced by another one with the same name
+A stale | if a file can change while the program runs
+0 each file is opened, asked for its size, its times and its kind with a call each, and closed
+1 each file is opened, asked for everything with one call, and closed
+2 `nginx-121` one call with the name of the file; it is not opened by the program
+3 {replaced} `dolphin-214` the files stay open; one call for everything on the open file
+4 the call by name of the standard library
+5 {whole listed} the list of the folder is read, and the facts come with each entry
+6 {stale} `dolphin-214` the facts are kept in memory after the first question
+> size: any | ^200 files
+X start-of-a-file-asked-again | for the first bytes of a file
+N Measured on Windows with the files in the cache of the system. The facts in the list of a folder can be a little old there for a file that is being written.
+N Each file that stays open takes a handle, of which a process may have only so many.
+N A, B and D need the right to read each file, and as written here they cannot open a folder. C, E and F need neither.
+N The time to open the files (D) or to ask the first time (G) is not in the gains.
+== start-of-a-file-asked-again
+M facts-about-many-files
+P Answer questions about the first 16 bytes of a file, again and again.
+S same
+A replaced | if the file can be replaced by another one with the same name
+A stale | if the start of the file can change while the program runs
+7 the file is opened, read and closed for each question
+8 {replaced} `dolphin-214` the file stays open; each question goes to the start and reads
+9 {stale} `dolphin-214` the 16 bytes are kept in memory
+> size: any | ^a header of 16 bytes
+X facts-about-many-files | for size, time and kind of files
+N B moves the one place of the open file: only one thread may ask at a time, or the read must name its place.
+N The first opening (B) and the first read (C) are not in the gains.
+== facts-spread-over-a-flow-graph
+P Carry facts along the edges of a flow graph, joining them where edges meet, until nothing changes.
+S same
+0 a stack of waiting nodes that starts with the first node; the node found last is taken next
+1 `stockfish-023` the stack starts with all nodes, sorted so that the first in flow order is taken first; changed nodes are put on top
+2 a queue of waiting nodes that starts with the first node; the node found first is taken next
+3 `curl-015` one bit for each waiting node, numbered in flow order; the lowest is taken next
+4 `ffmpeg-022` passes over all nodes in flow order; a node whose input has not changed is skipped
+> shape: branches that meet again, or ordinary loops | (branches that meet again|, with loops), per node
+> shape: dispatch loops, where one node leads to hundreds of others and nearly all lead back | dispatch loops, per node
+X answers-spread-until-nothing-changes | if an entry only turns from "not known" to "won"
+X cheapest-form-of-shared-values | if each value depends on finished values and there are no loops
+N Flow order: each node after all nodes that lead to it, except along the edges that go back in a loop. The times include working it out; keep it if the graph stays the same.
+N The result does not depend on the order only if joining facts can never go back and forth: a fact may change only towards "unknown".
+== facts-that-hold-along-branches
+P Follow facts about values through nested branches of a program; where two branches meet, keep only what holds in both.
+S same
+A nested | if several branches are followed side by side and not one inside the other
+0 a hash map of all facts, copied at each branch
+1 an array with a place for each value, copied at each branch and compared place by place where branches meet
+2 `pebble-003` a binary tree whose unchanged nodes are shared between the copies; where branches meet, shared parts are skipped
+3 `kafka-118` the same with 16 children for each node
+4 {nested} `esbuild-024` one array for all facts, and a small table for each open branch with what differs there; a question asks the tables from the inside out
+5 {nested} `libjxl-076` one array that is changed in place, and a log of old values, which are put back at the end of a branch
+> size: up to about 1,000 values | ^(64|1,000) values
+> size: about 20,000 values | ^20,000 values
+N All versions but A need the values numbered from 0, and one number that means "nothing known".
+N B costs the same for few and for many new facts, so with few new facts for each branch F overtakes it earlier.
+N C and D make new nodes at each change; the old ones are freed all at once at the end.
+N In E and F the branches must be left in the reverse order in which they were entered, one at a time.
+== failures-in-a-column-of-texts
+P Turn a column of texts into numbers, where a bad text gives a missing value.
+S same
+0 the parser throws an exception with a message; the loop catches it for each row
+1 the parser returns the number or a finished message
+2 `datafusion-049` the parser returns the number or a function that would make the message
+3 `duckstation-055` the parser returns the number or a small code; the caller makes the message
+4 `kafka-084` the parser returns the number or "none"
+5 `datafusion-049` the parser returns the number or "none"; the loop sets one bit for each failure in a word for 64 rows and makes messages afterwards
+> use: only which rows are bad is needed | bad texts: ns per row
+> use: the message of every bad row is read | details wanted
+N As long as no text is bad, an exception costs nothing; from about one bad text in 1,000 it does.
+N E and F have to look at a bad text a second time if its message is needed.
+N The exceptions here are those of a compiled language (Rust), without a list of the calls. In other languages they cost other amounts, often more.
+== far-letters-behind-percent-signs
+P Tell whether an address in percent notation holds a byte above 127, as it stands or behind a percent sign.
+S same
+0 the address is decoded into a new buffer, then the buffer is searched
+1 `haproxy-066` the same in one buffer that is kept and not cleared
+2 `jpegturbo-006` the address is read as it is, byte by byte; behind a percent sign the two digits are worked out with comparisons
+3 `jpegturbo-006` `simdjson-089` the same, but the digits come from a table with 256 entries
+4 `simdjson-067` 32 bytes at a time: a test for bytes above 127, then a mask with a bit for each percent sign, of which only the digits are looked at
+5 `postgresql-125` a vector search jumps from one percent sign to the next; the piece between is tested for bytes above 127
+> size: any | bytes, (few signs|1 letter in 4 encoded)
+N A sign without two hex digits stays as it is in all versions. A decoder with other rules for broken signs needs the same rules in the scan.
+== features-that-are-mostly-off
+P Look up or store a number in a table that can also keep statistics, tell a listener and note the uses.
+S same
+A batch | if the operations come one at a time
+0 each call reads the clock, builds the event and prepares all results, then tests who wants them
+1 `haproxy-032` `aeron-017` one test for each feature, and all its work inside the test
+2 `rocksdb-003` one test at the top: nothing on, then the plain access; else everything as in A
+3 `tokio-111` a global flag "some feature was ever switched on"; until then the plain access, afterwards a test for each feature
+4 `sqlite-114` the noted uses go to an object behind a pointer, whose function may do nothing; the other features are tested
+5 `sqlite-114` a pointer to a function written for the features that are on now
+6 {batch} `aeron-080` the features are a type parameter that is chosen once for a whole batch; the loop is inside
+> use: no feature is on | nothing on
+> use: one feature is on (statistics, a listener or noted uses) | statistics on|a listener|uses noted
+N F must change the pointer whenever a feature is switched on or off, and G must not be in the middle of a batch then.
+N In D one use of a feature anywhere ends the short way for the whole process.
+N Statistics that read the clock twice for each call cost far more than any of these tests.
+N F and G need a function for each set of features that can be on together.
+N In C, D, F and G the short way is right only if really every feature is off, also an end of life for entries.
+== feed-library-that-reads
+P Hand received data to a library that reads through a stream object of its own.
+S same
+A at-once | if the library may leave data unread or keep the stream object after the call
+0 each connection has a pipe in memory; the data is copied into it, and the library reads from there
+1 {at-once} a new pipe is made for each read
+2 {at-once} `curl-068` one pipe for all connections of the loop
+3 {at-once} `uws-023` one stream object for all connections; it points at the received data, and the library copies from there
+> size: any | ns per read
+N If the library leaves data in B, C or D, it is lost or reaches the next connection: test for it, and store the rest with the connection.
+N A keeps the largest buffer it ever needed for each connection.
+== feedback-that-fades-out
+P Run a feedback loop (output = input + factor * last output) whose sound fades out towards zero.
+S within about 1e-10 of full scale; after an invalid number (NaN, infinity) or a value above 1e15 F starts again from zero, the others go on with it
+0 the plain loop
+1 a tiny number is added to the sum in the loop
+2 `opus-074` a tiny number is added to the input
+3 each result is tested, and set to zero if it is too small for the normal number format
+4 after each call the kept value is set to zero if it is tiny
+5 `supercollider-049` after each call the kept value is set to zero unless its size is between 1e-15 and 1e15
+6 `kfr-023` the processor is told before each call to take tiny numbers as zero, and set back after it
+7 `kfr-023` the processor is told once, before all calls
+> shape: the sound stays loud, or fades out fast | ^(loud|silence after sound),
+> shape: the kept value stays below the normal number format for long; size: thousands of samples in a call | ^(state already|products become) denormal, calls of 4096
+> shape: the kept value stays below the normal number format for long; size: 64 samples in a call | ^(state already|products become) denormal, calls of 64
+> use: one invalid input must not spoil all later output | invalid outputs | @outputs
+N Processors differ much in what these tiny numbers cost. On this one they cost little; where they are dear, all versions except A gain more.
+N B and C shift the kept value by the tiny number divided by (1 - factor): not for factors very close to 1.
+N The setting of the processor belongs to the thread: G and H must set it back before other code runs that needs exact tiny numbers.
+N Write the test in E and F as a branch that stores zero, not as a choice between two values: then a short call need not wait for the one before. F as a branch is as fast as E in calls of 64, and also clears invalid numbers.
+
+== few-bytes-around-a-hit
+P Test up to eight bytes at a place in a text: each must be equal to a value under a mask, or must not be. Bytes behind the end of the text count as passed.
+S same
+0 one byte after the other, with a test for the end at each
+1 `croaring-054` the bytes that must be equal are compared as one masked 64-bit word, the others one by one
+2 `vectorscan-081` one masked word for both: an XOR with the wanted values gives zero bytes where they are equal, and a second mask says where that is wanted; near the end byte after byte
+3 `vectorscan-081` `vectorscan-070` the same word near the end too: the bytes that exist are copied into it, and unknown ones are cleared from the result
+4 `vectorscan-081` `vectorscan-070` the same with one branch for both kinds instead of two
+5 `dav1d-046` eight byte lanes are compared at once, and the mask of the results is compared with the wanted one
+6 `vectorscan-081` `vectorscan-070` as D, but near the end the last eight bytes of the text are loaded and shifted
+> shape: all eight bytes inside the text; hits: most candidates fail | ^(8 tests, first|3 tests|8 weak tests).*inside the data
+> shape: all eight bytes inside the text; hits: most candidates pass | ^2 weak tests.*inside the data
+> shape: about one candidate in four lies near the end of the text | one in four near the end
+N G needs a text of at least eight bytes; shorter ones are copied as in D.
+== few-items-chosen-from-many
+P Draw k different numbers below n in random order.
+S within the numbers that are drawn: each version uses the random numbers in another way, but every choice is equally likely
+A unordered | if the order must be random as well
+0 all n numbers are written down and shuffled; the first k are taken
+1 all n numbers are written down, but only the last k places are shuffled
+2 `numpy-011` for j from n-k to n-1 a number up to j is drawn; if it was taken before, j is taken instead; a hash set knows the taken ones; then the k numbers are shuffled
+3 {unordered} `numpy-011` the same without the shuffle at the end
+4 `numpy-011` the same with the shuffle, but the list of the taken numbers itself is searched
+5 `numpy-011` `duckdb-001` the same with the shuffle, but one bit for each of the n numbers says whether it is taken
+6 a number is drawn again until it is new; a hash set knows the taken ones
+7 only the end of the list of n numbers is shuffled, and only its changed places are kept, in a hash table
+> size: up to about 10 numbers drawn | ^(3|10) of \d+$
+> size: more than about 10 numbers drawn, and 2% or more of all | ^(50|1000|9000|20000|50000|500000) of \d+$
+> size: many drawn, but far fewer than 1% (100,000 of 50 million) | ^100000 of \d+$
+> use: extra memory counts; size: 2% or more of the numbers drawn, more than about 100 | ^(1000|9000|20000|50000|500000) of .*memory$ | @bytes
+N E looks through its list for each number: only for a few dozen.
+N G gets slow if more than about half of the numbers are drawn.
+N F clears only the words it has used, so its bits can be kept for the next draw.
+N k must not be larger than n: G would never end.
+N The extra memory is worked out from the sizes of the tables, not measured.
+== few-items-in-each-object
+P Give each object a list of its own that mostly holds one to a few items.
+S same
+A complete | if items are added after the first look
+A spare | if the items need all their bits
+A mark | if an item can have any value, so that none is left to say "empty"
+0 a list for each object: pointer, length and room, with the items in a block of their own
+1 `abseil-095` room for one item in the place of the pointer; more items move to a block
+2 `rocksdb-073` room for three items inside the object
+3 `rocksdb-073` room for seven items inside the object
+4 {mark} `netty-036` a field for the first item, and a pointer to a list for the others
+5 {spare} all items in one pool; an object holds only a number, and marks in two bits of the items say where a list begins and ends
+6 {complete} `duckdb-063` the items are collected first, then lie in one array, with a second array that says where each object starts
+> size: exactly one item in nearly every object | , one item$
+> size: mostly one to three items, up to about twelve | mostly 1 to 3 items
+> size: 0 to 40 items | 0 to 40 items
+N Room inside is paid for by every object, also an empty one.
+N F copies the whole list for each new item, so it is only for short ones.
+N In B, test first whether the item is inside and return it at once; reading is then a little faster than with a list, also when everything is in the first cache.
+
+== few-random-bytes-at-a-time
+P Get a few random bytes for each request.
+S within the bytes themselves: they are random
+A public | if nobody may be able to guess the bytes (keys, tokens, session numbers)
+0 each request asks the operating system
+1 `redis-161` a generator of the program (a cipher with a seed from the system) that makes a kilobyte at a time and changes its key each time
+2 `sqlite-053` 4 KB are taken from the system at once and handed out in pieces; requests above 1 KB go to the system
+3 {public} `folly-012` a short hash of a counter
+4 {public} `nginx-101` SipHash of a counter with a secret key
+> size: 8 to 16 bytes | ^(8|16) bytes,
+> size: 100 to 1,000 bytes | ^(100|1000) bytes,
+> size: 64 KB | ^65536 bytes,
+N B and C must wipe what they have handed out. After a fork or a restored snapshot of a machine both copies would give out the same bytes: throw the store away and seed again.
+N B, C, D and E need a state for each thread, or a lock.
+N Do not write the cipher yourself: use the generator of a known library, which does what B does.
+N Measured on Windows, which makes random bytes without entering the kernel. For half of the measurements a short system call was put before each request to the system, in place of a system that enters the kernel each time.
+== few-texts-as-keys-of-a-map
+P Look up a text in a map that has three to eight texts as keys.
+S same
+A ready | if the wanted text comes without a header that was made before
+0 the wanted text is hashed; the hash is compared with the stored hashes one by one, then the texts
+1 the same hash, but one byte of each stored hash lies in a 64-bit word, and all eight are compared at once
+2 `dragonfly-006` no hash: the text is compared with each key, length first
+3 `dragonfly-006` `folly-060` the same, and texts of 4 to 16 bytes are compared with two loads that overlap
+4 `dragonfly-006` lengths first; if several keys have the wanted length, the hash and the eight bytes decide
+5 `dragonfly-006` texts below 64 bytes as in C; longer ones by length and the first and last four bytes, and by hash if two keys are left
+6 {ready} `duckdb-060` each text has a header of 16 bytes with its length, its first four bytes and the rest or an address; the header of the wanted text exists already
+7 `duckdb-060` the same, but the header of the wanted text is made at the look-up
+> size: keys of up to about 14 bytes | keys of (3 to 14|8) bytes
+> size: keys of 20 to 60 bytes with different lengths | keys of 20 to 60 bytes
+> size: keys of about 36 bytes; shape: all of one length and with the same start | same start
+> size: keys of 100 bytes and more | keys of (100 to 400|300) bytes
+X short-text-keys-in-a-table | if there are more than a handful of keys
+X fields-of-messages-found-by-name | if the names are fixed in the program and come in a usual order
+N The stored header holds the address of a long text, so the text must not move.
+== field-read-where-shapes-vary
+P Read a field by its name at one place in a program; the list of names belongs to the shape of the object.
+S same
+0 the names of the shape are searched one by one each time
+1 each shape has a small hash table from name to position
+2 `golang-064` the place in the program remembers the last shape and the position
+3 `golang-064` the place remembers its first four shapes; for all others the names are searched
+4 `golang-064` `jemalloc-006` four shapes at the place, then one table with 1,024 entries for the whole program, then the search
+5 `harfbuzz-066` only the one table with 1,024 entries, found by shape and name
+6 `golang-064` `sqlite-086` `jemalloc-006` four shapes at the place; if all of them gave the same position, it is tried first for other shapes and checked by the name; else the table of E
+7 `sqlite-086` the place remembers the last position; it is right if the shape has the wanted name there
+8 the same, but the position of the first object is kept for good
+9 `pcsx2-094` a table with 16 shapes for each place, found by the number of the shape
+> shape: all objects at the place have the same shape | ^1 shapes
+> shape: objects of four or more shapes come to the place | ^(4|20|200|3000) shapes
+N A remembered shape is right only if a shape never changes: an object that gets a new field needs another shape.
+N The tables of B take several times the memory of the lists of names, once for each shape.
+N Shapes had 4 to 24 names here; the search of A is dearer with more.
+N The names searched here always exist. If a field can be missing, B must stop at an empty slot, and "missing" must be an answer that C to J can remember too.
+N C to J write to what they remember while they read. If several threads run the same place, shape and position must be read and written as one.
+== field-that-is-a-text-or-a-list
+P Read a field that may hold a text, a list of texts or a table of texts.
+S same
+0 the value is copied into a general tree; one reader after the other is tried on the tree and copies what it needs
+1 the same tree, but a branch on its kind picks the reader, which takes the texts over without a copy
+2 `curl-014` no tree: the readers are tried on the input itself, texts first; each starts at the first byte again
+3 `uv-021` the first sign of the value (quote, bracket or brace) picks the reader
+4 `sqlite-086` the reader that fitted the field before is tried first, then the others
+> size: any | texts$|^mixed$|tables$
+N Only D knows at once what the value was meant to be, so its error message fits. In C and E the message comes from the last reader that failed.
+N Skip blanks before you look at the first sign.
+N The texts here had no escape signs, blanks or other kinds of values between them.
+== fields-deleted-by-name-from-a-list
+P Fill a list with the header fields of a request, delete all fields with certain names, and read the rest.
+S same
+A unordered | if the other fields must stay in order
+0 each hit moves the rest of the list down by one; each field owns its texts, which are freed
+1 `envoy-011` one pass for each name moves the fields that stay to the front; the texts are freed
+2 `duckdb-078` each hit moves the rest down, but deleted fields go behind the end and keep their buffers for the next request
+3 `envoy-011` `duckdb-078` one pass for each name swaps the fields that stay to the front; the others keep their buffers behind the end
+4 {unordered} `aeron-006` `duckdb-078` a deleted field is swapped with the last one; buffers are kept
+5 `duckdb-063` `duckdb-078` all texts lie in one block that is kept; the list holds only their places, and one pass for each name removes places
+> size: any | fields, \d+% deleted
+N C, D and E keep the memory of the longest request they have seen in each slot; give it back from time to time.
+N In F the texts of deleted fields stay in the block until the next request.
+N Old texts stay in the buffers of C to F: wipe them if they were secret.
+== fields-of-a-cache-entry
+P Look up entries of a cache by number: test the state, compare the key, read the value, sometimes change the weight.
+S same
+A spare | if every value of the key can occur
+0 each entry has a field for every feature (links, two times, an end of life), used or not, and a field for its state
+1 `haproxy-050` all fields, but in 32 bits where that is enough, and in an order without gaps
+2 `envoy-040` a type of its own with only the fields that this cache uses, and the state
+3 {spare} `envoy-040` `seastar-039` only these fields; two values that no key can have stand for the states "retired" and "dead"
+4 `envoy-040` `redis-071` only these fields; the state lies in two bits of the weight
+> size: any; use: speed counts | ^\d+ entries$
+> size: any; use: memory counts | bytes for each entry | @bytes
+X key-in-the-entry-and-in-the-object | if the value lies in an object that knows its key
+N C, D and E need one type for each set of features in use; choose it when the cache is made.
+N In D a retired entry has lost its key. In E the weight has two bits less.
+N B is only for weights, links and times that fit in 32 bits.
+== key-in-the-entry-and-in-the-object
+M fields-of-a-cache-entry
+P Look up entries of a cache whose value lies in a second object that also holds the key.
+S same
+5 the entry holds the key, the place of the object, the weight and the state
+6 `nginx-039` the same, but the state lies in the low bits of the place, which is a multiple of 8
+7 `tigerbeetle-041` the entry holds no key; it is read from the object
+> size: any; use: speed counts | ^\d+ entries$
+> size: any; use: memory counts | bytes for each entry | @bytes
+X fields-of-a-cache-entry | for fields that are not used
+N C needs the object for each comparison, also if the key is another one: that costs a load for entries that do not match.
+== fields-of-a-tag-byte
+P Take kind, length and distance out of a tag byte and the bytes behind it, item after item.
+S same
+0 a branch for each of the four kinds, with its own shifts and masks
+1 `zstd-067` one table with 256 entries gives length, upper distance bits and the number of bytes behind the tag
+2 `zstd-067` the same, all worked out in 32-bit numbers that are widened at the end
+3 `snappy-014` `zstd-067` the length of a literal is worked out with a shift; the table serves the copies
+4 `snappy-014` `zstd-067` `zstd-085` the same, and the mask for the bytes behind the tag comes from a shift, not from a table
+5 {bmi2} `snappy-014` `zstd-067` `zstd-085` the same with the instruction that clears the high bits
+6 `zstd-067` the table holds length minus upper distance; one subtraction gives the place of the source and the test for an overlap; the mask comes from a table with four entries
+7 `zstd-067` `abseil-041` the same, but only two bytes are loaded behind the tag
+8 `zstd-067` `fmt-021` the same, and the masks lie in one 64-bit constant that is shifted by the kind
+9 `zstd-067` `zstd-085` the same, and the mask comes from a shift by the kind
+> order: kinds and lengths change in no pattern (text, records, mixed data) | ^(text|records|all kinds in turn|items at random),
+> order: the same kinds come again and again (long runs, short periods) | ^(long runs|short periods),
+N B to J read up to four bytes behind every tag, A only behind that of a long literal: the input needs readable bytes behind its end.
+N This is the reading of the tags alone. Whether length and distance stay inside the buffers must still be tested.
+== fields-of-packed-records
+P Read some fields of every record; each field is stored as a length and its bytes, one behind the other.
+S same
+A format | if the format of the records is given
+0 for each wanted field a walk from the start of the record, from length to length
+1 `postgresql-035` one walk finds the positions of all fields of the record first
+2 `postgresql-035` the positions are found up to the wanted field and kept; a later field goes on from there
+3 `postgresql-035` the wanted fields are taken in rising order with one cursor
+4 {format} each record begins with the end position of every field
+5 {layout} `duckdb-025` each field has a column of its own; only the wanted columns are read
+> use: only the first two fields are read | read: first 2
+> use: a few fields in the middle or the last one are read | read: (3 in the middle|last)
+> use: all fields are read | read: all
+N D needs the wanted fields sorted by their place in the record.
+N Columns are for reading many records in a row. To fetch one whole record they need a load for each field.
+N The columns here hold numbers of 8 bytes, finished for use. Columns of texts with different lengths also need a list of positions, and gain less.
+N The end positions of E have 16 bits: records above 64 KB need wider ones.

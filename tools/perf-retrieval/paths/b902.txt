@@ -1,0 +1,30 @@
+== group-numbers-with-a-text-in-the-key
+P Give each row the number of its group, where the key is made of columns of whole numbers and one column of texts.
+S within an accident that does not happen by chance: H and I take two texts with the same 128-bit hash as equal, all others compare the texts
+A stay | if the rows come in batches that are not kept
+A harmless | if someone may choose the texts in order to make two hashes equal
+0 `seastar-008` every row is written into one key of bytes, cell by cell, and looked up; the table keeps the keys of the groups
+1 {memory} `seastar-008` the same, but the rows of a batch are written before the first lookup, the keys of all rows are kept, and a group points to the key of its first row
+2 {memory} `duckdb-005` a byte string for each row that sorts like the columns (numbers with the highest byte first, text with an end mark); the keys of all rows are kept
+3 `seastar-008` `duckdb-108` the rows of a batch are written into keys of bytes, one column after the other
+4 `arrow-044` hash and comparison work on the columns; a row is written as bytes only if its key is new
+5 `arrow-044` `duckdb-108` the same, the hashes are made column by column for a batch
+6 `duckdb-009` a batch is looked up at once: candidates for all rows, comparison column by column, and the rows without a match go round again
+7 {harmless} `polars-022` a key of fixed size: the numbers and a 128-bit hash of the text; the keys of a batch are made before the first lookup, and the table keeps the keys of the groups
+8 {memory harmless} `polars-022` the same, but the keys of all rows are kept and a group points to the key of its first row
+9 {stay} no key: one hash over all columns, on a match the columns of the first row of the group are compared
+> hits: at most one row in ten starts a new group; shape: texts up to about 60 bytes | rows, (50|100|5000) groups, texts of (3 to 12|20 to 60) bytes
+> hits: at most one row in ten starts a new group; shape: texts of 150 bytes or more | rows, 50 groups, texts of 150
+> hits: a third of the rows or more start a new group; shape: texts up to about 60 bytes | rows, (500|25000|200000|500000) groups, texts of (3 to 12|20 to 60) bytes
+> hits: a third of the rows or more start a new group; shape: texts of 150 bytes or more | rows, (500|25000) groups, texts of 150
+X groups-by-two-small-keys | if all key columns are numbers
+N Take C only if the keys are also sorted.
+N A secret start value in a fast hash does not make H and I safe against chosen texts: some inputs cancel it. That takes a keyed hash made for this purpose, with 128 bits of result and a secret key, which costs more time.
+N Without such a hash, chosen texts can also make the table of every version slow, though not wrong.
+N Two rows are equal if their bytes are equal. For columns of real numbers turn -0 into 0 and every NaN into the same one first, and compare the bits. A missing value needs a mark of its own in hash and key.
+N The places in the array of keys were numbers of 32 bits: above 4 GB of keys take 64 bits.
+N No version reserved memory for a known number of rows: the array of keys grows as it fills, for all rows (B, C, I) or for the groups (all others but J). If the number is known, reserve it.
+N J needs only the number of the first row for each group. The table is of no use any more once these rows are gone.
+N All versions were measured with the same table: a slot holds 32 bits of the hash and the number of the group (`duckdb-007`), so keys are compared only if these bits agree.
+#SKIP group-numbers-of-mixed-columns replaced by group-numbers-with-a-text-in-the-key
+#SKIP composite-group-key replaced by group-numbers-with-a-text-in-the-key

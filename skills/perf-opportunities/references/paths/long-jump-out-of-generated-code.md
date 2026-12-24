@@ -11,7 +11,7 @@ Problem: Enter generated code, and leave it from any depth straight back to the 
 
 ## Go straight to
 
-- size: any: **C** (`pcsx2-206`). Gain over A 67x, B 2.4x, D 1.00x.
+- size: any: **C** (`pcsx2-206`). Gain over A 66x, B 2.4x, D 0.96x.
 
 ## Notes
 

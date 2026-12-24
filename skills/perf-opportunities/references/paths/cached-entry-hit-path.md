@@ -13,12 +13,10 @@ Problem: Several threads read entries that are already cached: find the entry, t
 
 ## Go straight to
 
-- threads: 1: **F**. Gain over A 4.3-4.7x, B 2.2-2.3x, C 2.1-2.4x, D 1.72-1.79x, E 1.63-1.73x.
-  - If a good part of the uses finds the entry by its key: each of them must then take the lock of the entry, as in C: **E** (`pebble-092`). Gain over A 2.6-2.7x, B 1.35-1.36x, C 1.32-1.38x, D 1.04-1.05x.
-- threads: 4 to 12: **F**. Gain over A 1.47-4.0x, B 0.89-2.4x, C 1.00-2.3x, D 0.85-1.95x, E 0.67-1.94x. Slower than B in "4 threads, both parts of an entry read" (compiled for plain x86-64), D in "4 threads, both parts of an entry read" (compiled for plain x86-64), E in "4 threads, both parts of an entry read" (compiled for plain x86-64).
-  - If a good part of the uses finds the entry by its key: each of them must then take the lock of the entry, as in C:
-    - Compiled for plain x86-64: **E** (`pebble-092`). Gain over A 2.1-2.2x, B 1.25-1.33x, C 1.33-1.49x, D 1.27-1.29x.
-    - Compiled with AVX-512 allowed: **D** (`pebble-090`). Gain over A 2.4-2.5x, B 1.45-1.98x, C 1.42-1.88x, E 1.18-1.36x.
+- threads: 1: **F**. Gain over A 4.0-4.2x, B 2.1x, C 2.0-2.1x, D 1.61-1.67x, E 1.58-1.63x.
+  - If a good part of the uses finds the entry by its key: each of them must then take the lock of the entry, as in C: **E** (`pebble-092`). Gain over A 2.6x, B 1.31-1.34x, C 1.26x, D 1.02x.
+- threads: 4 to 12: **F**. Gain over A 2.7-3.6x, B 2.0-2.2x, C 1.91-2.2x, D 1.62-1.79x, E 1.58-1.69x.
+  - If a good part of the uses finds the entry by its key: each of them must then take the lock of the entry, as in C: **E** (`pebble-092`). Gain over A 1.71-2.2x, B 1.27-1.29x, C 1.19-1.33x, D 1.03-1.06x.
 - Anything else: **E** (`pebble-092`), the best over all measured cases without special needs.
 
 ## Notes
@@ -26,4 +24,5 @@ Problem: Several threads read entries that are already cached: find the entry, t
 - See the path `stored-entry-decoded-under-a-lock` if the entry must be decoded at each use.
 - An entry that was published once must not be changed; a new version needs a new entry.
 - A handle keeps no entry alive: if the entry was dropped, look it up again.
-- D and E do nearly the same work, E a little less. With 4 threads the measured order of D, E and F differs between the builds, and the code shows no reason for it: measure on your machine.
+- Put each lock in a cache line of its own: packed, the lookup took up to 1.4x as long with 4 threads and 1.5x with 12.
+- Threads on two dies of one processor took about 2.5x as long as on one, for every version.

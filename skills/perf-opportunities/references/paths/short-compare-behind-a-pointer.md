@@ -9,7 +9,7 @@ Problem: Compare keys of 16 bytes with one wanted key inside a loop.
 
 ## Go straight to
 
-- size: any: **B** (`pcsx2-055`). Gain over A 3.5-4.4x.
+- size: any: **B** (`pcsx2-055`). Gain over A 2.5-3.1x.
 
 ## Notes
 

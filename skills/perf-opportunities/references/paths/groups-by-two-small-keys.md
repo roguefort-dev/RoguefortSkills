@@ -20,7 +20,7 @@ Problem: Group rows by two integer columns and add up a value for each group.
 
 ## Notes
 
-- See the path `group-numbers-of-mixed-columns` if one of the key columns holds texts.
+- See the path `group-numbers-with-a-text-in-the-key` if one of the key columns holds texts.
 - D marks an empty slot with one value of the key: count the pair that gives this value apart.
 - E: if the product of the ranges does not fit in 64 bits, hash both columns instead of one joined number.
 - Not exactly the same result: within the numbering of the groups: D and F may number them in another order, the sums are the same.

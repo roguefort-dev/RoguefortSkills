@@ -23,6 +23,7 @@ Problem: Work out the cost of values, where the cost of one depends on the costs
 ## Notes
 
 - See the path `answers-spread-until-nothing-changes` if an answer is only yes or no and one won neighbour is enough.
+- See the path `facts-spread-over-a-flow-graph` if values depend on each other in loops and joining only goes towards "unknown".
 - B, C and E are right only if no value needs itself, directly or through others. A and D also find the lowest costs in a circle, as long as costs only add up.
 - The recursive form (C) can run out of stack on a long chain.
 - D and E need a list of the users of each value.
