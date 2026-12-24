@@ -1,10 +1,10 @@
 {"versions":["give back, ask again","datafusion only the difference","folly-025, duckdb-137 steps of 1 MB kept by the worker","a mutex around the table","datafusion read lock and atomics","atomics by a direct reference","duckdb-137 own counters, handed over"],"cases":{
-"pool, 1 threads, one size":{"unit":"ns","base":{"0":3.415,"1":0.3367,"2":0.5471},"native":{"0":3.412,"1":0.3392,"2":0.5471}},
-"pool, 8 threads, one size":{"unit":"ns","base":{"0":165.6,"1":13.87,"2":14.35},"native":{"0":170.2,"1":13.48,"2":14.35}},
-"pool, 1 threads, a new size in 1 of 20":{"unit":"ns","base":{"0":3.416,"1":0.3701,"2":0.5475},"native":{"0":3.413,"1":0.3773,"2":0.5473}},
-"pool, 8 threads, a new size in 1 of 20":{"unit":"ns","base":{"0":163.2,"1":13.7,"2":13.36},"native":{"0":169.7,"1":13.51,"2":14.32}},
-"pool, 1 threads, a new size each time":{"unit":"ns","base":{"0":3.411,"1":1.73,"2":0.5471},"native":{"0":3.412,"1":1.678,"2":0.5471}},
-"pool, 8 threads, a new size each time":{"unit":"ns","base":{"0":164.3,"1":94.36,"2":14.42},"native":{"0":143.1,"1":95.39,"2":13.7}},
-"counter for each worker, 1 threads":{"unit":"ns","base":{"3":6.244,"4":9.03,"5":2.336,"6":0.5534},"native":{"3":6.53,"4":8.918,"5":2.353,"6":0.5457}},
-"counter for each worker, 8 threads":{"unit":"ns","base":{"3":865.1,"4":240.3,"5":10.11,"6":8.345},"native":{"3":685.2,"4":251.2,"5":10.34,"6":8.242}}
+"pool, 1 threads, one size":{"unit":"ns","base":{"0":3.528,"1":0.3508,"2":0.5705},"native":{"0":3.543,"1":0.3789,"2":0.5706}},
+"pool, 8 threads, one size":{"unit":"ns","base":{"0":253.9,"1":17.68,"2":18.71},"native":{"0":206.1,"1":18.3,"2":17.57}},
+"pool, 1 threads, a new size in 1 of 20":{"unit":"ns","base":{"0":3.528,"1":0.4447,"2":0.5617},"native":{"0":3.593,"1":0.4609,"2":0.5789}},
+"pool, 8 threads, a new size in 1 of 20":{"unit":"ns","base":{"0":285.4,"1":17.77,"2":19.85},"native":{"0":230,"1":16.88,"2":18.75}},
+"pool, 1 threads, a new size each time":{"unit":"ns","base":{"0":3.531,"1":1.775,"2":0.5611},"native":{"0":3.574,"1":1.748,"2":0.5733}},
+"pool, 8 threads, a new size each time":{"unit":"ns","base":{"0":258.1,"1":104.2,"2":19.57},"native":{"0":266.2,"1":150.4,"2":19.02}},
+"counter for each worker, 1 threads":{"unit":"ns","base":{"3":3.303,"4":5.654,"5":2.481,"6":0.5794},"native":{"3":3.268,"4":5.67,"5":2.481,"6":0.5792}},
+"counter for each worker, 8 threads":{"unit":"ns","base":{"3":377.1,"4":307.2,"5":13.08,"6":11.7},"native":{"3":376.2,"4":364.4,"5":13.58,"6":12.04}}
 }}

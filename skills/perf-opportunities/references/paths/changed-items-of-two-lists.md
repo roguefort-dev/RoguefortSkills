@@ -10,13 +10,13 @@ Problem: Find the smallest number of deletions and insertions that turn one list
 
 ## Go straight to
 
-- size: about 12 items: **C**. Gain over A 1.20-1.65x, B 1.20-18x.
-  - If memory is tight: **A**. Gain over B 0.90-13x.
-- size: about 100 items or more; rate: one item changed: **B** (`v8-010`). Gain over A 31-5117x, C 2.6-449x.
-- size: about 100 items; rate: 1 in 10 changed: **C**. Gain over A 10-12x, B 1.90-2.1x.
-  - If memory is tight: **B** (`v8-010`). Gain over A 4.9-6.5x.
-- size: thousands of items; rate: 1 in 10 changed: **B** (`v8-010`). Gain over A 17-23x, C 1.97-2.1x.
-- size: about 100 items or more; rate: half or more changed: **C**. Gain over A 8.0-17x, B 8.8-153x.
+- size: about 12 items: **C**. Gain over A 1.22-2.7x, B 1.25-24x.
+  - If memory is tight: **A**. Gain over B 0.91-13x.
+- size: about 100 items or more; rate: one item changed: **B** (`v8-010`). Gain over A 27-5087x, C 2.3-457x.
+- size: about 100 items; rate: 1 in 10 changed: **C**. Gain over A 11-12x, B 1.85-2.2x.
+  - If memory is tight: **B** (`v8-010`). Gain over A 4.8-6.7x.
+- size: thousands of items; rate: 1 in 10 changed: **B** (`v8-010`). Gain over A 17-23x, C 1.96-2.1x.
+- size: about 100 items or more; rate: half or more changed: **C**. Gain over A 7.9-17x, B 8.7-156x.
   - If memory is tight: **A**. Gain over B 0.85-12x. Slower than B in "numbers only, 3000 lines, half changed" (compiled for plain x86-64).
 - Anything else: **B** (`v8-010`), the best over all measured cases without special needs.
 

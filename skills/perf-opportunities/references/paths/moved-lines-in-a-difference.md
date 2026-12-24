@@ -12,8 +12,8 @@ Problem: Find blocks of inserted lines that also occur, in the same order, among
 
 ## Go straight to
 
-- size: any: **E** (`lz4-004` + `curl-015`). Gain over A 40-141x, B 7.6-14x, C 1.44-5.8x, D 0.89-1.68x. Slower than D in "97% common lines" (compiled with AVX-512).
-  - If equal lines do not have the same number yet: **C** (`lz4-004`). Gain over A 6.9-98x, B 2.3-5.5x.
+- size: any: **E** (`lz4-004` + `curl-015`). Gain over A 34-121x, B 6.9-13x, C 1.29-5.7x, D 0.91-1.60x.
+  - If equal lines do not have the same number yet: **C** (`lz4-004`). Gain over A 6.8-79x, B 2.3-5.4x.
 
 ## Notes
 

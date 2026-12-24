@@ -12,10 +12,10 @@ Problem: Walk through a graph from its top and mark every node that is reached, 
 
 ## Go straight to
 
-- use: one mark for each node, whatever the path: **D** (`esbuild-003`). Gain over A 8.2-587x, B 2.3-21x, C 0.81-5.3x. Slower than C in "4 layers of 6, 1 inputs named 10 times" (compiled with AVX-512).
-  - If the mark also depends on the path that leads to the node: **C**. Gain over A 6.5-402x, B 2.3-8.0x.
-- use: the mark depends on the kind of the path to the node: **E** (`re2-010`). Gain over A 7.9-421x, B 2.3-14x, C 0.85-3.8x. Slower than C in "4 layers of 6, 1 inputs named 10 times, result by path" (compiled with AVX-512).
-  - If the graph has cycles and only paths that meet no node twice may count: **C**. Gain over A 6.1-442x, B 2.2-7.0x.
+- use: one mark for each node, whatever the path: **D** (`esbuild-003`). Gain over A 4.8-657x, B 2.3-25x, C 0.88-5.4x. Slower than C in "4 layers of 6, 1 inputs named 10 times" (compiled with AVX-512).
+  - If the mark also depends on the path that leads to the node: **C**. Gain over A 3.7-487x, B 2.2-7.0x.
+- use: the mark depends on the kind of the path to the node: **E** (`re2-010`). Gain over A 4.6-435x, B 2.3-16x, C 0.85-3.8x. Slower than C in "4 layers of 6, 1 inputs named 10 times, result by path" (compiled with AVX-512).
+  - If the graph has cycles and only paths that meet no node twice may count: **C**. Gain over A 3.6-480x, B 2.2-7.1x.
 - Anything else: **C**, the best over all measured cases without special needs.
 
 ## Notes

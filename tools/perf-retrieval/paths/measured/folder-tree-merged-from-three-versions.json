@@ -1,14 +1,14 @@
 {"versions":["start: down to every file","polars-046: whole folders settled","the same, then the list of all files","start: every missing file with every new one","meshopt-007: equal hashes paired","sqlite-044: only names that matter","both","meshopt-007, then what matters","sqlite-044, then equal ones"],"cases":{
 "ours changed 0.1% of the files: folders visited":{"unit":"folders","base":{"0":5220,"1":24.5},"native":{"0":5220,"1":24.5}},
-"ours changed 0.1% of the files":{"unit":"ns","base":{"0":169500,"1":1115,"2":173900},"native":{"0":169000,"1":974.6,"2":171000}},
+"ours changed 0.1% of the files":{"unit":"ns","base":{"0":262600,"1":1884,"2":250300},"native":{"0":277700,"1":1904,"2":255200}},
 "ours changed 1% of the files: folders visited":{"unit":"folders","base":{"0":5220,"1":56.25},"native":{"0":5220,"1":56.25}},
-"ours changed 1% of the files":{"unit":"ns","base":{"0":173200,"1":1883,"2":184400},"native":{"0":166500,"1":1880,"2":182000}},
+"ours changed 1% of the files":{"unit":"ns","base":{"0":272500,"1":3368,"2":269000},"native":{"0":282500,"1":3468,"2":275200}},
 "ours changed 20% of the files: folders visited":{"unit":"folders","base":{"0":5220,"1":102.3},"native":{"0":5220,"1":102.3}},
-"ours changed 20% of the files":{"unit":"ns","base":{"0":215300,"1":3613,"2":204600},"native":{"0":213600,"1":3465,"2":209000}},
+"ours changed 20% of the files":{"unit":"ns","base":{"0":318200,"1":6813,"2":295900},"native":{"0":327700,"1":6788,"2":297300}},
 "2000 files missing in ours, 20 of them changed in theirs: comparisons of content at 10 us":{"unit":"ms","base":{"3":40000,"4":6304,"5":400,"6":159},"native":{"3":40000,"4":6304,"5":400,"6":159}},
-"2000 files missing in ours, 20 of them changed in theirs: finding the pairs":{"unit":"ns","base":{"7":1.509,"8":0.9475},"native":{"7":1.64,"8":0.9925}},
+"2000 files missing in ours, 20 of them changed in theirs: finding the pairs":{"unit":"ns","base":{"7":1.417,"8":1.114},"native":{"7":1.339,"8":1.068}},
 "2000 files missing in ours, 1000 of them changed in theirs: comparisons of content at 10 us":{"unit":"ms","base":{"3":40000,"4":6790,"5":20000,"6":5909},"native":{"3":40000,"4":6790,"5":20000,"6":5909}},
-"2000 files missing in ours, 1000 of them changed in theirs: finding the pairs":{"unit":"ns","base":{"7":1.512,"8":1.284},"native":{"7":1.652,"8":1.341}},
+"2000 files missing in ours, 1000 of them changed in theirs: finding the pairs":{"unit":"ns","base":{"7":1.343,"8":1.219},"native":{"7":1.326,"8":1.218}},
 "100 files missing in ours, 100 of them changed in theirs: comparisons of content at 10 us":{"unit":"ms","base":{"3":100,"4":14.44,"5":100,"6":14.44},"native":{"3":100,"4":14.44,"5":100,"6":14.44}},
-"100 files missing in ours, 100 of them changed in theirs: finding the pairs":{"unit":"ns","base":{"7":0.3756,"8":0.3794},"native":{"7":0.4662,"8":0.4662}}
+"100 files missing in ours, 100 of them changed in theirs: finding the pairs":{"unit":"ns","base":{"7":0.79,"8":0.79},"native":{"7":0.7944,"8":0.8044}}
 }}

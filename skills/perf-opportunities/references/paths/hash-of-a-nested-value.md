@@ -14,12 +14,12 @@ Problem: Work out the hash of a value that is made of nested parts, some of whic
 
 ## Go straight to
 
-- shape: a tree of up to about 1,000 parts: **G** (`kafka-087`). Gain over A 360-26565x, B 159-14074x, C 84-12190x, D 24-11473x, E 22-6582x, F 30-12863x.
-  - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over A 4.0-17x, B 2.1-7.6x, C 1.82-4.1x, D 1.11-2.2x, F 1.41-2.8x.
-- shape: a chain, nested hundreds of levels deep: **G** (`kafka-087`). Gain over A 19608-20165x, B 27464-28206x, C 26967-27323x, D 26565-27042x, E 1729-1750x, F 26565-27158x.
-  - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over A 11-12x, B 16x, C 16x, D 15x, F 15-16x.
-- use: a part changes before each question: **G** (`kafka-087`). Gain over C 6.0-72x, D 1.74-67x, E 1.55-37x.
-  - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over C 1.93-16x, D 1.10-16x.
+- shape: a tree of up to about 1,000 parts: **G** (`kafka-087`). Gain over A 280-16344x, B 154-14223x, C 82-12242x, D 23-11667x, E 21-6717x, F 29-13256x.
+  - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over A 2.4-13x, B 2.1-7.3x, C 1.82-3.9x, D 0.35-1.82x, F 0.48-2.3x. Slower than D in "about 5 parts" (compiled for plain x86-64), F in "about 5 parts" (compiled for plain x86-64).
+- shape: a chain, nested hundreds of levels deep: **G** (`kafka-087`). Gain over A 9866-10289x, B 27168-27315x, C 26305-26736x, D 25904-26338x, E 1684-1698x, F 26118-26212x.
+  - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over A 5.9-6.1x, B 16x, C 16x, D 15-16x, F 15-16x.
+- use: a part changes before each question: **G** (`kafka-087`). Gain over C 6.0-69x, D 1.76-67x, E 1.59-37x.
+  - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over C 1.89-16x, D 1.11-16x.
 - Anything else: **E** (`netty-058`), the best over all measured cases without special needs.
 
 ## Notes
@@ -28,5 +28,5 @@ Problem: Work out the hash of a value that is made of nested parts, some of whic
 - All versions but G can use up the stack of calls if the values are nested very deeply.
 - E writes its marks during the walk, so two threads must not use the same marks at once.
 - A reference back adds nothing to the hash in A to F, and only its kind in G. Values with an equal hash still have to be compared.
-- In B, C, D and F the list of open values is searched to its end for each new value, so the time grows with the square of the depth. From a few hundred levels on, the hash set of A is faster than these. E has no such cost.
+- In B, C, D and F the list of open values is searched to its end for each new value, so the time grows with the square of the depth: with 500 levels they take 2.6-2.8x as long as the hash set of A. E has no such cost.
 - Not exactly the same result: within the number itself: F and G give another one than A to E.

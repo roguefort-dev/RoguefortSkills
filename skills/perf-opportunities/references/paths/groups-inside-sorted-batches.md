@@ -11,6 +11,6 @@ Problem: For each row of a stream that is sorted by group, give the largest valu
 
 ## Go straight to
 
-- shape: nearly every row is a group of its own: **C** (`questdb-010`). Gain over A 35-38x, B 27-31x, D 1.20-1.33x.
-- shape: groups of about 4 rows or more: **D** (`datafusion-026`). Gain over A 6.8-11x, B 1.62-7.1x, C 1.14-1.50x.
+- shape: nearly every row is a group of its own: **C** (`questdb-010`). Gain over A 30-34x, B 27-30x, D 1.22-1.48x.
+- shape: groups of about 4 rows or more: **D** (`datafusion-026`). Gain over A 3.8-8.5x, B 1.68-7.2x, C 1.12-1.70x.
 - Anything else: **D** (`datafusion-026`), the best over all measured cases without special needs.

@@ -72,7 +72,7 @@ Why it is faster: If the union is finished after every step and taken in again a
 Applies elsewhere: Web / backend: Merge label sets from many shards. • Native / systems: Merge symbol tables of object files. • Audio / DSP / graphics: Merge palettes or materials of many tiles. • Embedded: Add identifiers to one table while logs arrive.
 Watch out: The maps from old to new numbers stay valid only if the union never reorders its entries. The table stays in memory during the whole merge.
 Seen in Apache Arrow: ec41209ea0 2023-12-23 Keeps one unifier across the chunks of a dictionary column and asks for the result only when it is needed. With a single dictionary no unifier is made at all.
-Where it doesn't help: for a large dictionary with few rows, such as 100,000 words for 500 rows: see the path `dictionaries-merged-into-one`; looking up the text of each row ran 100x faster; cutting the dictionary down first gave 51.8-68.8x over this
+Where it doesn't help: for a large dictionary with few rows, such as 100,000 words for 500 rows: see the path `dictionaries-merged-into-one`; looking up the text of each row ran 89-109x faster; cutting the dictionary down first gave 69-76x over this
 
 ### arrow-032 — Find the end of a document by its structure only
 Lens: algorithms · Source: Apache Arrow

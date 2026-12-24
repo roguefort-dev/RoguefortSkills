@@ -15,9 +15,9 @@ Problem: Collect all nodes of a graph that can be reached from a few given ones.
 
 ## Go straight to
 
-- size: 3,000 nodes: **F** (`sqlite-052`). Gain over A 8.2-25x, B 3.9-17x, C 4.2-9.8x, D 0.93-3.8x, E 0.99-1.45x, G 1.04-1.39x, H 0.95-3.8x.
-- size: 1,000,000 nodes; shape: about one link for each node, to any other node: **G** (`sqlite-052`). Gain over A 4.2-13x, B 2.1-8.7x, C 2.3-5.3x, D 7.1-616x, E 1.50-72x, F 0.90-1.21x, H 2.1-8.6x. Slower than F in "1000000 nodes, about 0.9 links, any node, from 1, ns per call" (compiled for plain x86-64).
-- size: 1,000,000 nodes; shape: about three links for each node, to nodes near by: **F** (`sqlite-052`). Gain over A 6.0-6.4x, B 3.1-3.4x, C 3.1-3.4x, D 1.04-3.0x, E 1.03-1.28x, G 1.07-1.14x, H 3.1-3.4x.
+- size: 3,000 nodes: **F** (`sqlite-052`). Gain over A 4.7-40x, B 2.3-30x, C 2.3-8.4x, D 0.93-4.6x, E 0.99-1.38x, G 0.96-1.43x, H 0.93-3.6x.
+- size: 1,000,000 nodes; shape: about one link for each node, to any other node: **G** (`sqlite-052`). Gain over A 7.1-13x, B 2.8-7.8x, C 3.0-4.5x, D 11-608x, E 2.5-70x, F 0.89-1.45x, H 2.8-7.8x. Slower than F in "1000000 nodes, about 0.9 links, any node, from 1, ns per call" (compiled for plain x86-64).
+- size: 1,000,000 nodes; shape: about three links for each node, to nodes near by: **F** (`sqlite-052`). Gain over A 5.1-5.5x, B 2.2-2.4x, C 2.2-2.4x, D 1.01-3.0x, E 1.07-1.31x, G 1.13-1.18x, H 2.2-2.4x.
 - Anything else: **F** (`sqlite-052`), the best over all measured cases without special needs.
 
 ## Notes

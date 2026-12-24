@@ -1051,7 +1051,7 @@ X models-of-every-size | if all sizes are wanted
 == most-common-value-of-a-column
 P Find the most frequent value of a column of whole numbers, the smallest one among equals.
 S same
-0 a hash table of the library with a count for each value
+0 a hash table of the library with a count in the entry of each value
 1 a flat hash table that points to counts stored elsewhere
 2 `clickhouse-064` a flat hash table with the count in the slot beside the key
 3 `arrow-011` a sorted copy, whose runs of equal values are measured
@@ -1062,6 +1062,8 @@ S same
 > shape: values far apart, each about 20 times or more | ^(10000|2000000) rows, 100 values, far apart$|^2000000 rows, 100000 values, skewed, far apart$
 > shape: a range larger than the number of rows, most values only once or a few times | ^100 rows, 100 values, far apart$|^10000 rows, 100000 values, skewed|3000000 values
 X groups-by-two-small-keys | if rows are grouped by two columns and a value is added up
+N The table of A was timed with a cheap hash. With a hash that resists chosen keys, which many libraries take by default, C is faster.
+
 == multiply-by-a-huge-power-of-two
 P Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not.
 S same

@@ -13,8 +13,8 @@ Problem: Keep the names of nested blocks, where an inner name hides an outer one
 
 ## Go straight to
 
-- shape: blocks of about the same size: **D** (`zstd-056`). Gain over A 1.93-2.6x, B 1.44-2.1x, C 1.38-2.2x, E 1.00-1.09x, F 0.92-1.09x.
-- shape: one huge block first, then many small ones: **F** (`wasmtime-006`). Gain over A 1.75x, B 1.53-1.56x, C 1.58-1.60x, D 1.47-1.50x.
+- shape: blocks of about the same size: **D** (`zstd-056`). Gain over A 2.0-2.8x, B 1.13-1.92x, C 1.14-1.97x, E 1.54-1.87x, F 1.03-1.25x.
+- shape: one huge block first, then many small ones: **F** (`wasmtime-006`). Gain over A 1.88-1.90x, B 1.69-1.79x, C 1.66-1.67x, D 1.39-1.40x.
 - Anything else: **F** (`wasmtime-006`), the best over all measured cases without special needs.
 
 ## Notes

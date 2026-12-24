@@ -13,7 +13,7 @@ Problem: A task finds the private data of the thread that runs it.
 
 ## Go straight to
 
-- size: any: **D**. Gain over A 1.85-781x, B 1.78-272x, C 1.14-51x, E 0.99-1.63x, F 1.00-1.59x.
+- size: any: **D**. Gain over A 1.49-285x, B 1.49-308x, C 1.06-4.0x, E 0.98-1.51x, F 0.98-1.61x.
 
 ## Notes
 

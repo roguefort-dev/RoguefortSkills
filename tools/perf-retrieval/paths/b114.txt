@@ -58,6 +58,8 @@ S same
 N The same object can stand for several uses, so nobody may compare objects by their address or change them.
 N The arrays here belong to one thread. The objects in them stay alive until they are replaced.
 N If the hot numbers are known to be small, `redis-067` makes fixed objects for all of them once.
+N The hash table (D) was timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower.
+
 == hour-from-timestamp
 P Work out hour and minute of the local time from seconds since 1970, for a column of rows and one time zone.
 S same

@@ -1,14 +1,14 @@
 {"versions":["library hash map","embree-019 table of edges by both ends","envoy-012 table for long lists only","original: go through the list","scan in lanes","sorted lists, search by halves","library hash map with both ends"],"cases":{
-"4 edges for each node: make the index":{"unit":"ns per edge","base":{"0":7.535,"1":2.042,"2":0.1945},"native":{"0":7.341,"1":1.993,"2":0.1458}},
-"4 edges for each node: ns per search":{"unit":"ns","base":{"1":4.849,"2":6.655,"3":7.827,"4":6.421,"5":5.884,"6":7.205},"native":{"1":4.93,"2":6.645,"3":7.82,"4":6.333,"5":5.861,"6":7.195}},
-"4 edges, many nodes: make the index":{"unit":"ns per edge","base":{"0":17.14,"1":10.15,"2":0.1921},"native":{"0":16.46,"1":9.976,"2":0.1392}},
-"4 edges, many nodes: ns per search":{"unit":"ns","base":{"1":10.55,"2":11.77,"3":11.62,"4":11.92,"5":14.79,"6":27.64},"native":{"1":11.17,"2":11.65,"3":11.58,"4":11.46,"5":14.33,"6":26.92}},
-"30 edges for each node: make the index":{"unit":"ns per edge","base":{"0":8.095,"1":1.879,"2":1.494},"native":{"0":7.723,"1":1.733,"2":1.395}},
-"30 edges for each node: ns per search":{"unit":"ns","base":{"1":7.747,"2":8.993,"3":12.47,"4":14.75,"5":8.575,"6":7.849},"native":{"1":7.683,"2":9.18,"3":12.5,"4":14.6,"5":8.643,"6":7.771}},
-"30 edges, many nodes: make the index":{"unit":"ns per edge","base":{"0":25.78,"1":11.21,"2":8.617},"native":{"0":25.31,"1":11.08,"2":8.447}},
-"30 edges, many nodes: ns per search":{"unit":"ns","base":{"1":14.11,"2":17.62,"3":23.28,"4":23.33,"5":38.73,"6":45.9},"native":{"1":14.3,"2":18.18,"3":23.17,"4":22.6,"5":41.99,"6":48.52}},
-"hubs with 2,000 edges among nodes with 4: make the index":{"unit":"ns per edge","base":{"0":11.13,"1":5.298,"2":4.641},"native":{"0":10.98,"1":5.201,"2":4.533}},
-"hubs with 2,000 edges among nodes with 4: ns per search":{"unit":"ns","base":{"1":5.797,"2":9.494,"3":96.26,"4":35.5,"5":13.37,"6":10.02},"native":{"1":5.76,"2":9.439,"3":96.12,"4":31.4,"5":13.32,"6":10.03}},
-"300 edges for each node: make the index":{"unit":"ns per edge","base":{"0":11.53,"1":6.97,"2":6.942},"native":{"0":11.13,"1":6.748,"2":6.708}},
-"300 edges for each node: ns per search":{"unit":"ns","base":{"1":7.71,"2":8.198,"3":44.34,"4":23.85,"5":15.72,"6":11.03},"native":{"1":7.535,"2":8.322,"3":44.56,"4":22.28,"5":15.58,"6":10.94}}
+"4 edges for each node: make the index":{"unit":"ns per edge","base":{"0":3.111,"1":2.09,"2":0.1945},"native":{"0":3.063,"1":2.042,"2":0.1458}},
+"4 edges for each node: ns per search":{"unit":"ns","base":{"1":5.241,"2":7.049,"3":7.661,"4":6.825,"5":6.252,"6":4.473},"native":{"1":5.143,"2":6.86,"3":7.937,"4":6.716,"5":6.152,"6":4.7}},
+"4 edges, many nodes: make the index":{"unit":"ns per edge","base":{"0":7.346,"1":10.62,"2":0.2027},"native":{"0":7.17,"1":10.41,"2":0.1495}},
+"4 edges, many nodes: ns per search":{"unit":"ns","base":{"1":10.16,"2":12.71,"3":12.29,"4":12.73,"5":14,"6":11},"native":{"1":9.95,"2":12.36,"3":12.18,"4":12.16,"5":13.9,"6":11.3}},
+"30 edges for each node: make the index":{"unit":"ns per edge","base":{"0":3.42,"1":1.972,"2":1.567},"native":{"0":3.241,"1":1.972,"2":1.534}},
+"30 edges for each node: ns per search":{"unit":"ns","base":{"1":8.184,"2":9.644,"3":12.6,"4":15.72,"5":9.001,"6":4.611},"native":{"1":8.186,"2":9.573,"3":13.22,"4":15.63,"5":9.229,"6":4.823}},
+"30 edges, many nodes: make the index":{"unit":"ns per edge","base":{"0":9.184,"1":11.76,"2":8.969},"native":{"0":9.032,"1":11.76,"2":8.88}},
+"30 edges, many nodes: ns per search":{"unit":"ns","base":{"1":13.95,"2":17.97,"3":24.89,"4":24.76,"5":38.18,"6":16.41},"native":{"1":13.51,"2":16.8,"3":23.18,"4":23.22,"5":38.79,"6":16.55}},
+"hubs with 2,000 edges among nodes with 4: make the index":{"unit":"ns per edge","base":{"0":5.943,"1":5.713,"2":5.018},"native":{"0":6.197,"1":5.524,"2":4.832}},
+"hubs with 2,000 edges among nodes with 4: ns per search":{"unit":"ns","base":{"1":6.226,"2":10.1,"3":102.4,"4":38.31,"5":14.17,"6":5.621},"native":{"1":6.117,"2":9.985,"3":102.2,"4":33.84,"5":14.62,"6":6.058}},
+"300 edges for each node: make the index":{"unit":"ns per edge","base":{"0":5.623,"1":7.512,"2":7.629},"native":{"0":5.768,"1":7.298,"2":7.337}},
+"300 edges for each node: ns per search":{"unit":"ns","base":{"1":8.367,"2":9.662,"3":46.18,"4":25.57,"5":16.73,"6":5.337},"native":{"1":8.402,"2":9.061,"3":47.3,"4":23.73,"5":16.78,"6":6.095}}
 }}

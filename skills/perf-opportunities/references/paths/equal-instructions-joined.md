@@ -15,8 +15,8 @@ Problem: Give each instruction of a program the number of the first one that is 
 
 ## Go straight to
 
-- size: up to 10,000 instructions: **G** (`filament-014` + `curl-002` + `redis-001` + `tigerbeetle-050`). Gain over A 4.0-6.6x, B 3.4-5.3x, C 3.2-4.9x, D 3.9-6.3x, E 3.2-4.5x, F 2.2-3.2x, H 5.0-8.9x.
-- size: 1,000,000 instructions: **F** (`filament-014` + `curl-002` + `redis-001`). Gain over A 1.98-2.1x, B 1.63-1.76x, C 1.48-1.67x, D 1.91-1.99x, E 1.39-1.52x, G 1.01-1.45x, H 2.6-2.7x.
+- size: up to 10,000 instructions: **G** (`filament-014` + `curl-002` + `redis-001` + `tigerbeetle-050`). Gain over A 3.9-6.4x, B 3.3-5.3x, C 3.1-4.8x, D 3.8-6.3x, E 2.9-4.4x, F 1.94-2.6x, H 2.3-4.0x.
+- size: 1,000,000 instructions: **F** (`filament-014` + `curl-002` + `redis-001`). Gain over A 1.95-2.0x, B 1.61-1.71x, C 1.47-1.62x, D 1.90-1.99x, E 1.38-1.51x, G 1.00-1.42x, H 1.32-1.50x.
 - Anything else: **G** (`filament-014` + `curl-002` + `redis-001` + `tigerbeetle-050`), the best over all measured cases without special needs.
 
 ## Notes

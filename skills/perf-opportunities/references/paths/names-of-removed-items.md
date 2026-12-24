@@ -12,12 +12,10 @@ Problem: Items are removed; remove also all names that belong to them from one l
 
 ## Go straight to
 
-- size: a few hundred items; rate: about 1 in 100 removed:
-  - Compiled for plain x86-64: **C** (`envoy-011` + `curl-015`). Gain over A 1.15x, B 1.78x, D 45x, E 3.3x.
-    - If the items have no small numbers of their own: **A**. Gain over B 1.54x, D 39x.
-  - Compiled with AVX-512 allowed: **A**. Gain over B 1.64x, C 0.96x, D 42x, E 3.5x.
-- size: thousands of items, or a few hundred of which many are removed: **C** (`envoy-011` + `curl-015`). Gain over A 17-363x, B 2.1-5.6x, D 16-99x, E 1.55-8.3x.
-  - If the items have no small numbers of their own: **B** (`envoy-011`). Gain over A 4.4-69x, D 6.1-38x.
+- size: a few hundred items; rate: about 1 in 100 removed: **C** (`envoy-011` + `curl-015`). Gain over A 1.03-1.22x, B 1.68-1.81x, D 43-45x, E 3.4-3.7x.
+  - If the items have no small numbers of their own: **A**. Gain over B 1.48-1.63x, D 37-42x.
+- size: thousands of items, or a few hundred of which many are removed: **C** (`envoy-011` + `curl-015`). Gain over A 16-365x, B 2.2-5.6x, D 16-92x, E 1.63-6.3x.
+  - If the items have no small numbers of their own: **B** (`envoy-011`). Gain over A 4.6-70x, D 5.8-42x.
 - Anything else: **B** (`envoy-011`), the best over all measured cases without special needs.
 
 ## Notes

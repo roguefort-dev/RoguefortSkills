@@ -1,14 +1,14 @@
 {"versions":["an entry for each edge","harfbuzz map from parent to count","list of parents with counts"],"cases":{
-"1 or 2 edges for a node, only built, ns per step":{"unit":"ns","base":{"0":1.115,"1":3.356,"2":2.185},"native":{"0":1.183,"1":3.462,"2":2.019}},
-"1 or 2 edges for a node, half questions, ns per step":{"unit":"ns","base":{"0":2.25,"1":3.237,"2":2.97},"native":{"0":2.187,"1":3.252,"2":2.969}},
-"1 or 2 edges for a node, only moved, ns per step":{"unit":"ns","base":{"0":2.566,"1":5.149,"2":5.383},"native":{"0":2.551,"1":5.307,"2":5.476}},
-"8 parents for a node, only built, ns per step":{"unit":"ns","base":{"0":0.866,"1":4.453,"2":5.26},"native":{"0":0.9003,"1":4.628,"2":5.308}},
-"8 parents for a node, half questions, ns per step":{"unit":"ns","base":{"0":2.302,"1":2.93,"2":4.875},"native":{"0":2.235,"1":3.05,"2":4.893}},
-"8 parents for a node, only moved, ns per step":{"unit":"ns","base":{"0":3.434,"1":4.743,"2":7.804},"native":{"0":3.382,"1":4.876,"2":7.85}},
-"1,000 parents for a node, only built, ns per step":{"unit":"ns","base":{"0":0.9137,"1":3.415,"2":60.98},"native":{"0":0.9102,"1":2.525,"2":61.34}},
-"1,000 parents for a node, half questions, ns per step":{"unit":"ns","base":{"0":13.75,"1":2.364,"2":46.13},"native":{"0":13.9,"1":2.329,"2":45.92}},
-"1,000 parents for a node, only moved, ns per step":{"unit":"ns","base":{"0":26.18,"1":2.952,"2":72.23},"native":{"0":26.78,"1":3.073,"2":72.17}},
-"1,000 edges from 3 parents, only built, ns per step":{"unit":"ns","base":{"0":0.9065,"1":1.652,"2":3.973},"native":{"0":0.907,"1":1.714,"2":4.037}},
-"1,000 edges from 3 parents, half questions, ns per step":{"unit":"ns","base":{"0":3.052,"1":1.223,"2":3.523},"native":{"0":2.986,"1":1.279,"2":3.518}},
-"1,000 edges from 3 parents, only moved, ns per step":{"unit":"ns","base":{"0":3.21,"1":1.56,"2":5.015},"native":{"0":3.131,"1":1.621,"2":5.018}}
+"1 or 2 edges for a node, only built, ns per step":{"unit":"ns","base":{"0":1.068,"1":3.318,"2":2.186},"native":{"0":1.204,"1":3.451,"2":1.837}},
+"1 or 2 edges for a node, half questions, ns per step":{"unit":"ns","base":{"0":2.226,"1":3.237,"2":2.945},"native":{"0":2.195,"1":3.202,"2":2.944}},
+"1 or 2 edges for a node, only moved, ns per step":{"unit":"ns","base":{"0":2.579,"1":5.173,"2":5.363},"native":{"0":2.527,"1":5.388,"2":5.451}},
+"8 parents for a node, only built, ns per step":{"unit":"ns","base":{"0":0.8898,"1":4.331,"2":5.222},"native":{"0":0.8953,"1":4.775,"2":5.263}},
+"8 parents for a node, half questions, ns per step":{"unit":"ns","base":{"0":2.308,"1":2.923,"2":4.848},"native":{"0":2.254,"1":3.065,"2":4.821}},
+"8 parents for a node, only moved, ns per step":{"unit":"ns","base":{"0":3.425,"1":4.739,"2":7.835},"native":{"0":3.396,"1":4.892,"2":7.873}},
+"1,000 parents for a node, only built, ns per step":{"unit":"ns","base":{"0":0.9453,"1":2.965,"2":61.34},"native":{"0":0.9065,"1":2.21,"2":60.77}},
+"1,000 parents for a node, half questions, ns per step":{"unit":"ns","base":{"0":14.01,"1":2.417,"2":45.88},"native":{"0":13.57,"1":2.409,"2":45.91}},
+"1,000 parents for a node, only moved, ns per step":{"unit":"ns","base":{"0":26.86,"1":2.94,"2":71.73},"native":{"0":26.32,"1":3.065,"2":72.22}},
+"1,000 edges from 3 parents, only built, ns per step":{"unit":"ns","base":{"0":0.9092,"1":1.653,"2":3.983},"native":{"0":0.8979,"1":1.72,"2":3.998}},
+"1,000 edges from 3 parents, half questions, ns per step":{"unit":"ns","base":{"0":3.056,"1":1.231,"2":3.518},"native":{"0":2.937,"1":1.282,"2":3.51}},
+"1,000 edges from 3 parents, only moved, ns per step":{"unit":"ns","base":{"0":3.242,"1":1.556,"2":5.026},"native":{"0":3.156,"1":1.621,"2":5.004}}
 }}

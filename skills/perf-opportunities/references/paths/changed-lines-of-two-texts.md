@@ -13,8 +13,8 @@ Problem: Find a shortest list of deleted and inserted lines between two versions
 
 ## Go straight to
 
-- shape: changes in one part of the text, or none: **F** (`git-045` + `zstd-084`). Gain over A 15-113x, B 4.9-41x, C 5.6-41x, D 14-113x, E 1.04-2.0x.
-- shape: about 30 changes spread over the whole text: **B**. Gain over A 2.6-2.8x, C 2.5-2.7x, D 2.6-2.8x, E 2.4-2.6x, F 0.92-0.96x.
+- shape: changes in one part of the text, or none: **F** (`git-045` + `zstd-084`). Gain over A 8.4-72x, B 4.9-38x, C 5.3-38x, D 8.3-71x, E 1.00-1.47x.
+- shape: about 30 changes spread over the whole text: **B**. Gain over A 1.70-1.85x, C 1.64-1.85x, D 1.66-1.83x, E 1.56-1.79x, F 0.91-0.96x.
 - Anything else: **F** (`git-045` + `zstd-084`), the best over all measured cases without special needs.
 
 ## Notes

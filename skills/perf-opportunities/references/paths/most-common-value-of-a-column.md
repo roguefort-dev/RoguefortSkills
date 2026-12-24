@@ -4,7 +4,7 @@ Problem: Find the most frequent value of a column of whole numbers, the smallest
 
 ## Versions
 
-- **A**: a hash table of the library with a count for each value
+- **A**: a hash table of the library with a count in the entry of each value
 - **B**: a flat hash table that points to counts stored elsewhere
 - **C** `clickhouse-064`: a flat hash table with the count in the slot beside the key
 - **D** `arrow-011`: a sorted copy, whose runs of equal values are measured
@@ -14,11 +14,12 @@ Problem: Find the most frequent value of a column of whole numbers, the smallest
 
 ## Go straight to
 
-- shape: the range of the values is not larger than the number of rows: **F** (`duckdb-001` + `clickhouse-064`). Gain over A 8.7-17x, B 8.8-30x, C 1.66-6.5x, D 4.6-16x, E 3.1-16x, G 0.96-1.25x.
-- shape: values far apart, each about 20 times or more: **C** (`clickhouse-064`). Gain over A 2.5-3.7x, B 3.4-4.1x, D 2.3-3.5x, E 2.3-3.5x, F 1.04-1.22x, G 2.5-3.8x.
-- shape: a range larger than the number of rows, most values only once or a few times: **E** (`arrow-011`). Gain over A 2.5-4.6x, B 4.5-8.1x, C 1.80-3.9x, D 1.11-1.51x, F 1.81-3.9x, G 1.07-1.68x.
+- shape: the range of the values is not larger than the number of rows: **F** (`duckdb-001` + `clickhouse-064`). Gain over A 1.85-14x, B 1.93-25x, C 1.42-7.0x, D 4.5-15x, E 3.0-15x, G 0.94-1.12x.
+- shape: values far apart, each about 20 times or more: **A**. Gain over B 1.04-1.88x, C 1.05-1.29x, D 2.6-4.1x, E 2.6-4.2x, F 1.11-1.51x, G 2.7-4.3x.
+- shape: a range larger than the number of rows, most values only once or a few times: **E** (`arrow-011`). Gain over A 2.0-3.9x, B 3.8-7.0x, C 1.92-3.9x, D 1.10-1.51x, F 1.92-3.8x, G 1.10-1.67x.
 - Anything else: **G** (`duckdb-001` + `arrow-011`), the best over all measured cases without special needs.
 
 ## Notes
 
 - See the path `groups-by-two-small-keys` if rows are grouped by two columns and a value is added up.
+- The table of A was timed with a cheap hash. With a hash that resists chosen keys, which many libraries take by default, C is faster.

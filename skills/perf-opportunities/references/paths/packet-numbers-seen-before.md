@@ -11,10 +11,10 @@ Problem: Refuse packets whose number was seen before or is older than a window.
 
 ## Go straight to
 
-- size: a window of up to 256 numbers; use: speed counts: **D** (`boringssl-090`). Gain over A 4.3-35x, B 1.11-4.3x, C 1.12-1.86x.
-  - If memory is tight: **C** (`boringssl-090`). Gain over A 3.9-20x, B 0.94-2.3x.
-- size: a window of thousands of numbers; use: speed counts: **D** (`boringssl-090`). Gain over A 7.9-34x, B 6.3-52x, C 1.19-1.88x.
-  - If memory is tight: **C** (`boringssl-090`). Gain over A 6.6-22x, B 5.3-34x.
+- size: a window of up to 256 numbers; use: speed counts: **D** (`boringssl-090`). Gain over A 2.8-20x, B 1.05-4.2x, C 1.07-1.91x.
+  - If memory is tight: **C** (`boringssl-090`). Gain over A 2.5-12x, B 0.96-2.3x.
+- size: a window of thousands of numbers; use: speed counts: **D** (`boringssl-090`). Gain over A 5.1-19x, B 7.3-52x, C 1.17-1.75x.
+  - If memory is tight: **C** (`boringssl-090`). Gain over A 4.2-11x, B 6.0-30x.
 - use: the memory for each session counts (fewest bytes): **B** (`boringssl-128`). Gain over C 1.50-1.98x, D 33-63x.
 - Anything else: **C** (`boringssl-090`), the best over all measured cases without special needs.
 

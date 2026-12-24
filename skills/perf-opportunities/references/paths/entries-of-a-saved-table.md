@@ -15,7 +15,7 @@ Problem: Open a saved table and look up entries in it.
 
 ## Go straight to
 
-- size: any: **G** (`postgresql-078` + `aeron-041` + `sqlite-058` + `sqlite-080`). Gain over A 35-5113x, B 9.5-1281x, C 9.1-1210x, D 9.6-41x, E 3.6-26x, F 4.2-35x, H 1.10-3.2x.
+- size: any: **G** (`postgresql-078` + `aeron-041` + `sqlite-058` + `sqlite-080`). Gain over A 35-5159x, B 9.5-1273x, C 9.0-1215x, D 9.5-28x, E 3.6-28x, F 4.1-40x, H 1.08-3.3x.
   - If the file has to stay as it is: **A**.
 
 ## Notes

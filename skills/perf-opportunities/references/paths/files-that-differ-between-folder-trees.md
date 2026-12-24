@@ -13,8 +13,8 @@ Problem: List the files that differ between a folder tree and one or several old
 
 ## Go straight to
 
-- shape: two trees, some files changed: **D** (`polars-046`). Gain over A 7.3-173x, B 5.9-140x, C 1.82-42x, E 0.99-1.00x, F 0.99-1.03x.
-- shape: one tree against two or more older ones: **E** (`git-057` + `polars-046`). Gain over A 72-83x, B 55-65x, C 16x, D 2.4-3.5x.
+- shape: two trees, some files changed: **D** (`polars-046`). Gain over A 6.4-154x, B 5.7-136x, C 1.82-41x, E 0.97-1.00x, F 0.99-1.05x.
+- shape: one tree against two or more older ones: **E** (`git-057` + `polars-046`). Gain over A 64-65x, B 56-61x, C 16x, D 2.4-3.6x.
 - Anything else: **E** (`git-057` + `polars-046`), the best over all measured cases without special needs.
 
 ## Notes

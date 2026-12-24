@@ -12,11 +12,11 @@ Problem: An allocator keeps every live block in a linked list behind a lock, and
 
 ## Go straight to
 
-- threads: 1:
-  - Compiled for plain x86-64: **C** (`rocksdb-158` + `dolphin-297`). Gain over A 1.04-2.5x, B 1.04-1.22x, D 1.05-1.07x, E 0.92-0.96x.
-  - Compiled with AVX-512 allowed: **E**. Gain over A 1.10-1.15x, B 1.11-1.13x, C 1.09-1.13x, D 1.13-1.16x.
-    - If somebody has to find all live blocks, for a report or to free them together: **A**. Gain over B 0.99-1.01x, C 0.95-1.02x, D 1.01-1.02x.
-- threads: 2 to 8: **D** (`duckdb-137`). Gain over A 1.53-24x, B 1.08-18x, C 0.83-14x, E 0.73-1.31x. Slower than C in "2 threads, one block in 50 of 300 KB" (compiled for plain x86-64), E in "4 threads, one block in 50 of 300 KB" (compiled for plain x86-64).
+- threads: 1: **B** (`rocksdb-158`). Gain over A 0.95-1.16x, C 0.86-0.98x, D 0.97-1.07x, E 0.84-1.09x. Slower than C in "1 threads, one block in 50 of 300 KB" (compiled for plain x86-64), E in "1 threads" (compiled for plain x86-64).
+- threads: 2 to 8:
+  - Compiled for plain x86-64: **D** (`duckdb-137`). Gain over A 1.93-23x, B 1.63-18x, C 1.53-12x, E 0.87-1.28x. Slower than E in "8 threads, one block in 50 of 300 KB" (compiled for plain x86-64).
+  - Compiled with AVX-512 allowed: **E**. Gain over A 2.1-25x, B 1.17-19x, C 1.19-16x, D 0.93-1.60x.
+    - If somebody has to find all live blocks, for a report or to free them together: **D** (`duckdb-137`). Gain over A 1.33-24x, B 0.73-18x, C 0.86-15x. Slower than B in "2 threads, one block in 50 of 300 KB" (compiled with AVX-512), C in "2 threads, one block in 50 of 300 KB" (compiled with AVX-512).
 - Anything else: **D** (`duckdb-137`), the best over all measured cases without special needs.
 
 ## Notes

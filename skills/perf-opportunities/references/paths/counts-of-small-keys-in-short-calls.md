@@ -15,10 +15,10 @@ Problem: A function gets a short list of 16-bit numbers and says how many differ
 
 ## Go straight to
 
-- size: about 8 numbers in a call: **H** (`luajit-020`). Gain over A 8.9-20x, B 4.2-6.1x, C 2.3-3.5x, D 87-142x, E 1.16-1.68x, F 1.09-1.71x, G 0.97-1.06x.
-- size: about 60 numbers in a call or more; hits: only about a dozen different ones: **E** (`eigen-020`). Gain over A 7.5-11x, B 7.4-7.9x, C 3.3-4.5x, D 0.75-31x, F 1.00x, G 0.92-2.5x, H 0.91-2.4x. Slower than D in "400000 numbers in a call, 12 different: ns per number" (compiled for plain x86-64).
-- size: about 60 to 1,000 numbers in a call; hits: drawn from hundreds of different ones or more: **H** (`luajit-020`). Gain over A 20-28x, B 7.4-14x, C 4.4-9.1x, D 2.8-34x, E 1.15-1.66x, F 1.16-1.65x, G 1.05-1.34x.
-- size: 20,000 numbers in a call or more; hits: drawn from hundreds of different ones or more: **D** (`duckdb-001`). Gain over A 11-30x, B 10-18x, C 9.8-19x, E 1.24-1.81x, F 1.24-1.52x, G 1.29-1.77x, H 1.07-1.28x.
+- size: about 8 numbers in a call: **H** (`luajit-020`). Gain over A 8.6-18x, B 4.2-5.5x, C 2.5-3.7x, D 95-143x, E 1.10-1.72x, F 1.12-1.76x, G 0.96-1.05x.
+- size: about 60 numbers in a call or more; hits: only about a dozen different ones: **E** (`eigen-020`). Gain over A 1.93-8.0x, B 1.91-5.3x, C 3.3-4.6x, D 0.76-30x, F 0.99-1.02x, G 0.90-2.5x, H 0.91-2.4x. Slower than D in "400000 numbers in a call, 12 different: ns per number" (compiled for plain x86-64).
+- size: about 60 to 1,000 numbers in a call; hits: drawn from hundreds of different ones or more: **H** (`luajit-020`). Gain over A 15-24x, B 4.6-8.2x, C 4.4-9.4x, D 2.9-34x, E 1.16-1.65x, F 1.15-1.67x, G 1.03-1.34x.
+- size: 20,000 numbers in a call or more; hits: drawn from hundreds of different ones or more: **D** (`duckdb-001`). Gain over A 2.8-22x, B 2.7-8.2x, C 9.8-20x, E 1.25-1.80x, F 1.25-1.53x, G 1.30-1.79x, H 1.08-1.29x.
 - Anything else: **H** (`luajit-020`), the best over all measured cases without special needs.
 
 ## Notes

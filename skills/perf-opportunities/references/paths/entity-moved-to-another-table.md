@@ -15,7 +15,7 @@ Problem: Move an entity with its components to the table for its new set of comp
 
 ## Go straight to
 
-- size: any: **H** (`bevy-044` + `bevy-081` + `bevy-082`). Gain over A 2.2-4.0x, B 1.11-2.9x, C 1.10-1.50x, D 0.92-1.20x, E 0.89-1.03x, F 0.94-2.2x, G 0.99-1.53x. Slower than E in "3 columns, tables of 200 rows" (compiled with AVX-512).
+- size: any: **H** (`bevy-044` + `bevy-081` + `bevy-082`). Gain over A 2.1-3.9x, B 1.10-2.8x, C 1.10-1.50x, D 0.92-1.17x, E 0.90-0.99x, F 0.93-2.2x, G 0.99-1.47x.
 
 ## Notes
 

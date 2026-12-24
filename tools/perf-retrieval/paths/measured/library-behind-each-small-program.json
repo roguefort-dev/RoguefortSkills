@@ -1,7 +1,7 @@
 {"versions":["text of the library parsed each time","luajit-028 compiled library, loaded whole","ispc-006 compiled, only what is reached"],"cases":{
-"300 functions, 3 named: ns per program":{"unit":"ns","base":{"0":290900,"1":75170,"2":9186},"native":{"0":293900,"1":68260,"2":8652}},
-"300 functions, 30 named: ns per program":{"unit":"ns","base":{"0":468700,"1":94170,"2":56490},"native":{"0":332200,"1":63130,"2":34690}},
-"3000 functions, 3 named: ns per program":{"unit":"ns","base":{"0":2907000,"1":847400,"2":260100},"native":{"0":2822000,"1":637000,"2":237100}},
-"3000 functions, 30 named: ns per program":{"unit":"ns","base":{"0":2657000,"1":630000,"2":415400},"native":{"0":2655000,"1":632600,"2":441600}},
-"3000 functions, 300 named: ns per program":{"unit":"ns","base":{"0":2644000,"1":694200,"2":690900},"native":{"0":2707000,"1":682700,"2":668100}}
+"300 functions, 3 named: ns per program":{"unit":"ns","base":{"0":291400,"1":65440,"2":8800},"native":{"0":297200,"1":70220,"2":8818}},
+"300 functions, 30 named: ns per program":{"unit":"ns","base":{"0":293600,"1":54320,"2":33430},"native":{"0":312200,"1":55700,"2":32930}},
+"3000 functions, 3 named: ns per program":{"unit":"ns","base":{"0":2788000,"1":589600,"2":241200},"native":{"0":2758000,"1":529600,"2":226700}},
+"3000 functions, 30 named: ns per program":{"unit":"ns","base":{"0":2767000,"1":664300,"2":442800},"native":{"0":2842000,"1":642900,"2":416700}},
+"3000 functions, 300 named: ns per program":{"unit":"ns","base":{"0":2781000,"1":723000,"2":729800},"native":{"0":2788000,"1":695200,"2":684300}}
 }}

@@ -12,8 +12,8 @@ Problem: Copy nested lists in depth; a list that is used twice must be used twic
 
 ## Go straight to
 
-- size: any: **E** (`croaring-075`). Gain over A 77-141x, B 24-113x, C 23-66x, D 22-64x.
-  - If the storage order is given: **C** (`sqlite-012`). Gain over A 2.0-3.6x, B 1.03-1.99x, D 0.94-0.99x.
+- size: any: **E** (`croaring-075`). Gain over A 5.8-92x, B 5.1-85x, C 4.1-63x, D 4.1-62x.
+  - If the storage order is given: **C** (`sqlite-012`). Gain over A 1.34-2.0x, B 1.25-1.58x, D 0.93-1.00x.
 
 ## Notes
 

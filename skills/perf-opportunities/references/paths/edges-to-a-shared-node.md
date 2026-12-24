@@ -10,9 +10,9 @@ Problem: Keep for each node which parents point to it, and answer how many edges
 
 ## Go straight to
 
-- size: up to about 8 edges for a node: **A**. Gain over B 1.27-5.1x, C 1.32-6.1x.
-- size: about 1,000 edges for a node; use: edges are only added: **A**. Gain over B 1.82-3.7x, C 4.4-67x.
-- size: about 1,000 edges for a node; use: edges are also removed, or questions asked: **B** (`harfbuzz-131`). Gain over A 1.93-8.9x, C 2.8-24x.
+- size: up to about 8 edges for a node: **A**. Gain over B 1.27-5.3x, C 1.32-5.9x.
+- size: about 1,000 edges for a node; use: edges are only added: **A**. Gain over B 1.82-3.1x, C 4.4-67x.
+- size: about 1,000 edges for a node; use: edges are also removed, or questions asked: **B** (`harfbuzz-131`). Gain over A 1.95-9.1x, C 2.7-24x.
 - Anything else: **A**, the best over all measured cases without special needs.
 
 ## Notes

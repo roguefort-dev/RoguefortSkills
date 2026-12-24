@@ -13,9 +13,9 @@ Problem: Follow facts about values through nested branches of a program; where t
 
 ## Go straight to
 
-- size: up to about 1,000 values: **B**. Gain over A 24-123x, C 4.8-16x, D 2.9-6.6x, E 2.6-12x, F 0.98-4.1x.
-- size: about 20,000 values: **F** (`libjxl-076`). Gain over A 1921-1929x, B 15x, C 10-12x, D 4.8-5.4x, E 2.1-2.2x.
-  - If several branches are followed side by side and not one inside the other: **D** (`kafka-118`). Gain over A 357-399x, B 2.7-3.1x, C 2.1-2.2x.
+- size: up to about 1,000 values: **B**. Gain over A 15-93x, C 5.5-21x, D 3.0-8.5x, E 2.6-12x, F 0.98-4.3x.
+- size: about 20,000 values: **F** (`libjxl-076`). Gain over A 1337-1416x, B 16x, C 12-13x, D 5.3-5.8x, E 2.4-2.5x.
+  - If several branches are followed side by side and not one inside the other: **D** (`kafka-118`). Gain over A 243-251x, B 2.8-3.1x, C 2.2-2.3x.
 - Anything else: **B**, the best over all measured cases without special needs.
 
 ## Notes

@@ -12,9 +12,9 @@ Problem: Take a set of dead entries out of the lists that hold them; the others 
 
 ## Go straight to
 
-- rate: a few dead entries in all, or about 1% in lists of up to 60: **A**. Gain over B 23-918x, C 2.4-180x, D 1.05-1.87x, E 3.0-141x.
-- rate: about 1% dead; size: lists of thousands of entries: **C** (`envoy-011`). Gain over A 16-17x, B 9.2-10x, D 1.30-1.38x, E 1.10-1.17x.
-- rate: 20% dead or more: **E** (`envoy-011`). Gain over A 2.2-509x, B 6.9-15x, C 1.82-2.9x, D 1.60-3.5x.
+- rate: a few dead entries in all, or about 1% in lists of up to 60: **A**. Gain over B 5.5-255x, C 2.1-146x, D 0.94-2.9x, E 2.7-157x.
+- rate: about 1% dead; size: lists of thousands of entries: **C** (`envoy-011`). Gain over A 8.9-9.0x, B 1.65-1.76x, D 1.25-1.26x, E 1.13x.
+- rate: 20% dead or more: **E** (`envoy-011`). Gain over A 2.2-294x, B 4.4-9.1x, C 1.76-3.0x, D 1.55-3.5x.
 - Anything else: **D** (`envoy-011`), the best over all measured cases without special needs.
 
 ## Notes

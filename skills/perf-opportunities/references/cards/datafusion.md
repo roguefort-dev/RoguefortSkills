@@ -54,7 +54,7 @@ Why it is faster: State per group means a key, a buffer and an object for every 
 Applies elsewhere: Web / backend: Close complete sessions of a sorted log without a session store. • Native / systems: Process complete meshes of a chunk directly. • Audio / DSP / graphics: Render notes that start and end in the same block without a voice object. • Embedded: Handle frames that lie fully in the buffer without reassembly.
 Watch out: The first group of a batch may continue the open one, so it needs the merge path. Both paths must give the same result, so test groups cut at every position.
 Seen in DataFusion: 84276db3ab 2026-12-02 The bounded window operator evaluates partitions that start and end inside a batch with one call. The message gives 0.63 s for the operator on a million partitions of one row, against 0.21 s for the simpler operator on the same values, as the problem to solve.
-Where it doesn't help: when groups have only a single row: see the path `groups-inside-sorted-batches`; one running group with a reused buffer ran 1.18-1.37x faster
+Where it doesn't help: when groups have only a single row: see the path `groups-inside-sorted-batches`; one running group with a reused buffer ran 1.18-1.48x faster
 
 ### datafusion-027 — Find the n-th earlier value with a small queue in one pass
 Lens: algorithms · Source: DataFusion
@@ -251,7 +251,7 @@ Why it is faster: With an exclusive lock, all updates run one after the other, e
 Applies elsewhere: Web / backend: Count requests per route in a fixed table. • Native / systems: Count draw calls per category from several threads. • Audio / DSP / graphics: Update meters per channel from worker threads. • Embedded: Count errors per device with atomic adds.
 Watch out: A read lock still writes to a shared cache line, so many cores on short sections still slow each other down; hold a direct reference to the counter then. Waiting writers can be starved, depending on the lock.
 Seen in DataFusion: 97f72625f4 2026-09-17 The pool that tracks memory consumers changes from a mutex to a read-write lock. Growing and shrinking read the map. The peak is now computed from the value that the own addition returned, since reading the counter again can miss a peak.
-Where it doesn't help: when only one thread uses the table: a mutex ran 1.33-1.47x faster • when a user can keep a direct reference to its counter: counting through it without the lock was 3.7-36x faster • for use counts of shared items: see the path `item-with-use-count-in-a-locked-table`; locking only for the last user gained typically 8.98x with 2 to 8 threads, the read lock 2.65x
+Where it doesn't help: when only one thread uses the table: a mutex ran 1.71-1.73x faster; with 8 threads the read lock gained only 1.03-1.23x • when a user can keep a direct reference to its counter: counting through it without the lock was 2.3-27x faster • for use counts of shared items: see the path `item-with-use-count-in-a-locked-table`; locking only for the last user gained typically 8.98x with 2 to 8 threads, the read lock 2.65x
 
 ### datafusion-111 — Read blocks in the order of their statistics, best first
 Lens: scheduling · Source: DataFusion
@@ -267,7 +267,7 @@ Lens: scheduling · Source: DataFusion
 Principle: When several inputs of a merge show the same key, any of them may go first. Prefer the one that was used least since the ties began. Reset the counters by raising an epoch number, not by clearing them.
 Why it is faster: If the lowest input number always wins, one producer runs while the buffers of the others fill or their tasks stop. Alternating keeps all producers busy and the buffers short. The epoch makes the reset a single write.
 Applies elsewhere: Web / backend: Rotate between tenants whose jobs have equal priority. • Native / systems: Alternate between loaders with equally urgent assets. • Audio / DSP / graphics: Rotate the voice allocation among equal channels. • Embedded: Serve interrupt sources of equal priority in turn.
-Watch out: The merge is no longer stable: equal rows change their order across inputs. Read both counters through the epoch check, or old values decide. Measured in memory: 0.82-0.98x of taking the lowest input first. Measured in memory: 0.82-0.98x of taking the lowest input first. Measured in memory: 0.82-0.98x of taking the lowest input first. Measured in memory: 0.82-0.98x of taking the lowest input first.
+Watch out: The merge is no longer stable: equal rows change their order across inputs. Read both counters through the epoch check, or old values decide. Measured in memory: 0.82-0.98x of taking the lowest input first.
 Seen in DataFusion: f23360f1e0 2024-10-31 The sort-preserving merge counts polls for each input during a run of equal keys and prefers the input with fewer. The comments name growing buffers of the upstream operator as the reason. • 3cabfa9be6 2026-08-27 A fix: the epoch was checked only for the winner, so old counts of the challenger leaked in. On data with five distinct keys, 260,000 of 300,000 rows came out in runs of 20,000 from one input.
 Where it doesn't help: when only about 4 rows share a key: counted in a model: it changed nothing • for long stretches of equal keys: counted in a model: taking the next input behind the last winner was as good without any counters
 

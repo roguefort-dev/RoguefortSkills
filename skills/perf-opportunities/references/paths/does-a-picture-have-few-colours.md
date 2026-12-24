@@ -13,12 +13,15 @@ Problem: List the colours of a picture of 32-bit pixels if there are at most 256
 
 ## Go straight to
 
-- hits: few colours, or few until near the end; size: about a million pixels: **F** (`libjxl-007`). Gain over A 19-21x, B 2.7-4.5x, C 1.33-1.74x, D 2.7-4.5x, E 1.74-2.8x.
-  - If a picture with few colours must never be called "too many": **C** (`faiss-021`). Gain over A 12-15x, B 1.70-3.3x, D 1.70-3.3x.
-    - If the pixels use all 32 bits, as with alpha: **B** (`faiss-021`). Gain over A 4.3-7.3x, D 1.00-1.01x.
-- hits: few colours; size: about 16,000 pixels: **C** (`faiss-021`). Gain over A 9.7-11x, B 2.5-2.9x, D 2.7-3.1x, E 3.9-4.3x, F 3.4-3.9x.
-  - If the pixels use all 32 bits, as with alpha: **B** (`faiss-021`). Gain over A 3.8x, D 1.07-1.08x, E 1.48-1.53x, F 1.33-1.34x.
-- hits: thousands of colours from the start, as in a photo: **B** (`faiss-021`). Gain over A 17x, C 1.29-1.46x, D 1.06-1.11x, E 7.1-7.2x, F 9.0-9.1x.
+- hits: few colours, or few until near the end; size: about a million pixels: **F** (`libjxl-007`). Gain over A 7.5-8.9x, B 2.1-4.6x, C 1.39-1.74x, D 2.1-4.6x, E 1.77-2.8x.
+  - If a picture with few colours must never be called "too many": **C** (`faiss-021`). Gain over A 4.7-6.3x, B 1.28-3.3x, D 1.29-3.3x.
+    - If the pixels use all 32 bits, as with alpha: **B** (`faiss-021`). Gain over A 1.88-3.7x, D 0.99-1.01x.
+- hits: few colours; size: about 16,000 pixels: **C** (`faiss-021`). Gain over A 4.3-5.6x, B 2.2-3.0x, D 2.4-3.4x, E 2.9-3.9x, F 2.5-3.4x.
+  - If the pixels use all 32 bits, as with alpha:
+    - Compiled for plain x86-64: **B** (`faiss-021`). Gain over A 1.96x, D 1.08x, E 1.75x, F 1.54x.
+    - Compiled with AVX-512 allowed: **F** (`libjxl-007`). Gain over A 2.2x, B 1.18x, D 1.34x, E 1.15x.
+      - If a picture with few colours must never be called "too many": **B** (`faiss-021`). Gain over A 1.90x, D 1.14x.
+- hits: thousands of colours from the start, as in a photo: **B** (`faiss-021`). Gain over A 12-13x, C 1.27-1.48x, D 1.06-1.09x, E 6.9-7.3x, F 8.8-9.2x.
 - Anything else: **B** (`faiss-021`), the best over all measured cases without special needs.
 
 ## Notes

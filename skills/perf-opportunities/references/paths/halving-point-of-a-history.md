@@ -14,12 +14,12 @@ Problem: Find the version in a history with merges that splits the open versions
 
 ## Go straight to
 
-- shape: many merges: **G** (`faiss-003` + `box2d-001` + `dolphin-173` + `git-028`). Gain over A 47-213x, B 17-333x, C 1.51-4.2x, D 1.18-1.88x, E 13-134x, F 4.3-77x.
-  - If the very best split is needed: **D** (`box2d-001` + `dolphin-173` + `git-028`). Gain over A 27-180x, B 9.9-207x, C 1.16-2.2x.
-- size: hundreds of versions; shape: nearly one line: **F** (`faiss-003` + `git-028`). Gain over A 77-89x, B 1.96-2.0x, C 2.8-4.7x, D 1.82-2.1x, E 33-34x, G 1.53-1.80x.
-  - If the very best split is needed: **B** (`git-028`). Gain over A 39-44x, C 1.44-2.3x, D 0.93-1.04x.
-- size: thousands of versions; shape: nearly one line: **G** (`faiss-003` + `box2d-001` + `dolphin-173` + `git-028`). Gain over A 304-433x, B 4.5-25x, C 2.1-14x, D 1.07-1.36x, E 131-186x, F 2.1-5.9x.
-  - If the very best split is needed: **D** (`box2d-001` + `dolphin-173` + `git-028`). Gain over A 269-403x, B 3.9-18x, C 1.87-12x.
+- shape: many merges: **G** (`faiss-003` + `box2d-001` + `dolphin-173` + `git-028`). Gain over A 47-236x, B 17-292x, C 1.72-4.7x, D 1.14-2.1x, E 14-145x, F 4.4-73x.
+  - If the very best split is needed: **D** (`box2d-001` + `dolphin-173` + `git-028`). Gain over A 30-178x, B 11-195x, C 1.16-2.3x.
+- size: hundreds of versions; shape: nearly one line: **F** (`faiss-003` + `git-028`). Gain over A 86-87x, B 2.0-2.1x, C 2.8-4.5x, D 1.90-1.99x, E 34-35x, G 1.44-1.55x.
+  - If the very best split is needed: **B** (`git-028`). Gain over A 42x, C 1.32-2.2x, D 0.94-0.95x.
+- size: thousands of versions; shape: nearly one line: **G** (`faiss-003` + `box2d-001` + `dolphin-173` + `git-028`). Gain over A 276-666x, B 4.0-44x, C 3.2-17x, D 1.25-1.36x, E 120-286x, F 1.73-11x.
+  - If the very best split is needed: **D** (`box2d-001` + `dolphin-173` + `git-028`). Gain over A 213-523x, B 3.1-33x, C 2.5-13x.
 - Anything else: **D** (`box2d-001` + `dolphin-173` + `git-028`), the best over all measured cases without special needs.
 
 ## Notes

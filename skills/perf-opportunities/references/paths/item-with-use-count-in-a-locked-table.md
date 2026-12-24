@@ -11,9 +11,9 @@ Problem: Items with use counts stand in a table that several threads share; an i
 
 ## Go straight to
 
-- use: items stay in use for a long time: **B** (`envoy-115`). Gain over A 2.0-14x, C 1.90-4.2x, D 0.96-4.0x.
-- use: items are made and removed all the time; threads: 1: **B** (`envoy-115`). Gain over A 1.25-1.30x, C 1.34-1.36x, D 1.25-1.26x.
-- use: items are made and removed all the time; threads: 2 or more: **D** (`rocksdb-161`). Gain over A 3.9-9.4x, B 3.0-7.1x, C 5.2-13x.
+- use: items stay in use for a long time: **B** (`envoy-115`). Gain over A 1.80-12x, C 1.93-5.4x, D 0.99-3.6x.
+- use: items are made and removed all the time; threads: 1: **B** (`envoy-115`). Gain over A 1.26-1.30x, C 1.35-1.39x, D 1.26-1.30x.
+- use: items are made and removed all the time; threads: 2 or more: **D** (`rocksdb-161`). Gain over A 2.8-10x, B 2.2-7.8x, C 3.2-13x.
 - Anything else: **B** (`envoy-115`), the best over all measured cases without special needs.
 
 ## Notes

@@ -10,7 +10,7 @@ Problem: Make an index in the order of the positions from entries that come in a
 
 ## Go straight to
 
-- size: any: **C** (`duckstation-243`). Gain over A 4.0-5.5x, B 4.1-5.7x.
+- size: any: **C** (`duckstation-243`). Gain over A 3.8-5.5x, B 3.8-5.7x.
 
 ## Notes
 

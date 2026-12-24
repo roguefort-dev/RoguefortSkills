@@ -18,8 +18,8 @@ Problem: Give a program the device buffers that it makes and frees in every fram
 - use: calls to the system are dear (fewest us of the model): **G** (`netty-048` + `melonds-141`). Gain over A 46-112x, B 1.75-2.7x, C 1.92-3.1x, D 47-113x, E 1.53-2.6x, F 11-23x, H 1.50-2.3x. The price of the calls is assumed (5 us to make, 3 us to destroy, 0.25 us for each page) and not measured.
   - If memory is tight: **A**. Gain over D 1.01-1.02x.
 - use: memory counts (fewest MB): **A**. Gain over B 1.28-1.78x, C 1.21-1.58x, D 1.07-1.11x, E 1.45-1.88x, F 1.68-2.9x, G 1.28-1.81x, H 1.27-1.70x.
-- use: only the time of the bookkeeping counts: **B** (`melonds-141`). Gain over A 0.98-1.28x, C 0.99-1.04x, D 1.34-1.43x, E 0.91-0.95x, F 5.2-6.3x, G 0.97-1.26x, H 1.02-1.11x.
-  - If memory is tight: **A**. Gain over D 1.11-1.39x.
+- use: only the time of the bookkeeping counts: **B** (`melonds-141`). Gain over A 0.96-1.33x, C 0.95-1.03x, D 1.38-1.68x, E 0.92-1.21x, F 4.8-5.6x, G 1.21-1.45x, H 1.07-1.30x.
+  - If memory is tight: **A**. Gain over D 1.07-1.47x.
 
 ## Notes
 

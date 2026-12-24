@@ -15,10 +15,10 @@ Problem: Find the function for a class and a method name, where a class inherits
 
 ## Go straight to
 
-- size: about 60 classes: **F**. Gain over A 56-61x, B 1.33-1.91x, C 1.21-1.58x, D 1.02-1.41x, E 1.30-1.35x, G 11-12x, H 18-60x.
-  - If classes or methods change while the program runs: **G**. Gain over A 5.0-5.1x, H 1.64-5.0x.
-- size: about 900 classes: **D** (`supercollider-038`). Gain over A 39-64x, B 1.32-1.53x, C 1.24-1.28x, E 0.95-1.38x, F 0.94-1.40x, G 15-53x, H 8.4-64x.
-  - If classes or methods change while the program runs: **H**. Gain over A 1.01-4.7x, G 0.83-1.75x. Slower than G in "900 classes, 3600 names, places with many classes" (compiled with AVX-512).
+- size: about 60 classes: **F**. Gain over A 18-21x, B 1.36-1.94x, C 1.26-1.71x, D 1.07-1.50x, E 1.23-1.33x, G 4.0-6.3x, H 8.4-20x.
+  - If classes or methods change while the program runs: **G**. Gain over A 3.3-4.6x, H 1.39-5.0x.
+- size: about 900 classes: **D** (`supercollider-038`). Gain over A 14-17x, B 1.19-1.55x, C 1.10-1.28x, E 0.89-1.19x, F 0.87-1.17x, G 7.0-14x, H 3.7-17x. Slower than E in "900 classes, 3600 names, all calls" (compiled for plain x86-64), F in "900 classes, 3600 names, all calls" (compiled for plain x86-64).
+  - If classes or methods change while the program runs: **H**. Gain over A 0.97-4.0x, G 0.74-1.95x. Slower than G in "900 classes, 3600 names, places with many classes" (compiled with AVX-512).
 - Anything else: **G**, the best over all measured cases without special needs.
 
 ## Notes

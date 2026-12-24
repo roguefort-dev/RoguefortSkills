@@ -15,7 +15,7 @@ Problem: Write the head of an HTTP reply: status, server, date, content type, le
 
 ## Go straight to
 
-- size: any: **H** (`aeron-047` + `ripgrep-033` + `envoy-083` + `fmt-020`). Gain over A 30-36x, B 5.3-6.4x, C 2.2-3.1x, D 1.85-2.6x, E 1.38-1.67x, F 1.37-1.55x, G 1.19-1.21x.
+- size: any: **H** (`aeron-047` + `ripgrep-033` + `envoy-083` + `fmt-020`). Gain over A 29-37x, B 5.1-6.3x, C 1.91-2.9x, D 1.71-2.5x, E 1.34-1.61x, F 1.34-1.60x, G 1.18-1.30x.
 
 ## Notes
 

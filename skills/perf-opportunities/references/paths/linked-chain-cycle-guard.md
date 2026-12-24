@@ -11,7 +11,7 @@ Problem: Follow a chain of links from untrusted data, add up the sizes, and refu
 
 ## Go straight to
 
-- size: any: **D** (`netty-011`). Gain over A 3.1-47x, B 0.99-7.1x, C 0.98-1.13x.
+- size: any: **D** (`netty-011`). Gain over A 2.8-42x, B 1.00-8.1x, C 0.89-1.13x. Slower than C in "chain of 8 nodes, shuffled in memory" (compiled with AVX-512).
 
 ## Notes
 

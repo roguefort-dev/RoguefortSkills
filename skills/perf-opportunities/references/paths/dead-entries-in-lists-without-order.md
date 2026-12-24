@@ -9,7 +9,7 @@ Problem: Take a few dead entries out of lists whose order does not matter.
 
 ## Go straight to
 
-- rate: a few dead entries in all, or about 1%: **B** (`aeron-006`). Gain over A 1.06-2.1x.
+- rate: a few dead entries in all, or about 1%: **B** (`aeron-006`). Gain over A 1.14-2.1x.
 
 ## Notes
 

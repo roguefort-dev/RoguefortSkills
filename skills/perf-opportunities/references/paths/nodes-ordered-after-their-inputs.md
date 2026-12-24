@@ -12,13 +12,13 @@ Problem: Put all nodes of a graph without cycles into an order in which every no
 
 ## Go straight to
 
-- order: the list already has inputs before their users: **C** (`curl-015`). Gain over A 6.5-46x, B 12-18x, D 1.05-1.56x, E 5.2-7.4x.
-  - If the nodes have no small numbers: **B**. Gain over A 0.55-2.6x. Slower than A in "order of 24 nodes, good order: ns per node" (compiled for plain x86-64).
-- order: the list has users before their inputs; size: about 24 nodes: **C** (`curl-015`). Gain over A 6.1-7.3x, B 9.3-11x, D 1.05-1.17x, E 0.98-1.12x.
-  - If the nodes have no small numbers: **A**. Gain over B 1.52-1.54x.
-- order: the list has users before their inputs; size: 1,000 nodes: **E**. Gain over A 193-195x, B 126-132x, C 10-11x, D 12x.
-  - If the nodes have no small numbers: **B**. Gain over A 1.48-1.53x.
-- Anything else: **A**, the best over all measured cases without special needs.
+- order: the list already has inputs before their users: **C** (`curl-015`). Gain over A 8.0-48x, B 8.2-9.6x, D 1.11-1.60x, E 3.9-7.5x.
+  - If the nodes have no small numbers: **B**. Gain over A 0.93-5.0x.
+- order: the list has users before their inputs; size: about 24 nodes: **E**. Gain over A 9.3-10x, B 5.3x, C 1.32-1.41x, D 1.51-1.56x.
+  - If the nodes have no small numbers: **B**. Gain over A 1.75-1.93x.
+- order: the list has users before their inputs; size: 1,000 nodes: **E**. Gain over A 197-208x, B 35-36x, C 12x, D 13x.
+  - If the nodes have no small numbers: **B**. Gain over A 5.5-6.0x.
+- Anything else: **B**, the best over all measured cases without special needs.
 
 ## Notes
 

@@ -11,11 +11,11 @@ Problem: Run code whose instructions name a type by a number, when the size of t
 
 ## Go straight to
 
-- use: a function runs once: **D** (`jemalloc-006`). Gain over A 1.07-3.0x, B 1.26-14x, C 1.11-3.2x.
-- use: a function runs a few times; size: a few dozen types: **D** (`jemalloc-006`). Gain over A 3.8-5.1x, B 1.74-5.7x, C 1.73-1.99x.
-- use: a function runs a few times; size: thousands of types: **C** (`postgresql-103`). Gain over A 2.0-2.5x, B 0.94-3.9x, D 1.09-1.53x.
-- use: a function runs hundreds of times: **B** (`postgresql-103`). Gain over A 5.7-14x, C 0.82-1.69x, D 1.28-4.7x. Slower than C in "20000 types, 15% executed, 200 runs" (compiled with AVX-512).
-- Anything else: **D** (`jemalloc-006`), the best over all measured cases without special needs.
+- use: a function runs once: **D** (`jemalloc-006`). Gain over A 0.83-1.95x, B 1.09-8.7x, C 0.90-2.1x. Slower than A in "20000 types, 100% executed, 1 runs" (compiled for plain x86-64).
+- use: a function runs a few times; size: a few dozen types: **D** (`jemalloc-006`). Gain over A 2.3-3.0x, B 1.28-3.7x, C 1.48-1.59x.
+- use: a function runs a few times; size: thousands of types: **C** (`postgresql-103`). Gain over A 1.56-1.90x, B 0.87-3.2x, D 1.18-1.57x. Slower than B in "20000 types, 100% executed, 5 runs" (compiled for plain x86-64).
+- use: a function runs hundreds of times: **B** (`postgresql-103`). Gain over A 4.5-8.0x, C 0.94-1.43x, D 1.68-3.4x.
+- Anything else: **C** (`postgresql-103`), the best over all measured cases without special needs.
 
 ## Notes
 

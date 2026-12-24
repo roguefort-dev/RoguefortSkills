@@ -12,9 +12,9 @@ Problem: Print the newest versions of a history that pass a filter, children alw
 
 ## Go straight to
 
-- use: only the first lines are wanted: **E** (`git-068` + `git-020` + `meshopt-013`). Gain over A 66-1399x, B 37-768x, C 12-285x, D 1.63-1.91x.
-  - If the versions have no stored level number: **C** (`kafka-023` + `meshopt-013`). Gain over A 4.9-6.1x, B 2.7-3.3x.
-- use: all lines are wanted: **C** (`kafka-023` + `meshopt-013`). Gain over A 1.69-1.97x, B 1.79-1.98x, D 1.87-2.1x, E 1.07-1.19x.
+- use: only the first lines are wanted: **E** (`git-068` + `git-020` + `meshopt-013`). Gain over A 57-1262x, B 31-669x, C 14-300x, D 1.46-2.1x.
+  - If the versions have no stored level number: **C** (`kafka-023` + `meshopt-013`). Gain over A 4.1-4.2x, B 2.2-2.3x.
+- use: all lines are wanted: **C** (`kafka-023` + `meshopt-013`). Gain over A 1.52-1.63x, B 1.55-1.58x, D 1.71-1.89x, E 1.11-1.24x.
 - Anything else: **C** (`kafka-023` + `meshopt-013`), the best over all measured cases without special needs.
 
 ## Notes

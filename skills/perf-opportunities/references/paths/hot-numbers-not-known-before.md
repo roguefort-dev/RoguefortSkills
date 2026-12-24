@@ -11,14 +11,15 @@ Problem: Wrap 64-bit numbers into shared objects that never change, when a few n
 
 ## Go straight to
 
-- hits: nearly all uses name one of a few hundred numbers that came a short time before:
-  - Compiled for plain x86-64: **C** (`caffeine-032`). Gain over A 4.5-4.8x, B 1.00-1.30x, D 1.84-2.2x.
-    - If memory is tight: **B** (`caffeine-032`). Gain over A 3.5-4.8x.
-  - Compiled with AVX-512 allowed: **B** (`caffeine-032`). Gain over A 3.7-4.0x, C 0.92-1.06x, D 1.76-1.88x.
-- hits: nearly all uses name one of several thousand numbers that came before: **C** (`caffeine-032`). Gain over A 1.78-1.88x, B 2.0-2.5x, D 1.32-1.33x.
-  - If memory is tight: **A**. Gain over B 1.13-1.34x.
-- hits: about half of the uses name a number that came a short time before: **A**. Gain over B 0.93-1.08x, C 1.07-1.26x, D 1.37-1.41x.
-- hits: no number comes again: **A**. Gain over B 1.19-1.23x, C 1.61-1.79x, D 2.4-2.6x.
+- hits: nearly all uses name one of a few hundred numbers that came a short time before: **D**. Gain over A 5.8-6.2x, B 1.84-1.93x, C 1.11-1.23x.
+  - If memory is tight: **B** (`caffeine-032`). Gain over A 3.0-3.2x.
+- hits: nearly all uses name one of several thousand numbers that came before: **D**. Gain over A 5.1x, B 5.5-5.6x, C 2.1-2.2x.
+  - If memory is tight: **A**. Gain over B 1.07-1.09x.
+- hits: about half of the uses name a number that came a short time before:
+  - Compiled for plain x86-64: **A**. Gain over B 1.03x, C 0.98x, D 0.93x.
+  - Compiled with AVX-512 allowed: **D**. Gain over A 1.12x, B 1.15x, C 1.07x.
+    - If memory is tight: **A**. Gain over B 1.03x.
+- hits: no number comes again: **A**. Gain over B 1.08-1.09x, C 1.45-1.54x, D 1.77-1.81x.
 - Anything else: **B** (`caffeine-032`), the best over all measured cases without special needs.
 
 ## Notes
@@ -26,3 +27,4 @@ Problem: Wrap 64-bit numbers into shared objects that never change, when a few n
 - The same object can stand for several uses, so nobody may compare objects by their address or change them.
 - The arrays here belong to one thread. The objects in them stay alive until they are replaced.
 - If the hot numbers are known to be small, `redis-067` makes fixed objects for all of them once.
+- The hash table (D) was timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower.

@@ -10,8 +10,8 @@ Problem: For each chunk of work, a thread reserves the memory it needs from a po
 
 ## Go straight to
 
-- rate: the size changes in at most 1 of 20 chunks: **B** (`datafusion-053`). Gain over A 9.0-13x, C 0.98-1.62x.
-- rate: the size changes with every chunk: **C** (`folly-025` + `duckdb-137`). Gain over A 6.2-11x, B 3.1-7.0x.
+- rate: the size changes in at most 1 of 20 chunks: **B** (`datafusion-053`). Gain over A 7.8-16x, C 0.96-1.63x.
+- rate: the size changes with every chunk: **C** (`folly-025` + `duckdb-137`). Gain over A 6.2-14x, B 3.0-7.9x.
 - Anything else: **C** (`folly-025` + `duckdb-137`), the best over all measured cases without special needs.
 
 ## Notes

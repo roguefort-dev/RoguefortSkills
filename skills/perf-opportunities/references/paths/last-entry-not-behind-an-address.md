@@ -12,11 +12,11 @@ Problem: Find the last entry whose position is not behind a given address, among
 
 ## Go straight to
 
-- size: a few hundred entries: **C** (`tantivy-018` + `rocksdb-004`). Gain over A 2.1-2.8x, B 0.94-2.7x, D 3.3-3.6x, E 7.0-7.5x.
+- size: a few hundred entries: **C** (`tantivy-018` + `rocksdb-004`). Gain over A 2.1-2.8x, B 0.93-2.7x, D 3.3-3.5x, E 6.8-7.4x.
   - If entries are added between the look-ups: **A**.
-- size: about 20,000 entries: **C** (`tantivy-018` + `rocksdb-004`). Gain over A 2.1-2.8x, B 1.14-3.0x, D 2.9-4.0x, E 6.2-7.1x.
+- size: about 20,000 entries: **C** (`tantivy-018` + `rocksdb-004`). Gain over A 2.1-2.7x, B 1.14-3.0x, D 2.9-4.0x, E 5.9-7.3x.
   - If entries are added between the look-ups: **A**.
-- size: about 1.5 million entries: **C** (`tantivy-018` + `rocksdb-004`). Gain over A 1.69-2.1x, B 1.18-1.47x, D 1.66-2.2x, E 3.0-3.1x.
+- size: about 1.5 million entries: **C** (`tantivy-018` + `rocksdb-004`). Gain over A 2.1-2.6x, B 1.49-2.1x, D 2.2-2.5x, E 4.1x.
   - If entries are added between the look-ups: **A**.
 - size: any; use: as little memory as possible (fewest bytes for each entry): **E** (`rocksdb-059`). Gain over B 3.7-3.8x, C 4.1-4.3x, D 1.15-1.16x.
 - Anything else: **A**, the best over all measured cases without special needs.

@@ -10,8 +10,8 @@ Problem: Merge two changed versions of a folder tree with their common ancestor.
 
 ## Go straight to
 
-- rate: any share of the files changed: **B** (`polars-046`). Gain over A 60-173x, C 57-175x.
-  - If a list of all files is needed at the end: **A**. Gain over C 0.95-1.09x.
+- rate: any share of the files changed: **B** (`polars-046`). Gain over A 47-146x, C 43-134x.
+  - If a list of all files is needed at the end: **A**. Gain over C 0.91-0.99x.
 
 ## Notes
 

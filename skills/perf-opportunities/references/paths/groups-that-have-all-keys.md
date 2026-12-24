@@ -16,13 +16,13 @@ Problem: Find all groups (tables, documents, entities) that hold every one of a 
 
 ## Go straight to
 
-- hits: one key is rare, or the keys never meet; use: the groups stay the same between queries: **G** (`bevy-045` + `bevy-026`). Gain over A 23-25518x, B 35-16148x, C 1.27-36x, D 2.8-281x, E 1.43-177x, F 1.02-1.47x, H 1.93-7.4x.
-  - If each query is new: **C** (`bevy-005`). Gain over A 17-1627x, B 22-1020x, D 2.1-15x, E 0.62-11x. Slower than E in "50000 groups, one key is rare" (compiled with AVX-512).
-- hits: all keys are common; use: the groups stay the same between queries: **F** (`bevy-045`). Gain over A 32-55x, B 10-22x, C 13-30x, D 37-71x, E 1.04-1.76x, G 0.93-1.00x, H 0.98-3.1x.
-  - If each query is new: **E** (`filament-004`). Gain over A 22-51x, B 7.1-18x, C 9.2-28x, D 25-61x.
-- size: up to a few thousand groups; use: new groups arrive between queries: **C** (`bevy-005`). Gain over A 47-370x, I 4.8-37x.
-- size: tens of thousands of groups; use: new groups arrive between queries: **I** (`bevy-045`). Gain over A 991-1183x, C 12-14x.
-  - If each query is new: **C** (`bevy-005`). Gain over A 80-83x.
+- hits: one key is rare, or the keys never meet; use: the groups stay the same between queries: **G** (`bevy-045` + `bevy-026`). Gain over A 25-28426x, B 35-15874x, C 1.29-35x, D 2.7-277x, E 1.45-158x, F 0.99-1.47x, H 1.42-2.4x.
+  - If each query is new: **C** (`bevy-005`). Gain over A 17-1603x, B 23-1008x, D 2.1-15x, E 0.62-8.7x. Slower than E in "50000 groups, one key is rare" (compiled with AVX-512).
+- hits: all keys are common; use: the groups stay the same between queries: **F** (`bevy-045`). Gain over A 31-55x, B 11-22x, C 14-30x, D 37-72x, E 1.04-1.79x, G 0.91-1.00x, H 0.98-1.83x.
+  - If each query is new: **E** (`filament-004`). Gain over A 21-51x, B 7.5-19x, C 9.7-28x, D 25-61x.
+- size: up to a few thousand groups; use: new groups arrive between queries: **C** (`bevy-005`). Gain over A 43-363x, I 6.1-36x.
+- size: tens of thousands of groups; use: new groups arrive between queries: **I** (`bevy-045`). Gain over A 973-1272x, C 12-16x.
+  - If each query is new: **C** (`bevy-005`). Gain over A 80-81x.
 - Anything else: **C** (`bevy-005`), the best over all measured cases without special needs.
 
 ## Notes

@@ -10,8 +10,8 @@ Problem: Walk a tree of links from untrusted data, add up the sizes, and stop if
 
 ## Go straight to
 
-- size: any: **C** (`capnp-001`). Gain over A 4.1-14x, B 1.21-1.28x.
-  - If shared parts must be found, or no large honest tree may be refused: **B**. Gain over A 3.2-12x.
+- size: any: **C** (`capnp-001`). Gain over A 3.8-13x, B 1.22-1.27x.
+  - If shared parts must be found, or no large honest tree may be refused: **B**. Gain over A 3.0-10x.
     - If the nodes have no numbers of their own: **A**.
 
 ## Notes

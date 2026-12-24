@@ -11,14 +11,14 @@ Problem: An allocator keeps its live blocks in a linked list and shall notice wh
 
 ## Go straight to
 
-- size: about a hundred live blocks: **D** (`varnish-100`). Gain over A 1.52-1.53x, B 1.39-1.46x, C 1.00x.
-  - If callers may give back a wrong address: **C** (`varnish-100`). Gain over A 1.51-1.53x, B 1.39-1.45x.
-    - If the memory in front of a wrong address may not be readable:
-      - Compiled for plain x86-64: **A**. Gain over B 0.96x.
-      - Compiled with AVX-512 allowed: **B**. Gain over A 1.10x.
-- size: thousands of live blocks: **C** (`varnish-100`). Gain over A 20-102x, B 1.14-1.25x, D 1.01-1.16x.
-  - If the memory in front of a wrong address may not be readable: **D** (`varnish-100`). Gain over A 20-90x, B 0.98-1.25x.
-    - If callers may give back a wrong address: **B**. Gain over A 16-89x.
+- size: about a hundred live blocks: **C** (`varnish-100`). Gain over A 1.50-1.52x, B 1.18-1.22x, D 1.02-1.03x.
+  - If the memory in front of a wrong address may not be readable: **D** (`varnish-100`). Gain over A 1.48-1.49x, B 1.16-1.19x.
+    - If callers may give back a wrong address: **B**. Gain over A 1.25-1.27x.
+- size: thousands of live blocks: **C** (`varnish-100`). Gain over A 20-93x, B 1.07-1.12x, D 0.99-1.05x.
+  - If the memory in front of a wrong address may not be readable:
+    - Compiled for plain x86-64: **B**. Gain over A 18-86x, D 0.92-0.97x.
+    - Compiled with AVX-512 allowed: **D** (`varnish-100`). Gain over A 20-91x, B 1.09-1.13x.
+      - If callers may give back a wrong address: **B**. Gain over A 17-84x.
 - Anything else: **B**, the best over all measured cases without special needs.
 
 ## Notes

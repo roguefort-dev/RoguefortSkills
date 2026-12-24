@@ -1,11 +1,11 @@
 {"versions":["write lock for every use","envoy-115","datafusion-109 atomic count under the read lock","rocksdb-161 16 tables, write lock"],"cases":{
-"16 items, always in use, 1 thread, per step":{"unit":"ns","base":{"0":28.95,"1":13.94,"2":29.4,"3":28.93},"native":{"0":30.02,"1":14.06,"2":29.51,"3":29.64}},
-"16 items, always in use, 2 threads, per step":{"unit":"ns","base":{"0":216.6,"1":71.52,"2":232.5,"3":77.88},"native":{"0":226.8,"1":71.76,"2":267.6,"3":77.88}},
-"16 items, always in use, 8 threads, per step":{"unit":"ns","base":{"0":5573,"1":610.6,"2":1640,"3":2164},"native":{"0":5470,"1":554.4,"2":1661,"3":2192}},
-"4000 items, always in use, 1 thread, per step":{"unit":"ns","base":{"0":34.76,"1":17.21,"2":32.73,"3":34.69},"native":{"0":35.25,"1":16.82,"2":32.72,"3":35.47}},
-"4000 items, always in use, 2 threads, per step":{"unit":"ns","base":{"0":241.5,"1":54.58,"2":230.5,"3":64.92},"native":{"0":204.2,"1":67.27,"2":258,"3":64.56}},
-"4000 items, always in use, 8 threads, per step":{"unit":"ns","base":{"0":6111,"1":425.7,"2":1259,"3":856.6},"native":{"0":6084,"1":454.4,"2":1733,"3":841.2}},
-"4000 items, made and removed again, 1 thread, per step":{"unit":"ns","base":{"0":59.13,"1":45.54,"2":62.08,"3":57.23},"native":{"0":57.03,"1":45.6,"2":61.12,"3":57.13}},
-"4000 items, made and removed again, 2 threads, per step":{"unit":"ns","base":{"0":405.3,"1":308.1,"2":536.7,"3":102.9},"native":{"0":503.3,"1":372.9,"2":587.6,"3":102.1}},
-"4000 items, made and removed again, 8 threads, per step":{"unit":"ns","base":{"0":7237,"1":5021,"2":9584,"3":772.5},"native":{"0":7025,"1":5329,"2":9686,"3":749.6}}
+"16 items, always in use, 1 thread, per step":{"unit":"ns","base":{"0":26.31,"1":14.39,"2":29.56,"3":26.34},"native":{"0":26.77,"1":14.89,"2":30.44,"3":26.58}},
+"16 items, always in use, 2 threads, per step":{"unit":"ns","base":{"0":207.9,"1":68.58,"2":245.4,"3":68.64},"native":{"0":207.6,"1":68.98,"2":220.3,"3":68.17}},
+"16 items, always in use, 8 threads, per step":{"unit":"ns","base":{"0":4344,"1":479.8,"2":1998,"3":1496},"native":{"0":4258,"1":417.5,"2":2129,"3":1521}},
+"4000 items, always in use, 1 thread, per step":{"unit":"ns","base":{"0":32.68,"1":17.11,"2":33,"3":33.16},"native":{"0":32.22,"1":17.08,"2":33.84,"3":32.58}},
+"4000 items, always in use, 2 threads, per step":{"unit":"ns","base":{"0":218,"1":65.36,"2":243.7,"3":65.42},"native":{"0":215.8,"1":65.35,"2":219.3,"3":64.87}},
+"4000 items, always in use, 8 threads, per step":{"unit":"ns","base":{"0":4696,"1":419.6,"2":2196,"3":578.4},"native":{"0":4762,"1":397.7,"2":2166,"3":654.6}},
+"4000 items, made and removed again, 1 thread, per step":{"unit":"ns","base":{"0":51.87,"1":40.02,"2":55.5,"3":51.83},"native":{"0":52.6,"1":41.85,"2":56.7,"3":52.6}},
+"4000 items, made and removed again, 2 threads, per step":{"unit":"ns","base":{"0":318.2,"1":252.4,"2":391.7,"3":112.8},"native":{"0":314.6,"1":253.4,"2":354.5,"3":111.7}},
+"4000 items, made and removed again, 8 threads, per step":{"unit":"ns","base":{"0":5512,"1":4121,"2":7073,"3":540.7},"native":{"0":5571,"1":4223,"2":6425,"3":544.9}}
 }}

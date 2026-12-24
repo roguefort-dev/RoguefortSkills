@@ -14,13 +14,13 @@ Problem: Collect all nodes of a graph that one node depends on, directly or thro
 
 ## Go straight to
 
-- shape: a tree, no node has two users: **G** (`esbuild-003` + `curl-015` + `meshopt-013` + `re2-011`). Gain over A 6.1-6.2x, B 7.7-8.0x, C 12-13x, D 1.24-1.27x, E 1.38-1.40x, F 1.28-1.33x.
-  - If the nodes have no small numbers: **A**. Gain over B 1.25-1.31x, C 2.0-2.1x.
-- shape: many nodes have several users; size: most of the graph is needed: **D** (`esbuild-003` + `curl-015`). Gain over A 57-63x, B 3.1-9.8x, C 4.4-6.1x, E 1.04-1.07x, F 0.86-1.10x, G 0.86-1.29x. Slower than F in "needed nodes, 24 nodes, much sharing: ns per question" (compiled with AVX-512), G in "needed nodes, 24 nodes, much sharing: ns per question" (compiled with AVX-512).
-  - If the nodes have no small numbers: **C** (`esbuild-003`). Gain over A 10x, B 0.54-2.2x. Slower than B in "needed nodes, 24 nodes, much sharing: ns per question" (compiled for plain x86-64).
-- size: a few nodes out of a very large graph: **F** (`esbuild-003` + `curl-015` + `meshopt-013`). Gain over B 3.8x, C 4.2x, D 4.2x, E 1.40-1.45x, G 1.08-1.09x.
-  - If the nodes have no small numbers: **B** (`esbuild-003`). Gain over C 1.10-1.11x.
-- Anything else: **B** (`esbuild-003`), the best over all measured cases without special needs.
+- shape: a tree, no node has two users: **G** (`esbuild-003` + `curl-015` + `meshopt-013` + `re2-011`). Gain over A 6.5-6.6x, B 8.1-8.3x, C 8.5x, D 1.24-1.25x, E 1.37-1.39x, F 1.28-1.32x.
+  - If the nodes have no small numbers: **A**. Gain over B 1.24-1.27x, C 1.30x.
+- shape: many nodes have several users; size: most of the graph is needed: **D** (`esbuild-003` + `curl-015`). Gain over A 57-61x, B 3.4-10x, C 2.8-4.4x, E 1.08-1.09x, F 0.92-1.13x, G 0.92-1.28x.
+  - If the nodes have no small numbers: **C** (`esbuild-003`). Gain over A 13-14x, B 0.78-3.6x. Slower than B in "needed nodes, 24 nodes, much sharing: ns per question" (compiled with AVX-512).
+- size: a few nodes out of a very large graph: **F** (`esbuild-003` + `curl-015` + `meshopt-013`). Gain over B 3.9-4.0x, C 3.3x, D 4.1-4.2x, E 1.40x, G 1.10-1.11x.
+  - If the nodes have no small numbers: **C** (`esbuild-003`). Gain over B 1.17-1.20x.
+- Anything else: **C** (`esbuild-003`), the best over all measured cases without special needs.
 
 ## Notes
 

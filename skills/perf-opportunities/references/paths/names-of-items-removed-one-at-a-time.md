@@ -12,11 +12,11 @@ Problem: Items are removed one at a time; after each one all names that belong t
 
 ## Go straight to
 
-- size: a few hundred items; rate: about 1 in 100 removed: **A**. Gain over B 36-41x, C 1.27-1.46x, D 1.14-2.2x, E 8.9-9.3x.
-- size: hundreds of thousands of items: **C** (`pcsx2-147`). Gain over B 9.9-18x, E 4.4-5.1x.
-  - If the items have no small numbers of their own: **E** (`meshopt-078`). Gain over B 2.2-3.7x.
-- size: about 10,000 items, or a few hundred of which many are removed: **C** (`pcsx2-147`). Gain over A 9.0-146x, B 12-48x, D 11-346x, E 4.5-11x.
-  - If the items have no small numbers of their own: **E** (`meshopt-078`). Gain over A 1.51-31x, B 2.7-4.4x, D 1.56-77x.
+- size: a few hundred items; rate: about 1 in 100 removed: **A**. Gain over B 38-41x, C 1.36-1.42x, D 1.14-2.2x, E 8.9x.
+- size: hundreds of thousands of items: **C** (`pcsx2-147`). Gain over B 9.7-17x, E 4.5-5.0x.
+  - If the items have no small numbers of their own: **E** (`meshopt-078`). Gain over B 2.2-3.6x.
+- size: about 10,000 items, or a few hundred of which many are removed: **C** (`pcsx2-147`). Gain over A 10-150x, B 13-53x, D 11-400x, E 4.7-12x.
+  - If the items have no small numbers of their own: **E** (`meshopt-078`). Gain over A 1.55-32x, B 2.7-4.5x, D 1.54-80x.
 - Anything else: **E** (`meshopt-078`), the best over all measured cases without special needs.
 
 ## Notes

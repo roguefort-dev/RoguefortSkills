@@ -105,7 +105,8 @@ S within the choice of pairs: the common part is always equally long, but other 
 N A calls itself as deep as both sequences together are long: long inputs overflow the stack.
 N E needs one bit for each cell, F up to two (one row for each different element as well), C, D and G 4 bytes, A and B 16.
 N Cutting off equal ends (G) can stand in front of F too; it costs one short walk.
-N F first gives each different element a number through a hash map and makes a row of bits for it.
+N F first gives each different element a number through a hash map with a cheap hash and makes a row of bits for it.
+
 == common-versions-over-a-network
 P Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent.
 S within what is sent without need: the receiver always gets all it lacks, but C, F, G and H may also send versions that it has

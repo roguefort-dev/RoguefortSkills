@@ -12,7 +12,7 @@ Problem: Keep the names of nested blocks, where an inner block never repeats a n
 
 ## Go straight to
 
-- size: any: **E** (`wasmtime-006`). Gain over A 2.4-2.9x, B 1.15-1.33x, C 1.91-2.0x, D 1.15-1.34x.
+- size: any: **E** (`wasmtime-006`). Gain over A 2.4-3.1x, B 1.14-1.30x, C 1.58-1.70x, D 1.13-1.27x.
 
 ## Notes
 

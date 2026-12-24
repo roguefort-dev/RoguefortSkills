@@ -88,6 +88,8 @@ N The full name is still needed for the report: build it there from the owner an
 N G needs a set of counters for each owner and thread, on cache lines of its own: much memory with many owners.
 N E, F and G have counters only for the statuses that are known in advance: give all others a common one.
 X metric-kept-under-a-name | if the metric has a fixed name for each object
+N The maps were timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower, and most of all for the short keys of D and E.
+
 == count-characters
 P Count the characters of a text in valid UTF-8.
 S same

@@ -12,7 +12,7 @@ Problem: Find the small value of an id with a generation that must match, or not
 
 ## Go straight to
 
-- size: any: **E** (`bevy-054`). Gain over A 1.94-6.1x, B 2.0-6.1x, C 1.71-6.1x, D 0.96-1.15x.
+- size: any: **E** (`bevy-054`). Gain over A 1.94-6.2x, B 2.0-6.1x, C 1.94-6.1x, D 0.96-1.16x.
 
 ## Notes
 

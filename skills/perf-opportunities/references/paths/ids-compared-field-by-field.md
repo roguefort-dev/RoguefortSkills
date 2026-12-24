@@ -10,8 +10,10 @@ Problem: Sort or search ids that consist of an index and a generation.
 
 ## Go straight to
 
-- use: a sort: **B** (`meshopt-039`). Gain over A 1.62-1.98x.
-- use: a search in a list without order: **C** (`meshopt-039`). Gain over A 1.99-18x, B 0.91-2.3x.
+- use: a sort: **B** (`meshopt-039`). Gain over A 1.64-1.86x.
+- use: a search in a list without order:
+  - Compiled for plain x86-64: **B** (`meshopt-039`). Gain over A 2.2-7.2x, C 1.08-1.12x.
+  - Compiled with AVX-512 allowed: **C** (`meshopt-039`). Gain over A 3.3-18x, B 1.84-2.3x.
 - Anything else: **B** (`meshopt-039`), the best over all measured cases without special needs.
 
 ## Notes

@@ -10,7 +10,7 @@ Problem: Collect all files of a tree that match one of a few patterns such as sr
 
 ## Go straight to
 
-- use: the tree lies in memory: **C** (`sqlite-013` + `nats-078`). Gain over A 11-1717x, B 10-20x.
+- use: the tree lies in memory: **C** (`sqlite-013` + `nats-078`). Gain over A 9.9-1725x, B 9.3-20x.
 - use: each folder is read from a disk (fewest folders): **B** (`sqlite-013`). Gain over A 1.00-111x, C 1.00x.
 
 ## Notes

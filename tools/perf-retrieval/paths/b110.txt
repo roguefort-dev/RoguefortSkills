@@ -521,6 +521,7 @@ N The index must be made again when the graph changes.
 N With hundreds of edges for a node an index pays sooner, with fewer searches than edges. The time for sorting in C was not measured.
 N If memory is tight, take the loops, A or B, as for few searches.
 N If the index is made again, use the memory of the last one: memory that is new from the system costs extra at its first use.
+N The hash map was timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower.
 
 == edges-for-many-modes
 P Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths.

@@ -10,7 +10,7 @@ Problem: Turn unions that stand inside unions into one node with all inputs in o
 
 ## Go straight to
 
-- size: any; shape: chains and balanced trees: **C** (`postgresql-004`). Gain over A 5.3-98x, B 0.91-2.2x.
+- size: any; shape: chains and balanced trees: **C** (`postgresql-004`). Gain over A 5.2-88x, B 0.96-2.1x.
 
 ## Notes
 

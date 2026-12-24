@@ -11,7 +11,7 @@ Problem: Several passes ask for a fact of every node of a tree; after each pass 
 
 ## Go straight to
 
-- size: any; shape: chains and balanced trees: **C** (`postgresql-111`). Gain over A 3.1-8.5x, B 1.97-3.6x, D 1.22-1.60x.
+- size: any; shape: chains and balanced trees: **C** (`postgresql-111`). Gain over A 2.6-6.4x, B 1.58-1.96x, D 1.31-1.57x.
 
 ## Notes
 

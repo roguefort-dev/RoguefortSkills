@@ -486,6 +486,7 @@ A steady | if files come and go between the questions
 X folders-walked-for-a-pattern | if the files have to be found first
 N The file must exist: D and E look only at the text of the path.
 N The time to collect the files once for C is not part of the measured time.
+N The hash set was timed with a cheap hash. A hash that resists chosen keys is slower.
 
 == formula-of-two-small-numbers
 P Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255.

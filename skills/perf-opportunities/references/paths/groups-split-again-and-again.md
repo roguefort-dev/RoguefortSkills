@@ -13,9 +13,9 @@ Problem: Find the smallest state machine: split groups of states until all state
 
 ## Go straight to
 
-- size: about 200 states; shape: most steps lead to a few states: **A**. Gain over B 0.98-0.99x, C 1.96-1.99x, D 1.29-1.31x, E 1.28-1.30x, F 59-75x.
-- size: about 200 states; shape: steps lead anywhere, or in a line: **E** (`vectorscan-032`). Gain over A 1.18-4.4x, B 1.14-4.4x, C 1.81-5.3x, D 1.00-1.06x, F 41-48x.
-- size: thousands of states: **E** (`vectorscan-032`). Gain over A 1.63-30x, B 1.84-30x, C 2.1-30x, D 0.99-1.05x, F 29-44x.
+- size: about 200 states; shape: most steps lead to a few states: **A**. Gain over B 0.99x, C 1.17-1.19x, D 1.27-1.31x, E 1.27-1.28x, F 53-70x.
+- size: about 200 states; shape: steps lead anywhere, or in a line: **E** (`vectorscan-032`). Gain over A 1.20-4.8x, B 1.14-4.8x, C 1.54-5.2x, D 1.00-1.06x, F 41-48x.
+- size: thousands of states: **E** (`vectorscan-032`). Gain over A 1.71-32x, B 1.94-32x, C 1.86-32x, D 0.97-1.08x, F 28-46x.
 - Anything else: **E** (`vectorscan-032`), the best over all measured cases without special needs.
 
 ## Notes

@@ -16,8 +16,8 @@ Problem: Tell for each name of a source text whether it is one of a few dozen fi
 
 ## Go straight to
 
-- size: any: **G** (`haproxy-009` + `croaring-054`). Gain over A 3.4-8.1x, B 1.93-4.2x, C 4.0-6.6x, D 2.8-7.2x, E 1.59-2.9x, F 1.29-2.3x, H 1.08-1.91x, I 1.77-3.0x.
-  - If up to 15 bytes behind the name may not be read: **H** (`haproxy-009` + `folly-060`). Gain over A 2.7-4.8x, B 1.45-2.2x, C 3.1-4.3x, D 2.3-3.8x, F 1.00-1.47x, I 1.33-1.89x.
+- size: any: **G** (`haproxy-009` + `croaring-054`). Gain over A 3.5-8.0x, B 1.89-4.2x, C 1.82-2.4x, D 2.9-7.5x, E 1.55-2.9x, F 1.37-2.1x, H 1.08-2.0x, I 1.72-3.0x.
+  - If up to 15 bytes behind the name may not be read: **H** (`haproxy-009` + `folly-060`). Gain over A 2.7-4.7x, B 1.42-2.2x, C 1.20-1.97x, D 2.4-4.0x, F 0.96-1.42x, I 1.33-1.81x.
 
 ## Notes
 

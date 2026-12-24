@@ -11,7 +11,7 @@ Problem: Keep the current amount and the peak for each worker, for a report that
 
 ## Go straight to
 
-- threads: any: **D** (`duckdb-137`). Gain over A 11-104x, B 16-30x, C 1.21-4.3x.
+- threads: any: **D** (`duckdb-137`). Gain over A 5.6-32x, B 9.8-30x, C 1.12-4.3x.
 
 ## Notes
 

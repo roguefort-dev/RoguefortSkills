@@ -11,8 +11,8 @@ Problem: From the id of an object to its record, when objects lie in groups and 
 
 ## Go straight to
 
-- size: any: **D** (`entt-021`). Gain over A 2.5-5.5x, B 10-21x, C 1.55-2.7x.
-  - If the ids are not kept in a list that is used again: **C** (`bevy-084`). Gain over A 1.51-2.1x, B 6.4-7.9x.
+- size: any: **D** (`entt-021`). Gain over A 2.4-5.1x, B 4.2-7.1x, C 1.55-2.6x.
+  - If the ids are not kept in a list that is used again: **C** (`bevy-084`). Gain over A 1.54-1.95x, B 2.7x.
 
 ## Notes
 

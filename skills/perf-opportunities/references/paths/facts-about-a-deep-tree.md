@@ -11,7 +11,7 @@ Problem: Give every node of a tree a fact, such as its type, that follows from t
 
 ## Go straight to
 
-- size: any; shape: chains and balanced trees: **B** (`embree-016`). Gain over A 1.24-45x, C 3.1-4.1x, D 0.98-1.20x.
+- size: any; shape: chains and balanced trees: **B** (`embree-016`). Gain over A 1.30-46x, C 2.5-3.5x, D 1.09-1.24x.
 
 ## Notes
 

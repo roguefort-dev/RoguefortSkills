@@ -17,7 +17,7 @@ Problem: Find the latest common ancestors of two versions in a history with bran
 
 ## Go straight to
 
-- size: any: **I** (`sqlite-050` + `ffmpeg-005` + `git-018` + `meshopt-013` + `luajit-020` + `rocksdb-006`). Gain over A 15-1202x, B 4.7-11x, C 3.0-5.0x, D 3.1-5.2x, E 2.8-3.1x, F 1.16-1.27x, G 1.25-1.30x, H 1.19-1.21x, J 0.98-1.02x.
+- size: any: **I** (`sqlite-050` + `ffmpeg-005` + `git-018` + `meshopt-013` + `luajit-020` + `rocksdb-006`). Gain over A 9.5-770x, B 3.7-9.1x, C 2.3-3.8x, D 2.4-4.0x, E 2.0-2.4x, F 1.13-1.21x, G 1.23-2.1x, H 1.13-1.39x, J 0.99-1.04x.
 
 ## Notes
 

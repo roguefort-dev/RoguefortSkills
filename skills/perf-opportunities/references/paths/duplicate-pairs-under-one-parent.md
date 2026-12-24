@@ -12,12 +12,12 @@ Problem: Drop repeated pairs of parent and child from a list in which all childr
 
 ## Go straight to
 
-- size: up to about 20,000 pairs; shape: lists of similar length: **E** (`meshopt-013`). Gain over A 5.1-18x, B 3.8-11x, C 1.23-3.2x, D 0.90-3.1x. Slower than D in "20000 edges, lists of 1 to 6, half repeated, ns per edge" (compiled with AVX-512).
-  - If the ids of the children are not small whole numbers with a known limit: **D** (`harfbuzz-037`). Gain over A 4.4-15x, B 2.1-11x, C 0.91-2.3x.
-- size: a million pairs; shape: 1 to 6 children for each parent: **D** (`harfbuzz-037`). Gain over A 7.6-15x, B 5.6-8.8x, C 1.36-1.61x, E 1.40-1.57x.
-- size: a million pairs; shape: 30 children or more for each parent: **D** (`harfbuzz-037`). Gain over A 5.7-7.1x, B 3.0-3.6x, C 1.00-1.02x, E 0.99-1.36x.
-- shape: one parent has nearly all pairs: **E** (`meshopt-013`). Gain over A 5.0-17x, B 2.7-6.5x, C 2.6-4.6x, D 2.5-4.0x.
-  - If the ids of the children are not small whole numbers with a known limit: **D** (`harfbuzz-037`). Gain over A 1.52-4.1x, B 1.07-1.70x, C 1.01-1.18x.
+- size: up to about 20,000 pairs; shape: lists of similar length: **E** (`meshopt-013`). Gain over A 3.8-10x, B 3.8-12x, C 1.30-3.0x, D 0.94-3.1x.
+  - If the ids of the children are not small whole numbers with a known limit: **D** (`harfbuzz-037`). Gain over A 2.6-10x, B 1.89-11x, C 0.94-2.0x.
+- size: a million pairs; shape: 1 to 6 children for each parent: **D** (`harfbuzz-037`). Gain over A 5.6-12x, B 5.5-8.7x, C 1.35-1.61x, E 1.39-1.57x.
+- size: a million pairs; shape: 30 children or more for each parent: **C** (`harfbuzz-037`). Gain over A 3.8-4.4x, B 3.1-3.5x, D 0.98-1.07x, E 1.01-1.40x.
+- shape: one parent has nearly all pairs: **E** (`meshopt-013`). Gain over A 3.2-9.4x, B 3.3-5.8x, C 2.8-4.2x, D 2.9-4.1x.
+  - If the ids of the children are not small whole numbers with a known limit: **D** (`harfbuzz-037`). Gain over A 0.96-2.3x, B 1.01-1.49x, C 0.84-1.16x. Slower than C in "20000 edges, one list of nearly all, the rest short, ns per edge" (compiled with AVX-512).
 - Anything else: **D** (`harfbuzz-037`), the best over all measured cases without special needs.
 
 ## Notes

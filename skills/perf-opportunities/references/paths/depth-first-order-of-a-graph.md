@@ -14,9 +14,9 @@ Problem: Walk a graph depth first and list each node after its children.
 
 ## Go straight to
 
-- use: speed counts; size: about 1,000 nodes: **G**. Gain over A 1.11-1.37x, B 1.25-2.3x, C 0.98-1.32x, D 1.00-1.52x, E 0.94-1.51x, F 0.96-2.2x.
-  - If the graph may be so deep that the call stack overflows: **C** (`simdjson-005`). Gain over A 1.01-1.29x, B 1.08-2.1x, D 0.86-1.41x, E 0.80-1.48x, F 0.76-1.99x. Slower than D in "1000 nodes, wide" (compiled with AVX-512), E in "1000 nodes, wide" (compiled with AVX-512), F in "1000 nodes, wide" (compiled for plain x86-64).
-- use: speed counts; size: hundreds of thousands of nodes: **E** (`bevy-110`). Gain over A 1.11-1.82x, B 1.04-1.77x, C 0.90-1.40x, D 0.85-1.54x, F 0.92-1.70x, G 0.98-2.4x. Slower than D in "200000 nodes, a long chain" (compiled for plain x86-64).
+- use: speed counts; size: about 1,000 nodes: **G**. Gain over A 1.13-1.58x, B 1.09-2.1x, C 0.98-1.37x, D 0.91-1.35x, E 0.95-1.51x, F 0.87-1.92x. Slower than F in "1000 nodes, wide" (compiled with AVX-512).
+  - If the graph may be so deep that the call stack overflows: **C** (`simdjson-005`). Gain over A 1.04-1.31x, B 0.93-1.60x, D 0.80-1.29x, E 0.79-1.41x, F 0.66-1.48x. Slower than D in "1000 nodes, wide" (compiled with AVX-512), E in "1000 nodes, wide" (compiled for plain x86-64), F in "1000 nodes, wide" (compiled for plain x86-64).
+- use: speed counts; size: hundreds of thousands of nodes: **E** (`bevy-110`). Gain over A 1.19-1.84x, B 0.93-1.60x, C 0.89-1.32x, D 0.83-1.45x, F 0.86-1.47x, G 0.89-2.1x. Slower than C in "200000 nodes, a long chain" (compiled with AVX-512), D in "200000 nodes, a long chain" (compiled with AVX-512), F in "200000 nodes, a long chain" (compiled with AVX-512), G in "200000 nodes, wide, children through a hash table" (compiled with AVX-512).
 - use: the memory of the stack counts (fewest bytes): **D** (`simdjson-005`). Gain over A 10-20x, B 2.0-4.0x, C 3.0-6.0x, E 1.32-1001x, F 2.0x.
 - Anything else: **E** (`bevy-110`), the best over all measured cases without special needs.
 

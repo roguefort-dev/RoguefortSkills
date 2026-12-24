@@ -246,6 +246,8 @@ A range | if the ids do not lie in a small known range
 > size: about 32 sets | ^32 sets
 > size: 256 sets or more | ^(256|4096) sets
 N The filter must be much larger than the number of ids: when most of its bits are set, each set is compared with all earlier ones again.
+N The hash set was timed with a cheap hash. A hash that resists chosen keys is slower.
+
 == settings-tried-on-a-picture
 P Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way.
 S within the choice of the setting: F, G and H can miss the best one, so the coded picture may be larger; it stays correct

@@ -10,7 +10,7 @@ Problem: A compiler needs a few functions of a large standard library for each s
 
 ## Go straight to
 
-- size: any: **C** (`ispc-006` + `luajit-028`). Gain over A 3.8-34x, B 1.00-8.2x.
+- size: any: **C** (`ispc-006` + `luajit-028`). Gain over A 3.8-34x, B 0.99-8.0x.
 
 ## Notes
 
