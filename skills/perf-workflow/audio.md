@@ -1,0 +1,7 @@
+# Audio and DSP
+
+Measure the real plugin or worklet alongside kernels. Match host settings and report wrapper boundaries. Sweep sample rates, block sizes, tap counts, concurrent instances and supported CPU paths. Count callback misses, p99, worst case, CPU cycles, allocations and latency. Target twice the required throughput. Preserve sample timing and full modulation. Verify whether controls update per sample, interpolate or hold. Check tap placement, feedback and rounding against reference output.
+
+Compare specialized formula kernels with whole-buffer dispatch. Reuse unchanged calculations across edits, prioritize preview slices near playback, cap retained previews and commit full computation on release. Build banks in the background and crossfade at handoff. Test dropouts and clicks. Exercise fresh silence, active modulation, drained tails, sleep, wake and sustained feedback. Share worker capacity where it wins without blocking callbacks.
+
+Map SIMD lanes and instructions per sample and block. Compare reader-ordered weights, cached profiles, compact layouts, deterministic ordering, delay-position reuse and the next supported fallback. Check switches and steady updates separately. For GPU candidates compare each prototype with CPU and predecessors. Test a single submission per block, shared resident buffers, avoiding duplicate trajectories, overlapping useful work and native versus portable APIs. Evaluate persistent kernels only where supported. Include round trips, power and long-run scheduling jitter. Keep the winning backend per workload.
