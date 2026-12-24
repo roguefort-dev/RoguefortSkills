@@ -1,0 +1,14 @@
+{"versions":["start: whole records sorted four times","indices sorted while splits are tried (no card)","the same, moved at the end as in entt-003","highway-006, records sorted at the end","highway-006, moved at the end as in entt-003","box2d-002 16 bins, records only parted"],"cases":{
+"64 records of 48 bytes: ns per record":{"unit":"ns","base":{"0":52.42,"1":61.01,"2":52.23,"3":32.99,"4":24.34,"5":13.68},"native":{"0":58.23,"1":61.01,"2":50.13,"3":32.57,"4":21.3,"5":12.92}},
+"64 records of 48 bytes":{"unit":"per cent above the cost of the best cut","base":{"5":0.2128},"native":{"5":0.2128}},
+"2000 records of 48 bytes: ns per record":{"unit":"ns","base":{"0":85.08,"1":106.1,"2":84.58,"3":58.07,"4":36.25,"5":16.32},"native":{"0":111.5,"1":113.8,"2":81.7,"3":64.92,"4":32.5,"5":13.3}},
+"2000 records of 48 bytes":{"unit":"per cent above the cost of the best cut","base":{"5":0.3344},"native":{"5":0.3344}},
+"50000 records of 48 bytes: ns per record":{"unit":"ns","base":{"0":137.2,"1":153.6,"2":127.4,"3":81.52,"4":54.64,"5":16.86},"native":{"0":199.6,"1":166.8,"2":123.3,"3":94.13,"4":50.49,"5":16.23}},
+"50000 records of 48 bytes":{"unit":"per cent above the cost of the best cut","base":{"5":0.1009},"native":{"5":0.1009}},
+"64 records of 160 bytes: ns per record":{"unit":"ns","base":{"0":89.89,"1":72.93,"2":55.84,"3":44.42,"4":27.6,"5":17.13},"native":{"0":55.54,"1":60.47,"2":50.51,"3":35.3,"4":22.21,"5":15.8}},
+"64 records of 160 bytes":{"unit":"per cent above the cost of the best cut","base":{"5":0.3359},"native":{"5":0.3359}},
+"2000 records of 160 bytes: ns per record":{"unit":"ns","base":{"0":218.4,"1":154.2,"2":88.88,"3":106,"4":39.51,"5":19.32},"native":{"0":197.6,"1":147.5,"2":85.03,"3":96.85,"4":34.86,"5":15.98}},
+"2000 records of 160 bytes":{"unit":"per cent above the cost of the best cut","base":{"5":0.1598},"native":{"5":0.1598}},
+"50000 records of 160 bytes: ns per record":{"unit":"ns","base":{"0":315.9,"1":232.3,"2":142,"3":159,"4":70.2,"5":25.82},"native":{"0":293.8,"1":220.2,"2":135.6,"3":148.6,"4":63.98,"5":24.93}},
+"50000 records of 160 bytes":{"unit":"per cent above the cost of the best cut","base":{"5":0.1009},"native":{"5":0.1009}}
+}}

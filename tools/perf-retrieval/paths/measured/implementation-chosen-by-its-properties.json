@@ -1,0 +1,8 @@
+{"versions":["start: create each and ask it","caffeine-021 ask a description, create the chosen","aeron-058 create each, tables at the first use"],"cases":{
+"2 of 24 kinds chosen, the rarest property wanted, tables of 16":{"unit":"ns","base":{"0":1317,"1":125.9,"2":812.7},"native":{"0":1466,"1":144.8,"2":795.2}},
+"12 of 24 kinds chosen, a common property wanted, tables of 16":{"unit":"ns","base":{"0":1380,"1":667.6,"2":1063},"native":{"0":1573,"1":779.2,"2":1183}},
+"2 of 24 kinds chosen, the rarest property wanted, tables of 1000":{"unit":"ns","base":{"0":3606,"1":303.1,"2":983.2},"native":{"0":2638,"1":234.9,"2":912}},
+"12 of 24 kinds chosen, a common property wanted, tables of 1000":{"unit":"ns","base":{"0":3729,"1":1860,"2":2199},"native":{"0":2803,"1":1443,"2":1839}},
+"2 of 24 kinds chosen, the rarest property wanted, tables of 100000":{"unit":"ns","base":{"0":339600,"1":27750,"2":19430},"native":{"0":331300,"1":17770,"2":11600}},
+"12 of 24 kinds chosen, a common property wanted, tables of 100000":{"unit":"ns","base":{"0":1603000,"1":1264000,"2":1265000},"native":{"0":1668000,"1":1238000,"2":1222000}}
+}}

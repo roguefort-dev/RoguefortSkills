@@ -13,9 +13,9 @@ Problem: List the places where two byte arrays of the same length differ.
 
 ## Go straight to
 
-- hits: few or no places differ: **D** (`simdjson-067`). Gain over A 6.6-30x, B 5.3-22x, C 1.73-4.1x, E 1.00-4.8x, F 0.65-1.60x. Slower than F in "16,384 bytes, 0% differ" (compiled for plain x86-64).
-- hits: a tenth of the places or more differ: **F** (`croaring-066`). Gain over A 18-50x, B 6.4-9.0x, C 11-25x, D 2.7-8.7x, E 2.2-3.5x.
-  - On a processor without AVX-512: **E** (`croaring-034`). Gain over A 5.2-13x, B 1.90-2.2x, C 3.1-5.5x, D 0.76-1.96x. Slower than D in "6 to 14 of 64 differ" (compiled for plain x86-64).
+- hits: few or no places differ: **D** (`simdjson-067`). Gain over A 6.7-29x, B 5.4-22x, C 1.74-4.1x, E 0.99-4.9x, F 0.63-1.61x. Slower than F in "16,384 bytes, 0% differ" (compiled for plain x86-64).
+- hits: a tenth of the places or more differ: **F** (`croaring-066`). Gain over A 19-50x, B 6.7-9.3x, C 11-25x, D 3.0-8.6x, E 2.3-3.6x.
+  - On a processor without AVX-512: **E** (`croaring-034`). Gain over A 5.4-12x, B 1.89-2.1x, C 3.2-5.4x, D 0.86-1.93x. Slower than D in "6 to 14 of 64 differ" (compiled for plain x86-64).
 - Anything else: **D** (`simdjson-067`), the best over all measured cases without special needs.
 
 ## Notes

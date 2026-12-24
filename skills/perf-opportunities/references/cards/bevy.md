@@ -9,7 +9,7 @@ Why it is faster: Removing the first item shifts all others, so emptying the lis
 Applies elsewhere: Web / backend: Unregister listeners in reverse order of registration. • Native / systems: Close child handles from the last to the first. • Audio / DSP / graphics: Release voices from the end of the active list. • Embedded: Tear down drivers in the opposite order of start-up.
 Watch out: The order in which callbacks run changes, which other code may rely on. A list with duplicates needs a rule for which copy goes.
 Seen in Bevy: 2b760d979f 2026-03-10 Searches vector-backed relations from the end when an entity is removed. • af4681ccfc 2026-12-16 Despawns related entities in reverse order as well. The table in the message goes from 1.14x for 4 children to 140.60x for 20,000; hash set and tree set collections stay at about 1.0x.
-Where it doesn't help: when the items leave in another order than the list's: use `envoy-011` (Compact in one pass instead of erasing inside the loop); it ran at 0.69-1.44x of searching from the front; one compacting pass with a hash set gave 5.9-107x at 4,096 items
+Where it doesn't help: when the items leave in another order than the list's: see the path `remove-many-from-an-ordered-list`; it ran at 0.69-1.44x of searching from the front; one compacting pass with a hash set gave 5.9-107x at 4,096 items
 
 ### bevy-004 — Ask a small bit filter before comparing every pair
 Lens: algorithms · Source: Bevy
@@ -62,7 +62,7 @@ Why it is faster: One failed test removes a whole branch. The width of eight kee
 Applies elsewhere: Web / backend: Hit-test a large canvas through a tree of boxes. • Native / systems: Skip blocks by min and max in an index. • Audio / DSP / graphics: Find the clips that overlap a time range. • Embedded: Check zones before single sensors.
 Watch out: Moving elements need refitted bounds. For a few dozen elements the flat loop wins. On a GPU, the traversal needs one dispatch per level and a queue with enough room.
 Seen in Bevy: 57e58ef997 2025-06-28 Culls meshlets through a hierarchy with eight children per node, by detail error, view frustum and occlusion; work goes through queues in GPU memory.
-Where it doesn't help: when nearly all boxes are inside the view: use `filament-036` (Cull with columns of data, a sign mask and a count rounded up to the vector width); testing 8 single boxes at once gave 5.46-9.3x, the hierarchy 4.03-6.2x
+Where it doesn't help: when nearly all boxes are inside the view: see the path `boxes-in-the-world-in-a-view-volume`; testing 8 single boxes at once gave 5.46-9.3x, the hierarchy 4.03-6.2x
 
 ### bevy-020 — End weak work at random and raise the weight of the rest
 Lens: algorithms · Source: Bevy · Also: Cycles
@@ -71,7 +71,7 @@ Why it is faster: Little time is spent on contributions that hardly count. A fix
 Applies elsewhere: Web / backend: Shorten random walks in a recommendation graph. • Native / systems: Sample rare log events and scale their count. • Audio / DSP / graphics: Drop weak echoes at random in a stochastic reverb. • Embedded: Skip weak corrections at random in a Monte Carlo estimate.
 Watch out: It adds noise; a lower limit for p keeps single samples from getting huge weights. Average many samples. Do not use it where a repeatable result is needed. It also fits one test per light: skip a costly visibility check with a chance that depends on the unshadowed contribution.
 Seen in Bevy: 8b2aa005d8 2026-04-20 Ends specular light paths with a probability that follows the brightness of the remaining weight. • Also seen in Cycles (cycles-015): c8cbe6cdf6 2016-10-29 Before a shadow ray is traced, light samples with an expected contribution below a user-defined threshold are kept only with proportional probability. The message calls the result unbiased with a bit more noise. In the current source the threshold is ignored while the light tree, on by default, is in use. • 7cc7f76338 2018-02-20 Paths that scatter many times inside a volume are now ended at random by their throughput. The message gives up to 30% faster rendering for dense volumes with little additional noise.
-Where it doesn't help: for a branching recursion whose late levels add little: use `cycles-022` (Replace the late, small terms of a recursion by a cheap estimate); for equal error it gave 0.08-5.08x, a cheap estimate behind the last level 9.00-298x • if each step has its own random value and the weight falls slowly: the scatter was 1.35 to 5.1 times that of full chains at equal cost • when a step costs little: the random test ate much of the gain, 0.61-5.24x
+Where it doesn't help: for a branching recursion whose late levels add little: see the path `late-small-terms-of-a-recursion`; for equal error it gave 0.08-5.08x, a cheap estimate behind the last level 9.00-298x • if each step has its own random value and the weight falls slowly: the scatter was 1.35 to 5.1 times that of full chains at equal cost • when a step costs little: the random test ate much of the gain, 0.61-5.24x
 
 ### bevy-021 — March in coarse steps, then refine the crossing by bisection
 Lens: algorithms · Source: Bevy
@@ -80,7 +80,7 @@ Why it is faster: Each halving doubles the precision. Eight coarse and five fine
 Applies elsewhere: Web / backend: Find the scroll position where a header starts to overlap. • Native / systems: Find the first bad commit after coarse sampling. • Audio / DSP / graphics: Locate a zero crossing in an envelope. • Embedded: Find a trip point with a coarse and a fine sweep.
 Watch out: Thin objects between two coarse steps are missed; a random offset per pixel turns this into noise. If there are several crossings within a step, any of them may be found.
 Seen in Bevy: f398674e51 2024-05-27 Ports a ray march for screen space reflections with a jittered linear phase, a bisection phase and an optional secant step.
-Where it doesn't help: for scenes with thin obstacles: use `ffx-005` (March through a min pyramid and change level as you go); 32 coarse steps missed them on 20-21% of the rays; a pyramid was wrong on at most 1%, at 1.09-4.3x over small equal steps
+Where it doesn't help: for scenes with thin obstacles: see the path `first-crossing-on-a-ray`; 32 coarse steps missed them on 20-21% of the rays; a pyramid was wrong on at most 1%, at 1.09-4.3x over small equal steps
 
 ### bevy-022 — Resolve a tree bottom-up with a counter per parent
 Lens: algorithms · Source: Bevy
@@ -107,7 +107,7 @@ Why it is faster: An edge normally belongs to one or two groups, so the pairs pe
 Applies elsewhere: Web / backend: Find documents that share tags. • Native / systems: Find duplicate candidates by a common key. • Audio / DSP / graphics: Find tracks that share a sample. • Embedded: Find nets that share a pin.
 Watch out: A key that belongs to very many groups brings the quadratic cost back. Treat such keys separately or leave them out.
 Seen in Bevy: 001cc147c6 2024-06-18 Finds connected clusters of a mesh through a map from edge to clusters. The message reports about 4.2 to about 1.7 s for processing one mesh in release mode; one calculation was moved out of a loop in the same commit. The lists are sorted so that the output does not depend on the order of the hash table. • Also seen in Faust (faust-007): f83e0b6761 2026-10-18 The refinement of a candidate divisor was computed again for every pair of terms, although it depends only on the divisor. It is now remembered by divisor. A sum with one squared term and 300 products went from 1.87 to 0.65 s, and a chain of 1000 inputs from 30 to 8.4 s; the main development line needed 8.8 s for that chain. • a14ac87460 2026-12-07 The common factor of a sum was searched by comparing every pair of terms, and again for each partial sum, so a filter with n taps cost n to the third power. The pairs now come from an index of the terms by factor, visited in the original order so that the choice is the same. A filter with 1500 taps compiles in 1.5 s instead of 21 s.
-Where it doesn't help: for few groups, about 30: use `meshopt-078` (Build item lists per key with counting, a prefix sum and a single offsets array); two maps ran at 0.44-1.54x of comparing every pair; placing the owners by counting gave 4.92-25x • for many groups, such as 10,000: use `meshopt-078` (Build item lists per key with counting, a prefix sum and a single offsets array); lists built by counting ran 7.3-29x faster than the maps
+Where it doesn't help: for few groups, about 30: see the path `common-keys-of-groups`; two maps ran at 0.44-1.54x of comparing every pair; placing the owners by counting gave 4.92-25x • for many groups, such as 10,000: see the path `common-keys-of-groups`; lists built by counting ran 7.3-29x faster than the maps
 
 ### bevy-025 — Renumber a small subset before running an algorithm on it
 Lens: algorithms · Source: Bevy
@@ -134,7 +134,7 @@ Why it is faster: With few changes nearly all blocks are rejected by one compari
 Applies elsewhere: Web / backend: Store the last modified time per partition for incremental exports. • Native / systems: Keep a max version per page for replication scans. • Audio / DSP / graphics: Track one dirty stamp per mixer bus. • Embedded: Keep a "something changed" flag per register bank.
 Watch out: The summary may be too new but never too old. With concurrent writers a plain store can move it backwards and hide a change. Data where every block changes each round pays only the cost.
 Seen in Bevy: 4dc818e5d9 2026-08-13 Adds an optional summary tick per table column. The message gives the price for components that opt in: 1.75x slower sequential and 1.14x slower parallel updates in a benchmark that writes all of them. • 7756db4a5b 2026-09-28 Uses it to skip whole tables in filters for changed and added components of dense queries, and writes the shared tick only when it is older. • b79264c7ed 2026-12-09 Makes the summary move forward only, treats a summary newer than the reader as a possible change, and extends the skip to queries that are not dense.
-Where it doesn't help: when everything changed, or the writes are spread over all blocks: it tied with looking at every stamp, 0.79-1.60x • for very few changes, such as 0.05% of a million: use `pebble-041` (Add small summary or rank structures to bitmaps); bits for changed elements gave 52.3-449x, stamps for blocks 3.36-226x • when two readers each need marks of their own: use `libuv-020` (Store booleans as bits in one flags word, and overlap bits whose meanings are mutually exclusive); two bits in one byte gave 0.88-2.95x over two maps, times and block stamps 0.54-2.85x
+Where it doesn't help: when everything changed, or the writes are spread over all blocks: it tied with looking at every stamp, 0.79-1.60x • for very few changes, such as 0.05% of a million: see the path `changes-since-the-last-look`; bits for changed elements gave 52.3-449x, stamps for blocks 3.36-226x • when two readers each need marks of their own: see the path `changes-wanted-by-two-scans`; two bits in one byte gave 0.88-2.95x over two maps, times and block stamps 0.54-2.85x
 
 ### bevy-030 — Separate a field that always changes from one that rarely does
 Lens: laziness · Source: Bevy
@@ -152,7 +152,7 @@ Why it is faster: Static elements cost one comparison of two stamps. No large va
 Applies elsewhere: Web / backend: Snapshot only rows whose version is newer than the snapshot. • Native / systems: Copy only dirty pages to the shadow buffer. • Audio / DSP / graphics: Store the previous parameter value only after a change, for ramps. • Embedded: Mirror only changed registers to the backup copy.
 Watch out: One more round is needed after the last change, so that the history catches up; the stamp comparison does this as long as the copy happens before new writes. Equal stamps in the same round must not count as up to date.
 Seen in Bevy: fda988950d 2026-02-24 Copies the current transform to the previous transform only if its change tick is newer. The message reports 615 to 58.0 µs in many_cubes.
-Where it doesn't help: when half or more of the values change: copying everything ran 1.10-1.52x faster • for large tables with about 10% changed, such as 500,000 values: use `pebble-041` (Add small summary or rank structures to bitmaps); copying everything ran 1.54-1.69x faster; bits for the changed values gave 1.13-4.68x • for few changes, up to 1%: use `pebble-041` (Add small summary or rank structures to bitmaps); stamps gave 1.39-4.2x, bits 8.8-36.6x at 1%
+Where it doesn't help: when half or more of the values change: copying everything ran 1.10-1.52x faster • for large tables with about 10% changed, such as 500,000 values: see the path `history-of-changing-values`; copying everything ran 1.54-1.69x faster; bits for the changed values gave 1.13-4.68x • for few changes, up to 1%: see the path `history-of-changing-values`; stamps gave 1.39-4.2x, bits 8.8-36.6x at 1%
 
 ### bevy-033 — Switch to the full pass when too much has changed
 Lens: laziness · Source: Bevy
@@ -205,7 +205,7 @@ Why it is faster: Most rounds change a few leaves. Only the path from those leav
 Applies elsewhere: Web / backend: Cache the measured size of components per available width. • Native / systems: Cache subtotals of a report tree per filter. • Audio / DSP / graphics: Cache the latency of each branch of a processing graph per sample rate. • Embedded: Redraw only the menu branch whose entry changed.
 Watch out: Every input must either be part of the comparison or clear the entries, including added and removed children. A full rebuild pays for the bookkeeping without a gain.
 Seen in Bevy: 2e26874eb1 2026-10-14 Recomputes UI layout only for nodes marked dirty: a system marks a changed node and its ancestors, and each node keeps its cached layout results. The message reports about 75% improvement for static layouts and about 10% regression on full updates. • Also seen in Git (git-100): 25e65b6dd5 2021-05-20 Reuses renames from one commit to the next: 11.4 to 10.1 s in the test with 26,000 renames, and no gain in the two other tests. The benefit needs a caller that does not write the files after each step. • 8b09a900a1 2021-07-16 Restarts a merge once the renames are known, so that a cheap rule for whole folders can be used: 1.56 to 1.08 s and 480 to 364 ms; the test without many renames stayed the same.
-Where it doesn't help: when all nodes or the outer width change: it gained nothing, 0.86-1.10x • from about 10% changed nodes on: use `box2d-001` (Store the tree in depth-first order and refit it with one backward sweep); keeping only each node's own height and summing in one pass gave 5.88-10.2x against 3.0-5.0x
+Where it doesn't help: when all nodes or the outer width change: it gained nothing, 0.86-1.10x • from about 10% changed nodes on: see the path `heights-of-a-tree-measured-again`; keeping only each node's own height and summing in one pass gave 5.88-10.2x against 3.0-5.0x
 
 ### bevy-054 — Index the value directly when it is no larger than the index
 Lens: lookup-tables · Source: Bevy
@@ -309,7 +309,7 @@ Why it is faster: The exact function takes many instructions on hardware without
 Applies elsewhere: Web / backend: Speed up angle maths in fragment shaders. • Native / systems: Rank by angle where small errors do not matter. • Audio / DSP / graphics: Compute pan angles per sample. • Embedded: Compute angles on a controller without a trigonometric unit.
 Watch out: The square root here is exact; with an approximate root as well, the error grows. Clamp x, since rounding may put it slightly over 1 and give NaN.
 Seen in Bevy: af9c945f40 2023-06-18 Uses this formula in screen space ambient occlusion, together with an approximate square root on the bits of the float.
-Where it doesn't help: when an error of 0.009 radian is too large: use `speexdsp-029` (Transform away a vertical slope before fitting a polynomial); a fitted square with a root had an error of 0.000014; this was 1.63-1.87x faster in a base build but only 1.01-1.29x native • when the angle is only compared with a limit: use `filament-030` (Compare angles through squared dot products and identities, not inverse trigonometry); comparing cosines without any arc cosine ran 3.1-5.4x faster
+Where it doesn't help: when an error of 0.009 radian is too large: see the path `angle-from-a-cosine`; a fitted square with a root had an error of 0.000014; this was 1.63-1.87x faster in a base build but only 1.01-1.29x native • when the angle is only compared with a limit: see the path `angle-below-a-limit`; comparing cosines without any arc cosine ran 3.1-5.4x faster
 
 ### bevy-079 — Give the caller whole column slices instead of single records
 Lens: simd · Source: Bevy
@@ -360,7 +360,7 @@ Why it is faster: Each hop is a dependent load that cannot start before the prev
 Applies elsewhere: Web / backend: Store the shard and offset in the session record rather than a tenant id that must be resolved. • Native / systems: Cache the physical block next to the logical id. • Audio / DSP / graphics: Keep the buffer pointer of a voice in the note table. • Embedded: Put the register address in the pin descriptor.
 Watch out: Every move now has one more place to update, including the record that fills the gap of a removed one. Keep the update in one function.
 Seen in Bevy: a5b1c46d5b 2023-01-02 Adds table id and table row to the entity location. The message counts four random fetches before and two after, and expects the entry to shrink from 24 to 20 bytes because the indices become 32-bit. • Also seen in Vectorscan (vectorscan-098): 8754cbbd24 2016-07-14 The table for anchored literals returns program offsets, which "removes the need to look up the program offset in a table". • 76f72b6ab4 2017-01-30 Uses program offsets as ids in the literal matchers.
-Where it doesn't help: if the user of the id can store the row position itself: use `entt-021` (Store the row positions with each cached match); a stored index gave 1.99-6.56x, the final address in the id table 1.50-2.05x
+Where it doesn't help: if the user of the id can store the row position itself: see the path `record-of-an-id`; a stored index gave 1.99-6.56x, the final address in the id table 1.50-2.05x
 
 ### bevy-090 — Write results into one list per class of consumer
 Lens: memory-layout · Source: Bevy
@@ -413,7 +413,7 @@ Why it is faster: Generated meshes repeat each corner for every triangle around 
 Applies elsewhere: Web / backend: Send repeated styles once and refer to them by number. • Native / systems: Dictionary-encode repeated values of a column. • Audio / DSP / graphics: Store identical sample blocks once. • Embedded: Share identical glyph bitmaps in flash.
 Watch out: Records that differ only in rounding, or in the sign of zero, stay separate when bytes are compared. If hardly any records repeat, the index list makes the data larger.
 Seen in Bevy: b86b99cd68 2026-02-04 Adds a mesh operation that hashes and compares all attribute bytes of a vertex, keeps the first of equal ones and creates the index list. The message presents it for meshes generated by programs, where start-up time may matter less than the amount of data. • Also seen in Cycles (cycles-071): 2d056188b9 2021-02-23 Hair curves store the start index and the shader number of each curve only once if their structure stays constant over time. • af8956f288 2021-03-24 The cache for animation files stores data apart from the time information and reuses the last entry when the keys of the file library are equal. The message says this can reduce memory drastically, at the cost of more processing where the topology may change.
-Where it doesn't help: when nearly all records differ: the data grew by 6%, and plain storing ran 6.67-25x faster than the hash map • if equal records mostly lie side by side in large areas: use `filament-039` (Reuse the record of the left or upper neighbour when the content is equal); comparing with only the left and upper neighbour ran 1.76-8.0x faster and stored as little
+Where it doesn't help: when nearly all records differ: the data grew by 6%, and plain storing ran 6.67-25x faster than the hash map • if equal records mostly lie side by side in large areas: see the path `equal-records-stored-once`; comparing with only the left and upper neighbour ran 1.76-8.0x faster and stored as little
 
 ### bevy-102 — Keep messages for two rounds by swapping two buffers
 Lens: allocation · Source: Bevy
@@ -456,7 +456,7 @@ Why it is faster: After the first run the list has its full capacity and no leve
 Applies elsewhere: Web / backend: Collect sorted children during a tree walk. • Native / systems: Hold candidate moves of all depths of a search in one array. • Audio / DSP / graphics: Hold temporary voices of nested groups in one array. • Embedded: Replace per-level buffers in a recursive parser by one fixed array.
 Watch out: Do not hold references into the list across the recursive call. Cut the list back on every exit, also on an early one.
 Seen in Bevy: 793c91c2c8 2026-09-08 Uses one vector as such a stack when the drawing order of UI nodes is computed, in place of a pool of vectors. • 535250c088 2024-03-12 The earlier step: takes the buffers of each nesting level from a pool that lives as long as the system.
-Where it doesn't help: for large families that are sorted, about 200 children each: it gained only 1.07-1.89x, because sorting dominates • for flattening small nested lists whose size can be counted first: use `duckdb-084` (Build outputs at their final size, in their final place); writing into one output of the final size gave 4.13-16.6x for 30 numbers, the shared list 1.28-5.46x • for a graph whose lists of children already exist: use `simdjson-005` (Walk nested structure with an explicit stack and a flat state machine); keeping only the position in each list gave 1.00-4.83x and a small stack, copying the children to one list 0.82-3.57x
+Where it doesn't help: for large families that are sorted, about 200 children each: it gained only 1.07-1.89x, because sorting dominates • for flattening small nested lists whose size can be counted first: see the path `nested-lists-into-one-list`; writing into one output of the final size gave 4.13-16.6x for 30 numbers, the shared list 1.28-5.46x • for a graph whose lists of children already exist: see the path `depth-first-order-of-a-graph`; keeping only the position in each list gave 1.00-4.83x and a small stack, copying the children to one list 0.82-3.57x
 
 ### bevy-113 — Let nested constructors write into the memory of the outer object
 Lens: allocation · Source: Bevy
@@ -474,7 +474,7 @@ Why it is faster: Waking a thread costs a context switch before the next job can
 Applies elsewhere: Web / backend: Let the request that completes a batch start the next one. • Native / systems: Use a combining lock for a shared data structure. • Audio / DSP / graphics: Have the last finished voice group start the mix-down. • Embedded: Let the interrupt that ends a transfer queue the next one.
 Watch out: Checking the queue before releasing the lock loses jobs: a push can fall between the check and the unlock. The scheduler code now runs on any thread and must not depend on thread-local state.
 Seen in Bevy: c4caebb528 2024-02-25 Runs the schedule executor at the end of each system task under a try-lock, instead of in a task of its own. The author writes that the effect was not measured.
-Where it doesn't help: for jobs of 2 microseconds and more: it gained nothing, 0.94-1.09x • for tiny jobs whose conflicts are known in advance: use `entt-070` (Derive a parallel schedule from declared reads and writes); an order fixed beforehand gave 1.90-2.9x with jobs of 0.2 microseconds, this 1.15-2.6x
+Where it doesn't help: for jobs of 2 microseconds and more: it gained nothing, 0.94-1.09x • for tiny jobs whose conflicts are known in advance: see the path `jobs-with-conflicts-in-threads`; an order fixed beforehand gave 1.90-2.9x with jobs of 0.2 microseconds, this 1.15-2.6x
 
 ### bevy-120 — Share inner tree nodes through a queue and sweep the leaves flat
 Lens: concurrency · Source: Bevy · Also: uv
@@ -535,7 +535,7 @@ Why it is faster: A batch ends only when a really different texture appears. A t
 Applies elsewhere: Web / backend: Use one uniform flag in a canvas shader for plain shapes. • Native / systems: Send mixed records in one message with a type field. • Audio / DSP / graphics: Run bypassed voices with gain 1 in the same loop. • Embedded: Combine command types in one frame with a tag byte.
 Watch out: The texture is still sampled if the shader does not branch, and derivatives must be valid in the branch. Each flag makes the shader longer for all pixels.
 Seen in Bevy: c39e02cefb 2023-06-22 Adds a mode to the UI vertices, so that plain quads join the batch of a textured one.
-Where it doesn't help: when the items use several pictures in any order: use `skia-120` (Let one batch refer to several sources); it left 50,103 draw calls with 4 pictures; binding 8 pictures at once left 1
+Where it doesn't help: when the items use several pictures in any order: see the path `draws-broken-by-a-mode`; it left 50,103 draw calls with 4 pictures; binding 8 pictures at once left 1
 
 ### bevy-141 — Upload only changed elements and scatter them on the device
 Lens: gpu-rendering · Source: Bevy
@@ -580,7 +580,7 @@ Why it is faster: Two separate values would need a lock or a retry loop to stay 
 Applies elsewhere: Web / backend: Keep the newest value with a time stamp in the high bits. • Native / systems: Track the maximum and its row id in one word. • Audio / DSP / graphics: Store peak level and channel in one atomic. • Embedded: Keep the highest priority and task id in one register.
 Watch out: It needs 64-bit atomics on the device, or fewer bits for both parts. Negative floats do not sort by their bits. Equal depths are decided by the id.
 Seen in Bevy: 6cc96f4c1f 2024-08-26 Uses a 64-bit buffer with depth in the high half and cluster and triangle id in the low half for the compute rasteriser of meshlets.
-Where it doesn't help: when many points hit each pixel, about 200: use `jolt-065` (Update a shared minimum or maximum only when the value improves it); reading the pixel before the atomic maximum gave 4.4-110x over a lock, the maximum alone 1.80-11.6x • with few points a pixel, about 8: in some cases a lock for each 16 pixels ran 1.33x faster
+Where it doesn't help: when many points hit each pixel, about 200: see the path `nearest-surface-for-each-pixel`; reading the pixel before the atomic maximum gave 4.4-110x over a lock, the maximum alone 1.80-11.6x • with few points a pixel, about 8: in some cases a lock for each 16 pixels ran 1.33x faster
 
 ### bevy-153 — Draw random samples once into tiles and let neighbours share a tile
 Lens: gpu-rendering · Source: Bevy

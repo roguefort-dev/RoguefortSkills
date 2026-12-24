@@ -1,0 +1,9 @@
+{"versions":["two columns hashed and compared","velox-003 index an array when the key range is small","clickhouse-058 both columns in one 64-bit key","clickhouse-064 key and sum in the slot","duckdb-094 group of the row before first","duckdb-001 array of sums, ranges known"],"cases":{
+"12 x 30 values: ns per row":{"unit":"ns","base":{"0":4.388,"1":1.31,"2":3.127,"3":2.47,"4":4.855,"5":0.7696},"native":{"0":4.339,"1":1.166,"2":2.974,"3":2.631,"4":4.75,"5":0.6063}},
+"12 x 30 values, a few pairs very common: ns per row":{"unit":"ns","base":{"0":2.724,"1":1.416,"2":1.948,"3":1.46,"4":3.818,"5":0.8046},"native":{"0":2.563,"1":1.265,"2":1.857,"3":1.583,"4":3.619,"5":0.6666}},
+"12 x 30 values, equal rows in runs: ns per row":{"unit":"ns","base":{"0":2.662,"1":1.554,"2":1.887,"3":1.218,"4":1.371,"5":0.9167},"native":{"0":2.42,"1":1.337,"2":1.762,"3":1.357,"4":1.34,"5":0.7665}},
+"400 x 400 values: ns per row":{"unit":"ns","base":{"0":20.35,"1":13.84,"2":19.92,"3":26.23,"4":21.44,"5":16.43},"native":{"0":19.93,"1":13.59,"2":18.91,"3":26.73,"4":19.95,"5":16}},
+"ranges that grow from batch to batch, to 400 x 100: ns per row":{"unit":"ns","base":{"0":10.73,"1":9.052,"2":9.396,"3":11.69,"4":9.581,"5":3.236},"native":{"0":11.02,"1":9.178,"2":9.523,"3":12.09,"4":9.524,"5":2.757}},
+"30,000 x 30,000 values, 5,000 pairs: ns per row":{"unit":"ns","base":{"0":6.259,"1":5.742,"2":5.098,"3":4.4,"4":6.107},"native":{"0":6.102,"1":5.632,"2":5.038,"3":4.442,"4":5.772}},
+"30,000 x 30,000 values, all pairs new: ns per row":{"unit":"ns","base":{"0":16.6,"1":17.74,"2":16.32,"3":26.49,"4":17.39},"native":{"0":17.39,"1":15.06,"2":15.68,"3":25.12,"4":17.36}}
+}}

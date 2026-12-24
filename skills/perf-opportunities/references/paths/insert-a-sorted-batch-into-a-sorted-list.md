@@ -11,8 +11,8 @@ Problem: Put a sorted batch of keys into a long sorted array.
 
 ## Go straight to
 
-- size: a batch of about 500 keys or more: **D** (`croaring-076`). Gain over A 9.5-165x, B 1.25-8.9x, C 0.97-1.19x.
-- size: a batch of up to about 100 keys: **B** (`croaring-009`). Gain over A 1.07-8.0x, C 0.97-31x, D 0.98-26x.
+- size: a batch of about 500 keys or more: **D** (`croaring-076`). Gain over A 9.5-143x, B 1.17-8.1x, C 0.96-1.16x.
+- size: a batch of up to about 100 keys: **B** (`croaring-009`). Gain over A 1.07-8.2x, C 1.04-36x, D 1.05-27x.
 - Anything else: **B** (`croaring-009`), the best over all measured cases without special needs.
 
 ## Notes

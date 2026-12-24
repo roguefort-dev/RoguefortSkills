@@ -1,0 +1,7 @@
+{"versions":["whole matrix updated for each choice","eigen-031 only the norms corrected","eigen-014 chosen on a sketch"],"cases":{
+"60 x 60, 8 columns":{"unit":"ps","base":{"0":2614,"1":1575,"2":2956},"native":{"0":2248,"1":1363,"2":2480}},
+"400 x 400, 8 columns":{"unit":"ps","base":{"0":2869,"1":982.7,"2":1847},"native":{"0":2226,"1":694.7,"2":1269}},
+"400 x 400, 32 columns":{"unit":"ps","base":{"0":8649,"1":4023,"2":5501},"native":{"0":6224,"1":2849,"2":3926}},
+"2000 x 300, 32 columns":{"unit":"ps","base":{"0":9880,"1":4174,"2":5117},"native":{"0":7641,"1":3455,"2":4225}},
+"2000 x 2000, 32 columns":{"unit":"ps","base":{"0":12210,"1":4746,"2":4605},"native":{"0":9117,"1":3869,"2":3843}}
+}}

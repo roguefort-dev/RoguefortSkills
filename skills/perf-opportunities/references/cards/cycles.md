@@ -26,7 +26,7 @@ Why it is faster: Comparing all pairs is quadratic. After sorting, only points w
 Applies elsewhere: Web / backend: Sort records by a cheap hash or a rounded coordinate and compare only neighbours. • Native / systems: Weld vertices of imported meshes; a hash table on quantised positions is the alternative. • Audio / DSP / graphics: Merge coinciding control points or grid nodes before a simulation. • Embedded: Sorting indices in place needs no hash table memory.
 Watch out: With a tolerance, the scan must continue while the difference of the sums is at most the tolerance summed over the axes (three times a per-axis tolerance), plus a little for rounding. For exact equality alone, a hash table is the better tool.
 Seen in Cycles: 137079fe92 2017-02-13 Replaced the comparison of vertices in the calculation of a mesh attribute by a sort on the sum of the coordinates, for a bug report about its slowness. The code lay in the exporter of the host program; the message gives no numbers.
-Where it doesn't help: for points that must be exactly equal: use `meshopt-077` (Keep only indices in the hash table and compare through the source array); a hash table of indices was 14.5-17.6x faster from 200,000 points on
+Where it doesn't help: for points that must be exactly equal: see the path `points-at-the-same-place`; a hash table of indices was 14.5-17.6x faster from 200,000 points on
 
 ### cycles-009 — Read one filter sample chosen in proportion to its weight instead of all of them
 Lens: algorithms · Source: Cycles
@@ -133,7 +133,7 @@ Why it is faster: The finishing time is set by the last unit on the slowest work
 Applies elsewhere: Web / backend: Restart or migrate the last slow shards of a batch job on a free fast node. • Native / systems: In hybrid core systems, move the last long task from an efficiency core to a performance core. • Audio / DSP / graphics: Hybrid CPU and GPU rendering or encoding has exactly this tail. • Embedded: A coprocessor can take over a block transfer that the main core started.
 Watch out: The partial state must be complete at the safe point and must move between the memories of both workers. If a unit cannot be interrupted, run a second copy and use the first result.
 Seen in Cycles: d397e37366 2020-09-24 When a graphics card runs out of tiles at the end of a render, it can signal the CPU to release one of its tiles and finish it. The message names the reason (the CPU works on one tile per thread) but gives no timings. The rewrite of 2021 replaced the tile scheduler that contained it.
-Where it doesn't help: when the slow worker is only about 3 times slower: use `ffmpeg-222` (Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies); it gained nothing, 0.99-1.08x; simply handing out smaller pieces was as fast if fetching a piece costs nothing
+Where it doesn't help: when the slow worker is only about 3 times slower: see the path `one-job-on-unequal-devices`; it gained nothing, 0.99-1.08x; simply handing out smaller pieces was as fast if fetching a piece costs nothing
 
 ### cycles-087 — Hand the branches of a splitting item to idle slots instead of running them in sequence
 Lens: scheduling · Source: Cycles

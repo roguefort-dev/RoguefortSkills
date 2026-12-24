@@ -12,8 +12,8 @@ Problem: Write only those of a group of neighbouring values that a mask selects.
 
 ## Go straight to
 
-- hits: any: **D** (`ispc-039`). Gain over A 3.7-53x, B 5.7-18x, C 0.89-8.3x, E 0.89-24x. Slower than C in "change all lanes of an array: ns per group" (compiled with AVX-512), E in "change all lanes of an array: ns per group" (compiled with AVX-512).
-  - If other threads may write the lanes that stay: **C**. Gain over A 0.61-58x, B 0.94-19x, E 0.15-25x. Slower than A in "change all lanes of an array: ns per group" (compiled for plain x86-64), E in "change all lanes of an array: ns per group" (compiled for plain x86-64).
+- hits: any: **D** (`ispc-039`). Gain over A 3.8-54x, B 5.8-18x, C 0.89-8.3x, E 0.94-24x. Slower than C in "change first lanes only of an array: ns per group" (compiled with AVX-512).
+  - If other threads may write the lanes that stay: **C**. Gain over A 0.61-59x, B 0.94-20x, E 0.16-27x. Slower than A in "change all lanes of an array: ns per group" (compiled for plain x86-64), E in "change all lanes of an array: ns per group" (compiled for plain x86-64).
     - On a processor without AVX2: **B** (`embree-028`). Gain over A 0.50-3.0x, E 0.13-1.35x. Slower than A in "change all lanes of an array: ns per group" (compiled for plain x86-64), E in "change all lanes of an array: ns per group" (compiled for plain x86-64).
 
 ## Notes

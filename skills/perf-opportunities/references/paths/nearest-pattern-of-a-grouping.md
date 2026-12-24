@@ -16,10 +16,10 @@ Problem: Find the table entry whose grouping of items disagrees least with a giv
 ## Go straight to
 
 - size: two groups:
-  - Compiled for plain x86-64: **H** (`astcenc-036` + `astcenc-014` + `faiss-103`). Gain over A 103x, B 96x, C 20x, D 5.4x, E 5.0x, F 4.4x, G 1.81x.
-    - On a processor without AVX2: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 57x, B 53x, C 11x, D 3.0x, E 2.7x, F 2.4x.
-  - Compiled with AVX-512 allowed: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 71x, B 151x, C 15x, D 4.2x, E 4.5x, F 2.2x, H 1.37x.
-- size: three or four groups: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 4.4-15x, B 1.68-4.1x, C 1.05-1.96x, D 1.10-1.60x, E 1.47-1.59x, F 1.42-1.46x.
+  - Compiled for plain x86-64: **H** (`astcenc-036` + `astcenc-014` + `faiss-103`). Gain over A 103x, B 95x, C 20x, D 5.4x, E 5.0x, F 4.4x, G 1.81x.
+    - On a processor without AVX2: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 57x, B 52x, C 11x, D 3.0x, E 2.8x, F 2.4x.
+  - Compiled with AVX-512 allowed: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 71x, B 147x, C 15x, D 4.3x, E 4.5x, F 2.2x, H 1.38x.
+- size: three or four groups: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`). Gain over A 4.4-15x, B 1.68-4.1x, C 1.05-1.98x, D 1.10-1.61x, E 1.46-1.56x, F 1.42-1.46x.
 - Anything else: **G** (`astcenc-036` + `ffx-027` + `entt-049` + `astcenc-014`), the best over all measured cases without special needs.
 
 ## Notes

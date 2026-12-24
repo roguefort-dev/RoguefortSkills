@@ -11,8 +11,8 @@ Problem: A move-to-front list of up to 256 symbols.
 
 ## Go straight to
 
-- size: any: **D** (`meshopt-072`). Gain over A 2.2-9.0x, B 1.11-12x, C 1.54-9.5x.
-  - On a processor without AVX2: **B** (`croaring-009`). Gain over A 0.75-3.3x, C 0.78-1.57x. Slower than A in "places 0 to 3: ns per symbol" (compiled for plain x86-64), C in "places 0 to 3: ns per symbol" (compiled for plain x86-64).
+- size: any: **D** (`meshopt-072`). Gain over A 2.2-8.6x, B 1.14-12x, C 1.54-9.0x.
+  - On a processor without AVX2: **B** (`croaring-009`). Gain over A 0.75-3.3x, C 0.78-1.56x. Slower than A in "places 0 to 3: ns per symbol" (compiled for plain x86-64), C in "places 0 to 3: ns per symbol" (compiled for plain x86-64).
 
 ## Notes
 

@@ -10,12 +10,12 @@ Problem: A table that is filled once and then only read.
 
 ## Go straight to
 
-- size: table fits the caches, up to 80% full: **C** (`abseil-081`). Gain over A 1.08-3.2x, B 0.95-3.0x.
-- size: table fits the caches, more than 90% full; hits: all keys present: **C** (`abseil-081`). Gain over A 1.95-2.0x, B 2.4-2.5x.
-- size: table fits the caches, more than 90% full; hits: half or more of the keys absent: **B** (`clickhouse-065`). Gain over A 1.77-2.6x, C 1.25-1.34x.
-- size: table larger than the caches; hits: half or more of the keys present: **A**. Gain over B 0.87-1.99x, C 0.74-1.72x. Slower than B in "8192 KB, 93% full, 50% absent" (compiled with AVX-512), C in "8192 KB, 93% full, 50% absent" (compiled for plain x86-64).
-- size: table larger than the caches; hits: nearly all keys absent: **C** (`abseil-081`). Gain over A 1.47-2.0x, B 0.82-2.6x. Slower than B in "8192 KB, 93% full, 100% absent" (compiled with AVX-512).
-- use: the filling itself counts: **A**. Gain over B 1.05-2.2x, C 1.24-2.2x.
+- size: table fits the caches, up to 80% full: **C** (`abseil-081`). Gain over A 1.09-3.2x, B 0.94-3.0x.
+- size: table fits the caches, more than 90% full; hits: all keys present: **C** (`abseil-081`). Gain over A 1.93-2.2x, B 2.4-2.5x.
+- size: table fits the caches, more than 90% full; hits: half or more of the keys absent: **B** (`clickhouse-065`). Gain over A 1.76-2.5x, C 1.24-1.33x.
+- size: table larger than the caches; hits: half or more of the keys present: **C** (`abseil-081`). Gain over A 0.66-1.40x, B 0.75-1.87x. Slower than A in "8192 KB, 50% full, 0% absent" (compiled for plain x86-64), B in "8192 KB, 50% full, 0% absent" (compiled for plain x86-64).
+- size: table larger than the caches; hits: nearly all keys absent: **C** (`abseil-081`). Gain over A 1.84-3.9x, B 0.69-3.1x. Slower than B in "8192 KB, 93% full, 100% absent" (compiled with AVX-512).
+- use: the filling itself counts: **A**. Gain over B 1.10-2.1x, C 1.00-2.4x.
 - Anything else: **C** (`abseil-081`), the best over all measured cases without special needs.
 
 ## Notes

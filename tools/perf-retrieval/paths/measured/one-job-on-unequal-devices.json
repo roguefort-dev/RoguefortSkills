@@ -1,0 +1,16 @@
+{"versions":["start: the next piece for who is free","cycles-086 the slow one hands over its rest","ffmpeg-222 pieces of a quarter","faiss-094 shrinking pieces","start: shares by rating","shares moved by measured time (no card)","shares set to the measured speed at once (no card)","ffmpeg-222 pieces of 4 units for who is free","limit","equal shares","ffmpeg-222 pieces of 100 units for who is free"],"cases":{
+"measured, slow thread 3 times slower, 16 pieces, set-up of 0 units: ns for each unit":{"unit":"ns","base":{"0":987.5,"1":915,"2":921.5,"3":907},"native":{"0":963.1,"1":920.1,"2":894.7,"3":887.7}},
+"measured, slow thread 3 times slower, 16 pieces, set-up of 2 units: ns for each unit":{"unit":"ns","base":{"0":1097,"1":1032,"2":1316,"3":1027},"native":{"0":1108,"1":1016,"2":1259,"3":1004}},
+"measured, slow thread 20 times slower, 16 pieces, set-up of 0 units: ns for each unit":{"unit":"ns","base":{"0":1532,"1":1101,"2":1179,"3":4148},"native":{"0":1552,"1":1123,"2":1186,"3":4102}},
+"measured, slow thread 20 times slower, 16 pieces, set-up of 2 units: ns for each unit":{"unit":"ns","base":{"0":1711,"1":1237,"2":1706,"3":4258},"native":{"0":1726,"1":1248,"2":1683,"3":4143}},
+"measured, 20 rounds on three threads, same speeds: ns for each unit":{"unit":"ns","base":{"4":2994,"5":1621,"6":1503,"7":1481},"native":{"4":3054,"5":1655,"6":1501,"7":1452}},
+"measured, 20 rounds on three threads, a change in round 11: ns for each unit":{"unit":"ns","base":{"4":3453,"5":1898,"6":1700,"7":1579},"native":{"4":3520,"5":1898,"6":1689,"7":1595}},
+"slow device 3 times slower, 4 pieces: time of the job":{"unit":"units of time","base":{"0":792.1,"1":792.1,"2":887.9,"3":856,"8":768},"native":{"0":792.1,"1":792.1,"2":887.9,"3":856,"8":768}},
+"slow device 3 times slower, 16 pieces: time of the job":{"unit":"units of time","base":{"0":886.6,"1":864.5,"2":1087,"3":855.8,"8":767.8},"native":{"0":886.6,"1":864.5,"2":1087,"3":855.8,"8":767.8}},
+"slow device 20 times slower, 4 pieces: time of the job":{"unit":"units of time","base":{"0":5121,"1":1026,"2":1287,"3":3846,"8":975.1},"native":{"0":5121,"1":1026,"2":1287,"3":3846,"8":975.1}},
+"slow device 20 times slower, 16 pieces: time of the job":{"unit":"units of time","base":{"0":1289,"1":1108,"2":1641,"3":3846,"8":974.9},"native":{"0":1289,"1":1108,"2":1641,"3":3846,"8":974.9}},
+"20 rounds, same speeds: mean time of a round":{"unit":"units of time","base":{"4":14300,"5":7775,"6":7186,"9":33360,"10":7134},"native":{"4":14300,"5":7775,"6":7186,"9":33360,"10":7134}},
+"20 rounds, same speeds: last five rounds":{"unit":"units of time","base":{"4":14310,"5":6810,"6":6807,"9":33390,"10":7134},"native":{"4":14310,"5":6810,"6":6807,"9":33390,"10":7134}},
+"20 rounds, a change in round 11: mean time of a round":{"unit":"units of time","base":{"4":16680,"5":9054,"6":7997,"9":33360,"10":7733},"native":{"4":16680,"5":9054,"6":7997,"9":33360,"10":7733}},
+"20 rounds, a change in round 11: last five rounds":{"unit":"units of time","base":{"4":19050,"5":8132,"6":7867,"9":33390,"10":8323},"native":{"4":19050,"5":8132,"6":7867,"9":33390,"10":8323}}
+}}

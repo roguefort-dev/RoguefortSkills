@@ -1,0 +1,11 @@
+{"versions":["bytes, then lengths","duckdb-060 first four bytes","datafusion one integer of 128 bits","croaring-054 XOR and mask","lengths, then bytes","duckdb-060 length and prefix, then the rest","datafusion the whole view","datafusion integers made once, then sorted"],"cases":{
+"order, 0 to 12 bytes":{"unit":"ns","base":{"0":5.509,"1":4.092,"2":1.907,"3":4.985},"native":{"0":5.312,"1":4.074,"2":1.715,"3":5.067}},
+"equality, 0 to 12 bytes":{"unit":"ns","base":{"3":2.244,"4":4.321,"5":2.064,"6":0.5779},"native":{"3":2.217,"4":4.347,"5":1.817,"6":0.576}},
+"sort, 0 to 12 bytes":{"unit":"ns","base":{"0":54.49,"1":18.5,"2":28.7,"3":53.74,"7":14.66},"native":{"0":54.42,"1":18.68,"2":29.32,"3":50.49,"7":12.59}},
+"order, same first 4 bytes":{"unit":"ns","base":{"0":6.443,"1":6.492,"2":1.906,"3":4.941},"native":{"0":6.272,"1":6.399,"2":1.726,"3":5.006}},
+"equality, same first 4 bytes":{"unit":"ns","base":{"3":2.363,"4":4.672,"5":2.228,"6":0.5762},"native":{"3":2.289,"4":4.666,"5":2.16,"6":0.5793}},
+"sort, same first 4 bytes":{"unit":"ns","base":{"0":62.04,"1":63.7,"2":27.46,"3":52.38,"7":14.35},"native":{"0":62.73,"1":64.99,"2":28.17,"3":49.06,"7":12.19}},
+"order, half of 13 to 40 bytes":{"unit":"ns","base":{"0":7.163,"1":4.87,"2":4.555,"3":5.418},"native":{"0":7.089,"1":4.808,"2":4.362,"3":5.35}},
+"equality, half of 13 to 40 bytes":{"unit":"ns","base":{"3":3.77,"4":4.696,"5":3.683,"6":3.657},"native":{"3":3.855,"4":4.736,"5":3.559,"6":3.68}},
+"sort, half of 13 to 40 bytes":{"unit":"ns","base":{"0":81.4,"1":20.44,"2":48.78,"3":52.06,"7":48.43},"native":{"0":81.13,"1":20.81,"2":46.81,"3":49.4,"7":46.57}}
+}}

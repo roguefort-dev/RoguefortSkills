@@ -1,10 +1,23 @@
-# Problems: branching-fast-paths (4)
+# Problems: branching-fast-paths (17)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number.
 - change-only-the-lanes-that-a-mask-selects | Write only those of a group of neighbouring values that a mask selects.
+- columns-by-a-merge-plan | Build the columns of a merged table from a plan that says for each output row which of two sources it comes from.
+- differences-in-loose-words | Subtract numbers modulo 2^255 - 19 between products (formulas for points of a curve).
+- exponent-the-same-for-a-block | Turn whole numbers that share one decimal exponent into floats.
+- filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
+- first-of-equal-values-in-a-sorted-list | Find the first of several equal values in a sorted list.
+- floats-that-need-care | Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
+- ids-compared-field-by-field | Sort or search ids that consist of an index and a generation.
 - lanes-that-a-mask-selects-in-memory | Read only those of a group of neighbouring values that a mask selects.
+- nudge-values-of-a-small-grid | Go once over a small grid; for each entry try one step up and one step down, and keep what lowers the squared error of the items that are interpolated from the grid.
+- numbers-of-a-record-all-finite | Test whether all floats of a small record (six numbers) are finite.
+- partly-filled-blocks | Add up what the ids of a block of 8 name, when a block often holds fewer than 8.
 - sizes-of-complex-numbers | The sizes of many complex numbers, without squares that leave the number range.
+- special-floats-counted | Find the floats of a list that are zero, negative, infinite, not a number, or too small to be normal, 8 at a time.
+- sum-of-loose-differences | Add up many differences of numbers modulo 2^255 - 19 before one product.
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
 
-Pages in other lists that use a technique of this lens: best-hits-by-score-and-number, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, hash-table-nearly-full, intersect-two-sorted-lists, length-of-long-vector, many-keys-searched-in-one-sorted-list, short-text-keys-in-a-table, whole-power-with-a-varying-exponent
+Pages in other lists that use a technique of this lens: best-hits-by-score-and-number, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-text-keys-in-a-table, whole-power-with-a-varying-exponent

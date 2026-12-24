@@ -13,8 +13,8 @@ Problem: Find the ids that stand in all of several sorted lists.
 
 ## Go straight to
 
-- shape: all lists dense: **F** (`tantivy-006`). Gain over A 8.7-15x, B 4.6-8.6x, C 1.64-3.0x, D 1.79-2.7x, E 0.98-1.27x.
-- shape: one list much shorter than the others: **D** (`croaring-003`). Gain over A 3.8-15x, B 2.4-7.8x, C 0.90-1.56x, E 2.3-152x, F 1.49-5.7x. Slower than C in "ids to 2^23, one in [5000, 10, 2], ns per id of the shortest list" (compiled for plain x86-64).
+- shape: all lists dense: **F** (`tantivy-006`). Gain over A 8.8-15x, B 4.6-8.3x, C 1.58-2.9x, D 1.79-2.7x, E 0.96-1.28x.
+- shape: one list much shorter than the others: **D** (`croaring-003`). Gain over A 3.7-15x, B 2.6-7.8x, C 1.00-1.26x, E 2.5-156x, F 1.42-6.1x.
 - Anything else: **D** (`croaring-003`), the best over all measured cases without special needs.
 
 ## Notes

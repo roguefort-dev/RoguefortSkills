@@ -11,8 +11,8 @@ Problem: Keep an open-addressing table fast while entries are added and deleted 
 
 ## Go straight to
 
-- size: any: **C** (`capnp-011` + `hashbrown-017`). Gain over A 1.52-20x, B 0.99-1.58x, D 0.88-1.41x. Slower than D in "live 200000 lookups/op 8" (compiled for plain x86-64).
-  - If memory is tight: **D** (`box2d-010`). Gain over A 1.34-15x, B 0.72-1.38x. Slower than B in "live 5000 lookups/op 1" (compiled for plain x86-64).
+- size: any: **C** (`capnp-011` + `hashbrown-017`). Gain over A 1.57-16x, B 1.01-1.58x, D 0.96-1.53x.
+  - If memory is tight: **D** (`box2d-010`). Gain over A 1.30-12x, B 0.66-1.38x. Slower than B in "live 5000 lookups/op 1" (compiled for plain x86-64).
 
 ## Notes
 

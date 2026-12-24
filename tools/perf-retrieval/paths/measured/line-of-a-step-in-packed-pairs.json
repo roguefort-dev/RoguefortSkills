@@ -1,0 +1,17 @@
+{"versions":["start: added up from the start","cpython-035 a table of all steps at first use","adapted: oxc-090 kafka-075 a sum for every 32nd pair","adapted: v8-018 ends of all pairs, halving","on from the last question"],"cases":{
+"30 pairs, bytes for each pair":{"unit":"bytes","base":{"0":2,"1":18.8,"2":2.267,"3":10,"4":2},"native":{"0":2,"1":18.8,"2":2.267,"3":10,"4":2}},
+"30 pairs, one question (for a function)":{"unit":"ns","base":{"0":7.737,"1":120.8,"2":34.27,"3":69.53,"4":7.75},"native":{"0":6.787,"1":125.4,"2":33.2,"3":69.2,"4":7.679}},
+"30 pairs, 10 questions at random (for a function)":{"unit":"ns","base":{"0":55.04,"1":101.5,"2":94.72,"3":93.63,"4":50.21},"native":{"0":55.08,"1":106,"2":92.78,"3":94.34,"4":49.15}},
+"30 pairs, 1,000 questions at random (for a function)":{"unit":"ns","base":{"0":8849,"1":671.5,"2":10490,"3":2722,"4":8828},"native":{"0":9138,"1":680.8,"2":10360,"3":2710,"4":8928}},
+"30 pairs, 1,000 questions step by step (for a function)":{"unit":"ns","base":{"0":6274,"1":673.9,"2":7654,"3":2720,"4":3724},"native":{"0":6761,"1":682.9,"2":7465,"3":2699,"4":3954}},
+"300 pairs, bytes for each pair":{"unit":"bytes","base":{"0":2,"1":18.71,"2":2.267,"3":10,"4":2},"native":{"0":2,"1":18.71,"2":2.267,"3":10,"4":2}},
+"300 pairs, one question (for a function)":{"unit":"ns","base":{"0":56.66,"1":1328,"2":95.27,"3":293.1,"4":57.39},"native":{"0":55.45,"1":1311,"2":64.47,"3":292.8,"4":57.32}},
+"300 pairs, 10 questions at random (for a function)":{"unit":"ns","base":{"0":568.4,"1":1332,"2":202.9,"3":336.3,"4":427.8},"native":{"0":567.3,"1":1257,"2":170.2,"3":338.2,"4":430.1}},
+"300 pairs, 1,000 questions at random (for a function)":{"unit":"ns","base":{"0":55000,"1":1962,"2":16820,"3":5081,"4":45060},"native":{"0":53770,"1":1969,"2":16790,"3":5169,"4":45960}},
+"300 pairs, 1,000 questions step by step (for a function)":{"unit":"ns","base":{"0":9986,"1":2111,"2":13910,"3":5055,"4":3882},"native":{"0":10400,"1":2128,"2":13460,"3":5119,"4":4261}},
+"5000 pairs, bytes for each pair":{"unit":"bytes","base":{"0":2,"1":18.44,"2":2.251,"3":10,"4":2},"native":{"0":2,"1":18.44,"2":2.251,"3":10,"4":2}},
+"5000 pairs, one question (for a function)":{"unit":"ns","base":{"0":883.4,"1":40490,"2":1059,"3":4314,"4":890.2},"native":{"0":869.8,"1":40030,"2":637.7,"3":4291,"4":897.3}},
+"5000 pairs, 10 questions at random (for a function)":{"unit":"ns","base":{"0":8741,"1":25630,"2":1226,"3":4341,"4":6322},"native":{"0":8922,"1":25560,"2":807.2,"3":4490,"4":6413}},
+"5000 pairs, 1,000 questions at random (for a function)":{"unit":"ns","base":{"0":852200,"1":26050,"2":24080,"3":11960,"4":590900},"native":{"0":857500,"1":26220,"2":23380,"3":12670,"4":587700}},
+"5000 pairs, 1,000 questions step by step (for a function)":{"unit":"ns","base":{"0":32700,"1":26290,"2":19630,"3":11680,"4":5490},"native":{"0":33280,"1":26280,"2":19010,"3":12080,"4":5691}}
+}}

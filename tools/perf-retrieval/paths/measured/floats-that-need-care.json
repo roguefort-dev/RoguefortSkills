@@ -1,0 +1,9 @@
+{"versions":["8 lanes, highway-031 promise of normal numbers","one at a time, five tests","fmt-029, one at a time","sleef-011 lifted first, masks at the end (ffmpeg-075), plain loop","8 lanes, five tests, always repaired","8 lanes, fmt-029, always repaired","8 lanes, five tests, box2d-030","8 lanes, fmt-029 and a jump","8 lanes, sleef-011 lifted first, masks at the end (ffmpeg-075)","five compares","fmt-029"],"cases":{
+"largest error (relative, absolute below 1)":{"unit":"parts in a billion","base":{"0":113.3,"1":125.2,"2":125.2,"3":125.2,"4":111.9,"5":111.9,"6":111.9,"7":111.9,"8":111.9},"native":{"0":113.3,"1":125.2,"2":125.2,"3":125.2,"4":111.9,"5":111.9,"6":111.9,"7":111.9,"8":111.9}},
+"logarithm, no special number: ns per number":{"unit":"ns","base":{"0":0.1435,"1":2.226,"2":2.161,"3":0.9185,"4":0.45,"5":0.4772,"6":0.2245,"7":0.2041,"8":0.2731},"native":{"0":0.152,"1":2.141,"2":2.051,"3":0.4285,"4":0.3884,"5":0.4057,"6":0.2015,"7":0.1645,"8":0.2705}},
+"the test alone, no special number: ns per number":{"unit":"ns","base":{"9":0.0788,"10":0.0651},"native":{"9":0.057,"10":0.0372}},
+"logarithm, 1 special number in 1000: ns per number":{"unit":"ns","base":{"1":2.255,"2":2.171,"3":0.9185,"4":0.4481,"5":0.4775,"6":0.2344,"7":0.2077,"8":0.2738},"native":{"1":2.155,"2":2.054,"3":0.3423,"4":0.3909,"5":0.4105,"6":0.2089,"7":0.1732,"8":0.2693}},
+"the test alone, 1 special number in 1000: ns per number":{"unit":"ns","base":{"9":0.0785,"10":0.0648},"native":{"9":0.057,"10":0.0373}},
+"logarithm, 1 special number in 10: ns per number":{"unit":"ns","base":{"1":3.082,"2":2.964,"3":1.263,"4":0.5571,"5":0.6055,"6":0.5413,"7":0.6062,"8":0.3952},"native":{"1":3.053,"2":2.894,"3":0.4287,"4":0.4248,"5":0.4861,"6":0.4709,"7":0.4221,"8":0.3805}},
+"the test alone, 1 special number in 10: ns per number":{"unit":"ns","base":{"9":0.0783,"10":0.0645},"native":{"9":0.057,"10":0.0373}}
+}}

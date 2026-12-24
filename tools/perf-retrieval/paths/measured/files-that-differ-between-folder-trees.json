@@ -1,0 +1,15 @@
+{"versions":["box2d-020: one entry for an untouched folder","start: tables of all names","sorted lists of all names","git-057, every folder","polars-046, tree by tree","both: all trees together, equal ones skipped"],"cases":{
+"two trees, nothing changed: entries of the saved list":{"unit":"entries","base":{"0":22},"native":{"0":22}},
+"two trees, nothing changed: folders opened":{"unit":"folders","base":{"0":1,"1":5000,"2":5000,"3":5000,"4":0,"5":0},"native":{"0":1,"1":5000,"2":5000,"3":5000,"4":0,"5":0}},
+"two trees, nothing changed":{"unit":"ns","base":{"0":2331,"1":14120000,"2":11360000,"3":3603000,"4":9.236,"5":5.21},"native":{"0":2364,"1":14200000,"2":11430000,"3":3545000,"4":6.998,"5":5.242}},
+"two trees, 10 files changed: entries of the saved list":{"unit":"entries","base":{"0":22},"native":{"0":22}},
+"two trees, 10 files changed: folders opened":{"unit":"folders","base":{"0":105,"1":5000,"2":5000,"3":5000,"4":106,"5":106},"native":{"0":105,"1":5000,"2":5000,"3":5000,"4":106,"5":106}},
+"two trees, 10 files changed":{"unit":"ns","base":{"0":84980,"1":14880000,"2":12000000,"3":3614000,"4":85880,"5":84980},"native":{"0":82800,"1":13980000,"2":11420000,"3":3455000,"4":83150,"5":82080}},
+"two trees, 1000 files changed: entries of the saved list":{"unit":"entries","base":{"0":806},"native":{"0":806}},
+"two trees, 1000 files changed: folders opened":{"unit":"folders","base":{"0":2481,"1":5000,"2":5000,"3":5000,"4":2518,"5":2518},"native":{"0":2481,"1":5000,"2":5000,"3":5000,"4":2518,"5":2518}},
+"two trees, 1000 files changed":{"unit":"ns","base":{"0":2102000,"1":15980000,"2":12570000,"3":3822000,"4":2060000,"5":2060000},"native":{"0":2058000,"1":14530000,"2":11660000,"3":3631000,"4":1992000,"5":1980000}},
+"against 2 older trees: folders opened":{"unit":"folders","base":{"1":7500,"2":7500,"3":7500,"4":900,"5":387},"native":{"1":7500,"2":7500,"3":7500,"4":900,"5":387}},
+"against 2 older trees":{"unit":"ns","base":{"1":25980000,"2":19110000,"3":5288000,"4":777400,"5":329900},"native":{"1":22770000,"2":17420000,"3":5106000,"4":752700,"5":315800}},
+"against 4 older trees: folders opened":{"unit":"folders","base":{"1":12500,"2":12500,"3":12500,"4":2158,"5":645},"native":{"1":12500,"2":12500,"3":12500,"4":2158,"5":645}},
+"against 4 older trees":{"unit":"ns","base":{"1":43870000,"2":33950000,"3":8540000,"4":1863000,"5":526300},"native":{"1":38620000,"2":30190000,"3":8285000,"4":1789000,"5":515000}}
+}}

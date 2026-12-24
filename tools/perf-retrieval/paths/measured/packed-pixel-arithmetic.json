@@ -1,0 +1,13 @@
+{"versions":["channel by channel","snes9x-131 tables of sums","dolphin-307 one masked sum","ffmpeg-109 four pixels per word","snes9x-131 table of 65536 pixels","brotli-036 table per channel"],"cases":{
+"2048 pixels, add":{"unit":"ns","base":{"0":0.1184,"1":1.013,"2":0.2941,"3":0.1224},"native":{"0":0.0524,"1":0.7564,"2":0.1249,"3":0.0495}},
+"2048 pixels, dim, tables made for each 2048":{"unit":"ns","base":{"0":0.7566,"4":24.81,"5":0.5482},"native":{"0":0.2033,"4":6.932,"5":0.7054}},
+"2048 pixels, dim, tables ready":{"unit":"ns","base":{"0":0.7558,"4":0.3299,"5":0.5296},"native":{"0":0.2052,"4":0.3264,"5":0.7109}},
+"65536 pixels, add":{"unit":"ns","base":{"0":0.1212,"1":0.9809,"2":0.294,"3":0.1265},"native":{"0":0.0534,"1":0.8566,"2":0.1368,"3":0.2077}},
+"65536 pixels, dim, tables made for each 65536":{"unit":"ns","base":{"0":0.7546,"4":1.087,"5":0.532},"native":{"0":0.4476,"4":0.5362,"5":0.7919}},
+"65536 pixels, dim, tables made for each 1024":{"unit":"ns","base":{"0":0.7516,"4":49.38,"5":0.5676},"native":{"0":0.3382,"4":13.54,"5":0.8451}},
+"65536 pixels, dim, tables ready":{"unit":"ns","base":{"0":0.7538,"4":0.3159,"5":0.532},"native":{"0":0.2051,"4":0.3189,"5":0.8505}},
+"2000000 pixels, add":{"unit":"ns","base":{"0":0.1181,"1":0.9759,"2":0.3053,"3":0.1248},"native":{"0":0.0527,"1":0.7501,"2":0.1215,"3":0.0499}},
+"2000000 pixels, dim, tables made for each 2000000":{"unit":"ns","base":{"0":0.7614,"4":0.3506,"5":0.5798},"native":{"0":0.2051,"4":0.3269,"5":0.708}},
+"2000000 pixels, dim, tables made for each 31250":{"unit":"ns","base":{"0":0.7611,"4":1.937,"5":0.5447},"native":{"0":0.2055,"4":0.7561,"5":0.7303}},
+"2000000 pixels, dim, tables ready":{"unit":"ns","base":{"0":0.7654,"4":0.3251,"5":0.553},"native":{"0":0.2047,"4":0.3204,"5":0.7158}}
+}}

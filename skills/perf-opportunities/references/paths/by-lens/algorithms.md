@@ -1,43 +1,136 @@
-# Problems: algorithms (37)
+# Problems: algorithms (130)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - absent-keys-and-table-fill | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it.
 - add-many-ids-to-a-set | Add batches of 32-bit ids to a set.
 - any-entry-taken-until-none-is-left | Take any entry out of a table, again and again, until it is empty.
+- batches-of-mixed-kinds | Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot.
 - best-hits-by-score-and-number | Keep the k best (score, number) pairs out of many.
+- block-in-a-file-without-an-index | Find the block with a given sample in a file of blocks of different sizes, each of which starts with the number of its first sample.
+- block-sizes-along-a-line | Cut a line into blocks of 1 to 64 units so that the blocks take the fewest bits.
 - blocks-with-few-values | Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
+- boxes-in-a-view-volume | Find the boxes that touch a view volume of six planes, when each box has a matrix that places it.
+- boxes-in-the-world-in-a-view-volume | Find the boxes that touch a view volume of six planes, when the boxes already stand in world space.
 - buckets-of-a-table-that-grows-in-steps | A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.
+- cache-that-fills-up | A cache of computed entries has a fixed size; make room when it is full.
 - candidates-after-improvement | A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
 - candidates-with-lower-bounds | Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
+- chains-that-may-be-hostile | Check a chain of certificates with names, limits of the issuers, dates and signatures, when the sender can drive up the cost of the names.
+- checks-of-nested-headers | Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
+- claimed-inverses-to-check | A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair.
+- codes-for-a-picture-in-parts | Turn a picture into symbols and write them with a prefix code that fits them.
+- common-divisor-of-long-numbers | The greatest common divisor of two numbers of several machine words.
 - common-ids-of-several-lists | Find the ids that stand in all of several sorted lists.
+- common-keys-of-groups | Find all pairs of groups that share keys (edges, tags, words), and how many.
+- copy-of-a-whole-hash-table | Copy a whole open-addressing hash table.
+- counts-lowered-through-a-structure | The last use of an object ends: lower the counts of its children and free all that reach zero.
+- curves-mostly-outside-the-view | Cut curves into lines that are flat enough, for a view that shows only a part of them.
+- dead-objects-swept-into-free-lists | After marking, make the dead objects of all blocks of a heap free for new ones.
+- depth-first-order-of-a-graph | Walk a graph depth first and list each node after its children.
+- descriptions-compared-again-and-again | Count or find where a large description (a list of entries) differs from the one before, many times over the same items.
+- digest-of-a-hidden-length | The SHA-256 digest of a message inside a record of known size, when the time must not show how long the message is.
 - distinct-values-per-group | Count the distinct values of each group.
+- documents-cut-from-a-stream | Cut a stream of JSON objects into single documents that are parsed later.
+- dot-segments-of-a-path | Resolve "." and ".." in an absolute path.
 - entries-between-two-clean-ups | Keep entries in order between periodic passes that visit all of them and drop some.
+- entries-of-different-age-in-a-side-table | A table refers to objects of different age; a frequent pass wants only the entries of young objects.
+- entries-with-different-costs | A full cache drops the entry with the least worth: its cost to make plus a clock that rises with each eviction.
+- error-sum-with-a-limit | Find the candidate with the smallest sum of squared errors against one block.
+- events-listed-nearly-in-time-order | Sort a linked list of events by time; events of the same time keep their order.
+- factor-positive-definite-matrix | Compute the Cholesky factor of a symmetric matrix that is stored by rows.
+- few-fields-by-name | Take in the few names and values of a request, then look some names up.
 - few-records-for-many-numbers | A record for some of many possible numbers, with look-ups by number and loops over all records.
+- fields-of-messages-found-by-name | A reader of messages finds, for each name in a message, the field of a record that is known in advance.
+- files-that-differ-between-folder-trees | List the files that differ between a folder tree and one or several older versions of it; each folder is stored with a hash.
+- filter-before-a-dear-lookup | A cheap filter stands in front of a dear look-up; decide whether to ask it.
+- first-crossing-on-a-ray | Find where a ray first goes below a height field.
+- group-items-by-key | Build, for each key, the list of its items.
+- group-numbers-of-mixed-columns | Give each row the number of its group, where the key is made of two number columns and one of texts.
+- group-of-queries-against-boxes | Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
+- groups-by-two-small-keys | Group rows by two integer columns and add up a value for each group.
+- groups-inside-sorted-batches | For each row of a stream that is sorted by group, give the largest value of its group; the rows come in batches.
 - groups-that-have-all-keys | Find all groups (tables, documents, entities) that hold every one of a few wanted keys.
 - hash-table-nearly-full | An open-addressing table that must be nearly full to save memory.
+- heights-of-a-tree-measured-again | Compute the heights of all boxes of a tree again after the texts of some leaves have changed.
+- histograms-joined-while-it-pays | Join pairs of histograms as long as a joined code is cheaper, the best pair first.
+- hyperbolic-sine-and-tangent | Compute the hyperbolic sine or tangent of 64-bit floats.
 - insert-a-sorted-batch-into-a-sorted-list | Put a sorted batch of keys into a long sorted array.
+- insert-into-a-list-that-grows | Insert items one by one into a list that starts empty.
 - insert-into-a-long-sorted-list | Insert keys one at a time into a long sorted list.
 - intersect-two-sorted-lists | Find the common entries of two sorted lists.
 - inverses-modulo-a-prime | Inverses of numbers modulo a large prime.
+- items-of-each-key-read-in-order | Go through the lists of items of all keys, one key after the other.
+- join-the-closest-items | Reduce a set of weighted points to a few by joining close pairs.
+- join-two-key-columns | Join two tables on an integer key.
+- keys-that-agree-in-the-low-bits | Look up numbers in an open-addressing table with a power of two as size.
+- large-records-in-three-sort-orders | Find the best place to cut a set of records in two, trying the order of each of three keys.
+- late-small-terms-of-a-recursion | Add up what comes back over many levels of a recursion whose terms get smaller; stop early with a small error.
+- least-used-entry-of-a-table | A cache counts the uses of each entry; when it is full, the entry used least often leaves.
+- letters-that-a-narrow-code-lacks | Write text in a code of 7 bits; characters outside of it become a question mark, an escape, or nothing.
+- lights-for-each-pixel | Add up the light that each pixel of a picture with depth gets from many lights of limited reach.
+- line-of-a-step-in-packed-pairs | The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps.
+- line-of-a-text-position | Find the line number of positions in a text; an index of the text was made before.
+- lines-of-positions-without-an-index | Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too.
+- links-of-consumed-nodes | Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
+- lone-items-between-two-points | On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone between the king and an attacker on the same line.
+- lower-triangle-times-matrix | Add the product of a lower triangular matrix and a rectangular one to a third matrix.
+- many-delay-lines-with-feedback | Read and write many delay lines of different lengths for every sample; each new value depends on the outputs of all lines.
+- many-equations-of-signatures | Tell for each of many public signatures whether its equation on the curve holds.
 - many-keys-searched-in-one-sorted-list | Find the places of many keys in one sorted list.
 - map-from-small-codes | A map from small whole numbers to values.
+- merge-blocks-that-rarely-overlap | Merge sorted lists whose rows lie in blocks; long stretches may come from one list.
+- merge-rows-of-many-columns | Merge sorted inputs whose rows have many columns.
+- merge-runs-of-plain-numbers | Merge sorted runs of plain whole numbers into one sorted run.
+- merge-sorted-inputs | Merge sorted inputs into one list of places (input, row); equal keys come in the order of the inputs.
+- most-common-value-of-a-column | Find the most frequent value of a column of whole numbers, the smallest one among equals.
+- multiply-small-matrices | Multiply small matrices of 32-bit floats whose size is known only at run time.
+- names-same-as-last-time | A source sends a list of names with values again and again; count which names came and which vanished since the last time.
+- names-under-any-number-of-folders | Find the entries of a folder tree that fit a pattern such as **/lib/**/*.js.
 - nearest-pattern-of-a-grouping | Find the table entry whose grouping of items disagrees least with a given one.
+- new-tree-from-an-ordered-tree | Make a new balanced tree from an existing one, with the elements in reverse order or with every value changed so that the order stays.
 - newest-symbol-to-the-front | A move-to-front list of up to 256 symbols.
+- objects-found-by-a-counted-number | Find objects by numbers that a counter gave out.
 - objects-that-form-circles | Find objects that only hold each other (a cycle collector).
 - one-record-for-each-set-bit | Write one record for each set bit of a word.
+- order-of-small-counts | Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
+- outputs-that-are-signed-sums | Each of n outputs is a sum of the same n inputs, each with a plus or a minus sign.
+- pairs-of-points-that-lie-close | Find all pairs of points that differ by no more than a small tolerance on each axis.
 - parents-made-from-children | Make each parent after all its children.
+- parts-of-a-message-in-any-order | Put the parts of a message together that arrive in any order and sometimes twice, and notice when it is complete.
+- pivots-chosen-on-a-sketch | Choose some columns of a matrix one after another, each time the one with the largest rest after the chosen ones are taken off.
+- place-of-a-present-row | Only the values of present rows are stored, close together; find the place of a row's value.
+- place-reached-by-any-attacker | On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line.
+- points-at-the-same-place | Give each point the number of the first point at exactly the same place.
+- pool-for-each-request | Memory is divided into equal pools, one for each processor; choose the pool for each request.
 - positions-of-matching-slots | List the positions of the used slots, or of the rows that pass a test.
 - power-with-a-public-exponent | A power modulo a large prime with an exponent that is no secret.
+- prefilter-rows-by-join-keys | Drop the rows whose key has no partner in a join, when the join table is an array indexed by the key.
+- prefix-sums-in-single-precision | Running sums of a row of 32-bit floats, stored as 32-bit floats.
+- queries-for-some-kinds-of-items | Find the items of a tree of boxes that touch a query box and are of a wanted kind.
+- queries-of-mixed-directions | Follow many rays through a tree of boxes, in batches of eight.
+- raise-a-block-to-a-common-exponent | Multiply every number of a block by the same power of ten.
+- random-entry-of-a-table | Pick a random bucket of a table and a random entry in it.
+- records-in-repetition-levels | A level of 0 marks the start of a record; find the place where the next so many records end.
+- refine-many-divisions | Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best.
+- refine-many-starts | Refine several starts of a clustering (assign points, move centres, again) and keep the best result.
+- remove-many-from-an-ordered-list | Take a given set of items out of a list.
+- repeated-letters-in-a-pattern | Find a pattern that starts with "one or more letters of a class", such as [a-z]+ing.
+- resize-without-reading-keys | Double or halve a hash table whose slots point to text keys.
+- results-in-the-order-they-finish | Take the results of many tasks of an event loop in the order in which they finish.
 - rising-keys-in-a-sorted-list | Look up many rising keys in one sorted list.
 - root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none.
+- rotate-by-a-secret-amount | Rotate a short buffer of bytes by an amount that must not show in time or memory accesses.
 - rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span.
 - short-text-keys-in-a-table | Give each different short text a number with a hash table.
+- sine-and-cosine-of-every-angle | The sine and the cosine of every angle of a list of 64-bit floats.
 - spare-room-of-several-heaps | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
+- states-found-by-many-settings | Look up a state in a hash map by a key of about ten small settings.
 - table-ordered-by-level | Bring the entries of a table into the order of their level (a few levels), so that each phase finds its part at the start.
 - take-excluded-ids-out | Copy a sorted list of ids without those of a second sorted list.
+- time-of-a-log-line | Write a point in time as text with date and time of day.
 - value-for-each-constant | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
 - whole-power-with-a-varying-exponent | A whole number raised to a small power that differs from value to value.
 - window-edges-over-sorted-times | Find both edges of a sliding time window in a sorted list of times, for many output points.
 
-Pages in other lists that use a technique of this lens: both-ends-of-a-range, dictionaries-merged-into-one, hash-table-churn-deletions, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, one-large-tree-on-threads, split-of-a-cache-for-changing-use, totals-by-a-short-key, visit-hit-children
+Pages in other lists that use a technique of this lens: allocate-from-fixed-region, bit-for-each-comparison, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, split-of-a-cache-for-changing-use, totals-by-a-short-key, visit-hit-children

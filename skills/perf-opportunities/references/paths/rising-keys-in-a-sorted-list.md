@@ -14,10 +14,10 @@ Problem: Look up many rising keys in one sorted list.
 
 ## Go straight to
 
-- shape: a key for about every 100 entries or fewer, spread evenly: **F** (`tigerbeetle-016`). Gain over A 1.71-4.7x, B 1.17-2.4x, C 0.99-1.68x, D 1.05-1.88x, E 0.98-1.82x, G 0.65-4.2x. Slower than G in "list of 100000, a key for every 100" (compiled with AVX-512).
-- shape: keys thousands of entries apart, spread evenly: **G** (`croaring-044`). Gain over A 1.23-2.2x, B 1.20-3.3x, C 1.21-3.1x, D 1.26-3.2x, E 1.21-3.1x, F 17-66x.
-- shape: keys in clusters: **D** (`croaring-003` + `rocksdb-002`). Gain over A 2.1-4.2x, B 1.28-1.92x, C 1.06-1.34x, E 1.01-1.38x, F 2.4-74x, G 1.34-2.2x.
-- Anything else: **C** (`questdb-012`), the best over all measured cases without special needs.
+- shape: a key for about every 100 entries or fewer, spread evenly: **F** (`tigerbeetle-016`). Gain over A 1.83-4.8x, B 1.13-2.4x, C 0.97-1.63x, D 1.03-1.76x, E 0.97-1.65x, G 0.66-3.5x. Slower than G in "list of 100000, a key for every 100" (compiled with AVX-512).
+- shape: keys thousands of entries apart, spread evenly: **G** (`croaring-044`). Gain over A 1.24-2.2x, B 1.21-3.1x, C 1.22-3.0x, D 1.27-3.0x, E 1.21-3.0x, F 16-67x.
+- shape: keys in clusters: **D** (`croaring-003` + `rocksdb-002`). Gain over A 2.5-4.2x, B 1.28-2.0x, C 1.07-1.34x, E 0.98-1.38x, F 2.7-70x, G 1.34-2.2x.
+- Anything else: **E** (`questdb-012`), the best over all measured cases without special needs.
 
 ## Notes
 

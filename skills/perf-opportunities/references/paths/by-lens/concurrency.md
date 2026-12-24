@@ -1,7 +1,33 @@
-# Problems: concurrency (3)
+# Problems: concurrency (27)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- a-set-that-grows-while-threads-look | Threads test ids against one shared set and add those that it lacks.
+- blocks-coded-by-threads-written-in-order | Cut the input into blocks, let threads code them, and write the results in the order of the input.
+- commands-of-several-threads-under-a-deadline | Several threads send messages to one thread that has a deadline and must not wait.
+- count-keys-in-threads | Count the rows of each key with several threads.
+- counters-of-each-worker-in-a-table | Keep the current amount and the peak for each worker, for a report that is seldom read.
+- counters-of-many-objects | Each of many objects has a counter that several threads raise; any object may become the busy one.
+- data-of-each-thread-in-a-pool | A task finds the private data of the thread that runs it.
 - elements-read-from-a-shared-list | Threads read elements of a list that another thread changes now and then.
+- files-below-a-remote-folder | List the files below a folder of a remote store that answers in pages.
+- item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
+- items-through-several-stages | Each item passes through three stages of work, the last of which needs the other two.
+- jobs-with-conflicts-in-threads | Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
+- key-locks-of-one-thread | One thread owns the data; each piece of work has to be sure that no other one holds the keys that it uses.
+- keys-looked-up-while-the-table-grows | Threads look up keys in a table with chains while one writer adds keys and the table doubles.
+- list-that-only-grows-read-by-all | Many threads walk over a list to which entries are added now and then and from which none is removed.
+- nearest-surface-for-each-pixel | Several threads write points with a depth and a number into one picture; the nearest point of each pixel stays.
+- one-clean-up-job-for-many-requests | Many requests ask for the same clean-up in the background; it must run again after the last request, but not once for each.
 - one-large-tree-on-threads | Walk a tree, or many trees, on several threads.
+- one-queue-for-all-workers | One thread hands jobs to several workers; each job is done by one of them.
+- one-ring-for-several-senders | Several threads send small messages through one ring.
+- owners-counted-by-their-own-thread | Take and drop references to objects that several threads may use.
+- queue-between-two-threads | One thread hands small items to one other thread.
+- queue-with-threads-on-both-sides | Several threads put items into one ring, and several take them out.
+- random-numbers-for-several-threads | Several threads take random numbers that need not be secret.
 - readers-of-rarely-replaced-data | Many threads read data that is replaced seldom.
+- readers-while-an-entry-is-rewritten | One thread builds a new value from the old one and stores it, while several threads read that value.
+- stages-that-wait-for-the-one-before | Six stages work in a chain on one shared ring; each has to know how far it may go.
+
+Pages in other lists that use a technique of this lens: free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads

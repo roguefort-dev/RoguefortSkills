@@ -22,10 +22,12 @@ Problem: Give each different short text a number with a hash table.
 
 ## Go straight to
 
-- size: up to a few hundred different texts: **I** (`duckdb-007` + `duckdb-011` + `xxhash-005`). Gain over A 1.15-1.83x, B 1.13-1.74x, C 1.04-1.17x, D 1.03-1.15x, E 1.11-1.19x, F 1.01-1.18x, G 1.12-1.17x, H 1.03-1.16x, J 1.02-1.18x, K 1.46-1.92x, L 1.10-1.21x, M 1.13-1.28x, N 1.13-1.26x, O 1.06-1.18x.
-  - If memory is tight: **J** (`duckdb-007`). Gain over A 1.12-1.59x, B 1.10-1.50x, C 0.98-1.04x, D 0.98-1.02x, E 0.99-1.12x, F 0.99-1.02x, G 0.98-1.13x, H 0.98-1.01x, K 1.31-1.64x, L 0.98-1.16x, M 1.02-1.15x, N 1.01-1.14x, O 0.96-1.05x.
-- size: about 10,000 different texts: **J** (`duckdb-007`). Gain over A 1.31-1.69x, B 1.24-1.61x, C 1.08-1.17x, D 1.07-1.16x, E 1.07-1.14x, F 1.04-1.09x, G 1.02-1.10x, H 1.01-1.08x, I 1.33-1.63x, K 1.32-1.53x, L 0.99-1.16x, M 1.03-1.17x, N 1.02-1.17x, O 0.97-1.05x.
-- size: hundreds of thousands of different texts: **L** (`abseil-081`). Gain over A 1.39-1.64x, B 1.36-1.53x, C 1.10-1.15x, D 1.07-1.11x, E 1.07-1.14x, F 1.00-1.05x, G 1.02-1.05x, H 0.93-0.95x, I 1.10-1.17x, J 1.07-1.15x, K 1.14-1.17x, M 1.00-1.08x, N 0.93-0.95x, O 0.94-1.02x.
+- size: up to a few hundred different texts:
+  - Compiled for plain x86-64: **J** (`duckdb-007`). Gain over A 1.14-1.52x, B 1.11-1.50x, C 1.02-1.04x, D 1.01-1.02x, E 0.98-1.12x, F 0.99-1.01x, G 0.99-1.12x, H 1.00-1.01x, I 0.88-1.18x, K 1.31-1.64x, L 1.00-1.15x, M 1.02-1.14x, N 1.01-1.14x, O 0.95-1.04x. Slower than I in "20000 rows, 100 texts of 9 to 16 bytes" (compiled for plain x86-64).
+  - Compiled with AVX-512 allowed: **I** (`duckdb-007` + `duckdb-011` + `xxhash-005`). Gain over A 1.21-1.84x, B 1.15-1.76x, C 1.05-1.19x, D 1.06-1.19x, E 1.15-1.22x, F 1.09-1.18x, G 1.14-1.18x, H 1.06-1.17x, J 1.06-1.18x, K 1.50-1.94x, L 1.12-1.23x, M 1.16-1.28x, N 1.15-1.29x, O 1.10-1.19x.
+    - If memory is tight: **C** (`xxhash-005`). Gain over A 1.15-1.55x, B 1.10-1.47x, D 1.00-1.01x, E 1.01-1.14x, F 0.99-1.04x, G 0.99-1.12x, H 0.98-1.01x, J 0.99-1.01x, K 1.33-1.63x, L 0.99-1.12x, M 1.03-1.17x, N 1.02-1.16x, O 0.97-1.07x.
+- size: about 10,000 different texts: **J** (`duckdb-007`). Gain over A 1.32-1.70x, B 1.25-1.60x, C 1.09-1.17x, D 1.07-1.13x, E 1.09-1.14x, F 1.04-1.08x, G 1.02-1.07x, H 1.03-1.06x, I 1.30-1.55x, K 1.32-1.52x, L 1.01-1.15x, M 1.04-1.17x, N 1.03-1.16x, O 0.97-1.07x.
+- size: hundreds of thousands of different texts: **L** (`abseil-081`). Gain over A 1.38-1.68x, B 1.34-1.53x, C 1.05-1.14x, D 1.03-1.11x, E 1.05-1.12x, F 0.99-1.04x, G 1.00-1.03x, H 0.90-1.01x, I 1.06-1.10x, J 1.06-1.15x, K 1.10-1.24x, M 0.97-1.03x, N 0.92-0.97x, O 0.94-0.99x. Slower than H in "300000 rows, 200000 texts of 9 to 16 bytes" (compiled for plain x86-64).
 - Anything else: **J** (`duckdb-007`), the best over all measured cases without special needs.
 
 ## Notes

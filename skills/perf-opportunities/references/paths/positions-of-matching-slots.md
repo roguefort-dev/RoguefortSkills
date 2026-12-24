@@ -13,8 +13,8 @@ Problem: List the positions of the used slots, or of the rows that pass a test.
 
 ## Go straight to
 
-- hits: any: **F** (`croaring-066`). Gain over A 2.0-28x, B 1.25-2.7x, C 1.96-6.4x, D 2.0-6.3x, E 1.94-5.0x.
-  - On a processor without AVX-512: **B** (`duckdb-095`). Gain over A 1.37-13x, C 0.93-2.9x, D 1.01-2.9x, E 1.62-1.93x.
+- hits: any: **F** (`croaring-066`). Gain over A 2.2-27x, B 1.30-2.6x, C 2.0-6.4x, D 2.1-6.4x, E 2.1-4.8x.
+  - On a processor without AVX-512: **B** (`duckdb-095`). Gain over A 1.39-13x, C 0.94-2.9x, D 1.01-2.9x, E 1.73-1.94x.
 
 ## Notes
 

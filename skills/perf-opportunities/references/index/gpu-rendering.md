@@ -4,12 +4,12 @@ Draw-call and state batching, texture and shader caches, pipelines, presentation
 
 Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- bevy-139 | Carry a mode flag per item instead of switching state | If items that need no texture stand between textured ones, leave the texture bound.
+- bevy-139 | Carry a mode flag per item instead of switching state | If items that need no texture stand between textured ones, leave the texture bound. [path: draws-broken-by-a-mode]
 - bevy-141 | Upload only changed elements and scatter them on the device | Pack changed elements tightly into a small staging buffer with a list of their target positions.
 - bevy-144 | Draw what was visible last time first, then test the rest against it | Test all objects against the depth pyramid of the last frame and draw the survivors.
 - bevy-145 | Count the work groups while filling the queue | If a later stage works in groups of 64, raise its group count whenever a claimed queue position is a multiple of 64.
 - bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. (also: Cycles)
-- bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word.
+- bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word. [path: nearest-surface-for-each-pixel]
 - bevy-153 | Draw random samples once into tiles and let neighbours share a tile | Before the main pass, choose for example 128 tiles of 1,024 random lights and store all their data packed.
 - csound-092 | Let GPU threads add straight into the output instead of storing every part | When thousands of threads each compute one contribution to a shared output, they can add it with an atomic operation.
 - cycles-091 | Sort by program only inside chunks so that neighbours stay close in memory as well | A full sort by program places items next to each other whose data lie far apart.
@@ -123,7 +123,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight. (also: Oxc)
 - filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands.
 - filament-108 | Round pyramid sizes so every level halves exactly | Choose the base size as a multiple of 2 to the number of levels. (also: Bevy)
-- filament-109 | Find the lights for a pixel with a direct 3D grid index | Divide the view volume into cells, screen tiles by logarithmic depth slices, and store for every cell an offset and counts into a shared index list.
+- filament-109 | Find the lights for a pixel with a direct 3D grid index | Divide the view volume into cells, screen tiles by logarithmic depth slices, and store for every cell an offset and counts into a shared index list. [path: lights-for-each-pixel]
 - filament-110 | Use a 1D table when the function acts on each channel alone | A 3D colour table is needed only if channels interact.
 - filament-111 | Accumulate angular coverage in a bitmask and count bits | Quantize the domain into 32 sectors. Each sample sets the sectors it covers with OR, so overlaps count once, and the covered fraction is a population count.
 - filament-112 | Filter the source once so that each consumer takes a few samples | When many pixels need a wide average of the same map, blur the map in a separate pass.
@@ -233,7 +233,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ppsspp-199 | Batch API calls into arrays, and narrow what each barrier waits for | Graphics APIs charge a fixed validation and dispatch cost on each call.
 - ppsspp-231 | Use a hardware feature to drop a software fallback path | If a device extension provides a behavior natively, such as last-vertex provoking for flat shading, enable it when available. (also: Flycast)
 - skia-119 | Align to what the hardware needs, not to a multiple of the item size | If blocks are bound by byte offset, only the hardware alignment matters. (also: libjxl)
-- skia-120 | Let one batch refer to several sources | If batches break only because a bound resource changes, bind a small set of resources and store in each item which one it uses. (also: Bevy)
+- skia-120 | Let one batch refer to several sources | If batches break only because a bound resource changes, bind a small set of resources and store in each item which one it uses. (also: Bevy) [path: draws-broken-by-a-mode]
 - snes9x-025 | Offload scaling and colour conversion to a hardware or library path | Hand-written per-pixel scaling loops are slow. (also: melonDS)
 - snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast, Filament)
 - snes9x-049 | Stream uploads through write-only, invalidated pixel buffers | Write each frame into a mapped pixel-unpack buffer and upload from it asynchronously instead of passing a CPU pointer to `glTexSubImage2D`.
@@ -242,5 +242,5 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - snes9x-084 | Wait for actual presentation to keep CPU and display in lockstep | Fences only report when the GPU has finished.
 - snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to. (also: Filament)
 - snes9x-088 | Declare the real row alignment of uploaded pixel data | OpenGL assumes 4-byte row alignment by default.
-- spirv-072 | Move a computation that both sides of a branch share in front of it | If both sides of a branch compute the same value, compute it once before the branch.
+- spirv-072 | Move a computation that both sides of a branch share in front of it | If both sides of a branch compute the same value, compute it once before the branch. [path: calculation-on-both-sides-of-a-branch]
 - x264-089 | Replace a serial dependency by repeated parallel passes | On a wide processor, waiting for the left and top neighbours leaves most units idle.

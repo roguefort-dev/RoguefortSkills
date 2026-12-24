@@ -15,14 +15,15 @@ Problem: Many threads read data that is replaced seldom.
 
 ## Go straight to
 
-- rate: replaced seldom (after 20,000 reads or more) or never: **G** (`nats-071` + `varnish-109`). Gain over A 1.34-62x, B 1.34-1.57x, C 1.70-295x, D 1.92-184x, E 2.1-2.5x, F 3.5-407x, H 1.06-1.25x.
-- threads: one reader; rate: replaced after a few hundred reads: **G** (`nats-071` + `varnish-109`). Gain over A 1.53-1.74x, B 1.47-1.49x, C 1.69-1.83x, D 1.95-2.1x, E 2.1-2.4x, F 3.4-3.9x, H 1.10-1.21x.
-- threads: several readers; rate: replaced after a few hundred reads: **H** (`lmdb-044`). Gain over A 16-44x, B 1.33-1.55x, C 68-195x, D 32-98x, E 1.89-4.9x, F 85-349x, G 0.94-2.0x.
+- rate: replaced seldom (after 20,000 reads or more) or never: **G** (`nats-071` + `varnish-109`). Gain over A 1.40-56x, B 1.27-2.1x, C 1.74-290x, D 2.0-132x, E 1.92-3.0x, F 3.6-404x, H 1.04-1.25x.
+- threads: one reader; rate: replaced after a few hundred reads: **G** (`nats-071` + `varnish-109`). Gain over A 1.54-1.74x, B 1.50-1.60x, C 1.69-1.82x, D 1.95-2.1x, E 2.1-2.4x, F 3.5-3.9x, H 1.10-1.20x.
+- threads: several readers; rate: replaced after a few hundred reads: **H** (`lmdb-044`). Gain over A 16-44x, B 1.33-2.0x, C 75-220x, D 35-97x, E 1.97-3.9x, F 78-258x, G 0.98-2.0x.
 - Anything else: **H** (`lmdb-044`), the best over all measured cases without special needs.
 
 ## Notes
 
 - See the path `elements-read-from-a-shared-list` if single elements of a list are replaced.
+- See the path `a-set-that-grows-while-threads-look` if threads add to the data and not only replace it.
 - The old data lives until each thread has read again (G); with H the writer knows when it can go.
 - In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
 - A, B and H are written for one writer at a time: several need a lock among them.

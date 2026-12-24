@@ -12,8 +12,8 @@ Problem: Smooth a control value sample by sample toward a target that changes on
 
 ## Go straight to
 
-- size: one smoother; rate: the target hardly ever changes: **E** (`faust-012`). Gain over A 17-57x, B 12-38x, C 6.2-19x, D 0.95-1.34x.
-- size: many smoothers, or a target that changes often: **D** (`kfr-027`). Gain over A 1.37-49x, B 1.10-31x, C 1.03-16x, E 1.11-22x.
+- size: one smoother; rate: the target hardly ever changes: **D** (`kfr-027`). Gain over A 13-64x, B 8.9-43x, C 4.8-21x, E 0.86-1.57x. Slower than E in "1 smoothers, blocks of 64, target jumps in one block of 1000, no gain" (compiled for plain x86-64).
+- size: many smoothers, or a target that changes often: **D** (`kfr-027`). Gain over A 1.36-65x, B 1.10-43x, C 1.03-22x, E 1.09-22x.
 - Anything else: **D** (`kfr-027`), the best over all measured cases without special needs.
 
 ## Notes

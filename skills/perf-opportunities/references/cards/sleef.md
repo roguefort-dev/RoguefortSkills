@@ -9,7 +9,7 @@ Why it is faster: One polynomial over a range twice as wide needs a few more ter
 Applies elsewhere: Web / backend: Map all time zones to one base before a calculation, so that a single code path remains. • Native / systems: Turn "less than" and "greater than" searches into one search on a shifted or negated key. • Audio / DSP / graphics: Use one wave table for sine and cosine with an offset of a quarter of the table. • Embedded: Store one quarter wave and one routine where flash memory is short.
 Watch out: If both values of the same angle are needed, two short polynomials with an exchange are the better choice. The remainder must be exact near zero crossings, so the shift belongs into the exact reduction and not into the input.
 Seen in SLEEF: 87a08c9805 2016-04-24 Present in the first public commit: the 3.5 ULP sine and cosine use the same nine coefficients for remainders up to π/2. The cosine takes twice the rounded value of x/π − 0.5, plus one, as the number of quarter turns, and the sign comes from its second bit.
-Where it doesn't help: when each angle waits for the one before: use `highway-039` (Evaluate polynomials as a tree rather than as one chain); two formulas as trees ran 1.39-1.43x faster
+Where it doesn't help: when each angle waits for the one before: see the path `cosine-of-every-angle`; two formulas as trees ran 1.39-1.43x faster
 
 ### sleef-003 — Halve the range with an identity and hide its cost in a division that is needed anyway
 Lens: algorithms · Source: SLEEF
@@ -27,7 +27,7 @@ Why it is faster: One call and a division replace two exponentials that nearly c
 Applies elsewhere: Web / backend: Build several statistics from one running sum of squares and one of values. • Native / systems: Keep one tuned routine for sorted search and express the variants through it. • Audio / DSP / graphics: Compute saturation curves in audio from one exponential. • Embedded: Save code memory: one kernel, a few lines for each function.
 Watch out: The steps after the kernel add their own rounding errors; the versions made this way are specified with 3.5 ULP, not 1.0. For large arguments e overflows earlier than the wanted function, so limits are needed.
 Seen in SLEEF: b0dbf2ec73 2018-05-18 Adds versions of sinh, cosh and tanh with an error of 3.5 ULP on this basis, next to the existing ones with 1.0 ULP; cosh uses half the exponential plus half its reciprocal.
-Where it doesn't help: when each number waits for the one before: use `highway-039` (Evaluate polynomials as a tree rather than as one chain); the kernel itself gained only 1.02-1.03x; its polynomial as a tree ran 1.26-1.48x faster
+Where it doesn't help: when each number waits for the one before: see the path `hyperbolic-sine-and-tangent`; the kernel itself gained only 1.02-1.03x; its polynomial as a tree ran 1.26-1.48x faster
 
 ### sleef-006 — Get a steep fall from repeated squaring, not from a second function
 Lens: algorithms · Source: SLEEF
@@ -54,7 +54,7 @@ Why it is faster: One comparison and two selects replace a loop or a second meth
 Applies elsewhere: Web / backend: Normalise odd input, such as short keys or missing units, before the main loop. • Native / systems: Pad the last incomplete block and run the normal block routine. • Audio / DSP / graphics: Add a small offset so that silence does not reach tiny numbers. • Embedded: Scale weak signals up before a routine with fixed ranges.
 Watch out: If the processor treats tiny numbers as zero, the lift finds zero. Zero itself still needs a repair at the end.
 Seen in SLEEF: 68f98df799 2017-03-15 In the logarithms, tiny inputs are multiplied by 2⁶⁴ under a mask and 64 is taken from the exponent; the exponent is then read from the bits directly. AVX-512 uses its own instructions for exponent and mantissa. In double precision; single precision followed on 2017-04-22.
-Where it doesn't help: with 0 or 1 special number in 1000: use `fmt-029` (Collect all rare cases behind a single test); one range test and a jump to a repair ran 1.45-1.79x faster
+Where it doesn't help: with 0 or 1 special number in 1000: see the path `floats-that-need-care`; one range test and a jump to a repair ran 1.45-1.79x faster
 
 ### sleef-018 — Rearrange a formula so that a small input is never added to a large constant
 Lens: cpu-microopt · Source: SLEEF
@@ -115,7 +115,7 @@ Why it is faster: The usual iteration divides in every step. The one for the rec
 Applies elsewhere: Web / backend: Normalise any size to a mantissa and a unit before a table lookup. • Native / systems: Compute 1/√x and multiply by x in place of a root and a division. • Audio / DSP / graphics: Correct perceived brightness, which uses a cube root, for whole images. • Embedded: Replace divisions in iterations on chips without a divider.
 Watch out: Zero, infinity and nan need a repair at the end. Where the error must stay below one unit, a start guess made from the bits, with more steps that also need no division, was about as fast. The start polynomial and the two steps in the snippet were made for it and are right to about the last digit, not correctly rounded.
 Seen in SLEEF: 87a08c9805 2016-04-24 Present in the first public commit: the exponent is made positive, multiplied by 1/3 and cut to a whole number, a polynomial with six coefficients gives the start, and one step without division follows before the correction. • f9d5b33d3a 2021-01-02 Uses the same start and the same three factors, with more digits, for quadruple precision.
-Where it doesn't help: where the error must stay near 2 units, in plain base loops or 4 lanes: use `ffx-019` (Approximate reciprocal and roots through the float's bit pattern, by required precision); a guess from the bits with four Newton steps was as fast or faster, up to 1.61x
+Where it doesn't help: where the error must stay near 2 units, in plain base loops or 4 lanes: see the path `cube-root-of-doubles`; a guess from the bits with four Newton steps was as fast or faster, up to 1.61x
 
 ### sleef-026 — Remove many bits of the quotient in each step of a long remainder
 Lens: cpu-microopt · Source: SLEEF
@@ -142,4 +142,4 @@ Why it is faster: One comparison and one select remain in place of two of each. 
 Applies elsewhere: Web / backend: Compute column maxima with missing values in one select per row. • Native / systems: Clamp values so that a nan falls to a defined limit. • Audio / DSP / graphics: Track the peak of a signal without letting one bad sample destroy the meter. • Embedded: Order the operands of a saturating clamp so that an invalid reading gives the safe limit.
 Watch out: The rule differs between processors and between instruction sets, and compilers may exchange the operands under loose floating-point options. Test with nan in each position on every target. If both operands can be nan, as in pairs of measured values, one test for the second operand remains.
 Seen in SLEEF: 0ff74a09e5 2017-11-29 Introduces the larger and smaller number on x86 up to AVX2 with the hardware instruction and one test: the first operand is chosen if the second is nan. On 64-bit ARM it uses the instructions that already ignore nan. • b82fd946ba 2018-01-16 Takes the ARM version back, because those instructions treat signalling nans differently from the C functions; the x86 form stays, now inside the function itself, and other machines use a comparison and a select.
-Where it doesn't help: for pairs of numbers: the maximum of the library was as fast, 0.88-1.10x • where the data never holds NaN: use `highway-112` (Choose the variant with the weaker guarantee if your data does not need the stronger one); leaving out all tests is as fast and simpler, 1.00x
+Where it doesn't help: for pairs of numbers: the maximum of the library was as fast, 0.88-1.10x • where the data never holds NaN: see the path `larger-of-two-with-missing-values`; leaving out all tests is as fast and simpler, 1.00x

@@ -12,13 +12,14 @@ Problem: Add up values by a key of 2 or 4 bytes.
 
 ## Go straight to
 
-- size: keys of 16 bits: **E** (`duckdb-001`). Gain over A 3.5-10x, B 1.61-5.6x, C 2.3-7.0x, D 2.1-5.9x.
-- size: keys of 32 bits: **B** (`questdb-068`). Gain over A 2.3-5.9x, C 1.26-2.8x, D 0.83-1.20x. Slower than D in "4000000 rows, 10 keys of 32 bits" (compiled with AVX-512).
+- size: keys of 16 bits: **E** (`duckdb-001`). Gain over A 3.6-12x, B 1.59-5.7x, C 2.5-7.0x, D 2.2-6.1x.
+- size: keys of 32 bits: **B** (`questdb-068`). Gain over A 2.2-6.0x, C 1.21-2.8x, D 0.83-1.14x. Slower than D in "4000000 rows, 10 keys of 32 bits" (compiled with AVX-512).
 - Anything else: **B** (`questdb-068`), the best over all measured cases without special needs.
 
 ## Notes
 
 - See the path `map-from-small-codes` if values are only stored and read, not added up.
+- See the path `most-common-value-of-a-column` if only the most frequent key is wanted.
 - With an array, a key with the sum 0 looks like a missing key; keep a bit for each key if that matters.
 - D marks an empty slot with a number that no 32-bit key can be; keys of 8 bytes need another mark.
 - Not exactly the same result: within the order in which the keys come out.

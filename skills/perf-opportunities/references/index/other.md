@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter. (also: mGBA, Bevy)
 - melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin. (also: Bevy)
 - melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
-- melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2, HarfBuzz)
+- melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2, HarfBuzz) [path: chains-that-may-be-hostile]
 - mesen2-065 | Replace a general-purpose hook with a dedicated countdown | A generic instrumentation hook can force an interpreter onto a slower dispatch path for every instruction.
 - mesen2-079 | Delay a state toggle that usually reverts right away | If an action flips UI state and the opposite action usually follows within milliseconds (resume, then break again when stepping), wait a short time before applying the change and drop it if it has already…
 - mesen2-080 | Keep heavy views mounted and resize them instead of remounting | If a complex control is expensive to create and lay out, toggling it in and out of the visual tree with tabs repeats that cost on every switch.

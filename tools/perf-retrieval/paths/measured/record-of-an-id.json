@@ -1,0 +1,12 @@
+{"versions":["start: id, group, row, table","bevy-084 store the final address","hash map from id to place","entt-021 store the looked up index","start: flag and place, then the entry","seastar-039 reserve one value for none","entt-020 generation beside the place","bevy-054 direct table for small values","the same without a jump","start: field by field","meshopt-039 compare two fields as one word","the same, 16 at a time"],"cases":{
+"2000 objects in groups and tables":{"unit":"ns","base":{"0":1.309,"1":0.8125,"2":5.29,"3":0.5229},"native":{"0":1.29,"1":0.8536,"2":5.436,"3":0.5115}},
+"2000000 objects in groups and tables":{"unit":"ns","base":{"0":15.68,"1":7.607,"2":60.28,"3":2.865},"native":{"0":16.03,"1":8.162,"2":58.06,"3":3.123}},
+"sparse set of 1000, 50% present":{"unit":"ns","base":{"4":2.976,"5":3.005,"6":2.843,"7":0.4889,"8":0.4966},"native":{"4":2.953,"5":2.853,"6":2.954,"7":0.4625,"8":0.4807}},
+"sparse set of 1000, 95% present":{"unit":"ns","base":{"4":0.9684,"5":1.121,"6":0.8539,"7":0.494,"8":0.4986},"native":{"4":0.966,"5":0.975,"6":0.9402,"7":0.4643,"8":0.4829}},
+"sparse set of 1000000, 50% present":{"unit":"ns","base":{"4":5.925,"5":4.734,"6":5.603,"7":1.917,"8":1.668},"native":{"4":5.891,"5":4.596,"6":5.616,"7":1.732,"8":1.668}},
+"sparse set of 1000000, 95% present":{"unit":"ns","base":{"4":6.318,"5":4.561,"6":5.42,"7":1.857,"8":1.681},"native":{"4":6.8,"5":4.807,"6":6.107,"7":1.881,"8":1.788}},
+"sort 100 ids":{"unit":"ns","base":{"9":7.421,"10":4.018},"native":{"9":7.488,"10":3.777}},
+"find an id among 100, not sorted":{"unit":"ns","base":{"9":0.5647,"10":0.2587,"11":0.2837},"native":{"9":0.4687,"10":0.2565,"11":0.1385}},
+"sort 20000 ids":{"unit":"ns","base":{"9":12.77,"10":7.6},"native":{"9":12.43,"10":7.65}},
+"find an id among 20000, not sorted":{"unit":"ns","base":{"9":1.393,"10":0.193,"11":0.2087},"native":{"9":1.492,"10":0.1924,"11":0.0829}}
+}}

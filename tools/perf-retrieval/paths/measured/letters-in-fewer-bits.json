@@ -1,0 +1,11 @@
+{"versions":["a byte for each character","lucene-153, six bits, last quarter in the free bits","six bits, character after character","dragonfly-116, seven bits"],"cases":{
+"texts of 24, size":{"unit":"bits per character","base":{"0":8,"1":6,"2":6,"3":7},"native":{"0":8,"1":6,"2":6,"3":7}},
+"texts of 24, storing":{"unit":"ns","base":{"0":0.1135,"1":0.3188,"2":0.7669,"3":0.6943},"native":{"0":0.0765,"1":0.3341,"2":0.7178,"3":0.7187}},
+"texts of 24, reading":{"unit":"ns","base":{"0":0.0791,"1":0.3096,"2":0.4776,"3":0.4299},"native":{"0":0.0867,"1":0.3386,"2":0.3842,"3":0.3794}},
+"texts of 200, size":{"unit":"bits per character","base":{"0":8,"1":6,"2":6,"3":7},"native":{"0":8,"1":6,"2":6,"3":7}},
+"texts of 200, storing":{"unit":"ns","base":{"0":0.0196,"1":0.0588,"2":0.6996,"3":0.6125},"native":{"0":0.018,"1":0.0667,"2":0.768,"3":0.5713}},
+"texts of 200, reading":{"unit":"ns","base":{"0":0.0265,"1":0.0772,"2":0.3879,"3":0.3452},"native":{"0":0.0287,"1":0.0691,"2":0.2978,"3":0.2878}},
+"texts of 4000, size":{"unit":"bits per character","base":{"0":8,"1":6,"2":6,"3":7},"native":{"0":8,"1":6,"2":6,"3":7}},
+"texts of 4000, storing":{"unit":"ns","base":{"0":0.0144,"1":0.0259,"2":0.6848,"3":0.5964},"native":{"0":0.0142,"1":0.0176,"2":0.7531,"3":0.5713}},
+"texts of 4000, reading":{"unit":"ns","base":{"0":0.024,"1":0.0341,"2":0.3757,"3":0.3305},"native":{"0":0.024,"1":0.0264,"2":0.2861,"3":0.2864}}
+}}

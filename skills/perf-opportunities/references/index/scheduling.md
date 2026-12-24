@@ -5,14 +5,14 @@ Event scheduling, task queues, timers, pacing, latency and fairness.
 Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - astcenc-092 | Spend a smaller search budget on easy items | When an early result is already close to the target, cap the rest of the search.
-- bevy-127 | Work out job conflicts once and test one bit set at run time | If the resources a job may touch are known in advance, compare all pairs when the schedule is built and store a conflict bit set per job.
+- bevy-127 | Work out job conflicts once and test one bit set at run time | If the resources a job may touch are known in advance, compare all pairs when the schedule is built and store a conflict bit set per job. [path: jobs-with-conflicts-in-threads]
 - bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it. (also: Mesa)
 - bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
 - bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache.
-- boringssl-112 | Run attackable checks only after the sender has proved the data genuine | If one check has a cost that the sender can drive up and another one proves the origin of the data at fixed cost, do the proof first.
-- box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations. (also: .NET)
+- boringssl-112 | Run attackable checks only after the sender has proved the data genuine | If one check has a cost that the sender can drive up and another one proves the origin of the data at fixed cost, do the proof first. [path: chains-that-may-be-hostile]
+- box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations. (also: .NET) [path: refine-many-starts]
 - caffeine-077 | Keep a single timer for the earliest deadline and leave it alone if it is close enough | A collection of items with deadlines needs only one real timer.
-- caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do. (also: fasthttp)
+- caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do. (also: fasthttp) [path: one-clean-up-job-for-many-requests]
 - caffeine-084 | Split a long test run over machines by a hash of each test name | Give each machine its number and the number of all machines.
 - capnp-056 | If the awaited work is next in line anyway, run it and carry on without suspending | Before a task suspends on a result, check whether the event that would resume it is already the next one to run.
 - clickhouse-099 | Merge fewer files at a time when the number of files nears the limit | Background merging trades write amplification against the number of files.
@@ -20,8 +20,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - clickhouse-102 | Keep later stages as narrow as the reader chose to be | If the first stage reduced its parallelism because there is little data, pass that decision on.
 - clickhouse-104 | Count waiting submitters before letting a worker exit | A pool that ends surplus threads must count not only queued jobs but also callers blocked on a full queue.
 - clickhouse-106 | Move size-reducing functions down and other functions up | Evaluate a function that turns a wide value into a small one, such as `length`, before sorting or filtering.
-- cpython-155 | Let each finished task report itself through a queue | To process results in the order in which they are completed, give each task one callback that puts it into a queue, and take from the queue.
-- croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
+- cpython-155 | Let each finished task report itself through a queue | To process results in the order in which they are completed, give each task one callback that puts it into a queue, and take from the queue. [path: results-in-the-order-they-finish]
+- croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back. [path: files-merged-in-several-rounds, merge-sorted-inputs]
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - csound-079 | Let a blocked task watch one unfinished predecessor at a time | A task that waits for several others sits in the watch list of just one that is unfinished.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait. (also: H2O)
@@ -35,7 +35,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - curl-031 | When capacity frees up, wake one waiter, not all | On an event that frees one slot, move one pending task to runnable.
 - cycles-084 | Put follow-up work into its own pool so that the main item can go on at once | If an item starts a side task whose result only has to be added somewhere later, copy the few fields the task needs into an entry of a separate pool.
 - cycles-085 | Include the expected gain in utilisation when you predict how long a larger batch takes | A scheduler that limits batches to a time budget usually multiplies the last time per unit by the new batch size.
-- cycles-086 | Let a fast idle worker take back a unit that a slow worker has begun | At the end of a job with unequal workers, the fast one runs out of units while slow ones still hold large units.
+- cycles-086 | Let a fast idle worker take back a unit that a slow worker has begun | At the end of a job with unequal workers, the fast one runs out of units while slow ones still hold large units. [path: one-job-on-unequal-devices]
 - cycles-087 | Hand the branches of a splitting item to idle slots instead of running them in sequence | When one item must run several independent branches, look for idle slots in the pool and copy the item's state into them, one branch each.
 - datafusion-111 | Read blocks in the order of their statistics, best first | If only the best k rows are needed and each block stores its minimum and maximum, sort the blocks by the bound that matters.
 - datafusion-112 | Take rows with equal keys from the inputs in turn | When several inputs of a merge show the same key, any of them may go first.
@@ -47,16 +47,16 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy.
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
-- dotnet-242 | Keep timers that are due soon apart from the others | Hold two unsorted lists: one with timers due before a threshold in the near future and one with all others.
+- dotnet-242 | Keep timers that are due soon apart from the others | Hold two unsorted lists: one with timers due before a threshold in the near future and one with all others. [path: entries-with-own-lifetimes]
 - dragonfly-094 | Run queued work early if it shares nothing with the work before it | A queue in strict order lets one slow or waiting item stop all others.
 - dragonfly-095 | Return a pooled object before you start to wait | End the use of a scarce object as soon as its work is done.
 - dragonfly-097 | Use a fence of bytes instead of waiting for an empty queue | Count all bytes that were ever queued and all bytes that were ever written.
 - dragonfly-099 | Force a rest when background work has used its share | Add up the real time that a background job has run in this burst. (also: Go)
 - dragonfly-101 | Refuse background work when its queue is long | Moving an entry to disk is useful but not required.
-- eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there. (also: OpenBLAS)
-- eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts. (also: Mesa)
-- embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
-- entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes. (also: Csound)
+- eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there. (also: OpenBLAS) [path: rows-of-a-triangle-in-threads]
+- eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts. (also: Mesa) [path: rows-of-a-triangle-in-threads]
+- embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path. [path: batches-of-mixed-kinds, queries-of-mixed-directions]
+- entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes. (also: Csound) [path: jobs-with-conflicts-in-threads]
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
 - envoy-125 | Validate by constructing once, then commit the same object | Do not build a throwaway object just to validate config and then build it again to apply it.
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
@@ -67,9 +67,9 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
-- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl, SLEEF)
+- faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl, SLEEF) [path: one-job-on-unequal-devices]
 - faust-076 | Cut a block into small steps only while a control is moving | Smooth control changes need small processing steps, but a constant control does not. [path: voice-with-controls-that-settle]
-- ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
+- ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox) [path: one-job-on-unequal-devices, shares-for-each-round-on-unequal-devices, rows-of-a-triangle-in-threads]
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA, Csound)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly, Go)
@@ -84,7 +84,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-070 | Size the worker pool after subtracting the threads that are always busy | Count the long-lived threads of the application, such as main and driver threads, and create workers only for the remaining cores.
 - filament-072 | Provide enough in-flight slots that the producer never waits for the oldest | A ring of reusable command buffers stalls when all are still in use by the device.
 - filament-073 | Spend a fixed time budget per frame on background jobs | Without a worker thread, long queues must run on the main thread.
-- flac-044 | Put surplus threads to sleep when they keep finding no work | Count how often threads look for work in vain and how often work piles up.
+- flac-044 | Put surplus threads to sleep when they keep finding no work | Count how often threads look for work in vain and how often work piles up. [path: blocks-coded-by-threads-written-in-order]
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
 - folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
 - folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more. (also: Caffeine)
@@ -105,7 +105,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - h2o-113 | Do not treat probes and reordering as congestion | Keep "frames needing retransmit" separate from "bytes counted for congestion".
 - h2o-114 | Start transfers from a remembered or configured window instead of re-discovering bandwidth | Let operators raise the initial window for paths that tolerate it, and for returning clients store the observed delivery rate in a resumption token, then jump cwnd on reconnect.
 - h2o-115 | Pace transmissions at cwnd/RTT, but allow small bursts | Spread sends over the RTT instead of blasting the whole window, and let small bursts (8 to 10 packets) through so timer overhead stays low and segmentation offload still applies.
-- haproxy-018 | Keep timers and run queues in ordered intrusive trees | Store pending timers and runnable tasks in an ordered tree whose node is embedded in the task, so insertion is O(log n) with no allocation and "next to expire" is the leftmost node.
+- haproxy-018 | Keep timers and run queues in ordered intrusive trees | Store pending timers and runnable tasks in an ordered tree whose node is embedded in the task, so insertion is O(log n) with no allocation and "next to expire" is the leftmost node. [path: least-used-entry-of-a-table]
 - haproxy-019 | Requeue timers lazily: treat the tree key as a lower bound | Timeouts are mostly extended and rarely fire, so leave a timer at its old, earlier position and fix it only if the expiry scan reaches it before its real deadline; never requeue on every I/O event. (also: Tokio)
 - haproxy-020 | Use a lightweight FIFO lane for callbacks that need no priority or timer | I/O completions and handoffs do not need ordering or timeouts, so push them on a plain per-thread list instead of the ordered, locked run queue; resumed work that was already ordered once can skip the queue…
 - haproxy-021 | Split runnable work into classes with CPU budgets; isolate heavy and self-requeuing work | Run urgent, normal, bulk and heavy work from separate queues with budgeted shares, demote work that keeps re-waking itself, allow at most one heavy item per loop, and let unused budget flow to the next class. (also: Valkey)
@@ -115,7 +115,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - haproxy-027 | Make wakeups readiness-driven, not speculative | Instead of waking a consumer "just in case", let it subscribe: if the resource is already ready, schedule it immediately, otherwise arm the event; skip wakeups for consumers that declared they will not… (also: Wasmtime)
 - haproxy-030 | Admit expensive operations through a bounded, load-aware queue | Limit how many CPU-heavy operations run concurrently per thread, queue the rest in order, and shrink the concurrency you offer to new clients when a smoothed load metric exceeds a target. (also: uWebSockets)
 - highway-106 | Create one thread pool per group of cores that share a cache | Read the topology from the operating system: packages, clusters with a common last-level cache, cores, hyperthreads.
-- jolt-073 | Split conflicting updates into parallel groups with one bitmask per resource | Give each update that writes two resources the lowest group not yet used by either of them. (also: Box2D)
+- jolt-073 | Split conflicting updates into parallel groups with one bitmask per resource | Give each update that writes two resources the lowest group not yet used by either of them. (also: Box2D) [path: jobs-with-conflicts-in-threads]
 - jolt-074 | Cut a connected problem into dense clusters and leave only the border sequential | Grow fixed-size clusters by adding the vertex with the most links into the current cluster.
 - kfr-050 | Split a long computation into steps the caller can spread over time | If a computation consists of stages with clear intermediate states, expose start and step functions besides the complete call.
 - libdeflate-074 | Give look-ahead work a fraction of the normal effort | When you already hold a good result and only check whether waiting would be better, reduce the search budget for that check.
@@ -158,8 +158,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild, Valkey, Apache Arrow, V8)
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio, Dragonfly)
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
-- netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity.
-- netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio, Caffeine)
+- netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity. [path: entries-with-own-lifetimes]
+- netty-016 | Indexed heaps and eager removal for cancellable scheduled tasks | If scheduled tasks can be cancelled, store each element's heap index inside the element so removal is O(log n), remove cancelled tasks promptly, and skip cancelled entries before they reach the run queue. (also: Tokio, Caffeine) [path: entries-with-own-lifetimes]
 - netty-018 | Order work inside an iteration so it frees resources first | Within one loop turn, run the step that releases memory or unblocks others before the step that creates more work: I/O before queued tasks, draining writes before reading new input. (also: H2O, Seastar, libuv)
 - netty-019 | Spin (busy-poll) before blocking, as an opt-in latency mode | When pending work is likely to appear within microseconds, poll without blocking (with a CPU pause hint) instead of sleeping in the kernel and paying for a wakeup. (also: HAProxy, libuv)
 - netty-020 | Read the clock once per batch, not once per item | Take one timestamp per loop iteration or read burst and reuse it for every message, timeout and deadline computed in that batch. (also: libuv, Folly, HAProxy, Aeron, curl, Dragonfly, .NET)
@@ -170,7 +170,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - onetbb-060 | Split a range in proportion to the workers on each side | Halving a range gives a power-of-two number of pieces, which is uneven when the number of workers is not a power of two.
 - onetbb-061 | Let idle workers linger briefly before they go to sleep | Parallel sections often follow each other within a short time.
 - onetbb-063 | Let threads that wait for a one-time initialisation join its work | When one thread runs an expensive one-time computation that is itself parallel, others that need the result should not just block.
-- onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1.
+- onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1. [path: blocks-coded-by-threads-written-in-order]
 - onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only. (also: Apache Arrow)
 - openblas-076 | Prepare the next serial step while others finish the current one | In a loop of "serial step, then parallel update", the next serial step needs only a small part of the update.
 - openblas-078 | Split the work in two dimensions so that the pieces are nearly square | For a two-dimensional job, arrange the threads as a grid.
@@ -180,8 +180,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
 - polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating. (also: Cycles)
-- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage. (also: Apache Arrow, LMAX Disruptor)
-- questdb-087 | Let the requesting thread wait briefly before it takes tasks back | A thread that split its query into tasks can also run them.
+- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage. (also: Apache Arrow, LMAX Disruptor) [path: items-through-several-stages]
+- questdb-087 | Let the requesting thread wait briefly before it takes tasks back | A thread that split its query into tasks can also run them. [path: blocks-coded-by-threads-written-in-order]
 - questdb-089 | Give the queue slot back before you run the task | If results may arrive in any order, a worker needs the queue slot only to learn what to do.
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)
 - rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.

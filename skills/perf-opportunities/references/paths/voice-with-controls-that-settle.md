@@ -15,11 +15,10 @@ Problem: A smoothed control goes through a costly function (exponential, sine) f
 
 ## Go straight to
 
-- rate: the target changes once in thousands of blocks: **H** (`faust-012` + `kfr-027`). Gain over A 5.1-54x, B 2.7-35x, C 0.96-1.57x, D 9.0-40x, E 1.00-1.56x, F 0.94-1.40x, G 1.06-5.3x.
-  - If the result must be exact: **C** (`faust-012`). Gain over A 4.8-43x, B 2.4-28x, F 0.80-1.16x, G 1.00-4.2x. Slower than F in "1000 voices, blocks of 64, target changes in one block in 5,000" (compiled for plain x86-64).
-- rate: the target changes once in hundreds of blocks or more often: **F** (`faust-012` + `faust-076`). Gain over A 3.7-43x, B 4.0-29x, C 1.22-9.3x, D 4.5-32x, E 1.21-8.7x, G 0.96-4.3x, H 0.85-2.2x. Slower than H in "64 voices, blocks of 64, target changes in one in 200" (compiled with AVX-512).
-  - If each sample must have its own value: **H** (`faust-012` + `kfr-027`). Gain over A 2.5-43x, B 2.7-29x, C 1.35-7.1x, D 3.4-32x, E 1.29-6.5x.
-    - If the result must be exact: **C** (`faust-012`). Gain over A 0.93-27x, B 1.00-18x.
+- rate: the target changes once in thousands of blocks: **C** (`faust-012`). Gain over A 5.0-40x, B 2.5-34x, D 9.5-39x, E 0.86-1.92x, F 0.73-1.25x, G 0.97-3.5x, H 0.76-1.16x. Slower than E in "1000 voices, blocks of 64, target changes in one block in 5,000" (compiled with AVX-512), F in "1000 voices, blocks of 64, target changes in one block in 5,000" (compiled with AVX-512), H in "64 voices, blocks of 16, target changes in one block in 5,000" (compiled with AVX-512).
+- rate: the target changes once in hundreds of blocks or more often: **F** (`faust-012` + `faust-076`). Gain over A 3.9-36x, B 4.2-32x, C 1.25-11x, D 6.8-35x, E 1.19-11x, G 1.02-3.2x, H 1.01-2.7x.
+  - If each sample must have its own value: **H** (`faust-012` + `kfr-027`). Gain over A 2.5-34x, B 2.7-30x, C 1.23-6.0x, D 3.5-34x, E 1.13-8.1x.
+    - If the result must be exact: **C** (`faust-012`). Gain over A 0.98-28x, B 1.05-24x.
 - Anything else: **C** (`faust-012`), the best over all measured cases without special needs.
 
 ## Notes

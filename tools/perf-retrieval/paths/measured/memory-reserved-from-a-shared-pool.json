@@ -1,0 +1,10 @@
+{"versions":["give back, ask again","datafusion only the difference","folly-025, duckdb-137 steps of 1 MB kept by the worker","a mutex around the table","datafusion read lock and atomics","atomics by a direct reference","duckdb-137 own counters, handed over"],"cases":{
+"pool, 1 threads, one size":{"unit":"ns","base":{"0":3.415,"1":0.3367,"2":0.5471},"native":{"0":3.412,"1":0.3392,"2":0.5471}},
+"pool, 8 threads, one size":{"unit":"ns","base":{"0":165.6,"1":13.87,"2":14.35},"native":{"0":170.2,"1":13.48,"2":14.35}},
+"pool, 1 threads, a new size in 1 of 20":{"unit":"ns","base":{"0":3.416,"1":0.3701,"2":0.5475},"native":{"0":3.413,"1":0.3773,"2":0.5473}},
+"pool, 8 threads, a new size in 1 of 20":{"unit":"ns","base":{"0":163.2,"1":13.7,"2":13.36},"native":{"0":169.7,"1":13.51,"2":14.32}},
+"pool, 1 threads, a new size each time":{"unit":"ns","base":{"0":3.411,"1":1.73,"2":0.5471},"native":{"0":3.412,"1":1.678,"2":0.5471}},
+"pool, 8 threads, a new size each time":{"unit":"ns","base":{"0":164.3,"1":94.36,"2":14.42},"native":{"0":143.1,"1":95.39,"2":13.7}},
+"counter for each worker, 1 threads":{"unit":"ns","base":{"3":6.244,"4":9.03,"5":2.336,"6":0.5534},"native":{"3":6.53,"4":8.918,"5":2.353,"6":0.5457}},
+"counter for each worker, 8 threads":{"unit":"ns","base":{"3":865.1,"4":240.3,"5":10.11,"6":8.345},"native":{"3":685.2,"4":251.2,"5":10.34,"6":8.242}}
+}}

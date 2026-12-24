@@ -14,10 +14,10 @@ Problem: A power modulo a large prime with an exponent that is no secret.
 
 ## Go straight to
 
-- size: about 250 bits; shape: long runs of equal bits in the exponent: **G** (`boringssl-010`). Gain over A 2.1x, B 2.1-2.2x, C 1.30-1.43x, D 1.26-1.40x, E 1.26-1.32x, F 1.40-1.41x.
-  - If the exponent is not fixed when the program is built: **E** (`cpython-015`). Gain over A 1.59-1.65x, B 1.64-1.69x, C 1.03-1.08x, D 1.00-1.06x, F 1.06-1.12x.
-- size: small exponents with few set bits: **B** (`boringssl-002`). Gain over A 1.09-1.65x, C 2.4-8.0x, D 2.1-6.4x, E 2.1-7.0x, F 3.1-13x.
-- size: any exponent of 64 bits or more; shape: bits at random: **E** (`cpython-015`). Gain over A 1.05-1.23x, B 1.06-1.25x, C 1.07-1.11x, D 0.99-1.07x, F 1.10-1.25x.
+- size: about 250 bits; shape: long runs of equal bits in the exponent: **G** (`boringssl-010`). Gain over A 2.1x, B 2.1-2.2x, C 1.30-1.43x, D 1.26-1.39x, E 1.26-1.32x, F 1.40-1.41x.
+  - If the exponent is not fixed when the program is built: **E** (`cpython-015`). Gain over A 1.60-1.66x, B 1.64-1.69x, C 1.03-1.08x, D 1.00-1.05x, F 1.06-1.12x.
+- size: small exponents with few set bits: **B** (`boringssl-002`). Gain over A 1.09-1.66x, C 2.5-8.0x, D 2.2-6.4x, E 2.2-7.1x, F 3.1-13x.
+- size: any exponent of 64 bits or more; shape: bits at random: **E** (`cpython-015`). Gain over A 1.05-1.23x, B 1.06-1.25x, C 1.06-1.10x, D 1.01-1.07x, F 1.10-1.26x.
 - Anything else: **A**, the best over all measured cases without special needs.
 
 ## Notes

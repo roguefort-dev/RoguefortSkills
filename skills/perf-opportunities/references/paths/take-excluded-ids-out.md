@@ -14,10 +14,10 @@ Problem: Copy a sorted list of ids without those of a second sorted list.
 
 ## Go straight to
 
-- hits: about one id in 60 excluded, or more: **F** (`croaring-060`). Gain over A 9.8-46x, B 1.80-8.2x, C 3.3-7.3x, D 0.78-11x, E 1.75-39x, G 1.41-2.9x. Slower than D in "50000 ids, 781 excluded" (compiled with AVX-512).
-  - If the full list may hold an id twice: **G**. Gain over A 6.1-23x, B 1.06-3.6x.
-- hits: fewer ids excluded, or none: **D** (`croaring-003`). Gain over A 2.9-49x, B 4.2-24x, C 0.97-26x, E 0.98-2.4x, F 0.99-11x, G 0.98-10x.
-  - If the full list may hold an id twice: **G**. Gain over A 1.10-13x, B 0.93-25x.
+- hits: about one id in 60 excluded, or more: **F** (`croaring-060`). Gain over A 10-47x, B 2.2-7.9x, C 3.3-7.6x, D 0.74-11x, E 1.81-39x, G 1.44-3.0x. Slower than D in "50000 ids, 781 excluded" (compiled with AVX-512).
+  - If the full list may hold an id twice: **G**. Gain over A 6.0-23x, B 1.05-3.6x.
+- hits: fewer ids excluded, or none: **D** (`croaring-003`). Gain over A 2.9-55x, B 4.7-24x, C 0.98-26x, E 0.99-2.4x, F 1.00-11x, G 0.98-10x.
+  - If the full list may hold an id twice: **G**. Gain over A 1.09-13x, B 0.94-25x.
 - Anything else: **G**, the best over all measured cases without special needs.
 
 ## Notes

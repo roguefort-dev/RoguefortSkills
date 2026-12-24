@@ -13,7 +13,7 @@ Problem: Change the letters of every text of a column that lies in one block of 
 
 ## Go straight to
 
-- size: any: **D** (`polars-077` + `abseil-084`). Gain over A 5.3-103x, B 1.17-125x, C 5.1-16x, E 1.46-1.82x, F 31-139x.
+- size: any: **D** (`polars-077` + `abseil-084`). Gain over A 8.5-108x, B 1.75-132x, C 8.3-17x, E 1.45-2.7x, F 54-148x.
 
 ## Notes
 

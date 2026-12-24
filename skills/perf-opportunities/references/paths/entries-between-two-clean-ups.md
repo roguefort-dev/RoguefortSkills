@@ -13,10 +13,12 @@ Problem: Keep entries in order between periodic passes that visit all of them an
 
 ## Go straight to
 
-- use: few look-ups for each entry; rate: few new entries, or a small set: **D** (`v8-147` + `croaring-029`). Gain over A 3.9-25x, B 1.65-2.6x, C 1.21-1.28x, E 0.94-1.71x, F 1.67-11x.
-- use: few look-ups for each entry; size: large set; rate: many new entries between two passes: **C** (`v8-147`). Gain over A 3.1-3.2x, B 1.48x, D 5.5-5.6x, E 2.3x, F 1.21-1.23x.
-- use: many look-ups for each entry; rate: many new entries: **F** (`rocksdb-004`). Gain over A 3.4-4.8x, B 2.7-4.1x, C 2.2-5.2x, D 1.14-4.6x, E 1.25-2.5x.
-- use: many look-ups for each entry; rate: few new entries: **E** (`croaring-009`). Gain over A 8.7-15x, B 1.70-2.1x, C 1.29-1.74x, D 0.92-1.07x, F 3.3-5.1x.
+- use: few look-ups for each entry; rate: few new entries, or a small set: **D** (`v8-147` + `croaring-029`). Gain over A 4.0-24x, B 1.62-1.90x, C 1.20-1.28x, E 0.93-1.57x, F 1.67-11x.
+- use: few look-ups for each entry; size: large set; rate: many new entries between two passes: **C** (`v8-147`). Gain over A 2.9x, B 1.43-1.45x, D 5.5-5.6x, E 2.3x, F 1.12-1.14x.
+- use: many look-ups for each entry; rate: many new entries: **F** (`rocksdb-004`). Gain over A 3.4-5.1x, B 2.8-4.5x, C 2.3-5.6x, D 1.11-4.9x, E 1.27-2.7x.
+- use: many look-ups for each entry; rate: few new entries:
+  - Compiled for plain x86-64: **D** (`v8-147` + `croaring-029`). Gain over A 11-15x, B 2.1-2.2x, C 1.60-1.98x, E 1.08-1.20x, F 4.6-5.1x.
+  - Compiled with AVX-512 allowed: **E** (`croaring-009`). Gain over A 9.6-15x, B 1.68-2.1x, C 1.20-1.32x, D 0.88-1.01x, F 3.8-5.0x. Slower than D in "100000 entries, 1 new for 100, 10 look-ups for each" (compiled with AVX-512).
 - Anything else: **E** (`croaring-009`), the best over all measured cases without special needs.
 
 ## Notes

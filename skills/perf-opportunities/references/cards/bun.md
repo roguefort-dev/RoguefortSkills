@@ -9,7 +9,7 @@ Why it is faster: Each folder is read once, whatever the number of positions, wh
 Applies elsewhere: Web / backend: Match many route or permission patterns in one pass over a path. • Native / systems: Search tools that test several patterns per folder. • Audio / DSP / graphics: Scene graph queries with wildcards. • Embedded: Match several message filters over one topic tree.
 Watch out: Results that come from two positions at once must be reported once. The order of the results can differ from the order of separate walks.
 Seen in Bun: e59a147d61 2026-03-24 the file pattern walker keeps a bit set of active pattern parts per folder, held inline up to 127 bits. Before, a folder below a `**/name/` boundary was read twice. The message reports up to 2.9 times on synthetic deep trees and no change for patterns without such a boundary.
-Where it doesn't help: for patterns with at most one wildcard for any number of folders: it only tied with separate walks, 0.87-1.14x • for patterns with two or more such wildcards, if every folder name already has a number: use `re2-033` (Build a huge transition table one visited edge at a time); a transition table built on demand gave 2.00-3.76x over separate walks, this 1.30-1.95x • if the active positions are kept in a list and not as bits: separate walks ran 1.33-5.26x faster
+Where it doesn't help: for patterns with at most one wildcard for any number of folders: it only tied with separate walks, 0.87-1.14x • for patterns with two or more such wildcards, if every folder name already has a number: see the path `names-under-any-number-of-folders`; a transition table built on demand gave 2.00-3.76x over separate walks, this 1.30-1.95x • if the active positions are kept in a list and not as bits: separate walks ran 1.33-5.26x faster
 
 ### bun-008 — Sort references to the entries, by a rank that was computed once
 Lens: algorithms · Source: Bun
@@ -27,7 +27,7 @@ Why it is faster: Starting over throws finished work away, and with several enla
 Applies elsewhere: Web / backend: Decompression and decoding with unknown result size. • Native / systems: Formatting functions that report a needed size. • Audio / DSP / graphics: Sample rate converters with fixed output blocks. • Embedded: Decoders that stop when the DMA buffer is full.
 Watch out: The decoder must stop at a whole unit, and the state inside a unit must not be lost. Some library functions leave the output undefined after "no room"; then starting over is the only safe way.
 Seen in Bun: 5a48665b78 2026-12-23 base64 decoding goes on with the remaining input when the fast decoder has filled the target, in place of decoding from the start with the tolerant decoder. The message gives no figure for this step.
-Where it doesn't help: when an upper limit of the output size is known: use `h2o-046` (Size buffers from what you already know: per-use defaults, declared lengths, last capacity); room for that limit from the start was 1.01-1.25x faster than going on • when the first guess of the size is right: nothing is gained, 0.96-1.04x
+Where it doesn't help: when an upper limit of the output size is known: see the path `decoded-text-of-unknown-size`; room for that limit from the start was 1.01-1.25x faster than going on • when the first guess of the size is right: nothing is gained, 0.96-1.04x
 
 ### bun-044 — Cut an unfinished character off the end of a chunk so that the fast decoder can run
 Lens: simd · Source: Bun

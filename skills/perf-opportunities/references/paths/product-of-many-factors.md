@@ -14,10 +14,10 @@ Problem: The product of many positive numbers that leaves the number range on th
 
 ## Go straight to
 
-- use: factors known to be of moderate size (such as chances from 1e-6 to 1): **G** (`eigen-062`). Gain over A 8.1-53x, B 1.47-10x, C 1.61-7.8x, D 1.08-1.49x, E 1.80-10x, F 1.47-13x.
-  - On a processor without AVX2: **B** (`sleef-027`). Gain over A 4.7-5.5x, C 0.75-1.96x, E 1.00-1.22x, F 1.02-1.22x. Slower than C in "1048576 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64).
-- use: factors of any size: **D** (`sleef-027`). Gain over A 5.3-48x, B 0.99-9.5x, C 1.24-6.7x.
-  - On a processor without AVX2: **B** (`sleef-027`). Gain over A 4.7-5.4x, C 0.78-1.90x. Slower than C in "1048576 factors, sizes from 1e-290 to 1e290: ns per factor" (compiled for plain x86-64).
+- use: factors known to be of moderate size (such as chances from 1e-6 to 1): **G** (`eigen-062`). Gain over A 8.1-50x, B 1.48-10x, C 1.60-4.7x, D 1.08-1.50x, E 1.81-10x, F 1.47-12x.
+  - On a processor without AVX2: **C** (`sleef-027`). Gain over A 3.3-10x, B 0.60-2.1x, E 0.73-2.2x, F 0.61-2.6x. Slower than B in "100 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64), E in "100 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64), F in "100 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64).
+- use: factors of any size: **D** (`sleef-027`). Gain over A 5.3-46x, B 0.98-9.1x, C 1.24-3.9x.
+  - On a processor without AVX2: **C** (`sleef-027`). Gain over A 3.2-10x, B 0.60-2.2x. Slower than B in "100 factors, sizes from 1e-290 to 1e290: ns per factor" (compiled for plain x86-64).
 - Anything else: **C** (`sleef-027`), the best over all measured cases without special needs.
 
 ## Notes

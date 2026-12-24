@@ -18,7 +18,7 @@ Why it is faster: The state that a byte loop keeps in a variable becomes a shift
 Applies elsewhere: Web / backend: canonical header names • Native / systems: title case in text tools • Audio / DSP / graphics: display names of presets • Embedded: name normalising in gateways
 Watch out: Collect the last bytes in a register, by shifts or two overlapping loads; copying them through a small array took away the gain on short names. With 8-byte words use the same constants repeated.
 Seen in fasthttp: 3506b7a3b3 2026-12-19 Header names were brought to canonical form by words: 44% and 47% less time in one benchmark, 33% and 31% in another, 6.9% less for reading a request header. Names of 4 to 7 bytes use two overlapping 4-byte loads.
-Where it doesn't help: for names already in title or lower case, if the tail is copied through a small array: use `curl-090` (Byte-indexed decode tables that carry validity in spare bits); the byte loop ran 1.02-1.18x faster and tables gave 1.54-2.12x; two overlapping loads for the tail gave 1.94-6.84x
+Where it doesn't help: for names already in title or lower case, if the tail is copied through a small array: see the path `names-written-in-title-case`; the byte loop ran 1.02-1.18x faster and tables gave 1.54-2.12x; two overlapping loads for the tail gave 1.94-6.84x
 
 ### fasthttp-055 — Keep the last bytes sent instead of a live compressor
 Lens: memory-layout · Source: fasthttp
@@ -36,4 +36,4 @@ Why it is faster: Doubling can end at almost twice the need, and the sum of all 
 Applies elsewhere: Web / backend: reading bodies of known length • Native / systems: encoders and serializers • Audio / DSP / graphics: rendering files of known duration • Embedded: unpacking to external RAM
 Watch out: The ratio of the first block can mislead. Always grow by at least a fixed part, or many tiny steps become quadratic.
 Seen in fasthttp: 3f70cc0d1a 2026-11-14 Sizes websocket buffers by the end of the frame or by the ratio so far. Before, 70,000 bytes were read into a 256 KiB buffer and 1.2 MB into 4 MiB.
-Where it doesn't help: for small results of about 10 KB: doubling ran 1.02-1.30x faster • when the first part packs much better or worse than the rest: with a dense first quarter doubling ran 2.5-2.63x faster at 4 MB • when the size stands in a header: use `h2o-046` (Size buffers from what you already know: per-use defaults, declared lengths, last capacity); taking it from there gave 1.11-1.58x over doubling in every case
+Where it doesn't help: for small results of about 10 KB: doubling ran 1.02-1.30x faster • when the first part packs much better or worse than the rest: with a dense first quarter doubling ran 2.5-2.63x faster at 4 MB • when the size stands in a header: see the path `output-whose-size-can-be-guessed`; taking it from there gave 1.11-1.58x over doubling in every case

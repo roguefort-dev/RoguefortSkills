@@ -10,8 +10,8 @@ Problem: The total length of all texts of a column, lying in one block of bytes,
 
 ## Go straight to
 
-- hits: no quote in the whole block: **B** (`duckdb-110`). Gain over A 3.9-167x, C 1.79-2.7x.
-- hits: at least one quote: **C** (`polars-077`). Gain over A 1.97-87x, B 1.97-88x.
+- hits: no quote in the whole block: **B** (`duckdb-110`). Gain over A 3.9-166x, C 1.78-2.8x.
+- hits: at least one quote: **C** (`polars-077`). Gain over A 1.97-87x, B 1.96-88x.
 - Anything else: **C** (`polars-077`), the best over all measured cases without special needs.
 
 ## Notes

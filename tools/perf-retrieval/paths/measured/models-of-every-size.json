@@ -1,0 +1,10 @@
+{"versions":["start: solver from the beginning for each size","flac-057: each step copied to one array","flac-057: a new list for each step","flac-057: all kept","best so far kept (not in a card)","duckdb-068: errors first, solver again to the size"],"cases":{
+"all sizes up to 4 with coefficients: ns per block":{"unit":"ns","base":{"0":34.43,"1":19.25,"2":455.2},"native":{"0":32.6,"1":18.75,"2":451.6}},
+"one size up to 4 chosen by its error: ns per block":{"unit":"ns","base":{"0":62.5,"3":54.51,"4":47.5,"5":36.75},"native":{"0":64.77,"3":45.94,"4":42.05,"5":36.39}},
+"all sizes up to 8 with coefficients: ns per block":{"unit":"ns","base":{"0":173.4,"1":75.78,"2":866.4},"native":{"0":166.1,"1":53.47,"2":850}},
+"one size up to 8 chosen by its error: ns per block":{"unit":"ns","base":{"0":225.6,"3":113.9,"4":101.9,"5":104.9},"native":{"0":220,"3":106.9,"4":92.34,"5":104.5}},
+"all sizes up to 12 with coefficients: ns per block":{"unit":"ns","base":{"0":502.3,"1":107.5,"2":1314},"native":{"0":486.7,"1":102.3,"2":1286}},
+"one size up to 12 chosen by its error: ns per block":{"unit":"ns","base":{"0":575.8,"3":183.9,"4":161.5,"5":188.1},"native":{"0":584.4,"3":177.9,"4":150.8,"5":188.4}},
+"all sizes up to 32 with coefficients: ns per block":{"unit":"ns","base":{"0":6123,"1":489.1,"2":4084},"native":{"0":6127,"1":489.1,"2":3995}},
+"one size up to 32 chosen by its error: ns per block":{"unit":"ns","base":{"0":6311,"3":679.7,"4":653.9,"5":939.1},"native":{"0":6294,"3":675,"4":642.2,"5":942.2}}
+}}

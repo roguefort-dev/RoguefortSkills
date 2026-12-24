@@ -1,0 +1,6 @@
+{"versions":["layout read, texts joined","ares-096 the same with the year from March","library formatting into the output","sqlite-124, folly-040 fixed code and digit pairs, own texts","haproxy-099, varnish-054 directly into the output","ares-096 directly, year from March","the same with fmt-079 for h, m, s","nginx-068 time text kept for the second","layout read","ares-096 layout read, year from March","sqlite-124 fixed code","ares-096 fixed code, year from March","nginx-068 text kept for the second"],"cases":{
+"lines of the same time, a line":{"unit":"ns","base":{"0":652.7,"1":533.6,"2":153.9,"3":130.3,"4":42.5,"5":35.03,"6":34.7,"7":27.1},"native":{"0":693,"1":547.7,"2":152.9,"3":129.5,"4":43.2,"5":34.9,"6":34.83,"7":26.95}},
+"lines of the same time, only the time":{"unit":"ns","base":{"6":11.13,"8":438.3,"9":325.4,"10":19.38,"11":11.56,"12":3.558},"native":{"6":11.65,"8":461.3,"9":322.3,"10":20,"11":11.74,"12":3.546}},
+"times anywhere, a line":{"unit":"ns","base":{"0":673.4,"1":540.6,"2":181.3,"3":130.9,"4":47.59,"5":35.42,"6":35.09,"7":34.31},"native":{"0":676.2,"1":549.2,"2":178.1,"3":130.5,"4":48.34,"5":35.16,"6":35.16,"7":34.44}},
+"times anywhere, only the time":{"unit":"ns","base":{"6":11.18,"8":434,"9":326.6,"10":17.58,"11":11.6,"12":10.74},"native":{"6":11.67,"8":439.5,"9":321.9,"10":20.02,"11":11.72,"12":11.74}}
+}}

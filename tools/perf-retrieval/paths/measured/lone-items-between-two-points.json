@@ -1,0 +1,13 @@
+{"versions":["start: two expansions","two expansions behind the superset, embree-007, re2-017","stockfish-010, members counted","the same, blake3-018","start: exact reach","embree-007, re2-017","between table, any empty gap","start: counted in software","blake3-018: lowest bit taken away, at most twice","blake3-018","the same without a jump","mgba-142: instruction that counts","start: mask from the index","cleared with the isolated bit"],"cases":{
+"lone pieces, 8 to 32 pieces, 0 to 3 attackers":{"unit":"ns","base":{"0":5.599,"1":3.789,"2":2.065,"3":1.994},"native":{"0":5.346,"1":3.638,"2":1.369,"3":1.466}},
+"attacked at all, 8 to 32 pieces, 0 to 3 attackers":{"unit":"ns","base":{"4":2.004,"5":1.053,"6":0.897},"native":{"4":1.994,"5":0.9454,"6":0.7422}},
+"lone pieces, 8 to 32 pieces, 3 to 6 attackers":{"unit":"ns","base":{"0":7.25,"1":8.092,"2":5.666,"3":5.752},"native":{"0":7.075,"1":7.944,"2":3.554,"3":3.838}},
+"attacked at all, 8 to 32 pieces, 3 to 6 attackers":{"unit":"ns","base":{"4":2.007,"5":5.546,"6":3.303},"native":{"4":2.003,"5":5.693,"6":3.351}},
+"lone pieces, 20 pieces, 12 attackers":{"unit":"ns","base":{"0":11.76,"1":12.35,"2":9.914,"3":9.668},"native":{"0":11.6,"1":12.18,"2":5.272,"3":5.39}},
+"attacked at all, 20 pieces, 12 attackers":{"unit":"ns","base":{"4":2.019,"5":4.384,"6":5.584},"native":{"4":2.008,"5":4.656,"6":5.408}},
+"none, one or several, mostly empty":{"unit":"ns","base":{"7":1.833,"8":0.6989,"9":0.3951,"10":0.5637,"11":0.3646},"native":{"7":0.3661,"8":0.3621,"9":0.3621,"10":0.4383,"11":0.3656}},
+"none, one or several, 0 to 4 members":{"unit":"ns","base":{"7":3.052,"8":0.8695,"9":0.4801,"10":0.5636,"11":0.3646},"native":{"7":0.3643,"8":0.3616,"9":0.36,"10":0.4361,"11":0.3643}},
+"each member as a mask, 0 to 4 members":{"unit":"ns","base":{"9":3.906,"12":4.165,"13":4.019},"native":{"9":3.679,"12":3.61,"13":3.646}},
+"none, one or several, about 32 members":{"unit":"ns","base":{"7":1.083,"8":0.3677,"9":0.3685,"10":0.5607,"11":0.3628},"native":{"7":0.3621,"8":0.3585,"9":0.3584,"10":0.4339,"11":0.3618}},
+"each member as a mask, about 32 members":{"unit":"ns","base":{"9":17.62,"12":22.73,"13":22.7},"native":{"9":12.43,"12":14.72,"13":15.91}}
+}}

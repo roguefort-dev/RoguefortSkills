@@ -1,0 +1,11 @@
+{"versions":["a list of holders for each key","two counters for each key, in a map","dragonfly-082 two counters for each fingerprint","dragonfly-020 lists, only tested","dragonfly-020 counters, only tested","dragonfly-020 counters, one in 16 entered"],"cases":{
+"1 keys, 2 at once":{"unit":"ns","base":{"0":38.6,"1":18.81,"2":4.445},"native":{"0":39.38,"1":19.59,"2":4.298}},
+"1 keys, 32 at once":{"unit":"ns","base":{"0":39.79,"1":14.61,"2":4.23},"native":{"0":40.25,"1":14.05,"2":4.155}},
+"1 keys, one after another":{"unit":"ns","base":{"0":36.16,"2":3.929,"3":0.9803,"4":3.374,"5":3.771},"native":{"0":36.19,"2":3.877,"3":0.9171,"4":3.174,"5":3.678}},
+"4 keys, 2 at once":{"unit":"ns","base":{"0":34.48,"1":19.34,"2":3.012},"native":{"0":35.5,"1":20.04,"2":2.861}},
+"4 keys, 32 at once":{"unit":"ns","base":{"0":37.58,"1":10.93,"2":3.06},"native":{"0":39.1,"1":10.76,"2":2.929}},
+"4 keys, one after another":{"unit":"ns","base":{"0":33.59,"2":2.82,"3":0.391,"4":3.183,"5":3.354},"native":{"0":33.85,"2":2.848,"3":0.3854,"4":3.01,"5":3.199}},
+"16 keys, 2 at once":{"unit":"ns","base":{"0":33.96,"1":13.17,"2":2.3},"native":{"0":35.31,"1":13.19,"2":2.044}},
+"16 keys, 32 at once":{"unit":"ns","base":{"0":48.08,"1":21.48,"2":2.455},"native":{"0":49.8,"1":21.44,"2":2.203}},
+"16 keys, one after another":{"unit":"ns","base":{"0":33.05,"2":2.174,"3":0.2047,"4":2.822,"5":2.912},"native":{"0":39.39,"2":2.04,"3":0.2087,"4":2.553,"5":2.689}}
+}}

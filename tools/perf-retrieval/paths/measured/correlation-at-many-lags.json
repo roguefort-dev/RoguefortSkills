@@ -1,13 +1,13 @@
 {"versions":["a loop for each lag","opus-008 shared kernel for four lags","cmsisdsp-007: all lags in one pass","cmsisdsp-007 + cmsisdsp-006: all lags in one pass, their number fixed"],"cases":{
-"pitch search, 40 samples, 17 lags":{"unit":"ns","base":{"0":0.2902,"1":0.1118},"native":{"0":0.2999,"1":0.0934}},
-"autocorrelation, 40 samples, 17 lags":{"unit":"ns","base":{"0":0.3224,"1":0.2588},"native":{"0":0.2405,"1":0.1371}},
-"pitch search, 240 samples, 25 lags":{"unit":"ns","base":{"0":0.5162,"1":0.1496},"native":{"0":0.5191,"1":0.1474}},
-"autocorrelation, 240 samples, 25 lags":{"unit":"ns","base":{"0":0.4368,"1":0.1513},"native":{"0":0.4935,"1":0.1625}},
-"pitch search, 960 samples, 256 lags":{"unit":"ns","base":{"0":0.545,"1":0.1408},"native":{"0":0.5543,"1":0.1389}},
-"autocorrelation, 960 samples, 256 lags":{"unit":"ns","base":{"0":0.4762,"1":0.1714},"native":{"0":0.4814,"1":0.1749}},
-"block of sound, 4096 samples, 9 lags":{"unit":"ns","base":{"0":0.5762,"1":0.1942,"2":0.2631,"3":0.2646},"native":{"0":0.5648,"1":0.1896,"2":0.2791,"3":0.064}},
-"block of sound, 4096 samples, 13 lags":{"unit":"ns","base":{"0":0.5755,"1":0.1795,"2":0.3547,"3":0.0865},"native":{"0":0.567,"1":0.1762,"2":0.3749,"3":0.0771}},
-"block of sound, 4096 samples, 33 lags":{"unit":"ns","base":{"0":0.578,"1":0.161,"2":0.1225,"3":0.2534},"native":{"0":0.5571,"1":0.1531,"2":0.0762,"3":0.0418}},
-"block of sound, 576 samples, 13 lags":{"unit":"ns","base":{"0":0.5469,"1":0.1851,"2":0.3577,"3":0.0851},"native":{"0":0.5121,"1":0.1645,"2":0.2031,"3":0.0713}},
-"block of sound, 4096 samples, 13 lags, 64 MB":{"unit":"ns","base":{"0":0.5685,"1":0.1763,"2":0.2004,"3":0.0519},"native":{"0":0.552,"1":0.1723,"2":0.3572,"3":0.079}}
+"pitch search, 40 samples, 17 lags":{"unit":"ns","base":{"0":0.2829,"1":0.1074},"native":{"0":0.2873,"1":0.0888}},
+"autocorrelation, 40 samples, 17 lags":{"unit":"ns","base":{"0":0.2141,"1":0.139},"native":{"0":0.2253,"1":0.1288}},
+"pitch search, 240 samples, 25 lags":{"unit":"ns","base":{"0":0.4299,"1":0.1343},"native":{"0":0.4472,"1":0.125}},
+"autocorrelation, 240 samples, 25 lags":{"unit":"ns","base":{"0":0.4057,"1":0.1408},"native":{"0":0.4196,"1":0.1306}},
+"pitch search, 960 samples, 256 lags":{"unit":"ns","base":{"0":0.5089,"1":0.1314},"native":{"0":0.5122,"1":0.1282}},
+"autocorrelation, 960 samples, 256 lags":{"unit":"ns","base":{"0":0.443,"1":0.1599},"native":{"0":0.4424,"1":0.1575}},
+"block of sound, 4096 samples, 9 lags":{"unit":"ns","base":{"0":0.5291,"1":0.1778,"2":0.2377,"3":0.2264},"native":{"0":0.5291,"1":0.1771,"2":0.2575,"3":0.0597}},
+"block of sound, 4096 samples, 13 lags":{"unit":"ns","base":{"0":0.5288,"1":0.1642,"2":0.1791,"3":0.0488},"native":{"0":0.5314,"1":0.1636,"2":0.193,"3":0.0665}},
+"block of sound, 4096 samples, 33 lags":{"unit":"ns","base":{"0":0.5298,"1":0.1464,"2":0.0785,"3":0.1949},"native":{"0":0.5298,"1":0.1457,"2":0.0788,"3":0.0399}},
+"block of sound, 576 samples, 13 lags":{"unit":"ns","base":{"0":0.4878,"1":0.1624,"2":0.1812,"3":0.0529},"native":{"0":0.4924,"1":0.1579,"2":0.1949,"3":0.0686}},
+"block of sound, 4096 samples, 13 lags, 64 MB":{"unit":"ns","base":{"0":0.5409,"1":0.1662,"2":0.1889,"3":0.0505},"native":{"0":0.536,"1":0.165,"2":0.2017,"3":0.0688}}
 }}

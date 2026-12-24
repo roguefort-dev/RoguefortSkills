@@ -12,7 +12,7 @@ Problem: Smooth a control value sample by sample toward a target that changes on
 
 ## Go straight to
 
-- size: any: **E** (`kfr-027`). Gain over A 1.61-61x, B 1.47-61x, C 1.21-42x, D 1.12-41x.
+- size: any: **E** (`kfr-027`). Gain over A 1.61-61x, B 1.44-61x, C 1.22-41x, D 1.09-41x.
 
 ## Notes
 

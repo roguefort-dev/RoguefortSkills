@@ -1,0 +1,17 @@
+{"versions":["start: compared with all before it","cycles-008","highway-006 sum and number in one word, sorted","meshopt-077 table of numbers","hash map with the point as key","cycles-008, window of 3 tolerances","sorted along x only, window of 1 tolerance","grid of cells in a hash table"],"cases":{
+"300 points, each place 6 times: first equal point":{"unit":"ns","base":{"0":20.51,"1":22.88,"2":5.819,"3":2.108,"4":15.41},"native":{"0":20.79,"1":22.54,"2":5.684,"3":2.081,"4":16.65}},
+"300 points, nearly all different: first equal point":{"unit":"ns","base":{"0":43.42,"1":19.12,"2":4.953,"3":1.295,"4":31.76},"native":{"0":60.45,"1":18.11,"2":4.73,"3":1.238,"4":33.3}},
+"300 points, on a whole-number grid: first equal point":{"unit":"ns","base":{"0":85,"1":76.26,"2":42.49,"3":2,"4":22.94},"native":{"0":85.61,"1":81.19,"2":43.67,"3":1.996,"4":23.91}},
+"6000 points, each place 6 times: first equal point":{"unit":"ns","base":{"0":207.4,"1":66.28,"2":9.825,"3":3.633,"4":16.05},"native":{"0":320.2,"1":66.1,"2":9.536,"3":3.627,"4":16.92}},
+"6000 points, nearly all different: first equal point":{"unit":"ns","base":{"0":695.5,"1":63.4,"2":8.267,"3":3.402,"4":29.54},"native":{"0":1151,"1":64.42,"2":7.843,"3":3.462,"4":37.98}},
+"6000 points, on a whole-number grid: first equal point":{"unit":"ns","base":{"0":595.7,"1":189.8,"2":127.8,"3":3.885,"4":16.44},"native":{"0":694.3,"1":202.6,"2":139.6,"3":3.914,"4":17.22}},
+"200000 points, each place 6 times: first equal point":{"unit":"ns","base":{"1":96.87,"2":13.07,"3":7.022,"4":20.33},"native":{"1":96.88,"2":12.79,"3":6.377,"4":21.38}},
+"200000 points, nearly all different: first equal point":{"unit":"ns","base":{"1":93.33,"2":10.96,"3":6.788,"4":40.57},"native":{"1":93.5,"2":10.88,"3":5.63,"4":41.84}},
+"200000 points, on a whole-number grid: first equal point":{"unit":"ns","base":{"1":983.4,"2":689,"3":6.566,"4":20.73},"native":{"1":1033,"2":775.2,"3":7.641,"4":21.73}},
+"1000000 points, each place 6 times: first equal point":{"unit":"ns","base":{"1":113.8,"2":17.84,"3":7.693,"4":21.99},"native":{"1":109.7,"2":16.05,"3":7.57,"4":21.76}},
+"1000000 points, nearly all different: first equal point":{"unit":"ns","base":{"1":110,"2":13.29,"3":7.876,"4":67.11},"native":{"1":102.9,"2":12.66,"3":7.242,"4":70.35}},
+"1000000 points, on a whole-number grid: first equal point":{"unit":"ns","base":{"3":7.586,"4":22.09},"native":{"3":7.985,"4":21.51}},
+"300 points, places 6 times with noise: close pairs":{"unit":"ns","base":{"0":74.17,"5":10.53,"6":10.17,"7":42.59},"native":{"0":26.03,"5":10.54,"6":10.55,"7":41.35}},
+"6000 points, places 6 times with noise: close pairs":{"unit":"ns","base":{"0":1514,"5":16.39,"6":17.18,"7":54.98},"native":{"0":468.7,"5":15.24,"6":16.49,"7":52.53}},
+"200000 points, places 6 times with noise: close pairs":{"unit":"ns","base":{"5":26.39,"6":25.94,"7":84.79},"native":{"5":24.76,"6":24.4,"7":79.18}}
+}}

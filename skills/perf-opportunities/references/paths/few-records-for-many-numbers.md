@@ -13,7 +13,7 @@ Problem: A record for some of many possible numbers, with look-ups by number and
 
 ## Go straight to
 
-- use: speed counts: **E** (`entt-049`). Gain over A 0.79-629x, B 0.80-26x, C 0.82-27x, D 1.16-541x, F 0.86-8.0x. Slower than A in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), B in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), C in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), F in "200000 numbers, 0.5% with a record of 96 bytes: fill and empty" (compiled for plain x86-64).
+- use: speed counts: **E** (`entt-049`). Gain over A 0.82-656x, B 0.80-25x, C 0.81-26x, D 1.15-571x, F 0.86-7.2x. Slower than A in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), B in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), C in "2000 numbers, 80% with a record of 96 bytes: look-up" (compiled with AVX-512), F in "200000 numbers, 0.5% with a record of 96 bytes: fill and empty" (compiled for plain x86-64).
 - use: memory counts; hits: a tenth of the numbers or fewer have a record (fewest bytes a number): **F** (`folly-080`). Gain over A 1.76-67x, B 1.80-68x, C 1.77-68x, D 1.76-50x, E 1.25-34x.
 
 ## Notes

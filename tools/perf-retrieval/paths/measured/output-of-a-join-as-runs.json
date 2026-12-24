@@ -1,0 +1,18 @@
+{"versions":["gather, then append","row by row","datafusion runs copied to their place","duckdb-084 one gather at the final size","clickhouse-021 row numbers over the original"],"cases":{
+"write, 8-byte right column, runs of about 1":{"unit":"ns","base":{"0":77.05,"1":4.938,"2":5.987,"3":2.876,"4":5.507},"native":{"0":73.82,"1":3.538,"2":4.86,"3":3.014,"4":4.369}},
+"write and read, 8-byte right column, runs of about 1":{"unit":"ns","base":{"0":76.94,"1":4.729,"2":5.896,"3":2.825,"4":5.925},"native":{"0":74.19,"1":3.582,"2":4.738,"3":3.043,"4":4.833}},
+"write, 8-byte right column, runs of about 4":{"unit":"ns","base":{"0":20.24,"1":1.949,"2":2.606,"3":2.394,"4":2.459},"native":{"0":19.99,"1":1.969,"2":2.484,"3":2.092,"4":2.472}},
+"write and read, 8-byte right column, runs of about 4":{"unit":"ns","base":{"0":20.23,"1":2.061,"2":2.752,"3":2.63,"4":3.032},"native":{"0":20.06,"1":2.029,"2":2.591,"3":2.284,"4":3.024}},
+"write, 8-byte right column, runs of about 64":{"unit":"ns","base":{"0":2.862,"1":1.268,"2":0.3139,"3":0.9249,"4":0.2561},"native":{"0":2.852,"1":1.301,"2":0.2747,"3":0.8179,"4":0.2365}},
+"write and read, 8-byte right column, runs of about 64":{"unit":"ns","base":{"0":2.89,"1":1.372,"2":0.4111,"3":1.058,"4":0.6546},"native":{"0":2.962,"1":1.398,"2":0.3703,"3":0.9328,"4":0.6378}},
+"write, 8-byte right column, runs of about 1000":{"unit":"ns","base":{"0":0.9837,"1":1.196,"2":0.2248,"3":0.8031,"4":0.1678},"native":{"0":1.134,"1":1.259,"2":0.1849,"3":0.6986,"4":0.1491}},
+"write and read, 8-byte right column, runs of about 1000":{"unit":"ns","base":{"0":1.091,"1":1.299,"2":0.3257,"3":0.9055,"4":0.5023},"native":{"0":1.178,"1":1.342,"2":0.2829,"3":0.8145,"4":0.4824}},
+"write, 40-byte right column, runs of about 1":{"unit":"ns","base":{"0":82.54,"1":6.257,"2":8.087,"3":3.716,"4":5.832},"native":{"0":94.65,"1":7.676,"2":10.57,"3":5.697,"4":5.797}},
+"write and read, 40-byte right column, runs of about 1":{"unit":"ns","base":{"0":79.6,"1":6.242,"2":7.866,"3":3.982,"4":6.309},"native":{"0":92.46,"1":8.03,"2":10.89,"3":5.943,"4":8.46}},
+"write, 40-byte right column, runs of about 4":{"unit":"ns","base":{"0":21.75,"1":2.766,"2":3.213,"3":3.186,"4":2.559},"native":{"0":21.77,"1":3.209,"2":3.622,"3":3.455,"4":2.477}},
+"write and read, 40-byte right column, runs of about 4":{"unit":"ns","base":{"0":22.22,"1":3.087,"2":3.553,"3":3.546,"4":3.533},"native":{"0":24.04,"1":4.326,"2":4.213,"3":4.179,"4":4.555}},
+"write, 40-byte right column, runs of about 64":{"unit":"ns","base":{"0":5.216,"1":1.682,"2":0.8453,"3":1.225,"4":0.2579},"native":{"0":5.141,"1":1.609,"2":0.7642,"3":1.133,"4":0.2369}},
+"write and read, 40-byte right column, runs of about 64":{"unit":"ns","base":{"0":5.807,"1":2.007,"2":1.175,"3":1.554,"4":0.7994},"native":{"0":5.594,"1":2.112,"2":1.259,"3":1.629,"4":0.7775}},
+"write, 40-byte right column, runs of about 1000":{"unit":"ns","base":{"0":1.921,"1":1.548,"2":0.6564,"3":1.024,"4":0.1686},"native":{"0":1.771,"1":1.523,"2":0.6379,"3":1.014,"4":0.1505}},
+"write and read, 40-byte right column, runs of about 1000":{"unit":"ns","base":{"0":2.188,"1":1.883,"2":0.9815,"3":1.367,"4":0.599},"native":{"0":2.327,"1":2.02,"2":1.136,"3":1.5,"4":0.5796}}
+}}

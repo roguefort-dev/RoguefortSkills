@@ -1,0 +1,7 @@
+# Problems: platform (1)
+
+Format: `page | problem`. The page is ../<page>.md.
+
+- larger-of-two-with-missing-values | The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted.
+
+Pages in other lists that use a technique of this lens: buffers-shared-out-among-memories, fractions-to-half-floats, none-one-or-several-members

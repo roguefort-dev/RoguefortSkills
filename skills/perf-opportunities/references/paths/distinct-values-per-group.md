@@ -14,13 +14,12 @@ Problem: Count the distinct values of each group.
 
 ## Go straight to
 
-- size: thousands of groups or more: **D** (`datafusion-020`). Gain over A 1.64-8.7x, B 1.62-3.0x, C 1.92-3.4x, E 3.1-4.6x, F 1.75-8.6x, G 1.38-1.86x.
-  - On one thread: **G** (`rocksdb-004`). Gain over A 0.93-5.5x, B 0.91-1.89x, C 1.05-2.0x, E 2.2-2.5x, F 0.97-5.5x.
-- size: up to about 100 groups; hits: many different values, or a single group: **E**. Gain over A 2.3-27x, B 1.68-23x, C 1.71-28x, D 1.15-11x, F 1.38-6.4x, G 6.7-24x.
-  - If the range of the values is not known, or large: **D** (`datafusion-020`). Gain over A 1.33-2.5x, B 1.12-2.2x, C 1.14-2.6x, G 1.35-5.8x.
-    - On one thread: **B** (`datafusion-102`). Gain over A 0.98-1.62x, C 1.01-1.20x, G 0.63-5.0x. Slower than G in "100 groups, values below 65536" (compiled with AVX-512).
-- size: about 100 groups; hits: few different values: **D** (`datafusion-020`). Gain over A 1.08-1.34x, B 1.66-1.94x, C 1.63-1.79x, E 5.0-5.6x, F 1.12-1.57x, G 5.2-6.5x.
-  - On one thread: **A**. Gain over B 1.45-1.53x, C 1.34-1.51x, E 3.7-5.1x, F 1.03-1.17x, G 4.8x.
+- size: thousands of groups or more: **D** (`datafusion-020`). Gain over A 1.65-4.5x, B 1.60-2.5x, C 1.86-3.0x, E 3.3-4.4x, F 1.72-4.6x, G 1.44-1.84x.
+  - On one thread: **G** (`rocksdb-004`). Gain over A 0.91-2.8x, B 0.89-1.53x, C 1.03-1.87x, E 2.2-2.4x, F 0.95-2.8x. Slower than B in "10000 groups, values below 50" (compiled for plain x86-64).
+- size: up to about 100 groups; hits: many different values, or a single group: **E**. Gain over A 2.8-25x, B 1.68-23x, C 1.72-28x, D 1.59-12x, F 1.38-6.4x, G 8.4-24x.
+  - If the range of the values is not known, or large: **D** (`datafusion-020`). Gain over A 1.38-2.3x, B 1.06-2.1x, C 1.08-2.5x, G 1.32-5.4x.
+    - On one thread: **B** (`datafusion-102`). Gain over A 0.95-1.64x, C 1.02-1.25x, G 0.67-5.0x. Slower than G in "100 groups, values below 65536" (compiled with AVX-512).
+- size: about 100 groups; hits: few different values: **A**. Gain over B 1.50-1.56x, C 1.50-1.55x, D 0.93-1.02x, E 5.2x, F 1.04-1.15x, G 4.9x.
 - Anything else: **B** (`datafusion-102`), the best over all measured cases without special needs.
 
 ## Notes

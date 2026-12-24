@@ -18,7 +18,7 @@ Why it is faster: The search loses its exit test per element. Each stride is a p
 Applies elsewhere: Web / backend: Find the position of the n-th line end in a chunk. • Native / systems: Locate the n-th free block in a flag array. • Audio / DSP / graphics: Skip to the n-th onset marker in a frame list. • Embedded: Find the n-th sync byte in a captured buffer.
 Watch out: Near the target the strides get short, and with rare marks this degrades to one-slot strides. Add a minimum block size with a second look for that case if it matters.
 Seen in Apache Arrow: 875e4df48e 2024-05-13 Finds the end of a number of nested records this way in Parquet's record reader. The message says that the function took half of the time for nested types and that some cases, such as one long remaining record, may be a bit slower.
-Where it doesn't help: for few hits wanted at a time, about 10: use `folly-155` (Find the k-th set bit with bit deposit); level by level ran up to 3.33x faster; words with bit deposit instructions were often faster for short requests, up to 25x
+Where it doesn't help: for few hits wanted at a time, about 10: see the path `records-in-repetition-levels`; level by level ran up to 3.33x faster; words with bit deposit instructions were often faster for short requests, up to 25x
 
 ### arrow-007 — Find good encoder settings on a sample, then try only the winners per block
 Lens: algorithms · Source: Apache Arrow · Also: libjxl
@@ -36,7 +36,7 @@ Why it is faster: The sort works in place on a compact array, and the scan is se
 Applies elsewhere: Web / backend: Find the most frequent identifiers in a batch of log lines. • Native / systems: Count symbols after sorting a relocation table. • Audio / DSP / graphics: Find the most common colours of an image. • Embedded: Find repeated readings with a small in-place sort and no heap.
 Watch out: With few distinct values and many repeats, a small hash table or counter array is better. NaN needs a fixed place in the order, or runs break apart.
 Seen in Apache Arrow: 22bebf8278 2021-04-15 Rewrote the mode kernel this way for floats and for integers with a wide range, and kept counter arrays for narrow ranges. The message reports about 2 times the speed and says that the map only won with more than 100 repeats per value.
-Where it doesn't help: for columns whose values repeat often: use `clickhouse-064` (Store a one-word state in the table slot that would hold its pointer); a hash table with the count in the slot ran 2.22-6.25x faster
+Where it doesn't help: for columns whose values repeat often: see the path `most-common-value-of-a-column`; a hash table with the count in the slot ran 2.22-6.25x faster
 
 ### arrow-017 — Sort by the first key and visit the next key only inside ties
 Lens: algorithms · Source: Apache Arrow
@@ -81,7 +81,7 @@ Why it is faster: The cut needs no values, no allocations and no error texts, an
 Applies elsewhere: Web / backend: Cut a stream of messages for workers. • Native / systems: Skip function bodies in a first pass over source code. • Audio / DSP / graphics: Jump over unknown chunks by their length. • Embedded: Forward complete frames without decoding them.
 Watch out: Faulty documents are noticed later and maybe in another thread, so errors can appear at another place. Nesting alone does not find the end of plain numbers between line breaks. The snippet is a simplified scan byte by byte; the library used by the project works with bit masks.
 Seen in Apache Arrow: 65974f5316 2026-09-28 Let the JSON splitter use the document bounds from the first stage of its parser library and dropped the parse. The message gives 394.8 MiB/s to 2.22 GiB/s for one block and 333.7 MiB/s to 1.22 GiB/s for several.
-Where it doesn't help: if each document ends with a line break: use `simdjson-017` (Process record streams in fixed batches, cut at the last complete record); searching only the line breaks gave 2.5-14.4x over a full parser, this 1.12-1.24x • when the nesting is followed byte by byte: it gained only 1.12-1.24x; masks of 64 bytes gave 1.93-2.19x, but only in a native build
+Where it doesn't help: if each document ends with a line break: see the path `documents-cut-from-a-stream`; searching only the line breaks gave 2.5-14.4x over a full parser, this 1.12-1.24x • when the nesting is followed byte by byte: it gained only 1.12-1.24x; masks of 64 bytes gave 1.93-2.19x, but only in a native build
 
 ### arrow-036 — Keep the list of links on the side that has to be cleaned up
 Lens: algorithms · Source: Apache Arrow
@@ -107,7 +107,7 @@ Why it is faster: In grouping most rows belong to a group that already exists. F
 Applies elsewhere: Web / backend: Serialize an object for the cache only after a miss. • Native / systems: Intern a string from a view and copy it only when it is new. • Audio / DSP / graphics: Build a pipeline state object only when its description is unknown. • Embedded: Write a configuration record to flash only if it differs.
 Watch out: The same new key can appear several times in one batch, so the insertion has to look again. Comparing two formats needs careful treatment of null and padding.
 Seen in Apache Arrow: 92712af84e 2021-08-30 Compares the columns with the stored rows and encodes only the selected rows that open new groups. The same change also moved hashing to columns, so the gains in its table belong to both.
-Where it doesn't help: with few groups, up to about 5,000: it tied with writing every row, 0.94-0.99x at 100 groups and 0.99-1.15x at 5,000 • if a 128-bit hash may stand for the text without comparing it: use `polars-022` (Use a cheaper encoding when the bytes only serve equality); the hash in place of the text ran 1.13-2.11x faster
+Where it doesn't help: with few groups, up to about 5,000: it tied with writing every row, 0.94-0.99x at 100 groups and 0.99-1.15x at 5,000 • if a 128-bit hash may stand for the text without comparing it: see the path `group-numbers-of-mixed-columns`; the hash in place of the text ran 1.13-2.11x faster
 
 ### arrow-053 — Gather values at full width, then choose the storage width per group
 Lens: amortization · Source: Apache Arrow
@@ -125,7 +125,7 @@ Why it is faster: The version that stops early has to test the neighbour and the
 Applies elsewhere: Web / backend: Find the first event after a time. • Native / systems: Find the start of a key range in an index. • Audio / DSP / graphics: Find the first key frame at a time. • Embedded: Search a sorted table of settings.
 Watch out: The input must be sorted. If a comparison is very costly and matches are usually unique, the early stop can be better.
 Seen in Apache Arrow: 94fe2d5870 2019-08-09 Changed both directions of the range search in Java in this way. The message calls the code clearer and names the drawback that the loop can run a few more times after the result has been found.
-Where it doesn't help: for a value that fills much of the list, such as 1,000 equal ones among 10,000: it ran at 0.84-1.04x of a search that stops at a match with a neighbour test • for large lists, from about 10,000 items on: use `folly-044` (Choose branching or branch-free search by predictability and cache state); halving without a jump was faster, 1.07-1.44x at 4 million
+Where it doesn't help: for a value that fills much of the list, such as 1,000 equal ones among 10,000: it ran at 0.84-1.04x of a search that stops at a match with a neighbour test • for large lists, from about 10,000 items on: see the path `first-of-equal-values-in-a-sorted-list`; halving without a jump was faster, 1.07-1.44x at 4 million
 
 ### arrow-077 — Replace a running sum by a formula when all steps are equal
 Lens: cpu-microopt · Source: Apache Arrow · Also: Cycles
@@ -170,7 +170,7 @@ Why it is faster: The first loop holds only comparisons, so the compiler can vec
 Applies elsewhere: Web / backend: Turn a column filter into a selection bitmap. • Native / systems: Build a bitmap of slots that are due from an array of deadlines. • Audio / DSP / graphics: Make a one-bit mask from a threshold on eight pixels at a time. • Embedded: Pack eight sampled inputs into a byte with one expression.
 Watch out: The gain depends on the compiler and on how costly the predicate is. If the predicate itself does not vectorize, as with strings, the split may cost time.
 Seen in Apache Arrow: 27b869ae5d 2018-06-08 Introduced a generator that builds each byte of the bitmap in a register, eight results at a time. The message reports 2.9 times the speed of the earlier bitmap writer for the unrolled form. • 8b9f6b9d28 2020-11-19 Separated the eight evaluations from the packing. With gcc 8, comparisons of 64-bit integers gained 191% to 268% in the message's table, while string comparisons ranged from +2.3% to -12.9%; with clang 8 some integer rows lost up to 9.2% and string rows up to 43.8%. • 723fa67093 2026-12-16 Applied it to the null bitmaps made from NumPy data, with a raw pointer for contiguous input.
-Where it doesn't help: in a native build: use `meshopt-050` (Gather one bit per byte with a single 64-bit multiply); gathering 64 flags at a time ran 1.31-30.7x faster; shifting each bit into a word was also up to 4.55x faster
+Where it doesn't help: in a native build: see the path `bit-for-each-comparison`; gathering 64 flags at a time ran 1.31-30.7x faster; shifting each bit into a word was also up to 4.55x faster
 
 ### arrow-100 — Validate a whole batch through its minimum and maximum
 Lens: simd · Source: Apache Arrow · Also: libjxl, NumPy
@@ -214,7 +214,7 @@ Why it is faster: The knowledge about the layout stays in one place, the decoder
 Applies elsewhere: Web / backend: Collect all keys that a page template asks for, then load them in one query. • Native / systems: Find all file parts a loader touches, then read them together. • Audio / DSP / graphics: Dry-run a frame to collect the textures it needs. • Embedded: Collect register reads and send them as one bus transfer.
 Watch out: Which bytes are read may depend on the metadata, but not on the content of the recorded reads. The dry run has a cost of its own, so it must be cheap compared with the input.
 Seen in Apache Arrow: 09b79a10ac 2021-11-03 Added a file object that performs no input and records ranges, joining neighbours, for reading selected columns of an IPC file. • 7029f90ea3 2022-01-14 Brought selected-column reading to the asynchronous reader, with the cache for merged ranges. The message says that the synchronous path is left as it was.
-Where it doesn't help: when all columns of a small file are wanted: use `rocksdb-140` (Sort pending reads by offset and merge neighbours into fewer, larger I/Os); reading the whole body was up to 7.14x faster; merging neighbouring reads across the gaps ties with it
+Where it doesn't help: when all columns of a small file are wanted: see the path `reads-a-decoder-will-make`; reading the whole body was up to 7.14x faster; merging neighbouring reads across the gaps ties with it
 
 ### arrow-161 — List a whole tree by prefix and not folder by folder
 Lens: networking · Source: Apache Arrow
@@ -223,7 +223,7 @@ Why it is faster: The number of requests depends on the number of files and no l
 Applies elsewhere: Web / backend: Load a comment tree with one query by thread id. • Native / systems: Read an archive index in one go. • Audio / DSP / graphics: Load an asset tree from one manifest. • Embedded: Dump a parameter tree by address range.
 Watch out: Pages of one listing follow each other, so a huge flat listing can not be spread over threads as easily as folders. Empty folders need care.
 Seen in Apache Arrow: 3ac880df2e 2023-07-25 Uses the listing without a delimiter for recursive requests to S3. The message speaks of one call for every 1000 files and names the case that can get slower: a depth limit greater than one, where files are listed only to be dropped. • d1b8ac07ef 2020-12-08 An earlier way was to walk the folders in parallel. The message gives 12 seconds before and 2 seconds after for 12944 entries. The flat listing has replaced it for recursive listings.
-Where it doesn't help: when only the top level is wanted: it needed 201 requests, a listing limited to one level 1 • for folders with 100 or more files each, if many requests may run at once: use `ripgrep-047` (Give each worker its own stack and steal only when it runs dry); 64 threads over the folders ran 4.79-5.91x faster
+Where it doesn't help: when only the top level is wanted: it needed 201 requests, a listing limited to one level 1 • for folders with 100 or more files each, if many requests may run at once: see the path `files-below-a-remote-folder`; 64 threads over the folders ran 4.79-5.91x faster
 
 ### arrow-169 — Decode run-length flags straight into the bitmap
 Lens: compression · Source: Apache Arrow
@@ -232,4 +232,4 @@ Why it is faster: The detour expands each bit to a 16-bit number and compares it
 Applies elsewhere: Web / backend: Load a compressed permission set into a bitmap without listing its members. • Native / systems: Expand an extent list into an allocation map. • Audio / DSP / graphics: Decode run-length one-bit images row by row into packed rows. • Embedded: Unpack a compressed display mask into the frame buffer.
 Watch out: This fits only when one bit per element is all that is needed; deeper nesting has more than two levels. Track the output bit position, since runs end inside bytes.
 Seen in Apache Arrow: e74bb67919 2026-06-25 Added a decoder that writes the mixed runs and bit-packed groups of a one-bit column into a bitmap. • d4ab42ba54 2026-10-28 Used it to read flat optional Parquet columns, whose definition levels need one bit. It sits behind an internal option, because the array of levels is then no longer available to callers.
-Where it doesn't help: for flags in short runs, about 5 to 60: use `duckdb-101` (Use the full machine word: bit-parallel logic over 64 elements at a time); filling and copying whole words ran 1.41-4.03x faster than the byte version • in a native build with many flags stored singly: use `ffmpeg-092` (Turn element-at-a-time run handling into one bulk fill or copy per run); decoding whole runs to numbers and packing them afterwards ran up to 2.44x faster
+Where it doesn't help: for flags in short runs, about 5 to 60: see the path `flags-stored-as-runs-to-a-bitmap`; filling and copying whole words ran 1.41-4.03x faster than the byte version • in a native build with many flags stored singly: see the path `flags-stored-as-runs-to-a-bitmap`; decoding whole runs to numbers and packing them afterwards ran up to 2.44x faster

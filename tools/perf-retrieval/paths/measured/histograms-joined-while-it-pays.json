@@ -1,0 +1,10 @@
+{"versions":["original: all pairs before each join","meshopt-033 queue entries with a version","a square of gains is kept","the best partner of each is kept","brotli-013 groups of 32 first","libvips-008 several joins per look"],"cases":{
+"few kinds, 32 histograms: bits, best pair first = 100":{"unit":"percent","base":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100}},
+"few kinds, 32 histograms: ns per histogram":{"unit":"ns","base":{"0":1874,"1":518.6,"2":460.4,"3":488.1,"4":536.6,"5":2481},"native":{"0":1809,"1":523.1,"2":419.2,"3":471.1,"4":545.6,"5":2390}},
+"few kinds, 96 histograms: bits, best pair first = 100":{"unit":"percent","base":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100}},
+"few kinds, 96 histograms: ns per histogram":{"unit":"ns","base":{"0":16490,"1":2071,"2":2149,"3":1793,"4":727.1,"5":6374},"native":{"0":15990,"1":2088,"2":1515,"3":1754,"4":718.5,"5":6217}},
+"every one different, 96 histograms: bits, best pair first = 100":{"unit":"percent","base":{"0":100,"1":100,"2":100,"3":100,"4":100.4,"5":100},"native":{"0":100,"1":100,"2":100,"3":100,"4":100.4,"5":100}},
+"every one different, 96 histograms: ns per histogram":{"unit":"ns","base":{"0":16330,"1":1632,"2":2018,"3":1509,"4":694.6,"5":5750},"native":{"0":15730,"1":1660,"2":1460,"3":1498,"4":698.5,"5":5638}},
+"few kinds, 400 histograms: bits, best pair first = 100":{"unit":"percent","base":{"1":100,"2":100,"3":100,"4":100.1,"5":100},"native":{"1":100,"2":100,"3":100,"4":100.1,"5":100}},
+"few kinds, 400 histograms: ns per histogram":{"unit":"ns","base":{"1":10180,"2":19940,"3":8525,"4":1124,"5":24420},"native":{"1":9848,"2":7538,"3":8147,"4":1081,"5":23440}}
+}}

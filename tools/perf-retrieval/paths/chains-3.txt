@@ -42,6 +42,7 @@ S same
 > hits: more than about 4 bits set | ^2 to 14|^27|^two full
 X changed-places-of-a-small-board | if two arrays are compared
 X positions-of-matching-slots | if the positions come from a long table and not from single words
+X present-values-appended-to-an-output | if the values at the set bits are copied, for a whole column
 N C to G write past the count: leave room for 64 records in C, 8 in D, E and F, a whole vector in G.
 N G and H need VBMI2, which the first processors with AVX-512 lack.
 == ones-in-a-bitmap
@@ -195,6 +196,7 @@ S within the age of the data: a reader may still see the version that was replac
 > threads: one reader; rate: replaced after a few hundred reads | ^1 threads, replaced after 500
 > threads: several readers; rate: replaced after a few hundred reads | ^[48] threads, replaced after 500
 X elements-read-from-a-shared-list | if single elements of a list are replaced
+X a-set-that-grows-while-threads-look | if threads add to the data and not only replace it
 N The old data lives until each thread has read again (G); with H the writer knows when it can go.
 N In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
 N A, B and H are written for one writer at a time: several need a lock among them.
@@ -392,6 +394,7 @@ S within the order in which the keys come out
 > size: keys of 16 bits | of 16 bits
 > size: keys of 32 bits | of 32 bits
 X map-from-small-codes | if values are only stored and read, not added up
+X most-common-value-of-a-column | if only the most frequent key is wanted
 N With an array, a key with the sum 0 looks like a missing key; keep a bit for each key if that matters.
 N D marks an empty slot with a number that no 32-bit key can be; keys of 8 bytes need another mark.
 == value-for-each-constant

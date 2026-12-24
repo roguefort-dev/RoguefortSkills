@@ -1,0 +1,8 @@
+{"versions":["a key of bytes for each row, cell by cell","keys written column by column (duckdb-005)","arrow-044 encode only new keys, hash cell by cell","the same + duckdb-108 hash column by column (duckdb-007)","duckdb-009 lists of matches, column by column","polars-022 fixed key with a hash of the text"],"cases":{
+"20480 rows, 100 groups, texts of 3 to 12 bytes":{"unit":"ns","base":{"0":17.52,"1":20.25,"2":18.55,"3":18.49,"4":23.65,"5":11.32},"native":{"0":17.94,"1":20.05,"2":18.33,"3":17.67,"4":23.18,"5":11.42}},
+"20480 rows, 100 groups, texts of 20 to 60 bytes":{"unit":"ns","base":{"0":20.41,"1":22.08,"2":21.59,"3":21.64,"4":26.83,"5":10.32},"native":{"0":20.41,"1":21.85,"2":21.11,"3":20.68,"4":25.83,"5":9.941}},
+"61440 rows, 5000 groups, texts of 3 to 12 bytes":{"unit":"ns","base":{"0":23.65,"1":23.73,"2":23.14,"3":23.08,"4":27.83,"5":16.09},"native":{"0":23.66,"1":23.38,"2":22.8,"3":22.32,"4":26.9,"5":16.2}},
+"61440 rows, 5000 groups, texts of 20 to 60 bytes":{"unit":"ns","base":{"0":27.49,"1":25.89,"2":25.41,"3":25.57,"4":30.24,"5":14.53},"native":{"0":27.12,"1":25.52,"2":24.86,"3":24.53,"4":28.93,"5":14.18}},
+"307200 rows, 200000 groups, texts of 3 to 12 bytes":{"unit":"ns","base":{"0":59.72,"1":50.16,"2":46.29,"3":46.93,"4":51.68,"5":37.49},"native":{"0":58.78,"1":48.91,"2":44.8,"3":45,"4":50.87,"5":37.61}},
+"307200 rows, 200000 groups, texts of 20 to 60 bytes":{"unit":"ns","base":{"0":75.89,"1":59.71,"2":52.83,"3":54.2,"4":58.74,"5":37.21},"native":{"0":76.01,"1":59.26,"2":52.49,"3":53.07,"4":58.71,"5":36.46}}
+}}

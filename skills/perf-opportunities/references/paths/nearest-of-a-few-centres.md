@@ -14,9 +14,9 @@ Problem: Find the nearest of a few centres for each item.
 
 ## Go straight to
 
-- size: any: **G** (`astcenc-057` + `faiss-063` + `faiss-016`). Gain over A 6.0-34x, B 3.4-7.3x, C 4.5-52x, D 4.3-53x, E 1.04-1.95x, F 0.94-1.23x.
-  - If small differences between large coordinates matter (the products lose those digits): **F** (`astcenc-057` + `faiss-063`). Gain over A 5.4-30x, B 3.6-6.2x, C 3.7-45x, D 3.9-44x, E 0.93-1.64x.
-    - On a processor without AVX2: **B**. Gain over A 1.48-6.2x.
+- size: any: **G** (`astcenc-057` + `faiss-063` + `faiss-016`). Gain over A 6.3-34x, B 3.4-7.3x, C 4.5-53x, D 4.1-55x, E 1.04-2.0x, F 0.93-1.24x.
+  - If small differences between large coordinates matter (the products lose those digits): **F** (`astcenc-057` + `faiss-063`). Gain over A 5.6-30x, B 3.7-6.1x, C 3.7-45x, D 4.4-45x, E 0.98-1.86x.
+    - On a processor without AVX2: **B**. Gain over A 1.52-6.1x.
 
 ## Notes
 

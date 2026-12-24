@@ -1,0 +1,8 @@
+{"versions":["every query in every stage","look at the answer before each test","embree-drop-answered-members-from-the-mask","box2d-053 list of open queries","one query after the other, stop at yes"],"cases":{
+"1% answered by each stage, 1 comparisons":{"unit":"ns","base":{"0":15.37,"1":20.39,"2":21.37,"3":25.8,"4":18.66},"native":{"0":15.48,"1":19.23,"2":21.62,"3":25.2,"4":17.96}},
+"1% answered by each stage, 32 comparisons":{"unit":"ns","base":{"0":67.15,"1":68.29,"2":66.16,"3":71.47,"4":64.37},"native":{"0":50.01,"1":50.6,"2":49,"3":55.58,"4":45.14}},
+"10% answered by each stage, 1 comparisons":{"unit":"ns","base":{"0":18.75,"1":20.74,"2":15.61,"3":13.98,"4":10.71},"native":{"0":18.05,"1":17.1,"2":15.32,"3":13.88,"4":10.24}},
+"10% answered by each stage, 32 comparisons":{"unit":"ns","base":{"0":83.8,"1":49.55,"2":45.73,"3":38.91,"4":42.37},"native":{"0":64.43,"1":39.82,"2":35.44,"3":29.7,"4":30.92}},
+"50% answered by each stage, 1 comparisons":{"unit":"ns","base":{"0":65.04,"1":10.9,"2":4.836,"3":3.683,"4":2.864},"native":{"0":63.64,"1":10.49,"2":4.76,"3":3.505,"4":2.646}},
+"50% answered by each stage, 32 comparisons":{"unit":"ns","base":{"0":146.7,"1":18.46,"2":12.74,"3":9.885,"4":10.3},"native":{"0":129.5,"1":15.54,"2":9.526,"3":7.253,"4":7.08}}
+}}

@@ -12,7 +12,7 @@ Problem: The square root of a quotient modulo a large prime: the even one of the
 
 ## Go straight to
 
-- size: any: **D** (`libsodium-004` + `boringssl-010`). Gain over A 4.0-4.3x, B 1.98x, C 2.0-2.1x, E 1.08-1.09x.
+- size: any: **D** (`libsodium-004` + `boringssl-010`). Gain over A 4.0-4.2x, B 1.97-1.98x, C 2.0-2.1x, E 1.08x.
 
 ## Notes
 

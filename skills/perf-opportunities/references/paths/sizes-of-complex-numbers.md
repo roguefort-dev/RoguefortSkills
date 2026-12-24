@@ -10,9 +10,9 @@ Problem: The sizes of many complex numbers, without squares that leave the numbe
 
 ## Go straight to
 
-- use: values of ordinary size: **C** (`opus-030`). Gain over A 2.7-8.8x, B 1.83-6.0x.
-- use: very large values are common; size: a few numbers: **A**. Gain over B 1.94-2.7x, C 1.22-1.31x.
-- use: very large values are common; size: about 1,000 numbers or more: **B**. Gain over A 1.45-1.47x, C 1.61-1.79x.
+- use: values of ordinary size: **C** (`opus-030`). Gain over A 2.6-8.8x, B 1.82-5.9x.
+- use: very large values are common; size: a few numbers: **A**. Gain over B 2.0-2.7x, C 1.22-1.31x.
+- use: very large values are common; size: about 1,000 numbers or more: **B**. Gain over A 1.45-1.46x, C 1.61-1.82x.
 - Anything else: **C** (`opus-030`), the best over all measured cases without special needs.
 
 ## Notes

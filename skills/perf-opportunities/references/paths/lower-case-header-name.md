@@ -12,8 +12,8 @@ Problem: Check a short name for illegal bytes and make it lower case.
 
 ## Go straight to
 
-- shape: letters and hyphens, few other signs: **E** (`postgresql-125`). Gain over A 3.0-4.4x, B 2.0-3.4x, C 2.1-3.1x, D 1.81-2.2x.
-- shape: many digits and rare signs: **B** (`curl-090`). Gain over A 1.35-1.85x, C 1.31-1.70x, D 1.44-1.72x, E 1.23-1.49x.
+- shape: letters and hyphens, few other signs: **E** (`postgresql-125`). Gain over A 3.3-4.4x, B 1.93-3.4x, C 1.99-3.1x, D 1.86-2.2x.
+- shape: many digits and rare signs: **B** (`curl-090`). Gain over A 1.37-2.1x, C 1.31-1.95x, D 1.44-1.72x, E 1.25-1.50x.
 - Anything else: **E** (`postgresql-125`), the best over all measured cases without special needs.
 
 ## Notes

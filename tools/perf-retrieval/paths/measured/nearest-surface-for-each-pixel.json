@@ -1,0 +1,10 @@
+{"versions":["start: a lock for 16 pixels","a flag as lock for each pixel","bevy-149 depth and id in one atomic max (ffx-008)","jolt-065 read first, then atomic max","duckdb-137 a picture for each thread, then joined","one thread only, plain comparison"],"cases":{
+"512 x 512, 8 points a pixel, any order, 4 threads":{"unit":"ns","base":{"0":2.712,"1":1.814,"2":1.107,"3":1.141,"4":1.069},"native":{"0":2.545,"1":1.596,"2":1.157,"3":2.331,"4":0.9692}},
+"512 x 512, 8 points a pixel, any order, 1 thread":{"unit":"ns","base":{"0":5.392,"1":5.909,"2":2.559,"3":2.67,"4":2.277,"5":2.33},"native":{"0":5.41,"1":3.586,"2":2.599,"3":2.764,"4":2.345,"5":2.346}},
+"512 x 512, 8 points a pixel, near ones first, 4 threads":{"unit":"ns","base":{"0":2.462,"1":2.005,"2":1.139,"3":0.7761,"4":1.012},"native":{"0":2.248,"1":1.767,"2":3.364,"3":0.7535,"4":1.104}},
+"512 x 512, 8 points a pixel, far ones first, 4 threads":{"unit":"ns","base":{"0":2.691,"1":1.772,"2":3.506,"3":1.376,"4":0.6398},"native":{"0":2.739,"1":1.864,"2":1.105,"3":1.358,"4":0.8216}},
+"64 x 64, 200 points a pixel, any order, 4 threads":{"unit":"ns","base":{"0":9.284,"1":3.006,"2":1.559,"3":0.4104,"4":0.2477},"native":{"0":8.96,"1":2.522,"2":1.612,"3":0.4062,"4":0.3478}},
+"64 x 64, 200 points a pixel, any order, 1 thread":{"unit":"ns","base":{"0":4.03,"1":2.285,"2":2.036,"3":0.6599,"4":0.5725,"5":0.6227},"native":{"0":3.87,"1":2.681,"2":2.095,"3":0.6434,"4":0.5553,"5":0.6162}},
+"64 x 64, 200 points a pixel, near ones first, 4 threads":{"unit":"ns","base":{"0":10.78,"1":3.117,"2":1.621,"3":0.2803,"4":0.248},"native":{"0":9.232,"1":3.238,"2":1.839,"3":0.2817,"4":0.1957}},
+"64 x 64, 200 points a pixel, far ones first, 4 threads":{"unit":"ns","base":{"0":9.015,"1":3.223,"2":1.567,"3":1.171,"4":0.8602},"native":{"0":8.92,"1":3.297,"2":1.581,"3":1.073,"4":0.9015}}
+}}

@@ -1,0 +1,18 @@
+{"versions":["postgresql-111 store result on the node","start: a text for each level, reversed, joined","a list of the names, then joined","each name put in front","not in a card: build path from the root down","the same, with a buffer on the stack","luajit-112 measure then fill (duckdb-084)","dotnet-033 append then reverse"],"cases":{
+"depth of about 2, nodes at random: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":34.88},"native":{"0":34.88}},
+"depth of about 2, nodes at random":{"unit":"ns","base":{"0":118.8,"1":275.8,"2":161.8,"3":114.7,"4":107.8,"5":67.14,"6":62.81,"7":62.06},"native":{"0":116.1,"1":280.5,"2":166.9,"3":115.5,"4":107.9,"5":66.21,"6":62.66,"7":60.41}},
+"depth of about 2, one after another: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":34.88},"native":{"0":34.88}},
+"depth of about 2, one after another":{"unit":"ns","base":{"0":67.83,"1":258.3,"2":147.6,"3":98.17,"4":86.08,"5":51.38,"6":42.98,"7":48.18},"native":{"0":75.46,"1":265,"2":150.6,"3":97.92,"4":87.04,"5":48.95,"6":42.98,"7":47.52}},
+"depth of about 5, nodes at random: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":66.64},"native":{"0":66.64}},
+"depth of about 5, nodes at random":{"unit":"ns","base":{"0":133.3,"1":553.9,"2":274.3,"3":217.1,"4":194.3,"5":93.93,"6":87.22,"7":95.34},"native":{"0":126.4,"1":557.4,"2":275.2,"3":213.1,"4":190.8,"5":93.84,"6":87.41,"7":88.82}},
+"depth of about 5, one after another: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":66.64},"native":{"0":66.64}},
+"depth of about 5, one after another":{"unit":"ns","base":{"0":62.17,"1":509,"2":242.9,"3":191.3,"4":158.8,"5":66.88,"6":59.25,"7":72.51},"native":{"0":87.32,"1":511,"2":241.4,"3":183.2,"4":152.3,"5":67.38,"6":59.31,"7":70.19}},
+"depth of about 23, nodes at random: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":272.4},"native":{"0":272.4}},
+"depth of about 23, nodes at random":{"unit":"ns","base":{"0":253.9,"1":1960,"2":530.9,"3":608.7,"4":409.4,"5":239.2,"6":213.5,"7":275},"native":{"0":256,"1":1976,"2":527.2,"3":618.4,"4":408.2,"5":235.8,"6":214.8,"7":269.7}},
+"depth of about 23, one after another: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":272.4},"native":{"0":272.4}},
+"depth of about 23, one after another":{"unit":"ns","base":{"0":115.5,"1":1665,"2":464.1,"3":508.5,"4":316.8,"5":156.5,"6":140.9,"7":201.6},"native":{"0":78.43,"1":1643,"2":440.1,"3":518.8,"4":310.9,"5":161.4,"6":143.8,"7":208.1}},
+"depth of about 274, nodes at random: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":2646},"native":{"0":2646}},
+"depth of about 274, nodes at random":{"unit":"ns","base":{"0":910,"1":20060,"2":2595,"3":10140,"4":3203,"5":2952,"6":2035,"7":1561},"native":{"0":3283,"1":20630,"2":2498,"3":10840,"4":3265,"5":2980,"6":1974,"7":1486}},
+"depth of about 274, one after another: kept texts, if all nodes are asked":{"unit":"bytes a node","base":{"0":2646},"native":{"0":2646}},
+"depth of about 274, one after another":{"unit":"ns","base":{"0":483.9,"1":12030,"2":2028,"3":8641,"4":2567,"5":2475,"6":1525,"7":1047},"native":{"0":461.5,"1":12210,"2":2062,"3":7834,"4":2635,"5":2351,"6":1438,"7":1040}}
+}}

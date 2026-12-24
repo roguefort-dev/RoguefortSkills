@@ -14,10 +14,10 @@ Problem: Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...
 
 ## Go straight to
 
-- size: up to about 32 constants; hits: no constant takes nearly all rows: **E** (`datafusion-068` + `datafusion-081`). Gain over A 0.86-4.6x, B 1.06-4.8x, C 4.9-12x, D 1.24-11x, F 1.88-8.6x, G 0.97-6.7x. Slower than A in "2 constants close together, half match" (compiled with AVX-512).
-- size: hundreds of constants; shape: far apart; hits: no constant takes nearly all rows: **D** (`datafusion-068`). Gain over A 8.1-31x, B 10-32x, C 25x, E 2.1-6.0x, F 9.2-9.4x.
-- size: hundreds of constants; shape: close together; hits: no constant takes nearly all rows: **G** (`duckdb-001`). Gain over A 8.0-29x, B 10-30x, C 32-35x, D 1.89-1.92x, E 2.1-5.5x, F 13-14x.
-- hits: nearly all rows match the first constant: **F**. Gain over A 0.85-203x, B 0.76-117x, C 2.0-2.1x, D 2.0-2.5x, E 0.98-39x. Slower than A in "2 constants, nearly all match the first" (compiled with AVX-512), B in "2 constants, nearly all match the first" (compiled with AVX-512).
+- size: up to about 32 constants; hits: no constant takes nearly all rows: **E** (`datafusion-068` + `datafusion-081`). Gain over A 0.86-4.8x, B 0.88-4.8x, C 5.0-10x, D 1.23-11x, F 1.89-7.9x, G 0.95-6.8x. Slower than A in "2 constants close together, half match" (compiled with AVX-512), B in "2 constants, all rows match" (compiled with AVX-512).
+- size: hundreds of constants; shape: far apart; hits: no constant takes nearly all rows: **D** (`datafusion-068`). Gain over A 9.9-29x, B 8.1-29x, C 23-24x, E 3.2-5.5x, F 8.9-11x.
+- size: hundreds of constants; shape: close together; hits: no constant takes nearly all rows: **G** (`duckdb-001`). Gain over A 10-29x, B 8.4-29x, C 32-35x, D 1.89-1.92x, E 3.4-5.5x, F 13-14x.
+- hits: nearly all rows match the first constant: **F**. Gain over A 1.03-206x, B 0.64-117x, C 1.98-2.1x, D 2.0-2.5x, E 1.11-39x. Slower than B in "2 constants, nearly all match the first" (compiled with AVX-512).
 - Anything else: **E** (`datafusion-068` + `datafusion-081`), the best over all measured cases without special needs.
 
 ## Notes

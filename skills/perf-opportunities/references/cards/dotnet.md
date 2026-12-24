@@ -27,7 +27,7 @@ Why it is faster: The work falls from n log n steps with comparisons and rebalan
 Applies elsewhere: Web / backend: Clone ordered indexes or ropes. • Native / systems: Map values of a persistent tree without changing keys. • Audio / DSP / graphics: Mirror a scene or clip tree. • Embedded: Use an explicit stack where recursion depth is limited.
 Watch out: Mirroring changes the order of the elements, so a search tree must switch its comparison as well. Red-black trees need the colours copied too.
 Seen in .NET: 2422bb8fc1 2026-10-20 Reversed the immutable list by mirroring its tree. The message gives 17.16 ms before and 1.23 ms after for the immutable list; leaves are reused where possible. • b01c8e1247 2020-12-14 Copied a sorted dictionary with the same key comparer through the tree copy of the sorted set instead of adding pair by pair. • d4e4d33e18 2021-10-12 Rewrote that tree copy with one stack of pairs of source and target nodes.
-Where it doesn't help: for trees of about 300,000 elements: use `duckdb-019` (Build indexes bulk-wise from (approximately) sorted input); writing a sorted array and building from its middle ran 1.30-1.39x faster • from about 300 elements on: it tied with building from a sorted array, 0.88-1.06x
+Where it doesn't help: for trees of about 300,000 elements: see the path `new-tree-from-an-ordered-tree`; writing a sorted array and building from its middle ran 1.30-1.39x faster • from about 300 elements on: it tied with building from a sorted array, 0.88-1.06x
 
 ### dotnet-014 — Append many elements to a heap unsorted and repair it once
 Lens: algorithms · Source: .NET
@@ -63,7 +63,7 @@ Why it is faster: Removing segments in a forward pass moves the rest of the path
 Applies elsewhere: Web / backend: Normalise request paths and file names. • Native / systems: Cancel matching undo and do operations in a log. • Audio / DSP / graphics: Remove overwritten automation points from the end. • Embedded: Works in place without a stack of positions.
 Watch out: Rules differ between standards, for example for empty segments, a trailing “..” and backslashes. Security checks must see the result of the same rules.
 Seen in .NET: 42a2f25447 2025-07-23 Rewrote the path compression of the URI type to linear time, scanning backwards.
-Where it doesn't help: for paths with few dots: use `envoy-077` (Transform or allocate only when the input actually needs it); a first look for dots, and else a plain copy, ran 1.04-2.22x faster • if the pass keeps a list of segments: the best other form ran 1.32-4.35x faster
+Where it doesn't help: for paths with few dots: see the path `dot-segments-of-a-path`; a first look for dots, and else a plain copy, ran 1.04-2.22x faster • if the pass keeps a list of segments: the best other form ran 1.32-4.35x faster
 
 ### dotnet-033 — Append and reverse once instead of inserting at the front
 Lens: algorithms · Source: .NET
@@ -72,7 +72,7 @@ Why it is faster: Each insertion at the front moves all elements that are alread
 Applies elsewhere: Web / backend: Rebuild a path from parent links. • Native / systems: Return the newest entries first from an append-only log. • Audio / DSP / graphics: Reverse a list of undo steps for display. • Embedded: Needs no second buffer.
 Watch out: If the elements are consumed one at a time, iterate backwards and skip the reversal.
 Seen in .NET: 56b3798de9 2026-08-22 Did this for the entries parsed from a tracing header. The message calls it a change from O(n²) to O(n).
-Where it doesn't help: for lists of 12 to 200 elements: use `seastar-001` (Use a power-of-two ring buffer as the default queue); a ring that grows at both ends was as good or up to 1.37x faster • for building a path from links to the parent, up to a depth of about 23: use `luajit-112` (Add up all lengths first, then fill one buffer); measuring the length first and filling from the end was equal or better
+Where it doesn't help: for lists of 12 to 200 elements: see the path `insert-into-a-list-that-grows`; a ring that grows at both ends was as good or up to 1.37x faster • for building a path from links to the parent, up to a depth of about 23: see the path `path-from-links-to-the-parent`; measuring the length first and filling from the end was equal or better
 
 ### dotnet-035 — Let old entries of a side table drop out of the frequent scan
 Lens: algorithms · Source: .NET
@@ -81,7 +81,7 @@ Why it is faster: Entries that have survived for long rarely matter in a pass th
 Applies elsewhere: Web / backend: Expiry sweeps that skip buckets whose earliest expiry lies in the future. • Native / systems: Handle tables, remembered sets, log-structured merge levels. • Audio / DSP / graphics: Skip animation groups whose next key frame is not due. • Embedded: Timer lists with the nearest deadline per group.
 Watch out: Forgetting to lower the number on a change makes the pass miss an entry, which is a correctness error. Keep this in the only function that changes entries.
 Seen in .NET: f39bc38997 2026-06-18 Dependent handles, pairs in which one object keeps another alive, now age like all other kinds of handles. Until then they stayed in the youngest group and were visited in every collection, which is wasted work for objects that are already old.
-Where it doesn't help: when new entries are scattered over the table and do not lie together: use `rocksdb-004` (Append to a contiguous array and sort once instead of maintaining an ordered tree); a separate list of the new entries ran 1.09-7.69x faster
+Where it doesn't help: when new entries are scattered over the table and do not lie together: see the path `entries-of-different-age-in-a-side-table`; a separate list of the new entries ran 1.09-7.69x faster
 
 ### dotnet-037 — Keep a front pointer so that an item across two ranges is handled once
 Lens: algorithms · Source: .NET
@@ -108,7 +108,7 @@ Why it is faster: The pause at the end of the phase no longer grows with the siz
 Applies elsewhere: Web / backend: Expire entries when they are read and let a slow sweeper take the rest. • Native / systems: Slab and page allocators, tombstone removal in stores. • Audio / DSP / graphics: Clear a tile only when something draws to it. • Embedded: Erase flash sectors ahead of use but not all at once.
 Watch out: Unfinished work must be completed before the marks are reused by the next phase. Statistics such as free space are only estimates until then.
 Seen in .NET: 495592017b 2012-11-10 Added lazy sweeping to the block-based collector of mono, with the switch for it on from the start. • e473fe8a4e 2012-11-16 The aim, by its title, was that the scan for changed blocks cleans a block only when a change flag is set in it. For blocks with small objects this was already so. For blocks with larger objects it became true only with a common loop in October 2014, which looks at the flags first. • f9b5600bc6 2016-04-06 With cleaning done by a separate thread, allocating a new block no longer waits until that thread has finished.
-Where it doesn't help: when all freed places are used again and total time counts, not the pause: use `jemalloc-003` (Drain many free slots per bitmap word, searching and propagating once per word); the whole round gained only about 1.12x; taking free places straight from the marks was 1.02-5.26x faster
+Where it doesn't help: when all freed places are used again and total time counts, not the pause: see the path `dead-objects-swept-into-free-lists`; the whole round gained only about 1.12x; taking free places straight from the marks was 1.02-5.26x faster
 
 ### dotnet-060 — Fill a block with random bytes and mask each byte
 Lens: amortization · Source: .NET
@@ -117,7 +117,7 @@ Why it is faster: The call to the generator is the expensive part, above all for
 Applies elsewhere: Web / backend: Generate tokens, passwords and test data. • Native / systems: Read operating-system randomness in blocks. • Audio / DSP / graphics: Generate dither or noise per block. • Embedded: Drain a hardware generator once per block.
 Watch out: Taking the byte modulo the number of choices would be biased. For secrets, clear the buffer afterwards.
 Seen in .NET: 4d948a0e50 2023-09-18 Added the batches for power-of-two numbers of choices up to 256, using a 512-byte stack buffer. • e49d49711d 2024-09-20 Extended them to other numbers of choices with rejection. Seeded generators and derived types keep one call per item, so their visible sequence does not change.
-Where it doesn't help: for texts of 8 to 32 letters: use `abseil-066` (Draw a bounded integer without a division on the common path); one random word for each letter, taken from a block, was 2.63-4.35x faster; the gain needs about 1,000 letters
+Where it doesn't help: for texts of 8 to 32 letters: see the path `letters-drawn-from-an-alphabet`; one random word for each letter, taken from a block, was 2.63-4.35x faster; the gain needs about 1,000 letters
 
 ### dotnet-088 — Keep one byte of facts per memory region, indexed by the high bits
 Lens: lookup-tables · Source: .NET
@@ -153,7 +153,7 @@ Why it is faster: The general way costs two indirect calls per element. The dire
 Applies elsewhere: Web / backend: Take a fast path for contiguous buffers in stream APIs. • Native / systems: Specialise generic algorithms for contiguous iterators. • Audio / DSP / graphics: Process a contiguous block of a ring buffer in one call. • Embedded: Avoid function pointers per byte in drivers.
 Watch out: A derived list may override iteration, so test for the exact type. A list that is changed during the loop is no longer detected. Vectorised floating-point sums may round differently.
 Seen in .NET: e5faab09dd 2022-02-04 Added a helper that extracts the memory of an exact array or list, and used it for sum, average, minimum and maximum; the float and double sums were vectorised on top. • 4d49539c8a 2024-07-22 Used the helper for counting with a condition and for further operators such as First, Any and All.
-Where it doesn't help: for sources without an array behind them: it changed little, 0.79-1.04x of the best other form • for a source that reports its size and fills the target itself: use `rayon-001` (Let a source report its exact length and take the direct path when it does); that tied and needs no look behind the interface
+Where it doesn't help: for sources without an array behind them: it changed little, 0.79-1.04x of the best other form • for a source that reports its size and fills the target itself: see the path `items-of-a-source-into-one-array`; that tied and needs no look behind the interface
 
 ### dotnet-144 — Weigh the gain of a second copy against its size
 Lens: compiler-build · Source: .NET
@@ -234,7 +234,7 @@ Why it is faster: Local memory is quicker to reach and local locks are less cont
 Applies elsewhere: Web / backend: Sticky routing to a server with a threshold before a session moves. • Native / systems: Sharded allocators, run queues, connection pools. • Audio / DSP / graphics: Render job queues on processors with several core clusters. • Embedded: Mostly irrelevant with one core and one memory.
 Watch out: The two versions may choose different pools; what stays the same is that each request gets one. A margin that is too high lets the home pool run dry while others are full.
 Seen in .NET: a56b60eefe 2019-04-26 For large objects, the search for a heap starts at the heap of the current processor and no longer at the heap last used for small objects. The preference for it is small, and the cost of going to another memory node was lowered but kept higher than the local one. • b08047db36 2020-08-13 Allocation looks only at a subset of the heaps, a different one each time, inside and outside the local memory node, with a preference for near heaps. Together with placing memory on the right node this gave 18 to 28 % in a pure allocation test on a machine with 256 logical processors. On a machine with 56 the results ranged from 3 % slower to 8 % faster. • 626f3247ac 2023-11-03 Handle tables are balanced separately from the heaps: a thread changes to another table after 15 new handles, so that threads which create many handles do not meet at one lock.
-Where it doesn't help: if only one processor asks: use `haproxy-005` (Pick by sampling two candidates (power of two choices), not by scanning all of them); choosing one pool by turns and one by chance ran 1.16x faster in a model with assumed costs
+Where it doesn't help: if only one processor asks: see the path `pool-for-each-request`; choosing one pool by turns and one by chance ran 1.16x faster in a model with assumed costs
 
 ### dotnet-233 — Link the old bucket array to the new one so that readers can continue
 Lens: concurrency · Source: .NET
@@ -243,7 +243,7 @@ Why it is faster: Length and buckets come from the same pointer, so a reader can
 Applies elsewhere: Web / backend: Rolling over an in-memory index while requests continue. • Native / systems: Symbol tables, route tables, type caches with rare inserts. • Audio / DSP / graphics: Asset tables that grow while the render thread reads. • Embedded: Two-bank configuration tables that point to their successor.
 Watch out: Entries are never freed here; removal needs extra protection for readers. The writer must set the successor before it moves the first entry, and must link an entry into the new array before it cuts it from the old chain. It may only move the last entry of a chain. Otherwise a reader who stands on a moved entry misses those behind it, unless the chain ends carry a mark that tells the reader to start again. The example contains the reader only.
 Seen in .NET: 5da8f31789 2021-11-14 Lookups of loaded types became free of locks. The bucket array holds its length in slot 0 and, during growth, the next version of the array in slot 1. Callers no longer need the lock or the special thread mode that it required. • 68b410f5b2 2023-07-05 Repaired a race in this scheme. Growth moved the first entry of a chain, and a reader standing on it could miss entries behind it that had not moved yet. Each chain now ends in a mark with a version, and a reader who reaches the end of a newer chain starts again. • 4441c765d2 2016-11-22 The mono runtime moved its cache of generic types to a hash table whose readers take no lock.
-Where it doesn't help: when readers matter most and a full copy of the table is affordable: use `duckdb-146` (Copy-on-write snapshots so maintenance does not block readers or writers); publishing a full copy at the end is simpler and reads equally fast, 0.80-1.14x • when inserts matter most: use `dragonfly-026` (Grow a table by splitting one segment, not by copying the table); many small locked parts that grow alone inserted 1.41-2.08x faster
+Where it doesn't help: when readers matter most and a full copy of the table is affordable: see the path `keys-looked-up-while-the-table-grows`; publishing a full copy at the end is simpler and reads equally fast, 0.80-1.14x • when inserts matter most: see the path `keys-looked-up-while-the-table-grows`; many small locked parts that grow alone inserted 1.41-2.08x faster
 
 ### dotnet-242 — Keep timers that are due soon apart from the others
 Lens: scheduling · Source: .NET
@@ -252,4 +252,4 @@ Why it is faster: Insertion and removal stay constant-time list operations, whic
 Applies elsewhere: Web / backend: Hold request time-outs that are mostly cancelled. • Native / systems: Expire cache entries in stages. • Audio / DSP / graphics: Schedule events of the next audio blocks apart from later ones. • Embedded: Keep one sorted short list for the hardware timer.
 Watch out: If most timers fall into the near window nothing is gained; choose the window from the usual distribution. All timers at the same distance make the move step expensive at one moment.
 Seen in .NET: dd56fa79bf 2018-10-09 Split the timer list of each partition into a short and a long one. The message says that a priority queue was considered and why it was not chosen.
-Where it doesn't help: for timers that must fire on time: it ran at 0.35-1.60x of the best other exact form, middle 1.01x • if timers may fire late: use `redis-034` (Expire lazily on access plus an adaptive background sweep); looking at a few timers in turn was mostly faster, 1.65-193x against 1.03-211x over a sorted list
+Where it doesn't help: for timers that must fire on time: it ran at 0.35-1.60x of the best other exact form, middle 1.01x • if timers may fire late: see the path `entries-with-own-lifetimes`; looking at a few timers in turn was mostly faster, 1.65-193x against 1.03-211x over a sorted list

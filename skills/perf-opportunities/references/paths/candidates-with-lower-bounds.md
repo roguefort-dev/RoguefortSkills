@@ -11,8 +11,8 @@ Problem: Up to 8 groups of points come with lower bounds from one vector test; f
 
 ## Go straight to
 
-- shape: compact groups, or groups of about 32 points: **D** (`jolt-004`). Gain over A 0.92-3.4x, B 0.92-2.2x, C 0.95-2.5x.
-- shape: wide groups of a few points: **A**. Gain over B 1.02-1.31x, C 1.10-1.48x, D 0.98-1.31x.
+- shape: compact groups, or groups of about 32 points: **D** (`jolt-004`). Gain over A 0.90-3.5x, B 0.91-2.2x, C 0.92-2.5x. Slower than A in "wide clusters of 32 points, 200 groups, ns per group" (compiled with AVX-512).
+- shape: wide groups of a few points: **A**. Gain over B 1.02-1.34x, C 1.09-1.53x, D 1.04-1.36x.
 - Anything else: **D** (`jolt-004`), the best over all measured cases without special needs.
 
 ## Notes

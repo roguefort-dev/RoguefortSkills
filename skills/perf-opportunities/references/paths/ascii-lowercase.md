@@ -12,8 +12,8 @@ Problem: Change ASCII letters to lower case, other bytes unchanged.
 
 ## Go straight to
 
-- size: texts of up to about 60 bytes: **E** (`capnp-035`). Gain over A 4.3-19x, B 0.82-2.7x, C 0.87-1.64x, D 0.76-2.7x. Slower than B in "length 8..=8" (compiled for plain x86-64), C in "length 4..=4" (compiled for plain x86-64), D in "length 8..=8" (compiled for plain x86-64).
-- size: blocks of thousands of bytes: **D** (`abseil-084`). Gain over A 157-196x, B 0.99-1.45x, C 12-14x, E 6.3-7.4x.
+- size: texts of up to about 60 bytes: **E** (`capnp-035`). Gain over A 4.3-19x, B 0.88-2.7x, C 0.84-1.61x, D 0.80-2.7x. Slower than B in "length 8..=8" (compiled for plain x86-64), C in "length 4..=4" (compiled for plain x86-64), D in "length 8..=8" (compiled for plain x86-64).
+- size: blocks of thousands of bytes: **D** (`abseil-084`). Gain over A 155-197x, B 0.99-1.44x, C 11-14x, E 6.0-7.3x.
 - Anything else: **D** (`abseil-084`), the best over all measured cases without special needs.
 
 ## Notes

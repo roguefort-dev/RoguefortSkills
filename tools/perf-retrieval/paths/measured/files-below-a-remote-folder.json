@@ -1,0 +1,10 @@
+{"versions":["folder by folder","arrow-161 one flat listing","folders on 8 threads (ripgrep-047)","folders on 64 threads (ripgrep-047)"],"cases":{
+"5,000 folders with 2 files, requests":{"unit":"requests","base":{"0":5051,"1":11},"native":{"0":5051,"1":11}},
+"5,000 folders with 2 files, time":{"unit":"ms, model","base":{"0":202000,"1":440,"2":25320,"3":3240},"native":{"0":202000,"1":440,"2":25320,"3":3240}},
+"10 folders with 20,000 files, requests":{"unit":"requests","base":{"0":202,"1":201},"native":{"0":202,"1":201}},
+"10 folders with 20,000 files, time":{"unit":"ms, model","base":{"0":8080,"1":8040,"2":5560,"3":1680},"native":{"0":8080,"1":8040,"2":5560,"3":1680}},
+"2,000 folders with 100 files, requests":{"unit":"requests","base":{"0":2021,"1":201},"native":{"0":2021,"1":201}},
+"2,000 folders with 100 files, time":{"unit":"ms, model","base":{"0":80840,"1":8040,"2":10160,"3":1360},"native":{"0":80840,"1":8040,"2":10160,"3":1360}},
+"200,000 files, only the 3 at the top wanted, requests":{"unit":"requests","base":{"0":1,"1":201},"native":{"0":1,"1":201}},
+"200,000 files, only the 3 at the top wanted, time":{"unit":"ms, model","base":{"0":40,"1":8040,"2":40,"3":40},"native":{"0":40,"1":8040,"2":40,"3":40}}
+}}

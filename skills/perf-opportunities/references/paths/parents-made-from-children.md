@@ -14,9 +14,9 @@ Problem: Make each parent after all its children.
 
 ## Go straight to
 
-- size: any: **G** (`box2d-001`). Gain over A 6.8-40x, B 2.5-442x, C 3.0-6.5x, D 2.9-9.6x, E 3.1-15x, F 1.06-3.7x.
-  - If the storage order is given: **F**. Gain over A 5.7-37x, B 1.93-317x, C 1.75-3.4x, D 1.89-3.1x, E 2.2-4.6x.
-    - If the tree changes between passes: **C** (`bevy-022`). Gain over A 2.3-11x, B 0.84-106x, D 0.80-1.49x, E 1.03-2.4x. Slower than B in "5000 nodes, flat" (compiled for plain x86-64), D in "200 nodes, bushy" (compiled with AVX-512).
+- size: any: **G** (`box2d-001`). Gain over A 6.8-39x, B 2.5-442x, C 3.0-6.4x, D 2.9-9.6x, E 3.1-15x, F 1.03-2.8x.
+  - If the storage order is given: **F**. Gain over A 5.6-37x, B 1.93-323x, C 1.92-4.2x, D 1.92-3.4x, E 2.2-5.3x.
+    - If the tree changes between passes: **C** (`bevy-022`). Gain over A 1.96-11x, B 0.68-105x, D 0.67-1.51x, E 0.80-2.3x. Slower than B in "200 nodes, flat" (compiled with AVX-512), D in "200 nodes, deep" (compiled for plain x86-64), E in "200 nodes, flat" (compiled with AVX-512).
 
 ## Notes
 

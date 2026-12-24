@@ -80,6 +80,7 @@ S same
 N Invert the number in the packed key, so that the smaller number still wins among equal scores.
 N A packed key orders the bits of the score: -0 comes below 0, and NaN above or below all numbers. Add 0.0 to each score and leave NaN out first.
 N The number must fit into the bits below the score.
+N For real-number scores make the key from the bits: set the sign bit of numbers from 0 up, invert all bits of negative ones.
 N B, G and H drop a score that equals the worst kept one without a look at the number: right only if the hits come with rising numbers.
 N B, D, G and H lose hits with a score of minus infinity while the heap is not full.
 == blocks-with-few-values
@@ -247,6 +248,7 @@ A short-use | if a reader keeps the element after the read
 X readers-of-rarely-replaced-data | if the data is replaced as a whole and seldom
 N D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
 N A reader of F sees the list as it was when it took the snapshot.
+N F copies the whole list for each change: for a long list that changes often this costs more than the reads gain.
 N C: a reader may still touch the count of an element that was dropped: use that memory again only for elements.
 N D: one reader that stops inside its epoch keeps all old memory alive.
 == entries-between-two-clean-ups

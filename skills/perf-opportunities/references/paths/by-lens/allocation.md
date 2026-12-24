@@ -1,7 +1,26 @@
-# Problems: allocation (0)
+# Problems: allocation (20)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- allocate-from-fixed-region | Hand out and take back blocks of many sizes from one fixed region of memory.
+- append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row.
+- chunks-of-items-from-a-source | Hand out the items of a source in chunks of a size that the caller gives; the source may end early.
+- constant-for-an-array-argument | Call a function that works on two arrays when one of the two is a constant.
+- decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
+- first-characters-of-each-text | Take the first n characters of every UTF-8 text of a column.
+- free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
+- history-of-changing-values | At the start of each round, make the previous value of every item equal to its current one; some of the items have changed.
+- implementation-chosen-by-its-properties | Among many implementations, find those with a certain property and create them.
+- integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
+- items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size.
+- memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
+- nested-lists-into-one-list | Turn nested lists of numbers into one flat list.
+- output-of-a-join-as-runs | Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one.
+- output-whose-size-can-be-guessed | Unpack a body block by block into memory when the size of the result is not known for sure.
+- packed-parts-one-after-another | Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
+- path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent.
+- queue-of-waiting-pointers | A first-in first-out queue of pointers.
+- queue-used-at-both-ends | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
+- record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
 
-
-Pages in other lists that use a technique of this lens: dictionaries-merged-into-one, distinct-values-per-group, elements-read-from-a-shared-list, spare-room-of-several-heaps
+Pages in other lists that use a technique of this lens: copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps

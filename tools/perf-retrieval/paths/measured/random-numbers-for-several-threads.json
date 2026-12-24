@@ -1,0 +1,11 @@
+{"versions":["start: one state behind a lock","dolphin-297: one state behind a spin lock","folly-012: hash of a common counter","folly-132 adapted: 16 states behind spin locks","haproxy-132: thread-local state","haproxy-132 adapted: state in a variable"],"cases":{
+"1 threads, one number after the other":{"unit":"ns","base":{"0":2.913,"1":1.438,"2":1.67,"3":1.472,"4":0.5475,"5":0.5925},"native":{"0":2.915,"1":1.433,"2":1.667,"3":1.46,"4":0.5475,"5":0.5475}},
+"1 threads, own work between two numbers":{"unit":"ns","base":{"0":68.46,"1":68.45,"2":68.27,"3":68.46,"4":68.46,"5":68.45},"native":{"0":70.32,"1":70.32,"2":69.76,"3":68.45,"4":69.83,"5":68.45}},
+"2 threads, one number after the other":{"unit":"ns","base":{"0":38.65,"1":23.23,"2":10.48,"3":3.092,"4":1.175,"5":1.12},"native":{"0":36.19,"1":17.91,"2":10.28,"3":3.087,"4":1.175,"5":1.095}},
+"2 threads, own work between two numbers":{"unit":"ns","base":{"0":148.4,"1":74.8,"2":78.97,"3":76.12,"4":76.14,"5":73.86},"native":{"0":144.9,"1":75.4,"2":78.49,"3":76.6,"4":74.71,"5":76.65}},
+"4 threads, one number after the other":{"unit":"ns","base":{"0":129.5,"1":170.8,"2":40.75,"3":3.123,"4":2.09,"5":1.13},"native":{"0":130.3,"1":177.7,"2":36.66,"3":3.027,"4":1.195,"5":1.09}},
+"4 threads, own work between two numbers":{"unit":"ns","base":{"0":581.4,"1":121.3,"2":102.3,"3":77.63,"4":82.44,"5":79.02},"native":{"0":578.6,"1":93.23,"2":96.51,"3":76.7,"4":77.35,"5":76.97}},
+"8 threads, one number after the other":{"unit":"ns","base":{"0":297.8,"1":524.8,"2":74.39,"3":3.2,"4":1.385,"5":2.433},"native":{"0":314.1,"1":859.6,"2":78.56,"3":3.538,"4":1.903,"5":1.66}},
+"8 threads, own work between two numbers":{"unit":"ns","base":{"0":1335,"1":868.6,"2":133.7,"3":78.78,"4":87.47,"5":79.65},"native":{"0":1316,"1":871.4,"2":110.2,"3":77.91,"4":81.24,"5":79.42}},
+"8 short threads of 1,000 numbers":{"unit":"ns","base":{"0":204.4,"1":456.9,"2":41.4,"3":29,"4":16.3,"5":12.9},"native":{"0":294,"1":496.2,"2":47.1,"3":19.5,"4":8.3,"5":14.7}}
+}}

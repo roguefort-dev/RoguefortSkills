@@ -14,8 +14,8 @@ Problem: Join parts of a column that each have codes and a dictionary of their o
 
 ## Go straight to
 
-- size: dictionaries shorter than the parts: **F** (`arrow-026` + `envoy-077` + `duckdb-093`). Gain over A 4.3-328x, B 1.08-67x, C 2.4-54x, D 0.98-38x, E 0.92-23x, G 0.88-37x. Slower than G in "half in common: 1000 words, 40 parts of 8192 rows" (compiled with AVX-512).
-- size: dictionaries longer than the parts: **A**. Gain over B 0.91-1.11x, C 2.3-214x, D 1.35-89x, E 1.34-87x, F 1.33-3.7x, G 1.36-1.46x.
+- size: dictionaries shorter than the parts: **F** (`arrow-026` + `envoy-077` + `duckdb-093`). Gain over A 4.5-339x, B 0.92-70x, C 2.4-56x, D 0.93-39x, E 0.79-24x, G 0.77-39x. Slower than E in "half in common: 1000 words, 40 parts of 8192 rows" (compiled with AVX-512), G in "half in common: 1000 words, 40 parts of 8192 rows" (compiled for plain x86-64).
+- size: dictionaries longer than the parts: **A**. Gain over B 0.96-1.19x, C 3.8-262x, D 2.2-110x, E 2.2-109x, F 2.2-4.6x, G 1.52-1.55x.
 - Anything else: **F** (`arrow-026` + `envoy-077` + `duckdb-093`), the best over all measured cases without special needs.
 
 ## Notes

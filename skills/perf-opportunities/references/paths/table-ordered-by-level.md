@@ -11,7 +11,7 @@ Problem: Bring the entries of a table into the order of their level (a few level
 
 ## Go straight to
 
-- size: any: **B** (`astcenc-074`). Gain over A 2.5-8.8x, C 0.96-2.2x, D 0.92-2.8x.
+- size: any: **B** (`astcenc-074`). Gain over A 2.5-4.4x, C 1.12-1.85x, D 0.81-2.8x. Slower than D in "4096 entries, first levels rare, making the order: ns per entry" (compiled for plain x86-64).
 
 ## Notes
 

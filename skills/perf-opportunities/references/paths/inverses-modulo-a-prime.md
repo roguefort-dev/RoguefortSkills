@@ -15,10 +15,10 @@ Problem: Inverses of numbers modulo a large prime.
 
 ## Go straight to
 
-- size: one number: **E** (`boringssl-062`). Gain over A 4.2-4.5x, B 4.3-4.5x, C 1.91-2.1x, D 2.9-3.2x, F 4.2-4.5x, G 1.92-2.1x, H 1.03x.
-  - If the input is secret: **C** (`boringssl-010`). Gain over A 2.1-2.2x, B 2.1-2.2x, F 2.2x, G 1.01-1.02x.
-- size: two numbers or more: **H** (`boringssl-009` + `boringssl-062`). Gain over A 7.9-143x, B 8.1-141x, C 3.6-68x, D 5.5-101x, E 1.86-30x, F 1.12-4.3x, G 1.07-2.0x.
-  - If the input is secret: **G** (`boringssl-009` + `boringssl-010`). Gain over A 4.2-133x, B 4.1-131x, C 1.93-63x, F 1.04-2.2x.
+- size: one number: **E** (`boringssl-062`). Gain over A 4.2-4.6x, B 4.3-4.5x, C 1.91-2.1x, D 3.0-3.2x, F 4.3-4.6x, G 1.93-2.1x, H 1.04x.
+  - If the input is secret: **C** (`boringssl-010`). Gain over A 2.2x, B 2.1-2.3x, F 2.2x, G 1.01x.
+- size: two numbers or more: **H** (`boringssl-009` + `boringssl-062`). Gain over A 7.9-140x, B 8.0-139x, C 3.5-64x, D 5.5-98x, E 1.86-31x, F 1.12-4.4x, G 1.03-2.0x.
+  - If the input is secret: **G** (`boringssl-009` + `boringssl-010`). Gain over A 4.2-134x, B 4.1-132x, C 1.93-61x, F 1.07-2.2x.
 - Anything else: **G** (`boringssl-009` + `boringssl-010`), the best over all measured cases without special needs.
 
 ## Notes

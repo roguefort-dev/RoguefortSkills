@@ -14,7 +14,7 @@ Problem: Take any entry out of a table, again and again, until it is empty.
 
 ## Go straight to
 
-- size: any: **F** (`haproxy-012`). Gain over A 78-1814x, B 0.94-15x, C 17-112x, D 1.19-1037x, E 1.75-10x, G 1.66-3.6x.
+- size: any: **F** (`haproxy-012`). Gain over A 84-2159x, B 0.94-17x, C 17-147x, D 1.20-1232x, E 1.93-12x, G 2.1-3.4x.
 
 ## Notes
 

@@ -17,18 +17,18 @@ Problem: Find the common entries of two sorted lists.
 ## Go straight to
 
 - shape: lists of similar length (up to about 4 to 1):
-  - Compiled for plain x86-64: **G** (`croaring-060`). Gain over A 2.2-8.1x, B 4.2-5.3x, C 1.23-8.9x, D 1.26-8.2x, E 3.6-9.0x, F 2.1-9.0x, H 1.51-1.54x, I 0.92-1.51x.
-    - If a list may hold the same value twice: **A**. Gain over B 0.60-2.2x, D 0.58-1.13x. Slower than B in "even, 1048576 and 1048576 entries" (compiled for plain x86-64), D in "runs, 1024 and 4096 entries" (compiled for plain x86-64).
-  - Compiled with AVX-512 allowed: **H** (`croaring-060`). Gain over A 1.32-5.0x, B 2.6-3.4x, C 0.76-5.6x, D 0.99-5.5x, E 2.2-5.5x, F 1.33-5.6x, G 1.42-1.50x, I 0.83-1.04x. Slower than C in "runs, 1024 and 4096 entries" (compiled with AVX-512), I in "runs, 1024 and 4096 entries" (compiled with AVX-512).
-    - If a list may hold the same value twice: **A**. Gain over B 0.61-2.3x, D 0.75-1.31x. Slower than B in "even, 1048576 and 1048576 entries" (compiled with AVX-512), D in "runs, 1024 and 4096 entries" (compiled with AVX-512).
-- shape: one list 16 to 64 times longer, entries spread evenly: **E**. Gain over A 2.5-7.6x, B 4.7-19x, C 1.09-3.1x, D 2.4-4.0x, F 3.5-7.9x, G 0.86-8.3x, H 1.32-5.3x, I 0.86-4.3x. Slower than G in "even, 65536 and 1048576 entries" (compiled for plain x86-64), I in "even, 256 and 4096 entries" (compiled for plain x86-64).
-  - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 0.77-3.1x, B 1.43-7.6x. Slower than A in "even, 256 and 4096 entries" (compiled for plain x86-64).
+  - Compiled for plain x86-64: **G** (`croaring-060`). Gain over A 2.2-8.1x, B 4.3-5.3x, C 1.21-8.9x, D 1.24-8.3x, E 3.6-9.2x, F 2.1-8.9x, H 1.52-1.54x, I 0.92-1.54x.
+    - If a list may hold the same value twice: **A**. Gain over B 0.61-2.1x, D 0.56-1.13x. Slower than B in "even, 1048576 and 1048576 entries" (compiled for plain x86-64), D in "runs, 1024 and 4096 entries" (compiled for plain x86-64).
+  - Compiled with AVX-512 allowed: **I** (`croaring-060` + `croaring-042`). Gain over A 1.28-6.0x, B 2.5-4.1x, C 0.93-6.7x, D 1.18-6.6x, E 2.4-6.4x, F 1.61-6.8x, G 1.36-1.77x, H 0.96-1.23x.
+    - If a list may hold the same value twice: **A**. Gain over B 0.61-2.4x, D 0.75-1.28x. Slower than B in "even, 65536 and 65536 entries" (compiled with AVX-512), D in "runs, 1024 and 4096 entries" (compiled with AVX-512).
+- shape: one list 16 to 64 times longer, entries spread evenly: **E**. Gain over A 2.5-7.7x, B 4.7-19x, C 1.04-3.1x, D 2.2-4.0x, F 3.5-7.8x, G 0.86-7.7x, H 1.33-5.7x, I 0.85-4.3x. Slower than G in "even, 65536 and 1048576 entries" (compiled for plain x86-64), I in "even, 256 and 4096 entries" (compiled for plain x86-64).
+  - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 0.76-3.4x, B 1.42-8.2x. Slower than A in "even, 256 and 4096 entries" (compiled with AVX-512).
 - shape: one list 16 to 64 times longer, entries in runs:
-  - Compiled for plain x86-64: **D** (`croaring-003`). Gain over A 2.6-19x, B 6.2-48x, C 0.92-1.05x, E 2.4-5.2x, F 1.72-3.5x, G 1.22-8.8x, H 1.88-14x, I 1.26-8.2x.
-  - Compiled with AVX-512 allowed: **C** (`croaring-003`). Gain over A 2.7-17x, B 6.7-44x, D 0.98-1.19x, E 2.5-4.5x, F 1.66-3.1x, G 3.0-19x, H 2.1-13x, I 1.77-10x.
-    - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 2.4-16x, B 5.7-42x.
-- shape: one list about 1,000 times longer: **C** (`croaring-003`). Gain over A 45-300x, B 121-801x, D 0.87-1.80x, E 1.05-9.6x, F 1.95-14x, G 25-545x, H 38-545x, I 23-545x. Slower than D in "runs, 1024 and 1048576 entries" (compiled for plain x86-64).
-  - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 27-346x, B 70-924x.
+  - Compiled for plain x86-64: **D** (`croaring-003`). Gain over A 2.7-19x, B 6.5-49x, C 0.92-1.05x, E 2.5-5.1x, F 1.84-3.4x, G 1.27-8.8x, H 1.93-14x, I 1.29-8.4x.
+  - Compiled with AVX-512 allowed: **C** (`croaring-003`). Gain over A 2.9-17x, B 6.9-44x, D 0.99-1.18x, E 2.6-4.6x, F 1.61-3.2x, G 3.1-19x, H 2.1-13x, I 1.84-11x.
+    - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 2.5-15x, B 6.0-40x.
+- shape: one list about 1,000 times longer: **C** (`croaring-003`). Gain over A 44-303x, B 118-808x, D 0.92-1.75x, E 1.02-9.5x, F 1.83-15x, G 27-524x, H 36-526x, I 25-523x.
+  - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 28-330x, B 74-879x.
 - Anything else: **D** (`croaring-003`), the best over all measured cases without special needs.
 
 ## Notes
