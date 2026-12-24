@@ -1,4 +1,4 @@
-# Lens: laziness (484 techniques)
+# Lens: laziness (485 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -67,7 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
 - dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA, curl, libvips, HarfBuzz, Git, Go, V8)
 - dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR, libvips, Dragonfly, uv, Cycles)
-- dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct.
+- dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct. (also: FLAC)
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header. (also: HarfBuzz)
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares, HarfBuzz)
 - dolphin-101 | Revalidate a cache only after events that could change its source | Re-hashing cached data on every use is expensive. (also: PPSSPP)
@@ -141,6 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-010 | Mark derived values dirty and recompute them once, top-down | Updating descendants on each write repeats work when several ancestors change.
 - filament-011 | Keep a view of the packed data and decode only what is requested | Large packages usually hold many variants, and a run uses a few.
 - filament-012 | Put preparation inside the pass so that culling removes it too | A frame graph drops passes whose output nobody reads.
+- flac-007 | Detect a special case from numbers that are already computed | Before adding a scan that looks for a trivial case, check whether a statistic of the normal path already shows it.
 - flycast-084 | Watch address ranges cheaply and act only when dirty | Rather than re-presenting a buffer every frame, set a dirty flag when a write lands inside the watched range, using a test of `!dirty` first so most writes pay one load and a branch.
 - flycast-186 | Fault in content by segment, tracked with a bitmap | Loading and decrypting a whole image up front makes startup proportional to image size. (also: LMDB)
 - flycast-190 | Turn on the expensive mode only when the guest actually needs it | Full address translation slows every memory access.
@@ -173,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-013 | Clean up finished entries only when an allocation finds the pool empty | If finished objects hold pool slots, postpone their cleanup until an allocation actually fails. (also: Wasmtime)
 - jolt-015 | Stop processing a whole group once every member has settled | Track whether each item stayed within a tolerance for some time, and take the group out of the active set when all its connected members have. (also: Box2D)
 - jolt-016 | End an iterative solve when a pass changes nothing, and set the pass count per group | Let every step report whether it applied a correction and leave the loop after a pass without any. (also: astc-encoder)
-- jolt-017 | Sample an expensive query every few steps and extrapolate in between | Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between.
+- jolt-017 | Sample an expensive query every few steps and extrapolate in between | Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between. (also: FLAC)
 - jpegturbo-010 | Serve a pending run from a counter before touching any decoder state | If a single code can announce that many following units are empty, remember the count.
 - jpegturbo-011 | Give the parser a discard mode that advances the stream but computes and stores nothing | When later data depends on the stream position but the current values are not needed, run the same symbol decoder with value extraction, reconstruction and stores removed. (also: Apache Arrow)
 - jpegturbo-013 | Restrict reconstruction to the requested region and advance only the state elsewhere | For a crop, separate what is needed for correct progress (parsing, predictors) from what produces pixels. (also: Skia)
@@ -303,7 +304,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting. (also: CPython)
 - openblas-010 | Collect row swaps and apply them to finished columns in one pass | Finished columns are not read again by the main algorithm.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
-- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1, libsodium)
+- opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1, libsodium, FLAC)
 - opus-013 | Recompute derived values only for entries that changed | When a pass conditionally modifies some entries of an array, refresh their derived values inside the modifying branch instead of recomputing every entry afterwards, and delete per-element conversions that a…
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - oxc-016 | Compute the column only for the last line of a chunk | If only the position at the end of a piece of output is needed, the columns of all complete lines in it are irrelevant.
@@ -391,7 +392,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-019 | Decide once whether fine-grained results are needed, and skip that pass otherwise | A coarse pass finds the record and a second pass finds details inside it. (also: esbuild)
 - rocksdb-045 | Construct rarely used state on first use, not up front | An object created on every request should not build maps, heaps, arenas, scratch buffers or helper objects that only rare paths use. (also: Netty, Seastar, Pebble, Envoy, nginx, NATS, Mesen2, PPSSPP, curl, DuckStation, Oxc, Mesa, Csound)
 - rocksdb-046 | Defer loading data until it is used, and fetch only the part asked for | Keep enough metadata (first key, handles, sizes) to order or filter items without loading their payload. (also: LMDB, Lucene, Velox, uv, Go)
-- rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP)
+- rocksdb-047 | Skip work whose result has no consumer | Some steps exist only to feed one consumer: a log, a compressor, a verifier, a queued job. (also: Envoy, NATS, curl, Dolphin, Flycast, Mesen2, PCSX2, PPSSPP, FLAC)
 - rocksdb-050 | Don't create empty or no-op artifacts | Before creating a file, switching a buffer or flushing, check that there is something to put in it. (also: Bevy)
 - seastar-031 | Pay nothing for features that are off or data that is empty | Gate setup, allocation and serialization on whether the feature is configured, and on whether the data has ever been populated. (also: PCSX2, mGBA)
 - seastar-033 | Drop work that has already expired before doing it | Keep queued work in an explicit queue that you control, and discard items whose deadline has passed instead of sending or processing them. (also: fasthttp)

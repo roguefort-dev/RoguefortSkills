@@ -1459,12 +1459,12 @@ Watch out: —
 Seen in DuckStation: GTE `NCLIP` (the back-face cull test) now computes the factorized form, using three 64-bit multiplies instead of six. MAC0 and its flags are unchanged. 9a5bb3d85 2026-10 “GTE: Factorize NCLIP to use three multiplies” • Also seen in Faust (faust-041): a81b67ea9c 2026-11-07 A pass takes out the factor that the most terms hold, then treats the inner sum and the rest in the same way. In a sawtooth oscillator, 3 squares and 3 products became 3 products. A product that another signal reads is kept whole. The pass first ran before the sharing of sums; since 2026-11-23 (882b292c3) it runs after it. • 1475842002 2026-11-10 In a sum that has absorbed its nested sums, terms with the same input are merged, so c1 * x + c2 * x becomes (c1 + c2) * x. Over 366 programs the loops lost 991 additions and gained 303 multiplications, because x + x + x + x became 4 * x.
 
 ### duckstation-300 — Use invariants to pick a cheaper equivalent operation
-Lens: other · Source: DuckStation
+Lens: other · Source: DuckStation · Also: FLAC
 Principle: Signed division by a power of two needs a rounding fixup for negatives, but if negatives get clamped to zero afterwards, an arithmetic shift gives the same result. Likewise, if a bit is known to be clear at that point, OR it in instead of clearing and re-inserting it.
 Why it is faster: —
 Applies elsewhere: color quantization (`>> 3` for 8→5-bit), flag-register emulation, and compilers' strength-reduction passes once value ranges are known.
 Watch out: —
-Seen in DuckStation: GTE `ORGB` now uses `std::clamp(REGS.IR1 >> 7, 0, 0x1F)` instead of `/ 0x80`. `FLAGS::UpdateError()` became `bits |= (bits & 0x7F87E000) ? 0x80000000 : 0`, because the error bit is always clear when it is computed. 79161b097 2026-10 “GTE: Use shift for IRGB/ORGB conversion” · 5b3bcf139 2026-10 “GTE: Simplify FLAG error bit update”
+Seen in DuckStation: GTE `ORGB` now uses `std::clamp(REGS.IR1 >> 7, 0, 0x1F)` instead of `/ 0x80`. `FLAGS::UpdateError()` became `bits |= (bits & 0x7F87E000) ? 0x80000000 : 0`, because the error bit is always clear when it is computed. 79161b097 2026-10 “GTE: Use shift for IRGB/ORGB conversion” · 5b3bcf139 2026-10 “GTE: Simplify FLAG error bit update” • Also seen in FLAC (flac-027): 4618512de2 2014-01-31 On 32-bit x86, replaced a signed 64-bit shift, done after a store to memory with some compilers, by the vector unit's unsigned 64-bit shift, and asserted that the shift count is at most 32. The message says encoding 24-bit files with the 32-bit program became noticeably faster.
 
 ### duckstation-301 — Go branchless where the outcome is data-dependent and unpredictable
 Lens: branching-fast-paths · Source: DuckStation

@@ -1,0 +1,75 @@
+{
+ "flac-006": [
+  {
+   "when": "when the data rate jumps, as from ten minutes of silence to loud music",
+   "use": "rocksdb-014",
+   "result": "interpolation that halves after a bad step took 10.0-14.6 jumps on average, this one 20.0-24"
+  }
+ ],
+ "flac-007": [
+  {
+   "when": "when many blocks are constant, or the others differ within their first items",
+   "result": "a scan that stops at the first difference did as well or better, 0.79-1.41x as fast"
+  }
+ ],
+ "flac-024": [
+  {
+   "when": "when most blocks do have unused low bits, or are silent",
+   "use": "velox-026",
+   "result": "one OR and AND over the whole block ran 1.16-2.64x faster"
+  }
+ ],
+ "flac-042": [
+  {
+   "when": "with only two workers",
+   "result": "hashing in the feeding thread ran 1.00-1.57x faster"
+  },
+  {
+   "when": "with six workers, if the feeding thread has no other work of its own",
+   "result": "no gain, hashing in the feeding thread ran 0.94-1.15x as fast"
+  }
+ ],
+ "flac-044": [
+  {
+   "when": "for blocks that take 50 us or more, or only a few blocks",
+   "result": "it tied with the same pool without parking, 0.94-1.05x"
+  },
+  {
+   "when": "with seven workers and blocks of 10 us, if any thread may write the output",
+   "use": "onetbb-064",
+   "result": "letting the thread that finishes the next block write ran 1.23-1.50x faster"
+  },
+  {
+   "when": "for blocks of 3 us that are all known in advance",
+   "use": "highway-100",
+   "result": "own ranges with stealing ran 1.32-1.41x faster"
+  }
+ ],
+ "flac-048": [
+  {
+   "when": "at the first growing edit of a large file made without spare bytes",
+   "result": "the complete file is written once more: 9747-14643 us at 32 MB, against 181-438 us with spare bytes"
+  },
+  {
+   "when": "for edits that keep the length of the header",
+   "result": "spare bytes gained nothing over writing the header in place, 0.79-1.54x"
+  }
+ ],
+ "flac-053": [
+  {
+   "when": "if the block is still processed one byte per step",
+   "result": "only 0.99-1.18x in small frames, and a checksum during each read ran 1.20-1.41x faster for 32 MB"
+  }
+ ],
+ "flac-057": [
+  {
+   "when": "if only one model of at most size 4 is needed, chosen by its error",
+   "use": "duckdb-068",
+   "result": "keeping only the errors and solving again up to the chosen size ran 1.11-1.50x faster"
+  },
+  {
+   "when": "up to size 12, if every step allocates a new list",
+   "result": "solving each size from the beginning ran 2.32-14.1x faster"
+  }
+ ]
+}

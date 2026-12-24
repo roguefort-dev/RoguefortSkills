@@ -181,12 +181,12 @@ Seen in astc-encoder: 3184885d6c 2026-11-05 Replaces three complete errors per a
 Where it doesn't help: for grids in which few items touch an entry, such as 144 entries: it tied with recomputing the change over only the touched items, 118-148x against 86.2-152x
 
 ### astcenc-040 — Derive complementary sums after the loop
-Lens: cpu-microopt · Source: astc-encoder
+Lens: cpu-microopt · Source: astc-encoder · Also: FLAC
 Principle: If two weights add up to one, most of the sums with the second weight follow from those with the first and from the plain totals. Accumulate the smallest set in the loop, and derive the rest once at the end.
 Why it is faster: Each accumulator dropped saves a multiply and an add per item and a register. The derivation runs once per group.
 Applies elsewhere: Web / backend: Derive failures from totals and successes, not from a second counter per event. • Native / systems: Derive the sums of one side of a split from the parent and the other side in decision trees. • Audio / DSP / graphics: Derive the side energy from total and mid, or the foreground moments from total and background. • Embedded: Keep count, sum and sum of squares, and derive the rest when a report is due.
 Watch out: The difference of large, similar sums loses digits in single precision; check the worst case, such as weights all close to one. The derived value can come out slightly negative where the direct sum cannot.
-Seen in astc-encoder: b26bfead8e 2026-11-05 Moves the moments and the complementary colour vector out of the texel loop, at the cost of small differences in rounding. • c21a1d2823 2026-11-24 Does the same for blocks with two sets of weights, and takes the total from the block mean.
+Seen in astc-encoder: b26bfead8e 2026-11-05 Moves the moments and the complementary colour vector out of the texel loop, at the cost of small differences in rounding. • c21a1d2823 2026-11-24 Does the same for blocks with two sets of weights, and takes the total from the block mean. • Also seen in FLAC (flac-058): 35306a812b 2022-08-19 Added a window function that analyses a block whole and in ever smaller parts. The autocorrelation of the whole block is kept; for a part only the part is windowed, and the counterpart "whole without this part" is obtained by subtraction without another pass. The same tapers are reused for the parts. Presets 6 to 8 were switched to it. • 29a28338c3 2014-08-10 The earlier windows that select a part of the block or cut a part out of it, each of which needs its own pass over the samples.
 Where it doesn't help: when the sums are computed in vector lanes: it nearly tied with making all five sums, 1.68-4.97x against 1.63-4.61x • for thousands of weights close to one in 32-bit floats: the fit was up to 32 times less exact
 
 ### astcenc-042 — Round to integers so that float sums are exact in any order

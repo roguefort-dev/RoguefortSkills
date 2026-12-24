@@ -163,12 +163,12 @@ Seen in ClickHouse: dcb40fa74c 2026-07-21 `addDays` and `addWeeks` add seconds d
 Where it doesn't help: with 64-bit division in a build without AVX-512: it gained only 1.14-1.27x; 32-bit arithmetic, where the times fit, gave 4.2-4.7x • for the hour in a zone with summer time: it gained nothing, 1.0x
 
 ### clickhouse-050 — Check overflow against bounds computed before the loop
-Lens: cpu-microopt · Source: ClickHouse
+Lens: cpu-microopt · Source: ClickHouse · Also: FLAC
 Principle: To scale values with saturation, compute the largest and smallest input that still fit. Inside the loop compare with these bounds and multiply. When the input type cannot overflow at all, only multiply.
 Why it is faster: Overflow detection by division costs a division per value, and helper functions for the general case do not vectorize. Two comparisons and one multiplication do.
 Applies elsewhere: Web / backend: Fixed-point money conversion with a range check on input. • Native / systems: Unit conversion of timestamps, decimal rescaling. • Audio / DSP / graphics: Gain with saturation on integer samples. • Embedded: Replaces a slow division on small cores.
 Watch out: Limits are not symmetric in two's complement, so derive both bounds. Round the lower bound towards zero.
-Seen in ClickHouse: 18b700fc24 2026-12-13 Conversion of dates and times to sub-second types uses a plain multiplication if the range of the source type allows it, and precomputed bounds otherwise. The changelog gives 1.3 to 4.4 times faster.
+Seen in ClickHouse: 18b700fc24 2026-12-13 Conversion of dates and times to sub-second types uses a plain multiplication if the range of the source type allows it, and precomputed bounds otherwise. The changelog gives 1.3 to 4.4 times faster. • Also seen in FLAC (flac-049): 1bec35e337 2022-04-04 Made the decoder reject residuals that do not fit in 32 bits: the block reader computes the largest allowed unary part from the parameter once and compares the unary parts with it in its main loop. Parameter 0 and the slow path at the end of the buffered data are not checked.
 
 ### clickhouse-051 — Multiply wide integers with two-limb halves
 Lens: cpu-microopt · Source: ClickHouse

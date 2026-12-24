@@ -43,12 +43,12 @@ Watch out: Check conserved quantities; the first version needed a fix because th
 Seen in Jolt Physics: 0f58921e 2026-05-31 The new friction model applies friction at the average contact point with an angular part. It ran 15% faster and used 40% less memory in the Pyramid test, and no longer favours the first contact point. • 1b19b330 2026-10-11 Corrected the lever arms afterwards by averaging the points on each body separately.
 
 ### jolt-008 — Fill the histograms for all candidate keys in one pass over the data
-Lens: algorithms · Source: Jolt Physics
+Lens: algorithms · Source: Jolt Physics · Also: FLAC
 Principle: If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
 Why it is faster: Each element is loaded and prepared once instead of once per key, and the per-key arithmetic can use one vector register. The bins take more memory but remain small next to the data.
 Applies elsewhere: Web / backend: Compute several group-by aggregates in one scan. • Native / systems: Collect all radix sort histograms in a single pass. • Audio / DSP / graphics: Channel histograms per pixel. • Embedded: Several statistics while streaming a log from flash.
 Watch out: With many keys the bins may outgrow the first-level cache, and separate passes win again. Measured for this catalogue on a Ryzen 9 7900X: with 16384 counters per histogram one pass gained only 1.03-1.13x, and three-axis box binning 1.07-1.21x; four 256-counter histograms gained 1.3-1.8x
-Seen in Jolt Physics: 354f149a 2024-11-09 The triangle splitter now loops once over all triangles rather than once per dimension.
+Seen in Jolt Physics: 354f149a 2024-11-09 The triangle splitter now loops once over all triangles rather than once per dimension. • Also seen in FLAC (flac-001): bb7f6b99d0 2000-12-10 The first public version already summed the absolute errors of the five fixed predictors (orders 0 to 4) in one loop, estimated the bits per sample of each from the sums and by default encoded only the best one. • b433bbc5cf 2022-05-08 Rewrote that loop with one formula per order; the five sums are still built in a single pass.
 
 ### jolt-009 — Divide points spatially until all-pairs comparison is cheap
 Lens: algorithms · Source: Jolt Physics
@@ -91,12 +91,12 @@ Watch out: Do not write changed or solve(c) with short-circuit evaluation: it wo
 Seen in Jolt Physics: 686ab6ab 2021-08-12 The velocity and position loops in PhysicsSystem.cpp stop as soon as no constraint applied an impulse. • 0771808a 2023-12-08 Constraints and bodies can override the number of solver steps; the island uses the maximum of its members. • Also seen in astc-encoder (astcenc-020): 7f772fc30d 2026-11-13 Leaves the refinement loop after the first pass when the realigned weights did not change, because scoring them again would give the same result.
 
 ### jolt-017 — Sample an expensive query every few steps and extrapolate in between
-Lens: laziness · Source: Jolt Physics
+Lens: laziness · Source: Jolt Physics · Also: FLAC
 Principle: Keep the last full result as a simple local model, such as a plane, and evaluate that on the steps in between. Use a longer interval for objects that matter less.
 Why it is faster: The query cost is divided by the interval, while the prediction takes a few multiplications. Spreading the items over different steps keeps the load per step even.
 Applies elsewhere: Web / backend: Refresh a costly score occasionally and adjust it with cheap deltas. • Native / systems: Level of detail for simulation and AI. • Audio / DSP / graphics: Control-rate updates with interpolation at audio rate. • Embedded: Slow accurate sensor combined with a fast approximate one.
-Watch out: Prediction misses sudden changes, such as an edge or gap, until the next real query.
-Seen in Jolt Physics: 3ed31e98 2023-12-22 Vehicle wheels can run less than one collision test per simulation step, with separate settings for active and inactive vehicles. In between, the contact is predicted by assuming that the ground is an infinite plane.
+Watch out: Prediction misses sudden changes, such as an edge or gap, until the next real query. A choice between modes can be kept in the same way: choosing only in every fourth audio block cost up to 7.6% more output.
+Seen in Jolt Physics: 3ed31e98 2023-12-22 Vehicle wheels can run less than one collision test per simulation step, with separate settings for active and inactive vehicles. In between, the contact is predicted by assuming that the ground is an infinite plane. • Also seen in FLAC (flac-011): b5e60e5b9f 2001-01-28 Added a "loose" stereo mode that tries both separate and middle/side coding in one frame and keeps the winner for the following frames; the interval is the number of frames in 0.4 seconds, at least one. • d2b2441056 2024-03-09 Replaced it by a per-frame estimate that carries no state from frame to frame; the title calls it "compatible with multithreading".
 
 ### jolt-020 — Loosen an index in place now and rebuild the changed parts in the background
 Lens: amortization · Source: Jolt Physics

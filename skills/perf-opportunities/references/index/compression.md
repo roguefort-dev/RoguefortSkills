@@ -1,4 +1,4 @@
-# Lens: compression (136 techniques)
+# Lens: compression (137 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -24,7 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-088 | Choose the decoder variant by alphabet size at the call site | A generic symbol search must handle the largest alphabet.
 - dragonfly-116 | Store ASCII text with seven bits per character | The top bit of each ASCII byte is zero. Remove it and store eight characters in seven bytes. Keep a mark that says whether the text is packed, because other text must stay as it is.
 - duckdb-067 | Keep data encoded through execution and work once per distinct value | Let in-memory batches carry their encoding (constant, sequence, dictionary plus indices) from storage through operators to writers. (also: Tantivy, Polars, ClickHouse, QuestDB, Velox)
-- duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics, Lucene)
+- duckdb-068 | Let codecs compete per block: analyze cheaply, pick the smallest, fall back to raw | Don't hard-code one encoding per type. For each block, let every candidate codec estimate (or actually produce) its output size, keep the winner, and store the block uncompressed when nothing beats raw. (also: zstd, QuestDB, VictoriaMetrics, Lucene, FLAC)
 - duckdb-069 | Narrow values before materializing them (frame of reference on intermediates) | Before data enters anything that buffers, hashes, sorts or spills it, use known value ranges to subtract the minimum and cast to the smallest unsigned type that fits. (also: .NET)
 - duckdb-070 | Bitpack integers with frame-of-reference and delta modes | Per small group (such as 32 values), subtract a reference (the min, or the previous value for deltas) and store each value in the minimum number of bits. (also: Tantivy, ScyllaDB, Lucene, Velox, Bevy, Apache Arrow)
 - duckdb-071 | Dictionary-encode repetitive strings per block, with a purpose-built builder | Store each distinct value once per block and replace occurrences with small (bitpacked) codes. (also: Velox, Apache Arrow)
@@ -44,7 +44,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-257 | Make reader state a single bit index and fetch with one unaligned wide load | Instead of keeping a cached word plus a bit count that must be refilled conditionally, keep only a bit position. (also: libvips)
 - ffmpeg-258 | Decode prefix codes with a peek-indexed table and compile-time depth | Peek a fixed number of bits and index a table that directly returns (symbol, length). (also: libjpeg-turbo, Brotli, Go, .NET)
 - ffmpeg-259 | Refill the bit cache only when the next read could exhaust it, and peek several flags at once | Know how many bits a refill guarantees and skip the refill between reads whose combined worst-case length fits. (also: libjpeg-turbo, libdeflate)
-- ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store. (also: x264, libjpeg-turbo, Velox)
+- ffmpeg-260 | Accumulate output bits in a register and store whole words; bulk-copy when aligned | A bit writer should hold a word-sized accumulator and a free-bit count, and touch memory only when the word is full, with one byte-swapped store. (also: x264, libjpeg-turbo, Velox, FLAC)
 - ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
 - ffmpeg-262 | Make the adaptive binary arithmetic decoder branch-free and reshape its state for fewer operations | The most-probable / least-probable decision in an adaptive binary decoder is unpredictable by design.
 - ffmpeg-263 | Turn a small fixed decision tree walk into straight-line nested tests | A generic "walk tree nodes until a leaf" loop is flexible but slow for a tiny tree that never changes.
@@ -59,6 +59,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-134 | Store generated text as indices into a shared dictionary of lines | Generated programs repeat most lines across variants.
 - filament-136 | Split short codes and their extension bytes into two streams | Sort symbols by frequency so that common ones get one byte.
 - filament-137 | Cut text at generated names so that the rest deduplicates | Dictionary compression fails when almost equal lines differ in an auto-generated identifier.
+- flac-053 | Checksum the consumed bytes as one block instead of during each read | If the parser reads its input in order from a buffer, the checksum does not have to follow every read.
 - folly-154 | Encode variable-length integers without a loop | Spread the value into 7-bit groups with a bit-deposit instruction, compute the length from the bit width, set the continuation bits by mask and store eight bytes at once.
 - folly-155 | Find the k-th set bit with bit deposit | To locate the k-th one in a word, deposit a single bit at position k through the word as mask, and count trailing zeros.
 - folly-156 | Put the lengths of four integers in one control byte | Encode four 32-bit integers with a control byte of four 2-bit lengths, followed by their bytes. (also: Lucene)
@@ -118,7 +119,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-110 | Limit the number of distinct keys with a bitmap of fixed size | To allow at most n distinct keys per period, set a few hashed bits per key in a bitmap.
 - x264-092 | Compress a sparse block to a bitmask and compute on the mask | When a decision depends only on which entries are non-zero and not on their values, one vector compare turns the block into a bitmask.
 - x264-094 | Accumulate coder output and flush whole bytes | An arithmetic coder shifts its interval by a variable number of bits after each symbol.
-- x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number.
+- x264-096 | Write prefix and value of a self-delimiting code in one operation | An exponential-Golomb code is n-1 zeros followed by an n-bit number. (also: FLAC)
 - x264-098 | Find the last non-zero element with wide tests from the end | To find where the meaningful part of an array ends, test several elements at once as one word, beginning at the end. (also: DataFusion)
 - yyjson-063 | Validate a multi-byte sequence with one word load, a mask and a pattern | Load the whole candidate sequence as one integer.
 - zlibng-058 | Flush a bit buffer with one unconditional word store, then advance by the whole bytes it held | A bit writer does not have to ask whether the buffer is full. (also: libdeflate, libjxl, Go)

@@ -1,4 +1,4 @@
-# Lens: concurrency (503 techniques)
+# Lens: concurrency (504 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-086 | Release the interpreter's global lock around native work | When a scripting language calls native code that runs long and does not touch interpreter objects, release the global lock for that time. (also: Brotli, NumPy)
 - ffmpeg-208 | Run dependent work items on separate threads, synchronised only by "how far has my dependency got" | When item N+1 depends on item N only spatially (it reads regions of N's output), give each item its own thread. (also: x264)
 - ffmpeg-209 | Parallelise a 2-D raster with top/left dependencies as a wavefront of row threads | If each cell depends on its left neighbour and on cells up to k columns ahead in the row above, rows can run on separate threads as long as each stays k+1 cells behind the row above.
-- ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output. (also: DataFusion, Apache Arrow)
+- ffmpeg-210 | Let any idle worker take the next independent task, with scratch state owned per worker | For work units with no mutual dependencies (intra-only frames, slices of a quantiser search), feed a shared task queue that any free worker pulls from, and reorder results on output. (also: DataFusion, Apache Arrow, FLAC)
 - ffmpeg-211 | Give each pool worker its own lock and condition, claim jobs with an atomic counter, and let the caller take a share | A slice pool where all workers sleep on one condition variable and take one mutex per job serialises on that mutex. (also: OpenBLAS, Lucene, V8)
 - ffmpeg-213 | Break compound inputs into independent units before the parallel stage | Frame-level parallelism only helps if each dispatched item is one unit of work.
 - ffmpeg-215 | Copy only the state the next worker actually depends on, and size scratch per job rather than per thread | Frame-parallel workers hand state forward.
@@ -158,9 +158,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffx-033 | Update a global statistic from a subset of threads and rescale it | A global average for control purposes does not need every element.
 - filament-055 | Give parallel writers their output slots with a prefix sum | When each input produces a known number of outputs, a running sum of the counts gives the exact position of each input's results. (also: mold, Embree)
 - filament-058 | Spawn only one half when splitting a range and keep working on the other | Recursive range splitting usually creates two child jobs and leaves the parent idle. (also: Rayon, Eigen)
-- filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon, Box2D, ClickHouse, Lucene, ispc, Velox)
+- filament-060 | Run other queued jobs while waiting for a job to finish | A thread that waits for a group of jobs should take and execute pending jobs, and go to sleep only when no work is left. (also: Jolt Physics, Rayon, Box2D, ClickHouse, Lucene, ispc, Velox, FLAC)
 - filament-063 | Run an urgently needed job on the waiting thread and cancel obsolete ones | If a thread needs a result whose job is still queued, waiting for a worker adds the whole queue delay.
 - filament-067 | Delay reuse of ids until every reader has passed the epoch | A freed slot may still be referenced by a subsystem that has not processed the removal. (also: LMDB, .NET, CPython)
+- flac-042 | Turn a step that must stay serial into a job that one worker at a time takes over | A running hash or another ordered step cannot be split, but it need not run in the thread that feeds the others.
 - flycast-010 | Decouple producer and renderer with a single-slot queue that drops when busy | Run rendering on its own thread and give it one pending-work slot.
 - flycast-033 | Split the output into bands, one per thread, with all mutable state per thread | Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band.
 - flycast-042 | Raise the priority of the thread that matters | When an optional subsystem such as audio is turned off, give the main work thread maximum priority so the scheduler doesn't share time with threads that have nothing useful to do.
@@ -340,7 +341,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - openblas-073 | Stop a running job with one compare-and-swap on its number | Each job gets a new even number in a slot.
 - pcsx2-035 | Size producer–consumer queues for bursty workloads | If a ring buffer between threads is smaller than the largest burst, the producer stalls waiting for the consumer, and the two threads end up running in lockstep.
 - pcsx2-050 | Wake a blocked producer only after a useful amount of room frees up | If a producer outruns its consumer, it should sleep. (also: Mesa)
-- pcsx2-051 | Tune how far a pipelined producer may run ahead | A producer/consumer pipeline needs enough queued work to hide jitter on both sides.
+- pcsx2-051 | Tune how far a pipelined producer may run ahead | A producer/consumer pipeline needs enough queued work to hide jitter on both sides. (also: FLAC)
 - pcsx2-112 | Send only the fields the consumer reads | Every byte you put in a cross-thread queue costs bandwidth and ring capacity, and a full ring stalls the producer.
 - pcsx2-113 | Self-contained jobs, synchronised only on real hazards | If every job reads shared mutable state, workers have to stop at every boundary.
 - pcsx2-114 | Bin work to the workers whose region it touches | If work is split by spatial region but every job is broadcast to every worker, each worker spends time rejecting jobs that aren't its own.

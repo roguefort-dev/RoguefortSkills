@@ -1,4 +1,4 @@
-# Lens: scheduling (236 techniques)
+# Lens: scheduling (237 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -84,6 +84,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-070 | Size the worker pool after subtracting the threads that are always busy | Count the long-lived threads of the application, such as main and driver threads, and create workers only for the remaining cores.
 - filament-072 | Provide enough in-flight slots that the producer never waits for the oldest | A ring of reusable command buffers stalls when all are still in use by the device.
 - filament-073 | Spend a fixed time budget per frame on background jobs | Without a worker thread, long queues must run on the main thread.
+- flac-044 | Put surplus threads to sleep when they keep finding no work | Count how often threads look for work in vain and how often work piles up.
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
 - folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
 - folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more. (also: Caffeine)

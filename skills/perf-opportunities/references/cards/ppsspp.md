@@ -427,12 +427,12 @@ Watch out: Measured: in a baseline x86-64 build, on random halves including subn
 Seen in PPSSPP: For the VFPU `vh2f` op, the x86 JIT prototyped both a lookup-table decoder and an SSE2 translation of a known `half_to_float` routine (a `magic = (254-15)<<23` multiply). The table version was deleted the same day. The comment had questioned its cache impact. 7ca6d73857 2013-09 “Two approaches to vh2f (half-float to float): lookuptable and fast SSE” · 20174d9410 2013-09 “Delete the lookup table version of vh2f”
 
 ### ppsspp-084 — Extract bit fields a word at a time
-Lens: algorithms · Source: PPSSPP
+Lens: algorithms · Source: PPSSPP · Also: FLAC
 Principle: Reading an N-bit field one bit per iteration costs N loop trips. Load the containing 32-bit word, shift and mask, and when the field crosses a boundary OR in the low bits of the next word. Any field up to 32 bits then takes at most two loads.
 Why it is faster: —
 Applies elsewhere: Huffman and entropy decoders, compressed bitmap indexes, parsing packed sensor telemetry, varint or bit-packed columnar formats.
 Watch out: —
-Seen in PPSSPP: `PGF::getBits()` looped bit by bit over `buf[pos>>3]`. It now reads `wordbuf[pos>>5] >> (pos&31)` and, when the field crosses into the next word, ORs in `(wordbuf[wordpos+1] & mask) << done`. d446659b2a 2013-11 “Improve the performance of getBits().”
+Seen in PPSSPP: `PGF::getBits()` looped bit by bit over `buf[pos>>3]`. It now reads `wordbuf[pos>>5] >> (pos&31)` and, when the field crosses into the next word, ORs in `(wordbuf[wordpos+1] & mask) << done`. d446659b2a 2013-11 “Improve the performance of getBits().” • Also seen in FLAC (flac-050): 64f4fbcaf7 2001-04-24 The previous reader called a function for each single bit; this commit started to take whole bytes in the reader for raw fields. • a5ef17781f 2001-04-25 Did the same in further readers (signed and 64-bit fields, runs of zeros); like the first one, they update the total position only when a field is complete. • 423f804d50 2007-01-28 Rewrote the reader and the writer to work on native machine words. The words are brought into the byte order of the machine once per refill. • 6cc1cbad2c 2016-01-04 Prepared the reader and the writer for 64-bit words, still switched off by a compile-time choice in this commit.
 
 ### ppsspp-086 — Detect identity or degenerate cases and take the trivial path
 Lens: branching-fast-paths · Source: PPSSPP · Also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1, Skia, SuperCollider, Faust
@@ -1051,12 +1051,12 @@ Watch out: —
 Seen in PPSSPP: In the software rasterizer, `OptimizeFlatRasterizerState` turns SRCALPHA/INVSRCALPHA blend factors into ONE/ZERO when a flat rectangle's alpha is 0 or 0xFF. `CheckClutAlphaFull` scans the palette once (the result is cached in `CLUT_ALPHA_CHECKED`) so blending and a `NOTEQUAL 0` alpha test can be switched off. The hardware backends use `IsDepthTestEffectivelyDisabled()` to treat ALWAYS-without-write as disabled. a4c3718431 2022-09 “softgpu: Optimize rectangle sampling/blending.” · adc94b1950 2022-12 “softgpu: Use CLUT to optimize out blending more.” · eb19e24399 2022-12 “softgpu: Skip non-zero alpha test if impossible.” · 745d9ad320 2022-11 “GPU: Avoid enabling depth test pointlessly.”
 
 ### ppsspp-206 — Defer metadata queries until a caller needs the answer
-Lens: io · Source: PPSSPP · Also: esbuild, mGBA
+Lens: io · Source: PPSSPP · Also: esbuild, mGBA, FLAC
 Principle: Opening a file does not mean the caller will ask for its size or start sector. Make the metadata a lazily filled member: fetch it on first access and remember it. Opens that never seek-to-end or query info then skip a filesystem round trip.
 Why it is faster: —
 Applies elsewhere: ORM lazy-loaded fields, HTTP clients that issue HEAD only when a length is required, and lazy `stat()` in file managers.
 Watch out: If nearly every entry is queried in the end, one bulk call can be faster than a deferred query per entry.
-Seen in PPSSPP: In `sceIo.cpp`, `FileNode` gained `infoReady` and a `FileInfo()` accessor that calls `pspFileSystem.GetFileInfo` on first use. `__IoOpen` no longer calls it up front, except for TTY nodes. 4db30e7724 2022-10 “Io: Defer GetFileInfo() until it's needed.” • Also seen in esbuild (esbuild-014): d97a1d4c01 2020-08-16 Entries are examined on demand, not for the entire directory. Together with the coarser resolver lock, the release notes give 1.01s to 0.22s on a benchmark with a directory of over 11,000 files. • Also seen in mGBA (mgba-064): The console file browser used to open every file in every subdirectory and run `filter()` to decide whether to list the folder. It now lists folders unconditionally. 8284e7ded 2015-10 “GUI: Don't scan subdirectories immediately”
+Seen in PPSSPP: In `sceIo.cpp`, `FileNode` gained `infoReady` and a `FileInfo()` accessor that calls `pspFileSystem.GetFileInfo` on first use. `__IoOpen` no longer calls it up front, except for TTY nodes. 4db30e7724 2022-10 “Io: Defer GetFileInfo() until it's needed.” • Also seen in esbuild (esbuild-014): d97a1d4c01 2020-08-16 Entries are examined on demand, not for the entire directory. Together with the coarser resolver lock, the release notes give 1.01s to 0.22s on a benchmark with a directory of over 11,000 files. • Also seen in mGBA (mgba-064): The console file browser used to open every file in every subdirectory and run `filter()` to decide whether to list the folder. It now lists folders unconditionally. 8284e7ded 2015-10 “GUI: Don't scan subdirectories immediately” • Also seen in FLAC (flac-045): 7f491ae43b 2024-12-24 The encoder asked for the file position before every write. Now it does so only for metadata and when a seek point falls into the frame. The message speaks of a slight speed-up in general and up to 30% in extreme cases with extremely small blocks.
 
 ### ppsspp-208 — Touch only the bytes the answer needs
 Lens: io · Source: PPSSPP · Also: libvips

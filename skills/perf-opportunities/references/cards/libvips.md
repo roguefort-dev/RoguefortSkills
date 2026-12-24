@@ -3,12 +3,12 @@
 Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### libvips-NNN " libvips.md
 
 ### libvips-002 — Build all smaller levels while the base level streams past
-Lens: algorithms · Source: libvips
+Lens: algorithms · Source: libvips · Also: FLAC
 Principle: Each level keeps a pair of rows. When both are filled, average them into one row of the next level, which does the same. The base image is read once, from top to bottom.
 Why it is faster: Making each level from the base reads the base again and again. Here every level is made from the one above, so all levels together cost about a third of the base. Each keeps only a few rows, and those are still in the cache when they are averaged.
 Applies elsewhere: Web / backend: Roll minutes up into hours and days while events arrive. • Native / systems: Build min and max summaries of all block sizes during one scan. • Audio / DSP / graphics: Compute waveform peaks for all zoom levels in one read. • Embedded: Keep multi-rate averages of a sensor with one pair of values per level.
 Watch out: Integer averages round once per level, so results differ from one large average. Odd sizes need a rule for the last row and column. The snippet drops an unpaired row. Measured for this catalogue on a Ryzen 9 7900X: making each level from the stored level above tied up to 1920 x 1088 (0.93 to 1.23x of this) and was 1.19 to 1.32x slower at 8192 x 8192
-Seen in libvips: 5494f610e2 2007-08-29 The TIFF pyramid writer of the first import already shrinks finished strips into the layer below. • be5052d0c3 2015-02-13 Wrote the base layer straight to the output and appended the smaller layers, instead of copying the base from a temporary file. The ChangeLog calls the rewritten writer about 3 - 4x faster at making pyramids. • 187a12987a 2015-02-14 Added one fast shrink by two for all pyramid writers. • e375f0ec66 2015-02-14 Used it in the deep zoom writer.
+Seen in libvips: 5494f610e2 2007-08-29 The TIFF pyramid writer of the first import already shrinks finished strips into the layer below. • be5052d0c3 2015-02-13 Wrote the base layer straight to the output and appended the smaller layers, instead of copying the base from a temporary file. The ChangeLog calls the rewritten writer about 3 - 4x faster at making pyramids. • 187a12987a 2015-02-14 Added one fast shrink by two for all pyramid writers. • e375f0ec66 2015-02-14 Used it in the deep zoom writer. • Also seen in FLAC (flac-003): d4e0ddbdca 2001-04-18 Summed the residual magnitudes only for the highest partition order and built the sums of each lower order by adding neighbours; the orders are then evaluated from fine to coarse. • 1109e7f808 2007-01-24 Removed the older path without precomputed sums and the separate array of magnitudes it needed.
 
 ### libvips-004 — Compute which grid cells a tile touches instead of testing them all
 Lens: algorithms · Source: libvips

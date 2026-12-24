@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "flac-032",
+  "winner": "original",
+  "start": "multiply by small constants in a loop of difference formulas",
+  "result": "plain products tied with hand-written shifts and additions, which ran at 0.91-1.07x of them, 16 and 24 bits, blocks of 192 and 4,096 and 42 MB, both builds; the compiler already does it"
+ },
+ {
+  "drop": "flac-033",
+  "winner": "jolt-008",
+  "start": "sums of differences of five orders over one block",
+  "result": "a formula of its own for each order ran at 0.72-0.99x of one pass that keeps the last differences, 16 and 24 bits, blocks of 192 and 4,096 and 42 MB, both builds"
+ }
+]

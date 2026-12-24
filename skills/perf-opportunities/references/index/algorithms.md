@@ -1,4 +1,4 @@
-# Lens: algorithms (1222 techniques)
+# Lens: algorithms (1223 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -354,7 +354,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faust-003 | Extract the sums and differences that several outputs share | When many outputs are sums of the same inputs with different signs, look for a pair of inputs that occurs in several rows.
 - faust-005 | Evaluate Lagrange interpolation by a chain of differences | The direct form of an interpolation polynomial of order N computes N + 1 weights with N factors each.
 - ffmpeg-001 | Evaluate polynomial predictors and ramps incrementally | A fixed polynomial predictor of order k equals k nested first differences, and a linear ramp across a row is one addition per step. (also: dav1d)
-- ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum.
+- ffmpeg-002 | Compute a parameter in closed form rather than trying every candidate | When an encoder picks a parameter by evaluating the cost of each possible value, look for an estimate derived from a statistic already at hand (a sum, a mean) that lands on or next to the optimum. (also: FLAC)
 - ffmpeg-005 | Use a heap when you repeatedly extract the smallest and insert a new element | Building Huffman code lengths needs the two smallest weights again and again. (also: Git, SuperCollider)
 - ffmpeg-006 | Seed searches with predictors and prune candidates that cannot win | Start a search from a few highly probable candidates (neighbours' results, the previous frame's result, the median), refine locally, and remember what was already evaluated. (also: x264)
 - ffmpeg-007 | Use a small additive lagged generator when randomness only needs to be noise-like | Dither and noise filling need decorrelated numbers, not cryptographic or long-period statistical quality.
@@ -395,6 +395,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - filament-005 | Reduce a shape test by one dimension per nested loop | To rasterise a sphere into a grid, intersect it with the current slice and row and carry the smaller circle inwards. (also: Bevy)
 - filament-006 | Fold a mirror or flip into the next stage's lookup | A pass that only rearranges data can be absorbed by the stage that reads it, by applying the same rearrangement to the read coordinates.
 - filament-007 | Add planes from the volume’s silhouette to reject more objects | An object matters for shadows if it can cast into the visible region.
+- flac-006 | Find a position by interpolating between two known points | To find an item in a file of variable-size blocks without a complete index, estimate the byte position from its number, look at the block there, and use it as a new lower or upper limit.
 - flycast-016 | Run work in fixed time slices and do bookkeeping between slices | Execute compiled units back-to-back while subtracting their cost from a budget.
 - flycast-032 | Cull primitives that can't contribute before rasterizing them | The signed area you already compute for winding tells you whether a triangle faces away or is degenerate (near-zero area).
 - flycast-083 | Detect changes by content hash, not write counters | Bumping a revision counter on every write marks data dirty even when it is written back unchanged, or toggled away and back. (also: Envoy)
@@ -518,7 +519,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - jolt-004 | Visit the nearest subtree first and check it again when it comes off the stack | In a closest-hit query, sort the children so that the nearest is processed next. (also: Box2D, Embree, Cycles)
 - jolt-005 | Split a decoded leaf once more at query time | When a leaf holds many items, compute bounds for a few sub-blocks of the decoded leaf and skip those outside the query.
 - jolt-006 | Apply an aggregate effect once at an average point instead of once per sample | If several samples describe one contact, zone or cluster, compute a secondary effect once for their centre.
-- jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key.
+- jolt-008 | Fill the histograms for all candidate keys in one pass over the data | If the same elements are binned once per key, turn the loops around: go over the elements once and update the bins of every key. (also: FLAC)
 - jolt-009 | Divide points spatially until all-pairs comparison is cheap | To merge points within a distance, split the set recursively and copy points near the split into both halves.
 - jolt-010 | Offer a faster, lower-quality build for indexes used briefly | Index construction can trade build time against query speed.
 - jpegturbo-001 | Run an unchecked decoder while plenty of input remains and redo rare failures in the careful one | Write the hot decoder without end-of-input tests and enter it only if the remaining input exceeds the worst case for one unit. (also: Cap'n Proto, Snappy, libjxl)
@@ -569,7 +570,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libuv-005 | Keep a counter instead of a container when only the size is asked | If a collection is only ever checked for emptiness or size, replace it with an integer count. (also: Git)
 - libuv-006 | Stop scanning once the known number of hits is found | When an API tells you how many items are ready (poll's return value, a popcount, a completion count), stop the scan as soon as you have found that many. (also: Velox, Git, NumPy)
 - libuv-007 | Sort with a byte-wise comparator unless humans read the order | Locale-aware collation is expensive and environment-dependent.
-- libvips-002 | Build all smaller levels while the base level streams past | Each level keeps a pair of rows. When both are filled, average them into one row of the next level, which does the same. The base image is read once, from top to bottom.
+- libvips-002 | Build all smaller levels while the base level streams past | Each level keeps a pair of rows. When both are filled, average them into one row of the next level, which does the same. The base image is read once, from top to bottom. (also: FLAC)
 - libvips-004 | Compute which grid cells a tile touches instead of testing them all | In a regular grid the first and last cell under a rectangle follow from a division.
 - libvips-005 | Track the rectangle of real content instead of testing pixels | If you added the empty border yourself, you know where the content is.
 - libvips-006 | Slide a histogram along the row instead of sorting each window | For medians and other rank filters on 8-bit data, keep a histogram of the window.
@@ -789,7 +790,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-002 | Choose the enumeration order that indexes data in its natural form | For a combinatorial codebook, pick an enumeration whose rank can be computed directly from the vector as stored, so encode and decode skip conversion to and from an intermediate representation such as sorted…
 - opus-003 | Prune candidates that cannot win and shrink the survivor count | In a greedy or beam search, skip candidate moves that point away from the target while many steps remain, and cut the number of survivors carried to an expensive second stage when the first stage is accurate…
 - opus-004 | Place most units with a cheap projection before greedy refinement | In a greedy allocation that places K units one at a time with a full search per unit, place many units at once when K is large, for example by flooring a scaled projection as close to K as possible without…
-- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264, libvips, SVT-AV1)
+- opus-005 | Shrink the input before a costly analysis by downmixing or decimating | When an analysis such as a pitch or correlation search needs only one estimate, sum channels into one signal first, and at higher sample rates decimate by a larger factor so the search runs on the same number… (also: SoundTouch, x264, libvips, SVT-AV1, FLAC)
 - opus-007 | Transform a scratch copy instead of undoing in-place transforms | If a buffer you do not own is transformed in place temporarily and then inverse-transformed to restore it, copy it into scratch and transform the copy.
 - opus-008 | Route duplicate inner loops through one optimised shared kernel | When several places compute the same dot product, correlation or FIR, express them all through one shared kernel (autocorrelation as cross-correlation with itself, per-lag inner products as one multi-lag… (also: OpenBLAS)
 - opus-009 | Choose the FFT factorisation that avoids twiddle multiplications | In a mixed-radix FFT, order stages so one runs with all twiddles equal to one and give it a multiply-free butterfly. (also: PFFFT)
@@ -853,7 +854,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-053 | Strength-reduce division | Division takes tens of cycles. With a known power-of-two divisor, the quotient is a right shift and the remainder is an AND with `d-1`, and a known non-zero divisor removes the zero guard. For a repeated but… (also: FFmpeg, r8brain-free-src)
 - ppsspp-058 | Fuse neighbouring operations that share an expensive subresult | When two consecutive operations both compute the same costly function of the same input, handle them together and compute it once.
 - ppsspp-077 | Detect change with sampled hashes and staggered rechecks | Fully hashing large buffers on every use to detect changes is costly.
-- ppsspp-084 | Extract bit fields a word at a time | Reading an N-bit field one bit per iteration costs N loop trips.
+- ppsspp-084 | Extract bit fields a word at a time | Reading an N-bit field one bit per iteration costs N loop trips. (also: FLAC)
 - ppsspp-087 | Fold a summary into the append instead of a second pass | If you build a list and then compute a hash or summary over all of it, update the summary as each item is added. (also: Tantivy)
 - ppsspp-100 | Hoist inner-loop invariants into a precomputed row | In a nested loop, any sub-expression that depends only on the outer or inner index can be computed once per index value and stored in a small array. (also: libvips)
 - ppsspp-112 | Amortize cache eviction: run it rarely and only under pressure | Scanning a whole cache for stale entries every frame is wasted work when little has aged out.
@@ -1047,7 +1048,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-002 | Derive the next shifted candidate from the previous one | When candidate inputs are the same signal at consecutive offsets, moving by one offset shifts the input and brings in one new sample.
 - speexdsp-003 | Split a squared distance into a dot product and stored energies | The squared distance |x - c|^2 equals |x|^2 - 2 x.c + |c|^2.
 - speexdsp-004 | Store one half of a symmetric set and read the sign from the score | If the candidate set holds both c and -c, store only c.
-- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264, astc-encoder, SVT-AV1)
+- speexdsp-005 | Shortlist with a cheap proxy, then score the survivors exactly | When the real objective is expensive, rank all candidates by a cheap score that correlates with it, keep the best N, and run the real evaluation on those alone. (also: x264, astc-encoder, SVT-AV1, FLAC)
 - speexdsp-006 | Compute a smooth, costly function on coarse bands and interpolate | When the result varies slowly along an axis, evaluate it at a few representative points and interpolate to full resolution. (also: SuperCollider, Cycles)
 - speexdsp-007 | Track a sliding minimum with two running values | To follow the minimum over roughly the last L steps, keep one minimum for the answer and one for the current block.
 - speexdsp-008 | Keep only the K most extreme samples of each sub-window | If a decision depends only on the worst few events, such as the latest arrivals, keep a short sorted list of those plus a total count.

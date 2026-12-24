@@ -329,7 +329,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - victoriametrics-044 | Keep old points of a time series result and compute only the new ones | A dashboard asks for the same query with a window that moves forward.
 - wasmtime-031 | Prefer the free slot that last held the same thing | When slots keep part of their setup after use, choose for a new request the slot that last served the same kind.
 - x264-026 | Precompute interpolated planes instead of filtering per request | When many overlapping requests need the same filtered samples, filter the whole plane once and store the variants.
-- x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b. (also: SVT-AV1)
+- x264-027 | In a pairwise search, cache each side's variants separately | Searching over pairs (a, b) visits each a with many b. (also: SVT-AV1, FLAC)
 - x264-028 | Keep a flag that the scratch result from the decision phase is still valid | The decision phase often computes exactly what the final phase needs. (also: SVT-AV1)
 - x264-029 | Store value + 1 in a zeroed cache so that zero means "not computed" | A cache reset by clearing memory needs a way to tell an empty slot from a computed zero. (also: Wasmtime)
 - x264-030 | Gather neighbour state into a small grid with constant offsets | Per-block data in frame-wide arrays needs edge tests and long index calculations.

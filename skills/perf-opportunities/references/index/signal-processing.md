@@ -1,4 +1,4 @@
-# Lens: signal-processing (44 techniques)
+# Lens: signal-processing (45 techniques)
 
 Transforms, filters, resampling and other numeric kernels over samples and pixels.
 
@@ -24,6 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-287 | Assemble transforms from small registered kernels chosen by priority | Instead of one monolithic routine per transform type and size, register small building blocks (each stating the sizes, factors and CPU features it supports and a priority) and let an init-time constructor…
 - ffmpeg-289 | Exploit known-zero regions of a transform's input | Decoders know where the last non-zero coefficient lies. (also: dav1d, SVT-AV1)
 - ffmpeg-290 | Process vertical passes in blocks of columns through a packed scratch buffer | A column-at-a-time vertical filter walks memory with a large stride and cannot be vectorised across columns.
+- flac-057 | Keep the intermediate results of a recursion that grows the model step by step | Some solvers build the solution for size n from the solution for size n - 1.
 - harfbuzz-148 | Compute exact pixel coverage with a running sum along the row | Each edge piece writes two numbers into the cell it crosses: its signed height and the area on its left. (also: Skia)
 - jpegturbo-082 | Test for an all-zero tail and replace the transform by a fill | In a separable transform, a row or column whose elements are all zero except the first has a constant result.
 - jpegturbo-084 | Produce a smaller result directly from the low-frequency part of the data | When the consumer needs a reduced version, use a representation that already separates coarse from fine detail and evaluate only the coarse part at the target size.

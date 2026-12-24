@@ -1,4 +1,4 @@
-# Lens: io (305 techniques)
+# Lens: io (306 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -94,6 +94,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
 - ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly. (also: Lucene)
 - ffmpeg-237 | Do not rewrite a growing index after every append when nobody reads it until the end | Regenerating the full manifest each time a segment is added makes total work quadratic in the number of segments.
+- flac-048 | Leave spare space in front of the bulk data so that edits stay in place | If a small header stands in front of large data, reserve some filler behind the header.
 - flycast-039 | Cache remote assets on local storage | Before fetching an asset over the network, look for a local copy keyed by its name. (also: esbuild)
 - flycast-040 | Pass settings through a direct call, not a file round-trip | If two components in the same process exchange settings by writing a config file and having the other side parse it, every change costs file I/O and string parsing.
 - flycast-041 | Send input across the boundary when it changes, not every frame | If input state is copied across an expensive boundary (JNI, IPC) once per frame, you pay that cost even when nothing changed, and new input can wait up to a frame.
@@ -101,7 +102,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-168 | Move loops to the far side of a chatty protocol | When a client drives a server one tiny command at a time (step, check, step), the round trips dominate. (also: Dragonfly)
 - flycast-185 | Stream in small chunks and decrypt only right before use | Filling a large buffer in one go creates a long stall on the emulated timeline and wastes work if the consumer only reads part of it.
 - flycast-194 | Point existing file code at a memory stream | When a serialiser already writes to a `FILE*`, the fastest way to keep a snapshot in RAM is to give it a memory-backed `FILE*`.
-- fmt-094 | Use an unsynchronised, larger buffer for output with one owner | Standard streams lock on every call and use small buffers.
+- fmt-094 | Use an unsynchronised, larger buffer for output with one owner | Standard streams lock on every call and use small buffers. (also: FLAC)
 - fmt-097 | Give a stream interface your own buffer rather than a string stream | When a library insists on writing to its stream type, supply a minimal sink that appends to the buffer you already have.
 - folly-150 | Cache the writable range instead of walking to it | A writer that appends small values should hold the current position and end of the writable tail itself.
 - folly-151 | Read from chained buffers through a flat current-segment window | A cursor over chained buffers should hold only the current segment's position and end. (also: Snappy, .NET)
@@ -222,7 +223,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-175 | One bulk query instead of N per-item lookups | When a listing API can return all the needed attributes in one call, request them there instead of stat-ing each entry afterwards. (also: DuckStation, Aeron, uv, Git, BoringSSL)
 - ppsspp-176 | Attempt the operation instead of checking first | Checking that a file exists and then opening it costs two filesystem round trips, and it's racy.
 - ppsspp-190 | Spread I/O across frames with a time budget and a loader thread | Loading assets on demand inside a frame causes hitches.
-- ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector. (also: esbuild, mGBA)
+- ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector. (also: esbuild, mGBA, FLAC)
 - ppsspp-208 | Touch only the bytes the answer needs | Many questions about a file can be answered without reading or rewriting it. (also: libvips)
 - redis-153 | Buffer in user space so you make one syscall per block, not per field | A producer or consumer that works in tiny pieces (fields, headers, single values) should go through a user-space buffer, with a syscall only when the buffer is full or at an explicit flush. (also: ares, curl, FFTW, mGBA, FFmpeg, dav1d, fmt, TigerBeetle, Varnish, SQLite, Cap'n Proto, Velox, Apache Arrow, uv, .NET)
 - redis-154 | Use a readiness event loop indexed by fd, on the best poller the OS offers | Keep per-fd event slots in an array indexed by the descriptor so registration is O(1), and use a poller whose cost scales with ready descriptors (epoll, kqueue, event ports) rather than all watched descriptors.
@@ -246,7 +247,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rocksdb-147 | Throttle and deprioritize background I/O to protect foreground latency | Put bulk maintenance I/O (compaction, flush, deletion, backup) behind a rate limiter and a lower I/O priority, and keep it from queue-jumping user reads in device caches. (also: PostgreSQL, TigerBeetle, Kafka, Lucene)
 - rocksdb-148 | Bypass the OS page cache when you cache yourself or read data only once | Use direct I/O (or explicit eviction) for data that the application caches on its own, and for read-once bulk scans. (also: TigerBeetle, LMDB, DuckDB, Dragonfly)
 - rocksdb-149 | Read straight into the final destination, or let the storage layer lend its buffer | Skip bounce buffers whenever alignment or format already allows it. (also: memcached, LuaJIT, Velox, Wasmtime)
-- rocksdb-150 | Preallocate and reuse file space so syncs don't update metadata | Reserve a file's expected size up front (and trim the unused tail at close), or recycle already-written files. (also: Pebble, Kafka, PostgreSQL, Varnish, H2O, mold, .NET, NumPy, Bun)
+- rocksdb-150 | Preallocate and reuse file space so syncs don't update metadata | Reserve a file's expected size up front (and trim the unused tail at close), or recycle already-written files. (also: Pebble, Kafka, PostgreSQL, Varnish, H2O, mold, .NET, NumPy, Bun, FLAC)
 - rocksdb-154 | Prove a read is unnecessary from metadata, and skip it | Before reading data, check whether an index, a content-addressed name or a stored checksum already answers the question. (also: Git)
 - rocksdb-155 | Shape I/O to the device's physical units: no straddling reads, full-stripe writes | Pad logical blocks so a random read never crosses a page or storage unit boundary, and fill write buffers completely before flushing so the storage receives aligned, full-size writes.
 - rocksdb-156 | Choose mmap or pread by concurrency and storage speed, by measuring | Memory-mapped reads avoid syscalls and copies for a single thread, but page faults and address-space lock contention can cap throughput under many threads on fast storage. (also: Polars, libuv)

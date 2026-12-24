@@ -27,7 +27,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-094 | Offer cheap statistics about the internal representation | Provide a call that reports how many blocks of each kind exist, how many elements they hold and how many bytes they take.
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
 - curl-165 | Measure with a high-resolution monotonic clock in integer units | Time intervals with a monotonic, high-resolution counter, and store them as integer microseconds (or as offsets from one base time) rather than floating-point seconds.
-- curl-166 | Decouple progress reporting from state updates and rate-limit it | Update counters on every event, but render progress or emit statistics at a fixed low rate, and only when the displayed value changes. (also: astc-encoder)
+- curl-166 | Decouple progress reporting from state updates and rate-limit it | Update counters on every event, but render progress or emit statistics at a fixed low rate, and only when the displayed value changes. (also: astc-encoder, FLAC)
 - cycles-097 | Profile by storing the current activity in a variable and sampling it from another thread | Reading a clock at every start and end of short sections distorts the result.
 - datafusion-130 | Count shared buffers once, and keep the set of known ones inline while it is small | Slices of the same buffer must not each be charged for all of it.
 - disruptor-051 | Count the requests a stall kept you from sending | A latency test that sends the next request only after the last answer stops measuring while the system hangs.
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tigerbeetle-161 | Split event-loop time into kernel wait and callback CPU | Account separately for time spent waiting in the kernel and time spent running callbacks, and plot queue depths and cache hit rates. (also: libuv)
 - tigerbeetle-162 | Log only slow sections, with a stack trace | Wrap suspect code in a timer that stays silent unless the section exceeds a threshold, and can print a backtrace when it does.
 - tigerbeetle-163 | Keep metrics and logging overhead bounded | Format metrics into one shared fixed buffer and skip an emission if the previous send is still in flight, emit on a coarse interval, index metric tables densely, and avoid locks the logger does not need.
-- tigerbeetle-164 | Use a fixed-memory histogram for latency percentiles | Record latencies into bounded buckets instead of storing every sample. (also: KFR, LMAX Disruptor)
+- tigerbeetle-164 | Use a fixed-memory histogram for latency percentiles | Record latencies into bounded buckets instead of storing every sample. (also: KFR, LMAX Disruptor, FLAC)
 - tigerbeetle-165 | Find hidden copies and code bloat in the compiler's IR | Parse the compiler's intermediate representation to list functions containing large constant-size memcpys and to count generic instantiations.
 - tigerbeetle-166 | Use deterministic simulation as a performance instrument | Run the deterministic simulator in a mode with most randomness removed, so it produces comparable performance statistics, and with fast storage and network when only convergence matters.
 - tigerbeetle-168 | Keep the inner development loop short | Do not let the build script depend on application sources, move heavy code generation into integration tests, keep smoke tests minimal, and fetch only what CI needs.

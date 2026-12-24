@@ -1,0 +1,5 @@
+{
+ "opus-008": [
+  { "when": "for a correlation at a fixed number of about 13 lags, or at 9 to 33 lags with wide vector units", "use": "cmsisdsp-006", "result": "one pass over all lags with their number fixed ran 2.32-3.65x faster" }
+ ]
+}
