@@ -3,12 +3,12 @@
 Each card is exactly 7 lines. Fetch one with: grep -A 6 "^### entt-NNN " entt.md
 
 ### entt-002 — Update a list and drop finished items in one backward pass
-Lens: algorithms · Source: EnTT
+Lens: algorithms · Source: EnTT · Also: Cycles
 Principle: Walk from the end. When an item finishes, move the last kept item over it and shrink the kept length. The moved item has been visited already, so nothing is skipped, and one truncation at the end removes all the finished items.
 Why it is faster: It replaces a second pass that searches for finished items, and a shift of the survivors, with a few swaps. Items added during the pass can also be handled when the loop addresses them by index.
 Applies elsewhere: Web / backend: Sweep expired sessions or finished jobs while ticking them. • Native / systems: Event-loop timers and coroutine schedulers. • Audio / DSP / graphics: Mix active voices and retire the finished ones in the same loop. • Embedded: Software-timer lists handled in a tick interrupt.
-Watch out: The order of execution changes over time. If priorities or fairness depend on the order, use a stable compaction with a write index, which is also a single pass. Measured for this catalogue on a Ryzen 9 7900X: with nothing finished it ran at 0.84x to 1.04x of marking and filtering; with half finished, swap removal in a forward loop was up to 5x faster
-Seen in EnTT: 3b6dd23598 2021-03-27 The scheduler's update dropped the dead flag and the `remove_if` pass, and swaps finished processes to the end during the backward loop ("small review for perf improvements").
+Watch out: The order of execution changes over time. If priorities or fairness depend on the order, use a stable compaction with a write index, which is also a single pass. Measured for this catalogue on a Ryzen 9 7900X: with nothing finished it ran at 0.84x to 1.04x of marking and filtering; with half finished, swap removal in a forward loop was up to 5x faster. In parallel, list the holes before the new end and the living items behind it, then copy pair by pair.
+Seen in EnTT: 3b6dd23598 2021-03-27 The scheduler's update dropped the dead flag and the `remove_if` pass, and swaps finished processes to the end during the backward loop ("small review for perf improvements"). • Also seen in Cycles (cycles-061): 5db8d93df3 2021-09-20 The rewrite compacts path states before new work tiles are added: paths with an index at or above the number of active paths are moved into slots of ended ones. • 83bef4e1d3 2021-10-21 Did the same for shadow paths, only when more than half of the space is wasted. The message reports some scenes up to 1.5% slower and no clear gain in all scenes, but avoids a few shadow paths blocking many main paths. • 1dd23b7f1d 2024-10-29 Corrected the condition of the shadow compaction. It had skipped the work only below half the number of active paths, which cannot occur, so it ran far more often than intended.
 
 ### entt-003 — Sort small keys, then move the payloads along the cycles of the permutation
 Lens: algorithms · Source: EnTT · Also: NumPy
@@ -243,12 +243,12 @@ Watch out: Freed pages are allocated again if the same ids return, so shrinking 
 Seen in EnTT: 476822e6c4 2025-01-28 `shrink_to_fit` now also cleans the sparse array this way, with an exit once every page has been moved. • fdb6214879 2025-02-14 Follow-up that skips tombstones while walking the packed array and covers corner cases.
 
 ### entt-069 — Make synchronisation opt-in when most users run a single thread
-Lens: concurrency · Source: EnTT
+Lens: concurrency · Source: EnTT · Also: Cycles
 Principle: A library that uses atomics for safety makes every user pay for them. Hide the type of the shared variable behind a build switch, plain by default, and document when it must be turned on.
 Why it is faster: An atomic read-modify-write is slower than a plain increment even without contention, and it blocks compiler optimisations around it. With the switch off the variable is an ordinary integer.
 Applies elsewhere: Web / backend: Mostly relevant to native add-ons; the parallel is to avoid shared-memory primitives in single-threaded workers. • Native / systems: Reference counts and id generators in header-only libraries. • Audio / DSP / graphics: Single-threaded offline renderers that share code with a real-time engine. • Embedded: Disable critical sections in builds without preemption.
 Watch out: A user who adds threads and misses the switch gets a silent data race. The guide for this library recommends the switch whenever threads are used, even with thread-local data. Mixing modules built with different settings is an error.
-Seen in EnTT: c8925b2ae3 2019-11-11 "using atomics is no longer the default": the switch changed from opting out to opting in. • 5702c50680 2020-03-28 The type index generator uses the same conditional type for its counter.
+Seen in EnTT: c8925b2ae3 2019-11-11 "using atomics is no longer the default": the switch changed from opting out to opting in. • 5702c50680 2020-03-28 The type index generator uses the same conditional type for its counter. • Also seen in Cycles (cycles-078): 421bb320b2 2017-11-10 Launched the denoising kernels for all offsets at once on GPUs, which made the additions to shared buffers atomic; small tiles had left too little work per launch. • 2d837724e4 2018-04-01 Gave the CPU its own accumulation functions without atomics, because offsets are not processed in parallel there. The message speaks of a considerable speedup. This denoiser was removed in 2021.
 
 ### entt-070 — Derive a parallel schedule from declared reads and writes
 Lens: scheduling · Source: EnTT · Also: Csound

@@ -67,12 +67,12 @@ Watch out: Reading uninitialised memory is undefined in some languages and repor
 Seen in Folly: 0671976313 2012-11-23 Used text instructions for small sets (over 10x faster in some cases) and the sparse, lazily initialised set elsewhere; notes a break-even point at 3–4 characters. • 8e49a65462 2025-03-18 Collected several scalar and vector versions as separate algorithms.
 
 ### folly-012 — Generate random numbers by hashing a counter
-Lens: algorithms · Source: Folly
+Lens: algorithms · Source: Folly · Also: Cycles
 Principle: Keep only a counter and a key, and hash the counter for each draw. Any position in the sequence can be computed directly.
 Why it is faster: The state is a few bytes instead of kilobytes, so there is nothing to seed, copy or miss in the cache. Independent streams need only different keys. Quality rests entirely on the mixing function.
 Applies elsewhere: Web / backend: Per-request sampling that is repeatable from the id. • Native / systems: Parallel simulation without shared generators. • Audio / DSP / graphics: Noise per pixel or voice that can be evaluated in any order. • Embedded: Small state for devices with little RAM.
 Watch out: Not suitable for keys or tokens unless the mixer is a proven cipher or hash. Measured for this catalogue on a Ryzen 9 7900X: in one long stream a small shift-and-rotate generator with 32 bytes of state was 1.2x to 1.4x faster.
-Seen in Folly: 65d5cf78b1 2025-07-25 Added an engine that hashes an incrementing counter and holds only that and the hash function.
+Seen in Folly: 65d5cf78b1 2025-07-25 Added an engine that hashes an incrementing counter and holds only that and the hash function. • Also seen in Cycles (cycles-069): 17c51652ad 2017-09-27 Removed the buffer with a random state per pixel and computes the hash on the fly. The message says some benchmark scenes became a little faster and others a little slower, about neutral on average, with a little less memory.
 
 ### folly-014 — Do not maintain state that is about to be destroyed
 Lens: laziness · Source: Folly

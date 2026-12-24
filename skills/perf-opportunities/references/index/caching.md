@@ -1,4 +1,4 @@
-# Lens: caching (335 techniques)
+# Lens: caching (336 techniques)
 
 Memoization, result and object caches, invalidation, eviction, cache keys.
 
@@ -23,7 +23,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - caffeine-025 | Give new entries a short stay in a small window before they must prove their frequency | Put each new key into a small region that keeps the most recent ones.
 - caffeine-027 | Let the program find a tuning value itself by moving it and watching the result | If the best split between two regions depends on the load, measure the hit rate over a sample of requests, move the split a step, and measure again.
 - caffeine-029 | Note the first sighting of a key in a bitmap and count only from the second on | In many streams most keys appear once. Put a one-bit-per-key filter in front of the counters: the first sighting sets bits there, later ones go to the counters. An estimate is the counter plus one if the…
-- caffeine-030 | Set one bit on a hit and do the ordering work only when something is evicted | Instead of moving an entry to the front of a list on each hit, set a visited flag. (also: CPython)
+- caffeine-030 | Set one bit on a hit and do the ordering work only when something is evicted | Instead of moving an entry to the front of a list on each hit, set a visited flag. (also: CPython, Cycles)
 - caffeine-032 | Reuse boxed values through an array with one slot per hash | When an interface forces you to wrap numbers in objects, keep recent wrappers in an array of a power-of-two size. (also: V8)
 - clickhouse-034 | Index a dense cache by the combined dictionary positions of several keys | When every key column is dictionary-coded and the product of the dictionary sizes is small, the tuple of positions is itself a small integer.
 - clickhouse-036 | Cache per filter which data blocks contained no match | While scanning with a filter, record one bit per block: "no row matched".
@@ -39,6 +39,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-079 | On a cache hit, skip every step the cached object already embodies | When reusing a connection or other cached object, short-circuit the setup it already completed: name resolution, address choice, per-connection info, protocol handler selection.
 - curl-083 | Seed the cache and hard-wire well-known answers | Let callers pre-populate cache entries and answer fixed names locally, so no lookup happens at all.
 - curl-085 | Cache the iterator position so sequential enumeration is linear | An API that returns "the next item after X" should remember where the previous call ended instead of walking from the head again. (also: LuaJIT)
+- cycles-031 | Mark missing blocks as requested, finish the batch, load them together and repeat the affected items | When code that cannot wait or do input/output meets a missing block of data, let it set a request flag for the block and abandon the item.
 - datafusion-059 | Expand a constant into an array once and pass views of it | If an interface accepts only arrays, a constant argument has to be expanded. (also: Velox)
 - dolphin-083 | Record a command stream once, replay the compiled result | If the same command list is submitted over and over, interpret it once and record the expensive outputs, such as decoded vertex data and register writes.
 - dolphin-223 | Reuse partial results and skip repeated work by identity | If a composite key is built as base ⊕ extra, store the base part too so a later variant can reuse it without rehashing.
@@ -49,7 +50,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckdb-094 | One-entry "same as last time?" memo in front of an expensive lookup | Data often comes in runs (sorted dates, repeated time zones). (also: Redis, Polars, VictoriaMetrics, Vectorscan, V8, .NET, fasthttp, Faust)
 - eigen-032 | Notice when the prepared inner block never changes and keep it | Nested block loops prepare one side again for every outer step.
 - eigen-035 | Separate the analysis of the structure from the work on the values | Many computations depend partly on structure and partly on values. (also: .NET)
-- embree-023 | Keep the structure and refresh only its values when just the values changed | If items moved but none was added or removed, keep the old tree and recompute the stored values from the leaves up.
+- embree-023 | Keep the structure and refresh only its values when just the values changed | If items moved but none was added or removed, keep the old tree and recompute the stored values from the leaves up. (also: Cycles)
 - embree-024 | Keep one structure per part and rebuild only the parts that changed | Give each independent part its own structure, and join them with a small top level.
 - embree-026 | Expire a shared cache segment by segment with a time stamp | Fill a shared cache like a ring that is divided into a few segments.
 - entt-020 | Copy the check value into the index so one load answers the membership test | When an index entry has spare bits, store in it the part of the target record that a lookup must compare.
@@ -57,7 +58,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-023 | Do not resolve again when the context is the same | A cached lookup result is valid for the context it came from.
 - envoy-079 | Intern names once up front and use handles on the hot path | Resolve every name a component will use into an interned symbol when the component is constructed, including the full set of values a library can produce, so request-path and update-path code never touches… (also: CPython)
 - envoy-080 | Govern the intern pool: share one dictionary, keep unbounded values out, bound to the configured set | Point every store at one shared symbol table, encode request-derived (high-cardinality) segments inline instead of interning them, and pre-register only values the configuration can produce, sending the rest…
-- envoy-083 | Compile output templates: pre-render static parts and fold constant templates | At config load, flatten a fixed-shape output template into pre-rendered literal byte pieces interleaved with dynamic holes, and turn a template with no holes into a constant. (also: Velox, CPython, Mesa)
+- envoy-083 | Compile output templates: pre-render static parts and fold constant templates | At config load, flatten a fixed-shape output template into pre-rendered literal byte pieces interleaved with dynamic holes, and turn a template with no holes into a constant. (also: Velox, CPython, Mesa, Cycles)
 - envoy-084 | Latch dynamic flags once per connection or request | Read runtime feature flags and other dynamic settings once when a connection, request or config object is created, store them as const bools, and test cheap bools before any flag lookup.
 - envoy-088 | Compute expensive hashes once and carry them with the value | Store a precomputed hash alongside large config values, pass already-computed hashes down instead of rehashing, use them as cache keys and as a cheap equality pre-check, and compare stored hashes to detect…
 - envoy-090 | Cache expensive-to-build clients keyed by config, bounded by LRU and one expiry timer | Keep long-lived RPC clients in a thread-local cache keyed by their config, and bound it with an LRU list plus a single timer armed for the oldest entry.
@@ -94,7 +95,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-078 | Resolve static decisions once at load time, not per event | Anything that depends only on configuration or on an object's fixed identity (combined flags, option compatibility, derived masks, hash seeds, length bounds) should be computed once after parsing and stored… (also: Envoy, Kafka, Opus, Brotli, LMDB, nginx, Oxc, SuperCollider)
 - haproxy-079 | Memoize expensive non-indexable results, but gate the cache on cost | Cache the results of costly operations that cannot be indexed (regex or substring matching over large lists, User-Agent detection) in an LRU keyed by a hash of the input. (also: Envoy, NATS)
 - haproxy-080 | A one-entry "last lookup" cache in front of a search | When consecutive lookups usually target the same key, keep the last {key, result} pair and compare against it before searching. (also: PostgreSQL, mold, CRoaring, Dragonfly, HarfBuzz, Vectorscan, CPython, Csound)
-- haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse, Wasmtime)
+- haproxy-081 | Resolve derived positions and pointers once per context and carry them | When several consumers need the same field of a record, or every update resolves the same indirection (shard by thread group, field offset in a line), resolve it once and store the final pointer in the… (also: Folly, ClickHouse, Wasmtime, Cycles)
 - haproxy-082 | Cache expensive clock reads and time conversions, refreshed by a cheap key | Take one timestamp per scheduling step and share it, use a nearly free coarse clock as the "has time moved?" key for refreshing costly values, and memoise time conversions per thread, because the same second… (also: Envoy)
 - harfbuzz-066 | Pack tag and value of a cache entry into one word | Cache an int to int function in a small direct-mapped array.
 - harfbuzz-068 | Shrink cache entries to the part of the result that is used | Some callers need only the fact that a key is present and discard its index.

@@ -87,7 +87,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libjxl-030 | Resolve special codes into a table once per setup | Short codes often stand for values that depend on a setting, such as distances that depend on the row width.
 - libjxl-032 | Clamp a value to a small range and look up its class | If a chain of thresholds on one number decides the outcome, every number past the outer thresholds has the same outcome.
 - libsodium-018 | Share a precomputed table between digit positions by a few common doublings | For a fixed base, multiples such as `j * 16^i * B` can be stored once and for all, so that no doublings are needed.
-- libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1, SuperCollider)
+- libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1, SuperCollider, Cycles)
 - libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number. (also: ispc, Mesa)
 - libvips-036 | Look up an angle from a few top bits of both coordinates | When only a rough direction is needed, keep the top four bits of each signed component and join them to one 8-bit index.
 - liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate, Go)

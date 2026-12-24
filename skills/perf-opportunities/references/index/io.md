@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-270 | Batch per-item network exchanges, and make the common message tiny | When each item does its own request and wait, the round trips add up. (also: Flycast, Valkey)
 - dolphin-296 | Pick the codec for the direction that is latency-critical | When data is compressed rarely but decompressed while a user waits, choose an algorithm with very fast decompression, even if its ratio is slightly worse.
 - dragonfly-112 | Write one file for each data owner in parallel | If each thread owns a part of the data, let it write its part to its own file.
-- duckdb-119 | Cache remote bytes in fixed, aligned blocks | Cache remote file data in fixed-size, aligned blocks inside the engine's memory manager, and hand out handles into the cache instead of copies. (also: Csound)
+- duckdb-119 | Cache remote bytes in fixed, aligned blocks | Cache remote file data in fixed-size, aligned blocks inside the engine's memory manager, and hand out handles into the cache instead of copies. (also: Csound, Cycles)
 - duckdb-120 | Make persistence cost proportional to what changed | On checkpoint, snapshot or save, rewrite only dirty units and point to the previous version of everything else. (also: TigerBeetle)
 - duckdb-121 | Write bulk data as it is produced; commit by linking, log pointers not payload | For large writes, persist finished blocks to their final location right away. (also: uv)
 - duckdb-122 | Group commit: one fsync for many committers, with I/O outside the lock | Do transaction-private I/O before taking the commit lock, append only a small marker under the lock, and let concurrent committers share one durable sync. (also: PostgreSQL, Pebble, Kafka)

@@ -75,12 +75,12 @@ Watch out: if you only need min/insert/delete, a heap (above) beats any balanced
 Seen in jemalloc: f3ff75289b 2010-02-28 Left-leaning 2-3 red-black trees instead of 2-3-4 cut maximum height from 3 lg n to 2 lg n; lazy balance fixup "improves insert/remove speed by ~30%". • 2b1fc90b7b 2016-02-17 Removed `rbt_nil`, which "is the whole size of the node and can be quite large" (~100 bytes for the map element).
 
 ### jemalloc-010 — Derive several independent hashes from one wide hash call
-Lens: algorithms · Source: jemalloc
+Lens: algorithms · Source: jemalloc · Also: Cycles
 Principle: A hash function that emits 128 bits in one call yields two independent 64-bit hashes at no extra cost, which is all cuckoo or double hashing needs.
 Why it is faster: Multi-probe schemes need k independent hash values; computing k separate hashes repeats the expensive mixing. One wide hash amortizes it.
 Applies elsewhere: Web / backend: Bloom filters deriving k probes from two halves (Kirsch-Mitzenmacher). • Data / databases: Cuckoo filters; consistent hashing with multiple probes.
 Watch out: the two halves must be well mixed; a weak wide hash correlates them and inflates collision rates.
-Seen in jemalloc: ae03bf6a57 2013-01-22 Moved from MurmurHash2 to MurmurHash3 "because the latter generates 128 bits in a single call for no extra cost", simplifying the cuckoo hash table (`ckh`).
+Seen in jemalloc: ae03bf6a57 2013-01-22 Moved from MurmurHash2 to MurmurHash3 "because the latter generates 128 bits in a single call for no extra cost", simplifying the cuckoo hash table (`ckh`). • Also seen in Cycles (cycles-096): c24e0712c9 2025-06-12 Cell noise uses hash functions from two, three and four numbers to as many, taken from a published comparison of hashes for graphics cards. The message gives 3 to 4 times faster hashing and about 2 times faster cell noise, and says that the visible pattern changes.
 
 ### jemalloc-011 — Use a cheap LCG for non-cryptographic randomness: take high bits, reject to stay unbiased
 Lens: algorithms · Source: jemalloc

@@ -123,12 +123,12 @@ Watch out: Needs one index list per axis plus a temporary. With ties, both appro
 Seen in meshoptimizer: 1c71e00051 2025-04-12 Introduced the box-hierarchy cluster builder with this structure. • e702498d38 2025-06-04 Uses the same partition for spatial point clustering with aligned splits.
 
 ### meshopt-017 — Sweep once from both ends to get every split cost
-Lens: algorithms · Source: meshoptimizer · Also: Embree
+Lens: algorithms · Source: meshoptimizer · Also: Embree, Cycles
 Principle: If the cost of cutting a sorted sequence depends on an aggregate of the left part and one of the right part, compute running aggregates from both ends in one loop and store them. Each cut is then evaluated in constant time.
 Why it is faster: It replaces a quadratic recomputation by two running values. Processing one axis per loop keeps the accumulators in registers and halves or thirds the scratch memory.
 Applies elsewhere: Web / backend: Best breakpoint in a time series, line-breaking costs. • Native / systems: Histogram bucketing, page split decisions, decision-tree splits. • Audio / DSP / graphics: Segmenting a signal by energy, hierarchy building. • Embedded: Change-point detection over a buffer.
 Watch out: The aggregate must be mergeable, such as min, max, sum or union. The two arrays run in opposite directions, so check the index of the right part.
-Seen in meshoptimizer: 1c71e00051 2025-04-12 Computes box areas from both directions before choosing the split. • 5a5a6e08d6 2025-04-14 Swapped the loops so each axis is swept on its own; better generated code and room for smaller scratch memory. • Also seen in Embree (embree-008): b5dcb1e424 2013-11-30 The first import (kernels/xeon/builders/heuristic_binning.cpp) finds the best split this way, for three axes at a time. • d8a2670c84 2015-09-29 Kept 16 bins inside vector registers and computed the running sums with vector prefix operations; c53d25f08e and cb4f32630b belong to the same work.
+Seen in meshoptimizer: 1c71e00051 2025-04-12 Computes box areas from both directions before choosing the split. • 5a5a6e08d6 2025-04-14 Swapped the loops so each axis is swept on its own; better generated code and room for smaller scratch memory. • Also seen in Embree (embree-008): b5dcb1e424 2013-11-30 The first import (kernels/xeon/builders/heuristic_binning.cpp) finds the best split this way, for three axes at a time. • d8a2670c84 2015-09-29 Kept 16 bins inside vector registers and computed the running sums with vector prefix operations; c53d25f08e and cb4f32630b belong to the same work. • Also seen in Cycles (cycles-018): 11b9e4d65e 2023-03-21 While tidying the light tree builder, the costs of the split buckets are precomputed in this way; the message expects about 1.4 times better efficiency from it.
 
 ### meshopt-018 — Split by the mean and stop at small leaves instead of building a perfect tree
 Lens: algorithms · Source: meshoptimizer
@@ -395,12 +395,12 @@ Watch out: Rounding changes slightly: the project saw fewer exact zeros, which a
 Seen in meshoptimizer: 74f9c9ce64 2017-06-20 Reduced the error quadric from 16 to 10 floats, which also removes some operations when adding. • 7bc87fc170 2018-09-27 Regrouped the evaluation from about 31 to about 22 floating-point operations; roughly 3% on some meshes. • Also seen in astc-encoder (astcenc-048): 32795286af 2020-01-06 Computes only one triangle of the 4 by 4 covariance matrix. The message counts 6 of the 16 values as redundant.
 
 ### meshopt-061 — Compute per-item factors once and run only the channels in use
-Lens: cpu-microopt · Source: meshoptimizer
+Lens: cpu-microopt · Source: meshoptimizer · Also: Cycles
 Principle: When the same geometric or statistical setup is applied to many channels, split the formula into a shared part per item and a small part per channel. Build a compact list of the channels that have an effect, and compute only those.
 Why it is faster: The shared part contains most of the multiplies and the division; hoisting it turns a cost of items times channels times everything into a much smaller inner loop. Dropping inactive channels also shrinks the accumulated state and its cache footprint.
 Applies elsewhere: Web / backend: Aggregating many metrics over the same rows; skip hidden chart series. • Native / systems: Multi-column aggregates, regression with shared design matrix. • Audio / DSP / graphics: One envelope or filter coefficient set applied to all channels. • Embedded: Sensor fusion where all axes share the same gains.
 Watch out: Regrouped float maths rounds differently. Keep the mapping from compact to original channel numbers for output.
-Seen in meshoptimizer: 0b2ad53f4e 2019-05-06 Precomputed the gradient factors of a triangle once and reused them for every attribute. • 1e141fa566 2024-07-12 Remapped attributes so that those with zero weight take neither memory nor time. • 5600d9dab0 2026-07-21 Skipped accumulating solver terms that cost about 7% of run time when the solver is off.
+Seen in meshoptimizer: 0b2ad53f4e 2019-05-06 Precomputed the gradient factors of a triangle once and reused them for every attribute. • 1e141fa566 2024-07-12 Remapped attributes so that those with zero weight take neither memory nor time. • 5600d9dab0 2026-07-21 Skipped accumulating solver terms that cost about 7% of run time when the solver is off. • Also seen in Cycles (cycles-056): 171ed07989 2022-03-23 The CPU texture sampler is now a template over the output type and interpolates images with one component as single floats instead of four-component vectors.
 
 ### meshopt-062 — Solve small symmetric systems by LDL factorisation instead of determinants
 Lens: cpu-microopt · Source: meshoptimizer

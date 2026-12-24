@@ -1,4 +1,4 @@
-# Lens: observability (167 techniques)
+# Lens: observability (168 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -28,6 +28,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
 - curl-165 | Measure with a high-resolution monotonic clock in integer units | Time intervals with a monotonic, high-resolution counter, and store them as integer microseconds (or as offsets from one base time) rather than floating-point seconds.
 - curl-166 | Decouple progress reporting from state updates and rate-limit it | Update counters on every event, but render progress or emit statistics at a fixed low rate, and only when the displayed value changes. (also: astc-encoder)
+- cycles-097 | Profile by storing the current activity in a variable and sampling it from another thread | Reading a clock at every start and end of short sections distorts the result.
 - datafusion-130 | Count shared buffers once, and keep the set of known ones inline while it is small | Slices of the same buffer must not each be charged for all of it.
 - disruptor-051 | Count the requests a stall kept you from sending | A latency test that sends the next request only after the last answer stops measuring while the system hangs.
 - duckdb-150 | Profile first, then attack the top line with the right counter | Before optimizing, measure where the cost actually goes, and choose the metric that matches the suspected bottleneck: CPU share per function, instructions retired, allocation count, lock-wait time, page… (also: curl, Netty, PostgreSQL, RocksDB, Redis, nginx)

@@ -1,4 +1,4 @@
-# Lens: simd (374 techniques)
+# Lens: simd (375 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -67,6 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - croaring-067 | Get neighbour values with an overlapping load instead of a carry | If each element needs the one before it, load a second vector from an address one element earlier.
 - croaring-070 | Decode with the fast narrow kernel into scratch, then widen | If a well-tuned kernel produces 32-bit output and 64-bit output is needed, decode into a small scratch buffer with it and widen in a second loop.
 - csound-053 | Turn a one-pole recursion into a weighted sum when only its last value is needed | A smoothing filter of the form y = a*y + b*x can be unrolled over a block.
+- cycles-057 | Process the corners of an interpolation cell in parallel lanes | Interpolation on a grid repeats the same work for each corner: hash or load, a small product, then a blend.
 - datafusion-081 | Replace a hash lookup by comparisons with all candidates when there are few | For up to about a cache line or two of constants, compare each value with all of them and select the matching index without a branch.
 - datafusion-085 | Compute the edit distance a column at a time in machine words | Neighbouring cells of the distance table differ by at most one.
 - dav1d-046 | Test several small neighbours with one wide integer load | If a decision needs "are all n adjacent bytes equal to X" or "is any bit set", load them as one 16, 32 or 64-bit integer and compare with a repeated constant.
@@ -185,7 +186,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ispc-050 | Build a wide shuffle from permutes of both halves and a select | If the machine permutes only half of the vector at once, permute both source halves with the same indexes and select per lane by the top index bit.
 - ispc-051 | Test whether all lanes are equal by comparing them with one lane | All values are equal exactly if each equals one chosen value.
 - ispc-052 | Add up bytes with the instruction for sums of absolute differences | The absolute difference to zero is the value itself.
-- ispc-056 | Replace a table by a short polynomial when every lane needs its own entry | A table lookup per lane is a gather, or a series of single loads.
+- ispc-056 | Replace a table by a short polynomial when every lane needs its own entry | A table lookup per lane is a gather, or a series of single loads. (also: Cycles)
 - jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D, Embree, BoringSSL)
 - jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds. (also: .NET, BoringSSL)
 - jolt-045 | Move the selected lanes to the front with a few conditional shifts | To keep only lanes with a true flag, go from the last lane to the first and shift the later lanes down wherever a flag is false.

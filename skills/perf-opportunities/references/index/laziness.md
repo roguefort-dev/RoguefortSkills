@@ -66,7 +66,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-012 | Compute the base value inside the final step, not as a separate fill | If a second step overwrites everything the first has written and uses only a scalar from it, let the second step compute that scalar.
 - dolphin-018 | Skip the flush when nothing changed | Periodic or shutdown-time persistence often rewrites data that hasn't changed.
 - dolphin-023 | Cache failures too | If a cache stores only successful results, every request for an input that fails repeats the expensive attempt. (also: mGBA, curl, libvips, HarfBuzz, Git, Go, V8)
-- dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR, libvips, Dragonfly, uv)
+- dolphin-035 | Memoize expensive objects by a key of their inputs | When building an object is costly (generated code, parsed metadata, an opened container) and the same inputs keep coming back, key a map on a compact UID of the inputs and reuse the built object. (also: KFR, libvips, Dragonfly, uv, Cycles)
 - dolphin-046 | Skip output you won't show, but still parse the stream | When the consumer can't keep up, drop whole frames of output while still processing the side effects that keep the state machine correct.
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header. (also: HarfBuzz)
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares, HarfBuzz)
@@ -108,9 +108,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-246 | Check for a change before doing the expensive update | Compare the new value with the old one and return early if they match, or collect change flags and notify once. (also: NATS, curl, Mesen2, mGBA)
 - duckstation-247 | Run speculative re-execution only when its input actually changed | Speculative schemes such as rollback, runahead and optimistic UI pay a large cost each time they are invalidated.
 - duckstation-260 | Defer startup work until first use, and make it thread-safe with call_once | Work done at construction is paid even when the feature is never used. (also: FFmpeg, Tantivy, BoringSSL)
-- duckstation-267 | Invalidate only the parts that changed | A full model reset forces every view to rebuild its layout and caches.
+- duckstation-267 | Invalidate only the parts that changed | A full model reset forces every view to rebuild its layout and caches. (also: Cycles)
 - duckstation-291 | Invalidate only the affected cache entries instead of flushing everything | When a small memory range changes, invalidate only the cache lines whose tags match that range. (also: ares)
-- duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage.
+- duckstation-297 | Skip computing an output that will be multiplied by zero | If a stage's result only feeds a gain or weight that is currently zero, skip the stage. (also: Cycles)
 - duckstation-311 | Answer reads by computing a projected value instead of advancing the simulation | If a counter grows linearly between events, a read can return `counter + elapsed * rate` without mutating state.
 - duckstation-313 | Predict when the next interesting event can happen instead of stepping one unit at a time | Fine-grained stepping "in case something happens" wastes most iterations. (also: Polars)
 - eigen-027 | Compute just the diagonal when only the diagonal of a product is read | If the caller reads only a few entries of a large result, evaluate these entries from the formula.

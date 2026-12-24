@@ -59,12 +59,12 @@ Watch out: Moving elements need refitted bounds. For a few dozen elements the fl
 Seen in Bevy: 57e58ef997 2025-06-28 Culls meshlets through a hierarchy with eight children per node, by detail error, view frustum and occlusion; work goes through queues in GPU memory.
 
 ### bevy-020 — End weak work at random and raise the weight of the rest
-Lens: algorithms · Source: Bevy
+Lens: algorithms · Source: Bevy · Also: Cycles
 Principle: When the weight of a sum falls, continue only with probability p and divide the weight by p if you do. On average the result stays the same.
 Why it is faster: Little time is spent on contributions that hardly count. A fixed cut-off would lose energy, whereas this rule has no systematic error.
 Applies elsewhere: Web / backend: Shorten random walks in a recommendation graph. • Native / systems: Sample rare log events and scale their count. • Audio / DSP / graphics: Drop weak echoes at random in a stochastic reverb. • Embedded: Skip weak corrections at random in a Monte Carlo estimate.
-Watch out: It adds noise; a lower limit for p keeps single samples from getting huge weights. Average many samples. Do not use it where a repeatable result is needed. Measured for this catalogue on a Ryzen 9 7900X: scattered 1.35-5.1 times as much as full chains at equal cost if each step has its own random value and the weight falls slowly
-Seen in Bevy: 8b2aa005d8 2026-04-20 Ends specular light paths with a probability that follows the brightness of the remaining weight.
+Watch out: It adds noise; a lower limit for p keeps single samples from getting huge weights. Average many samples. Do not use it where a repeatable result is needed. Measured for this catalogue on a Ryzen 9 7900X: scattered 1.35-5.1 times as much as full chains at equal cost if each step has its own random value and the weight falls slowly. It also fits one test per light: skip a costly visibility check with a chance that depends on the unshadowed contribution.
+Seen in Bevy: 8b2aa005d8 2026-04-20 Ends specular light paths with a probability that follows the brightness of the remaining weight. • Also seen in Cycles (cycles-015): c8cbe6cdf6 2016-10-29 Before a shadow ray is traced, light samples with an expected contribution below a user-defined threshold are kept only with proportional probability. The message calls the result unbiased with a bit more noise. In the current source the threshold is ignored while the light tree, on by default, is in use. • 7cc7f76338 2018-02-20 Paths that scatter many times inside a volume are now ended at random by their throughput. The message gives up to 30% faster rendering for dense volumes with little additional noise.
 
 ### bevy-021 — March in coarse steps, then refine the crossing by bisection
 Lens: algorithms · Source: Bevy
@@ -267,12 +267,12 @@ Watch out: With scale the transpose is wrong; for uniform scale s divide by s².
 Seen in Bevy: 0202dd9d1c 2025-08-01 Replaces the inverse of the light rotation for shadow maps by the transpose. • 47db72890c 2025-08-05 Builds the inverse cascade transform from its parts instead of inverting numerically; the message names precision as the reason.
 
 ### bevy-070 — Build a basis around a unit vector without roots or branches
-Lens: cpu-microopt · Source: Bevy
+Lens: cpu-microopt · Source: Bevy · Also: Cycles
 Principle: Two vectors perpendicular to a unit vector can be written directly with one division. Take the sign of z as a factor, so the denominator never comes near 0.
 Why it is faster: The usual way chooses a helper axis, computes two cross products and normalises. The closed form has no case distinction and no normalisation.
 Applies elsewhere: Web / backend: Orient decals along a surface normal. • Native / systems: Build a plane basis for projecting points. • Audio / DSP / graphics: Pan a source around an axis. • Embedded: Align a tool to a surface normal.
 Watch out: The basis jumps where z changes its sign, so do not use it for smooth animation. Sender and receiver of values in this basis have to use the same function. The input must have length 1. Measured for this catalogue on a Ryzen 9 7900X: gained nothing reliable at a million directions, where memory limits (0.40-5.0x)
-Seen in Bevy: 1ba9b40235 2025-07-20 Collects several copies of this construction in one function for CPU and shaders and fixes the handling of negative zero.
+Seen in Bevy: 1ba9b40235 2025-07-20 Collects several copies of this construction in one function for CPU and shaders and fixes the handling of negative zero. • Also seen in Cycles (cycles-046): 9056d818a1 2023-05-19 Replaced the version with cross product and normalisation by this published formula (Duff et al., 2017). The commit has no message body and so no measurement.
 
 ### bevy-071 — Replace acos by a short formula when small errors are fine
 Lens: cpu-microopt · Source: Bevy
@@ -355,12 +355,12 @@ Watch out: Projection matrices have a different last row. Uniform buffers align 
 Seen in Bevy: 0a11af9375 2023-08-15 Stores two transforms as 3×4 and the normal matrix as 3×3, which shrinks the per-mesh record from 208 to 144 bytes. The message reports about 14% less frame time. • 4fdea02087 2023-09-02 Sends an affine transform, colour and texture rectangle per sprite instance instead of four vertices.
 
 ### bevy-098 — Store unit vectors as two small numbers with the octahedral map
-Lens: memory-layout · Source: Bevy
+Lens: memory-layout · Source: Bevy · Also: Cycles
 Principle: Project the unit vector onto an octahedron, unfold it to a square and store the two coordinates with 12 or 16 bits each. Spare bits can hold flags.
 Why it is faster: Three floats take 12 bytes, this form 3 or 4. The error is spread almost evenly over the sphere, and decoding needs only a few operations and one normalisation.
 Applies elsewhere: Web / backend: Shrink normals in downloaded meshes. • Native / systems: Store directions in telemetry in 4 bytes. • Audio / DSP / graphics: Store source directions of an ambisonic scene. • Embedded: Send an orientation axis over a slow bus.
 Watch out: An error of the encoding shows in sharp reflections; 12 bits may not be enough there. Interpolate after decoding, never between encoded values. Measured for this catalogue on a Ryzen 9 7900X: costs time on a processor: pack 0.02-0.23x, read 0.09-0.18x of plain floats even for 4 million vectors; the gain is memory
-Seen in Bevy: a15d152635 2023-10-12 Packs normals with 12 bits per coordinate and 8 flag bits into 32 bits for deferred rendering. • 7517c61ecd 2026-06-02 Offers compressed vertex data as an option, with normals and tangents stored this way in 16 bits per coordinate.
+Seen in Bevy: a15d152635 2023-10-12 Packs normals with 12 bits per coordinate and 8 flag bits into 32 bits for deferred rendering. • 7517c61ecd 2026-06-02 Offers compressed vertex data as an option, with normals and tangents stored this way in 16 bits per coordinate. • Also seen in Cycles (cycles-070): 2c62c712e5 2026-02-02 Vertex normals are stored in 32 bits with this mapping, and three of them are decoded together with vector instructions on the CPU. The message names less memory as the aim and says that the overall effect on speed seems minimal.
 
 ### bevy-099 — Pack three non-negative values with a common exponent
 Lens: memory-layout · Source: Bevy
@@ -371,12 +371,12 @@ Watch out: Negative values are lost. Adding packed values is impossible, and ble
 Seen in Bevy: a15d152635 2023-10-12 Adds this format to the shader library for the emissive colour in the deferred buffer. • 2e730b0762 2025-07-21 Stores the radiance of presampled lights in it.
 
 ### bevy-100 — Merge equal records and refer to them by index
-Lens: memory-layout · Source: Bevy
+Lens: memory-layout · Source: Bevy · Also: Cycles
 Principle: Hash the bytes of each record. The first occurrence goes into the output list, and every later equal one only adds the index of the first.
 Why it is faster: Generated meshes repeat each corner for every triangle around it. An index is much smaller than a vertex with position, normal and coordinates, so the data shrinks.
 Applies elsewhere: Web / backend: Send repeated styles once and refer to them by number. • Native / systems: Dictionary-encode repeated values of a column. • Audio / DSP / graphics: Store identical sample blocks once. • Embedded: Share identical glyph bitmaps in flash.
 Watch out: Records that differ only in rounding, or in the sign of zero, stay separate when bytes are compared. If hardly any records repeat, the index list makes the data larger. Measured for this catalogue on a Ryzen 9 7900X: made the data 6% larger if nearly all records differ, and the hash map took 7-20 times as long as plain storing
-Seen in Bevy: b86b99cd68 2026-02-04 Adds a mesh operation that hashes and compares all attribute bytes of a vertex, keeps the first of equal ones and creates the index list. The message presents it for meshes generated by programs, where start-up time may matter less than the amount of data.
+Seen in Bevy: b86b99cd68 2026-02-04 Adds a mesh operation that hashes and compares all attribute bytes of a vertex, keeps the first of equal ones and creates the index list. The message presents it for meshes generated by programs, where start-up time may matter less than the amount of data. • Also seen in Cycles (cycles-071): 2d056188b9 2021-02-23 Hair curves store the start index and the shader number of each curve only once if their structure stays constant over time. • af8956f288 2021-03-24 The cache for animation files stores data apart from the time information and reuses the last entry when the keys of the file library are equal. The message says this can reduce memory drastically, at the cost of more processing where the topology may change.
 
 ### bevy-102 — Keep messages for two rounds by swapping two buffers
 Lens: allocation · Source: Bevy
@@ -515,12 +515,12 @@ Watch out: The last group is partly filled, so the consumer has to compare its i
 Seen in Bevy: dda97880c4 2025-01-26 Raises the dispatch size of the late pass for every 64th queued item; the shader skips threads past the real item count. • 57e58ef997 2025-06-28 Does so for the queues of the hierarchy traversal with 16 nodes per group.
 
 ### bevy-147 — Compute a prefix sum in blocks: local scan, block scan, fan out
-Lens: gpu-rendering · Source: Bevy
+Lens: gpu-rendering · Source: Bevy · Also: Cycles
 Principle: Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. All three steps are parallel.
 Why it is faster: A running sum looks sequential but needs only two levels for blocks of 256 and up to 65,536 elements. This makes compact allocation possible on the device.
 Applies elsewhere: Web / backend: Compute text offsets in parallel workers. • Native / systems: Compute output positions of a parallel filter. • Audio / DSP / graphics: Pack variable-length frames of many channels. • Embedded: Split a long running sum over two cores.
 Watch out: The data is read and written twice, so on one core the plain loop is faster. Watch for overflow of the sum with large counts. Measured for this catalogue on a Ryzen 9 7900X: lost at 4,096 counts (0.24-0.96x) and tied at 16 million (0.78-1.01x); a first pass that only adds and writes nothing was better at both
-Seen in Bevy: e50bf096d9 2026-07-06 Allocates output ranges for all meshes with three such shaders and blocks of 256, instead of a loop on the CPU. • 3f14e34860 2025-08-09 Finds the active cells of a cache with this scheme in blocks of 1,024.
+Seen in Bevy: e50bf096d9 2026-07-06 Allocates output ranges for all meshes with three such shaders and blocks of 256, instead of a loop on the CPU. • 3f14e34860 2025-08-09 Finds the active cells of a cache with this scheme in blocks of 1,024. • Also seen in Cycles (cycles-077): 32ed93b011 2026-09-16 Replaced a prefix sum that ran in a single thread of the launched block, on devices other than Metal: each thread first sums its own part of the counters, the part sums are then added up to give each part its start value, and each thread finally does the prefix sum of its part. The message says it removes the slowdown seen when the following commit raises the number of states.
 
 ### bevy-149 — Resolve depth and identity with a single atomic maximum
 Lens: gpu-rendering · Source: Bevy

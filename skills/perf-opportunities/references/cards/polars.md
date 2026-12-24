@@ -259,12 +259,12 @@ Watch out: Splitting must be possible without repeating shared set-up such as a 
 Seen in Polars: c7888ded87 2025-01-31 The Parquet reader looks one row group ahead to recognise the last one, and splits its decoding among all threads.
 
 ### polars-105 — Ask for memory before starting work, and wait for relief in progress
-Lens: scheduling · Source: Polars
+Lens: scheduling · Source: Polars · Also: Cycles
 Principle: Operators reserve memory for state that cannot be spilled from one shared pool, before allocating. If the pool is exhausted while spills are running, wait for those instead of starting more.
 Why it is faster: Independent guesses about free memory add up to overcommitment, followed by swapping or an abort. One account keeps the sum below the limit, and waiting for spills already under way avoids writing out more data than needed.
 Applies elsewhere: Web / backend: Limit concurrent uploads by total bytes, not by count. • Native / systems: Sort and hash memory grants, build systems with memory-aware job slots. • Audio / DSP / graphics: Reserve texture budget before streaming a new level. • Embedded: Static memory plan per task, checked before start.
-Watch out: Peak memory differs by design; the work done is the same. A task that holds one grant and waits for another can deadlock, so request all at once or in a fixed order.
-Seen in Polars: 24df2cfaa4 2026-11-03 Streaming operators take a grant from a shared pool for memory they cannot spill. • 48de7aeb5f 2026-10-25 Tasks over the memory budget wait for spills already in progress.
+Watch out: Peak memory differs by design; the work done is the same. A task that holds one grant and waits for another can deadlock, so request all at once or in a fixed order. Always admit at least one task, even if its estimate exceeds the whole budget, or the queue stands still.
+Seen in Polars: 24df2cfaa4 2026-11-03 Streaming operators take a grant from a shared pool for memory they cannot spill. • 48de7aeb5f 2026-10-25 Tasks over the memory budget wait for spills already in progress. • Also seen in Cycles (cycles-080): f87b95da97 2026-10-03 Limited the number of texture files generated in parallel to 25% of the system memory; the message calls the value somewhat arbitrary and notes that failed allocations are no reliable warning with virtual memory. • e0d0dea53b 2026-10-03 The general helper for this, added just before: requests that wait are served in order, a task always runs if nothing else does, and a waiting thread can work on other tasks. Its default limit is 25% of the system memory.
 
 ### polars-107 — Apply trivial steps inside the neighbouring stage
 Lens: scheduling · Source: Polars · Also: Apache Arrow, LMAX Disruptor

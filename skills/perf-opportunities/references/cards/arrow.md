@@ -115,12 +115,12 @@ Watch out: The input must be sorted. If a comparison is very costly and matches 
 Seen in Apache Arrow: 94fe2d5870 2019-08-09 Changed both directions of the range search in Java in this way. The message calls the code clearer and names the drawback that the loop can run a few more times after the result has been found.
 
 ### arrow-077 — Replace a running sum by a formula when all steps are equal
-Lens: cpu-microopt · Source: Apache Arrow
+Lens: cpu-microopt · Source: Apache Arrow · Also: Cycles
 Principle: Delta decoding adds each stored difference to the value before. If a block is marked as having no variation, value `i` is `first + i * step`, which needs no earlier result.
 Why it is faster: The running sum is a chain in which each element waits for the previous one, so it runs at one add latency per value at best. The formula makes all elements independent and vectorizable, and the packed bits need not be read.
 Applies elsewhere: Web / backend: Generate evenly spaced timestamps or ids from start and step. • Native / systems: Expand arithmetic progressions in a compressed log index. • Audio / DSP / graphics: Fill a linear ramp from its start and slope. • Embedded: Replay a constant sampling interval without a table.
-Watch out: Use wrapping unsigned arithmetic so that the formula overflows exactly like the sum. Do not use this for floating point where the accumulated rounding must be reproduced. Measured for this catalogue on a Ryzen 9 7900X: changed nothing on data without equal steps (0.96-1.02x)
-Seen in Apache Arrow: 8b50bb1654 2026-02-24 When the bit width of a mini-block is zero, the decoder computes the values directly. The message's table for constant steps shows +195.5% to +218.3% for 32-bit and +37.9% to +43.8% for 64-bit integers.
+Watch out: Use wrapping unsigned arithmetic so that the formula overflows exactly like the sum. Do not use this for floating point where the accumulated rounding must be reproduced. Measured for this catalogue on a Ryzen 9 7900X: changed nothing on data without equal steps (0.96-1.02x) Decay along a path through a uniform medium is such a sum: one exponential replaces all steps, also with light made on the way.
+Seen in Apache Arrow: 8b50bb1654 2026-02-24 When the bit width of a mini-block is zero, the decoder computes the values directly. The message's table for constant steps shows +195.5% to +218.3% for 32-bit and +37.9% to +43.8% for 64-bit integers. • Also seen in Cycles (cycles-012): d6a652c6c1 2014-04-03 Volumes without any node that varies in space are detected automatically and rendered faster as homogeneous ones, which the user had to declare by hand before. For scripts in the external shading language the message says variation has to be assumed. • 07b6279d2c 2025-05-23 Homogeneous volumes got analytic formulas again within the null-event integrator, with a short series for small optical depth.
 
 ### arrow-081 — Compute variance of integers from exact sums in a single pass
 Lens: cpu-microopt · Source: Apache Arrow

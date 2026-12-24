@@ -1,4 +1,4 @@
-# Lens: scheduling (232 techniques)
+# Lens: scheduling (236 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -33,6 +33,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-028 | When there is nothing to wait on, sleep sensibly instead of spinning | A wait call with no descriptors returns immediately, so naive loops spin. (also: Folly)
 - curl-030 | Mark tasks dirty instead of faking timers or events | When one component needs another to run as soon as possible, set its bit in a dirty set.
 - curl-031 | When capacity frees up, wake one waiter, not all | On an event that frees one slot, move one pending task to runnable.
+- cycles-084 | Put follow-up work into its own pool so that the main item can go on at once | If an item starts a side task whose result only has to be added somewhere later, copy the few fields the task needs into an entry of a separate pool.
+- cycles-085 | Include the expected gain in utilisation when you predict how long a larger batch takes | A scheduler that limits batches to a time budget usually multiplies the last time per unit by the new batch size.
+- cycles-086 | Let a fast idle worker take back a unit that a slow worker has begun | At the end of a job with unequal workers, the fast one runs out of units while slow ones still hold large units.
+- cycles-087 | Hand the branches of a splitting item to idle slots instead of running them in sequence | When one item must run several independent branches, look for idle slots in the pool and copy the item's state into them, one branch each.
 - datafusion-111 | Read blocks in the order of their statistics, best first | If only the best k rows are needed and each block stores its minimum and maximum, sort the blocks by the bound that matters.
 - datafusion-112 | Take rows with equal keys from the inputs in turn | When several inputs of a merge show the same key, any of them may go first.
 - datafusion-116 | Drop files that cannot match before you divide the work | If statistics or paths already exclude files, remove them first and then divide the rest over the workers.
@@ -174,7 +178,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
-- polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating.
+- polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating. (also: Cycles)
 - polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage. (also: Apache Arrow, LMAX Disruptor)
 - questdb-087 | Let the requesting thread wait briefly before it takes tasks back | A thread that split its query into tasks can also run them.
 - questdb-089 | Give the queue slot back before you run the task | If results may arrive in any order, a worker needs the queue slot only to learn what to do.
@@ -183,7 +187,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching. (also: Eigen)
 - rayon-066 | Get first-in-first-out order out of a stack by queuing tokens | If some jobs must run oldest first but the scheduler works newest first, put the real jobs in a side queue and push a token on the normal stack for each of them.
 - rayon-067 | Pop and run until you meet your own job instead of tracking depth | After finishing its first half, a worker needs the second half back, but nested calls may have queued more on top of it.
-- rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task. (also: Faiss)
+- rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task. (also: Faiss, Cycles)
 - re2-080 | Leave the cached fast path when it stops paying for itself | A cache-based algorithm is only fast while entries are reused.
 - ripgrep-052 | Traverse depth first when each open node holds state | Trees are usually wider than deep. If visiting a node creates state that lives until its subtree is finished, use a stack rather than a queue so that few nodes are open at a time.
 - ripgrep-053 | Queue the smallest independent item, not its container | Make each leaf a unit of work when leaves vary in cost or when there may be only one container. (also: mold, Bevy)

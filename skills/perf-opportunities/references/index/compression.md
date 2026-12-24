@@ -1,4 +1,4 @@
-# Lens: compression (132 techniques)
+# Lens: compression (133 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -14,6 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there.
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
 - cpython-167 | Give every instruction the same size | Encode operation and argument in one unit of fixed width and read both with a single load.
+- cycles-094 | Scramble a bit-tree sequence with a hash on the reversed index instead of stored tables | Good sample sequences are scrambled by flipping each bit depending on a seed and all higher bits.
 - datafusion-125 | Turn a short string into one wide integer that sorts in the same order | A string of at most 12 bytes and its length fit into 128 bits.
 - datafusion-127 | Cut a part out of a packed short string with a shift and a mask | If a short string is stored inside a machine word, a part of it is the word shifted right by the start and masked to the length.
 - datafusion-129 | Store lengths and not offsets when the data will be compressed | Offsets into a text buffer rise all the time, so a general compressor finds hardly any repetition.
@@ -45,7 +46,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-261 | Skip the general bit reader when the fields are byte- or fixed-step aligned | A generic bit reader carries state and refill logic for arbitrary offsets. (also: dav1d)
 - ffmpeg-262 | Make the adaptive binary arithmetic decoder branch-free and reshape its state for fewer operations | The most-probable / least-probable decision in an adaptive binary decoder is unpredictable by design.
 - ffmpeg-263 | Turn a small fixed decision tree walk into straight-line nested tests | A generic "walk tree nodes until a leaf" loop is flexible but slow for a tiny tree that never changes.
-- ffmpeg-264 | Make the per-read safety check cheap and branch-free, and let callers that are safe by construction opt out | Guard a low-level reader by clamping its index to the buffer size with a min operation rather than a branch to an error path.
+- ffmpeg-264 | Make the per-read safety check cheap and branch-free, and let callers that are safe by construction opt out | Guard a low-level reader by clamping its index to the buffer size with a min operation rather than a branch to an error path. (also: Cycles)
 - ffmpeg-265 | Choose lookup-table index width by measurement on each target | A multi-level decode table trades first-level size against how often a second lookup is needed.
 - ffmpeg-267 | Test for the most frequent symbol before entering the general decoder | In a variable-length decoder, one outcome (zero, "same as above", end of run) usually dominates.
 - ffmpeg-268 | Decode several variable-length symbols per table lookup | Index a table with a fixed-width chunk of the bitstream and let each entry hold every complete symbol found in that chunk plus the leftover state.

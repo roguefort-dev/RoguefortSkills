@@ -1,0 +1,44 @@
+[
+ {
+  "drop": "cycles-003",
+  "winner": "embree-018",
+  "start": "upright boxes around thin slanted items are almost empty",
+  "result": "against upright boxes: turned boxes 0.95x to 1.92x with a dear exact test and 0.87x to 1.11x with a cheap one; items cut into 4 (embree-018) 1.80x to 2.42x and 1.12x to 1.91x; a box along the item (embree-007) 1.48x to 2.67x with a dear test"
+ },
+ {
+  "drop": "cycles-005",
+  "winner": "embree-007",
+  "start": "leaves with many items lead to many dear exact tests",
+  "result": "against leaves of up to 8 items: a leaf limit for each kind (8 and 1) 0.96x to 1.77x; a box test before a dear item (embree-007) 1.01x to 2.02x, faster in every case (the limit ran at 0.77x to 0.98x of it)"
+ },
+ {
+  "drop": "cycles-037",
+  "winner": "embree-007",
+  "start": "items of several types in a leaf need a type test each",
+  "result": "one type in each part of a leaf 0.97x to 1.08x against a test of the type for each item; a box before a dear item (embree-007) 1.01x to 2.02x"
+ },
+ {
+  "drop": "cycles-059",
+  "winner": "embree-020",
+  "start": "leaves of a tree waste the space of a full node",
+  "result": "leaves in an array of their own ran at 0.76x to 1.13x of leaves in full-size nodes with 43% less memory, but plain nodes of 32 bytes need as little; four children in lanes (embree-020) were 1.04x to 1.80x faster"
+ },
+ {
+  "drop": "cycles-060",
+  "winner": "highway-006",
+  "start": "large records are sorted once for every order that is tried",
+  "result": "against whole records sorted four times: indices sorted through the records 0.79x to 1.43x; key and place packed in one word (highway-006) 1.46x to 2.17x; 16 bins (box2d-002) 3.53x to 12.5x with a cut at most 0.34% dearer"
+ },
+ {
+  "drop": "cycles-083",
+  "winner": "ffx-046",
+  "start": "items wait for different stages and each launch should be full",
+  "result": "counted model, units for each path: the longest queue first ran at 0.95x to 0.99x of stages in a fixed order over lists of the items that need them (ffx-046), in a refilled pool"
+ },
+ {
+  "drop": "cycles-088",
+  "winner": "ffmpeg-222",
+  "start": "one job is split between devices of unequal speed",
+  "result": "measured with threads: shares moved by measured time 1.71x to 1.88x against shares by rating, but 0.78x to 0.94x against small pieces for whoever is free (ffmpeg-222) and 0.85x to 0.95x against shares set to the measured speed at once"
+ }
+]

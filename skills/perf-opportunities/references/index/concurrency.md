@@ -1,4 +1,4 @@
-# Lens: concurrency (502 techniques)
+# Lens: concurrency (503 techniques)
 
 Threads, locks, lock-free and per-thread structures, contention, false sharing, NUMA/topology.
 
@@ -63,6 +63,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - crossbeam-066 | Split a read-mostly lock into shards: read one, write all | Use several complete reader-writer locks, each on its own cache line.
 - csound-072 | Hand over the latest value through three slots and one atomic index | If the receiver only needs the newest state, use three slots: one owned by the writer, one by the reader and one in exchange.
 - curl-105 | Do check, modify and clean-up in one critical section | When an operation needs several steps on shared state (look up, check staleness, take a reference, enforce limits, prune), do them in one lock acquisition instead of several lock/unlock pairs. (also: jemalloc, Tokio)
+- cycles-082 | Let one owner write shared borders in a first pass and fill the insides in a second | Neighbouring patches share border points, and patches processed in parallel would write the same points.
 - datafusion-109 | Protect the table with a read lock and update its counters atomically | If threads mostly update counters in a table whose entries rarely change, take the lock in shared mode and use atomic operations on the counter.
 - dav1d-071 | Save the few input lines a neighbour will overwrite so rows can run in parallel | An in-place filter makes each row depend on the row before it, because the neighbour overwrites samples the filter still reads.
 - dav1d-076 | Track out-of-order completion with a bitmap and read the finished prefix with one bit scan | When units finish in any order but consumers need to know how many leading units are complete, set one bit per unit with an atomic OR.
@@ -125,7 +126,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - embree-069 | Update a tree in parallel by subtrees and finish the top serially | For a bottom-up pass, collect the nodes at a fixed small depth.
 - embree-076 | Partition chunks separately, then swap only what landed on the wrong side | To partition an array in parallel and in place, let each task partition its own chunk and report how many items went left.
 - embree-079 | Give each reader thread its own counter and let the writer check them all | For data that is read all the time and replaced rarely, let each thread announce its reading in a counter of its own.
-- entt-069 | Make synchronisation opt-in when most users run a single thread | A library that uses atomics for safety makes every user pay for them.
+- entt-069 | Make synchronisation opt-in when most users run a single thread | A library that uses atomics for safety makes every user pay for them. (also: Cycles)
 - envoy-109 | Build shared state once on a coordinator, publish immutable snapshots to per-thread slots | Construct config, routing tables and derived structures on the main thread, freeze them, and post a pointer to every worker, which installs it in a thread-local slot. (also: memcached)
 - envoy-110 | Take shared locks at setup time, not on the request path | If an operation needs a global lock (interning a name, registering a metric), do it when the long-lived object is created and hand the request path a resolved handle. (also: Wasmtime)
 - envoy-111 | Shrink critical sections: swap queues out, move bookkeeping out, lock once per batch | Under a lock, do only what needs mutual exclusion. (also: uWebSockets, VictoriaMetrics, Oxc)

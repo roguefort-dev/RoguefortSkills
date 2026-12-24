@@ -35,12 +35,12 @@ Watch out: The scan costs time proportional to the number of keys, so run it onl
 Seen in LuaJIT: 55b1695971 2009-12-08 lj_tab.c counts integer keys in power-of-two bins during a rebuild and picks the array size for which more than half of the slots are in use.
 
 ### luajit-008 — Search only items of the same kind, and stop where no match can be
-Lens: algorithms · Source: LuaJIT
+Lens: algorithms · Source: LuaJIT · Also: Cycles
 Principle: Link all items of the same kind from newest to oldest. To find a duplicate, walk that chain and stop as soon as the item is older than its operands, because no older item can use them.
 Why it is faster: A search through all items is linear, but the chain skips other kinds, and the stop rule usually ends it after one or two steps. No hash table has to be maintained.
 Applies elsewhere: Web / backend: Find the last event of a type in an append-only log with a "previous of same type" link. • Native / systems: Compilers, undo logs, match finders in compressors. • Audio / DSP / graphics: Search the previous note or key frame of the same channel. • Embedded: Linked records per type in a flash log.
 Watch out: Without a natural limit the chain can be long. Add a maximum number of steps if a missed match is harmless.
-Seen in LuaJIT: 55b1695971 2009-12-08 Common subexpressions are found through one chain per opcode, with the larger operand reference as the search limit. The source calls this "very fast due to the skip-list chains".
+Seen in LuaJIT: 55b1695971 2009-12-08 Common subexpressions are found through one chain per opcode, with the larger operand reference as the search limit. The source calls this "very fast due to the skip-list chains". • Also seen in Cycles (cycles-014): d335dd70ae 2015-12-29 The finished nodes are kept in one set per node name. The message says this saves orders of magnitude for 17,000 nodes, so that the whole process takes 0.01 s on a laptop, with a little more memory. This version had a bug and only processed nodes without connected inputs, so the time is not from a complete run. A fix in June 2016 (8f9e0ec31) added a separate set of all visited nodes and kept the sets per name for the comparison.
 
 ### luajit-009 — Generate in reverse so that unused work never appears
 Lens: algorithms · Source: LuaJIT · Also: Mesa

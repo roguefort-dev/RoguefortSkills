@@ -195,12 +195,12 @@ Watch out: Both components zero gives zero divided by zero; exclude or guard it.
 Seen in astc-encoder: 240bec3f0f 2020-01-12 Replaces the library atan2 by an approximation with the term z / (1 + 0.28 * z * z). • 19ef6ffce8 2026-11-24 Adds a version for a known input range that uses the minimum and maximum of the two sizes and selects, with one division and no special cases.
 
 ### astcenc-050 — Multiply probabilities and take one logarithm
-Lens: cpu-microopt · Source: astc-encoder
+Lens: cpu-microopt · Source: astc-encoder · Also: Cycles
 Principle: The cost of several independent symbols is the sum of their logarithms, which equals the logarithm of the product of the ratios. Multiply first, and call an approximate logarithm once.
 Why it is faster: One division and one logarithm serve all symbols. If counts are small and there are few symbols, the products stay well within the range of a float.
 Applies elsewhere: Web / backend: Combine likelihood ratios of a few features before one logarithm. • Native / systems: Estimate the entropy of a record header in a compressor in this way. • Audio / DSP / graphics: Estimate the bits of a pair of symbols in rate decisions. • Embedded: Use one table lookup for the logarithm of the final ratio.
-Watch out: Products of many terms overflow or underflow, so split them into groups. An approximate logarithm is fine for ranking, but do not use it to size buffers. Measured for this catalogue on a Ryzen 9 7900X: tables of logarithms were faster for counts up to 4096: 2.79-4.72x (brotli-051) against 2.41-3.52x; the product won with chances held as floats
-Seen in astc-encoder: 5d00dcd2b0 2026-11-17 Estimates the cost of the first two bytes of a block from two histograms with this product and one approximate logarithm. It halves all counts every 256 updates, so that the statistics follow recent blocks.
+Watch out: Products of many terms overflow or underflow, so split them into groups. An approximate logarithm is fine for ranking, but do not use it to size buffers. Measured for this catalogue on a Ryzen 9 7900X: tables of logarithms were faster for counts up to 4096: 2.79-4.72x (brotli-051) against 2.41-3.52x; the product won with chances held as floats. For decay along a path, add the exponents; for an early end, compare the sum with the logarithm of the limit.
+Seen in astc-encoder: 5d00dcd2b0 2026-11-17 Estimates the cost of the first two bytes of a block from two histograms with this product and one approximate logarithm. It halves all counts every 256 updates, so that the statistics follow recent blocks. • Also seen in Cycles (cycles-042): 70c02f1479 2014-08-14 The transmittance of varying volumes for shadow rays sums the exponents and calls the exponential function every 8th step and at the end. The message gives about 5% on a cube with a wave texture. The optional ray marching for volumes in the current source still tests every 8th step.
 
 ### astcenc-052 — Turn off unneeded float guarantees one by one
 Lens: compiler-build · Source: astc-encoder

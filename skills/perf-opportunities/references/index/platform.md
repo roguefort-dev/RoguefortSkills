@@ -37,7 +37,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-071 | Use synchronous module compilation in a command-line process | Asynchronous loading keeps a user interface responsive.
 - esbuild-072 | End the process explicitly when only optimisation work remains | When the result has been written and flushed, exit at once. (also: uv)
 - esbuild-073 | Install the real program in place of its launcher script | Do platform selection once at install time.
-- faust-088 | Put each buffer into the fastest memory that still has room for it | Describe the memories of a device as an ordered list of tiers, each with a size range and a reserve that must stay free.
+- faust-088 | Put each buffer into the fastest memory that still has room for it | Describe the memories of a device as an ordered list of tiers, each with a size range and a reserve that must stay free. (also: Cycles)
 - ffmpeg-293 | Skip state-transition instructions when the path taken never entered that state | Legacy vector instructions require a state reset before floating-point code runs.
 - ffmpeg-295 | Probe CPU features once at load time and branch on a cached flag | When the distribution baseline excludes an instruction-set extension that most real machines have, probe it once when the library loads, store a byte, and test that byte at each use. (also: CRoaring)
 - ffmpeg-296 | Use a compiler-native type only when the target executes it in hardware | A language-level type such as a 16-bit float compiles everywhere, but on targets without the instructions it becomes a call to a software emulation routine.
