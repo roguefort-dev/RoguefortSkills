@@ -1,4 +1,4 @@
-# Problems: concurrency (52)
+# Problems: concurrency (54)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -32,6 +32,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - events-in-order-for-each-key | Several threads handle events; those of the same key must be handled one after the other and in order.
 - exclude-a-rare-operation | A frequent operation runs in many threads, and a rare one must not run at the same time as any of them.
 - files-below-a-remote-folder | List the files below a folder of a remote store that answers in pages.
+- files-of-uneven-cost-in-batches | Work on many files with eight workers, but keep the number of files that are in memory at one time limited.
+- files-shared-out-among-workers | Divide a list of files among eight workers; some files turn out not to be needed.
 - item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
 - items-through-several-stages | Each item passes through three stages of work, the last of which needs the other two.
 - jobs-with-conflicts-in-threads | Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
@@ -55,4 +57,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, drained-pages-given-back, entry-that-is-mostly-there, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

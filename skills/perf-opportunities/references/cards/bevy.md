@@ -300,7 +300,7 @@ Why it is faster: The usual way chooses a helper axis, computes two cross produc
 Applies elsewhere: Web / backend: Orient decals along a surface normal. • Native / systems: Build a plane basis for projecting points. • Audio / DSP / graphics: Pan a source around an axis. • Embedded: Align a tool to a surface normal.
 Watch out: The basis jumps where z changes its sign, so do not use it for smooth animation. Sender and receiver of values in this basis have to use the same function. The input must have length 1.
 Seen in Bevy: 1ba9b40235 2025-07-20 Collects several copies of this construction in one function for CPU and shaders and fixes the handling of negative zero. • Also seen in Cycles (cycles-046): 9056d818a1 2023-05-19 Replaced the version with cross product and normalisation by this published formula (Duff et al., 2017). The commit has no message body and so no measurement.
-Where it doesn't help: for very many directions, about a million, where memory limits: it gained nothing reliable, 0.40-5.0x
+Where it doesn't help: for very many directions, about a million, in a build with AVX-512, where the memory limits: 1.03x; in a plain build it kept 2.0x
 
 ### bevy-071 — Replace acos by a short formula when small errors are fine
 Lens: cpu-microopt · Source: Bevy

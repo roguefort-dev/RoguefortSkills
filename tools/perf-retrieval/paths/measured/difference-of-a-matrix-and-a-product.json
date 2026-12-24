@@ -1,0 +1,22 @@
+{"versions":["temporary matrix","temporary matrix, kept","eigen-025 copy, then subtract in place","eigen-025 subtract in place","as written, solve with the wide matrix","eigen-015 solve with the small one"],"cases":{
+"a - b * c, 8 rows":{"unit":"ps","base":{"0":1256,"1":879.5,"2":860.7},"native":{"0":1044,"1":664.7,"2":614.7}},
+"a -= b * c, 8 rows":{"unit":"ps","base":{"1":1116,"3":744.7},"native":{"1":764.3,"3":392.5}},
+"a - b * c, 48 rows":{"unit":"ps","base":{"0":3237,"1":3216,"2":3122},"native":{"0":1631,"1":1599,"2":1504}},
+"a -= b * c, 48 rows":{"unit":"ps","base":{"1":3418,"3":3029},"native":{"1":1861,"3":1414}},
+"a - b * c, 200 rows":{"unit":"ps","base":{"0":13630,"1":12550,"2":12430},"native":{"0":7456,"1":6093,"2":5938}},
+"a -= b * c, 200 rows":{"unit":"ps","base":{"1":12690,"3":12300},"native":{"1":6269,"3":5813}},
+"a - b * c, 1000 rows":{"unit":"ps","base":{"0":80440,"1":78330,"2":78380},"native":{"0":32860,"1":30840,"2":30730}},
+"a -= b * c, 1000 rows":{"unit":"ps","base":{"1":77930,"3":78200},"native":{"1":30770,"3":30790}},
+"s * inverse(r) * w, 8 rows, 8 columns":{"unit":"ps","base":{"4":2653,"5":6152},"native":{"4":2598,"5":4586}},
+"s * inverse(r) * w, 8 rows, 64 columns":{"unit":"ps","base":{"4":1361,"5":1512},"native":{"4":965.3,"5":878.4}},
+"s * inverse(r) * w, 8 rows, 500 columns":{"unit":"ps","base":{"4":1828,"5":819.1},"native":{"4":1409,"5":481.4}},
+"s * inverse(r) * w, 8 rows, 4000 columns":{"unit":"ps","base":{"4":1523,"5":740.6},"native":{"4":1073,"5":402.6}},
+"s * inverse(r) * w, 32 rows, 8 columns":{"unit":"ps","base":{"4":7233,"5":25690},"native":{"4":6767,"5":32210}},
+"s * inverse(r) * w, 32 rows, 64 columns":{"unit":"ps","base":{"4":4321,"5":5157},"native":{"4":3575,"5":4987}},
+"s * inverse(r) * w, 32 rows, 500 columns":{"unit":"ps","base":{"4":4156,"5":2566},"native":{"4":2711,"5":1589}},
+"s * inverse(r) * w, 32 rows, 4000 columns":{"unit":"ps","base":{"4":4382,"5":2362},"native":{"4":3088,"5":1196}},
+"s * inverse(r) * w, 64 rows, 8 columns":{"unit":"ps","base":{"4":13720,"5":62940},"native":{"4":13800,"5":71880}},
+"s * inverse(r) * w, 64 rows, 64 columns":{"unit":"ps","base":{"4":8954,"5":11970},"native":{"4":6826,"5":10900}},
+"s * inverse(r) * w, 64 rows, 500 columns":{"unit":"ps","base":{"4":7964,"5":5036},"native":{"4":4194,"5":3209}},
+"s * inverse(r) * w, 64 rows, 4000 columns":{"unit":"ps","base":{"4":10490,"5":4536},"native":{"4":7476,"5":2253}}
+}}

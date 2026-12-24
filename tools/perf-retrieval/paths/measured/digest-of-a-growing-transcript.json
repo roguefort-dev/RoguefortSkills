@@ -1,0 +1,23 @@
+{"versions":["start: everything kept, hashed from the beginning","boringssl-018, data dropped","the same, data kept","all three algorithms over the first message","golang-054 adapted: from the last digest on"],"cases":{
+"handshake, portable, digest once at the end, per byte":{"unit":"ns","base":{"0":2.554,"1":2.55,"2":2.588,"3":3.146,"4":2.552},"native":{"0":2.312,"1":2.303,"2":2.345,"3":2.845,"4":2.321}},
+"handshake: held at the end":{"unit":"bytes","base":{"0":7525,"1":112,"2":7637,"3":112,"4":7637},"native":{"0":7525,"1":112,"2":7637,"3":112,"4":7637}},
+"handshake, portable, digest at three places, per byte":{"unit":"ns","base":{"0":5.344,"1":2.602,"2":2.645,"3":3.138,"4":2.616},"native":{"0":4.853,"1":2.36,"2":2.388,"3":2.837,"4":2.382}},
+"handshake, portable, digest after every message, per byte":{"unit":"ns","base":{"0":11.63,"1":2.707,"2":2.745,"3":3.401,"4":2.734},"native":{"0":10.56,"1":2.45,"2":2.49,"3":3.08,"4":2.486}},
+"60 pieces of 16 KB, portable, digest once at the end, per byte":{"unit":"ns","base":{"0":2.695,"1":2.505,"2":2.705,"3":2.583,"4":2.694},"native":{"0":2.458,"1":2.277,"2":2.467,"3":2.346,"4":2.458}},
+"60 pieces of 16 KB: held at the end":{"unit":"bytes","base":{"0":983000,"1":112,"2":983200,"3":112,"4":983200},"native":{"0":983000,"1":112,"2":983200,"3":112,"4":983200}},
+"60 pieces of 16 KB, portable, digest at three places, per byte":{"unit":"ns","base":{"0":5.263,"1":2.505,"2":2.688,"3":2.584,"4":2.685},"native":{"0":4.813,"1":2.273,"2":2.465,"3":2.347,"4":2.471}},
+"60 pieces of 16 KB, portable, digest after every message, per byte":{"unit":"ns","base":{"0":76.44,"1":2.52,"2":2.726,"3":2.602,"4":2.709},"native":{"0":69.35,"1":2.285,"2":2.477,"3":2.357,"4":2.477}},
+"200 tiny messages, portable, digest once at the end, per byte":{"unit":"ns","base":{"0":3.183,"1":3.014,"2":3.618,"3":3.017,"4":3.068},"native":{"0":2.866,"1":2.82,"2":3.42,"3":2.799,"4":2.833}},
+"200 tiny messages: held at the end":{"unit":"bytes","base":{"0":4388,"1":112,"2":4500,"3":112,"4":4500},"native":{"0":4388,"1":112,"2":4500,"3":112,"4":4500}},
+"200 tiny messages, portable, digest at three places, per byte":{"unit":"ns","base":{"0":5.928,"1":3.118,"2":3.748,"3":3.128,"4":3.472},"native":{"0":5.449,"1":2.909,"2":3.533,"3":2.882,"4":3.232}},
+"200 tiny messages, portable, digest after every message, per byte":{"unit":"ns","base":{"0":258.3,"1":11.72,"2":12.46,"3":11.68,"4":12.56},"native":{"0":233.8,"1":10.85,"2":11.47,"3":10.75,"4":11.71}},
+"handshake, with instructions, digest once at the end, per byte":{"unit":"ns","base":{"0":0.6571,"1":0.4977,"2":0.7081,"3":0.605,"4":0.7467},"native":{"0":0.6462,"1":0.496,"2":0.757,"3":0.6035,"4":0.6861}},
+"handshake, with instructions, digest at three places, per byte":{"unit":"ns","base":{"0":1.28,"1":0.5088,"2":0.7201,"3":0.639,"4":0.6621},"native":{"0":1.265,"1":0.5082,"2":0.7342,"3":0.638,"4":0.6742}},
+"handshake, with instructions, digest after every message, per byte":{"unit":"ns","base":{"0":2.338,"1":0.5563,"2":0.6425,"3":0.7074,"4":0.6572},"native":{"0":2.328,"1":0.5563,"2":0.6903,"3":0.7055,"4":0.6616}},
+"60 pieces of 16 KB, with instructions, digest once at the end, per byte":{"unit":"ns","base":{"0":0.5843,"1":0.4602,"2":0.5991,"3":0.4772,"4":0.5985},"native":{"0":0.6073,"1":0.4616,"2":0.6067,"3":0.4755,"4":0.6064}},
+"60 pieces of 16 KB, with instructions, digest at three places, per byte":{"unit":"ns","base":{"0":1.078,"1":0.4613,"2":0.6034,"3":0.478,"4":0.6013},"native":{"0":1.094,"1":0.4618,"2":0.6099,"3":0.477,"4":0.6062}},
+"60 pieces of 16 KB, with instructions, digest after every message, per byte":{"unit":"ns","base":{"0":14.28,"1":0.4653,"2":0.6118,"3":0.4793,"4":0.6113},"native":{"0":14.28,"1":0.4673,"2":0.6154,"3":0.48,"4":0.6107}},
+"200 tiny messages, with instructions, digest once at the end, per byte":{"unit":"ns","base":{"0":0.8994,"1":0.8348,"2":1.147,"3":0.8341,"4":0.9157},"native":{"0":0.8885,"1":0.8228,"2":1.137,"3":0.8224,"4":0.898}},
+"200 tiny messages, with instructions, digest at three places, per byte":{"unit":"ns","base":{"0":1.404,"1":0.8642,"2":1.215,"3":0.8646,"4":0.9423},"native":{"0":1.426,"1":0.8515,"2":1.181,"3":0.8511,"4":0.9511}},
+"200 tiny messages, with instructions, digest after every message, per byte":{"unit":"ns","base":{"0":48.73,"1":3.305,"2":3.568,"3":3.33,"4":3.635},"native":{"0":48.62,"1":3.323,"2":3.593,"3":3.324,"4":3.685}}
+}}

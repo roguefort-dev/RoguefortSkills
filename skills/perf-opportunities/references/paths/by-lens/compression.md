@@ -1,4 +1,4 @@
-# Problems: compression (38)
+# Problems: compression (42)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -21,11 +21,15 @@ Format: `page | problem`. The page is ../<page>.md.
 - columns-with-gaps-to-rows | Turn many columns with missing values into a list of (column, value) for each row.
 - comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second.
 - csv-block-to-columns | Read a block of text with rows of cells, some in quotes, into typed columns.
+- decimal-floats-in-few-bits | Keep a column of 64-bit floats that were decimal numbers (prices, readings) in blocks, so that every value comes back bit for bit.
+- decode-short-runs | Decode many short runs of wanted rows out of a packed column.
+- directions-in-few-bytes | Store vectors of length 1 in 4 bytes each and get them back.
 - element-of-an-object-by-number | Read elements of many objects; each access has the number of an object and an index in it.
 - encode-a-block-of-numbers | Encode a block of 64-bit numbers of a time series small, and decode it again.
 - equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 - letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
 - mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
+- number-inside-sorted-keys | Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.
 - offsets-of-texts-before-a-compressor | Write the offsets of a text column (32 bits each) so that they take little room, and read them back as offsets.
 - one-model-size-chosen-by-its-error | Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted.
 - ones-in-a-bitmap | Count the set bits of a byte array.
@@ -41,4 +45,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance

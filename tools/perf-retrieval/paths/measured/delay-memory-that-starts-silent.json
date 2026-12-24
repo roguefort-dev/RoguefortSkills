@@ -1,0 +1,17 @@
+{"versions":["start: cleared at the creation","supercollider-016","aeron-033 adapted: cleared from behind, a piece in each block","jemalloc-126, jemalloc-125: zeros of the system"],"cases":{
+"creation alone, 4096 samples":{"unit":"ns","base":{"0":375.7,"1":1.093,"2":1.092,"3":127},"native":{"0":378.3,"1":1.147,"2":1.15,"3":130.1}},
+"creation and 32 blocks, 4096 samples, fixed delay":{"unit":"ns","base":{"0":0.854,"1":0.6906,"2":0.8487,"3":0.765},"native":{"0":0.8735,"1":0.7015,"2":0.9937,"3":0.7568}},
+"after the line is full, 4096 samples, fixed delay":{"unit":"ns","base":{"0":0.4812,"1":0.4876,"2":0.5064},"native":{"0":0.4539,"1":0.461,"2":0.4725}},
+"creation and 32 blocks, 4096 samples, moving delay":{"unit":"ns","base":{"0":0.841,"1":0.6956,"2":0.8784,"3":0.7887},"native":{"0":0.8894,"1":0.6973,"2":1.041,"3":0.7293}},
+"after the line is full, 4096 samples, moving delay":{"unit":"ns","base":{"0":0.4775,"1":0.4743,"2":0.5088},"native":{"0":0.4627,"1":0.4571,"2":0.4742}},
+"creation alone, 65536 samples":{"unit":"ns","base":{"0":2110,"1":1.104,"2":1.129,"3":1679},"native":{"0":4316,"1":1.145,"2":1.151,"3":1688}},
+"creation and 32 blocks, 65536 samples, fixed delay":{"unit":"ns","base":{"0":1.857,"1":0.6559,"2":1.546,"3":1.55},"native":{"0":2.217,"1":0.6423,"2":1.833,"3":1.456}},
+"after the line is full, 65536 samples, fixed delay":{"unit":"ns","base":{"0":0.4839,"1":0.4895,"2":0.519},"native":{"0":0.4845,"1":0.488,"2":0.5128}},
+"creation and 32 blocks, 65536 samples, moving delay":{"unit":"ns","base":{"0":1.98,"1":0.6699,"2":1.981,"3":1.565},"native":{"0":3.15,"1":0.6818,"2":1.537,"3":1.542}},
+"after the line is full, 65536 samples, moving delay":{"unit":"ns","base":{"0":0.5039,"1":0.5114,"2":0.5328},"native":{"0":0.4696,"1":0.4721,"2":0.4957}},
+"creation alone, 1048576 samples":{"unit":"ns","base":{"0":45980,"1":1.103,"2":1.103,"3":8225},"native":{"0":48700,"1":1.111,"2":1.093,"3":13390}},
+"creation and 32 blocks, 1048576 samples, fixed delay":{"unit":"ns","base":{"0":27.47,"1":0.6457,"2":1.323,"3":17.81},"native":{"0":27.54,"1":0.6655,"2":1.325,"3":19.96}},
+"after the line is full, 1048576 samples, fixed delay":{"unit":"ns","base":{"0":0.4994,"1":0.497,"2":0.5365},"native":{"0":0.4933,"1":0.4965,"2":0.5124}},
+"creation and 32 blocks, 1048576 samples, moving delay":{"unit":"ns","base":{"0":24.49,"1":0.631,"2":1.266,"3":12.56},"native":{"0":27.95,"1":0.7112,"2":1.39,"3":16.82}},
+"after the line is full, 1048576 samples, moving delay":{"unit":"ns","base":{"0":0.5291,"1":0.5361,"2":0.5575},"native":{"0":0.5179,"1":0.5198,"2":0.5343}}
+}}

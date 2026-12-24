@@ -25,5 +25,6 @@ Problem: Find where a name in source text ends.
 ## Notes
 
 - See the path `characters-of-a-set-in-16-bit-text` if the text has 16-bit units and the search is for a few characters.
+- See the path `first-byte-of-a-class` if you go through a whole byte text from hit to hit.
 - Here every byte above 127 ends the name.
 - G needs a shuffle of bytes by an index (SSSE3).

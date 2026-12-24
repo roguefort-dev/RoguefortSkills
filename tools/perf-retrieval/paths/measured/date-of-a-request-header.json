@@ -1,0 +1,6 @@
+{"versions":["start: general reader, three layouts","folly-048","fixed layout, simdjson-089 adapted: digits by words","duckdb-094, general reader","duckdb-094, fixed layout","duckdb-094, 4 entries, fixed layout"],"cases":{
+"each date is new":{"unit":"ns","base":{"0":32.23,"1":23.98,"2":21.03,"3":33.51,"4":24.72,"5":24.52},"native":{"0":31.2,"1":22.57,"2":20.03,"3":32.43,"4":22.56,"5":23.21}},
+"9 of 10 dates repeat the last one":{"unit":"ns","base":{"0":20.51,"1":13.7,"2":12.48,"3":6.698,"4":6.072,"5":6.637},"native":{"0":20.23,"1":12.82,"2":12.18,"3":6.534,"4":5.964,"5":6.549}},
+"two clients take turns, 9 of 10 dates repeat":{"unit":"ns","base":{"0":23.48,"1":15.39,"2":13.84,"3":25.78,"4":16.56,"5":9.943},"native":{"0":23.19,"1":14.32,"2":13.4,"3":24.99,"4":15.32,"5":9.954}},
+"1 in 10 has an old layout":{"unit":"ns","base":{"0":34,"1":25.99,"2":23.3,"3":35.47,"4":27.12,"5":27.41},"native":{"0":32.68,"1":24.47,"2":22.33,"3":34.12,"4":24.99,"5":25.91}}
+}}

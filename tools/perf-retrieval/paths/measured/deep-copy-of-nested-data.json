@@ -1,0 +1,5 @@
+{"versions":["start: every step for every value","sqlite-012 simple values first","the same, table only for lists used twice","postgresql-111 copy noted in the old list (stands for)","croaring-075 lists by number, block copy"],"cases":{
+"2,000 numbers":{"unit":"ns","base":{"0":21.89,"1":6.301,"2":6.141,"3":5.83,"4":0.2555},"native":{"0":21.03,"1":6.101,"2":5.854,"3":5.822,"4":0.2561}},
+"300 rows of 7 values":{"unit":"ns","base":{"0":43.74,"1":25.36,"2":13.11,"3":12.36,"4":0.5647},"native":{"0":45.03,"1":26.09,"2":13.08,"3":12.23,"4":0.5559}},
+"tree of small lists":{"unit":"ns","base":{"0":59.79,"1":47.91,"2":29.17,"3":27.33,"4":0.4512},"native":{"0":60.85,"1":48.64,"2":28.4,"3":27.67,"4":0.4308}}
+}}

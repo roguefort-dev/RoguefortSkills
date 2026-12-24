@@ -1,4 +1,4 @@
-# Problems: allocation (49)
+# Problems: allocation (53)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -26,7 +26,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - compressor-called-for-small-inputs | Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
 - compute-then-write-strips | Compute a result strip by strip and write each strip to a file.
 - contexts-that-are-rarely-read | Give each nested call a context that depends on all its callers, although hardly any call reads it.
+- decode-to-scratch-buffer | Decode a message whose decoded length is not known and hand it over in one piece.
 - decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
+- delete-all-entries | Empty a cache with a hash table and a list by age, whose entries were allocated one by one.
+- destination-that-lends-its-memory | Produce blocks and hand them to a destination that is known only through an interface.
+- device-buffers-made-and-freed-over-frames | Give a program the device buffers that it makes and frees in every frame.
 - drained-pages-given-back | Read a table of many megabytes once from front to back, and give its memory back to the system.
 - entry-that-is-mostly-there | Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there.
 - feed-library-that-reads | Hand received data to a library that reads through a stream object of its own.
@@ -52,4 +56,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

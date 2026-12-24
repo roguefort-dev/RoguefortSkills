@@ -8,4 +8,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - export-of-metrics | Write all metrics of a store as lines of text, again and again.
 - system-statistics-read-in-a-loop | A loop with a fixed time for each round shows a value (memory, load) that takes a slow call to the system.
 
-Pages in other lists that use a technique of this lens: count-in-many-threads
+Pages in other lists that use a technique of this lens: count-in-many-threads, filter-in-front-of-a-table

@@ -224,7 +224,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ppsspp-072 | Remove false dependencies that force batches to be split | A batching pipeline often flushes on any state change, including changes that don't affect pending work. (also: Mesa) [path: buffer-rewritten-while-a-device-reads-it]
 - ppsspp-108 | Know metadata at generation time instead of querying the driver | If you generate code yourself, you already know which inputs it uses.
 - ppsspp-123 | Early-out in a shader when the effect would not be visible | A costly per-pixel filter is pointless when its output can't differ visibly from a plain sample.
-- ppsspp-138 | Stream GPU uploads through linear sub-allocated buffers | Creating a new image or memory allocation per upload is slow, and so is locking a resource the GPU may still be reading. (also: Filament)
+- ppsspp-138 | Stream GPU uploads through linear sub-allocated buffers | Creating a new image or memory allocation per upload is slow, and so is locking a resource the GPU may still be reading. (also: Filament) [path: device-buffers-made-and-freed-over-frames]
 - ppsspp-152 | Make rejected pixels invisible instead of discarding them | A `discard` in a fragment shader stops the GPU from doing depth and stencil testing before shading, and it is costly on tile-based GPUs.
 - ppsspp-162 | Merge consecutive passes that target the same output | On tiled GPUs, each render pass loads the framebuffer from memory and stores it back. [path: drawing-that-switches-between-pictures]
 - ppsspp-163 | Tell the hardware what you won't need, and fold transitions into the pass | Mark attachments whose contents aren't needed after a pass as "don't care" for storing, so the GPU skips writing them back.

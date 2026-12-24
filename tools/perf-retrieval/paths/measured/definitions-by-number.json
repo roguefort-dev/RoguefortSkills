@@ -1,0 +1,17 @@
+{"versions":["16 bytes, wide fields","haproxy-050 without padding, 10 bytes","haproxy-050 narrow fields, 12 bytes","sqlite-054 small fields apart, 4 + 8 bytes (adaptation)"],"cases":{
+"2000 definitions, aliases followed to a number, per question":{"unit":"ns","base":{"0":2.346,"1":2.385,"2":2.298,"3":2.326},"native":{"0":2.524,"1":2.36,"2":2.396,"3":2.292}},
+"2000 definitions, type of any definition":{"unit":"ns","base":{"0":0.3665,"1":0.4021,"2":0.3649,"3":0.3609},"native":{"0":0.3811,"1":0.4005,"2":0.379,"3":0.3744}},
+"2000 definitions, all in order":{"unit":"ns","base":{"0":0.306,"1":0.4144,"2":0.3165,"3":0.496},"native":{"0":0.58,"1":0.598,"2":0.718,"3":0.5134}},
+"2000 definitions, read and changed, per definition":{"unit":"ns","base":{"0":1.844,"1":1.828,"2":1.832,"3":1.849},"native":{"0":1.789,"1":1.81,"2":1.874,"3":1.876}},
+"2000 definitions, list written, per definition":{"unit":"ns","base":{"0":0.3846,"1":0.592,"2":0.6815,"3":0.986},"native":{"0":0.387,"1":0.604,"2":0.6716,"3":0.968}},
+"60000 definitions, aliases followed to a number, per question":{"unit":"ns","base":{"0":2.904,"1":2.698,"2":2.747,"3":2.66},"native":{"0":3.127,"1":2.7,"2":2.853,"3":2.61}},
+"60000 definitions, type of any definition":{"unit":"ns","base":{"0":0.5543,"1":0.5606,"2":0.497,"3":0.4043},"native":{"0":0.5672,"1":0.5399,"2":0.5336,"3":0.3905}},
+"60000 definitions, all in order":{"unit":"ns","base":{"0":1.305,"1":1.381,"2":1.05,"3":1.435},"native":{"0":0.5737,"1":0.6003,"2":0.7188,"3":0.4633}},
+"60000 definitions, read and changed, per definition":{"unit":"ns","base":{"0":2.309,"1":2.25,"2":2.22,"3":2.197},"native":{"0":2.203,"1":2.225,"2":2.335,"3":2.252}},
+"60000 definitions, list written, per definition":{"unit":"ns","base":{"0":0.395,"1":0.578,"2":0.6696,"3":1.008},"native":{"0":0.4017,"1":0.5907,"2":0.6654,"3":0.9872}},
+"3000000 definitions, aliases followed to a number, per question":{"unit":"ns","base":{"0":6.419,"1":5.987,"2":6.106,"3":7.529},"native":{"0":8.3,"1":7.057,"2":8.229,"3":8.307}},
+"3000000 definitions, type of any definition":{"unit":"ns","base":{"0":2.168,"1":2.593,"2":2.627,"3":2.292},"native":{"0":2.681,"1":2.89,"2":2.267,"3":1.015}},
+"3000000 definitions, all in order":{"unit":"ns","base":{"0":1.338,"1":1.458,"2":1.341,"3":1.472},"native":{"0":0.5681,"1":0.5963,"2":0.7133,"3":1.536}},
+"3000000 definitions, read and changed, per definition":{"unit":"ns","base":{"0":4.978,"1":5.4,"2":5.088,"3":5.15},"native":{"0":5.661,"1":6.494,"2":5.494,"3":6.206}},
+"3000000 definitions, list written, per definition":{"unit":"ns","base":{"0":0.6606,"1":0.6492,"2":0.7222,"3":1.089},"native":{"0":0.6641,"1":0.6526,"2":0.7204,"3":1.038}}
+}}

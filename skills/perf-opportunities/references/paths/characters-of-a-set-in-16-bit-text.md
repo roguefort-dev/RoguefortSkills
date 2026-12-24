@@ -29,5 +29,6 @@ Problem: Find the next character that belongs to a small fixed set (ASCII) in te
 ## Notes
 
 - See the path `end-of-a-name-in-source-text` if the end of a name in byte text is wanted.
+- See the path `first-byte-of-a-class` if the text has bytes.
 - The two tables of 16 entries need SSSE3.
 - Packing turns units from 0x8000 up into 0, so the packed versions must not search for the character 0.

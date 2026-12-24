@@ -1,4 +1,4 @@
-# Problems: algorithms (299)
+# Problems: algorithms (324)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -104,9 +104,19 @@ Format: `page | problem`. The page is ../<page>.md.
 - curves-cut-by-a-window | Turn curves into points under a matrix and keep the points that lie in the visible window.
 - curves-mostly-outside-the-view | Cut curves into lines that are flat enough, for a view that shows only a part of them.
 - curves-on-the-right-of-a-pixel | For each pixel, add up the directions of the curves of an outline that a ray to the right crosses, to know whether it lies inside.
+- dead-entries-in-lists-without-order | Take a few dead entries out of lists whose order does not matter.
+- dead-entries-in-many-lists | Take a set of dead entries out of the lists that hold them; the others keep their order.
 - dead-objects-swept-into-free-lists | After marking, make the dead objects of all blocks of a heap free for new ones.
+- decoded-blocks-in-a-small-cache | Keep the recently decoded blocks of a texture in a small cache for single reads.
+- deep-copy-of-nested-data | Copy nested lists in depth; a list that is used twice must be used twice in the copy as well.
+- delays-that-must-differ | Give each waiting thread a delay from a small range, so that they do not all wake up together.
 - depth-first-order-of-a-graph | Walk a graph depth first and list each node after its children.
 - descriptions-compared-again-and-again | Count or find where a large description (a list of entries) differs from the one before, many times over the same items.
+- dft-of-composite-size | Compute the discrete Fourier transform of P x Q complex 32-bit floats.
+- dictionary-with-shared-endings | Store a sorted list of words in few bytes and answer whether a word is in it.
+- difference-of-a-matrix-and-a-product | Compute a matrix minus the product of two others.
+- different-values-of-one-list | List the different values of one list of 32-bit numbers.
+- digest-of-a-growing-transcript | Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message.
 - digest-of-a-hidden-length | The SHA-256 digest of a message inside a record of known size, when the time must not show how long the message is.
 - distances-to-one-vector | Compute the cosine distances of one vector to all rows of a table.
 - distinct-codes-in-a-column | Count how many of the codes of a dictionary occur in a column.
@@ -163,9 +173,22 @@ Format: `page | problem`. The page is ../<page>.md.
 - field-that-is-a-text-or-a-list | Read a field that may hold a text, a list of texts or a table of texts.
 - fields-deleted-by-name-from-a-list | Fill a list with the header fields of a request, delete all fields with certain names, and read the rest.
 - fields-of-messages-found-by-name | A reader of messages finds, for each name in a message, the field of a record that is known in advance.
+- fields-of-records-in-order | Find the column number for the name of every field, record after record.
+- file-name-from-an-address | Cut the file name out of an address: end at "?" or "#", start behind the last "/", decode percent signs.
+- files-below-rejected-folders | List the files that pass a filter on their folder values (year, month, day, shop).
 - files-that-differ-between-folder-trees | List the files that differ between a folder tree and one or several older versions of it; each folder is stored with a hash.
+- files-that-import-each-other | Find for each file of an import graph the length of the shortest way back to itself, if there is one.
 - filter-before-a-dear-lookup | A cheap filter stands in front of a dear look-up; decide whether to ask it.
+- filter-column-by-bitmap | Copy the values of a column whose bit is set in a bitmap to the front of a new array.
+- filter-columns-by-rows-or-mask | Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand.
+- filter-length-for-a-stated-quality | Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output.
+- filter-several-columns-by-one-mask | Copy the kept rows of one or more columns; only a mask with a byte for each row is at hand.
+- find-substring | Find the first place of a short text in a longer one.
+- finished-groups-that-stay | Build thousands of small sorted groups without double entries once, and keep them for the whole run.
+- first-byte-of-a-class | Go through a text from one byte of a class (digits, some signs) to the next.
 - first-crossing-on-a-ray | Find where a ray first goes below a height field.
+- first-day-of-a-month | Replace each day number of a column by that of the first day of its month.
+- first-few-rows-of-each-group | Find the k smallest values of each group in a million rows.
 - group-items-by-key | Build, for each key, the list of its items.
 - group-numbers-with-a-text-in-the-key | Give each row the number of its group, where the key is made of columns of whole numbers and one column of texts.
 - group-of-queries-against-boxes | Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
@@ -252,6 +275,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 - rotate-by-a-secret-amount | Rotate a short buffer of bytes by an amount that must not show in time or memory accesses.
 - rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span.
+- rows-of-one-year | Mark the rows of a column of day numbers that lie in a certain year.
 - rows-picked-from-many-batches | Build a column from a list of (batch, row) pairs, where each batch knows how its values are stored.
 - rows-with-a-larger-partner | Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
 - running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
@@ -264,6 +288,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - small-map-with-one-value-changed | Make a new version of a map that is never changed, in which one key that it already has gets another value; older versions stay readable.
 - smallest-k-with-row | Find the rows with the k smallest values, in order, and read a wide part of those rows.
 - soft-spots-around-random-points | Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place.
+- solve-inside-a-chain-of-products | Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide.
 - solve-small-symmetric-system | Solve 3 or 4 linear equations with a symmetric matrix.
 - sort-by-many-number-columns | Give the order of rows by several columns of whole numbers.
 - sorted-index-from-entries-in-any-order | Make an index in the order of the positions from entries that come in any order.
@@ -302,4 +327,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, dictionaries-merged-into-one, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, field-read-where-shapes-vary, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, date-of-a-day-number, day-number-of-a-date, delay-of-a-few-or-many-samples, deleted-rows-out-of-matches, dictionaries-merged-into-one, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, field-read-where-shapes-vary, files-shared-out-among-workers, filter-in-front-of-a-table, filter-on-one-side-of-a-join, filter-whose-setting-glides, find-record-key-in-short-list, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

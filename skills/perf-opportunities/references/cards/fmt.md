@@ -99,7 +99,7 @@ Lens: lookup-tables · Source: fmt
 Principle: When a value has only a few hundred possible outcomes, store the final bytes for each one, padded to a register width. Put the length in a spare byte of the same entry. Output becomes one load, one store and one addition.
 Why it is faster: Sign tests, digit splits and length branches move to build time. The fixed-width store writes a few surplus bytes, which is cheaper than a copy of variable length.
 Applies elsewhere: Web / backend: HTTP status lines, header names and small integers in responses. • Native / systems: Opcode names in disassemblers, or escape sequences per byte. • Audio / DSP / graphics: Note names and parameter labels for all 128 MIDI values. • Embedded: Segment patterns for every displayable digit pair.
-Watch out: The table takes cache space from other data; about 650 exponents need 5 KB. The buffer must have room for the surplus bytes, or the last entries need an exact copy.
+Watch out: The table takes cache space from other data; about 650 exponents need 5 KB. The buffer must have room for the surplus bytes, or the last entries need an exact copy. Measured for this catalogue on a Ryzen 9 7900X: for the length in the head of a reply, pieces stored with a fixed width ran 1.19-1.21x as fast as digits by division; copied with their exact length they lost, 0.83-0.97x
 Seen in fmt: 028a422eef 2026-11-16 Took over zmij with an optional table of exponent strings that holds text and length in eight bytes per exponent.
 Where it doesn't help: when all pieces have the same length, in a native build: it ran at 0.79-1.01x of computing the digits; mixed lengths gained 1.7-2.7x
 

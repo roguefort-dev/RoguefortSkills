@@ -114,6 +114,7 @@ S same
 > hits: only about 50 different values; size: 2,000 values or more | ^(2000|200000) values, 50 different ones
 > shape: all values below about twice their number | from a range twice as large
 > order: each list goes on where the one before ended | lists follow
+X different-values-of-one-list | if all values stand in one list
 N The vectors of G compare 4 values with SSE2, which every 64-bit x86 processor has.
 N H needs room for the largest value: set a limit before it is chosen.
 > hits: only about 50 different values; size: about 60 values | ^60 values, 50 different ones

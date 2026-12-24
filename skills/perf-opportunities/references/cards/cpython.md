@@ -161,7 +161,7 @@ Why it is faster: Each node only needs finished children, so the order within th
 Applies elsewhere: Web / backend: Process both images of a pair and then their combination, rather than all images first. • Native / systems: Depth-first evaluation of any tree of merges: sums, hashes, compactions. • Audio / DSP / graphics: Update bounding volumes bottom-up in such an order when they are stored by level. • Embedded: Worthwhile only if the array is larger than the fast memory.
 Watch out: The gain exists only if the heap does not fit in the cache. The index arithmetic is easy to get wrong at the end of the array, so compare with the simple version for all small sizes.
 Seen in CPython: bc33e57d56 2015-05-11 Uses this order for heaps in the C part of the module; smaller ones keep the simple loop.
-Where it doesn't help: for data that fits the caches or already rises: building level by level was as fast or up to 1.43x faster • for about 3 million random items of 8 bytes: it gained nothing, 0.90-1.04x; only large items out of cache gain
+Where it doesn't help: for data that fits the caches or already rises: building level by level was 1.05-1.29x faster • for about 3 million random items of 8 bytes: it gained nothing, 0.90-1.04x; only large items out of cache gain
 
 ### cpython-091 — Reduce the operands before the expensive steps
 Lens: cpu-microopt · Source: CPython

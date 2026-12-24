@@ -1,4 +1,4 @@
-# Problems: io (13)
+# Problems: io (14)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,6 +7,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - cache-whose-stored-total-is-wrong | A cache on disk keeps its total size as a number in a file; if the number is wrong, entries are deleted for nothing or too few leave.
 - cached-file-read-by-a-map | Read pieces at random places of a file whose pages are mostly in memory.
 - columns-joined-by-chance-of-use | Read the columns of the next group of rows from a distant file, when some columns are needed only if a filter lets a row pass.
+- delay-memory-that-starts-silent | Start a delay line in memory that was used before; reads before the first full round must give silence.
 - facts-about-many-files | Find size and kind of each of 200 files in a folder.
 - files-merged-in-several-rounds | There are more sorted files than one merge can take; merge some of them first, so that a last merge can take the rest.
 - large-value-in-a-commit | Commit one large value: it must be safe, and in the end stand in its place in the data file.
@@ -16,4 +17,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - start-of-a-file-asked-again | Answer questions about the first 16 bytes of a file, again and again.
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already.
 
-Pages in other lists that use a technique of this lens: buffer-rewritten-while-a-device-reads-it, bytes-passed-between-two-ends, cache-entries-packed-by-use, changes-stored-in-a-slow-place, cleaning-paid-by-those-who-take, common-versions-over-a-network, compiled-code-read-from-a-file, completion-to-object-and-kind, csv-block-to-columns, data-that-travels-with-commands, digest-over-scattered-pieces, draws-that-change-a-few-settings, entries-of-a-new-period, entries-that-must-be-visible-at-once, equal-files-from-many-packages, event-list-that-came-back-full, few-random-bytes-at-a-time, history-of-changing-values, message-in-pieces, record-made-of-several-pieces, small-files-served-again-and-again, stored-reply-that-is-checked-again, tiles-missing-in-a-batch, undo-point-before-each-unit
+Pages in other lists that use a technique of this lens: buffer-rewritten-while-a-device-reads-it, bytes-passed-between-two-ends, cache-entries-packed-by-use, changes-stored-in-a-slow-place, cleaning-paid-by-those-who-take, common-versions-over-a-network, compiled-code-read-from-a-file, completion-to-object-and-kind, csv-block-to-columns, data-that-travels-with-commands, decode-short-runs, digest-over-scattered-pieces, draws-that-change-a-few-settings, entries-of-a-new-period, entries-that-must-be-visible-at-once, equal-files-from-many-packages, event-list-that-came-back-full, few-random-bytes-at-a-time, files-looked-for-in-many-folders, history-of-changing-values, message-in-pieces, record-made-of-several-pieces, small-files-served-again-and-again, stored-reply-that-is-checked-again, tiles-missing-in-a-batch, undo-point-before-each-unit

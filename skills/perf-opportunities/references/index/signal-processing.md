@@ -40,7 +40,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pffft-029 | Use a cheaper product when one operand is known to be real | A symmetric, zero-phase filter has a purely real frequency response. (also: r8brain-free-src)
 - pffft-032 | Decimate with integrators and combs in wrapping integers | A cascade of running sums at the input rate, then differences at the output rate, equals a moving-average filter of any length without multiplications.
 - r8brain-032 | Trade waiting time for less work with longer transform blocks | Block filtering throws away as many outputs of each transform as the filter is long.
-- skia-123 | Write a ring buffer twice so windows are contiguous | Store each new sample at position p and at p + size. [path: taps-of-a-signal-delayed-twice, window-over-ring-buffer]
+- skia-123 | Write a ring buffer twice so windows are contiguous | Store each new sample at position p and at p + size. [path: taps-of-a-signal-delayed-twice, window-over-ring-buffer, delay-of-a-few-or-many-samples]
 - soundtouch-021 | Weight the fixed side of a repeated correlation once | When one block is compared with many shifted blocks under the same weights, multiply the weights into the fixed block before the loop.
 - speexdsp-055 | Use the transposed form so a recursive filter keeps one state array | The direct form of a recursive filter keeps past inputs and past outputs. (also: Csound) [path: cascade-of-second-order-stages]
 - speexdsp-056 | When splitting into two bands, compute only kept samples and share the products | A band split followed by keeping every second sample wastes half the filtering.

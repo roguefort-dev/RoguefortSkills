@@ -1,0 +1,4 @@
+{"versions":["two stages, general routine for each","liquiddsp-012 plans within plans, small kernels","opus-085 kernel for this size, in lanes"],"cases":{
+"size 240":{"unit":"ns","base":{"0":4799,"1":1024,"2":408.4},"native":{"0":4405,"1":956.8,"2":421.4}},
+"size 1024":{"unit":"ns","base":{"0":44750,"1":5209,"2":1963},"native":{"0":45470,"1":4618,"2":1789}}
+}}

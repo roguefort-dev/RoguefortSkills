@@ -1,0 +1,8 @@
+{"versions":["pattern read again for each value","questdb, steps made once","questdb, later form: own code for the pattern","simdjson-089 digits gathered, eight at once","polars-038 small cache in front of the start","polars-038 small cache in front of the steps","steps, last text remembered"],"cases":{
+"yyyy-MM-dd HH:mm:ss, dates at random":{"unit":"ns","base":{"0":32.56,"1":21.4,"2":9.316,"3":14.33,"4":41.14,"5":31.16,"6":23.19},"native":{"0":28.37,"1":20.96,"2":9.799,"3":14.51,"4":39.29,"5":30.57,"6":23.62}},
+"yyyy-MM-dd HH:mm:ss, dates of 300 days":{"unit":"ns","base":{"0":32.46,"1":21.32,"2":9.389,"3":14.08,"4":25.5,"5":22.66,"6":24.28},"native":{"0":43.78,"1":30.98,"2":10.54,"3":20.89,"4":34.23,"5":30.31,"6":40.86}},
+"yyyy-MM-dd HH:mm:ss, dates in rows of the same second":{"unit":"ns","base":{"0":33.38,"1":26.02,"2":10,"3":18.8,"4":19.52,"5":18.62,"6":6.306},"native":{"0":28.93,"1":20.99,"2":9.499,"3":14.55,"4":14.74,"5":14.54,"6":5.462}},
+"dd.MM.yyyy, dates at random":{"unit":"ns","base":{"0":15.82,"1":13.17,"2":7.346,"3":12.38,"4":22.8,"5":20.48,"6":14.91},"native":{"0":16.03,"1":13.3,"2":8.513,"3":12.04,"4":22.85,"5":20.74,"6":14.83}},
+"dd.MM.yyyy, dates of 300 days":{"unit":"ns","base":{"0":15.71,"1":13.16,"2":7.329,"3":12.32,"4":19.32,"5":18.35,"6":14.85},"native":{"0":16,"1":13.21,"2":8.487,"3":12.04,"4":19.32,"5":18.4,"6":14.74}},
+"dd.MM.yyyy, dates in rows of the same second":{"unit":"ns","base":{"0":15.66,"1":13.15,"2":7.229,"3":12.34,"4":11.65,"5":11.64,"6":3.686},"native":{"0":15.97,"1":13.21,"2":8.479,"3":12,"4":11.78,"5":11.88,"6":3.87}}
+}}

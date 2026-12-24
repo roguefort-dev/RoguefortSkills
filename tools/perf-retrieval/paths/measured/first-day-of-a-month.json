@@ -1,0 +1,7 @@
+{"versions":["a calendar object for each row","datafusion integer arithmetic","duckdb-094 same month as the last, else object","same month as the last, else arithmetic","duckdb-100 table of 200 years","datafusion, duckdb-047 the constant converted"],"cases":{
+"first day of the month, random days of 60 years":{"unit":"ns","base":{"0":24.38,"1":2.723,"2":25.95,"3":8.071,"4":0.4291},"native":{"0":24.66,"1":0.7314,"2":24.66,"3":7.778,"4":0.4271}},
+"rows of 2004, random days of 60 years":{"unit":"ns","base":{"0":18.76,"1":2.302,"5":0.0866},"native":{"0":18.14,"1":0.613,"5":0.0303}},
+"first day of the month, sorted days":{"unit":"ns","base":{"0":18.99,"1":2.754,"2":2.236,"3":0.774,"4":0.3967},"native":{"0":18.58,"1":0.7314,"2":2.123,"3":0.9071,"4":0.4035}},
+"first day of the month, random years 1 to 9999":{"unit":"ns","base":{"0":24.24,"1":2.713,"2":25.87,"3":8.188,"4":4.689},"native":{"0":24.68,"1":0.7253,"2":24.59,"3":7.72,"4":4.247}},
+"rows of 2004, random years 1 to 9999":{"unit":"ns","base":{"0":18.31,"1":2.281,"5":0.0854},"native":{"0":18.9,"1":0.6126,"5":0.0296}}
+}}

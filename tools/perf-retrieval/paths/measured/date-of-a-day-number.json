@@ -1,0 +1,7 @@
+{"versions":["walk over years and months","ares-096 closed formula with divisions","velox-094 compute the calendar with multiplications","velox-094 compute the calendar with multiplications, one at a time","duckdb-100 table of 200 years","duckdb-094 same as the row before, else formula","duckdb-094 same as the row before, else multiplications (both)"],"cases":{
+"runs of one day: ns per date":{"unit":"ns","base":{"0":16.54,"1":2.639,"2":1.046,"3":2.706,"4":0.3729,"5":0.2421,"6":0.2319},"native":{"0":17.75,"1":0.7921,"2":0.4648,"3":2.399,"4":0.3691,"5":0.2405,"6":0.2052}},
+"each day a little later: ns per date":{"unit":"ns","base":{"0":18.84,"1":2.582,"2":1.029,"3":2.666,"4":0.3685,"5":3.815,"6":2.623},"native":{"0":19.98,"1":0.7924,"2":0.4681,"3":2.388,"4":0.3665,"5":3.776,"6":2.673}},
+"any day of 10 years: ns per date":{"unit":"ns","base":{"0":26.22,"1":2.584,"2":1.026,"3":2.657,"4":0.3668,"5":4.408,"6":2.334},"native":{"0":26.77,"1":0.7875,"2":0.4562,"3":2.377,"4":0.3665,"5":4.359,"6":2.151}},
+"any day 1900 to 2099: ns per date":{"unit":"ns","base":{"0":30.12,"1":2.617,"2":1.045,"3":2.705,"4":0.3988,"5":4.482,"6":2.376},"native":{"0":28.61,"1":0.7883,"2":0.4595,"3":2.388,"4":0.3913,"5":4.378,"6":2.151}},
+"any day 1600 to 2400: ns per date":{"unit":"ns","base":{"0":82.2,"1":2.571,"2":1.025,"3":2.657,"4":4.147,"5":4.394,"6":2.334},"native":{"0":76.2,"1":0.7927,"2":0.4652,"3":2.378,"4":4.199,"5":4.368,"6":2.149}}
+}}

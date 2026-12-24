@@ -1,0 +1,7 @@
+{"versions":["filter on the first table only","duckdb-030 the filtered table is the one that is looked up","duckdb-031 the same, its key range tested on the second table","questdb-022 filter on both tables","questdb-022 the same, with an index on the second table"],"cases":{
+"1000 rows joined with 10000":{"unit":"ns","base":{"0":0.6467,"1":0.3844,"2":0.315,"3":0.2307,"4":0.03},"native":{"0":0.7936,"1":0.3827,"2":0.316,"3":0.2302,"4":0.0295}},
+"10000 rows joined with 10000":{"unit":"ns","base":{"0":0.4641,"1":0.3113,"2":0.2723,"3":0.2254,"4":0.1148},"native":{"0":0.737,"1":0.3109,"2":0.271,"3":0.2234,"4":0.1151}},
+"1000 rows joined with 1000000":{"unit":"ns","base":{"0":1.392,"1":0.389,"2":0.3175,"3":0.2115,"4":0.0033},"native":{"0":1.365,"1":0.389,"2":0.3149,"3":0.2111,"4":0.0034}},
+"1000000 rows joined with 1000":{"unit":"ns","base":{"0":0.2106,"1":0.2122,"2":0.2124,"3":0.2091,"4":0.2099},"native":{"0":0.2095,"1":0.2109,"2":0.2101,"3":0.2084,"4":0.2083}},
+"1000000 rows joined with 1000000":{"unit":"ns","base":{"0":2.633,"1":0.8143,"2":0.7826,"3":0.7215,"4":0.6105},"native":{"0":2.603,"1":0.8135,"2":0.7772,"3":0.7192,"4":0.6118}}
+}}

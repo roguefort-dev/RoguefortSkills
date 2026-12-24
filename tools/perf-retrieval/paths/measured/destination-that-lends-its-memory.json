@@ -1,0 +1,14 @@
+{"versions":["scratch buffer that is kept","new scratch buffer for each block","snappy destination asked for each block","zstd-058 one decision for all blocks","aeron-047 slot of the exact size claimed"],"cases":{
+"blocks of 64 bytes to an array, ns per block":{"unit":"ns","base":{"0":12.15,"1":41.99,"2":10.22,"3":8.503,"4":9.63},"native":{"0":10.9,"1":41.75,"2":10.82,"3":7.392,"4":10}},
+"blocks of 64 bytes to a list of blocks, ns per block":{"unit":"ns","base":{"0":11.68,"1":32.56,"2":8.877,"3":7.056,"4":8.829},"native":{"0":14.71,"1":44.83,"2":11.1,"3":8.162,"4":10.96}},
+"blocks of 64 bytes to a sum, ns per block":{"unit":"ns","base":{"0":14.11,"1":36.37,"2":15.23,"3":14.15,"4":14.99},"native":{"0":13.48,"1":34.98,"2":14.59,"3":13.6,"4":14.55}},
+"blocks of 1,000 bytes to an array, ns per block":{"unit":"ns","base":{"0":94.13,"1":118.6,"2":82.3,"3":80.72,"4":82.05},"native":{"0":95.8,"1":115.9,"2":81.85,"3":80.17,"4":80.75}},
+"blocks of 1,000 bytes to a list of blocks, ns per block":{"unit":"ns","base":{"0":103.3,"1":135.6,"2":86.42,"3":102.4,"4":86.63},"native":{"0":96.08,"1":119.5,"2":83.47,"3":95.7,"4":81.55}},
+"blocks of 1,000 bytes to a sum, ns per block":{"unit":"ns","base":{"0":123.3,"1":151.8,"2":123,"3":123.4,"4":124.4},"native":{"0":97.47,"1":122.6,"2":98.9,"3":97.78,"4":98.17}},
+"blocks of 16 KB to an array, ns per block":{"unit":"ns","base":{"0":1543,"1":3136,"2":1366,"3":1392,"4":1386},"native":{"0":1511,"1":3312,"2":1375,"3":1369,"4":1397}},
+"blocks of 16 KB to a list of blocks, ns per block":{"unit":"ns","base":{"0":1509,"1":1666,"2":1308,"3":1529,"4":1333},"native":{"0":1561,"1":1610,"2":1389,"3":1511,"4":1410}},
+"blocks of 16 KB to a sum, ns per block":{"unit":"ns","base":{"0":2032,"1":2452,"2":2041,"3":2048,"4":2041},"native":{"0":1589,"1":2300,"2":1570,"3":1556,"4":1571}},
+"blocks of 100 KB to an array, ns per block":{"unit":"ns","base":{"0":9295,"1":10690,"2":8228,"3":8190,"4":8208},"native":{"0":9033,"1":10410,"2":7923,"3":8028,"4":8148}},
+"blocks of 100 KB to a list of blocks, ns per block":{"unit":"ns","base":{"0":9525,"1":9233,"2":8348,"3":9488,"4":8393},"native":{"0":8988,"1":9403,"2":8185,"3":9300,"4":8183}},
+"blocks of 100 KB to a sum, ns per block":{"unit":"ns","base":{"0":11890,"1":13140,"2":12210,"3":11840,"4":11880},"native":{"0":9065,"1":10840,"2":9225,"3":9248,"4":9383}}
+}}

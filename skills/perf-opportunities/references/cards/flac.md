@@ -18,7 +18,7 @@ Why it is faster: The extra scan costs time on every block, although the trivial
 Applies elsewhere: Web / backend: A column whose minimum equals its maximum is constant; the statistics already say so. • Native / systems: A checksum or length that is already known can prove that a file did not change. • Audio / DSP / graphics: Zero band energy means silence, so skip the coding of the band. • Embedded: A zero activity counter kept by the driver lets the main loop skip a whole task.
 Watch out: Make sure that the statistic covers all items. In the current source the error sum skips the first samples of the block, so a zero is confirmed by a check of the samples before the constant form is used.
 Seen in FLAC: bb7f6b99d0 2000-12-10 The first public version tested for a constant block by looking whether the first-order error computed for the predictor search was zero, and only then tried the constant form.
-Where it doesn't help: when many blocks are constant, or the others differ within their first items: a scan that stops at the first difference did as well or better, 0.79-1.41x as fast
+Where it doesn't help: when many blocks are constant: a scan of its own, which compares 32 items before each test and stops at the first difference, leaves out all the rest and ran 1.7-1.8x as fast with half of the blocks constant; test one item at a time and it is slower than this for blocks that differ only near the end
 
 ### flac-024 — Find low bits that are zero in every item with one OR and an early stop
 Lens: cpu-microopt · Source: FLAC

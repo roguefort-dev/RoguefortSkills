@@ -1,0 +1,549 @@
+== date-of-a-day-number
+P Turn a column of day numbers (days since 1970-01-01) into year, month and day.
+S same
+0 a loop over the years and then over the months, for each row
+1 `ares-096` a closed formula: eras of 400 years, the year begins in March, several divisions by constants
+2 `velox-094` the same calendar, but the divisions became multiplications and shifts, in a loop without a branch over blocks of 8 rows
+4 {memory} `duckdb-100` a table with the finished date of every day of 200 years; the formula for days outside of it
+5 `duckdb-094` `ares-096` the day is compared with the row before and its date used again, else the formula
+6 `duckdb-094` `velox-094` the same comparison, else the multiplications
+> order: the same day many times in a row | ^runs of one day
+> order: days change from row to row; shape: all days inside the years of the table | ^(each day|any day of 10|any day 1900)
+> order: days change from row to row; shape: many days outside of the 200 years | ^any day 1600
+X day-number-of-a-date | if dates are turned into day numbers
+N The multiplications (C and F) count in unsigned 32-bit numbers: right from March of the year 0 to about the year 2.9 million. Test the smallest and the largest day of the column first, or take the formula if others can come.
+N The table takes about 300 KB; build it once.
+X first-day-of-a-month | if only the first day of the month is wanted
+== date-of-a-request-header
+P Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one of two old layouts) as seconds since 1970.
+S same
+0 a general reader walks over the pattern of each allowed layout until one fits
+1 `folly-048` the usual layout is read at fixed places; any text that does not fit goes to the general reader
+2 `folly-048` `simdjson-089` the same, but the digits are gathered in one 64-bit word, tested and joined together
+3 `duckdb-094` the last text and its result are kept; a new text goes to the general reader
+4 `duckdb-094` `folly-048` the last text is kept; a new text is read at fixed places
+5 `duckdb-094` `folly-048` four texts are kept, the place chosen by a few characters; a new text is read at fixed places
+> hits: most dates differ from the ones before | ^(each date|1 in 10)
+> hits: about 9 of 10 dates have the same text as the one before | ^9 of 10
+> hits: dates repeat, but two or more senders take turns | ^two clients
+X dates-in-a-given-pattern | if the pattern is only known at run time, or a whole column is read
+N Keep only results of texts that could be read, and compare the whole text with its length.
+N Each thread needs its own kept texts.
+== dates-in-a-given-pattern
+P Read a column of dates in one pattern that is given at run time, such as yyyy-MM-dd HH:mm:ss.
+S same
+0 the pattern is walked again for each value
+1 `ppsspp-008` the pattern becomes a list of steps (field, place, length) once, and each value runs the steps
+2 a loop written for this one pattern, chosen once for the column; other patterns take the steps
+3 `ppsspp-008` `simdjson-089` the places of the digits are found once; the digits are gathered in two 64-bit words and tested and joined eight at once
+4 `polars-038` a small table of texts already read, in front of the walk over the pattern
+5 `polars-038` `ppsspp-008` the same table in front of the steps
+6 `duckdb-094` `ppsspp-008` only the last text is kept, in front of the steps
+> order: the same text many times in a row | in rows of the same second
+> order: texts change from row to row | (at random|of 300 days)
+X date-of-a-request-header | if the layout is fixed and single dates arrive
+N The gathered digits (D) are right only for a pattern with four digits for the year, two for each other field, no field twice, and up to 31 characters. Send other patterns to the steps.
+N C needs a loop for each common pattern.
+== day-number-of-a-date
+P Turn dates (year, month, day) into days since 1970-01-01.
+S same
+0 whole years with a formula, then a loop over the months before
+1 whole years with a formula, the days before the month from a table with 12 places, the leap day added
+2 `ares-096` the year begins in March: one formula for years and months, with divisions
+3 `velox-094` the same formula with the year moved up into the positive range, so that the divisions become multiplications and shifts
+4 `duckdb-100` a table with the first day of each month from 1970 to 2050; the formula for other years
+5 `duckdb-094` `ares-096` the month of the last date and its first day are kept, else the formula
+> size: one date at a time | ^1 dates
+> size: thousands of dates or more; order: any; shape: all dates inside the years of the table | ^10+ dates, random, 1970
+> size: thousands of dates or more; order: any; shape: many years outside of the table | ^10+ dates, random, years
+> size: thousands of dates or more; order: dates rise slowly, many in one month | ^10+ dates, rising
+X date-of-a-day-number | if day numbers are turned into dates
+N The dates must be valid: no version tests month or day.
+N D is right from March of the year -8,000 to about the year 2.9 million. For earlier years move the year up by more eras of 400 years.
+X first-day-of-a-month | if only the first day of the month is wanted
+
+== dead-entries-in-many-lists
+P Take a set of dead entries out of the lists that hold them; the others keep their order.
+S same
+0 each dead entry is searched in the list of its owner and cut out, and the rest moves up
+1 `envoy-011` one pass over all lists; each entry is looked up in a hash set of the dead ones
+2 `envoy-011` one pass over all lists; the dead entries are marked as one bit for each entry number
+3 `envoy-011` the same bits, but the pass goes only over the lists that lose something
+4 `envoy-011` the same bits and all lists; every entry is written, and only the end of the kept ones moves, without a branch
+> rate: a few dead entries in all, or about 1% in lists of up to 60 | (3 dead|lists of (4|60), 1% dead)$
+> rate: about 1% dead; size: lists of thousands of entries | lists of 5000, 1% dead$
+> rate: 20% dead or more | (20|70)% dead$
+X dead-entries-in-lists-without-order | if the order of the lists does not matter and few entries are dead
+N The bits (C, D and E) need entries that are numbered from 0 without large gaps.
+N B to E take a dead entry out of every list that they visit, A only out of the list of its owner: the results are equal only if an entry stands in one list, once.
+== dead-entries-in-lists-without-order
+M dead-entries-in-many-lists
+P Take a few dead entries out of lists whose order does not matter.
+S within the order: the last entry of a list takes the place of the dead one
+0 each dead entry is searched in the list of its owner and cut out, and the rest moves up
+5 `aeron-006` each one is searched, and the last entry of the list goes into the gap
+> rate: a few dead entries in all, or about 1% | (3|1%) dead, any order$
+U (20|70)% dead, any order$ | one pass over the lists is much faster there: see the other page
+X dead-entries-in-many-lists | if 20% or more are dead, if about 1% are dead in lists of thousands of entries, or if the order counts
+N If a loop goes over the list at the same time, look at the entry that came into the gap as well.
+== decimal-floats-in-few-bits
+P Keep a column of 64-bit floats that were decimal numbers (prices, readings) in blocks, so that every value comes back bit for bit.
+S same
+0 raw 64-bit values
+1 `duckdb-077` each value XOR the one before; only the bits that differ are stored, with their place and length
+2 `duckdb-077` `duckdb-068` one power of ten for each block, found on a sample, turns the values into whole numbers in few bits; the reader divides; values that do not come back exactly are stored apart
+3 `duckdb-077` `duckdb-068` two powers of ten for each block; the reader multiplies twice
+> use: size counts; shape: numbers with a few decimal places, at most a few percent others | ^(prices|readings).*bytes for each | @bytes
+> use: size counts; shape: numbers with all digits in use, such as a sine | ^sine, bytes for each | @bytes
+> use: only the speed of reading counts | (prices|readings).*decode$ | A packed form is read several times slower, unless the raw values have to come from disk or a network
+> use: speed of writing a packed form counts | encode$
+N C and D store a block raw if packing does not make it smaller; such a block is read as fast as in A.
+N B can grow above the raw size, by up to 14 bits for each value: store the block raw then.
+N Compare bits and not values when you test whether a number comes back: -0 and NaN must go to the values stored apart.
+U sine, decode$ | C and D store these blocks raw, so all three read the same bytes
+
+== decimal-text-of-a-number
+P Print unsigned whole numbers in decimal.
+S same
+A under-100-million | if a number can have nine digits or more
+0 one division by ten for each digit into a small buffer, then the digits are copied in reverse
+1 `ripgrep-033` one division for each digit, the buffer is filled from its end and copied in one piece
+2 `sqlite-124` two digits for each division from a table of pairs, buffer filled from its end
+3 `duckdb-104` the length is found first, then pairs of digits are written in place
+4 `folly-040` the length first, then three digits for each division from a table of 4,000 bytes
+5 `folly-040` the length first, then four digits for each division from a table of 40,000 bytes; below 10,000 one look into the table
+6 {under-100-million} `fmt-048` the number becomes a fraction with a fixed point; each multiplication by 100 gives the next two digits
+7 {under-100-million} `abseil-056` the eight digits are split inside one 64-bit word by multiplications, without a table
+8 {under-100-million} `luajit-072` groups of four digits, each digit taken from the front by a multiplication and a shift
+> shape: 5 to 8 digits, or lengths from 1 to 8 mixed | ^32 bits, (1 to 8|8) digits
+> shape: up to 4 digits; use: many numbers one after the other | ^(32 bits, (0 to 99|4 digits), \d+ numbers:|64 bits, below 100)
+> shape: up to 4 digits; use: a few numbers now and then, so that tables are not in the cache | ^32 bits, (0 to 99|4 digits), .*out of cache
+> shape: 9 to 20 digits | ^64 bits, any
+N F, G and H write 4 or 8 bytes at once, also for a short number: leave room behind the text.
+N Print the sign of a negative number first, then its magnitude as an unsigned number.
+== decimal-text-to-a-long-number
+P Turn a long decimal text into a binary number of any length.
+S same
+0 for each digit the number so far is multiplied by ten
+1 `luajit-075` 9 digits are read into a small number, then the long number is multiplied once by 10^9
+2 the same with 19 digits, as many as fit into 64 bits
+3 `rayon-027` parts of 19 digits are joined in pairs, level by level, with plain long multiplication
+4 `rayon-027` the same tree of pairs, large products by the method of Karatsuba
+5 `rayon-027` the same, and the powers of ten for each level are kept for the next number
+6 `rayon-027` blocks of about 300 digits from left to right, 19 at a time; only the blocks are joined in pairs, powers kept
+> size: up to about 10,000 digits | ^(20|100|1,000|10,000) digits
+> size: about 100,000 digits or more | ^100,000 digits
+N Test before that the text has only digits.
+N The kept powers together are about as long as the longest number.
+== decode-short-runs
+P Decode many short runs of wanted rows out of a packed column.
+S same
+0 the decoder is called once for each run
+1 `clickhouse-113` runs with a gap of up to 4 rows are decoded as one, then the rows of the gap are removed
+2 `clickhouse-113` the same for gaps of up to 16 rows
+3 `clickhouse-113` the same for gaps of up to 32 rows
+4 `duckdb-073` all rows are decoded into a second buffer, then the wanted ones are copied
+> shape: values of different length, so that each call has to look for its first value | ^numbers of 1-5 bytes
+> shape: values of a fixed width, so that a call can start anywhere | ^(byte swap|13-bit)
+N Most of the gain with values of different length comes from gaps of about two rows. With wide gaps and short runs all rows (E) are many times slower.
+N Decoding a gap must be harmless: no error for a bad value that nobody asked for.
+N B, C and D need runs that are sorted and do not overlap.
+== decode-to-scratch-buffer
+P Decode a message whose decoded length is not known and hand it over in one piece.
+S same
+A view-only | if the message must be kept after the next one was decoded
+A length-sent | if the sender does not write the decoded length
+0 decoded piece by piece into a fixed buffer, each piece appended to a new growing list
+1 {view-only} a message that fits is handed over as a view of the fixed buffer; only a longer one goes to a new list
+2 {view-only} `envoy-072` `duckdb-078` fixed buffer, then a list that keeps its memory between messages
+3 {view-only} `envoy-072` `duckdb-078` decoded directly into the free end of the kept list, which doubles when it is full
+4 {length-sent} `rocksdb-066` the decoded length stands in front of the message: one list of that size, decoded into it
+> size: all messages fit the fixed buffer (up to about 15 KB) | ^(50 to|1 to 4|10 to)
+> size: some or all messages are larger than the fixed buffer | ^(1 in 20|20 to|1 MB)
+N Refuse a length above your limit before you ask for memory (E), and stop decoding above it in all versions.
+N With E test that the message ends exactly at the length that was sent: a wrong length must be an error, not a cut message.
+N The kept list stays as large as the largest message so far: give it back after an unusually large one.
+== decoded-blocks-in-a-small-cache
+P Keep the recently decoded blocks of a texture in a small cache for single reads.
+S same
+0 a hash map and an exact list of last use
+1 one slot for each hash value; a new block replaces the old one there
+2 `zstd-016` rows of 4 slots, keys compared one after the other, the slot to replace goes round
+3 `zstd-016` `tigerbeetle-085` the same rows, the four keys compared with one vector instruction
+4 `libdeflate-070` rows of 4 slots; a new block goes to the front and the others move down by one
+5 `abseil-081` `tigerbeetle-085` rows of 16 slots, one byte of the hash for each, compared at once; the slot to replace goes round
+6 `embree-026` the blocks fill a ring in segments; a table points into it, and a time stamp tells whether the entry still lives
+> order: line by line through neighbouring blocks | ^tiles line by line
+> order: along slanted lines | ^slanted lines
+> order: jumping about in a few hot areas that hardly fit the cache | ^hot areas | The misses decide here: rows of 4 lose blocks that are still needed
+> order: at random, nearly every read misses | ^at random
+N Count the misses of your own reads: if decoding is dear, a few more misses cost more than a slow lookup.
+N A key value that never occurs marks an empty slot.
+== deep-copy-of-nested-data
+P Copy nested lists in depth; a list that is used twice must be used twice in the copy as well.
+S same
+0 for every value, also a number: depth counted, table of copied objects searched, handler for the type looked up
+1 `sqlite-012` numbers and texts are returned at once; lists take all steps
+2 `sqlite-012` the same, and the table of copied lists is asked only for lists with more than one owner
+3 `postgresql-111` `sqlite-012` no table: the new copy is noted in the old list, and the notes are taken away at the end
+4 {layout} `croaring-075` lists refer to each other by number in a few arrays; the copy is a copy of the arrays
+> size: any | .
+N C needs a true count of owners for each list. D was measured with it too: it notes only lists with more than one owner; without the count it must note every list.
+N E copies everything in the arrays: keep one set of arrays for each value that is copied as a whole.
+N D writes into the lists that it copies: no other thread may read or copy them at that time, and the notes must go away after an error too.
+N A and B refuse nesting above a limit; C, D and E do not count the depth. Keep the limit in C and D if the data comes from outside, or deep nesting overflows the stack.
+== definitions-by-number
+P Keep one record for each value of a program (kind, type, two numbers) and find it by the number of the value.
+S same
+A small-ranges | if kind and type can need more than 14 to 16 bits
+0 16 bytes: four fields of 32 bits
+1 {layout small-ranges} `haproxy-050` 10 bytes without padding: kind and type share 16 bits, the numbers lie unaligned
+2 {layout small-ranges} `haproxy-050` 12 bytes: the numbers first, then the type in 16 and the kind in 8 bits
+3 {layout small-ranges} `sqlite-054` kind and type in an array of their own, the two numbers in another
+> use: only the small fields of any definition are read | type of any definition
+> use: several fields of a definition are read or changed | (aliases followed|all in order|read and changed) | The versions are close together, and which one wins depends on the compiler
+> use: the list is written from its begin to its end | list written
+N B holds a type of up to 14 bits and a kind of 2 bits; C and D hold 16 and 8 bits. Test it when a record is made.
+N No version pays by its smaller size alone until the list outgrows a cache.
+N Reserve the room before you fill a new list: one that grows from nothing took 2 to 10 times as long, mostly for memory.
+
+== delay-memory-that-starts-silent
+P Start a delay line in memory that was used before; reads before the first full round must give silence.
+S same
+A short-start | if the delay can be long right after the start
+0 the whole memory is cleared when the line is made
+1 `supercollider-016` nothing is cleared: until the line is full, a read of a place that was never written gives zero
+2 {short-start} `aeron-033` each block clears a piece of the line from its end backwards, faster than the writer moves; reads test nothing
+3 `jemalloc-126` `jemalloc-125` fresh pages of the system, which are zero, for each line, given back at the end
+> use: many lines are made, or notes are short | ^creation
+> use: lines that run for a long time after they are full | ^after the line is full | Nothing to gain: the versions are close together
+N B and C need a delay of at least one sample, or a write before the read.
+N In B switch to the reads without a test once the line is full.
+== delay-of-a-few-or-many-samples
+P Delay a signal by D samples; D is at least 1 and stays the same.
+S same
+A fixed-length | if the length is only known at run time
+0 the last D values lie in order of age and all move by one place for each sample
+1 the same, moved with one block copy for each sample
+2 {fixed-length} the same for a length that the compiler knows, up to 8: a new array is made from the old one, so that the values stay in registers
+3 ring of D + 1 places, the index is taken by the remainder of a division
+4 `pcsx2-052` ring with a power of two as size, the index is masked
+5 `liquiddsp-037` ring of D + 1 places, the index is compared with the end and set to zero
+6 `liquiddsp-002` ring of exactly D places: read the old value, write the new one there
+7 {memory} `liquiddsp-023` a long line in which the window only moves on; the last D values go back to its begin when the end is reached
+8 `kfr-043` ring of exactly D places; each block is cut where the ring ends, and the inner loop has no test
+> size: delay of 1 to 8, blocks of up to 64 samples | ^delay of [1248], blocks of (16|64)$
+> size: delay of about 20, blocks of up to 64 samples | ^delay of 20, blocks of (16|64)$
+> size: delay of hundreds of samples or more | ^delay of 50+,
+N The ring with a mask takes up to twice the memory of D values.
+N In the ring with the remainder (D) keep the remainder as the next index: an index that only grows gives a wrong place when it wraps around.
+9 {memory} `skia-123` ring of D places, and each sample is written twice, D places apart
+> size: delay of 1 to 20, blocks of about 1,000 samples | ^delay of (1|2|4|8|20), blocks of 1024$
+N Look at the machine code of C: if the values are shifted in place, the compiler makes a block copy in memory of it, which is as slow as A.
+N H and J keep the last D samples in one straight piece, for code that reads them all; the rings do not.
+
+== delays-that-must-differ
+P Give each waiting thread a delay from a small range, so that they do not all wake up together.
+S within the delays themselves: every version takes them from the same range, but spreads them differently
+0 one random generator behind a lock
+1 `envoy-098` a shared counter, its remainder by the range
+2 `envoy-098` a shared counter whose number goes through a mixing function
+3 `envoy-098` a shared counter times the golden ratio, the high part taken
+4 `haproxy-132` a random generator for each thread
+5 `jemalloc-011` one shared word with a multiply-and-add step, high bits taken, drawn again if out of range
+6 `jemalloc-011` `haproxy-132` the same step on a word for each thread
+> threads: one draws at a time; use: the time of a draw counts | ^a delay, 1 threads
+> threads: many draw at once; use: the time of a draw counts | ^a delay, 8 threads
+> use: few wake-ups in the same millisecond count; hits: every draw is waited for | all draws wait | @waiters
+> use: few wake-ups in the same millisecond count; hits: many draws are not waited for | every 8th | @waiters
+N The plain counter spreads best only if every draw is waited for; if every 8th one waits and the range is a multiple of 8, they meet at a few delays.
+N Give each thread another start value, or all threads get the same delays. Many small generators must not start with zero: they stay there.
+N Not for secrets: all these numbers can be guessed.
+== delete-all-entries
+P Empty a cache with a hash table and a list by age, whose entries were allocated one by one.
+S same
+A all-at-once | if entries are also deleted one by one all the time
+0 each entry is taken out of its chain and out of the list, then freed
+1 `ppsspp-136` the list is walked once and the entries only freed; then the table and both ends of the list are reset
+2 {all-at-once} `duckdb-079` the entries come from large chunks; the chunks are dropped and the table is reset
+3 {memory} `memcached-009` only a generation number goes up; older entries count as missing and are freed when an insert meets them
+> size: a table about as large as the number of entries | ^(100 entries, table for 100|10000 entries, table for 10000|300000 entries, table for 300000),
+> size: a table about 100 times larger than the number of entries | ^(100 entries, table for 10000|10000 entries, table for 1000000),
+N With D old entries stay in memory until their chain is visited, and still stand in the list by age: every walk over that list must skip them.
+N B and C are only right if nobody else still points to an entry. If entries own other memory, C must give that back first.
+N Count the generation of D in 64 bits: if a short number wraps around, old entries live again.
+== deleted-rows-out-of-matches
+P Take the deleted rows out of the matches of a query, which are one bit for each row.
+S same
+0 one bit for each living row, joined with AND
+1 `lucene-114` a sorted list of the deleted rows; the bit of each is cleared
+2 `lucene-114` a sorted list of only those 64-bit words that have a deleted row, with their bits, and a start for every 4,096 rows
+3 `ares-071` `lucene-114` the same words in a hash table
+4 `croaring-001` ranges of 65,536 rows, each with nothing, a short list or bits
+> rate: 1 in 1,000 rows deleted, or fewer; use: speed counts | rows, (10|16000) deleted, (all|single)
+> rate: 1% to 10% deleted; order: anywhere; use: speed counts | rows, (1000|10000|160000|1600000) deleted, (all|single)
+> rate: about 1% deleted; order: side by side; use: speed counts | side by side, (all|single)
+> rate: a handful of deleted rows; use: memory counts | rows, 10 deleted, size | @bytes
+> rate: 1 in 1,000 to 1% deleted; use: memory counts | rows, (1000|16000|160000) deleted( side by side)?, size | @bytes
+> rate: 10% deleted; use: memory counts | rows, (10000|1600000) deleted, size | @bytes
+N The lists stand for deletions that are fixed while queries run; a new deletion makes a new list.
+== depth-cleared-beside-unused-bits
+P Clear a depth buffer that has 24 bits of depth and 8 more bits in each word.
+S within the 8 other bits: C and D set them to zero
+A spare-bits | if the 8 other bits are in use, for example as a stencil
+0 each word is read, masked and written back, one at a time
+1 the same loop in a form that the compiler turns into vectors
+2 {spare-bits} `mgba-111` whole words are written, nothing is read
+3 {spare-bits} `pcsx2-054` the same with streaming stores that go past the cache, and one fence at the end
+N Streaming stores (D) win only in the first case; in small pictures they are far slower.
+> size: larger than the last cache (3840 x 2160); shape: a rectangle with gaps between its rows; use: not read soon after | ^3840 x 2160, half the width, cleared$
+> size: any; shape: whole pictures, smaller ones, or a part that is read soon after | ^(64|512|1920) x|^3840 x 2160, whole|^3840 x 2160, half the width, cleared, then read
+
+== designed-filters-shared-by-users
+P Hand out a filter that takes long to design; many users ask for the same ones, and they come and go.
+S same
+A soft-limit | if the limit of the list must hold
+0 a new design for each user
+1 `fftw-012` one filter for each kind with a count of its users, dropped by the last one
+2 {soft-limit} a list with a limit in order of use; only the oldest entry is looked at, and if it is in use the list grows
+3 `rocksdb-102` filters without a user stand in a list of their own, and the oldest of it is dropped when there is no room
+4 {memory} `dolphin-035` shared and never dropped
+5 `memcached-060` a list with a limit; up to 50 entries from the oldest on are looked at until one is free
+> size: fewer kinds than the limit of the list; use: speed counts | ^8 kinds.*ns for each
+> size: more kinds than the limit of the list; use: speed counts | ^(40|200|1000) kinds.*ns for each
+> size: any; use: the number of filters kept counts | kept on average | @filters kept on average
+N With E bound the number of kinds, above all if a user from outside can choose them.
+N C can grow to several times its limit; part of its speed comes from that.
+N No filter that is in use may be dropped, so D and F can also stand above the limit for a time.
+== destination-that-lends-its-memory
+P Produce blocks and hand them to a destination that is known only through an interface.
+S same
+A size-known | if the size of a block is known only after it was made
+0 each block goes to a scratch buffer that is kept, then it is appended
+1 a new scratch buffer for each block, then appended
+2 `haproxy-070` the destination is asked for room for each block; if it has some, the block is made there, else in the scratch buffer
+3 `zstd-058` the destination is asked once for room for all blocks in the worst case; without it the scratch buffer is used
+4 {size-known} `aeron-047` a slot of exactly the size of the block is claimed, filled and committed
+> size: blocks of about 64 bytes; shape: destination with memory of its own | ^blocks of 64 bytes to (an array|a list)
+> size: blocks of 1,000 bytes or more; shape: destination with memory of its own | ^blocks of (1,000 bytes|16 KB|100 KB) to (an array|a list)
+> shape: destination that only reads the bytes, such as a sum | to a sum
+N Lent memory counts only after the commit, and it must not move between the two.
+N A producer that writes whole words needs a few more bytes than the block: ask for them too.
+== device-buffers-made-and-freed-over-frames
+P Give a program the device buffers that it makes and frees in every frame.
+S same
+0 an allocation of the system for each buffer
+1 {memory} `melonds-141` freed buffers are kept in lists by size, 4 steps for each doubling, and given back after 60 idle frames
+2 {memory} `melonds-141` `netty-061` the same, given back after 20 idle frames
+3 `melonds-141` the same, given back as soon as the device has finished with them
+4 {memory} `melonds-141` `h2o-047` `flycast-137` sizes rounded up to a power of two, one list for each, never given back
+5 {memory} `filament-015` a kept buffer is used again only for exactly the same size, given back after 30 frames
+6 {memory} `netty-048` `melonds-141` buffers of up to 64 KB are cut from blocks of 1 MB by size class; larger ones as in B
+7 {memory} `ppsspp-138` `melonds-141` buffers for one frame are cut one after the other from large blocks for each frame; others as in B
+> use: calls to the system are dear | assumed time per frame | @us of the model | The price of the calls is assumed (5 us to make, 3 us to destroy, 0.25 us for each page) and not measured
+> use: memory counts | most memory held | @MB
+> use: only the time of the bookkeeping counts | bookkeeping per buffer
+N Give memory out again only when the device has finished with it, some frames after it was freed.
+N A buffer that is used again holds old data.
+N E gives no memory back, and G and H keep their blocks of 1 MB: after a peak the memory stays in use.
+== dft-of-composite-size
+P Compute the discrete Fourier transform of P x Q complex 32-bit floats.
+S within rounding
+A fixed-size | if the size is only known at run time
+0 two stages, each with a general routine that sums over all inputs for each output
+1 `liquiddsp-012` a plan splits the size again and again down to kernels for 2, 3, 4 and 5
+2 {fixed-size} `opus-085` a function for this one size: its stages are known to the compiler, real and imaginary parts lie apart, so that the loops become vectors
+> size: any | ^size
+N C stands for a kernel for each size that is used; send other sizes to the plan.
+N C leaves the result as two arrays, real and imaginary parts. The time holds the splitting of the input, but not joining the result to pairs again.
+N The sizes measured have only the factors 2, 3 and 5. A large prime factor needs another method.
+== dictionary-with-shared-endings
+P Store a sorted list of words in few bytes and answer whether a word is in it.
+S same
+A no-values | if each word has a value of its own in the tree
+0 a tree with a node for every beginning, nothing else shared
+1 {no-values} `re2-016` built from the end; each finished node is looked up in a table of all nodes, and an equal one is used again
+2 {no-values} `victoriametrics-039` `re2-016` the same with two tables of 4,096 nodes: hits move to the young one, and the old one is dropped when it is full
+3 {no-values} `victoriametrics-039` `re2-016` the same with two tables of 256 nodes
+4 {no-values} `re2-016` one table of 8,192 nodes, emptied when it is full
+5 `envoy-013` a tree in which a chain of single nodes is one piece of text
+6 `rocksdb-059` sorted words, each as the difference to the one before; every 16th is whole, for the search
+> use: bytes count; shape: words of a language | words, size$ | @bytes per word
+> use: bytes count; shape: many keys with the same few endings, such as numbers with a state | with a state, size$ | @bytes per word
+> use: speed of building counts | building, ns per word
+> use: speed of searching counts; shape: words of a language | words, ns per search
+> use: speed of searching counts; shape: many keys with the same few endings | with a state, ns per search
+X number-inside-sorted-keys | if the keys hold numbers
+N The table of all nodes (B) grows with the dictionary while it is built; C, D and E bound it and miss some equal endings.
+N As measured, G holds words of up to 255 bytes, and A to F addresses of 3 bytes, so up to 16 MB: take wider fields for more.
+== number-inside-sorted-keys
+M dictionary-with-shared-endings
+P Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.
+S within the order of the keys: with the high bits first, numbers of the same length also stand in their order
+7 the lowest 7 bits first
+8 `lucene-152` the highest bits first
+> size: any; shape: neighbouring keys have numbers close to each other | numbers rising by.*(differences|beginnings), size$ | @bytes per word
+X dictionary-with-shared-endings | for the form in which the sorted keys are stored
+N The more keys there are, the closer their numbers and the larger the gain; for a few thousand keys it is small.
+N Reader and writer must change together.
+== difference-of-a-matrix-and-a-product
+P Compute a matrix minus the product of two others.
+S within rounding
+0 the product goes to a new temporary matrix, then the subtraction
+1 the same, the temporary matrix is kept between calls
+2 `eigen-025` the first matrix is copied to the result, and the kernel of the product subtracts from it
+3 `eigen-025` the result is the first matrix itself: the kernel subtracts from it, nothing is copied
+> shape: the result is another matrix | ^a - b
+> shape: the result replaces the first matrix | ^a -= b
+X solve-inside-a-chain-of-products | if a chain of products contains the inverse of a matrix
+N The result must not overlap one of the two factors.
+N The gain is large only for small matrices; from about 200 rows on the product itself takes nearly all the time.
+== solve-inside-a-chain-of-products
+M difference-of-a-matrix-and-a-product
+P Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide.
+S within rounding, which grows if the triangle is nearly singular
+4 as written: the triangle is solved with all columns of w, then s times the result
+5 `eigen-015` the triangle is solved with s first, then one product with the wide w
+> size: w has hundreds of columns or more | (500|4000) columns
+> size: w has up to about 64 columns | (8|64) columns
+X difference-of-a-matrix-and-a-product | if a product is subtracted from a matrix
+N No version tests whether the triangle has a zero on its diagonal.
+== difference-that-needs-one-more-bit
+P Compute the differences of two channels and tell whether all of them fit the width of a sample.
+S within the case that a difference does not fit: G stores it with one more bit, the others report it
+A wider-format | if the format has no room for one more bit
+0 each difference is compared with both limits; the first that does not fit ends the loop
+1 each difference is moved up and tested with one mask; the first that does not fit ends the loop
+2 a flag is cleared by the two comparisons for each item, the loop goes to its end
+3 `opus-065` the bits outside of the range are joined with OR and tested once after the loop
+4 `opus-065` the smallest and the largest difference are kept and tested once after the loop
+5 `ffmpeg-085` `memchr-021` the bits are joined with OR and tested after every 64 items
+6 {wider-format} `seastar-085` the format keeps one bit more, nothing is tested
+> rate: nearly all blocks fit | ^differences.*every difference fits
+> rate: many blocks do not fit | ^differences.*(half of|no block)
+X sum-of-magnitudes-with-a-limit | if numbers are summed and each one has a limit
+N If a block does not fit, the output holds unusable values: throw it away.
+N The differences themselves must fit the type of the loop: 32-bit lanes for samples of up to 31 bits.
+== sum-of-magnitudes-with-a-limit
+M difference-that-needs-one-more-bit
+P Sum the magnitudes of a block of 64-bit numbers, or report that one of them is above a limit of all one bits.
+S same
+7 a test for each item; the first that is too large ends the loop
+8 a flag is cleared by a test for each item, the loop goes to its end
+9 `opus-065` the magnitudes are joined with OR and tested once after the loop
+10 `opus-065` the largest magnitude is kept and tested once after the loop
+5 `ffmpeg-085` `memchr-021` the magnitudes are joined with OR and tested after every 64 items
+> rate: nearly all blocks fit | ^sum of magnitudes.*every difference fits
+> rate: many blocks do not fit | ^sum of magnitudes.*(half of|no block)
+X difference-that-needs-one-more-bit | if differences are computed and stored
+N The OR is right only for a limit of the form 2^k - 1; for another limit keep the largest magnitude.
+N The sum runs on after a number that is too large: it must not trap on overflow, and the smallest 64-bit number has no magnitude.
+== differences-to-a-clamped-gradient
+P Replace each 16-bit sample of a picture by its difference to left + upper - corner, limited to the range between left and upper.
+S same
+0 tests for the edges of the picture at each sample, sums in 32 bits
+1 {avx2} `dav1d-025` first sample apart, then a loop without edge tests; sums in 32 bits, vectors made by the compiler
+2 {avx2} `dav1d-025` `libjxl-047` the same loop; the corner is compared with the smaller and the larger neighbour to choose the result, so 16-bit sums may wrap
+3 {avx2} `snes9x-158` `libjxl-047` both rows are copied to a line with one more place in front, then the same loop from the first sample on
+4 {avx2} `dav1d-025` no edge tests, 32-bit sums in vectors written by hand
+5 {avx2} `dav1d-025` `highway-044` the same, the middle of three values by XOR with their minimum and maximum
+6 {avx2} `dav1d-025` `libjxl-047` the choice by comparing the corner, in 16-bit lanes written by hand
+7 {layout avx2} `ffmpeg-161` `libjxl-047` the picture is kept with a border and room for whole vectors, so that one loop of 16-bit lanes runs over the row; only its first sample is corrected afterwards
+> size: rows of up to about 100 samples | ^(24|100) x
+> size: rows of about 2,000 samples | ^1920 x
+N B, C and D are plain loops and also work without AVX2; they were only measured with it.
+N H reads and writes up to a full vector behind each row: give picture and output that room.
+N All versions use the same rule at the edges: above the first row stands 0, and left of the first column the sample above. Another rule changes the first row and the first sample of each row.
+== different-values-of-one-list
+P List the different values of one list of 32-bit numbers.
+S within the order, where any order will do; the same list if a sorted one is asked for
+A known-limit | if the largest value is not known
+0 a sorted copy, then equal neighbours are dropped
+1 `mold-015` a hash set that starts small and grows; its content is sorted only if the order counts
+2 {memory} `mold-015` the same set with room for all items from the start
+3 {known-limit} `tantivy-073` a hash set, until a bit for each possible value would take no more room; then the bits
+4 `mold-015` a sample of 512 items decides: sort if nearly all of them differ, else the hash set
+5 `duckdb-001` smallest and largest value first, then one bit for each number between them
+> use: sorted result; hits: about 100 different values, each many times | 100 values, order wanted | If the values lie all over 32 bits, D never changes to bits and does the same work as B: take B then
+> use: sorted result; hits: a few values often, many values rarely; size: up to 100,000 | (1000|100000) numbers, skewed, order wanted
+> use: sorted result; hits: a few values often, many values rarely; size: millions | 4000000 numbers, skewed, order wanted
+> use: sorted result; hits: most values differ; shape: the range is about twice as large as the list | narrow range, order wanted
+> use: sorted result; hits: most values differ, or the list is sorted already; shape: values all over 32 bits | (all over 32 bits|rising, each 3 times), order wanted
+> use: any order will do; hits: about 100 different values, or millions of items with many repeats | 100 values, order free|4000000 numbers, skewed, order free
+> use: any order will do; hits: most values differ, or the list has only thousands of items | (1000|100000) numbers, skewed, order free|(narrow range|all over 32 bits|rising, each 3 times), order free
+X distinct-values-of-many-lists | if the values come from many short lists
+N F is only for a small range: set a limit, such as 32 bits of room for each item, and sort above it.
+N The table marks an empty place with the value 0, so 0 needs a flag of its own.
+== digest-of-a-growing-transcript
+P Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message.
+S same
+A data-not-needed | if somebody needs the messages again later
+0 all messages are kept; each question hashes them from the beginning
+1 {data-not-needed} `boringssl-018` messages are kept only until the algorithm is known, then a running digest takes them and the data is dropped; a question ends a copy of the state
+2 `boringssl-018` the same running digest, but the messages are kept as well
+3 {data-not-needed} no messages are kept: all three possible algorithms run over the first message, then only the chosen one
+4 `golang-054` all messages are kept, and a question goes on from the state of the question before
+> use: the digest is asked for once, at the end | digest once at the end
+> use: the digest is asked for at several places | digest (at three places|after every message)
+> use: bytes held in memory count | held at the end | @bytes
+N End a copy of the state, not the state itself: it must go on with the next message.
+== digest-over-many-values
+P Keep a digest of a row of values, to see whether two copies of the row are equal.
+S within the number itself: each version has its own digest, so all copies must use the same version
+A trusted-values | if somebody may choose the values so that different rows get the same digest
+0 all bytes of the row are hashed at each question
+1 `scylladb-030` a hash is kept beside each value, and the question hashes these hashes
+2 `netty-072` the digest of the whole row is kept, and made again after a change
+3 {trusted-values} `rocksdb-088` the digest is a sum of the hashes, each mixed with its place; a write subtracts the old hash and adds the new one
+> use: the whole row; rate: many questions between two changes | values of \d+ bytes, nothing changed
+> use: the whole row; rate: one value changes before each question | values of \d+ bytes, one value replaced
+> use: the whole row; rate: all values change before each question; size: values of 8 bytes | of 8 bytes, all values replaced
+> use: a part of the columns; rate: many questions between two changes | a third of the columns, nothing changed
+> use: a part of the columns; rate: one value changes before each question | a third of the columns, one value replaced
+N B and D keep 8 bytes for each value, C keeps 8 bytes for each row.
+N The digest that C keeps is only for the whole row; for a part of the columns it hashes all bytes like A.
+> use: the whole row; rate: all values change before each question; size: values of 200 bytes or more | of (200|4000) bytes, all values replaced
+
+== digests-of-many-messages
+P Compute the SHA-256 digests of a group of messages.
+S same
+A sha-instructions | if the processor has no instructions for this digest
+0 one message after the other, plain code
+1 {avx2} `ppsspp-240` eight messages at once, one in each lane of the vectors; the rest of the group one by one
+2 {avx2} `ppsspp-240` `jolt-042` the same, and the last group is filled up with empty messages
+3 {avx2} `ppsspp-240` `jolt-042` the same, and the messages are sorted by length first
+4 {avx2} `ppsspp-240` a lane takes the next message as soon as its own is done
+5 {sha-instructions} `envoy-103` the digest instructions of the processor, one message after the other
+> size: 1 to 3 messages | ^(1|3) messages of
+> size: 8 messages or another multiple of 8, or 64 and more; shape: all of the same length | ^(8|64|256) messages of (64 bytes|1,000 bytes)
+> size: about 12 messages; shape: all of the same length | ^12 messages of (64 bytes|1,000 bytes)
+> size: 8 to 12 messages; shape: lengths from 32 to 8,000 bytes | ^(8|12) messages of 32 to
+> size: 64 messages or more; shape: lengths from 32 to 8,000 bytes | ^(64|256) messages of 32 to
+N Ask the processor at run time which of these instructions it has.
+X cipher-stream-over-a-message | if the messages are encrypted and not hashed
+== direction-of-gradient-vectors
+P Turn pairs of signed whole numbers x and y into an angle in 256 steps of a turn.
+S within one step for parts of 16 bits, the same for parts of 8 bits; but B is off by up to 18 steps for long vectors and by up to a quarter of a turn for short ones
+A coarse | if an angle must be right to a few steps
+0 the arc tangent of the library for each pair
+1 {coarse} `libvips-036` a table of 256 entries, read with the upper 4 bits of x and y
+2 `volk-050` the smaller part divided by the larger one, a polynomial, then the result is moved to its eighth of the turn; no branches
+3 `ffmpeg-070` a table with an entry for each pair of values
+> size: parts of 8 bits | ^(random|slowly turning),
+> size: parts of 16 bits | ^16-bit parts
+N B sees only the upper 4 bits: parts below 1/8 of their largest value can give an angle that is wrong by a quarter of a turn. Take it only if short vectors do not count, as with votes weighted by length.
+X angle-of-two-floats | if x and y are floats
+N D takes 64 KB, which other data in the cache has to pay for. For parts of 16 bits its table would have 4 billion entries.
+== directions-in-few-bytes
+P Store vectors of length 1 in 4 bytes each and get them back.
+S within a small angle: about a hundredth of a degree at most
+11 `bevy-098` the vector is folded onto a flat square and stored as two numbers of 16 bits
+12 `jolt-082` the largest part is left out and rebuilt with a square root; branches choose which part it is
+13 `jolt-082` the same, the parts are chosen with masks instead of branches
+> use: vectors are packed | ^pack
+> use: vectors are unpacked into a list | ^unpack
+> use: each vector is unpacked and used at once | ^read and use
+N Three plain floats take 12 bytes but no work: they were faster to pack and to read and use, even with 4 million vectors. Pack only if the bytes count.
+N Input must have length 1: a zero vector or NaN gives no useful result.
+N B is faster than C only if the same vectors, up to about 16,000, come again and again in the same order: the processor then learns its branches.
+N The packed bits of A differ from those of B and C: writer and reader must use the same form.

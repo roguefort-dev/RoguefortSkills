@@ -62,6 +62,7 @@ A coarse | if an error of 0.08 radian is too large
 7 {approximate} `ffmpeg-069` ordered parts, one division, then a table of 257 angles
 > size: any | ns per vector
 N For the vector (0, 0) the library gives 0, but B to F give NaN and G some angle: test for it if it can occur.
+X direction-of-gradient-vectors | if x and y are whole numbers and 256 steps are enough
 == append-to-rows-of-a-packed-table
 P Items arrive for rows in any order; collect them by row, then read the table row by row.
 S same
@@ -341,6 +342,7 @@ S same
 N The two tables of 16 entries need SSSE3.
 N Packing turns units from 0x8000 up into 0, so the packed versions must not search for the character 0.
 X end-of-a-name-in-source-text | if the end of a name in byte text is wanted
+X first-byte-of-a-class | if the text has bytes
 == checks-of-nested-headers
 P Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
 S within files that use up the budget: A refuses some that B still reads

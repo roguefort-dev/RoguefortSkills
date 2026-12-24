@@ -1,0 +1,26 @@
+# Decoded blocks in a small cache
+
+Problem: Keep the recently decoded blocks of a texture in a small cache for single reads.
+
+## Versions
+
+- **A**: a hash map and an exact list of last use
+- **B**: one slot for each hash value; a new block replaces the old one there
+- **C** `zstd-016`: rows of 4 slots, keys compared one after the other, the slot to replace goes round
+- **D** `zstd-016` + `tigerbeetle-085`: the same rows, the four keys compared with one vector instruction
+- **E** `libdeflate-070`: rows of 4 slots; a new block goes to the front and the others move down by one
+- **F** `abseil-081` + `tigerbeetle-085`: rows of 16 slots, one byte of the hash for each, compared at once; the slot to replace goes round
+- **G** `embree-026`: the blocks fill a ring in segments; a table points into it, and a time stamp tells whether the entry still lives
+
+## Go straight to
+
+- order: line by line through neighbouring blocks: **B**. Gain over A 1.13-1.65x, C 1.07-1.12x, D 1.02-1.08x, E 1.05-1.08x, F 1.07-1.13x, G 1.06-1.08x.
+- order: along slanted lines: **E** (`libdeflate-070`). Gain over A 1.07-1.48x, B 1.36-1.52x, C 1.01-1.08x, D 0.95-1.00x, F 1.00-1.03x, G 1.01-1.06x.
+- order: jumping about in a few hot areas that hardly fit the cache: **A**. Gain over B 1.50-2.3x, C 1.19-1.61x, D 1.09-1.59x, E 1.19-1.61x, F 0.98-1.37x, G 1.82-2.8x. The misses decide here: rows of 4 lose blocks that are still needed.
+- order: at random, nearly every read misses: **B**. Gain over A 1.13-1.25x, C 1.01x, D 1.00-1.01x, E 1.01-1.02x, F 1.01-1.02x, G 1.00-1.01x.
+- Anything else: **A**, the best over all measured cases without special needs.
+
+## Notes
+
+- Count the misses of your own reads: if decoding is dear, a few more misses cost more than a slow lookup.
+- A key value that never occurs marks an empty slot.

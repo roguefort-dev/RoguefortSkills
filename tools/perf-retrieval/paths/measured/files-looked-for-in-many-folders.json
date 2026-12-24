@@ -1,0 +1,11 @@
+{"versions":["start: ask for each possible file","ripgrep-060 listing, time of the folder asked","h2o-061 listing for one round of 20 names","nginx-075 answer kept, file asked again"],"cases":{
+"3 folders with 40 files":{"unit":"us","base":{"0":91.65,"1":32.44,"2":10.53,"3":30.71},"native":{"0":90.36,"1":32.89,"2":10.39,"3":30.67}},
+"3 folders with 40 files, mean with files added":{"unit":"us","base":{"0":104.1,"1":36.95,"2":11.33,"3":47.01},"native":{"0":105.5,"1":37.6,"2":11.03,"3":46.93}},
+"3 folders with 40 files: calls to the system":{"unit":"per name","base":{"0":9.321,"1":2.226,"2":0.3,"3":3.862},"native":{"0":9.321,"1":2.226,"2":0.3,"3":3.862}},
+"10 folders with 40 files":{"unit":"us","base":{"0":273.5,"1":91.23,"2":32.42,"3":60.68},"native":{"0":267.1,"1":89.58,"2":31.73,"3":58.88}},
+"10 folders with 40 files, mean with files added":{"unit":"us","base":{"0":322.4,"1":104.2,"2":35.82,"3":116.8},"native":{"0":310.8,"1":100.8,"2":34.5,"3":111}},
+"10 folders with 40 files: calls to the system":{"unit":"per name","base":{"0":29.49,"1":6.223,"2":0.9972,"3":10.11},"native":{"0":29.49,"1":6.223,"2":0.9972,"3":10.11}},
+"3 folders with 1000 files":{"unit":"us","base":{"0":96.79,"1":31.79,"2":65.52,"3":19.3},"native":{"0":96.8,"1":31.84,"2":65.89,"3":19.05}},
+"3 folders with 1000 files, mean with files added":{"unit":"us","base":{"0":108.8,"1":38.1,"2":66.84,"3":30.36},"native":{"0":117.2,"1":39.16,"2":67.56,"3":32.04}},
+"3 folders with 1000 files: calls to the system":{"unit":"per name","base":{"0":9.303,"1":2.183,"2":0.3,"3":2.168},"native":{"0":9.303,"1":2.183,"2":0.3,"3":2.168}}
+}}

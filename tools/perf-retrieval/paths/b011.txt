@@ -140,6 +140,7 @@ S same
 X characters-of-a-set-in-16-bit-text | if the text has 16-bit units and the search is for a few characters
 N Here every byte above 127 ends the name.
 N G needs a shuffle of bytes by an index (SSSE3).
+X first-byte-of-a-class | if you go through a whole byte text from hit to hit
 == end-of-header-value
 P Find the end of a header value and refuse control characters in it.
 S same

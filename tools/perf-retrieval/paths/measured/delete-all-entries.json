@@ -1,0 +1,7 @@
+{"versions":["each entry taken out and freed","ppsspp-136 freed only, table reset","duckdb-079 arena dropped, table reset","memcached-009 generation raised"],"cases":{
+"100 entries, table for 100, ns per entry and round":{"unit":"ns","base":{"0":27.29,"1":27.7,"2":4.768,"3":11.14},"native":{"0":29.47,"1":28.73,"2":4.573,"3":11.08}},
+"100 entries, table for 10000, ns per entry and round":{"unit":"ns","base":{"0":26.38,"1":34.03,"2":13.57,"3":4.717},"native":{"0":26.43,"1":34.32,"2":13.38,"3":4.802}},
+"10000 entries, table for 10000, ns per entry and round":{"unit":"ns","base":{"0":38.82,"1":34.2,"2":25.93,"3":28.73},"native":{"0":38.51,"1":34.06,"2":25.46,"3":28.56}},
+"10000 entries, table for 1000000, ns per entry and round":{"unit":"ns","base":{"0":33.12,"1":96.14,"2":53.6,"3":13.24},"native":{"0":34.51,"1":97.69,"2":52.43,"3":13.27}},
+"300000 entries, table for 300000, ns per entry and round":{"unit":"ns","base":{"0":55.01,"1":58.54,"2":33.15,"3":84.45},"native":{"0":57.99,"1":59.54,"2":33.13,"3":82.21}}
+}}
