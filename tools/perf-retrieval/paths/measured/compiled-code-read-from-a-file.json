@@ -1,0 +1,11 @@
+{"versions":["lists packed","finished image with a list of references","tigerbeetle-038","read, decoded, copied, references written","rocksdb-149","nginx-084 one read, the base added to all references"],"cases":{
+"60 functions, 39 KB of code: file":{"unit":"KB","base":{"0":44.58,"1":47.44,"2":43.49},"native":{"0":44.58,"1":47.44,"2":43.49}},
+"60 functions, 39 KB of code, 10 used, one load":{"unit":"ns","base":{"2":40030,"3":65700,"4":52600,"5":47700},"native":{"2":39130,"3":70650,"4":60250,"5":47600}},
+"60 functions, 39 KB of code, 60 used, one load":{"unit":"ns","base":{"2":41080,"3":63530,"4":54700,"5":36830},"native":{"2":42730,"3":69450,"4":61800,"5":53630}},
+"3,000 functions, 1702 KB of code: file":{"unit":"KB","base":{"0":1953,"1":1984,"2":1814},"native":{"0":1953,"1":1984,"2":1814}},
+"3,000 functions, 1702 KB of code, 10 used, one load":{"unit":"ns","base":{"2":190600,"3":808200,"4":595300,"5":276300},"native":{"2":226600,"3":865900,"4":629400,"5":338800}},
+"3,000 functions, 1702 KB of code, 3000 used, one load":{"unit":"ns","base":{"2":559500,"3":934200,"4":696200,"5":359200},"native":{"2":509600,"3":929900,"4":697400,"5":392300}},
+"40,000 functions, 22208 KB of code: file":{"unit":"KB","base":{"0":26090,"1":25950,"2":23730},"native":{"0":26090,"1":25950,"2":23730}},
+"40,000 functions, 22208 KB of code, 10 used, one load":{"unit":"ns","base":{"2":275900,"3":14880000,"4":9979000,"5":5166000},"native":{"2":254000,"3":15000000,"4":9262000,"5":5022000}},
+"40,000 functions, 22208 KB of code, 40000 used, one load":{"unit":"ns","base":{"2":8764000,"3":17240000,"4":11120000,"5":7776000},"native":{"2":7847000,"3":16600000,"4":10470000,"5":6335000}}
+}}

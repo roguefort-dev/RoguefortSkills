@@ -1,0 +1,6 @@
+{"versions":["start: atomic addition, store in full order","fence and exchange in a loop, full order","atomic addition, ordered store (haproxy-113)","aeron-087: plain counter, full order","plain counter (aeron-087), ordered store (haproxy-113)","the same, owner checked at every claim","the same, check behind a constant that is off (duckstation-106)"],"cases":{
+"sender alone, an item":{"unit":"ns","base":{"0":2.928,"1":4.424,"2":1.748,"3":1.493,"4":0.55,"5":2.676,"6":0.55},"native":{"0":3.036,"1":4.576,"2":1.944,"3":1.528,"4":0.5727,"5":2.827,"6":0.5707}},
+"sender alone, work between two items, an item":{"unit":"ns","base":{"0":3.085,"1":4.599,"2":2.65,"3":2.652,"4":2.839,"5":3.507,"6":2.851},"native":{"0":3.12,"1":4.639,"2":2.675,"3":2.675,"4":2.869,"5":3.533,"6":2.869}},
+"a reader follows, an item":{"unit":"ns","base":{"0":15.49,"1":19.84,"2":4.993,"3":12.91,"4":0.9167,"5":8.61,"6":0.9185},"native":{"0":15.69,"1":20.13,"2":4.971,"3":11.65,"4":0.9084,"5":8.325,"6":0.9088}},
+"a reader follows, work between two items, an item":{"unit":"ns","base":{"0":14.41,"1":20.93,"2":6.116,"3":11.24,"4":4.825,"5":10.48,"6":4.807},"native":{"0":15.18,"1":21.22,"2":6.079,"3":10.6,"4":4.825,"5":10.52,"6":4.852}}
+}}

@@ -23,6 +23,7 @@ Problem: Each entry of a table is won if one of its successors is won; find all 
 
 ## Notes
 
+- See the path `cheapest-form-of-shared-values` if each entry has a cost made from the costs of others (a sum, or the lowest).
 - The order must be there already: the time to find it is not in the figures for C, D and E.
 - This holds for answers that only change in one direction (from "not known" to "won"). If an answer can be taken back, the order of the sweeps may change the result.
 - Successors were four numbers in the entry itself. If working out the successors is dear, the list (F to H) gains more.

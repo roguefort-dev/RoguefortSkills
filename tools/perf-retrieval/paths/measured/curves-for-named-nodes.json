@@ -1,0 +1,6 @@
+{"versions":["start: walk by names, dolphin-211","ppsspp-008 parse the path once","the same, entt-045 numbers for names","the same, child numbers kept","bevy-056 stable id instead of a name path","place of the curve beside the node","full path of every node built and compared"],"cases":{
+"60 nodes, 59 curves":{"unit":"ns","base":{"0":24.23,"1":14.51,"2":4.173,"3":2.18,"4":1.4,"5":0.4303,"6":91.89},"native":{"0":22.68,"1":14.04,"2":3.42,"3":2.164,"4":1.359,"5":0.4179,"6":105.8}},
+"60 nodes, 5 curves":{"unit":"ns","base":{"0":17.8,"1":10.06,"2":4.182,"3":1.716,"4":10.47,"5":0.658,"6":949.2},"native":{"0":16.81,"1":10.13,"2":3.888,"3":1.69,"4":10.17,"5":0.64,"6":1106}},
+"5000 nodes, 4999 curves":{"unit":"ns","base":{"0":128.7,"1":104,"2":51.58,"3":10.37,"4":2.434,"5":0.818},"native":{"0":124.1,"1":102.2,"2":50.28,"3":10.02,"4":2.268,"5":0.7983}},
+"5000 nodes, 506 curves":{"unit":"ns","base":{"0":80.71,"1":44.39,"2":15.31,"3":9.372,"4":8.915,"5":0.8145},"native":{"0":74.31,"1":42.52,"2":14.96,"3":9.124,"4":10.12,"5":0.795}}
+}}

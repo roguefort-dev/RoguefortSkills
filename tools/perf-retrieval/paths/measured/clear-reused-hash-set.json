@@ -1,0 +1,14 @@
+{"versions":["clear all","replace if too large","fresh each time","group number per slot","clear used slots","prefix that fits"],"cases":{
+"2,000 values in the largest group: one large, then small":{"unit":"ns","base":{"0":19.06,"1":2.827,"2":11.44,"3":2.654,"4":3.538,"5":2.731},"native":{"0":19.28,"1":2.987,"2":11.61,"3":3.003,"4":3.608,"5":2.946}},
+"2,000 values in the largest group: large and small in turn":{"unit":"ns","base":{"0":3.138,"1":12.19,"2":8.607,"3":4.955,"4":5.632,"5":1.551},"native":{"0":2.68,"1":12.55,"2":9.309,"3":5.06,"4":5.786,"5":1.504}},
+"2,000 values in the largest group: all about equal":{"unit":"ns","base":{"0":3.136,"1":4.035,"2":7.519,"3":3.959,"4":4.332,"5":1.732},"native":{"0":2.468,"1":4.526,"2":8,"3":4.081,"4":4.388,"5":1.659}},
+"2,000 values in the largest group: large with few values, then small":{"unit":"ns","base":{"0":1.963,"1":1.995,"2":9.69,"3":1.404,"4":2.34,"5":1.762},"native":{"0":2.288,"1":2.301,"2":10.09,"3":1.639,"4":2.557,"5":2.47}},
+"50,000 values in the largest group: one large, then small":{"unit":"ns","base":{"0":216.2,"1":14.35,"2":13.18,"3":16.52,"4":20.06,"5":7.157},"native":{"0":253.1,"1":15.92,"2":13.61,"3":16.9,"4":22.7,"5":7.382}},
+"50,000 values in the largest group: large and small in turn":{"unit":"ns","base":{"0":7.938,"1":16.34,"2":13.34,"3":8.521,"4":9.414,"5":6.571},"native":{"0":8.189,"1":19.93,"2":14.37,"3":9.345,"4":10.11,"5":6.806}},
+"50,000 values in the largest group: all about equal":{"unit":"ns","base":{"0":7.202,"1":8.19,"2":12.28,"3":7.73,"4":8.355,"5":6.265},"native":{"0":7.165,"1":9.134,"2":12.74,"3":7.845,"4":8.438,"5":6.082}},
+"50,000 values in the largest group: large with few values, then small":{"unit":"ns","base":{"0":1.96,"1":1.924,"2":3.583,"3":2.061,"4":2.018,"5":3.106},"native":{"0":1.96,"1":1.893,"2":3.606,"3":1.891,"4":1.956,"5":3.127}},
+"1,000,000 values in the largest group: one large, then small":{"unit":"ns","base":{"0":434.8,"1":18.1,"2":15.37,"3":21.29,"4":24.34,"5":9.774},"native":{"0":434.8,"1":18.1,"2":15.75,"3":21.28,"4":24.75,"5":9.388}},
+"1,000,000 values in the largest group: large and small in turn":{"unit":"ns","base":{"0":9.991,"1":18.94,"2":16.37,"3":9.169,"4":9.749,"5":8.064},"native":{"0":9.234,"1":18.69,"2":15.88,"3":8.87,"4":8.988,"5":7.519}},
+"1,000,000 values in the largest group: all about equal":{"unit":"ns","base":{"0":8.621,"1":9.06,"2":17.19,"3":8.08,"4":8.211,"5":7.333},"native":{"0":8.356,"1":8.949,"2":17.51,"3":7.707,"4":7.726,"5":7.002}},
+"1,000,000 values in the largest group: large with few values, then small":{"unit":"ns","base":{"0":1.513,"1":1.562,"2":0.8873,"3":1.875,"4":1.6,"5":2.457},"native":{"0":1.595,"1":1.484,"2":0.8532,"3":1.746,"4":1.612,"5":2.191}}
+}}

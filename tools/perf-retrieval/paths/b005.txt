@@ -847,6 +847,7 @@ A fade | if old counts must be halved at a fixed time
 > size: any; use: the order of two keys by use must be right | pairs in the wrong order | @%
 N A never seen key looks used in nearly all cases with A, because its few wide counters are all taken; F and I have the fewest such errors.
 N A to F stop at each halving until all words are done. With G and I no addition takes long; H still visits a small part of the lines at each halving, so that no line misses many of them.
+X counters-that-decay | if each key has a counter of its own
 == values-joined-to-an-index-list
 P Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
 S within rounding for floats, because the gather versions add in another order; the same for whole numbers

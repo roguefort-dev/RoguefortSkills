@@ -1,0 +1,11 @@
+{"versions":["scalar","addsub","fused","sum addsub","sum fused","4 lanes","8 lanes"],"cases":{
+"1,024 complex numbers, products stored":{"unit":"ns for 1,000 numbers","base":{"0":220.2,"1":120.6,"2":117.4},"native":{"0":123.9,"1":121,"2":109.7}},
+"1,024 complex numbers, products added up":{"unit":"ns for 1,000 numbers","base":{"3":165.7,"4":163.6},"native":{"3":165.4,"4":164.4}},
+"1,024 complex numbers, real and imaginary parts in arrays of their own":{"unit":"ns for 1,000 numbers","base":{"5":215.6,"6":220.9},"native":{"5":219.7,"6":131.4}},
+"32,768 complex numbers, products stored":{"unit":"ns for 1,000 numbers","base":{"0":193.2,"1":150.8,"2":151},"native":{"0":147.1,"1":147.9,"2":137.9}},
+"32,768 complex numbers, products added up":{"unit":"ns for 1,000 numbers","base":{"3":146,"4":146},"native":{"3":144.7,"4":137.5}},
+"32,768 complex numbers, real and imaginary parts in arrays of their own":{"unit":"ns for 1,000 numbers","base":{"5":203.3,"6":240.4},"native":{"5":202.2,"6":192.5}},
+"2,097,152 complex numbers, products stored":{"unit":"ns for 1,000 numbers","base":{"0":363.7,"1":323.2,"2":322.4},"native":{"0":322.3,"1":330.2,"2":324.1}},
+"2,097,152 complex numbers, products added up":{"unit":"ns for 1,000 numbers","base":{"3":170.9,"4":163},"native":{"3":162.3,"4":163.4}},
+"2,097,152 complex numbers, real and imaginary parts in arrays of their own":{"unit":"ns for 1,000 numbers","base":{"5":358.1,"6":342.5},"native":{"5":360.8,"6":345.5}}
+}}

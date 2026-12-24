@@ -1,0 +1,18 @@
+{"versions":["every curve","embree-007 box of each curve first","harfbuzz box of each layer first","harfbuzz bands","harfbuzz bands, sorted by right end","harfbuzz bands, nearer side","ppsspp-259 sorted by lower end"],"cases":{
+"one outline of 24 curves, pixels line by line, ns per pixel":{"unit":"ns","base":{"0":16.44,"1":10.1,"2":13.22,"3":11.95,"4":8.706,"5":6.92,"6":19.76},"native":{"0":15.35,"1":10.09,"2":12.89,"3":11.09,"4":7.897,"5":6.33,"6":19.71}},
+"one outline of 24 curves, curves and boxes looked at for a pixel":{"unit":"looks","base":{"0":24,"1":24,"2":17.36,"3":7.575,"4":4.762,"5":3.066,"6":4.2},"native":{"0":24,"1":24,"2":17.36,"3":7.575,"4":4.762,"5":3.066,"6":4.2}},
+"one outline of 24 curves, pixels in any order, ns per pixel":{"unit":"ns","base":{"0":31.94,"1":25.11,"2":26.72,"3":33.34,"4":29.01,"5":25.44,"6":42.01},"native":{"0":31.63,"1":25.41,"2":26.34,"3":32.64,"4":28.1,"5":24.11,"6":42.55}},
+"one outline of 24 curves, lists made and 32 x 32 pixels, ns per pixel":{"unit":"ns","base":{"0":16.03,"5":8.369},"native":{"0":15.35,"5":7.555}},
+"one of 200, pixels line by line, ns per pixel":{"unit":"ns","base":{"0":128.8,"1":79.25,"2":131.4,"3":29.01,"4":22.89,"5":18.63,"6":73.11},"native":{"0":121,"1":79.49,"2":126.5,"3":27.63,"4":21.26,"5":17.06,"6":72.54}},
+"one of 200, curves and boxes looked at for a pixel":{"unit":"looks","base":{"0":200,"1":200,"2":188.7,"3":16.6,"4":9.402,"5":4.952,"6":32.45},"native":{"0":200,"1":200,"2":188.7,"3":16.6,"4":9.402,"5":4.952,"6":32.45}},
+"one of 200, pixels in any order, ns per pixel":{"unit":"ns","base":{"0":167.6,"1":110.7,"2":171.9,"3":74.69,"4":53.04,"5":44.13,"6":114.4},"native":{"0":244.4,"1":166.3,"2":265.3,"3":85.42,"4":56.99,"5":43.65,"6":138.2}},
+"one of 200, lists made and 32 x 32 pixels, ns per pixel":{"unit":"ns","base":{"0":129.4,"5":22.49},"native":{"0":215.2,"5":37.61}},
+"one of 2,000, pixels line by line, ns per pixel":{"unit":"ns","base":{"0":1298,"1":772.9,"2":1232,"3":217.3,"4":155.1,"5":125.8,"6":459.8},"native":{"0":1200,"1":794.5,"2":1383,"3":202.2,"4":153.4,"5":118.8,"6":491}},
+"one of 2,000, curves and boxes looked at for a pixel":{"unit":"looks","base":{"0":2000,"1":2000,"2":1960,"3":146,"4":77.67,"5":35.99,"6":359.2},"native":{"0":2000,"1":2000,"2":1960,"3":146,"4":77.67,"5":35.99,"6":359.2}},
+"one of 2,000, pixels in any order, ns per pixel":{"unit":"ns","base":{"0":1605,"1":1086,"2":1698,"3":728.7,"4":399.9,"5":251.7,"6":1131},"native":{"0":1541,"1":1092,"2":1650,"3":718.7,"4":397.8,"5":248.2,"6":1130}},
+"one of 2,000, lists made and 32 x 32 pixels, ns per pixel":{"unit":"ns","base":{"0":1366,"5":374},"native":{"0":1310,"5":368.5}},
+"30 small ones of 20, pixels line by line, ns per pixel":{"unit":"ns","base":{"0":350.4,"1":196.4,"2":32.42,"3":36.12,"4":25.92,"5":19.24,"6":67.27},"native":{"0":343.9,"1":196.5,"2":34.78,"3":34.21,"4":24.6,"5":18,"6":67.14}},
+"30 small ones of 20, curves and boxes looked at for a pixel":{"unit":"looks","base":{"0":600,"1":600,"2":41.94,"3":27.59,"4":14.18,"5":5.661,"6":21.88},"native":{"0":600,"1":600,"2":41.94,"3":27.59,"4":14.18,"5":5.661,"6":21.88}},
+"30 small ones of 20, pixels in any order, ns per pixel":{"unit":"ns","base":{"0":462.9,"1":279,"2":67.66,"3":120.4,"4":66.76,"5":44,"6":131.4},"native":{"0":451.6,"1":285.3,"2":71.11,"3":120.8,"4":66.97,"5":43.67,"6":134.1}},
+"30 small ones of 20, lists made and 32 x 32 pixels, ns per pixel":{"unit":"ns","base":{"0":365.7,"5":53.79},"native":{"0":370.6,"5":54.72}}
+}}

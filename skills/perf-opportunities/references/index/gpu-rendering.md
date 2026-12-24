@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - flycast-071 | Use a minimal shader for depth-only passes | A pass that only writes depth doesn't need textures, lighting or blending. (also: Filament)
 - flycast-119 | Drop empty work items before they reach the GPU | Zero-length draws and empty passes still cost state changes and command overhead.
 - flycast-120 | Build indices in a separate pass and merge compatible strips | Don't emit indices while parsing. Do it in a later pass that can see neighboring primitives, so consecutive strips with identical state can be joined with repeated (degenerate) vertices into one draw. Invalid…
-- flycast-123 | Push constants for small per-draw parameters | Small per-draw values written straight into the command buffer as push constants need no buffer allocation, mapping or descriptor update for each draw. (also: SPIRV-Tools)
+- flycast-123 | Push constants for small per-draw parameters | Small per-draw values written straight into the command buffer as push constants need no buffer allocation, mapping or descriptor update for each draw. (also: SPIRV-Tools) [path: data-that-travels-with-commands]
 - flycast-125 | Linear tiling for small textures that change often | An optimally tiled image needs a staging copy and a layout transition on every update.
 - flycast-126 | Record uploads into one command buffer per frame | Every command buffer has its own allocation, begin/end and submission cost.
 - flycast-129 | Cache descriptor bindings by resource identity | Allocating and writing a descriptor set for every draw is expensive. (also: Bevy)
@@ -157,8 +157,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - flycast-179 | Hash the payload and skip uploads that would change nothing | Re-uploading identical data every frame costs bus bandwidth and driver synchronisation. (also: Mesa)
 - flycast-181 | Let the vertex fetch unit normalise integers | Declaring byte attributes as normalised (UNORM) makes the input assembler convert them to the 0–1 float range for free.
 - flycast-183 | Follow vendor best-practice hints for sampler state | Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them.
-- harfbuzz-144 | Give each pixel a short list of the curves near it | A pixel shader that evaluates an outline has to consider each curve whose extent crosses the row or column of the pixel.
-- harfbuzz-145 | Sort by extent, leave early, and walk from the shorter side | A ray to the right only meets items whose right end lies beyond the pixel.
+- harfbuzz-144 | Give each pixel a short list of the curves near it | A pixel shader that evaluates an outline has to consider each curve whose extent crosses the row or column of the pixel. [path: curves-on-the-right-of-a-pixel]
+- harfbuzz-145 | Sort by extent, leave early, and walk from the shorter side | A ray to the right only meets items whose right end lies beyond the pixel. [path: curves-on-the-right-of-a-pixel]
 - jolt-079 | Simulate a few guide elements and derive the visible ones from them | Run the expensive model on a sparse set and compute the dense output as a weighted blend of a few guides.
 - jolt-080 | Replace pairwise interactions by averages in a grid, added up in fixed point | Let every element add its quantity and weight to the surrounding grid cells and read back the local average.
 - melonds-051 | Read GPU results back asynchronously through a staging buffer | A synchronous readback stalls the CPU until the GPU has finished every queued command. (also: x264)
@@ -228,7 +228,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ppsspp-152 | Make rejected pixels invisible instead of discarding them | A `discard` in a fragment shader stops the GPU from doing depth and stencil testing before shading, and it is costly on tile-based GPUs.
 - ppsspp-162 | Merge consecutive passes that target the same output | On tiled GPUs, each render pass loads the framebuffer from memory and stores it back.
 - ppsspp-163 | Tell the hardware what you won't need, and fold transitions into the pass | Mark attachments whose contents aren't needed after a pass as "don't care" for storing, so the GPU skips writing them back.
-- ppsspp-187 | Restructure compute shaders around the input, and drop needless square roots | For upscaling filters, run one invocation per input pixel and have it write the whole N×N output block.
+- ppsspp-187 | Restructure compute shaders around the input, and drop needless square roots | For upscaling filters, run one invocation per input pixel and have it write the whole N×N output block. [path: colour-difference]
 - ppsspp-198 | Don't allocate, load, store or transition attachments a pass doesn't use | On tiled GPUs, every attachment in a render pass costs memory bandwidth to load and store, and every layout transition costs a barrier. (also: Filament, PCSX2, Flycast, Mesa)
 - ppsspp-199 | Batch API calls into arrays, and narrow what each barrier waits for | Graphics APIs charge a fixed validation and dispatch cost on each call.
 - ppsspp-231 | Use a hardware feature to drop a software fallback path | If a device extension provides a behavior natively, such as last-vertex provoking for flat shading, enable it when available. (also: Flycast)

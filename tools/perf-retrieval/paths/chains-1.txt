@@ -127,6 +127,7 @@ S within ties: the best value is the same, but D may name another candidate with
 > use: cheap exact test; order: each candidate improves the result | exact test of 3 steps, near bounds, falling
 X candidates-with-lower-bounds | if the exact test is a loop over the few points of a group (nearest point)
 N The bounds must be true lower bounds, also after rounding, or B, C and D can miss the best.
+X cheap-bound-before-exact-distance | if every shape still has to get its cheap test
 == candidates-with-lower-bounds
 P Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
 S within ties: the smallest distance is the same, but D may name another point at that distance
@@ -200,6 +201,7 @@ S within the new dictionary: it may hold words that no row uses, and in another 
 > size: dictionaries longer than the parts | equal copies of a long one|few words used
 X dictionary-rows-in-small-batches | if each row only needs a value worked out from its text
 N F: a dictionary must stay alive and unchanged while its address is remembered, or another one at the same address gets a wrong map.
+X counts-over-parts-with-own-dictionaries | if only the counts of equal texts are wanted, not new codes
 == dictionary-rows-in-small-batches
 P Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
 S same
@@ -216,6 +218,7 @@ S same
 X dictionaries-merged-into-one | if the parts must end up with one common dictionary
 N B and C also work on words that no row uses: the work must not fail or have effects there.
 N C, D and E: hold the dictionary while its results are kept; a new one at the same address would get old results.
+X counts-over-parts-with-own-dictionaries | if equal texts are counted over all parts
 == distinct-values-per-group
 P Count the distinct values of each group.
 S same
@@ -251,6 +254,7 @@ N A reader of F sees the list as it was when it took the snapshot.
 N F copies the whole list for each change: for a long list that changes often this costs more than the reads gain.
 N C: a reader may still touch the count of an element that was dropped: use that memory again only for elements.
 N D: one reader that stops inside its epoch keeps all old memory alive.
+X change-one-entry-of-a-published-table | if the question is how to make the next version of the list without copying all of it
 == entries-between-two-clean-ups
 P Keep entries in order between periodic passes that visit all of them and drop some.
 S within the order between two passes: every pass meets the entries in order, but in between F has no order, and C, D and E need a merge to walk in order

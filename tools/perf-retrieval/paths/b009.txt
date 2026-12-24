@@ -1,0 +1,537 @@
+== commands-recorded-and-played
+P Record commands of different sizes in a list and carry them out later in the same order.
+S same
+0 a list of entries; each has the kind and an allocated list with its arguments
+1 a list of boxed objects; each command is carried out through its virtual method
+2 a list of an enum with the arguments inside, so every entry has the size of the largest; the list is kept and used again
+3 `duckdb-079` a list of entries with kind, start and length; all arguments lie in one array; both are kept and used again
+4 `duckstation-269` one buffer: a word with kind and length, then the arguments, then the next command; a table leads from the kind to the function
+5 `duckstation-269` one buffer: the address of the function and the length, then the arguments
+> use: recorded and carried out once | recorded and played once
+> use: recorded once, carried out many times | played again
+X commands-with-something-to-release | for the walk that releases what the commands own
+N C needs the most memory for each command if one kind is much larger than the others: put rare large arguments behind a pointer.
+N D, E and F hold plain values only: a command that owns something must be released by a walk of its own before the buffer is used again.
+N F has raw addresses in the buffer: it must not come from a file or another process, and the arguments must be aligned.
+== commands-with-something-to-release
+M commands-recorded-and-played
+P Go over a list of commands and release what they own, although only a few kinds own anything.
+S same
+6 a table of functions for each kind; kinds that own nothing have an empty function, which is called
+7 `curl-117` one table for the release, indexed by the kind; the slot of a kind that owns nothing is empty and is tested
+8 `mesen2-123` a flag in the command itself, set when it is recorded, says whether the release must be called
+> size: any; hits: about one kind in eight owns something | one kind in eight to release
+X commands-recorded-and-played | for how the commands are stored
+N The flag must be right for every new kind: compute it from the table and do not set it by hand.
+== comments-beside-nodes
+P For each node, in the order of the text, find the comments before it, inside it and right behind it that were not taken yet.
+S same
+0 three binary searches in the list of all comments for each node
+1 three binary searches in the part of the list that is not taken yet
+2 `kafka-011` one cursor in the sorted comments, which moves on with the nodes
+3 `oxc-049` the place of the next comment is kept; a node that ends well before it skips everything, the others search
+4 `oxc-049` `kafka-011` the same test first, the other nodes move the cursor
+> hits: at most about one comment for 20 nodes, or all comments at the front | no comments|one for (1,000|20) nodes
+> hits: about one comment for two nodes | one for 2 nodes
+N The comments must be sorted by place. The kept place changes whenever a comment is taken.
+N The test must include the distance behind the node in which a comment still belongs to it.
+== commit-several-parts
+P Write a commit that has several parts (record, summary, mark) so that after a crash it is there as a whole or not at all.
+S within what a crash of the machine leaves: D can lose or damage the last commits, the others lose none that was reported as done
+A losable | if a commit that was reported as done must survive a crash of the machine
+0 a sync after the record, one after the summary and one after the mark
+1 record and summary, one sync, then the mark and a second sync
+2 `tigerbeetle-121` all parts in one write, a checksum over them serves as the mark, one sync
+3 {losable} all parts written, no sync
+> size: any | ^one commit
+X many-inserts-in-one-commit | if there are many small commits one after the other
+X large-value-in-a-commit | if a commit carries a value of many kilobytes
+N C: on start, the reader must check the checksum of the last commit and drop it if it is wrong.
+N D keeps the data if only the program dies. After a crash of the machine even an older commit may be damaged while a newer one is there, so it needs the checksum as well.
+== many-inserts-in-one-commit
+M commit-several-parts
+P Make many small inserts durable, each of which also changes a running total.
+S within the moment at which an insert is safe: with several in one commit, only when that commit is done
+A together | if each insert must be safe before the next one is made
+4 a commit with a sync for each insert, the total written each time
+5 {together} `sqlite-171` 10 inserts in one commit, the total written once in it
+6 {together} `sqlite-171` 1,000 inserts in one commit, the total written once at its end
+> size: any | ^1,000 inserts
+X commit-several-parts | for the syncs within one commit
+N An insert must not be reported as done before its commit is. A crash loses all inserts of the open commit.
+== large-value-in-a-commit
+M commit-several-parts
+P Commit one large value: it must be safe, and in the end stand in its place in the data file.
+S same
+7 the value goes into the log, a sync, later it is copied to its place, a second sync
+8 `duckdb-121` the value goes straight to its place, a sync, then only its address goes into the log, a second sync
+> size: up to 64 MB; use: the time until the commit is safe counts | until the commit is safe
+> size: up to about 64 KB; use: the time until the value is in its place counts | (4|64) KB, until it is in its place
+> size: 1 MB or more; use: the time until the value is in its place counts | MB, until it is in its place
+X commit-several-parts | for the syncs within one commit
+N B must write to free space: if it writes over the old value, a crash in between destroys both.
+N From 16 MB on, B writes the value once and not twice, and the commit is safe nearly as early.
+== common-ancestors-in-a-history
+P Find the latest common ancestors of two versions in a history with branches and merges.
+S same
+2 all versions behind the one are collected in a set, then all behind the other; common ones without a common child are kept
+3 two marks spread from both sides, newest version first; the waiting versions stand in a sorted linked list, which is searched in each round for one that can still matter
+4 `sqlite-050` the same, but counters say how many waiting versions still matter
+5 `sqlite-050` `ffmpeg-005` the counters, and a binary heap in place of the sorted list
+6 `sqlite-050` `ffmpeg-005` `git-018` the same, and it stops as soon as no common version waits any more and one of the two sides has no waiting version of its own
+7 `sqlite-050` `ffmpeg-005` `git-018` the same, with the marks in an array beside the versions, cleared by a list of the touched ones; before they were in a hash map
+8 `sqlite-050` `ffmpeg-005` `git-018` `meshopt-013` `luajit-020` the marks carry the number of the question, so nothing is cleared
+11 `sqlite-050` `git-018` `meshopt-013` `luajit-020` numbered marks and the early stop, but with the sorted linked list
+9 `sqlite-050` `ffmpeg-005` `git-018` `meshopt-013` `luajit-020` `rocksdb-006` numbered marks and a heap in which the first parent takes the place of the version just taken out
+10 `sqlite-050` `ffmpeg-005` `git-018` `meshopt-013` `luajit-020` `rocksdb-006` `git-020` the same, ordered by a stored level (one more than the largest of the parents) and not by date
+> size: any | .
+N All versions but A need an order in which every version comes before its parents: a stored date that is raised above those of the parents, or a stored level. With plain dates, a few of which are wrong, the answer can be wrong.
+N The marks beside the versions take one place for each version of the whole history and belong to one question at a time: each thread needs its own array.
+N Clear the numbered marks when the number is about to wrap around.
+== common-part-of-two-sequences
+P Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged).
+S within the choice of pairs: the common part is always equally long, but other equal elements may be paired
+0 a table with a cell of 16 bytes for each pair of places, filled by a function that calls itself
+1 the same table, filled in two loops
+2 cells of 4 bytes (length and flag in one word), filled in two loops
+3 `simdjson-005` cells of 4 bytes; a stack of its own holds the open cells, so only cells that are asked for are filled
+4 two rows of lengths, and one bit for each cell that tells the way
+5 `datafusion-085` each row of the table is a row of bits that tell where the length grows; 64 cells with a few operations and one addition
+6 equal beginnings and equal ends cut off first, then the table with cells of 4 bytes for the rest
+> size: about 60 elements; shape: nearly equal | ^60 .*nearly equal$
+> size: about 60 elements; shape: not related | ^60 .*not related$
+> size: hundreds of elements or more | ^(600|2500)
+N A calls itself as deep as both sequences together are long: long inputs overflow the stack.
+N E needs one bit for each cell, F up to two (one row for each different element as well), C, D and G 4 bytes, A and B 16.
+N Cutting off equal ends (G) can stand in front of F too; it costs one short walk.
+N F first gives each different element a number through a hash map and makes a row of bits for it.
+== common-versions-over-a-network
+P Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent.
+S within what is sent without need: the receiver always gets all it lacks, but C, F, G and H may also send versions that it has
+A remembered | if the receiver does not know what the sender had the last time
+A one-line | if the histories have branches or merges
+0 the receiver names one version in each round trip, newest first, until the sender knows one
+1 batches of versions, 16 first and then doubled, every version named
+2 `git-165` the same batches, but with growing gaps between the named versions
+3 {one-line} `nginx-017` one version in a trip: distances doubled until one is known, then halved
+4 {one-line} `nginx-017` distances doubled, then 16 evenly spread versions in each trip
+5 `postgresql-060` one request with 256 versions at growing distances
+6 {remembered} `rocksdb-154` the receiver has kept the last common version and names only that one
+7 nothing is asked, everything is sent
+> size: the receiver has no versions of its own; rate: 5 to 30 ms for a round trip | ^0 own versions, (5|30) ms
+> size: about 3 own versions; rate: 5 to 30 ms for a round trip | ^3 own versions, (5|30) ms
+> size: up to about 3 own versions; rate: 150 ms for a round trip | ^[03] own versions, 150 ms
+> size: 200 own versions or more; rate: 5 ms for a round trip | ^(200|20000) own versions, 5 ms
+> size: about 200 own versions; rate: 30 ms or more for a round trip | ^200 own versions, (30|150) ms
+> size: about 20,000 own versions; rate: 30 ms or more for a round trip | ^20000 own versions, (30|150) ms
+N The times come from a counted model of histories in one line, with assumed costs for a trip, a named version and an object sent without need; nothing was sent over a real network.
+N With branches, the other versions must go on along every line until a known version is found there; if they stop at the first known one, A and B too send versions that the receiver has.
+N G: the kept version may be gone on the other side (a history that was rewritten). Then fall back to asking.
+N In a history with branches, choosing versions with growing gaps costs far more processor time than taking all by date; it pays only if trips are slow.
+== compiled-code-read-from-a-file
+P Load compiled code with its list of functions and its references to addresses from a file, then use it.
+S same
+A fixed-file | if the file can change while it is in use, or if the code cannot be made to run at any address
+3 the whole file read into a buffer, the packed lists decoded into memory of their own, the code copied, each reference written
+4 `rocksdb-149` lists and code read apart: the code goes straight to its final memory, the lists are decoded as before
+5 `nginx-084` the file is a finished image; one read, then the base address is added to each place in a list of references
+2 {fixed-file} `tigerbeetle-038` the file is mapped into memory and used as it is; references are distances from their own place
+> use: about 10 functions of the file are used | , 10 used
+> use: all functions of the file are used | , (60|3000|40000) used
+N C and D trust the offsets in the file. Check at least size, version and a checksum if the file can be damaged or come from others.
+N D needs memory of the file that may be executed.
+N The files were in the cache of the system: from a slow disk the size of the file counts as well, which is nearly the same for all.
+== completion-to-object-and-kind
+P A completion brings back one 64-bit number: find the object and the kind of operation that belong to it.
+S same
+A lives | if an object can be freed while one of its operations is under way
+0 a hash table from the number to object and kind
+2 {lives} a small record allocated for each operation; its address is the number
+1 `curl-015` an array of slots; the number is the index of a slot, with a count of its uses in the upper half
+4 {lives} `seastar-093` `tokio-100` a record for each kind stands inside the object; its address is the number
+3 {lives} `nginx-039` `tokio-100` the address of the object is the number, with the kind in its low bits
+> size: any | operations under way
+N E: the objects must be aligned to at least as many bytes as there are kinds.
+N C: the count of uses shows a completion that comes too late or twice; D and E would touch freed memory.
+N C: the array needs a slot for each operation that can be under way at once, or it must grow when no slot is free.
+== complex-array-multiply
+P Multiply two arrays of complex numbers (real, imaginary, real, imaginary ...) and store the products.
+S within rounding: C rounds once less than A and B, so the last digit can differ, and more digits where the two products nearly cancel
+0 four products, one subtraction and one addition for each pair of numbers
+1 {avx2} two products in registers of 256 bits, then an instruction that subtracts and adds in turn
+2 {avx2} `volk-023` one product, and the second product fused with that step (subtract and add in turn)
+> size: arrays that fit the caches (up to about 32,000 numbers) | ^(1,024|32,768) .*products stored | @ns
+> size: arrays far larger than the caches | ^2,097,152 .*products stored | @ns | The memory sets the time.
+X complex-multiply-with-parts-in-two-arrays | if real and imaginary parts stand in arrays of their own
+N C also needs the fused operations (FMA), which nearly all processors with AVX2 have.
+N The loops of B and C take four numbers at a time: the last one to three need the plain form.
+N If the products are only added up, B and C take the same time: the chain of additions sets it.
+== complex-multiply-with-parts-in-two-arrays
+M complex-array-multiply
+P Multiply two arrays of complex numbers whose real and imaginary parts stand in arrays of their own.
+S same
+5 a loop over blocks of four numbers, compiled for 128-bit registers
+6 {avx2} `duckstation-190` the same source with the width as a constant, set to eight and compiled for AVX2
+> size: any | parts in arrays of their own | @ns
+X complex-array-multiply | if the two parts of a number stand side by side
+N The rest that does not fill a block needs the plain form.
+== composite-group-key
+P Number the groups of rows that are equal in a number and a text column; all rows are in memory and stay there.
+S within an accident that does not happen by chance: C takes two texts with the same 128-bit hash as equal
+A harmless | if someone may choose the texts in order to make two hashes equal
+0 `duckdb-005` a byte string for each row that sorts like the columns (number with the highest byte first, text with an end mark)
+1 `seastar-008` a byte string for each row: the number as it is, the length and the text
+2 {harmless} `polars-022` a key of fixed size: the number and a 128-bit hash of the text
+3 no key: one hash over all columns, on a match the columns themselves are compared
+> size: about 1,000 rows | ^1,000 rows
+> size: 50,000 rows or more | ^(50,000|1,000,000) rows
+X group-numbers-of-mixed-columns | if the rows come in batches that are not kept
+N Take A only if the keys are also sorted. A hash with a secret start value makes C safe against chosen texts.
+== compressor-called-for-small-inputs
+P Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
+S same
+0 three allocations in each call, the whole table cleared
+1 `zstd-057` three allocations, only the part of the table cleared that an input of this size uses
+2 `haproxy-067` one allocation for all three areas, the whole table cleared
+3 `haproxy-067` `zstd-057` one allocation, only the used part cleared
+4 `zstd-054` one block that is kept for the next call and grows if needed, the whole table cleared
+5 `zstd-054` `zstd-057` the kept block, only the used part cleared
+6 {memory} `zstd-057` a block made once for the largest input, only the used part cleared
+7 `zstd-060` `zstd-057` the caller asks how much is needed and gives the memory; only the used part cleared
+> size: inputs of up to about 3,000 bytes | ^(20 bytes|200 bytes|2,000 bytes|10 to).*ns per call
+> size: inputs of about 20,000 bytes or more | ^20,000 bytes.*ns per call
+N The part of the table must follow from the size of the input alone, else the outputs of the versions differ.
+N A kept block belongs to one thread at a time. It still holds the last input: clear it if that was secret.
+N G and H need the size of the largest input in advance: a larger one must be refused or get a new block.
+== compute-then-write-strips
+P Compute a result strip by strip and write each strip to a file.
+S same
+0 `h2o-056` one buffer: compute, write, compute, write
+1 {threads} `tigerbeetle-089` two buffers; a new thread is started for each write
+2 {threads} `tigerbeetle-089` two buffers that go round between the computing thread and one writer thread
+> use: computing takes a quarter of the time of the write | a quarter of the write
+> size: strips of about 1 MB; use: computing takes about as long as the write | 1024 KB, computing takes as long
+> size: strips of about 64 KB; use: computing takes about as long as the write | 64 KB, computing takes as long
+> use: computing takes about four times as long as the write | four times the write
+N The writes went to the cache of the system. With a slow disk the write takes longer, which moves you to another case.
+N With a writer thread, an error of a write is seen one strip later: ask for it before the end.
+== condition-asked-again-inside-its-branch
+P Simplify an expression tree in which a condition is tested again inside a branch or select that already depends on it.
+S same
+0 the tree as it is written
+1 `ppsspp-128` one pass that only folds constants
+2 `mesa-077` `ppsspp-128` the pass also carries the known value of each condition into both sides of a branch
+3 `mesa-077` `ppsspp-128` the same, for selects too, whose two sides are both computed
+> use: the time of the expression counts; shape: 3 to 12 different conditions in it | ^(3|12) conditions.*evaluation
+> use: the time of the expression counts; shape: about 64 different conditions, so they rarely repeat | ^64 conditions.*evaluation
+> use: the time of the pass counts | the pass$
+N Right for whole numbers that wrap around. With real numbers, x * 0 is not 0 for NaN and infinity, and x + 0 is not x for -0: leave these two rules out.
+N The value is known only as long as nothing in the branch can change the condition.
+N x * 0 may become 0 only if x has no effect of its own (a call, an error).
+== conditions-combined-again-and-again
+P Combine conditions over yes/no inputs with "and", "or" and "not", and ask whether two are equal or can both be true.
+S within an accident that does not happen by chance: B takes two trees with the same 128-bit hash as equal
+A few-inputs | if there are more than about 14 inputs
+A harmless | if someone may choose the conditions in order to make two hashes equal
+0 a decision tree of its own for each condition; equality walks both trees
+4 {harmless} `polars-046` the same trees with a 128-bit hash in each node; equal hashes are taken as equal trees
+1 `postgresql-111` equal nodes stored once in a table and compared by number; "not" makes new nodes
+2 `uv-044` equal nodes stored once, "not" is one bit of the number; results are not kept
+3 `uv-044` the same, and the results of "and" are kept in a second table
+5 {few-inputs} `dolphin-173` one bit for each possible input; "and", "or" and "not" go word by word
+> hits: most conditions are "always" | most edges without a condition$
+> size: about 8 inputs; hits: nearly every step combines conditions | 1 to 3 on an edge$
+> size: about 14 inputs | ^14 variables, up to 2 on an edge$
+N The room of F doubles with each input: 2 to the power of the inputs, in bits, for each condition.
+N The tables of C, D and E only grow: throw them away together when the work is done.
+N Without kept results, "and" of two large conditions can visit the same pair of nodes very often: keep them (E) if conditions get large.
+== conditions-written-as-function-arguments
+P Run a language that writes "if" and "while" as calls with blocks (functions without variables of their own) as arguments.
+S same
+A fixed-meaning | if a class of the program may define anew what these calls do
+0 an object is made for each block, the message is looked up, the machine calls itself for the block
+1 `cpython-082` the same objects, but the machine pushes a record and goes on in the same loop
+2 {fixed-meaning} the compiler names literal blocks in the instruction; the machine calls itself for them in the frame of the caller
+3 {fixed-meaning} `supercollider-061` the compiler writes literal blocks into the same function, with branches around them
+> shape: conditions with short branches, also one inside the other | short branches|inside a condition
+> shape: short inner loops, or branches of about 40 operations | inner loop|40 operations
+N C and D work only for blocks that are written in place and have no variables of their own; other blocks still need the way of A or B.
+N A and C call themselves for each nested block, so deep nesting uses the stack of the machine; B and D do not.
+== config-kept-in-each-object
+P Make many objects from a configuration and read a few of its fields later.
+S same
+0 each object holds a full copy of the configuration
+2 `envoy-042` each object holds a counted reference to one shared configuration
+1 `envoy-039` each object holds only the two fields that it reads
+> use: many objects are made | ^make
+> use: fields are read; size: about 100 objects | of 100 objects
+> use: fields are read; size: about 100,000 objects | of 100000 objects
+N If the configuration may change, A and C keep the old values; B sees a change made in the shared object, which then needs a lock or an exchange as a whole.
+N The first and the last reference of B are counted with atomic operations: many threads that make objects from one configuration get in each other's way.
+== connection-timeouts
+P Keep a timeout for each of many connections: activity moves the deadline, and each tick reports those that are due.
+S within the order of timers that are due in the same tick; G also fires early, after three quarters of the limit at the soonest
+A short | if a timeout can be as long as the wheel has slots, one for each tick, or longer
+0 a deadline in each connection; every tick looks at all of them
+1 a tree ordered by deadline
+3 `meshopt-033` a heap; a new deadline adds an entry, the old one is dropped when it comes to the top
+2 `aeron-009` `libuv-002` a heap in which each timer knows its place and is moved
+5 `h2o-006` levels of wheels with 64 slots each
+4 {short} `aeron-009` one wheel with a slot for each tick
+6 {approximate} `nginx-028` `aeron-009` `libuv-002` the heap with places, but a deadline set less than a quarter of the limit ago stays as it is
+7 `h2o-006` one linked list in the order of arrival (only if all timeouts are equally long)
+> size: up to about 64 timers; shape: all timeouts equally long | ^(8|64) timers.*equal
+> size: 4,096 timers or more; shape: all timeouts equally long | ^(4096|200000) timers.*equal
+> size: about 8 timers; shape: timeouts of different lengths | ^8 timers.*mixed
+> size: about 64 timers; shape: timeouts of different lengths | ^64 timers.*mixed
+> size: 4,096 timers or more; shape: timeouts of different lengths | ^(4096|200000) timers.*mixed
+N F fires a longer timeout a round too early; if the deadline is stored and tested as well, it can hold longer ones.
+N E and F: a deadline that is not after the current tick must be reported at once. In the wheel it would wait for a whole round.
+N G: a new deadline that is earlier than the old one must always be set, else the timer fires too late.
+N The wheels must be called for every tick; if ticks were missed, go through them one by one.
+N C: entries pile up if deadlines move much more often than they run out.
+== connections-lent-to-many-requests
+P Lend a few connections to many requests; a request that finds none waits until one comes back.
+S within the order in which waiting requests get a connection
+A any-order | if requests must be served in the order in which they came
+0 a list of idle connections and a queue of waiting requests behind one lock
+3 `haproxy-124` the same behind a spin lock that waits longer after each failed try
+1 {any-order} `mimalloc-018` a stack of idle connections without a lock; the lock is only for requests that wait
+2 {any-order} `mimalloc-018` an array of atomic slots, searched from the place of the last success; who finds none pauses and looks again
+> threads: one | ^1 threads
+> threads: 4 to 8; use: a connection is held for a moment only (about 15 ns) | ^[48] threads.*15 ns
+> threads: 4 to 8; use: a connection is held for about 200 ns or longer | ^[48] threads.*200 ns
+X buffers-borrowed-by-several-threads | if a new item can be made when none is left, so that nobody waits
+N C and D: a request that comes late can overtake one that waits; in D it can happen again and again.
+N D keeps waiting requests busy with looking: for waits of milliseconds let them sleep in a queue.
+N C needs a counter beside the head of the stack, or an item that went out and came back breaks the list.
+== constant-for-a-long-modulus
+P Compute 2^(2N) mod m for an odd modulus m that fits into N bits (whole words), the constant that brings numbers into the scaled form for products modulo m.
+S same
+0 the number 1 is doubled 2N times, with a subtraction if the value gets too large
+1 `boringssl-003` begins with the largest power of two below m and does only the doublings that are left
+2 `boringssl-001` a few doublings, then squarings, each of which doubles the exponent
+3 `boringssl-001` `boringssl-003` begins with the power below m, then squarings from 8 or a little more on
+4 `boringssl-001` `boringssl-003` the same, but more doublings, and squarings only at the end
+5 {varies-time} `netty-167` a long division, digit by digit
+6 {varies-time} `netty-167` `fmt-050` the long division, each digit through a reciprocal of the first word
+> size: modulus of up to about 400 bits | ^modulus of (256|249|384|377) bits
+> size: modulus of about 1,000 bits or more | ^modulus of (1024|1017|2048|2041|3072|3065|8192|8185) bits
+N The time of F and G depends on the modulus: never for a secret one, such as a prime factor of a private key.
+N B, D and E show the length of the modulus in bits. That must be public.
+N The squarings of C, D and E work for odd moduli only.
+N F and G as measured need a modulus of at least two words whose highest word is not 0.
+== constants-along-a-chain-of-steps
+P Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products.
+S within a few units in the last place if all terms have the same sign; far more where a product and an offset, or the two lights, nearly cancel
+0 every step as it is written: x / 255 * 2 - 1, then * k + b, then y * d + y * a
+1 `liquiddsp-036` the division by a constant is a product with its reciprocal
+2 `liquiddsp-036` the same for a divisor known only at run time; the reciprocal is made once
+3 `filament-024` all constants of the chain merged into one scale and one offset
+4 `skia-072` y * (d + a) in place of y * d + y * a
+5 `liquiddsp-036` `filament-024` `skia-072` all three
+6 {avx2} the original steps with two fused operations, eight floats at a time
+> size: arrays that fit the caches | ^floats, 4096 items
+> size: arrays far larger than the caches | ^floats, 8388608 items
+X matrix-times-two-vectors-added | if the shared factor is a matrix
+N The compiler does none of this for real numbers by itself, since the last bits change; for whole numbers it merges the constants without help.
+N If one of the two products is needed elsewhere as well, y * (d + a) saves nothing.
+N The merged forms can overflow, or avoid an overflow, at other values than the steps one by one.
+N G also needs the fused operations (FMA).
+== matrix-times-two-vectors-added
+M constants-along-a-chain-of-steps
+P Multiply one 4 x 4 matrix with two vectors and add the two results.
+S within rounding; more digits differ where the two vectors nearly cancel
+8 two products of matrix and vector, then the sum
+4 `skia-072` the vectors added first, then one product
+> size: any | ^matrix times two vectors
+X constants-along-a-chain-of-steps | for scales and offsets of single numbers
+== contexts-that-are-rarely-read
+P Give each nested call a context that depends on all its callers, although hardly any call reads it.
+S same
+1 a full context made and entered in a table at the start of each call, taken out at its end
+2 `haproxy-064` the context made for each call, its large part only when somebody asks
+4 `memcached-039` contexts taken from a stock of finished ones, set again and put back
+0 `wasmtime-016` a small note in the frame of the call; the context is built from the notes when somebody asks
+3 `wasmtime-016` `haproxy-067` the notes stand in one array that is kept
+> hits: nobody asks | nobody asks, per call
+> hits: about 1 call in 100 asks; shape: flat calls | flat calls, 1 call in 100 asks, per call
+> hits: about 1 call in 100 asks; shape: deeply nested calls | deeply nested calls, 1 call in 100 asks, per call
+> hits: 1 call in 5 or more asks | (1 in 5|every call) asks, per call
+N The notes must hold everything that the later construction needs. What changes during the call (time, state) must be written down at its start.
+N A context that lives longer than its call must not point to notes: build it before the call ends. With C it must not go back to the stock while somebody still has it.
+== contexts-while-values-change
+P Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed.
+S within the numbers that F does not look at; A to E are equal
+0 the sum over the neighbours made again for each number
+1 the sum made only for numbers that are not zero
+2 `astcenc-026` all sums made once in lanes; a change corrects the sums of the numbers that read it
+3 `jpegturbo-052` `astcenc-026` all sums at once if the list is long for the block, else only on demand
+4 `ffmpeg-030` each number, once decided, is added to the sums of the numbers that read it
+5 {approximate} `svtav1-016` only the first part of the list (an eighth of the block) is refined
+> shape: few numbers in the block (the list ends in its first 6 percent) | few numbers.*ns per block | The versions lie close together here and change places from case to case.
+> shape: half full or full blocks; rate: up to 5 percent of the numbers are lowered | (dense start|full), (0|5) percent.*ns per block
+> shape: half full or full blocks; rate: 30 percent or more of the numbers are lowered | (dense start|full), (30|100) percent.*ns per block
+N F misses most of the changes in full blocks; use it only if the head of the list carries nearly all of the value.
+N The neighbours are clamped to a largest value before the sum: a change above that value must not touch the sums.
+== control-value-read-by-its-name
+P Read values by name again and again, where each reader nearly always asks for the same name.
+S same
+A free-order | if the list must keep its order (it is shown to somebody)
+0 a walk through the list of all entries that compares the names
+1 {free-order} `varnish-018` the same walk; an entry that was found moves to the front of the list
+2 `astcenc-027` numbers of the entries move to the front, the entries stay where they are
+3 `redis-003` a hash index from name to entry
+4 `redis-003` `envoy-088` the index, and each reader keeps the hash of its name
+5 `redis-003` `ppsspp-214` one last entry for all readers, then the index
+6 `haproxy-080` `redis-003` each reader keeps its entry and compares the name, else the index
+7 `haproxy-080` each reader keeps its entry and compares the name, else the walk
+> size: about 10 names | ^10 channels
+> size: 200 names or more; rate: a reader keeps its name | ^(200|5000) channels, (names stay|channels in turn)
+> size: 200 names or more; rate: one reader in ten changes its name each time | ^(200|5000) channels, one name in ten changes
+N If entries can be removed or move, a kept entry must be dropped then: count the changes of the list and compare the count.
+N The names must be unique: of two entries with the same name, the walk finds the first in the list, an index may find the other.
+N B, C and F change shared data when they read: with several threads each needs its own, or a lock.
+== copies-in-straight-code
+P Remove needless copies from a piece of code without branches that was translated one for one from a stack machine.
+S within the temporary slots: the variables have the same values at the end
+A unseen | if somebody can look at the slots in the middle of the piece (a debugger, an exception)
+0 every copy is carried out
+1 {unseen} `ppsspp-128` one pass replaces reads of a copy by its source, with a list of all known copies; a second pass drops results that nobody reads
+2 {unseen} `ppsspp-128` the same with a version number for each slot in place of the list
+3 {unseen} `ppsspp-128` the same, and known constants are written into the instructions
+4 {unseen} `ppsspp-128` the same, and a result goes straight to the variable to which it was copied next
+> rate: the piece runs once | , 1 runs
+> rate: the piece runs 20 times or more | , (20|2000) runs
+N The time of the pass is part of the measurement.
+N D and E swap the two operands if the first is a constant: only for operations in which the order does not matter.
+== copies-of-objects-with-shapes
+P Copy objects whose fields are described by a shared shape (hidden class).
+S same
+0 each name looked up in the source and set in the new object, which changes its shape at each step
+1 `duckdb-094` `v8-066` the shape of the last object and the shape of its copy are remembered; if it is the same, all values are copied as one block
+2 `v8-066` a map from each shape to the shape of its copy, then one block copy
+3 `v8-066` `rocksdb-089` the shape of the copy is kept in the shape itself, then one block copy
+> size: any | fields
+N Only for shapes with plain fields: a hidden field, or one that runs code when it is read, needs the slow way each time.
+N What was decided for a shape must be dropped if the shape can change.
+== copies-out-of-a-repeating-base
+P Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot.
+S within the size of the difference: it always gives the same text back
+0 every place of the base with the same hash is tried, and a match ends at the limit of one record
+1 `zstd-015` at most 64 places for each hash, evenly spread
+2 `zstd-015` at most 8 places for each hash
+3 `git-004` all places, but a match is followed to its real end and then cut into records
+4 `zstd-015` `git-004` 64 places and matches to the real end
+5 `zstd-015` `git-004` `lz4-004` the same, and the place behind the last copy is tried first
+6 `zstd-015` `git-004` `zstd-021` 64 places, real end, and the steps grow while nothing is found
+7 `libdeflate-070` `git-004` four places in the bucket itself, older ones fall out; matches to the real end
+> shape: source text; use: the time counts | ^source text, records up to \d+$
+> shape: tables with many equal rows and zeros; use: the time counts | ^table .*records up to \d+$ | The difference gets clearly longer: see the next case if its size counts
+> shape: tables with many equal rows and zeros; use: the size of the difference counts | ^table .*: size | @%
+> shape: source text; use: the size of the difference counts | ^source text.*: size | @%
+> shape: nothing in common (random bytes) | ^random bytes, records up to \d+$
+N A good middle for tables is F: nearly the smallest difference in a fraction of the time of A.
+== copies-worth-their-size
+P Decide which loops of a program get a second copy without checks.
+S within the size and the speed of the program that is made; what it computes stays the same
+0 a loop is copied if this removes any check
+1 `dotnet-144` copied if its size is at most a third of the estimated cycles saved, and at most 400 nodes
+2 `dotnet-144` the same without the limit of 400 nodes
+3 `skia-082` copied if size times number of copies is at most 300, with a budget for the whole program
+4 copied if the loop has fewer than 100 nodes
+5 all loops sorted by gain for each node, the best taken until a budget is used up
+> use: little new code for the cycles saved; hits: the number of rounds is known, or up to four times off | ^rounds (known|up to four times off): nodes added | @nodes
+> use: little new code for the cycles saved; hits: nothing is known about the rounds | ^rounds unknown: nodes added | @nodes
+> use: all possible savings, whatever the size | savings that are missed | @of 100
+N The numbers come from a counted model with made-up loops, not from a compiler.
+N The rule by size alone (E) and the budget (D) add the least code, but they miss a large share of the possible savings when the rounds are known; B and C miss far less.
+#SKIP copy-of-a-fixed-odd-length ten recorded runs show no steady gain and the outliers change place from run to run, so a calculated target would be chance
+== copy-of-changed-image
+P Keep a second copy of a large two-dimensional buffer up to date after each round of writes.
+S same
+0 the whole buffer is copied
+1 `duckstation-006` one rectangle around all writes is copied
+2 `duckstation-267` a flag for each row that was written; these rows are copied in full
+3 `ares-077` `ffx-009` a bit for each tile of 32 x 32; neighbouring tiles with a bit are copied as one run
+4 `duckstation-267` a list of the written rectangles; each is copied
+5 no record of the writes: each row is compared with the copy and copied if it differs
+> shape: up to 64 small areas that hardly overlap | writes: (one small|8 close|two corners|64 scattered)
+> shape: everything was written | writes: all
+N All versions but A and F need every write to be recorded: a write that goes past the record is lost in the copy.
+N If areas overlap a lot or their number has no limit, take D: E copies the same place again for each area, and its list grows.
+== copy-text-with-rare-escapes
+P Copy a text up to the closing quote and decode the backslash escapes in it.
+S same
+0 nested tests for each byte
+1 `flycast-213` a table from state and byte to the next state, with a bit for the slow way
+2 `postgresql-135` the end of a run of plain bytes is found with a table of 256 entries, the run is copied with one call
+3 `postgresql-135` `haproxy-086` the same, the end of the run found with 8 bytes in a word
+4 `postgresql-135` `duckdb-115` the same, the end of the run found with 16 bytes in a register
+5 `duckdb-115` 16 bytes are loaded, stored to the output at once and tested; on a hit only the place is set back
+> size: any | texts of
+N D, E and F read past the end of the text, and F also writes past the end of the output: keep at least 16 spare bytes behind both, or do the last bytes one by one.
+N F needs an output apart from the input: in place, it writes over bytes that were not read yet.
+N All versions rely on a closing quote. If it may be missing, test for the end as well.
+== corner-of-a-transform
+P Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
+S within a few percent of the energy for C; the corner is the same in all
+2 all outputs computed, the result turned, then the corner cut out and the rest added up
+3 `svtav1-126` the rest is added up before the turn, and only the corner is turned
+0 {approximate} `svtav1-125` only the outputs of the corner computed; the energy is that of the samples less that of the corner
+> size: any | ns per block
+X corner-of-a-transform-without-energy | if nobody needs the energy of the dropped part
+N The energy of the samples must be brought to the scale of the transform. Rounding makes the difference inexact, and it can fall below 0.
+== corner-of-a-transform-without-energy
+M corner-of-a-transform
+P Transform a block of samples and keep only the corner with the low frequencies.
+S within the corner of C, which differs by several percent up to half of its size; A and B are equal
+2 all outputs computed, the result turned, then the corner cut out
+4 `svtav1-125` only the outputs that lead to the corner computed, in both directions
+1 {approximate} `jpegturbo-084` the block shrunk to half its size by means of 2 x 2 samples, then a small transform
+> size: any | ns per block
+X corner-of-a-transform | if the energy of the dropped part is needed
+N The measured A also adds up the energy of the rest, a small part of its time.
+N C is another picture, not only another rounding: right for a small preview, wrong if a decoder expects the corner of the full transform.
+== corners-of-a-box-through-a-matrix
+P Find the rectangle on the screen that covers a box after a projection.
+S within rounding (the last bits of a float, more where large numbers cancel)
+2 eight products of the matrix with a corner, then the division and the least and greatest values
+3 `bevy-067` one product for the first corner; the others by adding the three columns times the edges
+4 `bevy-067` the same, with the corners as four arrays of eight numbers
+> size: any | ^rectangle on the screen.*\(ns\)
+U ^upright box | another task, on the page upright-box-around-a-turned-box
+X upright-box-around-a-turned-box | if there is no projection and an upright box is wanted
+N A box that reaches behind the camera has corners with a divisor of 0 or below: test for that first, in every version.
+== upright-box-around-a-turned-box
+M corners-of-a-box-through-a-matrix
+P Find the upright box around a box that was turned, scaled and shifted by a matrix.
+S within rounding (the last bits of a float, more where large numbers cancel)
+2 all eight corners through the matrix, then the least and greatest values
+3 `bevy-067` one product for the first corner; the others by adding the three columns times the edges
+6 `filament-001` the centre through the matrix, half the size through the matrix with absolute values
+> size: any | ^upright box around it.*\(ns\)
+U ^rectangle | another task, on the page corners-of-a-box-through-a-matrix
+X corners-of-a-box-through-a-matrix | if the matrix has a projection
+N C is right only without a projection. An empty box (least above greatest) or an endless one needs a test of its own.
+== correct-one-bit-error
+P Correct one wrong bit in a code word of 64 data bits and 8 check bits, and report words with two wrong bits.
+S same
+0 for each of the 72 places, the error is built, its syndrome computed and compared
+1 `liquiddsp-031` the syndromes of all 72 places stand in a table, which is searched
+2 `ffmpeg-070` a table indexed by the syndrome gives the place; branches for the kinds of result
+3 `ffmpeg-070` a table indexed by the syndrome gives the mask to flip and the verdict, without a branch
+> size: any; hits: from no wrong words up to all of them | words
+N C and D need a table of 256 places for 8 check bits; it doubles with each check bit.
+== cost-not-measured-yet
+P Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it.
+S same
+0 the query runs the unknown operation first and measures it
+1 `victoriametrics-079` the first query stores a very high cost before it measures; the others run the operation last until the real cost is there
+2 `rocksdb-106` the first query measures, the others wait for it
+3 the unknown operation always runs last, on the few rows that are left, and is never measured
+> use: the cost can be anything, the average time counts | average time$ | @units
+> use: the operation is expensive (30 times a cheap test or more), the average time counts | costs (3000|300), .*average time$ | @units
+> use: the operation is cheap (a tenth of the test beside it), the average time counts | costs 1, .*average time$ | @units
+N The numbers come from a counted model with one cheap test beside the operation, not from a database.
+N B: if the first query fails, the high cost must be taken back or run out after some time, else nobody measures again.

@@ -21,6 +21,7 @@ Problem: How often was each key asked for lately, answered roughly from little m
 
 ## Notes
 
+- See the path `counters-that-decay` if each key has a counter of its own.
 - A never seen key looks used in nearly all cases with A, because its few wide counters are all taken; F and I have the fewest such errors.
 - A to F stop at each halving until all words are done. With G and I no addition takes long; H still visits a small part of the lines at each halving, so that no line misses many of them.
 - Not exactly the same result: within the errors of the estimates, which differ; all versions but F have the same memory.

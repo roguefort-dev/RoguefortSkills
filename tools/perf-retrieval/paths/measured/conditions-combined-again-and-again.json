@@ -1,0 +1,8 @@
+{"versions":["start: a tree for each","postgresql-111: equal nodes once","uv-044, results not kept","uv-044","polars-046: trees with a wide hash","dolphin-173: a bit for each input"],"cases":{
+"8 variables, most edges without a condition: nodes":{"unit":"nodes","base":{"0":3061,"1":270,"2":172,"3":172},"native":{"0":3061,"1":270,"2":172,"3":172}},
+"8 variables, most edges without a condition":{"unit":"ns","base":{"0":57.3,"1":23.4,"2":12,"3":12.81,"4":61,"5":126.9},"native":{"0":59,"1":23.69,"2":12.19,"3":12.8,"4":62.08,"5":129.7}},
+"8 variables, 1 to 3 on an edge: nodes":{"unit":"nodes","base":{"0":214800,"1":29530,"2":17100,"3":17100},"native":{"0":214800,"1":29530,"2":17100,"3":17100}},
+"8 variables, 1 to 3 on an edge":{"unit":"ns","base":{"0":3681,"1":1214,"2":533.8,"3":823,"4":3514,"5":228.2},"native":{"0":3641,"1":1292,"2":546.4,"3":872.7,"4":3496,"5":235}},
+"14 variables, up to 2 on an edge: nodes":{"unit":"nodes","base":{"0":94070,"1":17200,"2":10830,"3":10830},"native":{"0":94070,"1":17200,"2":10830,"3":10830}},
+"14 variables, up to 2 on an edge":{"unit":"ns","base":{"0":1462,"1":543.9,"2":273.6,"3":390.6,"4":1486,"5":503.4},"native":{"0":1462,"1":556.8,"2":276,"3":382.7,"4":1494,"5":450.2}}
+}}

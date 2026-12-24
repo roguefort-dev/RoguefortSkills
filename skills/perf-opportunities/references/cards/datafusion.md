@@ -134,7 +134,7 @@ Why it is faster: The value never changes, so filling the array for each batch r
 Applies elsewhere: Web / backend: Reuse one buffer of padding bytes for all responses. • Native / systems: Bind one default-colour buffer for all meshes without colours. • Audio / DSP / graphics: Keep one block of silence for all inactive inputs. • Embedded: Point DMA at one constant word without address increment.
 Watch out: The receiver must not write into the view. Limit the size of what is kept. A second interface that takes a scalar is better still if you can change it. The same works for the identity index list 0, 1, 2, ...: one read-only list serves the whole process.
 Seen in DataFusion: 1c49b7f6d3 2026-10-09 Literal arguments of aggregates, as in `count(1)`, are evaluated once, and the arrays are reused by slices up to 1 MiB. The message puts the conversion at about 20% of the time of a simple `count(*)`. • Also seen in Velox (velox-065): 2a81516b84 2026-02-17 The limit for the shared list is raised from 10,000, since the elements of arrays and maps in a batch can be up to 1,000,000; the list exists once per process.
-Where it doesn't help: when the interface does not demand an array: see the path `arithmetic-with-constant-columns`; a loop that takes the constant itself was 1.3-1.6x faster in every case
+Where it doesn't help: when the interface does not demand an array: see the path `constant-operand-in-a-batch`; a loop of its own for each combination of constant and column ran 0.66-5.4x, slower in one measured case only
 
 ### datafusion-068 — Turn a chain of constant comparisons into one table lookup
 Lens: lookup-tables · Source: DataFusion · Also: Go

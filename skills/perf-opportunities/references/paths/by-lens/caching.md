@@ -1,4 +1,4 @@
-# Problems: caching (24)
+# Problems: caching (37)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -11,6 +11,19 @@ Format: `page | problem`. The page is ../<page>.md.
 - cache-eviction-policy | A cache of limited size on one thread: which entry leaves when a new one comes?
 - cache-file-in-regions | A cache file of some GB on a disk holds pieces of 64 KB to 8 MB; choose what leaves when a new piece comes.
 - cached-entry-hit-path | Several threads read entries that are already cached: find the entry, take a reference, use it, give it back.
+- class-of-a-character-in-any-script | Find the class of a character (letter, mark, digit, sign) for any code point.
+- class-of-an-item-asked-again | Rules look at the class of the items of a sequence from several places; the class comes from the id of the item by a list of ranges.
+- clock-for-each-item | Compare the time limits of many items with the present time.
+- compiled-code-read-from-a-file | Load compiled code with its list of functions and its references to addresses from a file, then use it.
+- conditions-combined-again-and-again | Combine conditions over yes/no inputs with "and", "or" and "not", and ask whether two are equal or can both be true.
+- connections-lent-to-many-requests | Lend a few connections to many requests; a request that finds none waits until one comes back.
+- control-value-read-by-its-name | Read values by name again and again, where each reader nearly always asks for the same name.
+- copies-of-objects-with-shapes | Copy objects whose fields are described by a shared shape (hidden class).
+- cost-needed-again-by-the-next-stage | One stage decides the numbers of a block and adds up their cost; a later stage needs the cost of the same block.
+- cost-not-measured-yet | Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it.
+- counts-over-parts-with-own-dictionaries | Count equal texts over many parts of a table, where each part stores codes and has its own sorted dictionary.
+- cubic-curve-read-at-a-moving-place | Read a smooth curve through points at a place that moves from sample to sample.
+- date-in-each-response | Write the current date as text into every response of a server.
 - dictionaries-merged-into-one | Join parts of a column that each have codes and a dictionary of their own.
 - dictionary-rows-in-small-batches | Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
 - entries-not-used-for-a-while | A cache drops the entries that were not used for some time.
@@ -27,4 +40,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - values-joined-to-an-index-list | Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
 - voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample.
 
-Pages in other lists that use a technique of this lens: answers-in-a-small-shared-cache, apply-many-rotations, arithmetic-with-constant-columns, backlog-under-a-lock, bases-kept-while-chains-are-read, batches-read-ahead-of-use, buffers-borrowed-by-several-threads, cache-that-fills-up, characters-of-a-set-in-16-bit-text, codes-for-a-picture-in-parts, constant-for-an-array-argument, count-per-hashed-key, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: answers-in-a-small-shared-cache, apply-many-rotations, backlog-under-a-lock, bases-kept-while-chains-are-read, batches-read-ahead-of-use, buffers-borrowed-by-several-threads, cache-that-fills-up, chain-of-array-operations, characters-of-a-set-in-16-bit-text, check-of-types-with-shared-parts, codes-for-a-picture-in-parts, columns-encoded-by-threads, constant-operand-in-a-batch, contexts-while-values-change, count-by-metric-name, count-per-hashed-key, curves-cut-by-a-window, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance

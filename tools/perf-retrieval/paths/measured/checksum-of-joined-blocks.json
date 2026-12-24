@@ -1,0 +1,14 @@
+{"versions":["byte by byte","ffmpeg-111 eight bytes per step","ffmpeg-179 folding","zlib matrices made in each call","zlibng-010 stored powers, bit by bit","scylladb stored powers, carry-less product, tables","scylladb stored powers, three products","zlibng-010 one operator kept for this length"],"cases":{
+"second block of 64 bytes, reading it":{"unit":"ns","base":{"0":83.93,"1":19.53,"2":6.683},"native":{"0":81.9,"1":58.33,"2":5.687}},
+"second block of 64 bytes, joining checksums":{"unit":"ns","base":{"3":2936,"4":18.31,"5":4.463,"6":4.819,"7":4.931},"native":{"3":3593,"4":18.27,"5":8.115,"6":4.589,"7":4.591}},
+"second block of 1000 bytes, reading it":{"unit":"ns","base":{"0":1503,"1":345.5,"2":58.67},"native":{"0":1498,"1":1097,"2":53.93}},
+"second block of 1000 bytes, joining checksums":{"unit":"ns","base":{"3":4925,"4":108.9,"5":25.12,"6":29.5,"7":4.908},"native":{"3":5847,"4":108,"5":49.13,"6":28.25,"7":4.588}},
+"second block of 4096 bytes, reading it":{"unit":"ns","base":{"0":6186,"1":1416,"2":198.1},"native":{"0":6184,"1":4564,"2":196.5}},
+"second block of 4096 bytes, joining checksums":{"unit":"ns","base":{"3":6256,"4":19.16,"5":6.771,"6":4.842,"7":4.961},"native":{"3":7330,"4":19.34,"5":8.349,"6":4.589,"7":4.588}},
+"second block of 65536 bytes, reading it":{"unit":"ns","base":{"0":99600,"1":22780,"2":3136},"native":{"0":99130,"1":73340,"2":3119}},
+"second block of 65536 bytes, joining checksums":{"unit":"ns","base":{"3":8181,"4":19.81,"5":8.258,"6":4.819,"7":4.931},"native":{"3":9813,"4":20.1,"5":8.316,"6":4.591,"7":4.588}},
+"second block of 1048576 bytes, reading it":{"unit":"ns","base":{"0":1586000,"1":362800,"2":49790},"native":{"0":1579000,"1":1162000,"2":49510}},
+"second block of 1048576 bytes, joining checksums":{"unit":"ns","base":{"3":10190,"4":21.21,"5":9.734,"6":4.797,"7":4.906},"native":{"3":12300,"4":21.03,"5":8.354,"6":4.588,"7":4.588}},
+"second block of 4194303 bytes, reading it":{"unit":"ns","base":{"0":6348000,"1":1445000,"2":198400},"native":{"0":6355000,"1":4718000,"2":199200}},
+"second block of 4194303 bytes, joining checksums":{"unit":"ns","base":{"3":12570,"4":399.2,"5":91.67,"6":108.3,"7":4.908},"native":{"3":14580,"4":397.1,"5":181.1,"6":103.9,"7":4.609}}
+}}

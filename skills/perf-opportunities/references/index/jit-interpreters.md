@@ -10,7 +10,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ares-051 | Two-level lookup: a direct-mapped fast path backed by a content-hashed store, with dirty bits | Put a direct-addressed array in front of the slower hashed store.
 - ares-052 | Emit short direct calls when the target is within reach | Calling through a register loaded with a 64-bit immediate costs a 10-byte load plus an indirect call.
 - ares-054 | Share one exit sequence per generated function | If every early-exit point in generated code repeats the full epilogue (restore registers, fix the stack, return), code size grows with the number of exits and pressure on the instruction cache rises.
-- ares-055 | Generate code directly for the host's calling convention | Writing generated code for one ABI and adding register shuffles to adapt it to another costs extra moves on every call.
+- ares-055 | Generate code directly for the host's calling convention | Writing generated code for one ABI and adding register shuffles to adapt it to another costs extra moves on every call. [path: generated-function-for-one-convention]
 - ares-056 | Address state relative to a base register, biased so offsets fit in one byte | Encoding absolute 64-bit addresses in each instruction bloats code and makes it position-dependent.
 - ares-091 | Move per-step invariant maintenance to the writers | Re-establishing an invariant after every step, such as "this slot is always zero", costs something on every step.
 - dolphin-005 | Fuse a compare with the branch that consumes it | Materializing a comparison result into a flags variable, then testing it again in the next instruction, costs several stores, jumps and a reload. (also: V8)
@@ -37,13 +37,13 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dolphin-197 | Track a value's current representation and convert only on demand | If a value can exist in several encodings (single or double, low lane only or both lanes), record which one each register currently holds and convert lazily when a consumer needs a different one. (also: SuperCollider)
 - dolphin-207 | Detect spin loops and jump time forward | A loop that only waits for an external event burns host CPU while simulating nothing. (also: ares)
 - dolphin-208 | Follow unconditional branches to build longer traces | Ending a compiled unit at every unconditional branch means a dispatch per branch and no optimization across it.
-- dolphin-233 | Allocate related code regions contiguously to keep jumps short | If generated code, helper routines and trampolines are allocated separately, they can land too far apart for short relative branches.
+- dolphin-233 | Allocate related code regions contiguously to keep jumps short | If generated code, helper routines and trampolines are allocated separately, they can land too far apart for short relative branches. [path: distance-of-a-helper-from-generated-code]
 - dolphin-254 | Turn a byte- or halfword-aligned bit insert into a narrow store | The general way to insert bits under a mask is AND-NOT, AND, OR.
 - dolphin-258 | Use the target's fused operand forms and break false dependencies | Many ISAs can extend, shift or permute an operand as part of another instruction.
 - dolphin-262 | Call hot helpers through a custom, minimal calling convention | The standard ABI forces the caller to save every caller-saved register it has in use. (also: Flycast, PPSSPP)
 - dolphin-263 | Recognize a whole loop idiom and run it in bulk | A tight loop that applies the same operation to consecutive addresses pays its per-iteration cost (dispatch, checks, counters) N times.
 - dolphin-264 | Limit spill and flush sets to registers the instruction actually touches | "Flush everything not needed later" makes the generator scan, and sometimes emit stores for, registers this instruction never used.
-- dolphin-290 | Put only genuinely rare paths in the cold section | Splitting code into hot and cold areas keeps the instruction cache dense, but only if the cold side is really cold. (also: DuckStation)
+- dolphin-290 | Put only genuinely rare paths in the cold section | Splitting code into hot and cold areas keeps the instruction cache dense, but only if the cold side is really cold. (also: DuckStation) [path: place-of-a-short-side-path]
 - dolphin-322 | Optimise cold code for size, hot code for latency | For code that rarely runs, instruction fetch and i-cache misses outweigh pipeline latency.
 - dolphin-334 | Describe handlers as data so a code generator can inline the simple ones | Instead of opaque callbacks, describe each device register as "constant", "direct pointer plus mask" or "complex function". (also: Flycast, SuperCollider)
 - duckstation-019 | Link translated blocks to skip the dispatcher | Going back to a central dispatcher after every block means a hash lookup and an indirect branch.
@@ -52,7 +52,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-052 | Propagate constants at compile time to pick the access path | If a code generator tracks which register values it can know at compile time, even speculatively, it can resolve addresses early. (also: ares, melonDS, PCSX2, Flycast, Dolphin, V8)
 - duckstation-053 | Peephole-specialize trivially decidable instructions | Look for operations whose outcome can be decided at compile time, and for cheaper encodings of the same operation. (also: ares)
 - duckstation-055 | Return error codes from slow-path helpers so the fast path stores no context | If a helper needs caller context only when it fails, such as which instruction faulted, have it return a status and let the caller supply the context on the failure branch.
-- duckstation-057 | Spend registers carefully around calls | Values cached in caller-saved registers must be saved before any call.
+- duckstation-057 | Spend registers carefully around calls | Values cached in caller-saved registers must be saved before any call. [path: values-in-registers-during-calls]
 - duckstation-091 | Stop optimizing code that keeps changing | Compilation only pays off if the compiled result gets reused. (also: .NET)
 - duckstation-095 | Settle deferred bookkeeping only on the slow path | When a counter is batched and normally committed at the end of a block, only the rare path that actually reads it (a fallback or a fault handler) needs it to be exact.
 - duckstation-098 | Order operations to keep fewer values live at once | Register pressure depends on how many values are live at the same time. (also: Mesa, Cycles)
@@ -62,8 +62,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-141 | Don't optimize the pathological case; punt it to the slow path | Supporting a rare, complex pattern in the fast path adds bookkeeping and invalidation coupling that every common case then pays for.
 - duckstation-142 | Bake an indirection, not a value, when the value can change | If generated or cached code embeds a parameter that can change at run time, every change forces invalidation and recompilation. (also: .NET)
 - duckstation-213 | Emit conditional-select instead of a branch in generated code | A data-dependent branch in hot generated code mispredicts whenever the outcome is irregular.
-- duckstation-215 | Use plain jumps, not calls, for tail transfers | Branch-and-link pushes a return address onto the CPU's return-stack predictor. (also: V8)
-- duckstation-216 | Reset only the used prefix of a large buffer | If a buffer is filled from the front, record a high-water mark and clear or flush only up to it on reset. (also: Brotli, Cap'n Proto)
+- duckstation-215 | Use plain jumps, not calls, for tail transfers | Branch-and-link pushes a return address onto the CPU's return-stack predictor. (also: V8) [path: leave-a-generated-block]
+- duckstation-216 | Reset only the used prefix of a large buffer | If a buffer is filled from the front, record a high-water mark and clear or flush only up to it on reset. (also: Brotli, Cap'n Proto) [path: counts-for-small-batches-of-blocks]
 - duckstation-217 | Base JIT space reservations on real code expansion | A JIT flushes its whole code cache when free space drops below the worst case for the next block.
 - duckstation-275 | Port the JIT backend from a similar ISA | A JIT is only fast on architectures that have a backend.
 - duckstation-316 | Specialize generated validation code on the data's size | When generated code compares a region against a known snapshot, small regions can compare against immediates baked into the code, which needs no second pointer or memory read. (also: Flycast)
@@ -103,7 +103,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - melonds-082 | Fold statically known costs into one update per block | If a loop or block adds a constant to a counter at every step, add up the constants at compile time and emit a single add at the exit, or no add at all when the sum is zero.
 - melonds-087 | Specialize code on the case observed at compile time | The first execution of a code path is a cheap profile. (also: DuckStation)
 - melonds-091 | Recycle invalidated artifacts by content hash | Invalidation is often a false alarm: a write hits the page but leaves the bytes the artifact depends on unchanged, or code is unloaded and later reloaded identically. (also: ares)
-- melonds-093 | Widen the register pool by also using caller-saved registers | A code generator that uses only callee-saved registers never has to spill around calls, but on x86-64 that leaves only a handful of registers.
+- melonds-093 | Widen the register pool by also using caller-saved registers | A code generator that uses only callee-saved registers never has to spill around calls, but on x86-64 that leaves only a handful of registers. [path: more-values-than-kept-registers]
 - melonds-094 | Shrink the slow-path fallback set | In a mixed-mode system every operation that falls back to the generic path costs a full context switch: flush cached state, call out, reload. (also: DuckStation, Flycast, Dolphin, PPSSPP)
 - melonds-153 | Direct-mapped, tagged lookup table for translated code | To find compiled code for a guest address, a hash map adds hashing and probing on every block exit.
 - melonds-155 | Fine-grained code index plus page protection for invalidation | To catch writes to code that has been translated, mark each small chunk (512 bytes here) that contains translated code in a bitmap, and write-protect the host pages it lives on.
@@ -122,7 +122,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pcsx2-094 | Per-site cache for indirect jump targets | An indirect jump has to look up where its target lives on every execution.
 - pcsx2-184 | Pick instruction sets at code-generation time, not build time | A binary built for the lowest common CPU leaves newer instructions unused. (also: Flycast)
 - pcsx2-185 | Specialize generated prologues and prefer 32-bit operations | Generated code knows its configuration, so it can skip saving, loading and restoring registers that this variant never uses.
-- pcsx2-187 | Pass helper arguments in registers from generated code | When generated code calls runtime helpers, a register calling convention avoids stack pushes and pops.
+- pcsx2-187 | Pass helper arguments in registers from generated code | When generated code calls runtime helpers, a register calling convention avoids stack pushes and pops. [path: arguments-for-a-helper]
 - pcsx2-204 | Don't switch contexts for slices too small to do useful work | Entering and leaving a component (a JIT, a coroutine, a worker) has a fixed cost. (also: ares)
 - pcsx2-205 | Key compiled-code caches by the entry the code was compiled from | If the cache is indexed by where execution resumes rather than where the compiled unit starts, a resumed run misses and recompiles code it already has.
 - pcsx2-245 | Preload a block's operands into free registers at entry | If registers are free when a block starts, scan ahead and load the values the block will read into them up front.
@@ -131,7 +131,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pcsx2-248 | Forward a value straight into its consumer's register | If a value is written to memory only so that a later instruction can read it back, the store and reload are wasted.
 - pcsx2-249 | Skip a mode-register reload when the mode is unchanged | Writing a control register such as the FP control word is a serializing, slow instruction.
 - pcsx2-251 | Fast-forward idle countdown loops to the next event | A guest loop that only decrements a counter until it reaches zero burns host time while doing nothing observable.
-- pcsx2-253 | Drop frame setup for code you never return through | If JIT code is entered once and always left with a long jump, its entry stub does not need to save callee-saved registers or build a frame.
+- pcsx2-253 | Drop frame setup for code you never return through | If JIT code is entered once and always left with a long jump, its entry stub does not need to save callee-saved registers or build a frame. [path: long-jump-out-of-generated-code]
 - pcsx2-258 | Skip work at compile time when masks make it dead | A specialized code generator knows the write and fill masks when it compiles.
 - ppsspp-036 | Constant-fold through known register values at code-generation time | A code generator that tracks which registers hold compile-time constants can evaluate operations on them during compilation, emitting nothing or a single immediate. (also: Dolphin)
 - ppsspp-037 | Choose richer target instructions and fuse instruction pairs | A one-to-one translation leaves throughput behind when the target ISA has more expressive instructions. (also: ares)
@@ -144,7 +144,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ppsspp-056 | Pick operand order and instruction form to avoid extra loads | Many operations can be rewritten by swapping operands and flipping the condition (a<b is b>a), or replaced by an equivalent instruction with more flexible operands. (also: libsodium)
 - ppsspp-126 | Fuse adjacent operations that share work | When two consecutive operations compute the same expensive intermediate value, such as the same sin/cos of the same input, a compiler can detect the pair and emit one computation feeding both outputs.
 - ppsspp-127 | Forward stored values to subsequent loads | A load from the same address you just stored to can be replaced by a register move of the stored value. (also: SPIRV-Tools)
-- ppsspp-128 | Constant and copy propagation over a linear IR | Lowering to a simple IR makes it easy to run passes that track known constants and register copies. (also: .NET)
+- ppsspp-128 | Constant and copy propagation over a linear IR | Lowering to a simple IR makes it easy to run passes that track known constants and register copies. (also: .NET) [path: condition-asked-again-inside-its-branch, copies-in-straight-code]
 - ppsspp-130 | Register allocator: discard dead values instead of writing them back | Spilling a register normally stores it to memory.
 - ppsspp-131 | Cache a derived host pointer in the register itself | If every memory access computes `base + guest_addr`, keep the register in "pointer form" by setting its upper bits to the base once.
 - ppsspp-220 | Fold constant branches and forward stores to loads in the IR | Two classic cleanup passes. If both operands of a conditional exit are known constants, the branch is always or never taken, so replace it with a jump or delete it. If a load reads the same address and width… (also: DuckStation)

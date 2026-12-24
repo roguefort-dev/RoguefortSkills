@@ -1,0 +1,7 @@
+{"versions":["start: any number of channels and bytes","loop for each sample size, any number of channels (not in a card)","soundtouch-004: loops for the common shapes","ffmpeg-088, turned round: each channel in steps","two channels laid over each other (older form of the project)","ffmpeg-170: one byte shuffle","start again (noise of the measurement)"],"cases":{
+"2 channels, 2 bytes, blocks of 4096: ns per sample":{"unit":"ns","base":{"0":0.9705,"1":0.5406,"2":0.0759,"3":0.3269,"4":0.1171,"5":0.043,"6":0.9705},"native":{"0":0.972,"1":0.5397,"2":0.0474,"3":0.2861,"4":0.1828,"5":0.0426,"6":0.9705}},
+"1 channels, 2 bytes, blocks of 4096: ns per sample":{"unit":"ns","base":{"0":1.025,"1":0.6486,"2":0.0706,"3":0.3259,"4":0.0696,"5":0.0695,"6":1.025},"native":{"0":0.9992,"1":0.6305,"2":0.0292,"3":0.2778,"4":0.0309,"5":0.0282,"6":0.9977}},
+"2 channels, 3 bytes, blocks of 4096: ns per sample":{"unit":"ns","base":{"0":1.207,"1":0.65,"2":0.2472,"3":0.4083,"4":0.2492,"5":0.0648,"6":1.207},"native":{"0":1.078,"1":0.589,"2":0.2224,"3":0.3473,"4":0.2245,"5":0.0585,"6":1.078}},
+"6 channels, 3 bytes, blocks of 4096: ns per sample":{"unit":"ns","base":{"0":1.158,"1":0.577,"2":0.577,"3":0.4076,"4":0.577,"5":0.5762,"6":1.16},"native":{"0":1.024,"1":0.5135,"2":0.5135,"3":0.3398,"4":0.5135,"5":0.5135,"6":1.024}},
+"2 channels, 2 bytes, blocks of 64: ns per sample":{"unit":"ns","base":{"0":0.9922,"1":0.5599,"2":0.0924,"3":0.3737,"4":0.1263,"5":0.0741,"6":0.9922},"native":{"0":0.8906,"1":0.4974,"2":0.1259,"3":0.3021,"4":0.2318,"5":0.062,"6":0.8854}}
+}}

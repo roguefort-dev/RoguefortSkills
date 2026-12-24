@@ -1,0 +1,17 @@
+{"versions":["each cell converted at once, index scan (netty-152)","each cell copied, then converted","duckdb-130 boundaries first values later","the same + ffmpeg-269 learn the shape then reserve","the same + arrow-107 skip plain text by the word","the same, eight bytes compared in a word","the same, folly-077 and simdjson-046 masks","all cells converted, then counted","jpegturbo-011 count rows without values","line breaks only (none in values)","the whole block from the front","from the front, with quotes","simdjson-017 cut at the last line break"],"cases":{
+"60 KB, short texts, per byte":{"unit":"ns","base":{"0":1.63,"1":4.624,"2":1.815,"3":1.951,"4":1.628,"5":1.456,"6":1.111},"native":{"0":1.541,"1":4.516,"2":1.878,"3":1.835,"4":1.647,"5":1.45,"6":1.169}},
+"60 KB, short texts, count rows, per byte":{"unit":"ns","base":{"6":0.212,"7":1.656,"8":0.9893,"9":0.0178},"native":{"6":0.0666,"7":1.554,"8":0.8969,"9":0.0194}},
+"60 KB, short texts, last line break, per block":{"unit":"ns","base":{"10":17690,"11":34570,"12":8.02},"native":{"10":1534,"11":26060,"12":8.237}},
+"60 KB, long texts, per byte":{"unit":"ns","base":{"0":1.017,"1":1.197,"2":0.8752,"3":1.084,"4":0.694,"5":0.4523,"6":0.4395},"native":{"0":0.8419,"1":1.221,"2":0.8567,"3":0.9308,"4":0.6835,"5":0.4888,"6":0.4803}},
+"60 KB, long texts, count rows, per byte":{"unit":"ns","base":{"6":0.0712,"7":1.113,"8":0.7983,"9":0.0178},"native":{"6":0.0668,"7":0.8817,"8":0.7042,"9":0.0193}},
+"60 KB, long texts, last line break, per block":{"unit":"ns","base":{"10":17730,"11":28750,"12":77.97},"native":{"10":1538,"11":19520,"12":78.7}},
+"60 KB, texts in quotes, per byte":{"unit":"ns","base":{"0":1.51,"1":4.378,"2":1.83,"3":1.939,"4":1.936,"5":1.802,"6":1.134},"native":{"0":1.594,"1":4.336,"2":1.877,"3":1.84,"4":1.902,"5":1.795,"6":1.172}},
+"60 KB, texts in quotes, count rows, per byte":{"unit":"ns","base":{"6":0.2109,"7":1.503,"8":0.9328,"9":0.0178},"native":{"6":0.0666,"7":1.578,"8":0.8567,"9":0.0194}},
+"60 KB, texts in quotes, last line break, per block":{"unit":"ns","base":{"10":17710,"11":45890,"12":8.363},"native":{"10":1539,"11":40210,"12":8.497}},
+"4000 KB, short texts, per byte":{"unit":"ns","base":{"0":2.035,"1":5.074,"2":2.09,"3":1.965,"4":1.775,"5":1.604,"6":1.257},"native":{"0":1.855,"1":4.921,"2":2.18,"3":1.929,"4":1.801,"5":1.624,"6":1.31}},
+"4000 KB, short texts, count rows, per byte":{"unit":"ns","base":{"6":0.2182,"7":1.802,"8":0.9873,"9":0.0169},"native":{"6":0.0657,"7":1.851,"8":0.8859,"9":0.0184}},
+"4000 KB, long texts, per byte":{"unit":"ns","base":{"0":1.114,"1":1.258,"2":0.9232,"3":1.082,"4":0.8158,"5":0.5145,"6":0.4763},"native":{"0":0.9802,"1":1.323,"2":0.9904,"3":0.9559,"4":0.8006,"5":0.4971,"6":0.5129}},
+"4000 KB, long texts, count rows, per byte":{"unit":"ns","base":{"6":0.1053,"7":1.055,"8":0.7962,"9":0.0169},"native":{"6":0.0656,"7":0.8996,"8":0.6784,"9":0.0184}},
+"4000 KB, texts in quotes, per byte":{"unit":"ns","base":{"0":1.667,"1":4.618,"2":1.961,"3":1.879,"4":1.961,"5":1.858,"6":1.238},"native":{"0":1.752,"1":4.514,"2":2.038,"3":1.947,"4":2.038,"5":1.901,"6":1.308}},
+"4000 KB, texts in quotes, count rows, per byte":{"unit":"ns","base":{"6":0.2142,"7":1.686,"8":0.9297,"9":0.0169},"native":{"6":0.066,"7":1.803,"8":0.8654,"9":0.0184}}
+}}

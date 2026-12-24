@@ -1,0 +1,8 @@
+{"versions":["square root, one at a time","square root in lanes","snes9x-026 table of 64 MB","ppsspp-187/liquiddsp-046 squares"],"cases":{
+"4K pixels, neighbours alike":{"unit":"ns","base":{"0":1.702,"1":0.5539,"2":1.431,"3":0.44},"native":{"0":1.704,"1":0.1661,"2":0.4245,"3":0.1361}},
+"4K pixels, random colours":{"unit":"ns","base":{"0":1.703,"1":0.5548,"2":1.868,"3":0.4403},"native":{"0":1.705,"1":0.168,"2":0.542,"3":0.1378}},
+"256K pixels, neighbours alike":{"unit":"ns","base":{"0":1.71,"1":0.5526,"2":1.436,"3":0.4401},"native":{"0":1.71,"1":0.1614,"2":0.41,"3":0.1332}},
+"256K pixels, random colours":{"unit":"ns","base":{"0":1.702,"1":0.5496,"2":3.17,"3":0.4375},"native":{"0":1.711,"1":0.162,"2":0.8055,"3":0.1343}},
+"4M pixels, neighbours alike":{"unit":"ns","base":{"0":1.72,"1":0.5544,"2":1.438,"3":0.4424},"native":{"0":1.718,"1":0.1624,"2":0.4159,"3":0.1343}},
+"4M pixels, random colours":{"unit":"ns","base":{"0":1.722,"1":0.5541,"2":8.093,"3":0.4365},"native":{"0":1.717,"1":0.1618,"2":2.071,"3":0.1347}}
+}}

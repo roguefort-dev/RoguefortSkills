@@ -22,5 +22,6 @@ Problem: Work out something for each row (a hash, a length) of a dictionary colu
 ## Notes
 
 - See the path `dictionaries-merged-into-one` if the parts must end up with one common dictionary.
+- See the path `counts-over-parts-with-own-dictionaries` if equal texts are counted over all parts.
 - B and C also work on words that no row uses: the work must not fail or have effects there.
 - C, D and E: hold the dictionary while its results are kept; a new one at the same address would get old results.

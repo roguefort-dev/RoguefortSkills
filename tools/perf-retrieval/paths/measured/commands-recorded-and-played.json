@@ -1,0 +1,11 @@
+{"versions":["an object and a list for each command","a boxed object with a method","list of an enum, largest size for all","duckdb-079 arguments in an arena","duckstation-269 one buffer, kind and length in front","duckstation-269 one buffer, function in front","a table for each kind, empty function","curl-117 a table for each operation, empty slot","mesen2-123 flag in the command"],"cases":{
+"50 commands, recorded and played once, ns per command":{"unit":"ns","base":{"0":26.36,"1":31.47,"2":3.11,"3":3.984,"4":4.28,"5":4.97},"native":{"0":28.34,"1":32.77,"2":2.952,"3":5.02,"4":4.97,"5":5.324}},
+"50 commands, played again, ns per command":{"unit":"ns","base":{"0":1.149,"1":1.619,"2":1.191,"3":1.343,"4":1.44,"5":1.631},"native":{"0":1.087,"1":1.632,"2":1.158,"3":1.29,"4":1.447,"5":1.74}},
+"50 commands, one kind in eight to release, ns per command":{"unit":"ns","base":{"6":1.657,"7":0.3875,"8":0.4547},"native":{"6":1.647,"7":0.6767,"8":0.4487}},
+"2000 commands, recorded and played once, ns per command":{"unit":"ns","base":{"0":33.95,"1":34.92,"2":12.37,"3":12.05,"4":12.08,"5":12},"native":{"0":33.97,"1":34.91,"2":12.3,"3":11.98,"4":12.16,"5":12.03}},
+"2000 commands, played again, ns per command":{"unit":"ns","base":{"0":4.187,"1":4.793,"2":4.642,"3":4.967,"4":4.883,"5":5.291},"native":{"0":4.189,"1":4.784,"2":4.024,"3":5.602,"4":5.266,"5":5.411}},
+"2000 commands, one kind in eight to release, ns per command":{"unit":"ns","base":{"6":1.656,"7":0.4021,"8":0.405},"native":{"6":1.66,"7":0.5454,"8":0.4065}},
+"100000 commands, recorded and played once, ns per command":{"unit":"ns","base":{"0":44.67,"1":42.45,"2":12.67,"3":12.41,"4":12.52,"5":12.44},"native":{"0":44.08,"1":45.57,"2":12.71,"3":12.43,"4":12.6,"5":12.49}},
+"100000 commands, played again, ns per command":{"unit":"ns","base":{"0":5.387,"1":4.92,"2":5.54,"3":5.812,"4":5.756,"5":5.439},"native":{"0":5.441,"1":4.867,"2":5.517,"3":5.682,"4":5.778,"5":5.526}},
+"100000 commands, one kind in eight to release, ns per command":{"unit":"ns","base":{"6":1.998,"7":0.9255,"8":0.9413},"native":{"6":2.009,"7":0.5445,"8":0.865}}
+}}

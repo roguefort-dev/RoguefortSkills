@@ -1,0 +1,6 @@
+{"versions":["start: table (libvips-033)","supercollider-035","ispc-056 rational curve in 8 sections, section by a loop","ispc-056 rational curve in 8 sections, comparisons counted","ispc-056 one polynomial","the formula with three exponentials","ispc-056 rational curve in 8 sections, 8 lanes","ispc-056 rational curve in 8 sections"],"cases":{
+"a list of temperatures: ns per colour":{"unit":"ns","base":{"0":1.682,"1":1.66,"2":7.65,"3":2.509,"4":1.737,"5":5.633,"6":0.4591},"native":{"0":1.487,"1":1.204,"2":9.381,"3":2.619,"4":0.5877,"5":5.834,"6":0.3689}},
+"cold: ns per colour":{"unit":"ns","base":{"0":3.297,"1":3.727,"2":10.68,"3":5.185,"4":5.334,"5":5.609},"native":{"0":3.693,"1":3.105,"2":10.38,"3":5.303,"4":5.735,"5":5.792}},
+"colours up to about 3.7":{"unit":"largest error","base":{"0":0.0002314,"1":0.0002314,"4":0.00005879,"5":0.000003701,"7":0.001342},"native":{"0":0.0002314,"1":0.0002314,"4":0.00005879,"5":0.000003701,"7":0.001342}},
+"memory":{"unit":"bytes","base":{"0":3852,"1":7680,"4":108,"7":320},"native":{"0":3852,"1":7680,"4":108,"7":320}}
+}}

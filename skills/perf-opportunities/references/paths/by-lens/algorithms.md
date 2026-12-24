@@ -1,4 +1,4 @@
-# Problems: algorithms (204)
+# Problems: algorithms (255)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -49,19 +49,62 @@ Format: `page | problem`. The page is ../<page>.md.
 - busy-nodes-together | A finished search tree is walked many times; choose the order in which its nodes lie in memory.
 - bytes-as-hexadecimal-with-separators | Write bytes as hexadecimal digits, with a separator after every g bytes or none; groups are counted from the end.
 - cache-that-fills-up | A cache of computed entries has a fixed size; make room when it is full.
+- calls-replaced-by-their-bodies | Replace each call in a list of instructions by the body of the called function, which may hold calls itself.
+- calls-through-an-interface | Call a method of an interface on objects of different classes, where each class has a list of its interfaces.
 - calls-with-details-until-hot | Every call of a function is counted and notes details for a later compiler, such as the kind of its argument.
 - candidates-after-improvement | A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
+- candidates-compared-with-a-bucket | A filter names places in a text; find which strings of a bucket end at each place.
+- candidates-until-one-is-accepted | Make the candidates of a state, score them, and try them from the best down until one is accepted.
 - candidates-with-lower-bounds | Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
+- cell-with-random-points | For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it.
+- cells-of-a-tree-with-loose-bounds | Build a tree over points in several dimensions, whose cells have bounds, and ask it for all points in a box.
+- centres-far-from-each-other | Pick k items one by one, each time the one furthest from all items picked so far.
+- chain-of-array-operations | Work out a formula over whole arrays of real numbers, such as x * c * (2n - 1) / n - y + z.
 - chains-that-may-be-hostile | Check a chain of certificates with names, limits of the issuers, dates and signatures, when the sender can drive up the cost of the names.
+- change-one-entry-of-a-published-table | Change entries of a table while readers keep using the versions published before.
+- changed-items-of-two-lists | Find the smallest number of deletions and insertions that turn one list of numbers into another.
+- changed-lines-of-two-texts | Find a shortest list of deleted and inserted lines between two versions of a text.
+- changes-to-keys-in-steps | Work out the last value of each key after a series of steps that each set some keys.
+- cheap-bound-before-exact-distance | Find the distance from a point to the nearest of many shapes.
+- cheapest-form-of-shared-values | Work out the cost of values, where the cost of one depends on the costs of others (a sum, or the cheaper one of two forms).
+- cheapest-words-under-a-prefix | Find the k cheapest words that begin with a prefix.
+- check-of-types-with-shared-parts | Test a node and all nodes it refers to, directly or through others, where some are shared.
 - checks-of-nested-headers | Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
+- children-of-a-wide-node | Find all boxes that meet a query box, in a tree that was built with two children for each node.
+- choice-of-files-to-merge | Choose which sorted files to merge next while small ones keep arriving.
 - claimed-inverses-to-check | A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair.
+- class-of-each-sample-by-a-tree | Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row.
+- close-objects-during-events | Handlers of a batch of events may close any object, also one that has further events in the same batch.
+- closing-tag-in-a-string | Find out whether a phrase that begins with "<" ("</script", any case) stands in a string.
+- code-checked-and-then-translated | Check the functions of a module by rules, and translate them into another form.
+- code-for-nested-types | A generator writes code that copies a value of a nested type; decide where to put the code of an inner type in place and where to call a function for it.
+- code-parameter-for-residuals | Choose the parameter k of a Rice code (k low bits, the rest in unary) for each part of a block.
+- code-under-any-of-several-prefixes | Find the codes in a list that begin with one of several bit prefixes.
 - codes-for-a-picture-in-parts | Turn a picture into symbols and write them with a prefix code that fits them.
+- comments-beside-nodes | For each node, in the order of the text, find the comments before it, inside it and right behind it that were not taken yet.
+- common-ancestors-in-a-history | Find the latest common ancestors of two versions in a history with branches and merges.
 - common-divisor-of-long-numbers | The greatest common divisor of two numbers of several machine words.
 - common-ids-of-several-lists | Find the ids that stand in all of several sorted lists.
 - common-keys-of-groups | Find all pairs of groups that share keys (edges, tags, words), and how many.
+- common-part-of-two-sequences | Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged).
+- common-versions-over-a-network | Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent.
+- completion-to-object-and-kind | A completion brings back one 64-bit number: find the object and the kind of operation that belong to it.
+- composite-group-key | Number the groups of rows that are equal in a number and a text column; all rows are in memory and stay there.
+- connection-timeouts | Keep a timeout for each of many connections: activity moves the deadline, and each tick reports those that are due.
+- constant-for-a-long-modulus | Compute 2^(2N) mod m for an odd modulus m that fits into N bits (whole words), the constant that brings numbers into the scaled form for products modulo m.
+- contexts-while-values-change | Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed.
+- copies-out-of-a-repeating-base | Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot.
 - copy-of-a-whole-hash-table | Copy a whole open-addressing hash table.
+- cost-of-a-block-of-levels | Add up the cost in bits of a block of small numbers, where the price of a number depends on its size and its context.
+- cost-of-every-cut | Find the best place to cut a row of bins in two, where the cost of a side comes from the box around its bins.
+- cost-of-every-cut-with-sums | Find the best place to cut a row of bins in two, where the cost of a side comes from sums over its bins.
+- counts-for-small-batches-of-blocks | Count in a large table with a counter for each block, for one small batch after the other; each batch must start from zero.
 - counts-lowered-through-a-structure | The last use of an object ends: lower the counts of its children and free all that reach zero.
+- counts-of-small-keys-in-short-calls | A function gets a short list of 16-bit numbers and says how many different ones there are and how often the most frequent one occurs.
+- coverage-of-a-filled-outline | Fill an outline with smooth edges: find for each pixel of a row how much of it the outline covers.
+- curves-cut-by-a-window | Turn curves into points under a matrix and keep the points that lie in the visible window.
 - curves-mostly-outside-the-view | Cut curves into lines that are flat enough, for a view that shows only a part of them.
+- curves-on-the-right-of-a-pixel | For each pixel, add up the directions of the curves of an outline that a ray to the right crosses, to know whether it lies inside.
 - dead-objects-swept-into-free-lists | After marking, make the dead objects of all blocks of a heap free for new ones.
 - depth-first-order-of-a-graph | Walk a graph depth first and list each node after its children.
 - descriptions-compared-again-and-again | Count or find where a large description (a list of entries) differs from the one before, many times over the same items.
@@ -91,6 +134,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - heights-of-a-tree-measured-again | Compute the heights of all boxes of a tree again after the texts of some leaves have changed.
 - histograms-joined-while-it-pays | Join pairs of histograms as long as a joined code is cheaper, the best pair first.
 - hyperbolic-sine-and-tangent | Compute the hyperbolic sine or tangent of 64-bit floats.
+- ids-in-any-of-two-large-sets | Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
+- ids-in-both-of-two-large-sets | Find the ids that are in both of two large sets, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
+- ids-in-the-first-set-only | Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers.
 - insert-a-sorted-batch-into-a-sorted-list | Put a sorted batch of keys into a long sorted array.
 - insert-into-a-list-that-grows | Insert items one by one into a list that starts empty.
 - insert-into-a-long-sorted-list | Insert keys one at a time into a long sorted list.
@@ -101,6 +147,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - join-two-key-columns | Join two tables on an integer key.
 - keys-that-agree-in-the-low-bits | Look up numbers in an open-addressing table with a power of two as size.
 - large-records-in-three-sort-orders | Find the best place to cut a set of records in two, trying the order of each of three keys.
+- last-entry-not-behind-an-address | Find the last entry whose position is not behind a given address, among entries sorted by position.
 - late-small-terms-of-a-recursion | Add up what comes back over many levels of a recursion whose terms get smaller; stop early with a small error.
 - least-used-entry-of-a-table | A cache counts the uses of each entry; when it is full, the entry used least often leaves.
 - letters-that-a-narrow-code-lacks | Write text in a code of 7 bits; characters outside of it become a question mark, an escape, or nothing.
@@ -172,8 +219,10 @@ Format: `page | problem`. The page is ../<page>.md.
 - sine-and-cosine-of-every-angle | The sine and the cosine of every angle of a list of 64-bit floats.
 - small-map-with-one-value-changed | Make a new version of a map that is never changed, in which one key that it already has gets another value; older versions stay readable.
 - smallest-k-with-row | Find the rows with the k smallest values, in order, and read a wide part of those rows.
+- soft-spots-around-random-points | Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place.
 - solve-small-symmetric-system | Solve 3 or 4 linear equations with a symmetric matrix.
 - sort-by-many-number-columns | Give the order of rows by several columns of whole numbers.
+- sorted-index-from-entries-in-any-order | Make an index in the order of the positions from entries that come in any order.
 - sorted-items-above-a-limit | Give all items at or above a limit, from large to small.
 - spare-room-of-several-heaps | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
 - square-of-a-long-number | Work out the exact square of a number of 2 to 1,000 words of 64 bits.
@@ -197,6 +246,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
 - unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text.
 - unused-low-bits-of-a-block | How many low bits are zero in every sample of a block.
+- upright-box-around-a-turned-box | Find the upright box around a box that was turned, scaled and shifted by a matrix.
+- value-at-an-exact-position | Find the value of the entry at exactly this position, if there is one.
 - value-for-each-constant | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
 - values-passed-down-a-tree | Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
 - what-came-and-what-left | Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round.
@@ -207,4 +258,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

@@ -1,0 +1,5 @@
+{"versions":["start: full words, every pair","full words, cross terms once (dotnet-124)","pieces of 51 bits, every pair (boringssl-059)","pieces of 51 bits, cross terms once (dotnet-124)","golang-108: scaled form, every pair","start: full words","pieces of 51 bits","golang-108: scaled form"],"cases":{
+"chain of 250 squares":{"unit":"ns","base":{"0":8.371,"1":9.643,"2":10.38,"3":8.704,"4":15.3},"native":{"0":9.147,"1":10.48,"2":10.41,"3":8.396,"4":15.6}},
+"list of 512 squares":{"unit":"ns","base":{"0":7.448,"1":7.685,"2":10.07,"3":7.74,"4":14.84},"native":{"0":8.547,"1":6.742,"2":10.11,"3":7.721,"4":14.65}},
+"chain of 250 products of two different numbers":{"unit":"ns","base":{"5":10.33,"6":11.38,"7":16.22},"native":{"5":9.935,"6":10.92,"7":17.19}}
+}}

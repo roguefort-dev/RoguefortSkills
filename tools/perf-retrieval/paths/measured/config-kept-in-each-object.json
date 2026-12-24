@@ -1,0 +1,6 @@
+{"versions":["copy of the configuration","envoy-039 only the fields it reads","envoy-042 reference to a shared one"],"cases":{
+"make 100 objects":{"unit":"ns","base":{"0":287.4,"1":0.7791,"2":3.685},"native":{"0":293.4,"1":0.7538,"2":3.755}},
+"read two fields of 100 objects in random order":{"unit":"ns","base":{"0":0.4607,"1":0.4643,"2":0.5069},"native":{"0":0.4691,"1":0.4561,"2":0.5214}},
+"make 100000 objects":{"unit":"ns","base":{"0":534.4,"1":1.897,"2":6.925},"native":{"0":547.4,"1":1.816,"2":6.821}},
+"read two fields of 100000 objects in random order":{"unit":"ns","base":{"0":1.185,"1":0.8048,"2":1.359},"native":{"0":1.462,"1":0.8475,"2":1.365}}
+}}

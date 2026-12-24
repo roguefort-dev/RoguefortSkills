@@ -1,0 +1,8 @@
+{"versions":["all sixteen products","astcenc-half, mirrored","faiss-069, meshopt-060 ten entries","full rows, four lanes","half by rotated lanes","half, 8 colours in lanes (AVX2)","volk-020 mean taken out after one pass","scaled, then normalised","astcenc-fold-constant-scales","astcenc-skip-scaling"],"cases":{
+"16 colours, matrix: ns per colour":{"unit":"ns","base":{"0":2.486,"1":2.055,"2":1.64,"3":1.483,"4":1.313,"5":2.136,"6":1.755},"native":{"0":1.224,"1":1.41,"2":1.079,"3":1.744,"4":1.645,"5":1.681,"6":1.525}},
+"16 colours, direction: ns per colour":{"unit":"ns","base":{"7":3.104,"8":3.075,"9":3.14},"native":{"7":3.232,"8":2.962,"9":2.923}},
+"144 colours, matrix: ns per colour":{"unit":"ns","base":{"0":1.754,"1":1.209,"2":1.203,"3":0.9785,"4":0.7264,"5":0.4492,"6":0.9475},"native":{"0":0.763,"1":0.7611,"2":0.7928,"3":1.012,"4":0.7106,"5":0.3435,"6":0.8014}},
+"144 colours, direction: ns per colour":{"unit":"ns","base":{"7":1.204,"8":1.151,"9":1.143},"native":{"7":1.232,"8":1.128,"9":1.14}},
+"4096 colours, matrix: ns per colour":{"unit":"ns","base":{"0":1.681,"1":1.112,"2":1.08,"3":0.8395,"4":0.5947,"5":0.1985},"native":{"0":0.6965,"1":0.6789,"2":0.6791,"3":0.7842,"4":0.5727,"5":0.1799}},
+"4096 colours, direction: ns per colour":{"unit":"ns","base":{"7":0.9815,"8":0.9231,"9":0.9217},"native":{"7":0.9678,"8":0.9551,"9":0.9132}}
+}}

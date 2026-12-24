@@ -24,4 +24,6 @@ Problem: A parser takes fields of different widths out of a frame, and the 16-bi
 ## Notes
 
 - See the path `crc16-of-a-key` for the choice of the CRC routine itself (measured there with another polynomial).
+- See the path `checksum-of-more-bytes` if the bytes lie in one block and a CRC-32 is wanted.
+- See the path `crc64-of-a-large-value` for a CRC of 64 bits.
 - The shifts of F fit one polynomial only; another one needs other shifts.

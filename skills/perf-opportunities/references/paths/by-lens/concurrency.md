@@ -1,4 +1,4 @@
-# Problems: concurrency (38)
+# Problems: concurrency (45)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -12,8 +12,14 @@ Format: `page | problem`. The page is ../<page>.md.
 - blocks-of-uneven-size-as-tasks | Hand many tables of uneven length to a pool of threads, where every task costs a fixed amount to start.
 - borders-between-tiles | Tiles are worked on by several threads, and each border between two tiles needs both of them finished.
 - callbacks-registered-by-many-threads | Threads register a callback at a common source and remove it soon after; the source can call them all.
+- cells-that-need-the-row-above | Work through a grid in which each cell needs its left, upper and upper right neighbour, with several threads.
+- clean-up-after-every-change | Threads put changes on a list, and somebody has to apply them under a lock.
+- columns-encoded-by-threads | Encode the columns of a block, each on its own, with scratch buffers that every column needs.
 - commands-of-several-threads-under-a-deadline | Several threads send messages to one thread that has a deadline and must not wait.
+- count-dense-keys-in-threads | Count how often each key occurs, where the keys are whole numbers below a known limit.
+- count-in-many-threads | Many threads count calls and add up times for a few commands; a report is asked for now and then.
 - count-keys-in-threads | Count the rows of each key with several threads.
+- counter-with-one-writer | One thread puts items into a ring: it claims a position, writes the item and announces it to a reader.
 - counters-of-each-worker-in-a-table | Keep the current amount and the peak for each worker, for a report that is seldom read.
 - counters-of-many-objects | Each of many objects has a counter that several threads raise; any object may become the busy one.
 - data-of-each-thread-in-a-pool | A task finds the private data of the thread that runs it.
@@ -31,6 +37,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - one-queue-for-all-workers | One thread hands jobs to several workers; each job is done by one of them.
 - one-ring-for-several-senders | Several threads send small messages through one ring.
 - owners-counted-by-their-own-thread | Take and drop references to objects that several threads may use.
+- present-time-for-many-threads | Many threads need the present time at every step and read a clock now and then.
 - queue-between-two-threads | One thread hands small items to one other thread.
 - queue-with-threads-on-both-sides | Several threads put items into one ring, and several take them out.
 - random-numbers-for-several-threads | Several threads take random numbers that need not be secret.
@@ -41,4 +48,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

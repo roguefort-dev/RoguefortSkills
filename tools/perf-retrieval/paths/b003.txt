@@ -542,6 +542,9 @@ X first-characters-of-each-text | if the first n characters are wanted as a text
 > shape: other characters in the text; size: about 40 bytes | ^[^A].*, 40 bytes
 > shape: about 1 character in 100 is not ASCII; size: hundreds of bytes or more | ^1 of 100 .*, (400|20000) bytes
 > shape: 1 character in 8 or more is not ASCII, evenly or in passages; size: hundreds of bytes or more | ^(?!ASCII|1 of 100 ).*, (400|20000) bytes
+X column-in-16-bit-units | if the byte is known and the count of 16-bit units is wanted
+X clusters-of-a-text | if the characters that a user sees are counted
+X count-characters | if only the number of characters is wanted
 == points-at-the-same-place
 P Give each point the number of the first point at exactly the same place.
 S same
@@ -779,38 +782,6 @@ S within the order in which the threads get their turn
 > threads: 1 to 4 on each side | on each side$
 X queue-between-two-threads | if one thread sends and one receives
 X one-queue-for-all-workers | if a single thread hands out the items
-== queue-of-waiting-pointers
-P A first-in first-out queue of pointers.
-S same
-A limit | if the largest length of the queue is not known
-0 a linked list with a block of memory for each item
-1 a linked list of blocks with 7 pointers each
-2 `curl-065` the same blocks, up to 4 empty ones are kept for later
-3 `abseil-096` linked blocks, each twice as large as the last
-4 {limit} `abseil-096` the same, with a count that stops the queue at a limit
-6 a ring that doubles when it is full
-5 {limit} `dolphin-041` a ring of a fixed size
-> use: one queue of any length, speed counts | ^(3 to 4 items|bursts of \d+|a burst of 1 million)$
-> use: thousands of short queues, speed counts | ^20,000 queues.*or a pop$
-> use: thousands of short queues, memory counts | ^20,000 queues.*memory$ | @bytes
-X queue-used-at-both-ends | if elements are also taken from the end or are larger than a pointer
-N A ring that doubles copies all items at that moment; linked blocks never move an item.
-== queue-used-at-both-ends
-P Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
-S same
-A limit | if the largest length of the queue is not known
-0 a plain list; taking the first element moves all others
-1 `abseil-096` linked blocks of 64 elements; an empty block is freed at once
-2 `abseil-096` `netty-061` the same blocks, one empty block is kept
-3 `abseil-096` `netty-061` blocks that grow up to a limit, one empty block is kept
-4 `abseil-096` `curl-065` the same blocks of 64, up to 8 empty ones are kept
-6 a ring that grows (the deque of the library)
-5 {limit} `dolphin-041` a ring of a fixed size
-> size: up to about 4 elements | about 4$
-> size: hundreds of elements or more | about (300|50,000)$|filled with
-> use: a stack that grows and shrinks by a few elements | stack at the border
-X queue-of-waiting-pointers | if the queue holds pointers, or there are thousands of queues
-N Without a spare block (B) a length that moves over the border of a block allocates and frees each time.
 == quotient-compared-with-listed-values
 P Test whether x / z modulo a large prime is one of a few listed values.
 S same

@@ -1,0 +1,9 @@
+{"versions":["start: three hashes, a root for each","liquiddsp-047","jemalloc-010","both","start: weight first","sqlite-032","start: three hashes"],"cases":{
+"nearest point: ns per place":{"unit":"ns","base":{"0":205.2,"1":198,"2":67.54,"3":60.24},"native":{"0":141.1,"1":132,"2":65.01,"3":60.78}},
+"sum of spots, radius 1: ns per place":{"unit":"ns","base":{"2":487,"3":192.8,"4":517.3,"5":281.9},"native":{"2":484.4,"3":188.5,"4":517.8,"5":271.5}},
+"sum of spots, radius 0.5: ns per place":{"unit":"ns","base":{"2":490.5,"3":96.97,"4":521.3,"5":201.4},"native":{"2":490.6,"3":89.99,"4":522.5,"5":175.5}},
+"quality, first and second number":{"unit":"chi square over its expected value","base":{"2":0.9018,"6":1.008},"native":{"2":0.9018,"6":1.008}},
+"quality, second and third number":{"unit":"chi square over its expected value","base":{"2":1.055,"6":0.9487},"native":{"2":1.055,"6":0.9487}},
+"quality, first number of two neighbours":{"unit":"chi square over its expected value","base":{"2":0.9399,"6":1.057},"native":{"2":0.9399,"6":1.057}},
+"quality, third number of two neighbours":{"unit":"chi square over its expected value","base":{"2":1.022,"6":0.994},"native":{"2":1.022,"6":0.994}}
+}}

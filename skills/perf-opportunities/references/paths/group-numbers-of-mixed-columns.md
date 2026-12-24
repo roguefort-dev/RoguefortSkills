@@ -22,4 +22,5 @@ Problem: Give each row the number of its group, where the key is made of two num
 ## Notes
 
 - See the path `groups-by-two-small-keys` if all key columns are numbers.
+- See the path `composite-group-key` if all rows are in memory and stay there.
 - Not exactly the same result: within the trust in a hash: F takes two texts with the same 128-bit hash for one, all others compare the texts; E may number the new groups of a batch in another order.

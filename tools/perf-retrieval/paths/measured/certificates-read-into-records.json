@@ -1,0 +1,8 @@
+{"versions":["start: tree with copies, then the record","envoy-061 half-way: tree of borrowed parts, then the record","straight, every part in a block of its own","envoy-061","the same with a cache for the last header","redis-049 adapted: bytes kept, fields read when needed","aeron-041 adapted: places in the received buffer"],"cases":{
+"64 certificates, two fields used":{"unit":"ns","base":{"0":3881,"1":2711,"2":1211,"3":697.8,"4":734.7,"5":117.5,"6":65.39},"native":{"0":6652,"1":4648,"2":2191,"3":1203,"4":1304,"5":197,"6":105.8}},
+"64 certificates, all fields used":{"unit":"ns","base":{"0":4200,"1":3046,"2":1568,"3":1038,"4":1078,"5":539.3,"6":473.7},"native":{"0":4184,"1":3125,"2":1610,"3":1021,"4":1045,"5":534.9,"6":431}},
+"1 in 10 damaged, two fields used":{"unit":"ns","base":{"0":3427,"1":2385,"2":1051,"3":610.9,"4":640.3,"5":103.4,"6":57.24},"native":{"0":3430,"1":2488,"2":1097,"3":614.1,"4":657,"5":99.42,"6":55.86}},
+"1 in 10 damaged, all fields used":{"unit":"ns","base":{"0":3714,"1":2676,"2":1371,"3":907.8,"4":941.1,"5":467.4,"6":408.8},"native":{"0":3756,"1":2775,"2":1402,"3":900.8,"4":944.1,"5":475.9,"6":418.4}},
+"32 MB of certificates, two fields used":{"unit":"ns","base":{"0":3997,"1":2808,"2":1345,"3":872.7,"4":910.9,"5":260.8,"6":179.2},"native":{"0":4059,"1":2941,"2":1436,"3":920.3,"4":937.9,"5":288.4,"6":222.8}},
+"32 MB of certificates, all fields used":{"unit":"ns","base":{"0":4239,"1":3138,"2":1665,"3":1184,"4":1185,"5":647.2,"6":589.1},"native":{"0":4289,"1":3263,"2":1704,"3":1171,"4":1241,"5":660.6,"6":595.6}}
+}}

@@ -1,8 +1,9 @@
-# Problems: cpu-microopt (67)
+# Problems: cpu-microopt (92)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - add-packed-pixels | Add two images of 5-6-5 bit pixels, where each channel stops at its largest value.
+- all-codes-below-a-limit | Test whether all codes of a list are smaller than a limit.
 - and-of-bitmaps-at-any-bit | Join two pieces of bitmaps with AND into a third one, where each piece may begin at any bit; the bits around the output stay as they are.
 - angle-below-a-limit | Given the cosine of an angle, test whether the angle is below a limit.
 - angle-from-a-cosine | The arc cosine of every float of a list.
@@ -21,12 +22,31 @@ Format: `page | problem`. The page is ../<page>.md.
 - both-ends-of-a-range | Find both ends of a range in a sorted array.
 - byte-that-takes-a-marker-behind-it | Copy bytes to an output in which a zero must follow each byte 255.
 - calculation-on-both-sides-of-a-branch | Both sides of a branch compute the same value and then use it differently.
+- cascade-of-second-order-stages | Send a signal through a cascade of second-order filters (biquads).
+- chain-of-squares-modulo-a-prime | Square numbers of 255 bits modulo 2^255 - 19, many times in a row or for a list.
+- check-sum-over-binary-polynomials | Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL).
+- check-sum-with-powers-made-when-needed | Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages.
 - checksum-of-fields-that-are-read | A parser takes fields of different widths out of a frame, and the 16-bit CRC of the frame is needed at its end.
+- checksum-of-more-bytes | Go on with a CRC-32 over the bytes of a further block.
+- child-of-a-tree-node | Find the child for a byte in a node of a prefix tree.
+- clusters-of-a-text | Find where each character that a user sees begins in UTF-16 text (combining marks, joined pictures, CR LF).
+- code-parameter-from-a-known-sum | The sum of the sizes of the values of a part is known; choose the parameter k of a Rice code from it.
+- codes-checked-in-batches | Translate codes through a table and report codes that lie outside of it.
+- colour-difference | Test for pairs of pixels whether their weighted colour distance (root of a sum of squares) is below a limit.
+- column-in-16-bit-units | Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units.
 - column-of-hashes-to-targets | Give each hash of a whole column one of n targets, n is the same for the column.
+- constants-along-a-chain-of-steps | Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products.
+- copy-text-with-rare-escapes | Copy a text up to the closing quote and decode the backslash escapes in it.
+- corners-of-a-box-through-a-matrix | Find the rectangle on the screen that covers a box after a projection.
 - correlation-at-many-lags | The sums of products of a signal with another one, or with itself, at many neighbouring lags.
 - cosine-above-a-limit | Test for pairs of vectors whether the product of the normalised first one with the second is above a limit greater than zero.
 - cost-in-bits-of-several-symbols | The cost in bits of a group of symbols: a sum of logarithms.
+- count-characters | Count the characters of a text in valid UTF-8.
+- count-rows-that-match | Count the numbers of a column that are above a limit.
+- covariance-of-a-few-channels | Add up the products of all pairs of channels (after the mean is taken off) for the covariance matrix of colours with 4 channels.
 - crc16-of-a-key | The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of bytes.
+- crc64-of-a-large-value | Compute a CRC of 64 bits over a block of bytes.
+- cube-root-of-array | Compute the cube root of every float of a list.
 - cube-root-of-doubles | The cube root of every positive 64-bit float of a list, to nearly all digits.
 - digest-over-scattered-pieces | A digest or checksum over a message that lies in several pieces.
 - each-member-of-a-set-as-a-mask | Go through the members of a 64-bit set and use each one as a mask with a single bit.
@@ -35,8 +55,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - hash-of-a-large-buffer | Compute a 64-bit hash of a buffer.
 - largest-size-without-its-place | Find the largest absolute value of a list of 16-bit numbers.
 - length-of-long-vector | The length (2-norm) of a vector without squares that leave the number range.
+- levels-packed-and-counted | Write a list of small values with a few bits for each, and count how often each value occurs.
 - log-line-from-its-parts | Write a line of a log from time, level, path, status, size and duration.
 - lower-case-header-name | Check a short name for illegal bytes and make it lower case.
+- main-direction-of-a-few-channels | Find the main direction of colours by a few steps of a power iteration on the covariance matrix, where the values have a weight.
+- matrix-times-two-vectors-added | Multiply one 4 x 4 matrix with two vectors and add the two results.
 - multiply-by-a-huge-power-of-two | Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not.
 - names-written-in-title-case | Bring short ASCII names to the form Content-Type in place: upper case at the start and after a dash, else lower case.
 - none-one-or-several-members | Tell whether a 64-bit set has no member, one, or several.
@@ -49,7 +72,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - power-with-an-exact-product | Raise one number to many powers in 32-bit floats, as 2 to the power of (y times log2 x).
 - product-brought-below-a-long-modulus | Bring a number of up to 510 bits (a product) below 2^255 - 19.
 - product-of-many-factors | The product of many positive numbers that leaves the number range on the way.
+- products-modulo-a-prime-in-a-chain | Multiply numbers of 255 bits modulo 2^255 - 19, where each product needs the one before.
 - quotient-compared-with-listed-values | Test whether x / z modulo a large prime is one of a few listed values.
+- rows-of-a-csv-block | Count the rows in a block of text with cells, some of them in quotes.
 - search-that-finds-few-matches | A compressor with a hash table of positions looks for an earlier equal word; how does it move on after a try without success?
 - short-tail-read-back-at-once | Write three of four 32-bit lanes to memory, and soon afterwards load the same place.
 - side-of-a-plane | Test for many points or vectors whether their product with a direction is above zero.
@@ -70,4 +95,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - vector-with-gaps-read-many-times | The rows of a matrix are multiplied by a vector whose items lie far apart in memory.
 - whole-number-block-divided-by-steps | Divide the results of a transform in 16-bit whole numbers by a scale of 8 and by a step for each coefficient, with rounding.
 
-Pages in other lists that use a technique of this lens: addresses-as-keys-of-a-table, arc-sine-of-array, arguments-that-are-mostly-small, average-of-two-pictures, base64-text-decoded-over-itself, base64-text-in-lines, best-hits-by-score-and-number, best-sums-over-several-lists, bodies-that-may-not-shrink, bounded-cache-asked-then-filled, bounds-of-numbers-that-may-be-bad, boxes-in-the-world-in-a-view-volume, bucket-from-hash-few-sizes, buffers-at-equal-page-offsets, bytes-times-a-full-matrix, call-as-the-last-step-of-a-function, calls-between-interpreted-functions, certificates-of-many-sessions, chain-of-loose-differences, change-only-the-lanes-that-a-mask-selects, changed-places-of-a-small-board, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, claimed-inverses-to-check, common-divisor-of-long-numbers, common-ids-of-several-lists, cosine-of-every-angle, counts-lowered-through-a-structure, dead-objects-swept-into-free-lists, differences-in-loose-words, documents-cut-from-a-stream, entries-with-own-lifetimes, equal-numbers-of-a-group-with-a-mask, equality-of-short-texts, few-fields-by-name, fields-of-messages-found-by-name, first-characters-of-each-text, formulas-on-a-stack-machine, hyperbolic-sine-and-tangent, integer-with-its-length-in-front, inverses-modulo-a-prime, keys-that-agree-in-the-low-bits, lanes-that-a-mask-selects-in-memory, largest-level-that-fits, largest-size-against-a-limit, letters-drawn-from-an-alphabet, letters-that-a-narrow-code-lacks, lone-items-between-two-points, many-delay-lines-with-feedback, many-equations-of-signatures, many-keys-searched-in-one-sorted-list, nearest-pattern-of-a-grouping, nudge-values-of-a-small-grid, objects-found-by-a-counted-number, objects-that-form-circles, one-record-for-each-set-bit, ones-in-a-bitmap, order-of-short-texts, page-with-levels-and-codes, position-of-largest-value, positions-of-matching-slots, prefix-sums-in-single-precision, present-values-appended-to-an-output, random-entry-of-a-table, records-in-repetition-levels, rising-keys-in-a-sorted-list, room-for-powers-of-ten, rotate-by-a-secret-amount, short-text-keys-in-a-table, size-of-n-values-at-a-level, smallest-of-a-column-with-missing-values, solve-small-symmetric-system, square-of-a-long-number, steps-through-a-volume-with-empty-space, sum-of-4-to-200-terms, sum-of-floats, sum-of-loose-differences, sum-of-number-objects, table-of-multiples-for-one-use, tangent-of-angles, tiles-missing-in-a-batch, time-of-a-log-line, two-small-sums-from-tables, unused-low-bits-of-a-block, use-counts-in-little-memory, voice-with-controls-that-settle, window-over-ring-buffer
+Pages in other lists that use a technique of this lens: addresses-as-keys-of-a-table, arc-sine-of-array, arguments-that-are-mostly-small, average-of-two-pictures, base64-text-decoded-over-itself, base64-text-in-lines, best-hits-by-score-and-number, best-sums-over-several-lists, bodies-that-may-not-shrink, bounded-cache-asked-then-filled, bounds-of-numbers-that-may-be-bad, boxes-in-the-world-in-a-view-volume, bucket-from-hash-few-sizes, buffers-at-equal-page-offsets, bytes-times-a-full-matrix, call-as-the-last-step-of-a-function, calls-between-interpreted-functions, calls-through-an-interface, candidates-compared-with-a-bucket, cell-with-random-points, certificates-of-many-sessions, chain-of-array-operations, chain-of-loose-differences, change-only-the-lanes-that-a-mask-selects, changed-lines-of-two-texts, changed-places-of-a-small-board, changes-since-the-last-look, channels-to-packed-bytes, characters-of-a-set-in-16-bit-text, cipher-stream-over-a-message, claimed-inverses-to-check, clamps-from-many-helpers, class-of-a-character-in-any-script, class-of-each-sample-by-a-tree, clean-up-steps-that-are-registered, clear-a-block-of-known-size, clock-for-each-item, code-parameter-for-residuals, codes-of-up-to-12-bits, codes-of-zeros-and-low-bits-read, column-built-value-by-value, columns-with-gaps-to-rows, commands-with-something-to-release, common-divisor-of-long-numbers, common-ids-of-several-lists, conditions-written-as-function-arguments, constant-for-a-long-modulus, cosine-of-every-angle, counts-lowered-through-a-structure, coverage-of-a-filled-outline, csv-block-to-columns, date-in-each-response, dead-objects-swept-into-free-lists, differences-in-loose-words, documents-cut-from-a-stream, entries-with-own-lifetimes, equal-numbers-of-a-group-with-a-mask, equality-of-short-texts, few-fields-by-name, fields-of-messages-found-by-name, first-characters-of-each-text, formulas-on-a-stack-machine, hyperbolic-sine-and-tangent, ids-in-any-of-two-large-sets, ids-in-both-of-two-large-sets, ids-in-the-first-set-only, integer-with-its-length-in-front, inverses-modulo-a-prime, keys-that-agree-in-the-low-bits, lanes-that-a-mask-selects-in-memory, largest-level-that-fits, largest-size-against-a-limit, letters-drawn-from-an-alphabet, letters-that-a-narrow-code-lacks, lone-items-between-two-points, many-delay-lines-with-feedback, many-equations-of-signatures, many-keys-searched-in-one-sorted-list, nearest-pattern-of-a-grouping, nudge-values-of-a-small-grid, objects-found-by-a-counted-number, objects-that-form-circles, one-record-for-each-set-bit, ones-in-a-bitmap, order-of-short-texts, page-with-levels-and-codes, position-of-largest-value, positions-of-matching-slots, prefix-sums-in-single-precision, present-values-appended-to-an-output, random-entry-of-a-table, records-in-repetition-levels, rising-keys-in-a-sorted-list, room-for-powers-of-ten, rotate-by-a-secret-amount, short-text-keys-in-a-table, size-of-n-values-at-a-level, smallest-of-a-column-with-missing-values, solve-small-symmetric-system, square-of-a-long-number, steps-through-a-volume-with-empty-space, sum-of-4-to-200-terms, sum-of-floats, sum-of-loose-differences, sum-of-number-objects, table-of-multiples-for-one-use, tangent-of-angles, tiles-missing-in-a-batch, time-of-a-log-line, two-small-sums-from-tables, unused-low-bits-of-a-block, upright-box-around-a-turned-box, use-counts-in-little-memory, voice-with-controls-that-settle, window-over-ring-buffer

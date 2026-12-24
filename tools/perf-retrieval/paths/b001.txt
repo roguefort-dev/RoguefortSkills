@@ -87,17 +87,6 @@ S same
 6 `cpython-167` `snes9x-145` the same units, the prefix is one more bit of the index into the jump table
 > use: speed counts | arguments$
 > use: the size of the stream counts | size$ | @bytes
-== arithmetic-with-constant-columns
-P Add or multiply two columns of a batch, either of which may be a constant (one value for all rows).
-S same
-0 each row asks for both sides whether they are constant
-1 `duckdb-111` the row number is multiplied by 0 for a constant and by 1 for a column
-2 `duckdb-109` `duckdb-110` `duckdb-112` the question is asked once for the batch, with a loop of its own for each combination; two constants give one value that fills the output
-3 `datafusion-059` a constant is written into an array for each batch, then one loop for two arrays
-4 `datafusion-059` the array of a constant is filled once and used for all batches
-5 `duckdb-111` both sides are read through a list of row numbers, all zero for a constant
-> size: any | ns per row
-X constant-for-an-array-argument | if the loop takes only arrays and one side is always the constant
 == batches-of-mixed-kinds
 P Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot.
 S same
@@ -375,6 +364,8 @@ A fill | if the code that fills the buffer cannot be changed or does not know wh
 > size: a long file that comes from memory | 32 MB
 X crc16-of-a-key | for the choice of the CRC routine itself (measured there with another polynomial)
 N The shifts of F fit one polynomial only; another one needs other shifts.
+X checksum-of-more-bytes | if the bytes lie in one block and a CRC-32 is wanted
+X crc64-of-a-large-value | for a CRC of 64 bits
 == choices-offered-in-the-first-message
 P A client sends key shares in its first message without knowing which kind of key exchange the server will choose; a missing share costs one more round trip.
 S within the first message: the same kind is agreed on in the end, with more or fewer bytes and round trips
@@ -495,16 +486,6 @@ A numbered | if the keys are not small whole numbers
 > size: up to a few hundred groups | ^(30|200) groups
 > size: thousands of groups | ^10000 groups
 N Each key may stand in a group only once; otherwise the versions count differently.
-== constant-for-an-array-argument
-P Call a function that works on two arrays when one of the two is a constant.
-S same
-A change | if the function cannot be changed
-0 a new array filled with the constant for each batch
-1 `duckdb-078` one array that is kept and filled again for each batch
-2 `datafusion-059` one array filled once with the largest length; each batch gets a view of it
-3 {change} `duckdb-111` the function also takes a single value and has a loop for it
-> size: any | batches of
-X arithmetic-with-constant-columns | if either side may be a constant and the loop can be chosen for each batch
 == copy-of-a-whole-hash-table
 P Copy a whole open-addressing hash table.
 S same
@@ -632,6 +613,8 @@ A clmul | without carry-less multiplication (PCLMULQDQ)
 > size: blocks of 1 KB or more | ^(1024 bytes|1 MB)
 X checksum-of-fields-that-are-read | if a parser updates the checksum while it reads
 N The odd bytes as a short word first (G, H, I) are right only for a CRC that starts at 0.
+X checksum-of-more-bytes | for a CRC-32, or to go on with one over a further block
+X crc64-of-a-large-value | for a CRC of 64 bits
 == cube-root-of-doubles
 P The cube root of every positive 64-bit float of a list, to nearly all digits.
 S within a few units in the last place: I and J are off by up to 4, E and F by up to 3, M and N by less than 1; the power function (A) loses two digits for very large and very small numbers
@@ -653,6 +636,7 @@ A last | if an error of 4 units in the last place is too large
 > shape: a list of numbers | ^list of
 > shape: each number depends on the result before | ^each waits
 N M and N, the guess from the bits with steps without a division, are off by less than 1 unit in the last place; the function of the library is off by more.
+X cube-root-of-array | for 32-bit floats
 == curves-mostly-outside-the-view
 P Cut curves into lines that are flat enough, for a view that shows only a part of them.
 S within the lines outside the view: what is seen is the same

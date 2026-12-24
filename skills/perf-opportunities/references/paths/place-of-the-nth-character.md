@@ -29,3 +29,6 @@ Problem: Find the byte position of the n-th character of a UTF-8 text.
 ## Notes
 
 - See the path `first-characters-of-each-text` if the first n characters are wanted as a text.
+- See the path `column-in-16-bit-units` if the byte is known and the count of 16-bit units is wanted.
+- See the path `clusters-of-a-text` if the characters that a user sees are counted.
+- See the path `count-characters` if only the number of characters is wanted.

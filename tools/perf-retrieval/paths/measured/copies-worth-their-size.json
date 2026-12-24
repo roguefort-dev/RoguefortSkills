@@ -1,0 +1,14 @@
+{"versions":["start: copied if any check goes away","dotnet-144 duplicate code only when it pays","dotnet-144 duplicate code, without the largest size","skia-082 adapted: size times copies, total budget","only loops below 100 nodes, not in a card","best by gain for each node (bound), not in a card"],"cases":{
+"rounds known: code added":{"unit":"of 100 of the code","base":{"0":73.17,"1":5.203,"2":18.95,"3":2.753,"4":2.627,"5":5.202},"native":{"0":73.17,"1":5.203,"2":18.95,"3":2.753,"4":2.627,"5":5.202}},
+"rounds known: possible savings that are missed":{"unit":"of 100","base":{"0":0,"1":19.92,"2":1.327,"3":53.9,"4":33.09,"5":9.175},"native":{"0":0,"1":19.92,"2":1.327,"3":53.9,"4":33.09,"5":9.175}},
+"rounds known: nodes added for a million cycles saved":{"unit":"nodes","base":{"0":57.74,"1":5.127,"2":15.16,"3":4.712,"4":3.098,"5":4.52},"native":{"0":57.74,"1":5.127,"2":15.16,"3":4.712,"4":3.098,"5":4.52}},
+"rounds known: nodes looked at":{"unit":"nodes","base":{"0":0,"1":115400,"2":200500,"3":531600,"4":83620,"5":726500},"native":{"0":0,"1":115400,"2":200500,"3":531600,"4":83620,"5":726500}},
+"rounds up to four times off: code added":{"unit":"of 100 of the code","base":{"0":73.17,"1":5.487,"2":19.94,"3":2.753,"4":2.627,"5":5.487},"native":{"0":73.17,"1":5.487,"2":19.94,"3":2.753,"4":2.627,"5":5.487}},
+"rounds up to four times off: possible savings that are missed":{"unit":"of 100","base":{"0":0,"1":19.87,"2":1.173,"3":53.9,"4":33.09,"5":11.54},"native":{"0":0,"1":19.87,"2":1.173,"3":53.9,"4":33.09,"5":11.54}},
+"rounds up to four times off: nodes added for a million cycles saved":{"unit":"nodes","base":{"0":57.74,"1":5.404,"2":15.92,"3":4.712,"4":3.098,"5":4.895},"native":{"0":57.74,"1":5.404,"2":15.92,"3":4.712,"4":3.098,"5":4.895}},
+"rounds up to four times off: nodes looked at":{"unit":"nodes","base":{"0":0,"1":115300,"2":201300,"3":531600,"4":83620,"5":726500},"native":{"0":0,"1":115300,"2":201300,"3":531600,"4":83620,"5":726500}},
+"rounds unknown: code added":{"unit":"of 100 of the code","base":{"0":73.17,"1":0.8182,"2":0.8182,"3":2.753,"4":2.627,"5":0.8176},"native":{"0":73.17,"1":0.8182,"2":0.8182,"3":2.753,"4":2.627,"5":0.8176}},
+"rounds unknown: possible savings that are missed":{"unit":"of 100","base":{"0":0,"1":47.65,"2":47.65,"3":53.9,"4":33.09,"5":41.63},"native":{"0":0,"1":47.65,"2":47.65,"3":53.9,"4":33.09,"5":41.63}},
+"rounds unknown: nodes added for a million cycles saved":{"unit":"nodes","base":{"0":57.74,"1":1.233,"2":1.233,"3":4.712,"4":3.098,"5":1.105},"native":{"0":57.74,"1":1.233,"2":1.233,"3":4.712,"4":3.098,"5":1.105}},
+"rounds unknown: nodes looked at":{"unit":"nodes","base":{"0":0,"1":28020,"2":28020,"3":531600,"4":83620,"5":726500},"native":{"0":0,"1":28020,"2":28020,"3":531600,"4":83620,"5":726500}}
+}}

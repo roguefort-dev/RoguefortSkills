@@ -315,6 +315,7 @@ S within the trust in a hash: F takes two texts with the same 128-bit hash for o
 > hits: at most one row in ten starts a new group | (100|5000) groups
 > hits: most rows start a new group | 200000 groups
 X groups-by-two-small-keys | if all key columns are numbers
+X composite-group-key | if all rows are in memory and stay there
 == group-of-queries-against-boxes
 P Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
 S same
@@ -820,6 +821,7 @@ A kept | if old copies cannot be kept until no reader uses them
 X readers-of-rarely-replaced-data | if the data is replaced as a whole
 X a-set-that-grows-while-threads-look | if single ids are looked up and not the whole list visited
 N Without that lock (G) the array can be freed between reading the pointer and raising the count.
+X change-one-entry-of-a-published-table | if entries that are already there are changed too
 == log-line-from-its-parts
 P Write a line of a log from time, level, path, status, size and duration.
 S same

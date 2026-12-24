@@ -1,0 +1,20 @@
+{"versions":["last block of full length","embree-060 only as long as needed","copied corners, 36 bytes","embree-062 corner numbers, 12 bytes"],"cases":{
+"1000 leaves of 1 to 8, ns per leaf":{"unit":"ns","base":{"0":6.032,"1":7.202},"native":{"0":6.077,"1":7.47}},
+"1000 leaves of 8, ns per leaf":{"unit":"ns","base":{"0":6.562,"1":7.508},"native":{"0":4.579,"1":6.242}},
+"30000 leaves of 1 to 8, ns per leaf":{"unit":"ns","base":{"0":7.933,"1":11.73},"native":{"0":8.225,"1":11.8}},
+"30000 leaves of 8, ns per leaf":{"unit":"ns","base":{"0":10.94,"1":13.72},"native":{"0":7.643,"1":12.95}},
+"1000000 leaves of 1 to 8, ns per leaf":{"unit":"ns","base":{"0":33.05,"1":49.72},"native":{"0":29.26,"1":42.55}},
+"1000000 leaves of 8, ns per leaf":{"unit":"ns","base":{"0":37.72,"1":56.66},"native":{"0":34.49,"1":53.72}},
+"1058 triangles, points in order, leaves at random, ns per leaf":{"unit":"ns","base":{"2":4.201,"3":6.406},"native":{"2":3.917,"3":6.149}},
+"1058 triangles, points in order, leaves in order, ns per leaf":{"unit":"ns","base":{"2":4.06,"3":6.335},"native":{"2":3.508,"3":6.096}},
+"1058 triangles, points shuffled, leaves at random, ns per leaf":{"unit":"ns","base":{"2":4.232,"3":6.434},"native":{"2":3.857,"3":6.011}},
+"1058 triangles, points shuffled, leaves in order, ns per leaf":{"unit":"ns","base":{"2":4.089,"3":6.381},"native":{"2":3.498,"3":5.928}},
+"99458 triangles, points in order, leaves at random, ns per leaf":{"unit":"ns","base":{"2":6.559,"3":12.24},"native":{"2":5.904,"3":11.68}},
+"99458 triangles, points in order, leaves in order, ns per leaf":{"unit":"ns","base":{"2":4.057,"3":6.371},"native":{"2":3.508,"3":5.955}},
+"99458 triangles, points shuffled, leaves at random, ns per leaf":{"unit":"ns","base":{"2":6.534,"3":12.65},"native":{"2":5.928,"3":11.63}},
+"99458 triangles, points shuffled, leaves in order, ns per leaf":{"unit":"ns","base":{"2":4.095,"3":6.666},"native":{"2":3.628,"3":6.349}},
+"1996002 triangles, points in order, leaves at random, ns per leaf":{"unit":"ns","base":{"2":32.45,"3":64.74},"native":{"2":27.91,"3":58.23}},
+"1996002 triangles, points in order, leaves in order, ns per leaf":{"unit":"ns","base":{"2":7.47,"3":6.418},"native":{"2":7.422,"3":6.221}},
+"1996002 triangles, points shuffled, leaves at random, ns per leaf":{"unit":"ns","base":{"2":31.85,"3":53.31},"native":{"2":28.54,"3":53.24}},
+"1996002 triangles, points shuffled, leaves in order, ns per leaf":{"unit":"ns","base":{"2":8.768,"3":14.37},"native":{"2":7.558,"3":20.36}}
+}}

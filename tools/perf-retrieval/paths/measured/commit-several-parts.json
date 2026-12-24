@@ -1,0 +1,14 @@
+{"versions":["a sync after each of the three","a sync before and after the mark","one sync, the mark is a checksum (sqlite-154)","no sync: lost in a crash of the machine, kept if only the program dies","each its own commit","10 in one commit, total written once (sqlite-171)","1000 in one commit, total written once (sqlite-171)","through the log","to its place, address in the log (duckdb-121)"],"cases":{
+"one commit: record, summary, mark":{"unit":"us","base":{"0":6011,"1":3956,"2":1961,"3":45.7},"native":{"0":6022,"1":3958,"2":1964,"3":42.8}},
+"1,000 inserts with a running total, time for all":{"unit":"ms","base":{"4":1754,"5":178.6,"6":4.268},"native":{"4":2002,"5":200,"6":3.457}},
+"a value of 4 KB, until the commit is safe":{"unit":"ms","base":{"7":2.437,"8":4.213},"native":{"7":2.322,"8":4.476}},
+"a value of 4 KB, until it is in its place":{"unit":"ms","base":{"7":4.481,"8":4.213},"native":{"7":4.429,"8":4.476}},
+"a value of 64 KB, until the commit is safe":{"unit":"ms","base":{"7":2.108,"8":4.04},"native":{"7":2.029,"8":4.366}},
+"a value of 64 KB, until it is in its place":{"unit":"ms","base":{"7":4.082,"8":4.04},"native":{"7":4.001,"8":4.366}},
+"a value of 1 MB, until the commit is safe":{"unit":"ms","base":{"7":2.104,"8":4.553},"native":{"7":2.024,"8":4.449}},
+"a value of 1 MB, until it is in its place":{"unit":"ms","base":{"7":5.056,"8":4.553},"native":{"7":5.023,"8":4.449}},
+"a value of 16 MB, until the commit is safe":{"unit":"ms","base":{"7":8.615,"8":10.61},"native":{"7":7.785,"8":10.21}},
+"a value of 16 MB, until it is in its place":{"unit":"ms","base":{"7":20.55,"8":10.61},"native":{"7":18.76,"8":10.21}},
+"a value of 64 MB, until the commit is safe":{"unit":"ms","base":{"7":36.58,"8":38.17},"native":{"7":30.68,"8":30.11}},
+"a value of 64 MB, until it is in its place":{"unit":"ms","base":{"7":83.56,"8":38.17},"native":{"7":69.71,"8":30.11}}
+}}

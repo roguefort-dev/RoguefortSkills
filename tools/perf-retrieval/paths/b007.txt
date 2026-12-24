@@ -763,7 +763,7 @@ S same
 > threads: 4 to 8; use: another thread gives the buffer back | ^[48] threads, given back by the neighbour$
 N A buffer from a pool still holds the bytes of its last borrower: clear it if they are secret or if code expects zeros.
 N Buffers in the lists of threads lie idle; a thread that ends must give its list back.
-
+X connections-lent-to-many-requests | if the number of items is fixed, so that a thread may have to wait for one
 == buffers-for-a-chain-of-steps
 P A block of numbers goes through a chain of steps, and each step writes its result into a buffer.
 S same

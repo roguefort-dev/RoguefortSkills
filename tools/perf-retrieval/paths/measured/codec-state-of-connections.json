@@ -1,0 +1,11 @@
+{"versions":["a state each, table cleared","a state each, cleared by 32 bytes","zstd-056 a state each, base moved","uws-021 one state, table cleared","uws-021 one state, base moved"],"cases":{
+"messages of 100 bytes, 1 connections, ns each":{"unit":"ns","base":{"0":269.4,"1":824.2,"2":71.66,"3":260.4,"4":74.68},"native":{"0":287.7,"1":676.8,"2":87.97,"3":286.8,"4":87.23}},
+"messages of 100 bytes, 100 connections, ns each":{"unit":"ns","base":{"0":350.1,"1":848.4,"2":100.6,"3":261.3,"4":70.85},"native":{"0":378.9,"1":718.5,"2":109.5,"3":286.1,"4":86.84}},
+"messages of 100 bytes, 4000 connections, ns each":{"unit":"ns","base":{"0":1334,"1":1535,"2":643.3,"3":285.6,"4":92.47},"native":{"0":1343,"1":1428,"2":643.6,"3":284.1,"4":91.48}},
+"messages of 1000 bytes, 1 connections, ns each":{"unit":"ns","base":{"0":1473,"1":2107,"2":1446,"3":1619,"4":1411},"native":{"0":1522,"1":2165,"2":1322,"3":1527,"4":1329}},
+"messages of 1000 bytes, 100 connections, ns each":{"unit":"ns","base":{"0":1845,"1":2304,"2":2451,"3":1638,"4":1428},"native":{"0":1622,"1":2042,"2":1424,"3":1600,"4":1325}},
+"messages of 1000 bytes, 4000 connections, ns each":{"unit":"ns","base":{"0":2489,"1":2766,"2":4111,"3":1698,"4":1479},"native":{"0":2633,"1":2715,"2":4372,"3":1586,"4":1401}},
+"messages of 10000 bytes, 1 connections, ns each":{"unit":"ns","base":{"0":19840,"1":20060,"2":19200,"3":19830,"4":19950},"native":{"0":19660,"1":20190,"2":19470,"3":19630,"4":19460}},
+"messages of 10000 bytes, 100 connections, ns each":{"unit":"ns","base":{"0":20210,"1":20880,"2":21580,"3":19940,"4":19540},"native":{"0":19700,"1":20240,"2":19760,"3":19590,"4":19360}},
+"messages of 10000 bytes, 4000 connections, ns each":{"unit":"ns","base":{"0":21110,"1":21410,"2":24110,"3":19940,"4":20020},"native":{"0":21070,"1":20910,"2":24530,"3":19640,"4":19760}}
+}}

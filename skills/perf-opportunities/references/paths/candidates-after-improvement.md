@@ -22,5 +22,6 @@ Problem: A cheap test of a block leaves several candidates; each gets an exact t
 ## Notes
 
 - See the path `candidates-with-lower-bounds` if the exact test is a loop over the few points of a group (nearest point).
+- See the path `cheap-bound-before-exact-distance` if every shape still has to get its cheap test.
 - The bounds must be true lower bounds, also after rounding, or B, C and D can miss the best.
 - Not exactly the same result: within ties: the best value is the same, but D may name another candidate with that value.

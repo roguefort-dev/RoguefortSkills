@@ -1,0 +1,47 @@
+== first-in-first-out-queue
+P Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
+S same
+A limit | if the largest length of the queue is not known
+0 a plain list; taking the first element moves all others
+1 a linked list with a block of memory for each item
+2 a linked list of blocks with 7 elements each (for pointers one cache line with the link)
+3 `curl-065` the same blocks of 7, up to 4 empty ones are kept for later
+4 `abseil-096` linked blocks, each twice as large as the last, up to 256 elements
+5 {limit} `abseil-096` linked blocks that double, with a count that stops the queue at a limit
+6 {memory} `abseil-096` linked blocks of 64 elements; an empty block is freed at once
+7 {memory} `abseil-096` `netty-061` the same blocks of 64, one empty block is kept
+8 `abseil-096` `netty-061` blocks that grow up to 1,024 elements, one empty block is kept
+9 {memory} `abseil-096` `curl-065` the same blocks of 64, up to 8 empty ones are kept
+11 a ring that doubles when it is full (the deque of the library)
+10 {limit memory} `dolphin-041` a ring of a fixed size
+> use: one queue, taken only from the front; size: up to about 50,000 elements | one queue, (3 to 4 items|bursts of \d+|steady, about [\d,]+|filled with 2,000 and emptied)$
+> use: one queue, taken only from the front; size: one burst of about a million elements | a burst of 1 million$
+> use: a stack that grows and shrinks by a few elements | stack at the border
+> use: thousands of short queues, speed counts | 20,000 queues.*or a pop$
+> use: thousands of short queues, memory counts; size: elements of 8 bytes | ^8 bytes, 20,000 queues.*memory$ | @bytes
+> use: thousands of short queues, memory counts; size: elements of 64 bytes | ^64 bytes, 20,000 queues.*memory$ | @bytes
+X queue-between-two-threads | if one thread adds and another one takes
+N A ring that doubles copies all items at that moment; linked blocks never move an item.
+N The versions with links in one direction (B, C, D, E, F) cannot take from the end and were not measured as a stack.
+N At the limit, F and L must refuse the element or let the sender wait. Without this test a ring writes over elements that still wait.
+N Without a spare block (G) a length that moves over the border of a block allocates and frees each time.
+N Blocks of 64 (G, H, J) take far more memory than the others only if the queues are short; so does a fixed ring (L) that is much larger than its usual content.
+== constant-operand-in-a-batch
+P Add or multiply two columns of a batch, either of which may be a constant (one value for all rows).
+S same
+A change | if the function takes only arrays and cannot be changed
+A fixed | if the constant changes from batch to batch
+0 {change} each row asks for both sides whether they are constant
+3 a new array is filled with the constant for each batch
+4 `duckdb-078` one array is kept and filled again for each batch
+5 {fixed} `datafusion-059` one array is filled once with the largest length; each batch gets a view of it
+6 {change} `duckdb-111` both sides are read through a list of row numbers, all zero for a constant
+1 {change} `duckdb-111` the row number is multiplied by 0 for a constant and by 1 for a column
+2 {change} `duckdb-109` `duckdb-110` `duckdb-112` the question is asked once for the batch, with a loop of its own for each combination; two constants give one value that fills the output
+> size: any | rows
+N The array that is filled once serves only as long as the constant stays the same; a new value has to be filled in again. The function must not write into it.
+N If the operation can fail (a check for overflow), G may compute two constants only when the batch has at least one row.
+#SKIP queue-of-waiting-pointers replaced by first-in-first-out-queue
+#SKIP queue-used-at-both-ends replaced by first-in-first-out-queue
+#SKIP arithmetic-with-constant-columns replaced by constant-operand-in-a-batch
+#SKIP constant-for-an-array-argument replaced by constant-operand-in-a-batch

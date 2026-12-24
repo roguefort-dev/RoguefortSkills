@@ -1,0 +1,18 @@
+{"versions":["again until nothing changes","stockfish-023","esbuild-003, postgresql-004 recursive walk with marks","ffmpeg-022 list of values to look at again","open needs counted, with the users of each value"],"cases":{
+"100 values, numbers nearly in order, per value":{"unit":"ns","base":{"0":14.74,"1":9.261,"2":8.235,"3":12.65,"4":12.59},"native":{"0":15.06,"1":9.726,"2":8.571,"3":13.66,"4":13.66}},
+"100 values, numbers nearly in order: rounds":{"unit":"rounds","base":{"0":3,"1":1},"native":{"0":3,"1":1}},
+"100 values, numbers in no order, per value":{"unit":"ns","base":{"0":31.13,"1":14.04,"2":11.92,"3":24.11,"4":13},"native":{"0":32.63,"1":15.1,"2":12.64,"3":20.83,"4":13.97}},
+"100 values, numbers in no order: rounds":{"unit":"rounds","base":{"0":8,"1":1},"native":{"0":8,"1":1}},
+"100 values, one chain, last first, per value":{"unit":"ns","base":{"0":124.7,"1":3.958,"2":4.321,"3":5.5,"4":3.512},"native":{"0":124.3,"1":4.262,"2":4.545,"3":5.595,"4":3.701}},
+"100 values, one chain, last first: rounds":{"unit":"rounds","base":{"0":99,"1":1},"native":{"0":99,"1":1}},
+"2000 values, numbers nearly in order, per value":{"unit":"ns","base":{"0":26.18,"1":9.467,"2":8.833,"3":16.88,"4":14.13},"native":{"0":24.65,"1":9.75,"2":8.833,"3":17.52,"4":14.43}},
+"2000 values, numbers nearly in order: rounds":{"unit":"rounds","base":{"0":7,"1":1},"native":{"0":7,"1":1}},
+"2000 values, numbers in no order, per value":{"unit":"ns","base":{"0":69.4,"1":15.03,"2":13.85,"3":21.77,"4":15.03},"native":{"0":64.7,"1":15.43,"2":13.72,"3":21.8,"4":15.15}},
+"2000 values, numbers in no order: rounds":{"unit":"rounds","base":{"0":38,"1":1},"native":{"0":38,"1":1}},
+"2000 values, one chain, last first, per value":{"unit":"ns","base":{"0":2454,"1":3.993,"2":5.57,"3":5.73,"4":3.707},"native":{"0":2455,"1":4.064,"2":5.55,"3":5.73,"4":3.65}},
+"2000 values, one chain, last first: rounds":{"unit":"rounds","base":{"0":1999,"1":1},"native":{"0":1999,"1":1}},
+"100000 values, numbers nearly in order, per value":{"unit":"ns","base":{"0":82.3,"1":9.358,"2":8.748,"3":18.78,"4":14.43},"native":{"0":78.52,"1":9.605,"2":8.769,"3":18.4,"4":14.71}},
+"100000 values, numbers nearly in order: rounds":{"unit":"rounds","base":{"0":17,"1":1},"native":{"0":17,"1":1}},
+"100000 values, numbers in no order, per value":{"unit":"ns","base":{"0":497.9,"1":22.23,"2":21.77,"3":24.75,"4":19.89},"native":{"0":473.5,"1":22.54,"2":21.49,"3":24.33,"4":20.21}},
+"100000 values, numbers in no order: rounds":{"unit":"rounds","base":{"0":133,"1":1},"native":{"0":133,"1":1}}
+}}

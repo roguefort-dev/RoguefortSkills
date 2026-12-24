@@ -1,0 +1,8 @@
+{"versions":["start: from the front after each replacement","ispc-003, goes on from the change","envoy-044 adapted: linked list, copied out","envoy-044 adapted: linked list, left as it is","new list, stack of open bodies (no card)","each body expanded once, new list (no card)"],"cases":{
+"200 instructions, 1 of 50 is a call":{"unit":"ns","base":{"0":1.939,"1":0.7381,"2":2.293,"3":1.262,"4":0.7514,"5":5.015},"native":{"0":2.967,"1":0.7107,"2":2.209,"3":1.198,"4":0.7822,"5":4.474}},
+"200 instructions, 1 of 5 is a call":{"unit":"ns","base":{"0":14.64,"1":2.449,"2":2.914,"3":1.584,"4":1.06,"5":2.245},"native":{"0":21.15,"1":2.284,"2":2.852,"3":1.558,"4":0.9052,"5":2.063}},
+"5000 instructions, 1 of 50 is a call":{"unit":"ns","base":{"0":27.06,"1":3.591,"2":2.274,"3":1.239,"4":0.558,"5":0.7242},"native":{"0":44.96,"1":3.554,"2":2.28,"3":1.22,"4":0.5446,"5":0.6057}},
+"5000 instructions, 1 of 5 is a call":{"unit":"ns","base":{"1":10.25,"2":3.213,"3":1.97,"4":1.182,"5":0.5033},"native":{"1":10.17,"2":3.161,"3":1.938,"4":1.062,"5":0.4571}},
+"100000 instructions, 1 of 50 is a call":{"unit":"ns","base":{"1":62.33,"2":2.299,"3":1.335,"4":0.7181,"5":0.6486},"native":{"1":62.04,"2":2.261,"3":1.3,"4":0.697,"5":0.5554}},
+"100000 instructions, 1 of 5 is a call":{"unit":"ns","base":{"1":144.4,"2":2.116,"3":1.64,"4":0.983,"5":0.6826},"native":{"1":143.4,"2":2.091,"3":1.577,"4":0.9535,"5":0.657}}
+}}

@@ -1,8 +1,17 @@
-# Problems: jit-interpreters (2)
+# Problems: jit-interpreters (11)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- arguments-for-a-helper | Generated code hands a few arguments to a helper function.
 - calls-counted-until-hot | Every call of a function adds to a counter until the function is found hot.
+- copies-in-straight-code | Remove needless copies from a piece of code without branches that was translated one for one from a stack machine.
+- distance-of-a-helper-from-generated-code | Generated code calls a helper function.
 - formulas-on-a-stack-machine | Run formulas that were translated into code for a small virtual machine.
+- generated-function-for-one-convention | Generate a function that is called by compiled code with the calling convention of the system.
+- leave-a-generated-block | A block of generated code ends and goes on in the dispatcher or in the next block, and never comes back.
+- long-jump-out-of-generated-code | Enter generated code, and leave it from any depth straight back to the place of entry.
+- more-values-than-kept-registers | Generated code works on more values than there are registers that a call leaves alone; calls are rare.
+- place-of-a-short-side-path | Generated code has a few instructions that run only if a condition holds.
+- values-in-registers-during-calls | Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
 
-Pages in other lists that use a technique of this lens: calls-with-details-until-hot, operations-on-values-of-mixed-types
+Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, operations-on-values-of-mixed-types

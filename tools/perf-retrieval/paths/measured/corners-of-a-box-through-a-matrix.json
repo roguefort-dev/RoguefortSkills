@@ -1,0 +1,10 @@
+{"versions":["bevy-067 project a box by its edges: greatest difference","the same, corners as arrays: greatest difference","start: eight products","bevy-067 project a box by its edges","the same, corners as arrays","filament-001: greatest difference","filament-001 centre and absolute matrix"],"cases":{
+"rectangle on the screen, 1000 boxes":{"unit":"millionths","base":{"0":0.1788,"1":0.1788},"native":{"0":0.1788,"1":0.1788}},
+"rectangle on the screen, 1000 boxes (ns)":{"unit":"ns","base":{"2":21.29,"3":3.789,"4":3.813},"native":{"2":15.28,"3":1.903,"4":1.845}},
+"upright box around it, 1000 boxes":{"unit":"millionths","base":{"0":4.79,"5":7.808},"native":{"0":4.79,"5":7.808}},
+"upright box around it, 1000 boxes (ns)":{"unit":"ns","base":{"2":15.29,"3":3.685,"6":2.331},"native":{"2":13.25,"3":4.355,"6":3.68}},
+"rectangle on the screen, 300000 boxes":{"unit":"millionths","base":{"0":0.2384,"1":0.2384},"native":{"0":0.2384,"1":0.2384}},
+"rectangle on the screen, 300000 boxes (ns)":{"unit":"ns","base":{"2":21.43,"3":3.785,"4":3.829},"native":{"2":15.46,"3":1.69,"4":1.754}},
+"upright box around it, 300000 boxes":{"unit":"millionths","base":{"0":16.94,"5":25.39},"native":{"0":16.94,"5":25.39}},
+"upright box around it, 300000 boxes (ns)":{"unit":"ns","base":{"2":15.45,"3":3.674,"6":2.394},"native":{"2":13.29,"3":5.366,"6":4.833}}
+}}

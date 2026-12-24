@@ -7,7 +7,7 @@ One page for each problem. You write the problem, the versions and the cases; th
 M name-of-the-program            only if it differs from the slug
 P One sentence: what the code has to do.
 S same                           every version gives the same result; or: S within <tolerance in words>
-A reuse | if each query is new    a condition of your own (see below), with the words for the case that it does not hold
+A reuse | if each query is new    a condition of your own (see below; a page can have several A lines, one for each), with the words for the case that it does not hold
 0 the plain original
 1 `redis-042` what this version looks like in code
 3 {avx2} `redis-042` `simdjson-067` ...

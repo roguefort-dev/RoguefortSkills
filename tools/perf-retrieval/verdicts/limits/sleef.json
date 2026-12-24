@@ -101,7 +101,7 @@
   {
    "when": "where the data never holds NaN",
    "use": "highway-112",
-   "result": "leaving out all tests is as fast and simpler, 1.00x"
+   "result": "leaving out all tests is about as fast and simpler, 0.81-1.40x"
   }
  ]
 }

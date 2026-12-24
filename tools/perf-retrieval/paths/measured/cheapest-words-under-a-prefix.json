@@ -1,0 +1,9 @@
+{"versions":["all words, sorted","sqlite-008 heap of the best","tantivy-010 buffer of 2k","lucene-follow-the-cheapest-path-first","the same, straight down to each word"],"cases":{
+"prefix of 1, 19476 words below, best 5, ns per query":{"unit":"ns","base":{"0":164600,"1":22380,"2":9854,"3":1860,"4":832.9},"native":{"0":191300,"1":22360,"2":9730,"3":1883,"4":831.6}},
+"prefix of 2, 5762 words below, best 5, ns per query":{"unit":"ns","base":{"0":60980,"1":7162,"2":3341,"3":1625,"4":840.8},"native":{"0":62800,"1":7133,"2":3291,"3":1775,"4":846.1}},
+"prefix of 3, 504 words below, best 5, ns per query":{"unit":"ns","base":{"0":5638,"1":950.9,"2":719.2,"3":1724,"4":751.6},"native":{"0":5235,"1":955.8,"2":661.6,"3":1620,"4":806}},
+"prefix of 5, 5 words below, best 5, ns per query":{"unit":"ns","base":{"0":307.4,"1":293.2,"2":274.2,"3":324,"4":189.1},"native":{"0":312.7,"1":295.1,"2":273.4,"3":325.3,"4":183.1}},
+"prefix of 2, 5111 words below, best 50, ns per query":{"unit":"ns","base":{"0":64820,"1":10490,"2":6111,"3":22430,"4":11070},"native":{"0":54820,"1":10840,"2":5831,"3":22380,"4":11120}},
+"prefix of 2, 5133 words below, best 5, one in 10 allowed, ns per query":{"unit":"ns","base":{"0":10750,"1":6139,"2":3852,"3":21920,"4":11010},"native":{"0":10830,"1":6290,"2":3775,"3":22170,"4":10830}},
+"prefix of 1, 20762 words below, best 5, one in 10000 allowed, ns per query":{"unit":"ns","base":{"0":22650,"1":23250,"2":22550,"3":2485000,"4":820300},"native":{"0":21970,"1":22490,"2":22980,"3":2544000,"4":569500}}
+}}

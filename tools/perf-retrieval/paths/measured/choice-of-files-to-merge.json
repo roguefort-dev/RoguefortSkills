@@ -1,0 +1,19 @@
+{"versions":["flush when the next call does not fit","redis-078 fill the buffer before flushing","largest group that fits","largest group, only when full","smallest files, only when full","victoriametrics-020 merge the best balanced group","clickhouse-099 fewer at once near the limit"],"cases":{
+"buffer of 100 rows, calls of 1 to 100":{"unit":"thousand files","base":{"0":73.98,"1":101.1},"native":{"0":73.98,"1":101.1}},
+"buffer of 100 rows, largest file":{"unit":"rows","base":{"0":200,"1":100},"native":{"0":200,"1":100}},
+"equal files, up to 8 per merge":{"unit":"rows written again per row","base":{"2":2000,"3":57.19,"4":285.9,"5":4.47,"6":5.372},"native":{"2":2000,"3":57.19,"4":285.9,"5":4.47,"6":5.372}},
+"equal files, up to 8 per merge, files":{"unit":"files on average","base":{"2":1,"3":6404,"4":6,"5":16.74,"6":11.47},"native":{"2":1,"3":6404,"4":6,"5":16.74,"6":11.47}},
+"equal files, up to 8 per merge, files with a slow worker":{"unit":"files at most","base":{"2":3533,"3":18950,"4":213,"5":570,"6":12170},"native":{"2":3533,"3":18950,"4":213,"5":570,"6":12170}},
+"equal files, up to 15 per merge":{"unit":"rows written again per row","base":{"2":2000,"3":28.54,"4":142.7,"5":3.648,"6":3.999},"native":{"2":2000,"3":28.54,"4":142.7,"5":3.648,"6":3.999}},
+"equal files, up to 15 per merge, files":{"unit":"files on average","base":{"2":1,"3":6410,"4":9.504,"5":15.34,"6":16.16},"native":{"2":1,"3":6410,"4":9.504,"5":15.34,"6":16.16}},
+"equal files, up to 15 per merge, files with a slow worker":{"unit":"files at most","base":{"2":3347,"3":18520,"4":1012,"5":886,"6":12400},"native":{"2":3347,"3":18520,"4":1012,"5":886,"6":12400}},
+"files of 1 to 100, up to 8 per merge":{"unit":"rows written again per row","base":{"2":1987,"3":227,"4":512.5,"5":4.648,"6":5.329},"native":{"2":1987,"3":227,"4":512.5,"5":4.648,"6":5.329}},
+"files of 1 to 100, up to 8 per merge, files":{"unit":"files on average","base":{"2":1,"3":3593,"4":4.798,"5":13.38,"6":11.5},"native":{"2":1,"3":3593,"4":4.798,"5":13.38,"6":11.5}},
+"files of 1 to 100, up to 8 per merge, files with a slow worker":{"unit":"files at most","base":{"2":3644,"3":19220,"4":327,"5":923,"6":11210},"native":{"2":3644,"3":19220,"4":327,"5":923,"6":11210}},
+"one large in 500, up to 8 per merge":{"unit":"rows written again per row","base":{"2":1001,"3":28.6,"4":206.2,"5":3.718,"6":4.266},"native":{"2":1001,"3":28.6,"4":206.2,"5":3.718,"6":4.266}},
+"one large in 500, up to 8 per merge, files":{"unit":"files on average","base":{"2":172,"3":7373,"4":6.986,"5":14.25,"6":12.03},"native":{"2":172,"3":7373,"4":6.986,"5":14.25,"6":12.03}},
+"one large in 500, up to 8 per merge, files with a slow worker":{"unit":"files at most","base":{"2":3723,"3":19650,"4":790,"5":739,"6":8493},"native":{"2":3723,"3":19650,"4":790,"5":739,"6":8493}},
+"one large in 500, up to 15 per merge":{"unit":"rows written again per row","base":{"2":1001,"3":14.34,"4":103.2,"5":2.329,"6":3.15},"native":{"2":1001,"3":14.34,"4":103.2,"5":2.329,"6":3.15}},
+"one large in 500, up to 15 per merge, files":{"unit":"files on average","base":{"2":172,"3":7373,"4":10.49,"5":28.67,"6":18.45},"native":{"2":172,"3":7373,"4":10.49,"5":28.67,"6":18.45}},
+"one large in 500, up to 15 per merge, files with a slow worker":{"unit":"files at most","base":{"2":3562,"3":19430,"4":800,"5":437,"6":8111},"native":{"2":3562,"3":19430,"4":800,"5":437,"6":8111}}
+}}

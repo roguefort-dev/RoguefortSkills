@@ -26,4 +26,6 @@ Problem: The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of byte
 ## Notes
 
 - See the path `checksum-of-fields-that-are-read` if a parser updates the checksum while it reads.
+- See the path `checksum-of-more-bytes` for a CRC-32, or to go on with one over a further block.
+- See the path `crc64-of-a-large-value` for a CRC of 64 bits.
 - The odd bytes as a short word first (G, H, I) are right only for a CRC that starts at 0.

@@ -1,0 +1,8 @@
+{"versions":["start: nothing is removed","neighbouring pairs joined","mesa-076","luajit-077","luajit-077 only the sign","both techniques of Mesa"],"cases":{
+"clamps to usual limits: operations left":{"unit":"of 100","base":{"0":100,"1":94.85,"2":68.48,"3":41.24,"4":71.81,"5":37.26},"native":{"0":100,"1":94.85,"2":68.48,"3":41.24,"4":71.81,"5":37.26}},
+"clamps to usual limits: evaluation, per operation before":{"unit":"ns","base":{"0":7.266,"1":6.843,"2":5.507,"3":3.271,"4":5.13,"5":2.975},"native":{"0":6.872,"1":6.404,"2":5.223,"3":3.053,"4":4.751,"5":2.792}},
+"clamps to usual limits: the pass, per operation before":{"unit":"ns","base":{"0":7.383,"1":7.545,"2":6.551,"3":7.315,"4":7.053,"5":6.779},"native":{"0":7.616,"1":8.448,"2":6.673,"3":7.592,"4":8.098,"5":8.124}},
+"clamps to any limits: operations left":{"unit":"of 100","base":{"0":100,"1":94.47,"2":33.48,"3":8.825,"4":85.94,"5":8.304},"native":{"0":100,"1":94.47,"2":33.48,"3":8.825,"4":85.94,"5":8.304}},
+"clamps to any limits: evaluation, per operation before":{"unit":"ns","base":{"0":7.336,"1":6.924,"2":2.505,"3":0.5032,"4":6.175,"5":0.4326},"native":{"0":6.811,"1":6.374,"2":2.343,"3":0.4048,"4":5.621,"5":0.3656}},
+"clamps to any limits: the pass, per operation before":{"unit":"ns","base":{"0":7.447,"1":7.488,"2":2.422,"3":7.473,"4":7.464,"5":2.523},"native":{"0":8.451,"1":8.437,"2":2.3,"3":7.748,"4":8.372,"5":2.594}}
+}}

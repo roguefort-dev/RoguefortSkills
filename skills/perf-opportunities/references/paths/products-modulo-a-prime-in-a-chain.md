@@ -1,0 +1,19 @@
+# Products modulo a prime in a chain
+
+Problem: Multiply numbers of 255 bits modulo 2^255 - 19, where each product needs the one before.
+
+## Versions
+
+- **A** `libsodium-034`: four words of 64 bits, a carry after each partial product; the upper half comes back times 38
+- **B** `libsodium-034` + `boringssl-059`: five pieces of 51 bits, carries only at the end
+- **C** `golang-108`: four words in scaled form (Montgomery)
+
+## Go straight to
+
+- size: any: **A** (`libsodium-034`). Gain over B 1.10x, C 1.57-1.73x.
+
+## Notes
+
+- See the path `chain-of-squares-modulo-a-prime` if the two factors are the same number.
+- Pieces of 51 bits also allow a few additions between two products without a carry, which this timing does not show.
+- The scaled form is for a modulus that is not close to a power of two.

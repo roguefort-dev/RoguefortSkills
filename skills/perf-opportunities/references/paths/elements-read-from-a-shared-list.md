@@ -22,6 +22,7 @@ Problem: Threads read elements of a list that another thread changes now and the
 ## Notes
 
 - See the path `readers-of-rarely-replaced-data` if the data is replaced as a whole and seldom.
+- See the path `change-one-entry-of-a-published-table` if the question is how to make the next version of the list without copying all of it.
 - D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
 - A reader of F sees the list as it was when it took the snapshot.
 - F copies the whole list for each change: for a long list that changes often this costs more than the reads gain.

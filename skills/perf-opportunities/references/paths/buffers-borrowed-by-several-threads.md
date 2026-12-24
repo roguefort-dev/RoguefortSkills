@@ -22,5 +22,6 @@ Problem: Threads borrow buffers of a few sizes for a short time from a common po
 
 ## Notes
 
+- See the path `connections-lent-to-many-requests` if the number of items is fixed, so that a thread may have to wait for one.
 - A buffer from a pool still holds the bytes of its last borrower: clear it if they are secret or if code expects zeros.
 - Buffers in the lists of threads lie idle; a thread that ends must give its list back.

@@ -1,0 +1,20 @@
+{"versions":["push and pop around each call","written back once, before the first (duckstation-057)","arguments on the stack","arguments in registers (pcsx2-187)","to a place in memory, then loaded","in a vector register (pcsx2-240)","generated routine behind a pointer","vector compare written in place (pcsx2-055)","call, return address dropped","jump (duckstation-215)","made for another convention, moves first","made for the convention at hand (ares-055)","address in a register, 12 bytes","near, 5 bytes (dolphin-233)","4 registers, 3 values in memory","7 registers, 3 of them saved around the call (melonds-093)","far away, jump there and back","in place, short jump over them (duckstation-214, dolphin-290)","library, with unwinding","library, no unwinding","own jump, full frame (pcsx2-206)","own jump, no frame (pcsx2-206, pcsx2-253)"],"cases":{
+"3 calls while 4 values are cached":{"unit":"ns","base":{"0":3.514,"1":2.838},"native":{"0":3.317,"1":2.838}},
+"helper with 3 arguments":{"unit":"ns","base":{"2":1.147,"3":0.9562},"native":{"2":1.147,"3":0.9562}},
+"helper returns 16 bytes":{"unit":"ns","base":{"4":3.393,"5":1.697},"native":{"4":3.393,"5":1.697}},
+"compare keys of 16 bytes":{"unit":"ns","base":{"6":1.332,"7":0.3808},"native":{"6":1.332,"7":0.3016}},
+"8 moves to a block, 0 real calls around":{"unit":"ns","base":{"8":64.81,"9":31.01},"native":{"8":64.77,"9":30.95}},
+"2 moves to a block, 4 real calls around":{"unit":"ns","base":{"8":459,"9":153},"native":{"8":458.8,"9":152.9}},
+"2 moves to a block, 12 real calls around":{"unit":"ns","base":{"8":648.3,"9":348.7},"native":{"8":648.1,"9":348.5}},
+"40 moves to a block, 12 real calls around":{"unit":"ns","base":{"8":121.5,"9":41.44},"native":{"8":120.3,"9":41.05}},
+"generated function with 4 arguments":{"unit":"ns","base":{"10":0.952,"11":0.9562},"native":{"10":0.9518,"11":1.141}},
+"call of a helper":{"unit":"ns","base":{"12":2.662,"13":2.662},"native":{"12":2.662,"13":2.662}},
+"14 operations on 7 values":{"unit":"ns","base":{"14":6.403,"15":2.916},"native":{"14":6.4,"15":2.917}},
+"3 instructions needed in 0% of the cases":{"unit":"ns","base":{"16":0.5719,"17":0.3822},"native":{"16":0.3821,"17":0.382}},
+"3 instructions needed in 1% of the cases":{"unit":"ns","base":{"16":0.7235,"17":0.3985},"native":{"16":0.4065,"17":0.3993}},
+"3 instructions needed in 10% of the cases":{"unit":"ns","base":{"16":1.591,"17":0.4164},"native":{"16":0.489,"17":0.3804}},
+"3 instructions needed in 50% of the cases":{"unit":"ns","base":{"16":4.592,"17":0.5612},"native":{"16":0.9459,"17":0.5678}},
+"3 instructions needed in 90% of the cases":{"unit":"ns","base":{"16":5.485,"17":0.3154},"native":{"16":0.952,"17":0.4274}},
+"3 instructions needed in 100% of the cases":{"unit":"ns","base":{"16":5.573,"17":0.3282},"native":{"16":0.9563,"17":0.3839}},
+"enter generated code and leave it by a long jump":{"unit":"ns","base":{"18":585.5,"19":21.29,"20":8.698,"21":8.689},"native":{"18":585.2,"19":21.28,"20":8.689,"21":8.684}}
+}}

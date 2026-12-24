@@ -1,0 +1,6 @@
+{"versions":["every path","esbuild-003, new hash set","esbuild-003, hash set cleared","esbuild-003, a bit for each node, cleared","meshopt-013 stamps that rise","postgresql-111 result stored for the call, cleared","luajit-020 two values in turn"],"cases":{
+"12 levels, two references each: ns per check":{"unit":"ns","base":{"0":26180,"1":356.2,"2":198.7,"3":67.23,"4":63.87,"5":72.7,"6":64.6},"native":{"0":28240,"1":355.8,"2":194.5,"3":66,"4":65.47,"5":73.23,"6":66.13}},
+"20,000 types, some shared: ns per check":{"unit":"ns","base":{"0":120500,"1":571100,"2":306000,"3":115900,"4":113100,"5":131200,"6":108300},"native":{"0":105600,"1":560500,"2":298700,"3":103600,"4":106400,"5":119200,"6":98700}},
+"a tree of 20,000: ns per check":{"unit":"ns","base":{"0":85850,"1":535400,"2":270600,"3":95400,"4":99680,"5":111000,"6":90500},"native":{"0":86200,"1":538200,"2":274300,"3":96630,"4":99350,"5":111300,"6":92450}},
+"400 small parts of a large graph: ns per check":{"unit":"ns","base":{"0":71.16,"1":350.3,"2":148.9,"3":77.97,"4":64.6,"5":203.3},"native":{"0":70.39,"1":347,"2":196.1,"3":77.1,"4":64.79,"5":202.3}}
+}}

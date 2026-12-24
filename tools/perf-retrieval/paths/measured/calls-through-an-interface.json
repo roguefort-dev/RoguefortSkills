@@ -1,0 +1,12 @@
+{"versions":["start: searched at each call","jemalloc-006 direct mapped cache, 1,024 entries","haproxy-094 guess the usual target, else the cache","not in a card: the place remembers the last class","mgba-010 adapted: grouped by class first"],"cases":{
+"one class, 1 to 3 interfaces each":{"unit":"ns","base":{"0":2.92,"1":2.639,"2":1.221,"3":1.257,"4":2.915},"native":{"0":2.866,"1":2.618,"2":1.21,"3":1.236,"4":3.057}},
+"one class, 10 to 40 interfaces each":{"unit":"ns","base":{"0":6.689,"1":2.637,"2":1.218,"3":1.248,"4":2.907},"native":{"0":6.661,"1":2.624,"2":1.217,"3":1.238,"4":3.072}},
+"two classes, 95 to 5, 1 to 3 interfaces each":{"unit":"ns","base":{"0":3.288,"1":2.909,"2":1.363,"3":1.801,"4":3.708},"native":{"0":3.335,"1":2.861,"2":1.393,"3":1.804,"4":3.955}},
+"two classes, 95 to 5, 10 to 40 interfaces each":{"unit":"ns","base":{"0":5.012,"1":2.631,"2":1.348,"3":1.89,"4":3.703},"native":{"0":4.994,"1":2.639,"2":1.401,"3":1.884,"4":3.921}},
+"6 classes, 1 to 3 interfaces each":{"unit":"ns","base":{"0":9.761,"1":6.145,"2":7.223,"3":9.097,"4":4.044},"native":{"0":10.02,"1":6.117,"2":6.804,"3":9.209,"4":4.339}},
+"6 classes, 10 to 40 interfaces each":{"unit":"ns","base":{"0":16.61,"1":5.264,"2":5.633,"3":15.33,"4":3.909},"native":{"0":16.44,"1":4.796,"2":5.392,"3":15.65,"4":4.207}},
+"60 classes, 1 to 3 interfaces each":{"unit":"ns","base":{"0":9.473,"1":6.916,"2":7.483,"3":9.424,"4":4.661},"native":{"0":8.989,"1":6.825,"2":7.072,"3":8.613,"4":4.747}},
+"60 classes, 10 to 40 interfaces each":{"unit":"ns","base":{"0":17.36,"1":6.784,"2":7.422,"3":17.09,"4":4.723},"native":{"0":17.75,"1":6.735,"2":7.41,"3":17.27,"4":4.788}},
+"2,000 classes, 1 to 3 interfaces each":{"unit":"ns","base":{"0":13.35,"1":14.16,"2":15.11,"3":13.32,"4":13.23},"native":{"0":13.67,"1":13.99,"2":14.91,"3":13.29,"4":13.29}},
+"2,000 classes, 10 to 40 interfaces each":{"unit":"ns","base":{"0":26.89,"1":22.19,"2":23.33,"3":26.92,"4":19.3},"native":{"0":27.5,"1":23.28,"2":24.56,"3":27.17,"4":19.3}}
+}}

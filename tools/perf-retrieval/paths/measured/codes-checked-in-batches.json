@@ -1,0 +1,10 @@
+{"versions":["each code tested before its use","arrow-100 largest code of 1,024 first","arrow-100 largest of all first","zstd-079 mistakes noted, looked at once per 1,024","no test at all","each code tested","arrow-100 largest of 1,024","zstd-079 mistakes noted"],"cases":{
+"32 bits, table of 200, test and translate":{"unit":"ns","base":{"0":0.2518,"1":0.3315,"2":0.3317,"3":0.3418,"4":0.2222},"native":{"0":0.2649,"1":0.3041,"2":0.2974,"3":0.3156,"4":0.2733}},
+"32 bits, limit 200, only the test":{"unit":"ns","base":{"5":0.286,"6":0.1132,"7":0.173},"native":{"5":0.2851,"6":0.0284,"7":0.0442}},
+"32 bits, table of 20000, test and translate":{"unit":"ns","base":{"0":0.4012,"1":0.5052,"2":0.5198,"3":0.4031,"4":0.3988},"native":{"0":0.3995,"1":0.4245,"2":0.4281,"3":0.3972,"4":0.3976}},
+"32 bits, limit 20000, only the test":{"unit":"ns","base":{"5":0.2862,"6":0.1134,"7":0.1732},"native":{"5":0.2858,"6":0.0284,"7":0.0443}},
+"16 bits, table of 200, test and translate":{"unit":"ns","base":{"0":0.2506,"1":0.2541,"2":0.2618,"3":0.3508,"4":0.2252},"native":{"0":0.2522,"1":0.2868,"2":0.2928,"3":0.3142,"4":0.274}},
+"16 bits, limit 200, only the test":{"unit":"ns","base":{"5":0.3838,"6":0.034,"7":0.1747},"native":{"5":0.3819,"6":0.0132,"7":0.0412}},
+"16 bits, table of 20000, test and translate":{"unit":"ns","base":{"0":0.3853,"1":0.4107,"2":0.4227,"3":0.3894,"4":0.3843},"native":{"0":0.3857,"1":0.3972,"2":0.4027,"3":0.3894,"4":0.3874}},
+"16 bits, limit 20000, only the test":{"unit":"ns","base":{"5":0.3836,"6":0.0338,"7":0.1755},"native":{"5":0.382,"6":0.0133,"7":0.0412}}
+}}

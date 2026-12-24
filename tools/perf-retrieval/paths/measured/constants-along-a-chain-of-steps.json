@@ -1,0 +1,10 @@
+{"versions":["start: every step as written","liquiddsp-036, reciprocal of a constant","liquiddsp-036: reciprocal kept at run time","filament-024, constants merged","skia-072, shared factor taken out","all three","the original with fused operations (no card)","start: two products and a sum","start: two products of matrix and vector"],"cases":{
+"floats, largest error":{"unit":"units in the last place","base":{"0":2.365,"1":2.841,"2":2.841,"3":2.453,"4":2.359,"5":2.359,"6":2.194},"native":{"0":2.365,"1":2.841,"2":2.841,"3":2.453,"4":2.359,"5":2.359,"6":2.194}},
+"floats, mean error":{"unit":"units in the last place","base":{"0":0.445,"1":0.5495,"2":0.5495,"3":0.4285,"4":0.4712,"5":0.4667,"6":0.3899},"native":{"0":0.445,"1":0.5495,"2":0.5495,"3":0.4285,"4":0.4712,"5":0.4667,"6":0.3899}},
+"floats, 4096 items":{"unit":"ns","base":{"0":0.2031,"1":0.1647,"2":0.1638,"3":0.1677,"4":0.181,"5":0.1452,"6":0.1031},"native":{"0":0.1032,"1":0.0985,"2":0.1012,"3":0.1006,"4":0.1024,"5":0.1014,"6":0.1007}},
+"one product needed elsewhere, 4096 items":{"unit":"ns","base":{"4":0.1484,"7":0.1255},"native":{"4":0.1257,"7":0.125}},
+"floats, 8388608 items":{"unit":"ns","base":{"0":0.353,"1":0.3522,"2":0.3539,"3":0.3424,"4":0.35,"5":0.3426,"6":0.3196},"native":{"0":0.2889,"1":0.3026,"2":0.3028,"3":0.3062,"4":0.2947,"5":0.2912,"6":0.2889}},
+"one product needed elsewhere, 8388608 items":{"unit":"ns","base":{"4":0.4597,"7":0.4527},"native":{"4":0.3983,"7":0.3976}},
+"matrix times two vectors, 256 items":{"unit":"ns","base":{"4":2.365,"8":2.919},"native":{"4":5.771,"8":4.709}},
+"matrix times two vectors, 400000 items":{"unit":"ns","base":{"4":2.57,"8":3.033},"native":{"4":10.22,"8":8.629}}
+}}

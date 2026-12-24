@@ -2,7 +2,7 @@
  "spirv-008": [
   {
    "when": "for many picks in deep trees or long chains",
-   "result": "links that skip many levels picked 2.87-66.2x faster than climbing with the counts"
+   "result": "links that skip many levels picked 2.88-86.4x faster than climbing with the counts; 1.91-8.1x for 1,000 picks if the counts are made just for them"
   },
   {
    "when": "for only about ten picks in a flat tree, if the counts are made just for them",
@@ -23,7 +23,7 @@
   {
    "when": "if all reads are known before and the blocks can be visited in tree order",
    "use": "zstd-056",
-   "result": "one table with undone changes ran 11.7-2184x faster"
+   "result": "one table with undone changes ran 3.46-171x faster than the walk back"
   },
   {
    "when": "for hundreds of questions in deep trees",
