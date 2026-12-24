@@ -1,4 +1,4 @@
-# Lens: scheduling (230 techniques)
+# Lens: scheduling (231 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -57,18 +57,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-127 | Send less over the control-plane stream, and reuse what was already received | On long-lived config streams, send constant identity data once, avoid listing every name for wildcard subscriptions, multiplex subscriptions over shared streams, and cache resources so an updated consumer can…
 - esbuild-062 | Test for trivial work before starting a task | If a cheap check on the caller's side can show that a work item will do nothing, skip it there.
 - esbuild-063 | Poll a random slice each tick and always re-check recent changes | To watch many items by polling, shuffle them and check a fixed fraction each tick, so that a full cycle takes a bounded time.
-- faiss-088 | Pass the remaining work budget into the loop that spends it | If a request may scan at most N items, do not check the limit only between batches.
+- faiss-088 | Pass the remaining work budget into the loop that spends it | If a request may scan at most N items, do not check the limit only between batches. (also: Faust)
 - faiss-089 | Switch algorithms on total work, not on one dimension | A rule such as "use the heavy method from 20 items" ignores how large each item is. (also: OpenBLAS)
 - faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
 - faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl)
+- faust-076 | Cut a block into small steps only while a control is moving | Smooth control changes need small processing steps, but a constant control does not.
 - ffmpeg-222 | Let workers pull small jobs from a shared counter, and offer a mode that removes cross-unit dependencies | Static "one big range per thread" splits finish only when the slowest thread does. (also: libvips, astc-encoder, ispc, Velox)
 - ffmpeg-223 | Derive the worker count from available CPUs, capped by the number of independent work units | Default the thread count to the CPUs the process may run on, bound it by a sane maximum and by how many units the job can actually be split into, and force one thread for tiny jobs such as format probing. (also: ripgrep, SVT-AV1)
 - ffmpeg-224 | Wait on the event itself; isolate blocking sources on their own threads; rate-limit unavoidable polls | Replace "sleep a few milliseconds and re-check" with a condition signalled by the producer. (also: mGBA)
 - ffmpeg-225 | Bound inter-stage queues by data size as well as item count, and decouple slow inputs with a reader thread | A queue limited only by packet count overflows early for streams of many tiny packets and allows huge memory use for large ones. (also: Dragonfly, Go)
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
-- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8, Wasmtime, SuperCollider)
+- ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1, V8, Wasmtime, SuperCollider, Faust)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
 - ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv, Go, V8)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.

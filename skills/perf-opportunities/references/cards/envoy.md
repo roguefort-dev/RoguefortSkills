@@ -259,12 +259,12 @@ Watch out: First access now pays construction, and thread-safe lazy init needs a
 Seen in Envoy: 79165cd8b8 2022-11-15 Split `ALL_CLUSTER_STATS` into config-update, endpoint, LB and traffic groups ("tons of RAM spent on stats while most of the stats are never inc-ed"). • 7d9805b355 2022-12-14 Made `traffic_stats_` a `unique_ptr` to prepare lazy initialization. • 19231ba2b3 2023-05-24 Hidden metrics flag so helper gauges skip admin and sink iteration. • 23d6164e44 2023-06-27 `DeferredStats` builds the traffic block on first access via an atomic pointer and frees its constructor closure; 100k clusters 4.56 to 2.89 GB allocated. A hidden `.initialized` gauge keeps continuity across reloads. • Also seen in HarfBuzz (harfbuzz-047): 06003908cc 2007-10-11 Allocated the position array in the call that clears it before positioning, and grew it with the buffer only if it exists.
 
 ### envoy-050 — Memoize into a sparse tagged map instead of a reserved field per possible value
-Lens: memory-layout · Source: Envoy
+Lens: memory-layout · Source: Envoy · Also: Faust
 Principle: When an object may cache many derived values but each instance asks for few, keep a small map keyed by an enum tag holding a variant, filled on demand.
 Why it is faster: Reserving one member per cacheable value charges every instance for all of them; empty strings and vectors still cost 24 bytes each. A sparse map costs only for what was actually requested.
 Applies elsewhere: Web / backend: Per-request context objects with lazy getters backed by a small map. • Data / databases: ORM entities with lazily derived fields. • Native / systems: Session objects in game servers holding optional derived state.
-Watch out: Each cached access now costs a map lookup; keep frequently read values as real fields. Measured: 0.87x to create, fill one value and drop; 0.43-0.45x per read with three values. It saves memory, not time.
-Seen in Envoy: 67caf9b4a0 2024-10-23 About 28 `mutable std::string`/`vector` cache members of TLS connection info (cert digests, SANs, serials, SNI, ALPN) became `getCachedValueOrCreate<T>(tag, create)`: 712 bytes saved per TLS connection.
+Watch out: Each cached access now costs a map lookup; keep frequently read values as real fields. Measured: 0.87x to create, fill one value and drop; 0.43-0.45x per read with three values. It saves memory, not time. Instead of a list of contexts in the object, a map pays with many contexts; it tied at thirty and lost at four.
+Seen in Envoy: 67caf9b4a0 2024-10-23 About 28 `mutable std::string`/`vector` cache members of TLS connection info (cert digests, SANs, serials, SNI, ALPN) became `getCachedValueOrCreate<T>(tag, create)`: 712 bytes saved per TLS connection. • Also seen in Faust (faust-022): f6ac386437 2026-07-03 Added a memo with two keys for the evaluator, which evaluates the same expression under many environments. The comment says that the earlier combined key piled its entries onto the property list of the expression; one real case reached more than 56000 entries on one node.
 
 ### envoy-052 — Pin the smallest piece you need, not the whole snapshot
 Lens: memory-layout · Source: Envoy

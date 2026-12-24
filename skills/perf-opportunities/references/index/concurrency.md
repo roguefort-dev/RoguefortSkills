@@ -5,7 +5,7 @@ Threads, locks, lock-free and per-thread structures, contention, false sharing, 
 Format: `id | title | principle (first sentence)`. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - abseil-112 | Skip the atomic decrement when you are the only owner | If a reference count reads one, no other thread can hold a reference, so nobody can change it. (also: Folly)
-- abseil-114 | Spin for a target time, not for a fixed number of rounds | Before sleeping on a lock it pays to spin about as long as a sleep and wake-up would cost. (also: Folly, DuckStation, .NET)
+- abseil-114 | Spin for a target time, not for a fixed number of rounds | Before sleeping on a lock it pays to spin about as long as a sleep and wake-up would cost. (also: Folly, DuckStation, .NET, Faust)
 - abseil-116 | Retry the atomic while the only competition is harmless | A failed compare-and-swap on a reader lock mostly means that another reader came or went.
 - abseil-117 | Remember that a wake-up is already under way | When an unlock wakes a thread, set a bit that says "someone has been woken and will take care of the queue". (also: Go, .NET)
 - abseil-119 | Release with an exchange so that no waiter is missed | If the unlock first looks for waiters and then stores "free", a waiter that registers in between is overwritten and sleeps until a timeout.
@@ -225,7 +225,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-142 | Place memory with NUMA first-touch from pinned threads | Allocate large per-group tables with lazily faulted `mmap`, pad each group's slice to a page, and make the first write to each slice from a thread bound to that group's CPUs, so the kernel places the pages on… (also: oneTBB, Stockfish)
 - hashbrown-056 | Hand out several mutable entries at once after one overlap check | When code needs to change several entries together, look them all up first, check that they are distinct, and return all references.
 - highway-099 | Compress independent chunks in private, huge-page-aligned workspaces and concatenate afterwards | Divide the input into fixed-size chunks that do not refer to each other. (also: Apache Arrow, Go)
-- highway-100 | Give each worker its own task range and let idle workers claim from the others | If all tasks are known in advance, no queues are needed. (also: VictoriaMetrics, .NET)
+- highway-100 | Give each worker its own task range and let idle workers claim from the others | If all tasks are known in advance, no queues are needed. (also: VictoriaMetrics, .NET, Faust)
 - highway-101 | Signal with an increasing epoch number so that no flag needs to be reset | Main thread and workers each count rounds.
 - highway-102 | Let each thread poll its own cache line and update all of them from one side | If N threads spin on the same variable, a store invalidates N copies and all threads request the line at once.
 - highway-103 | Make the wait mode an agreed state so that waking needs no system call when all threads spin | Waking a sleeping thread needs a kernel call; a spinning one sees a store.
@@ -353,7 +353,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-293 | Split rasterization by interleaved scanline bands, fed from a ring-buffer heap | Give each thread every Nth band of scanlines, so the load stays balanced without locking pixels and every thread can process the same primitive list.
 - pebble-120 | Split a coarse lock by role and lock per entry for slow operations | Give each kind of traffic its own lock (the hit path and the miss-coordination path, for example), and lock individual entries rather than the whole structure while doing I/O on them. (also: BoringSSL)
 - pebble-121 | Size in-flight limits deliberately: bound what can explode, unbound what only stalls | Use semaphores to cap work whose concurrency can grow without limit (goroutines, block loads, large builder memory), weighted by cost when sizes vary. (also: VictoriaMetrics)
-- pebble-126 | Lock-free ring queue with packed head/tail in one atomic word | Use a power-of-two ring indexed by one 64-bit word that packs a 32-bit head and a 32-bit tail.
+- pebble-126 | Lock-free ring queue with packed head/tail in one atomic word | Use a power-of-two ring indexed by one 64-bit word that packs a 32-bit head and a 32-bit tail. (also: Faust)
 - polars-094 | Let workers run out of order and restore order from sequence numbers | Give each block a sequence number, let every worker collect its own results, and rebuild the order at the end from the numbers in parallel. (also: Bevy)
 - polars-096 | Register a single waiter in an atomic slot, not under a lock | If at most one task waits for an event, publish its wake-up handle and the finished state through atomics.
 - postgresql-149 | Use memory barriers, not locks, when only ordering is needed | A lock taken only to publish writes in order, or to read a flag that changes once, can be replaced by write/read barriers or a fresh read plus a barrier.

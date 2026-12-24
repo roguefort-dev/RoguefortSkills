@@ -72,7 +72,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson, Velox, Go)
 - git-103 | Store the set of reachable items for chosen nodes as a bitmap | Number all items of a file and store, for some nodes, one bit per item that can be reached from there.
-- golang-072 | Find the range that contains an address through a table of buckets | For many ranges sorted by start, divide the address space into equal pieces and store for each piece the first range that touches it.
+- golang-072 | Find the range that contains an address through a table of buckets | For many ranges sorted by start, divide the address space into equal pieces and store for each piece the first range that touches it. (also: Faust)
 - harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks. (also: .NET)
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.

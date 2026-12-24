@@ -427,12 +427,12 @@ Watch out: Input arrays can be changed by other threads during the call. Very sh
 Seen in Faiss: c670118a4e 2017-02-22 The Python bindings of the initial import release the lock around every wrapped call through one rule in swigfaiss.swig. • Also seen in Brotli (brotli-073): 0ee4161 2016-12-12 The Python binding releases the global interpreter lock around the pure C blocks of compression, decompression and dictionary setup.
 
 ### faiss-088 — Pass the remaining work budget into the loop that spends it
-Lens: scheduling · Source: Faiss
+Lens: scheduling · Source: Faiss · Also: Faust
 Principle: If a request may scan at most N items, do not check the limit only between batches. Give each scan the remaining budget and let it stop inside a batch. Result limits work the same way: stop once every requested slot is filled and no better item can come.
 Why it is faster: Batches vary in size, so a check between them overshoots by up to the largest batch. An exact budget bounds the worst-case latency and makes results comparable between storage layouts. The cost is one minimum per batch.
 Applies elsewhere: Web / backend: Cap rows read per request inside the storage iterator. • Native / systems: Give garbage collection or compaction steps an exact byte budget. • Audio / DSP / graphics: Limit rays, voices or iterations per frame inside the loop. • Embedded: Bound the work of a background task by a cycle budget.
-Watch out: Truncating a batch favours the items stored first. If the order carries meaning, sort batches so that the promising ones come early.
-Seen in Faiss: 75bd1fcacc 2023-01-09 Passed the remaining code budget into the inverted-list scan, so that the limit applies within a list too. • 799bf3aaec 2026-05-01 Added a mode that keeps probing lists past the nominal limit until k results are full, with early stops for the cases where more lists cannot help.
+Watch out: Truncating a batch favours the items stored first. If the order carries meaning, sort batches so that the promising ones come early. A printer should know the length limit too: a graph with shared parts, printed as a tree, can grow exponentially before it is cut.
+Seen in Faiss: 75bd1fcacc 2023-01-09 Passed the remaining code budget into the inverted-list scan, so that the limit applies within a list too. • 799bf3aaec 2026-05-01 Added a mode that keeps probing lists past the nominal limit until k results are full, with early stops for the cases where more lists cannot help. • Also seen in Faust (faust-016): 8d0c841036 2026-09-13 The compiler made a name for every function application by printing its argument in full and keeping a few dozen characters. The print now has a budget of 4096 nodes and characters. A chain of eight conditional steps compiled in 0.14 s instead of 5.6 s. With drawings the time fell from 53 to 0.3 s, for which an occurrence map that nobody read was removed too. The generated C++ is byte-identical.
 
 ### faiss-089 — Switch algorithms on total work, not on one dimension
 Lens: scheduling · Source: Faiss · Also: OpenBLAS

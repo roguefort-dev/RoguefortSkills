@@ -1,4 +1,4 @@
-# Lens: memory-layout (643 techniques)
+# Lens: memory-layout (645 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -129,7 +129,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-218 | Map only the hot alias of a mirrored memory region | Mapping every mirror of a region with the MMU makes all of them fast, but each protection change then needs one `mprotect` per mirror.
 - duckstation-234 | Guarantee alignment so vector loads can be aligned | If a buffer's size is padded to a multiple of the vector width and its start is aligned, you can drop the unaligned-load variants, the prologue and epilogue loops, and any split-cache-line accesses. (also: FFmpeg, liquid-dsp, melonDS, ares, Dolphin, TigerBeetle, PostgreSQL)
 - duckstation-237 | Drop packed structs on hot data | `#pragma pack(1)` takes away natural alignment. (also: TigerBeetle)
-- duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end. (also: PPSSPP)
+- duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end. (also: PPSSPP, Faust)
 - duckstation-276 | Keep snapshots in the cheaper memory tier | When frequent snapshots of state would use up a scarce resource (VRAM, device memory), keep an equivalent snapshot in a cheaper tier.
 - duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct. (also: melonDS, BoringSSL)
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size. (also: uv)
@@ -159,7 +159,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-047 | Pick a bit-packed index representation when a cost model says it is smaller | For a large lookup table whose entries point into a small set, store `ceil(log2(H))`-bit indexes into an array of H targets instead of fat pointers, choosing between the two layouts at build time by computing…
 - envoy-048 | Strip names and metadata from per-entity counters at high cardinality | For entities that exist in huge numbers, keep bare numeric fields and generate names and tags only when exporting.
 - envoy-049 | Split a monolithic block by update pattern so cold groups can be absent | Group fields (here metrics) by when they change (config updates, membership, load balancing, traffic) so the group that most instances never touch can be allocated on first use. (also: HarfBuzz)
-- envoy-050 | Memoize into a sparse tagged map instead of a reserved field per possible value | When an object may cache many derived values but each instance asks for few, keep a small map keyed by an enum tag holding a variant, filled on demand.
+- envoy-050 | Memoize into a sparse tagged map instead of a reserved field per possible value | When an object may cache many derived values but each instance asks for few, keep a small map keyed by an enum tag holding a variant, filled on demand. (also: Faust)
 - envoy-052 | Pin the smallest piece you need, not the whole snapshot | Long-lived readers of an immutable, versioned structure should hold a reference to the element they use (plus a small shared part), not to the entire snapshot.
 - esbuild-035 | Key per-item data by (owner, index) and store it as arrays of arrays | Give each item an id with two parts: the owner that created it and a dense index within that owner.
 - esbuild-036 | Do not give each item a table sized by its global index | If every one of n items allocates an array indexed by global item number, only to use its own slot, total memory grows with n squared.
@@ -173,6 +173,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-071 | Size per-request tables by what is visited | If a request touches only P of L partitions, do not allocate one entry per partition.
 - faiss-072 | Store the scan bits and the remaining bits separately, each once | A two-stage search scans the leading bits of a code and refines with the full code.
 - fasthttp-055 | Keep the last bytes sent instead of a live compressor | To let each message refer to earlier ones, store only the last few KB of the text per connection.
+- faust-061 | Drive all ring buffers from one counter | Several ring buffers that advance together do not need their own write positions.
+- faust-064 | Read one delay line further back instead of storing a delayed copy | A signal that is delayed by a constant k and then delayed again by d equals the original signal delayed by k + d.
 - ffmpeg-180 | Pad buffers and index spaces so inner loops need no edge or bounds checks | Allocate a guard region after input and output buffers so that reads and block copies may overrun by a bounded amount, and check limits once per chunk instead of per byte. (also: dav1d)
 - ffmpeg-183 | Merge the small tables a hot routine uses into one block addressed from a single base | When a routine indexes several separate global tables, lay them out back to back in one array and address each as base plus constant offset. (also: SuperCollider)
 - ffmpeg-185 | Produce sub-images by adjusting offset and stride, not by copying pixels | If the output is a rectangular or row-interleaved subset of the input, describe it as a new view: same storage, different start pointer, row step and dimensions.
@@ -234,7 +236,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-052 | Use small fixed-size codes in place of strings and general containers | Convert values that come from a known set to integers or enums once, represent small bounded sets as bitmasks, and keep a hash next to (or instead of) a string that is only ever compared for equality.
 - haproxy-053 | Represent time as one wrapping integer, not a multi-field struct | Store internal timestamps and deadlines as a single integer counter (ms or ns) rather than a {seconds, microseconds} pair. (also: Valkey)
 - haproxy-054 | Shrink lookup tables until they fit in L1 | Merge parallel lookup tables into one bit-per-property table, and store only the columns that really vary.
-- haproxy-055 | Embed small children and keys inline instead of pointing to them | When a child object or key is small and always present, store it inside the parent (a flexible array member, an embedded struct) instead of allocating it separately and storing a pointer. (also: jemalloc, Varnish, esbuild, Git)
+- haproxy-055 | Embed small children and keys inline instead of pointing to them | When a child object or key is small and always present, store it inside the parent (a flexible array member, an embedded struct) instead of allocating it separately and storing a pointer. (also: jemalloc, Varnish, esbuild, Git, Faust)
 - haproxy-056 | Keep queue and ring entries small: pass pointers, trim per-message metadata | In high-volume queues and rings, enqueue a pointer or descriptor rather than a copy of the record, and keep the metadata that travels with each message to the minimum.
 - haproxy-057 | Align buffers and pooled objects at the allocator, not in the type | Have the allocator or pool return cache-line-aligned memory for hot objects and I/O buffers, while leaving the struct types themselves unpadded. (also: r8brain-free-src)
 - haproxy-058 | Store bookkeeping inside the free space it describes | When a buffer contains gaps (for example out-of-order data with holes), write each gap's size into the gap itself instead of keeping a side table.
@@ -244,7 +246,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-048 | Keep in a handle only what later steps cannot get back cheaply | A handle returned by a search often carries the inputs of the search.
 - highway-087 | Hash with a bijection so that the bucket number already verifies part of the key | If the hash is a bijection, equal hashes mean equal keys.
 - highway-089 | Store sorted keys as offsets from a per-node base in the narrowest width that fits | Keys that are neighbours in sorted order are usually close in value. (also: .NET)
-- highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets. (also: OpenBLAS, ispc)
+- highway-091 | Offset parallel streams within a page so they do not fight for the same cache sets | Buffers whose start addresses are equal modulo the page size map to the same L1 sets. (also: OpenBLAS, ispc, Faust)
 - highway-092 | Collect a full cache line of results locally and write it past the cache | If outputs are produced slowly, one scalar at a time, gather one line in a small aligned buffer.
 - highway-093 | Place all synchronisation state in one aligned block with a fixed maximum size | Set an upper bound for the number of workers and embed their state as an array in the pool object.
 - highway-094 | Pad every row of a multi-dimensional array to a multiple of the vector size | Store shape and stride separately. Round up the length of the innermost dimension so that each row begins at an aligned address and may be read to the end of the last vector. (also: libjpeg-turbo, SVT-AV1)
@@ -412,7 +414,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison. (also: LMDB)
 - pcsx2-022 | Deduplicate constants in a pool using a small hash | Appending a fresh copy of every constant that generated code references fills the constant area quickly and forces resets.
 - pcsx2-023 | On reset, clear only what is actually stale | A reset routine that wipes every buffer, including large regions that are rebuilt or never read before being overwritten, turns each reset into a visible stall.
-- pcsx2-052 | Power-of-two ring buffer with masked indices | If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`. (also: LMAX Disruptor)
+- pcsx2-052 | Power-of-two ring buffer with masked indices | If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`. (also: LMAX Disruptor, Faust)
 - pcsx2-053 | Copy while you parse, in one pass | If data must be both validated and moved, a parse pass followed by a copy pass reads the input twice.
 - pcsx2-079 | Place fixed-size memory at static addresses the compiler can see | Reaching emulated or pooled memory through separately allocated global pointers costs an extra load per access. (also: DuckStation)
 - pcsx2-080 | Use whole bytes and words instead of bitfields for hot fields | Every read of a bitfield member compiles to a load, shift and mask, and every write to a read-modify-write.

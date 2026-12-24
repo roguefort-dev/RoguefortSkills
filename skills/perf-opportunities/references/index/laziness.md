@@ -1,4 +1,4 @@
-# Lens: laziness (479 techniques)
+# Lens: laziness (481 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -8,7 +8,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-021 | Keep a borrowed view and create the owning copy only for temporaries | An argument wrapper that accepts both references and temporaries needs an owned string only for the temporary.
 - abseil-022 | Do expensive bookkeeping only when it can matter | Lock-order checking needs graph nodes only for locks that are ever held together.
 - abseil-023 | Record "unchanged" instead of copying unmodified state | A save and restore of a large set of settings can skip each entry that still has its default.
-- aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka, HarfBuzz, Caffeine, Stockfish, Wasmtime)
+- aeron-017 | Compute values only inside the branch that uses them | Move loads, clock reads, unit conversions, string decoding, validation and allocation into the branch that consumes the result. (also: Kafka, HarfBuzz, Caffeine, Stockfish, Wasmtime, Faust)
 - aeron-023 | Check that the result can be accepted before doing the expensive work | Before encoding, reading from disk or allocating, check that the destination has room (claim space, query the available window, run the acceptance test). (also: jemalloc, Oxc)
 - aeron-024 | Stop consuming once the needed result or end-of-stream is seen | When polling a stream for one specific response, abort delivery as soon as it is captured. (also: Apache Arrow, uv)
 - aeron-025 | Make the common outcome the cheap path: optimistic attempts versus pre-checks | If the failure path is expensive (exceptions, stack traces), test cheaply first. (also: DataFusion, Git)
@@ -70,7 +70,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-053 | Parse a container's index only when someone asks for a file | Opening something to list it often needs only a header. (also: HarfBuzz)
 - dolphin-077 | Materialize derived state only for consumers that read it | Keeping a mirrored variable up to date after every step, such as a program counter or a cursor, costs a store each time even though few readers look at it. (also: ares, HarfBuzz)
 - dolphin-101 | Revalidate a cache only after events that could change its source | Re-hashing cached data on every use is expensive. (also: PPSSPP)
-- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild, Apache Arrow, Caffeine, V8, Wasmtime, r8brain-free-src)
+- dolphin-106 | Key a compile cache on exactly the inputs that change the output | If a cache key includes state that doesn't affect the generated artifact, identical artifacts get compiled again under different keys. (also: esbuild, Apache Arrow, Caffeine, V8, Wasmtime, r8brain-free-src, Faust)
 - dolphin-126 | Diff settings and invalidate only what each change affects | Throwing away a whole cache whenever a settings dialog opens, or on any state reload, discards data that is still valid. (also: Flycast)
 - dolphin-127 | Reuse a cached resource that is a superset of the request | Requiring an exact match on every attribute causes needless re-creation when an existing entry can already serve the request.
 - dolphin-143 | Record bookkeeping in a side table, materialize it only on the slow path | Some state is needed only when something goes wrong, such as which instruction caused a fault. (also: Go)
@@ -121,6 +121,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - faiss-025 | Enumerate the smallest sums in order and sort only what is reached | To find the k smallest sums that take one term from each of several lists, start from the sum of all minima.
 - faiss-027 | Compute pairwise values when asked instead of filling the matrix | An algorithm with early exits may use only a small part of a pairwise matrix.
 - faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read. (also: astc-encoder)
+- faust-012 | Test once per block whether the smoothers have settled, then run a shorter loop | Smoothed controls spend most of their life at a fixed point, where an update gives back the same value.
+- faust-018 | Stop computing a released source when its level falls under a limit | Sound sources, particles or animations fade out after they are released.
 - ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4, CPython)
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
@@ -203,7 +205,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lz4-015 | Skip saving state for a successor that will not come | Streaming code saves its history after each unit for the benefit of the next.
 - melonds-047 | Store an index, resolve it at the last moment | If you resolve a lookup, such as a palette entry or a string intern, early, then you pay for it on every write, even for values that are later overwritten or hidden.
 - melonds-075 | Don't maintain state nobody observes; reconstruct it on demand | A fast engine doesn't have to mirror every bookkeeping field of the reference model.
-- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA, Bevy, Stockfish)
+- melonds-105 | Recompute derived state only when its inputs actually change | A setter that always recomputes dependent tables wastes work when callers rewrite the same value or change unrelated bits. (also: mGBA, Bevy, Stockfish, Faust)
 - melonds-118 | Acquire costly resources only while they are in use | Devices such as microphones, cameras and sensors cost CPU, power and OS attention while open, even when paused.
 - melonds-140 | Decode-once texture cache invalidated by dirty-block bitmaps | Converting textures from a source format on every use wastes work when the source memory rarely changes.
 - melonds-144 | Diff a state snapshot to decide which stages to redo, and batch the unchanged spans | When state can change partway through a stream of work, XOR the current registers against the last snapshot.
@@ -304,7 +306,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - opus-015 | Defer analysis until the rare event that needs it | When per-frame analysis is only consumed on a rare event such as packet loss, buffer raw input on the common path and run the analysis lazily over the buffered frames when the event happens.
 - oxc-016 | Compute the column only for the last line of a chunk | If only the position at the end of a piece of output is needed, the columns of all complete lines in it are irrelevant.
 - oxc-018 | Record problems as small codes and write the message at the end | While processing, store only a code and the positions of a problem.
-- pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed. (also: uv)
+- pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed. (also: uv, Faust)
 - pcsx2-103 | Detect invariants early and pick the cheaper variant | When a check made before dispatch proves a general feature has no effect, such as a value clamped to a constant, flip the selector bits so the specialised kernel without that feature runs.
 - pcsx2-106 | Memoise expensive derived maps by a packed key | If a costly structure is a pure function of a few small parameters, pack those parameters into one integer key and cache the result in a hash map. (also: Flycast)
 - pcsx2-118 | Have the blocker wake the waiter instead of polling | A waiter that reschedules itself every few ticks to check a condition can spin through thousands of useless wake-ups, each with its own dispatch overhead. (also: memcached, CPython)
@@ -361,7 +363,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - questdb-027 | Scan backward when only the last rows are wanted | A request for the last N matching rows can read from the end, stop after N matches, and then turn the result around.
 - re2-033 | Build a huge transition table one visited edge at a time | When a state machine could have exponentially many states but any one input visits few of them, start with an empty table and compute an edge the first time it is followed.
 - re2-036 | Drop laziness for facts that are cheap or always needed | A lazy field costs a guard and a check at every access. (also: Skia)
-- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey, DataFusion, libjxl, Vectorscan, uv, Git, .NET, fasthttp)
+- redis-038 | Run the cheap, decisive check first and exit early | Before doing expensive work, test the cheap conditions that make it pointless: nobody is listening, the collection is empty, the offset is past the end, an absorbing value has been reached, the user has every… (also: Envoy, NATS, H2O, Netty, Seastar, Tokio, melonDS, RocksDB, FFmpeg, Dolphin, xxHash, mold, CRoaring, hashbrown, HAProxy, Varnish, ripgrep, Folly, Jolt Physics, Box2D, PPSSPP, fmt, Faiss, Valkey, DataFusion, libjxl, Vectorscan, uv, Git, .NET, fasthttp, Faust)
 - redis-039 | Skip work that nobody observes and updates that change nothing | Do not produce output nobody will read. Do not fire invalidations, log writes or durability work for operations that did not change state. Detect identity updates (same value, same owner, empty input) and do… (also: Valkey)
 - redis-040 | Operate on the native encoding; never decode just to re-encode or compare | If a value is stored compactly (as an integer, or in a packed array), consumers should handle that form directly: compare integers as integers, write them to disk as integers, hash them from a stack buffer. (also: simdjson)
 - redis-041 | Stream results straight to the output; skip intermediate collections | "Collect into a temp list or dict, then iterate it to emit" doubles the passes and allocates per element. (also: Netty, Valkey, Wasmtime)

@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "faust-052",
+  "winner": "original",
+  "start": "a loop over a block has a length that is known only at run time",
+  "result": "pieces of 32 samples with a constant length against one plain loop: 0.98-1.02x for light, middle and heavy work in blocks of 16 to 65,536, 0.79-0.87x in blocks of 1 (base and native, 6 runs); the compiler handles the unknown length by itself"
+ },
+ {
+  "drop": "faust-073",
+  "winner": "original",
+  "start": "a task graph run for every block counts unfinished inputs also for tasks with a single input",
+  "result": "no counter for single inputs against a counter for every task: 0.97-1.03x with 4 threads and 0.83-1.18x with 8 for tasks of 0.1 us, 0.96-1.08x for 1 us, 0.97-1.02x for 5 us, 0.96-1.01x with 1 thread (chains, tree and random graph, base and native, 9 runs)"
+ },
+ {
+  "drop": "faust-085",
+  "winner": "supercollider-049",
+  "start": "feedback fades into subnormal numbers and the flush mode of the processor is not set",
+  "result": "testing each result against plain code 0.49-0.95x in all 8 cases, loud, silent and subnormal; the state kept in range once after each call (supercollider-049) 0.96-1.01x with calls of 4,096 and 1.16-1.49x with calls of 64 and subnormal states (base and native, 6 runs)"
+ }
+]

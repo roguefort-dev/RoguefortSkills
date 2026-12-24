@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (282 techniques)
+# Lens: branching-fast-paths (283 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -53,7 +53,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-040 | Write a hint in the home bucket when an entry goes to the overflow | Keep a few fingerprints of overflowed entries in the home bucket, plus a counter for those that did not fit.
 - duckstation-026 | Count up toward a deadline instead of updating two counters | Maintaining both "elapsed" and "remaining" counters doubles the stores on a very hot path.
 - duckstation-027 | Check rare conditions only where they can arise | A validity check on every iteration costs a compare and a branch each time.
-- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli, Vectorscan)
+- duckstation-066 | Pad buffers with history so boundary checks disappear | A filter that reads `i-1..i-3` needs a branch at the start of each block to fetch samples from the previous one. (also: speexdsp, Brotli, Vectorscan, Faust)
 - duckstation-068 | Hoist rarely true or invariant work out of the inner loop | If a check inside a per-sample or per-block loop is true only once, or depends on a mode that can't change mid-loop, move it outside. (also: PFFFT, Mesen2, Snes9x, HarfBuzz)
 - duckstation-069 | Merge duplicated branches into one data-dependent expression | If two branches run the same arithmetic with different constants, select the constant (which compiles to a cmov) and run the arithmetic once.
 - duckstation-101 | Decode addresses with masks instead of a switch | When address regions are aligned powers of two, a lookup can be done with AND, compare and shift.
@@ -67,6 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-028 | Split a mixed-source batch into one loop per source | If each item comes from a reuse list while it lasts and from fresh storage afterwards, the source changes only once.
 - entt-031 | Check one key against the smallest extent, then use unchecked lookups | When the same key is looked up in several tables, compare it with the smallest table size once.
 - faiss-038 | Split a loop whose branch depends only on the index | If a loop body asks whether the index is in the first or the second half, the answer is known in advance.
+- faust-031 | Raise to a variable power with one select per bit of the exponent | For whole bases and a small range of exponents, square the base once per bit and multiply the result by the square or by 1.
 - ffmpeg-074 | Compute context indices with comparison sums and small transition tables instead of if-chains | Where code picks one of a few contexts or modes from thresholds or from counters of what was seen so far, compute the index as a sum of comparison results, or keep a small "node" state and step it through a…
 - ffmpeg-075 | Turn multi-way data-dependent kernels into conditional selects | Small kernels whose control flow depends on comparing data values (median of three, four-way sign cases, per-edge filter decisions) can be computed for all cases with compares that produce masks, then blended. (also: x264, ispc, SuperCollider)
 - ffmpeg-078 | Use a conditional-select decoder where the bit is data, a branching one where the caller branches on it anyway | Provide two forms of the same primitive.
@@ -154,7 +155,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB, VictoriaMetrics, Oxc, V8, CPython)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB, VictoriaMetrics, Oxc, V8, CPython, Faust)
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
 - mesen2-084 | Move an optional effect from every producer into one post-pass | If every output path carries an "if effect enabled" branch inside its pixel loop, take the effect out into a single pass that runs after the main output and returns immediately when the effect is off.
@@ -199,7 +200,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end. (also: Stockfish, .NET)
 - ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
-- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1, Skia, SuperCollider)
+- ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1, Skia, SuperCollider, Faust)
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)
 - ppsspp-146 | A tight inner loop for the hot subset of commands | If a stream of commands is dominated by a few opcodes, put a small dedicated loop in front of the general dispatcher.
 - ppsspp-160 | Fast path for the aligned, full-size case | General code that handles every offset, size and permutation is slow for the usual case.

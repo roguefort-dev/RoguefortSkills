@@ -179,12 +179,12 @@ Watch out: Without the generation number, a new object at an old address gets a 
 Seen in Folly: 4432c46e4b 2026-09-10 The fibre manager caches whether its local type matches, in place of a string compare on every access.
 
 ### folly-039 — Keep expensive lookups in a cache that outlives the call
-Lens: caching · Source: Folly
+Lens: caching · Source: Folly · Also: Faust
 Principle: If a function builds a cache, uses it once and drops it, move that cache to process scope. Bound its size and define when entries become invalid.
 Why it is faster: Every call otherwise starts cold and repeats the costly set-up, such as opening and mapping files. Repeated calls ask for largely the same items. The shared cache needs synchronisation.
 Applies elsewhere: Web / backend: Compiled templates, schemas and regular expressions. • Native / systems: Debug information, font and locale data. • Audio / DSP / graphics: Shader and filter design caches. • Embedded: Keep decoded configuration in RAM between calls.
 Watch out: Unloaded libraries make cached addresses wrong. Avoid locks in it that a crash handler could need.
-Seen in Folly: 72cf4378c3 2018-01-26 Added a stack-trace printer that caches symbol lookups. • 87916f9526 2026-08-26 The string version had built a new file cache per call and so remapped every object; it now uses shared caches.
+Seen in Folly: 72cf4378c3 2018-01-26 Added a stack-trace printer that caches symbol lookups. • 87916f9526 2026-08-26 The string version had built a new file cache per call and so remapped every object; it now uses shared caches. • Also seen in Faust (faust-024): 9756599278 2026-10-12 The propagation memo was cleared at the outermost call, and during evaluation every call is an outermost one, so nothing was reused. It is now cleared when a compilation starts and when it ends. For a recursion of depth 8000 the compile time fell from 58.9 to 0.38 s, and it now grows roughly in proportion to the depth.
 
 ### folly-040 — Convert several decimal digits per step with small tables
 Lens: lookup-tables · Source: Folly · Also: yyjson, Velox, Go

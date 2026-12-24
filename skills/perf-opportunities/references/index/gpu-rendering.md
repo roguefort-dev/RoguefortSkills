@@ -203,7 +203,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-164 | Emit one strip instead of separate primitives | A quad emitted as two separate triangles writes 6 vertices and ends two primitives.
 - pcsx2-220 | Read from the original instead of copying when nothing differs | If the copy would be identical to the source (same size, same format, no reinterpretation), let the consumer read the source directly and mark it as shared. (also: DuckStation)
 - pcsx2-221 | Do transfers where the data already is | When both the source and destination of a copy already exist in device memory, do the copy on the device. (also: DuckStation)
-- pcsx2-222 | Simplify blend math using known value ranges | If an operand's range is known per batch (alpha is exactly 0 or 1, or two terms are equal), rewrite `(A−B)·C + D` into a simpler equivalent and drop modes that turn out to be no-ops.
+- pcsx2-222 | Simplify blend math using known value ranges | If an operand's range is known per batch (alpha is exactly 0 or 1, or two terms are equal), rewrite `(A−B)·C + D` into a simpler equivalent and drop modes that turn out to be no-ops. (also: Faust)
 - pcsx2-223 | Issue barriers only when a shader reads what it writes | GPU texture barriers serialise work and can split one draw into one draw per primitive.
 - pcsx2-224 | Use hardware modes when the emulated one is equivalent | If a general mode that needs shader emulation reduces, for the current parameters, to a mode the hardware supports natively, switch to the native mode.
 - pcsx2-225 | Pack scalar uniforms into vec4 padding | Uniform buffers are laid out in 16-byte slots, so a lone float in its own vec4 wastes 12 bytes and costs extra upload and comparison.

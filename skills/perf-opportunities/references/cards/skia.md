@@ -195,12 +195,12 @@ Watch out: The difference is signed and needs one more bit than the samples. In 
 Seen in Skia: 19ae4aa4da 2019-09-25 Moved the multiply by the y weights after the sum of the left and right pixels, which removes one multiply per pixel from the SSE2 filter. • 1cb574390e 2019-09-25 Removed another one; the message says it is still not as fast as the SSSE3 path.
 
 ### skia-073 — Compute floor by converting to integer and back
-Lens: cpu-microopt · Source: Skia
+Lens: cpu-microopt · Source: Skia · Also: Faust
 Principle: If the values fit in an integer, truncate by conversion, convert back and subtract one where the result came out too large. This replaces a slow or missing rounding instruction.
 Why it is faster: The two conversions, one compare and one subtract are cheap vector instructions on every baseline instruction set, while a library floor is a call per value.
 Applies elsewhere: Web / backend: Use v | 0 with a correction for grid cells in hot script code. • Native / systems: Baseline SSE2 builds have no rounding instruction, so this form vectorises there. • Audio / DSP / graphics: Split texture or wavetable positions into index and fraction this way. • Embedded: Soft-float targets save a library call per value.
 Watch out: Outside the integer range the result is garbage, and negative zero is lost. Use the dedicated instruction if the build may assume it. Measured for this catalogue on a Ryzen 9 7900X: with SSE4.1 or newer enabled it gave 0.56-1.25x against the library floor; use the rounding instruction (ffmpeg-136) there
-Seen in Skia: e5fe9a42d4 2016-02-10 Vector floor through an int32 round trip; about 25% faster on x86 and ARMv7 by the message.
+Seen in Skia: e5fe9a42d4 2016-02-10 Vector floor through an int32 round trip; about 25% faster on x86 and ARMv7 by the message. • Also seen in Faust (faust-047): 3907d82d7a 2026-10-15 Under the option for approximate mathematics, floor and ceil are written with an integer conversion and a correction, and only when the proved range of the argument fits 32 bits. The form is exact, so 98 test programs gave identical outputs with and without it. The option is off by default.
 
 ### skia-077 — Use the simple closed form when the matrix class is known
 Lens: cpu-microopt · Source: Skia
