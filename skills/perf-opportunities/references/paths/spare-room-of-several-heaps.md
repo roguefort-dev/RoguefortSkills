@@ -1,0 +1,19 @@
+# Spare room of several heaps
+
+Problem: Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
+
+## Versions
+
+- **A**: each heap may grow by a fixed share of its live data
+- **B**: the same room for each heap
+- **C** `v8-173`: room by the square root of live size times speed of allocation
+- **D** `v8-173`: the same without the speed
+- **E** `caffeine-002`: room moves to the heap where it gains most
+
+## Go straight to
+
+- many heaps, or heaps of any kind: **C** (`v8-173`). Faster than A 1.86-17x, B 0.97-2.6x, D 1.28-2.6x, E 1.23-3.2x.
+
+## Notes
+
+- These are times of a model, not of a real collector.

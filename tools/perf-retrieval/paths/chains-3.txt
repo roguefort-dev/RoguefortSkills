@@ -1,0 +1,347 @@
+== objects-that-form-circles
+P Find objects that only hold each other (a cycle collector).
+0 references subtracted for all tracked objects, then a walk from those still held
+1 `cpython-005` objects that are surely alive are marked first, the rest examined closely
+2 `cpython-005` `redis-136` the same, an object is requested from memory when it is found
+3 `cpython-005` `zstd-106` the same, with a short queue behind the request
+4 `cpython-004` objects without outgoing references left out
+5 `cpython-004` `cpython-005` `zstd-106` all three
+> tens of thousands of objects or more => 5 ; ^(60000|700000)
+> about 2,000 objects => 2 ; ^2000 objects
+== one-large-tree-on-threads
+P Walk a tree, or many trees, on several threads.
+0 one task for each tree
+1 one thread
+2 `bevy-120` inner nodes shared through a queue, leaves done in place
+3 `bevy-120` the same, half of the own nodes given away when others wait
+4 `embree-069` subtrees below a fixed depth become tasks
+5 `box2d-001` nodes stored level by level, each level split
+> balanced trees, chains, or many small trees => 4 ; families|chains|1,000 trees|deep and uneven
+> nearly all nodes below one child => 5 ; nearly all below ; giving nodes away (D) needs no new layout and is about as fast
+== one-record-for-each-set-bit
+P Write one record for each set bit of a word.
+0 `dolphin-173` a loop over the set bits
+1 a test for each of the 64 places
+2 `duckdb-095` a record always written, the count grows by the bit
+3 `croaring-034` a table of positions for each byte
+4 `croaring-034` the same, empty bytes skipped
+5 `polars-116` full bytes handled as a range
+6 `croaring-066` a compress instruction on 16-bit lanes
+7 `croaring-066` a compress on bytes, only valid lanes stored
+> with AVX-512 => 6 ; .
+> without AVX-512, more than about 4 bits set => 3 ; 2 to 14|27|two full ; !6,7
+> up to 4 bits set, build with AVX2 but without AVX-512 => 3 ; native:0 to 4 ; !6,7
+> up to 4 bits set, build without AVX2 => 0 ; base:0 to 4 ; !6,7
+== ones-in-a-bitmap
+P Count the set bits of a byte array.
+0 a table load for each byte
+1 4 bytes at a time by shifts and adds
+2 8 bytes at a time by shifts and adds
+3 the count_ones or popcount function for each word, in a plain loop
+4 `haproxy-090` the popcnt instruction for each word
+5 `faiss-103` half bytes looked up with a shuffle, wide sums each time
+6 `faiss-103` the same, sums kept in bytes as long as they fit
+7 `croaring-064` a carry-save adder tree
+8 a vector popcount instruction (AVX-512)
+> with AVX-512, 256 bytes or more => 8 ; ^(256|512|768|1000|8192|65536|262144|16777216) bytes ; a plain loop over words becomes the same code when the build allows AVX-512
+> without AVX-512, 8 KB or more => 7 ; base:^(8192|65536|262144|16777216) bytes ; !8
+> without AVX-512, 256 to 1,000 bytes => 5 ; base:^(256|512|768|1000) bytes ; !8
+> up to 100 bytes => 4 ; base:^(64|100) bytes ; !8
+N F, G and H are functions written for AVX2, also in the plain build; choose them at run time.
+== operations-on-values-of-mixed-types
+P An operator of an interpreter that takes values of any type.
+0 the function for the two types is searched, then called
+1 `sqlite-135` both whole numbers tested first
+2 one jump on both types together
+3 `cpython-080` each place in the program turns into a variant for the types it sees, tried again after a fixed wait
+4 `cpython-080` `luajit-118` the same, the wait grows after each failure
+5 `cpython-080` `cpython-064` variants, and a table of guard and action for rare pairs
+6 `cpython-080` `cpython-064` `luajit-118` all three
+> small loops with stable types => 5 ; ^24 operations, (all whole|all floats|half)
+> small loops, some places change type => 6 ; ^24 operations, 30%
+> thousands of different operations, stable types => 6 ; ^3000 operations, (all whole|all floats)
+> types change all the time => 2 ; all places change|^3000 operations, 30%
+== pack-groups-with-shared-codes
+P Write groups of short bit fields.
+0 a call of the bit writer for each field, byte by byte
+1 `brotli-082` one word store for each field
+2 `x264-096` a value and its code piece joined into one field
+3 `x264-094` joined fields, bits kept in a register and stored when full
+4 `astcenc-095` fields merged into five writes
+5 `astcenc-095` the whole group merged, one write
+6 `astcenc-095` the whole group merged with the bit deposit instruction (BMI2)
+> BMI2 at hand => 6 ; .
+> without BMI2 => 5 ; . ; !6
+== parents-made-from-children
+P Make each parent after all its children.
+0 looks for a node that is ready, makes it, looks again
+1 passes over the nodes that are left
+2 `bevy-022` a counter for each parent and a queue of finished nodes
+3 `bevy-022` a counter for each parent, made right after its last child
+4 `embree-016` from the roots down with a stack, children return their summary
+5 an order worked out once and kept
+6 `box2d-001` nodes stored so that parents come before children, one pass from the back
+> the storage order can be chosen => 6 ; .
+> the storage order is given, the tree stays the same between passes => 5 ; . ; !6
+> the storage order is given, a new tree each time => 2 ; ^(5000|200000) ; !5,6
+N A new storage order changes the index of every node: all indices kept elsewhere must be changed as well.
+== phases-over-nested-parts-of-a-table
+P Several phases loop over nested parts of one table.
+0 each phase tests every entry for its level
+1 the levels in an array of their own, 16 tested at a time
+2 `libvips-064` a list of entries for each phase
+3 `entt-049` a packed table for each phase
+4 `astcenc-074` the table sorted by level, so each part is the start of it
+5 (making the order) a sort by level
+6 `astcenc-074` (making the order) a pass for each level
+7 `astcenc-074` (making the order) places counted, then filled
+8 `filament-002` (making the order) a partition for each border
+9 `embree-012` (making the order) entries set aside for one phase only
+> parts nested in each other => 4 ; phase [012]: ns per phase|any phase: ns per phase
+> making the order, build with AVX2 or better => 6 ; native:making the order ; !9
+> making the order for one phase only => 9 ; base:making the order
+N When the parts are not nested, a packed table for each phase (`entt-049`) is as fast as the sorted table but takes the memory once for each phase.
+== positions-of-matching-slots
+P List the positions of the used slots, or of the rows that pass a test.
+0 a branch for each slot
+1 `duckdb-095` the position always written, the count grows by the test
+2 `abseil-006` a mask for each group of slots, a loop over its set bits, stop at the known count
+3 `polars-116` a word of 64 flags at a time, full words as a range
+4 `croaring-034` a table of positions for each byte of the mask
+5 `croaring-066` a compress instruction
+> with AVX-512 => 5 ; .
+> without AVX-512 => 1 ; , (10|50|87|99)% used ; !5
+> without AVX-512, about 1% used => 2 ; , 1% used ; !5
+== power-with-a-public-exponent
+P A power modulo a large prime with an exponent that is no secret.
+0 starts from one, a square for each bit and a product for each set bit
+1 `boringssl-002` starts from the base instead of from one
+2 windows of 4 bits, starting from one
+3 `boringssl-002` windows of 4 bits, starting from the first window
+4 `cpython-015` sliding windows of 5 bits
+5 fixed windows of 5 bits
+6 `boringssl-010` a planned chain for one constant exponent
+> a constant exponent with long runs of equal bits => 6 ; ^exponent (2\^250 - 1|p - 2)\]?$
+> small exponents with few set bits => 1 ; ^exponent (3|65537)$
+> any exponent of 64 bits or more => 4 ; ^random exponent of (64|250) bits$
+N For inverses see the path `inverses-modulo-a-prime`, for roots of quotients `root-of-a-quotient-modulo-a-prime`.
+== product-of-many-factors
+P The product of many positive numbers that leaves the number range on the way.
+0 a sum of logarithms
+1 `sleef-027` mantissas multiplied, the exponents added in a whole number
+2 `sleef-027` the same with 16 products side by side
+3 `sleef-027` the same in 4 vector lanes
+4 `astcenc-050` a logarithm for the product of every 8 factors
+5 `eigen-062` the size looked at after every 16 factors
+6 `eigen-062` the same in 4 vector lanes
+> sizes known to be moderate (such as chances from 1e-6 to 1) => 6 ; shares from 1e-6 to 1: ns
+> sizes of any kind => 3 ; sizes from .*: ns
+N B, C, D, F and G are also thousands of times more exact than the sum of logarithms.
+N For the cost in bits of a few symbols see the path `cost-in-bits-of-several-symbols`.
+N If the logarithm is wanted: logarithm of the mantissa product plus exponent times ln 2, one logarithm in all.
+== readers-of-rarely-replaced-data
+P Many threads read data that is replaced seldom.
+0 one shared count of readers
+1 `embree-079` a counter for each reader thread
+2 a mutex
+3 a read-write lock
+4 `crossbeam-066` a read-write lock for each thread, the writer takes all
+5 `duckdb-146` a counted snapshot taken for each read
+6 `nats-071` `varnish-109` each thread keeps its own reference and compares a generation number
+7 `lmdb-044` each thread writes the version it reads into a slot of its own
+> data replaced seldom => 6 ; never replaced|after 20,000
+> data replaced after a few hundred reads, several threads => 7 ; ^[48] threads, replaced after 500
+N The old data lives until each thread has read again (G); with H the writer knows when it can go.
+N In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
+== rising-keys-in-a-sorted-list
+P Look up many rising keys in one sorted list.
+0 a binary search over the whole list for each key
+1 `rocksdb-002` a binary search from the last place to the end
+2 `questdb-012` leaps by the average distance
+3 `croaring-003` `rocksdb-002` leaps that double from the last place
+4 `questdb-012` first the average distance, then doubled
+5 `tigerbeetle-016` a walk through both lists
+6 `croaring-044` eight searches in step
+> a key for every few entries => 5 ; a key for every 4$
+> keys about 100 entries apart, spread evenly => 5 ; ^list of 1000000, a key for every 100$
+> keys in clusters => 3 ; in clusters
+> keys thousands of entries apart, spread evenly => 6 ; a key for every 10000$
+N This page is for keys that are known to rise; for keys in any order see the path `many-keys-searched-in-one-sorted-list`.
+== root-of-a-quotient-modulo-a-prime
+P The square root of a quotient modulo a large prime.
+0 the inverse as one power, the root as a second one, bit by bit
+1 `boringssl-010` the same two powers with planned chains
+2 `libsodium-004` root and quotient from one power, bit by bit
+3 `libsodium-004` `boringssl-010` one power with a planned chain
+4 `boringssl-009` one inverse for 16 numbers, then a root for each
+> any count => 3 ; ^root of
+== rows-inside-time-window
+P For each row of a sorted time column, find the first row inside a time span.
+0 walks back from the row each time
+1 a binary search over all rows
+2 a binary search over the rows from the last start on
+3 `tigerbeetle-016` two cursors that only move forward
+4 `croaring-003` doubled steps from the last start
+5 `duckstation-313` cursors, and rows with the same time handled once
+> windows of about 30 rows or more, times differ => 3 ; (even|gaps), span (30|10000)
+> many rows with the same time => 5 ; bursts
+> windows of about one row => 0 ; (even|gaps), span 1$
+N One window for each row, so the edges move by about one row. If the output points are far apart, use the path `window-edges-over-sorted-times`.
+== short-text-keys-in-a-table
+P Give each different short text a number with a hash table.
+0 hash made byte by byte; one search to look, one more to insert
+1 `tigerbeetle-001` one search that finds or inserts
+2 `xxhash-005` short texts hashed with two overlapping loads
+3 `xxhash-005` `tigerbeetle-001` both, only numbers in the table
+4 `xxhash-005` `tigerbeetle-001` both, short texts hashed by words
+5 `duckdb-007` `duckdb-011` the hash kept in the slot next to the number
+6 `duckdb-007` `duckdb-011` `xxhash-005` the same with the hash for short texts
+7 `duckdb-007` `duckdb-011` `xxhash-005` `arrow-115` the same, large tables filled more
+8 `duckdb-007` `duckdb-011` `xxhash-005` the same, table made for the expected number of texts
+9 `duckdb-007` 16 bits of the hash packed with the number
+10 `clickhouse-065` 7/8 full, in the order of the hash
+11 `abseil-081` tags for eight slots in one word
+12 `abseil-081` `arrow-114` the same, numbers as narrow as the table allows
+13 `abseil-081` `arrow-114` `arrow-115` the same, large tables filled more
+14 `abseil-081` `tigerbeetle-085` 16 tags in a vector register
+> up to a few hundred texts => 8 ; ^20000 rows
+> about 10,000 texts => 14 ; ^100000 rows
+> hundreds of thousands of texts => 13 ; ^300000 rows
+== smoother-of-a-control-value
+P Smooth a control value sample by sample toward a target that changes once for a block.
+0 y = y + w * (target - y)
+1 `opus-058` a * y + b, with b worked out once for the block
+2 `kfr-027` only the distance to the target is multiplied, one sample at a time
+3 `kfr-027` the distance, eight samples at once by a ratio
+4 `faust-012` one test for each block whether the value has settled
+5 (with a gain) the gain applied to each output
+6 (with a gain) the gain applied to the target
+7 `opus-058` (with a gain) as B, gain on the output
+8 `opus-058` (with a gain) as B, gain on the target
+9 `kfr-027` (with a gain) as D, gain on the target
+> no gain => 3 ; ^(1|1000) smoothers.*no gain$ ; one smoother that nearly always rests: test it once for a block as well (`faust-012`)
+> with a gain => 9 ; ^(1|1000) smoothers.*with gain$
+N D and J also have the smallest error and come to rest exactly on the target.
+N If an exponential or another costly function follows, see the path `voice-with-controls-that-settle`.
+== spare-room-of-several-heaps
+P Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
+0 each heap may grow by a fixed share of its live data
+1 the same room for each heap
+2 `v8-173` room by the square root of live size times speed of allocation
+3 `v8-173` the same without the speed
+4 `caffeine-002` room moves to the heap where it gains most
+> many heaps, or heaps of any kind => 2 ; ^(4 heaps|12 heaps|2 heaps).*cleaning?$
+N These are times of a model, not of a real collector.
+== split-of-a-cache-for-changing-use
+P A cache with a part for new keys and a part for proven keys; how large should each be?
+0 `caffeine-025` a fixed 1% for new keys
+1 a fixed 20% for new keys
+2 a fixed 80% for new keys
+3 `caffeine-027` the border is moved and the hit rate watched
+4 `caffeine-002` hits for each slot at the edges compared, the border moves to the better side
+5 `caffeine-008` several settings tried on miniature caches
+6 `memcached-063` parts sized by the idle time of their last entries
+> the use is not known, or changes => 4 ; .*: hits$ ; @%
+N In bursts of new keys, moving the border by the hit rate (`caffeine-027`) was up to 1.03x better.
+== take-excluded-ids-out
+P Copy a sorted list of ids without those of a second sorted list.
+0 a search in the excluded ids for each id
+1 `kafka-011` one walk through both lists
+2 `kafka-011` one walk without branches
+3 `croaring-003` jump to each excluded id, copy the run between
+4 a binary search for each excluded id, copy the run between
+5 `croaring-060` blocks of 8 compared all with all
+6 a bitset of the excluded ids
+> more than about 1% excluded => 5 ; (1000 ids, (125|500)|50000 ids, (6250|25000)|2000000 ids, (31250|250000|1000000)) excluded
+> few excluded => 3 ; (1000 ids, 15|50000 ids, (1|50)|2000000 ids, (1|2000)) excluded
+== text-column-in-one-piece
+P An operation on every text of a column that lies in one block of bytes with a list of borders.
+0 each text cut out and changed with a table
+1 `abseil-084` each text cut out, letters changed with a range test
+2 `polars-077` all bytes of the block changed at once with a table
+3 `polars-077` `abseil-084` all bytes at once with a range test, borders kept
+4 `polars-077` the block copied, then changed in place
+5 `polars-077` the same with a branch for each letter
+6 (length after quoting) quotes counted in each text
+7 `duckdb-110` (length after quoting) the whole block asked first for a quote
+8 `polars-077` (length after quoting) one running count over the block
+9 (UTF-8 test) each text tested
+10 `polars-032` (UTF-8 test) the block tested at once, then the borders
+11 `duckdb-110` `polars-032` (UTF-8 test) first asked whether all bytes are below 128
+> change that keeps the length => 3 ; ^capital letters
+> quoted length, quotes are rare in the whole block => 7 ; ^quoted length.*quotes: none
+> quoted length, quotes occur => 8 ; ^quoted length.*quotes: (one|many)
+> UTF-8 test => 11 ; ^UTF-8 test.*(ASCII|some letters)
+N A wrong byte ends the test of long texts early when each text is tested on its own (J).
+N The range test leaves bytes of 128 and above as they are; check that the table in the code does the same.
+== totals-by-a-short-key
+P Add up values by a key of 2, 4 or 8 bytes.
+0 a general table: keys as bytes on the heap, hash over bytes
+1 `questdb-068` key and sum side by side in the slot, key 0 means empty
+2 `questdb-068` `abseil-081` the same with a tag byte for each slot
+3 `clickhouse-064` keys and sums in two arrays, the sum in the slot itself
+4 `duckdb-001` an array addressed by the key
+> keys of 16 bits => 4 ; of 16 bits
+> keys of 32 bits => 1 ; of 32 bits
+N With an array, a key with the sum 0 looks like a missing key; keep a bit for each key if that matters.
+== value-for-each-constant
+P Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
+0 a pass over all rows for each constant, with a mask of open rows
+1 the same, stopped when no row is open
+2 `duckdb-049` a list of the open rows, shorter after each constant
+3 `datafusion-068` constants in a hash table, results from an array
+4 `datafusion-068` `datafusion-081` each row compared with all constants in lanes, then the result from an array
+5 each row tests the constants in turn
+6 `duckdb-001` the value itself is the index
+> up to about 32 constants => 4 ; ^(2|8|32) constants( close together)?, (all rows|half|1%)
+> hundreds of constants, far apart => 3 ; ^200 constants, all rows
+> hundreds of constants, close together => 6 ; ^200 constants close
+> nearly all rows match the first constant, 8 constants or more => 5 ; ^(8|32|200) constants, nearly
+== visit-hit-children
+P A node test gives a mask of hit children and their distances; visit the nearest first.
+0 the hits listed and sorted, then pushed
+1 `dav1d-004` the hits listed with an insertion sort
+2 `embree-028` a loop over the set bits, short paths for one and two hits
+3 `embree-028` `kfr-021` the same, a sorting network for three and four hits
+4 `embree-044` all lanes sorted with the lane number in the low bits of the key
+5 `embree-028` `embree-044` short paths for one and two hits, else all lanes sorted
+6 `jolt-045` hit lanes shifted to the front
+> 4 children => 5 ; ^4 children, (0 to 2|any number|3 or more|all hit).*500 nodes|^4 children, all hit
+> 4 children, many nodes, hits hard to predict => 4 ; ^4 children, (any number|3 or more).*100000
+> 8 children, tree larger than the branch predictor can learn => 5 ; ^8 children.*100000
+> 8 children, few nodes visited again and again => 2 ; ^8 children.*500 nodes
+== voice-with-controls-that-settle
+P A smoothed control goes through a costly function (exponential, sine) for every sample.
+0 smoother and function run for each sample
+1 `duckdb-094` the function is called only if its input differs from the last one
+2 `faust-012` one test for each block; a settled control takes a loop without both
+3 `cmsisdsp-028` a polynomial in vector lanes instead of the library function
+4 `faust-012` `cmsisdsp-028` settled test, else the polynomial
+5 `faust-012` `faust-076` settled test, and steps of 16 samples while the control moves
+6 steps of 16 samples always
+7 `faust-012` `kfr-027` settled test, else eight levels at once by a ratio
+> steps of 16 samples are fine enough => 5 ; voices ; if the target changes once in thousands of blocks, H is up to 1.4x faster
+> each sample must be exact => 7 ; voices ; !5,6
+N The settled test must ask whether another step leaves the value exactly as it is; a tolerance would stop a value that still moves.
+== whole-power-with-a-varying-exponent
+P A whole number raised to a small power that differs from value to value.
+0 squaring with a test for each bit, out when none is left
+1 `faust-031` a fixed number of squarings, a selection for each bit
+2 `cpython-015` groups of three bits with a table for each base
+3 `fmt-006` the factors of two taken out, then a shift
+4 `ppsspp-156` a table of all results for small bases
+> many independent pairs => 1 ; ^(exponents spread|mostly small|the same).*any base
+> bases below 16, build without AVX2 => 4 ; base:bases below 16
+> each result goes into the next base, or the exponent is nearly always 1 => 2 ; next base|base:nearly always 1, any base
+== window-edges-over-sorted-times
+P Find both edges of a sliding time window in a sorted list of times, for many output points.
+0 a binary search in everything behind the last edge
+1 `tigerbeetle-016` `haproxy-003` a cursor that steps forward
+2 `victoriametrics-005` a search around the place that the last step predicts
+3 `pebble-012` the next entry tested, then a search
+4 `croaring-003` doubled steps from the last edge
+5 `victoriametrics-005` `croaring-003` the predicted place, then doubled steps
+> up to about 5 samples for each step => 1 ; , [15] samples
+> 40 samples or more for each step, samples spread evenly => 5 ; (even|jitter), (40|1000) samples
+> 40 samples or more for each step, samples in bursts => 4 ; bursts, 40 samples
+N One window for each output point, with many samples between two points. If each row has a window of its own, use the path `rows-inside-time-window`.

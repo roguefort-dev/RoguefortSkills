@@ -21,6 +21,7 @@ The reader of the report is a developer who knows their codebase but has not see
 
 - `references/examples/<prefix>.md` has before/after code examples for some cards, keyed by the same id (`opus-012` lives in `examples/opus.md`). An example headed "Generic form" is language-neutral before/after pseudocode of the technique, written to translate to any language; its ranges (`0..n`) leave out the end unless written `..=`. The others are real changes from cited commits, cut down to the lines that show the technique, with a one-sentence signal describing the code shape to look for. Fetch one card's examples with `awk '/^## opus-012 /{p=1;print;next} /^## /{p=0} p' references/examples/opus.md`. Not every card has examples yet; an empty result means the card has none.
 - `references/benchmarks.md` records head-to-head results. When two techniques optimised the same starting point, both were implemented against the same naive function and timed; a technique that lost on every input size and data shape was removed, so the card you find is the measured best for its starting point. Where the winner depends on size or data, both cards remain and their generic examples show the difference.
+- `references/paths/` holds upgrade paths: one page for each problem that several techniques solve. A page lists the versions the code may have now (A, B, C ..., from the plain original on), each with a sign to recognise it by, and names the version to go to directly for each case, with the measured gain over every other version. `references/paths/README.md` lists the problems and the technique ids on each page. They save a second and third review: code that has step B already, or none, goes to the best version in one change.
 
 The index files total about 1.2 MB and the cards about 9 MB. Read index files whole; pull cards by id, and pull examples only for cards you are verifying. Reading a whole cards or examples file is rarely worth it.
 
@@ -82,6 +83,19 @@ Then verify each match:
 2. Go back to the code and confirm the precondition actually holds. Read the function and its callers; check whether the result is really recomputed, reallocated or searched the way you think. Search for an existing implementation of the same idea elsewhere in the codebase, since a cache or pool may already exist one layer up.
 3. Check the card's pitfall against this code and carry it into the report as the stated risk.
 4. If the card has a "Where it doesn't help" line, compare each case with this code: its data sizes, value ranges, thread count and instruction set. When a case fits, pull the card that the line links to and report that one; when the line names no other card, drop the match or state the limit in the report. When you cannot tell, report the technique with the case and the linked id as the alternative.
+5. Look for an upgrade path. Read `references/paths/README.md` once, before you verify the first match, and open the page when it lists the matched id or describes the problem of the code:
+   - Decide which version the code has now, by what it does and not by its names. It may be one in the middle, or a mixture; then take the closest and say so.
+   - Pick the case under "Go straight to" that fits the data sizes, value ranges, thread count and instruction set of this code. When you cannot tell which case holds, name the target of the likeliest one and the condition under which another is right.
+   - Report one opportunity: from the version found directly to the target, with all its ids and the measured gain over the version found. Do not report the steps between, and do not report a technique of the page that the target beats.
+   - When the code already is the target for its case, or the gain over its version is within a few percent, the problem is solved: report nothing for it.
+   - When two pages fit, take the one whose problem covers everything the code does with the data; the notes of the pages say how neighbours differ.
+   - When the size of the data lies between two cases, take the nearer one and say that the size itself was not measured.
+   - The gains come from compiled code on one machine. For C, C++, Rust, Zig and similar code quote them as measured there; for Go, Java, C#, JavaScript or Python say only which version is better and why, and leave the figures out.
+   - A range that starts below 1 means the target lost in some case. Report it when this code is not that case, and name the case as the risk.
+   - A page is about its problem at its scale. If the code only looks like it (a list of eight items changed on a click), it is not a match.
+   - When the target has no card, cite the page by its name.
+   - Follow the page's notes, for example that a version is not safe for secret input. When a note points to another path, check whether that is the real problem.
+   The review also visits code that matches no technique you read but has the problem of a page; the list of problems is there to be compared with your notes too.
 
 Drop a match only when it is wrong: the technique is already in place, the precondition does not hold on a close read, or the change would alter behaviour the program depends on. Do not drop it for being cold or small. Every reported entry must be true, because a false entry costs the reader an investigation; within that constraint, report everything.
 
@@ -113,7 +127,7 @@ The report contains, in order:
 3. **Opportunities**: one section each, with
    - location as `path/to/file.ext:line` (every site if several),
    - what the code does now, with a short excerpt of the actual code,
-   - the technique or techniques: id, title and the principle in a sentence, plus one line on how the source project used it,
+   - the technique or techniques (for an upgrade path: the version found, the version to go to, and the page): id, title and the principle in a sentence, plus one line on how the source project used it,
    - the proposed change, concrete enough to implement, with a sketch of the new code where that helps,
    - runs, impact with its mechanism, confidence, effort, risk, and how to verify.
 4. **Coverage**: every unit reviewed with its file count and number of opportunities, plus what was excluded (vendored, generated).

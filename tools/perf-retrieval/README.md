@@ -12,6 +12,8 @@ The card files in `skills/perf-opportunities/references/cards/` are the source o
 node tools/perf-retrieval/library.mjs check        # validate every card (7 lines, or 8 with "Where it doesn't help"; valid id, lens and links)
 node tools/perf-retrieval/library.mjs build        # regenerate references/index/ and references/README.md
 node tools/perf-retrieval/library.mjs build --dry  # show what would change
+node tools/perf-retrieval/paths.mjs check          # upgrade paths: every id exists, every case was measured, each target is the fastest or its exception is shown
+node tools/perf-retrieval/paths.mjs build          # write references/paths/ from paths/*.txt and paths/measured.json
 ```
 
 ## Mining a project into cards and examples

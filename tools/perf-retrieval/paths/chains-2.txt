@@ -1,0 +1,228 @@
+== groups-that-have-all-keys
+P Find all groups (tables, documents, entities) that hold every one of a few wanted keys.
+0 every group is asked for each key
+1 every group, its keys as bits tested at once
+2 `bevy-005` start with the groups of the rarest key, test only those
+3 `croaring-003` the group lists of the keys crossed by galloping
+4 `filament-004` for each key a bitset of groups, combined with AND
+5 `bevy-045` the query is prepared and its result kept, new groups added
+6 `bevy-045` `bevy-026` the same, and a generation number is compared first
+7 `bevy-045` the prepared query found through a hash of its keys
+8 `bevy-045` prepared query while new groups arrive
+> the same query comes again => 6 ; rare|common|never meet
+> each query is new => 2 ; one key is rare|two keys that never meet ; !5,6,7,8 ; the bitsets of E are better with a few thousand groups or fewer and when all keys are common
+> each query is new and all keys are common => 4 ; all keys are common ; !5,6,7,8
+> new groups arrive between queries, up to a few thousand groups => 2 ; ^(100|2000) groups and 1 to 256
+> new groups arrive between queries, tens of thousands of groups => 8 ; ^50000 groups and 1 to 256
+== hash-table-churn-deletions
+P Keep an open-addressing table fast while entries are added and deleted all the time.
+0 deleted slots are marked and not counted when the table decides to rebuild
+1 `capnp-011` deleted slots count as filled; the rebuild takes the size for the live entries
+2 `capnp-011` `hashbrown-017` the same, but if the live entries fill more than a third of the slots at a rebuild, the table doubles (so 200,000 live entries get 1,048,576 slots, where B gives 524,288)
+3 `box2d-010` no marks: later entries are shifted back
+> any size, memory for a full step to spare => 2 ; .
+> deletions without marks wanted => 3 ; live (100|200000) ; !2 ; at 5,000 entries counting the marks was faster
+== hash-table-nearly-full
+P An open-addressing table that must be nearly full to save memory.
+0 (bucket scheme) one bucket of slots for each key
+1 `dragonfly-001` (bucket scheme) one bucket and a shared stash
+2 (bucket scheme) two buckets, the first with room is taken
+3 `dragonfly-002` (bucket scheme) two buckets, the emptier one is taken
+4 `dragonfly-002` (bucket scheme) the emptier one, and an entry pushed aside if both are full
+5 `dragonfly-001` (bucket scheme) two buckets and a stash
+6 `dragonfly-001` `dragonfly-002` (bucket scheme) the emptier one and a stash
+7 `dragonfly-001` `dragonfly-002` `dragonfly-040` (bucket scheme) emptier one, push aside, stash and hints
+8 linear probing, kept half empty
+9 linear probing, nearly full
+10 `clickhouse-065` linear probing in the order of the hash, nearly full
+11 `abseil-081` a tag for each slot, compared a group at a time
+12 `rocksdb-015` two groups of four slots for each key
+13 `dragonfly-001` `dragonfly-002` `dragonfly-040` segments with tags and hints
+14 segments without tags
+15 segments without hints
+16 segments, time of splits included
+> look-ups that mostly hit, table fits the caches => 11 ; ^(2703|3563|3891|86507|114032|124518) keys.*, found
+> look-ups of any kind, table of a million keys or more => 11 ; ^(1384120|1824522|1992294) keys.*(absent|half found)
+> many absent keys, table fits the caches and is 87% full => 13 ; 3563 keys, 87%, absent|114032 keys, 87%, absent ; !12 ; two groups of four (M) are faster still in a build without AVX2
+> memory for growth in small steps => 7 ; ^space ; @bytes
+N The half-empty table (I) is the fastest to fill and for hits in tables far larger than the caches; it takes 1.7 to 2x the memory.
+== insert-into-a-long-sorted-list
+P Insert keys into a long sorted list.
+0 one array: search, then move all entries behind the place
+1 `sqlite-005` the end is tried first
+2 a chain of blocks of about 128 entries, end tried first
+3 `redis-015` blocks of 128 entries below an index
+4 `redis-015` a B-tree from the library
+5 a batch inserted key by key
+6 `croaring-009` a batch: blocks moved once, from the back
+7 `croaring-029` a batch: merged into a new array
+8 `croaring-076` a batch: old entries moved to the end of the buffer, then merged toward the front
+> keys come in rising order => 1 ; all at the end
+> keys one at a time, 30,000 entries or more => 3 ; into (30000|1000000), random
+> keys one at a time, about 1,000 entries => 4 ; into 1000, random ; reading the whole list takes 1.5 to 3.5x as long as with an array or blocks
+> a batch of 1/16 of the list or more => 8 ; a batch of (500 into 1000|62 into|15000|1875|3906)
+> a batch of a few keys => 6 ; a batch of (3|4|117) into
+== intersect-two-sorted-lists
+P Find the common entries of two sorted lists.
+0 one walk through both lists with branches
+1 one walk without branches
+2 `croaring-003` the longer list is searched with doubled steps from the last place
+3 `croaring-003` a walk that starts to skip ahead after 8 losses in a row
+4 blocks of the longer list skipped by their last entry
+5 `sqlite-015` a few steps, then a search
+6 `croaring-060` blocks of 8 compared all with all, no branches
+7 `croaring-060` blocks of 8, with branches
+8 `croaring-060` `croaring-042` blocks of 8, one loop body for each outcome
+> lists of similar length (up to about 4 to 1) => 8 ; (4096 and 4096|1024 and 4096|65536 and 65536|16384 and 65536|1048576 and 1048576|262144 and 1048576) entries ; without AVX2 and with entries in runs, G is up to 1.5x faster
+> one list 60 times longer or more => 2 ; , (4 and 4096|64 and 65536|1024 and 1048576|64 and 4096|1024 and 65536|16384 and 1048576) entries ; with evenly spread entries and 64 to 1, skipping blocks (E) is up to 3.1x faster
+> entries in runs, one list about 16 times longer => 2 ; runs, (256 and 4096|4096 and 65536|65536 and 1048576)
+> entries spread evenly, one list about 16 times longer => 4 ; even, (256 and 4096|4096 and 65536|65536 and 1048576)
+N The versions that compare blocks need lists without repeated values.
+N E: before looking into a block of the longer list, compare its last entry with the wanted one, and skip the whole block while it is smaller.
+== inverses-modulo-a-prime
+P Inverses of numbers modulo a large prime.
+0 the power p - 2, bit by bit, for each number
+1 `boringssl-002` the same, but starting from the number and not from one
+2 `boringssl-010` the power with a planned chain of squares and products
+3 halving of long numbers (time depends on the input)
+4 `boringssl-062` many steps on the low word, applied to the long numbers at once (time depends on the input)
+5 `boringssl-009` one inverse for the whole batch, bit by bit
+6 `boringssl-009` `boringssl-010` one inverse for the batch, planned chain
+7 `boringssl-009` `boringssl-062` one inverse for the batch, steps on the low word (time depends on the input)
+> two numbers or more, inputs public => 7 ; ^(2|4|16|100|1000) numbers
+> two numbers or more, inputs secret => 6 ; ^(2|4|16|100|1000) numbers ; !3,4,7
+> one number, input public => 4 ; ^1 numbers
+> one number, input secret => 2 ; ^1 numbers ; !3,4,7
+N Secret inputs must not reach a version whose time depends on the input (D, E, H), however fast it is.
+N One zero in the batch makes every result zero: replace zeros by one and put the zeros back at the end; for secret inputs do this without a branch.
+== keys-of-a-table-that-is-filled-once
+P A table that is filled once and then only read.
+0 linear probing, an entry takes the first free slot
+1 `clickhouse-065` entries in the order of their hash, so a miss stops early
+2 `abseil-081` a tag for each slot, compared a group at a time
+> table in the caches, most keys present => 2 ; ^64 KB.* 0% absent
+> table in the caches, up to 80% full => 2 ; ^64 KB, (50|80)% full, (50|100)% absent
+> table in the caches, more than 90% full and many keys absent => 1 ; ^64 KB, 93% full, (50|100)% absent
+> table larger than the caches, most keys absent => 2 ; ^8192 KB, .*100% absent
+> table larger than the caches, most keys present => 0 ; ^8192 KB, .* 0% absent
+== lanes-that-a-mask-selects-in-memory
+P Read or change only those of a group of neighbouring values that a mask selects.
+0 a test and an access for each lane
+1 `embree-028` a loop over the set bits of the mask
+2 `h2o-077` a short path for full groups, a loop for the others
+3 `h2o-077` a full vector load unless it would cross into the next page
+4 a full vector load always (the memory behind is known to be readable)
+5 a masked load
+6 a full load if the group is full, else a masked load
+7 a masked store
+8 `ispc-039` load, blend, full store
+9 `eigen-054` narrow stores for the first lanes
+> read, all lanes known to be readable => 4 ; add up
+> read, the end may touch a page that is not mapped => 3 ; add up ; !4,5,6 ; a masked load is as good for 32-bit lanes with AVX2
+> change, no other thread writes the lanes that stay => 8 ; change .* lanes
+> change an array, other threads may write the lanes that stay => 7 ; change .* of an array ; !8,9
+== length-of-long-vector
+P The length (2-norm) of a vector without squares that leave the number range.
+0 hypot after hypot
+1 a scale checked for each item
+2 the largest entry first, all divided by it
+3 `eigen-063` the largest entry first, all multiplied with a power of two
+4 `eigen-062` block by block, dividing by the largest of the block
+5 `eigen-062` `eigen-063` block by block, power of two
+6 `eigen-062` `eigen-063` the same in blocks of 256
+7 `opus-030` a plain sum of squares, checked at the end; the safe way only if the check fails
+8 a plain sum of squares, not safe
+9 (many complex sizes) hypot for each number
+10 (many complex sizes) scaled by the larger part
+11 `opus-030` (many complex sizes) plain square roots, the peak checked at the end
+> ordinary values, any length => 7 ; ^(4|30|1000|50000|2000000|20000000) floats, ordinary ; !8
+> very large or very small values are common => 5 ; ^(30|1000|50000|2000000|20000000) floats, (one|near)
+> complex sizes, ordinary values => 11 ; complex sizes added, ordinary
+> complex sizes, very large values are common => 10 ; ^(1000|1000000) complex sizes added, one
+== lower-case-header-name
+P Check a short name for illegal bytes and make it lower case.
+0 a full test and conversion for each byte
+1 `curl-090` a table with 256 entries that gives the letter or "illegal"
+2 a loop for each class of bytes
+3 `haproxy-086` `capnp-035` eight bytes in one word
+4 `postgresql-125` 16 bytes with a vector range test, rare bytes handled apart
+> usual names => 4 ; usual names|small letters|capitals
+> many digits and rare signs => 1 ; digits and rare
+== many-keys-searched-in-one-sorted-list
+P Find the places of many keys in one sorted list.
+0 a new binary search with branches for each key
+1 `folly-044` a binary search without branches for each key
+2 `croaring-044` searches in batches of 256, in step
+3 `croaring-044` `folly-044` the same, with the compare kept free of branches
+4 `croaring-044` eight searches in step
+5 `pebble-012` the last place is tried first
+6 the last key only limits the next search on one side
+7 `croaring-003` doubled steps from the last place
+8 the keys are sorted first, then doubled steps
+> keys in any order, or a list larger than the caches => 3 ; random keys|^16000000 items, (rising|nearly|keys in)
+> keys in any order but close together => 3 ; keys in clusters
+> rising keys close together => 7 ; dense rising|^1000 items, (rising|nearly)
+> rising keys far apart => 3 ; ^100000 items, (rising|nearly)
+N If the keys always rise, use the path `rising-keys-in-a-sorted-list`: it also has the walk through both lists, the fastest for a key every few entries.
+== map-from-small-codes
+P A map from small whole numbers to values.
+0 a hash table
+1 `duckdb-001` an array with a place for every code
+2 `tantivy-070` pages of an array, made when needed; a hash table if they are thin
+3 `entt-049` an array of places and packed pairs
+4 `luajit-004` an array for the dense part and a hash table for the rest
+> a tenth of the codes or more in use => 1 ; ^(all codes|10%).*(build|lookups)
+> one code in 1,000, table filled often => 0 ; ^0\.1%.*build
+> one code in 1,000, table asked often => 1 ; ^0\.1%.*lookups ; it takes about 120x the memory of the hash table
+N When it is not known how many codes will come, `luajit-004` never takes more than about 1.05x the smallest memory.
+N If the program also loops over all entries, use the path `few-records-for-many-numbers`.
+== mostly-zero-bytes-times-a-small-matrix
+P Multiply a vector that is mostly zero with a small matrix of bytes.
+0 output after output over all inputs
+1 `liquiddsp-069` input after input, so the inner loop runs over neighbouring outputs
+2 `rocksdb-131` the same, blocks of zeros skipped a word at a time
+3 all blocks of 4 inputs multiplied, none skipped
+4 `brotli-023` a branch for each block that is zero
+5 `croaring-034` a mask of the blocks that are not zero, a table of positions
+6 `jpegturbo-079` `x264-092` the mask, then a loop over its set bits
+7 `stockfish-007` the blocks noted while the inputs are clamped
+8 `croaring-066` the mask, then a compress instruction
+9 (order of the inputs) as it is
+10 `stockfish-099` (order of the inputs) inputs that are zero together put side by side
+11 `stockfish-099` `croaring-034` inputs reordered, then the mask with a table
+> 80% zeros or more => 7 ; outputs, (85|97)% zeros
+> half zeros or fewer => 3 ; outputs, (5|50)% zeros$
+> zeros come in groups of inputs => 11 ; zeros by groups \(about 88%\)$
+N Zeros skipped one input at a time are close to C. If the code that makes the inputs cannot be changed, take F in place of H. The figures are for bytes.
+N Reordering (`stockfish-099`) stacks with every way to skip blocks.
+== nearest-of-a-few-centres
+P Find the nearest of a few centres for each item.
+0 item by item, centre by centre
+1 one item, one centre in a vector register
+2 `faiss-067` one item against 8 centres at once
+3 8 items at once, all distances stored, then the smallest looked for
+4 `astcenc-057` 8 items at once, the best so far kept in an array
+5 `astcenc-057` `faiss-063` 8 items at once, the best so far kept in registers
+6 `astcenc-057` `faiss-063` `faiss-016` the same, distance from lengths and products
+> squared distances => 6 ; .
+> small differences between large coordinates matter => 5 ; . ; !6 ; lengths and products lose digits there
+== nearest-pattern-of-a-grouping
+P Find the table entry whose grouping of items disagrees least with a given one.
+0 label by label, for every order of the labels
+1 `ffmpeg-019` a table of label pairs counted once, orders scored from it
+2 `liquiddsp-035` a bit mask for each group, xor and popcount
+3 `astcenc-036` masks, each mismatch counted once
+4 `astcenc-036` `ffx-027` the masks in an array of their own
+5 `astcenc-036` `ffx-027` `entt-049` only valid entries, packed
+6 `astcenc-036` `ffx-027` `entt-049` `astcenc-014` the same, without entries that are equal under other labels
+7 `astcenc-036` `astcenc-014` `faiss-103` the same, bits counted with a shuffle
+> three or four groups, or a machine with a popcount instruction => 6 ; ^[34] groups|native:^2 groups
+> two groups, no popcount instruction => 7 ; base:^2 groups
+== newest-symbol-to-the-front
+P A move-to-front list of up to 256 symbols.
+0 entries moved back one by one
+1 `croaring-009` one block move
+2 overlapping blocks of 16, from the end
+3 `meshopt-072` the first 16 places in a register, turned by a shuffle
+> any stream => 3 ; .
+N For byte symbols in long streams; a short list of recent items in an application gains nothing.

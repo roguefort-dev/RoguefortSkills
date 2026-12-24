@@ -1,0 +1,67 @@
+# Upgrade paths (61)
+
+One page for each problem that several techniques solve. A page lists the versions the code may have now, from the plain original to the best, and names the version to go to directly for each case. Every number is the time of a version divided by the time of the target, measured on one machine (Ryzen 9 7900X, builds for plain x86-64 and for all its instructions; in both builds some versions are functions written for AVX2 or AVX-512, which a program can choose at run time); below 1 means that version was faster in some case.
+
+Format: `page` | problem | techniques on it
+
+- `absent-keys-and-table-fill` | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it. | abseil-081 clickhouse-065 velox-002
+- `add-many-ids-to-a-set` | Add batches of 32-bit ids to a set. | clickhouse-057 croaring-001 croaring-009 croaring-029 victoriametrics-063
+- `any-entry-taken-until-none-is-left` | Take any entry out of a table, again and again, until it is empty. | entt-049 folly-003 haproxy-012 jemalloc-002 rocksdb-002
+- `ascii-lowercase` | Change ASCII letters to lower case, other bytes unchanged. | abseil-084 capnp-035
+- `best-hits-by-score-and-number` | Keep the k best (score, number) pairs out of many. | duckdb-095 faiss-059 faiss-106 lucene-080 lucene-110 tantivy-010
+- `blocks-with-few-values` | Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values). | astcenc-007 astcenc-029 brotli-025 zstd-003
+- `both-ends-of-a-range` | Find both ends of a range in a sorted array. | croaring-003 croaring-044 folly-044 tigerbeetle-080
+- `candidates-after-improvement` | A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result. | embree-004 faiss-059 jolt-004
+- `candidates-with-lower-bounds` | Up to 8 candidates come with lower bounds, then each one gets an exact test. | embree-004 jolt-004 x264-001
+- `changed-places-of-a-small-board` | List the places where two short byte arrays differ. | croaring-034 croaring-066 duckdb-095 redis-130 simdjson-067
+- `common-ids-of-several-lists` | Find the ids that stand in all of several sorted lists. | croaring-003 rocksdb-111 tantivy-006
+- `cost-in-bits-of-several-symbols` | The cost in bits of a group of symbols: a sum of logarithms. | astcenc-050 brotli-051 ffmpeg-069 ffmpeg-128 libdeflate-049 x264-036
+- `dictionaries-merged-into-one` | Join parts of a column that each have codes and a dictionary of their own. | arrow-026 datafusion-093 duckdb-093 envoy-077 questdb-041
+- `dictionary-rows-in-small-batches` | Work out something for each row (a hash, a length) of a dictionary column that comes in small batches. | datafusion-093 duckdb-067 duckdb-093
+- `distinct-values-per-group` | Count the distinct values of each group. | datafusion-020 datafusion-102 rocksdb-004 tantivy-073
+- `elements-read-from-a-shared-list` | Threads read elements of a list that another thread changes now and then. | aeron-051 crossbeam-007 duckdb-146 embree-079 filament-067 nats-071 varnish-118
+- `entries-between-two-clean-ups` | Keep entries in order between periodic passes that visit all of them and drop some. | croaring-009 croaring-029 rocksdb-004 v8-147
+- `few-records-for-many-numbers` | A record for some of many possible numbers, with look-ups by number and loops over all records. | duckstation-099 entt-049 folly-080 haproxy-012 jemalloc-002
+- `groups-that-have-all-keys` | Find all groups (tables, documents, entities) that hold every one of a few wanted keys. | bevy-005 bevy-026 bevy-045 croaring-003 filament-004
+- `hash-table-churn-deletions` | Keep an open-addressing table fast while entries are added and deleted all the time. | box2d-010 capnp-011 hashbrown-017
+- `hash-table-nearly-full` | An open-addressing table that must be nearly full to save memory. | abseil-081 clickhouse-065 dragonfly-001 dragonfly-002 dragonfly-040 rocksdb-015
+- `insert-into-a-long-sorted-list` | Insert keys into a long sorted list. | croaring-009 croaring-029 croaring-076 redis-015 sqlite-005
+- `intersect-two-sorted-lists` | Find the common entries of two sorted lists. | croaring-003 croaring-042 croaring-060 sqlite-015
+- `inverses-modulo-a-prime` | Inverses of numbers modulo a large prime. | boringssl-002 boringssl-009 boringssl-010 boringssl-062
+- `keys-of-a-table-that-is-filled-once` | A table that is filled once and then only read. | abseil-081 clickhouse-065
+- `lanes-that-a-mask-selects-in-memory` | Read or change only those of a group of neighbouring values that a mask selects. | eigen-054 embree-028 h2o-077 ispc-039
+- `length-of-long-vector` | The length (2-norm) of a vector without squares that leave the number range. | eigen-062 eigen-063 opus-030
+- `lower-case-header-name` | Check a short name for illegal bytes and make it lower case. | capnp-035 curl-090 haproxy-086 postgresql-125
+- `many-keys-searched-in-one-sorted-list` | Find the places of many keys in one sorted list. | croaring-003 croaring-044 folly-044 pebble-012
+- `map-from-small-codes` | A map from small whole numbers to values. | duckdb-001 entt-049 luajit-004 tantivy-070
+- `mostly-zero-bytes-times-a-small-matrix` | Multiply a vector that is mostly zero with a small matrix of bytes. | brotli-023 croaring-034 croaring-066 jpegturbo-079 liquiddsp-069 rocksdb-131 stockfish-007 stockfish-099 x264-092
+- `nearest-of-a-few-centres` | Find the nearest of a few centres for each item. | astcenc-057 faiss-016 faiss-063 faiss-067
+- `nearest-pattern-of-a-grouping` | Find the table entry whose grouping of items disagrees least with a given one. | astcenc-014 astcenc-036 entt-049 faiss-103 ffmpeg-019 ffx-027 liquiddsp-035
+- `newest-symbol-to-the-front` | A move-to-front list of up to 256 symbols. | croaring-009 meshopt-072
+- `objects-that-form-circles` | Find objects that only hold each other (a cycle collector). | cpython-004 cpython-005 redis-136 zstd-106
+- `one-large-tree-on-threads` | Walk a tree, or many trees, on several threads. | bevy-120 box2d-001 embree-069
+- `one-record-for-each-set-bit` | Write one record for each set bit of a word. | croaring-034 croaring-066 dolphin-173 duckdb-095 polars-116
+- `ones-in-a-bitmap` | Count the set bits of a byte array. | croaring-064 faiss-103 haproxy-090
+- `operations-on-values-of-mixed-types` | An operator of an interpreter that takes values of any type. | cpython-064 cpython-080 luajit-118 sqlite-135
+- `pack-groups-with-shared-codes` | Write groups of short bit fields. | astcenc-095 brotli-082 x264-094 x264-096
+- `parents-made-from-children` | Make each parent after all its children. | bevy-022 box2d-001 embree-016
+- `phases-over-nested-parts-of-a-table` | Several phases loop over nested parts of one table. | astcenc-074 embree-012 entt-049 filament-002 libvips-064
+- `positions-of-matching-slots` | List the positions of the used slots, or of the rows that pass a test. | abseil-006 croaring-034 croaring-066 duckdb-095 polars-116
+- `power-with-a-public-exponent` | A power modulo a large prime with an exponent that is no secret. | boringssl-002 boringssl-010 cpython-015
+- `product-of-many-factors` | The product of many positive numbers that leaves the number range on the way. | astcenc-050 eigen-062 sleef-027
+- `readers-of-rarely-replaced-data` | Many threads read data that is replaced seldom. | crossbeam-066 duckdb-146 embree-079 lmdb-044 nats-071 netty-114 nginx-111 varnish-109
+- `rising-keys-in-a-sorted-list` | Look up many rising keys in one sorted list. | croaring-003 croaring-044 questdb-012 rocksdb-002 tigerbeetle-016
+- `root-of-a-quotient-modulo-a-prime` | The square root of a quotient modulo a large prime. | boringssl-009 boringssl-010 libsodium-004
+- `rows-inside-time-window` | For each row of a sorted time column, find the first row inside a time span. | croaring-003 duckstation-313 tigerbeetle-016
+- `short-text-keys-in-a-table` | Give each different short text a number with a hash table. | abseil-081 arrow-114 arrow-115 clickhouse-065 duckdb-007 duckdb-011 tigerbeetle-001 tigerbeetle-085 xxhash-005
+- `smoother-of-a-control-value` | Smooth a control value sample by sample toward a target that changes once for a block. | faust-012 kfr-027 opus-058
+- `spare-room-of-several-heaps` | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine. | caffeine-002 v8-173
+- `split-of-a-cache-for-changing-use` | A cache with a part for new keys and a part for proven keys; how large should each be? | caffeine-002 caffeine-008 caffeine-025 caffeine-027 memcached-063
+- `take-excluded-ids-out` | Copy a sorted list of ids without those of a second sorted list. | croaring-003 croaring-060 kafka-011
+- `text-column-in-one-piece` | An operation on every text of a column that lies in one block of bytes with a list of borders. | abseil-084 duckdb-110 polars-032 polars-077
+- `totals-by-a-short-key` | Add up values by a key of 2, 4 or 8 bytes. | abseil-081 clickhouse-064 duckdb-001 questdb-068
+- `value-for-each-constant` | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...). | datafusion-068 datafusion-081 duckdb-001 duckdb-049
+- `visit-hit-children` | A node test gives a mask of hit children and their distances; visit the nearest first. | dav1d-004 embree-028 embree-044 jolt-045 kfr-021
+- `voice-with-controls-that-settle` | A smoothed control goes through a costly function (exponential, sine) for every sample. | cmsisdsp-028 duckdb-094 faust-012 faust-076 kfr-027
+- `whole-power-with-a-varying-exponent` | A whole number raised to a small power that differs from value to value. | cpython-015 faust-031 fmt-006 ppsspp-156
+- `window-edges-over-sorted-times` | Find both edges of a sliding time window in a sorted list of times, for many output points. | croaring-003 haproxy-003 pebble-012 tigerbeetle-016 victoriametrics-005
