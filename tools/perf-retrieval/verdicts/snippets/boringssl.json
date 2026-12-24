@@ -1,0 +1,6 @@
+{
+ "simdjson-106": {
+  "before": "fn pick(methods) {                        // compares the speed in a long run only\n    let best = methods[0]\n    for m in methods {\n        if m.group_cost / m.group < best.group_cost / best.group { best = m }\n    }\n    return best\n}",
+  "after": "fn pick(methods, observed) {              // observed: size -> how often it came, counted in real use\n    let best = null, least = infinity\n    for m in methods {\n        let sum = 0\n        for (size, count) in observed {   // a group that is only partly full costs as much as a full one\n            sum += count * (m.setup + (ceil(size / m.group) * m.group_cost))\n        }\n        if sum < least { least = sum; best = m }\n    }\n    return best                           // keep a test with rare large sizes too: the counts can change\n}"
+ }
+}

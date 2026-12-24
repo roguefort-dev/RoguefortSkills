@@ -1,4 +1,4 @@
-# Lens: lookup-tables (169 techniques)
+# Lens: lookup-tables (172 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -14,6 +14,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-055 | Precompute integrals over the few variables they depend on | Look for the smallest set of variables that decide an integral, for example height and angle in a round atmosphere.
 - bevy-056 | Give each target an id from its path and loop over targets | If data refers to objects by a path of names, compute a hash of the path once at load time and store it with the object.
 - blake3-010 | Compose repeated permutations ahead of time and index instead of moving data | If every round reorders the same data with a fixed permutation, the order in round r is just the permutation applied r times.
+- boringssl-035 | Precompute spaced combinations of a fixed operand to save most doublings | If the same base is multiplied by many different factors, store all sums of the base shifted by several evenly spaced distances.
+- boringssl-036 | Use signed digits so that a table needs only half its entries | If negating an entry is almost free, write the factor with digits from -8 to 8 instead of 0 to 15.
+- boringssl-037 | Normalize table entries once so that each lookup reads and uses fewer fields | If a value carries a scale factor, divide it out while building a table.
 - brotli-035 | Count upward normally and reverse the bits at the end, rather than incrementing a reversed number | Bit-reversed order can be produced by an ordinary counter followed by a bit reversal from a byte table or a CPU instruction.
 - brotli-036 | Replace a table over two keys by two small tables whose entries are OR-ed | If a function of two bytes can be written as bits from the first combined with bits from the second, store one 256-entry table for each and combine them.
 - cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1)
@@ -72,7 +75,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - harfbuzz-081 | Trade table size for fewer lookup levels | A large sparse table is compressed by splitting the index into parts and sharing equal blocks. (also: .NET)
 - highway-020 | Replace a large precombined table by a compact index table plus arithmetic | A table with one full record per slot repeats the same symbol data many times.
 - highway-021 | Compute the interval index with a small polynomial and place the interval borders accordingly | If you design the intervals yourself, choose borders that a cheap monotonic function can hit.
-- highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough. (also: libjxl)
+- highway-024 | Replace a 256-entry table by two 16-entry tables if the function splits over nibbles | If f(x) equals g(low nibble) combined with h(high nibble) by XOR, OR or addition, two 16-entry tables are enough. (also: libjxl, BoringSSL)
 - ispc-008 | Rotate and shift lanes with one shuffle whose pattern comes from a table | A shuffle with run-time indexes can do any rotation.
 - jpegturbo-021 | Clamp with a padded lookup table and mask the index so it can never leave the table | Precompute the clamped result for every value that valid input can produce, including the overshoot on both sides and any constant offset.
 - jpegturbo-022 | Turn a fixed linear combination of bytes into table lookups with the rounding folded in | If each input has at most a few hundred values and is multiplied by constant weights, tabulate the products in fixed point.

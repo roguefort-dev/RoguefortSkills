@@ -1,4 +1,4 @@
-# Head-to-head results (99)
+# Head-to-head results (101)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -13,6 +13,8 @@ When two techniques optimise the same starting point, both were implemented agai
 - meshopt-042 beat astcenc-017 | find the stored line that fits a block best, with a full fit for each line | Against a full fit of all lines, base and native: direction compared first 0.98-3.63x with up to 1.21% loss, an exact lower bound first 8.71-19x without loss, all bounds and the smallest first (embree-004) 9.67-19.4x; also if all lines go through the middle.
 - eigen-005 beat astcenc-049 | add up many floats with a small error | Against one chain, 300 floats and more, base and native: lost digits carried 0.21-0.25x, in 8 lanes 1.85-2.17x, halves above a leaf in lanes 10.7-34.7x, with about the same error. As a prefix sum, against a running sum in double: 0.26-0.30x.
 - meshopt-044 beat astcenc-099 | prefix sums of floats in single precision without a growing error | Against a running sum in double, base and native, 64 to a million values: tree 0.65-1.33x, start from the inputs in 8 lanes 3.62-5.31x; the mean error of the tree was 0.94-1.32 times that of the winner.
+- duckdb-030 beat boringssl-020 | an entry that is in both of two short unsorted lists is looked for | against nested loops, sorting the shorter list was 0.13-0.44x up to 2,500 comparisons or 3 against 1,000 names, 0.53-1.11x for 30 to 300 names and 2.50-2.52x for 1,000 each; the hash set of the shorter list was 1.13-1.84x of sorting from 100 names on, and with fewer names plain loops win, so sorting was best in no case (3 runs, both builds)
+- the plain original beat boringssl-041 | a value is chosen among cases that exclude each other without showing which | masked cases joined with OR were 1.02-1.03x of the chain of selects in base and 0.94-0.96x in native with barriers, 0.98-1.03x and 0.42-0.64x without (4 runs)
 - the plain original beat brotli-066 | hash four overlapping 4-byte keys at adjacent positions | one load plus shifts ran at 0.82x to 1.02x natively and 0.65x to 0.76x in the baseline build against four loads, for 1,000 to 1,000,000 bytes and tables of 2^12 and 2^17 entries
 - brotli-081 beat brotli-080 | read a million bit fields of mixed widths from a byte stream | as fast as or slower than brotli-081 or a single bit index with one wide load per field in every tested case; up to 2.3x slower than the bit index when the widths were known beforehand
 - melonds-121 beat caffeine-037 | one of 512 generated constructors is found by comparing names | Map of names 2.96-16.5x over comparing; options as an index of a table 39.6-117x, so the map had 0.053-0.28x of its speed with 1, 8 and 512 kinds in use

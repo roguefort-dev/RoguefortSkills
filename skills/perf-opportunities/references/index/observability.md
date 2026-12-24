@@ -1,4 +1,4 @@
-# Lens: observability (166 techniques)
+# Lens: observability (167 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -16,12 +16,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-162 | Age the allocator before a benchmark | A fresh program hands out slots in ascending order, which is the best case for caches.
 - bevy-163 | Measure at powers of ten instead of many close sizes | A suite that checks for regressions needs three or four sizes per case, spread by a constant factor.
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.
+- boringssl-134 | Run the same benchmark on many threads with a common start | Let every thread execute the measured function with its own output buffer.
 - box2d-080 | Record the inputs of a deterministic system instead of its state | If identical inputs lead to identical states, a log of calls is a complete description of a run.
 - caffeine-091 | Use the result of what you measure, or the compiler measures an empty loop | A compiler may drop a computation whose result nobody uses. (also: Go)
 - capnp-077 | Let the structure detect that its performance assumption is broken and say so once | A hash table is fast only while the hash function is good.
 - clickhouse-122 | Trigger a strategy change by the memory of the structure itself | A switch such as "partition the table when memory exceeds 50 MB" should look at the memory of that table.
 - cmsisdsp-047 | Subtract calibrated harness overhead and keep setup out of timed regions | When timing small kernels through a benchmark harness, time an empty call through the same dispatch path several times, average it, and subtract it from every measurement; move expensive setup such as checked… (also: webgl-noise, Kafka, NATS, LMAX Disruptor)
-- croaring-091 | Re-measure size cutoffs whenever a kernel changes | A cutoff between two implementations is a measurement frozen in code.
+- croaring-091 | Re-measure size cutoffs whenever a kernel changes | A cutoff between two implementations is a measurement frozen in code. (also: BoringSSL)
 - croaring-092 | Benchmark varied inputs, skewed shapes and each path by force | Cycle through many different inputs so the branch predictor cannot learn them. (also: Snappy)
 - croaring-094 | Offer cheap statistics about the internal representation | Provide a call that reports how many blocks of each kind exist, how many elements they hold and how many bytes they take.
 - curl-159 | Measure each micro-step separately, and on several architectures | When rewriting a hot routine, apply the changes one at a time and record the delta of each.
@@ -96,7 +97,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mimalloc-066 | Pack two counters in one word and update both with one addition | When a hot path must update two small counters, place them in the halves of one word and add a constant with a one in each half.
 - mold-104 | Compare variants in rotating order and reject disturbed samples | Small improvements vanish in noise if one version is measured after the other. (also: ispc, Stockfish)
 - nats-188 | Split monitoring data into static, sampled and live parts | Compute invariant fields once at creation, sample expensive probes (CPU, RSS) on a background timer into atomics, and read live counters with atomic loads, so a monitoring request does no expensive work.
-- nats-189 | Bounded diagnostic history in a ring with its own lock | Keep the last N diagnostic records (closed connections) in a fixed ring indexed by total modulo capacity, guarded by a lock separate from the main server lock, and hand over references instead of copies.
+- nats-189 | Bounded diagnostic history in a ring with its own lock | Keep the last N diagnostic records (closed connections) in a fixed ring indexed by total modulo capacity, guarded by a lock separate from the main server lock, and hand over references instead of copies. (also: BoringSSL)
 - nats-190 | Make periodic telemetry cheap: gate on interest, ramp, cap rate, isolate | Do not build events nobody subscribes to; send status broadcasts often at startup and back off; cap their rate; serve static identity data under a read lock; and run heavy diagnostics on their own queue or…
 - nats-191 | Rate-limit and deduplicate hot-path logging; guard trace formatting | Under overload, log each distinct statement at most once per interval, report backlog counters only every N, and build debug or trace strings only when tracing is on.
 - netty-173 | Sample diagnostics and keep their bookkeeping lock-free | Track only a sample of resources (1 in N, or with exponentially decreasing probability), with uncontended, approximate counters and concurrent structures, so diagnostics can stay enabled in production.
@@ -129,7 +130,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-156 | Export metrics incrementally; never build the whole report in one go | Serialise metrics family by family, writing each to the output stream as it is produced and yielding between families, and never grow output by repeated concatenation. (also: Envoy)
 - seastar-157 | Make the per-series export path allocation-free and do repeated work once | Write metrics into a raw growable buffer, call the number formatter only for numbers, escape label values once when the metric is created, and skip series that have never been used.
 - simdjson-105 | Benchmark only the work you mean: warm buffers, no setup copies, no loop overhead, realistic access patterns | Define precisely what a benchmark measures, time only that region, and include workloads that exercise the feature you are optimising (for a lazy parser, partial access). (also: RE2, libjpeg-turbo, Rayon, Apache Arrow, Git, Go, LMAX Disruptor)
-- simdjson-106 | Measure the real input distribution and test against it, including small and synthetic worst cases | Tune batch sizes, block sizes and fast paths to measured frequencies in real data, and keep benchmarks for the cases the tuning makes worse.
+- simdjson-106 | Measure the real input distribution and test against it, including small and synthetic worst cases | Tune batch sizes, block sizes and fast paths to measured frequencies in real data, and keep benchmarks for the cases the tuning makes worse. (also: BoringSSL)
 - simdjson-107 | Keep naive and alternative variants behind build switches for A/B tests and parameter sweeps | Leave reference implementations and tunable constants selectable at build time, so any optimisation can be compared against its baseline and re-tuned on new hardware. (also: libjxl)
 - simdjson-111 | Use fuzzing timeouts to find algorithmic complexity cliffs | Treat a fuzzer's timeout reports as performance bugs: they point at inputs where work grows faster than linearly.
 - speexdsp-062 | Count operations inside the arithmetic primitives | If all arithmetic goes through a small set of macros or inline functions, a debug build can swap in versions that also add to a counter.
@@ -162,7 +163,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wasmtime-095 | Capture a stack trace once and pass it along with the error | If an error travels through several layers and each layer adds a trace, mark the error as already having one.
 - wasmtime-096 | Walk only your own frames through a simple chain | If you control how your code lays out its stack frames, keep a chain of frame pointers and note where control enters and leaves your code.
 - xxhash-045 | Write to benchmark buffers before measuring reads | Operating systems may back freshly zeroed, never written memory with one shared physical page.
-- zstd-143 | Benchmark the exact scenario, phase by phase, with timing that fits its scale | Build a benchmark that reproduces the condition you are optimising (small inputs, cold caches, a specific phase), time batches large enough to swamp timer overhead, and measure the input distribution before… (also: xxHash)
+- zstd-143 | Benchmark the exact scenario, phase by phase, with timing that fits its scale | Build a benchmark that reproduces the condition you are optimising (small inputs, cold caches, a specific phase), time batches large enough to swamp timer overhead, and measure the input distribution before… (also: xxHash, BoringSSL)
 - zstd-144 | Treat code layout as a variable: align hot loops and compare across many layouts | Hot-loop speed can move several percent from alignment alone. (also: libjpeg-turbo)
 - zstd-145 | Keep per-compiler, per-target measurement matrices, and select code forms from them | Equivalent source can differ by double-digit percentages between compilers. (also: simdjson)
 - zstd-146 | Read what the compiler and the CPU actually did: remarks, assembly and hardware counters | Before and after tuning, check the compiler's optimisation remarks, the generated assembly and front-end/back-end counters. (also: simdjson, TigerBeetle)

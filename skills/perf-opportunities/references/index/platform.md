@@ -1,4 +1,4 @@
-# Lens: platform (122 techniques)
+# Lens: platform (123 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -11,6 +11,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - astcenc-104 | Fix the shape of float accumulators to get equal results on all targets | Float sums depend on the order of additions.
 - astcenc-105 | Make threads span all processor groups on big machines | Some systems put logical CPUs into groups of at most 64, and a process may start with only one group. (also: Stockfish)
 - blake3-043 | When the widest kernel is missing, loop over the next best one, not the portable one | A new bulk operation often exists for one instruction set only.
+- boringssl-131 | Let the operating system leave a mark instead of asking on every call | To find out whether a process has been duplicated, reserve one memory page that the kernel clears in the child.
 - box2d-078 | Wrap native vector instructions per platform instead of emulating a foreign set | Define the few vector operations the kernel needs and implement each directly for every instruction set, plus a scalar version.
 - capnp-075 | Pack constant descriptors into one string so the loader has nothing to patch | A static record of pointers to strings must be patched at load time in position-independent programs.
 - clickhouse-121 | Avoid a memory mapping per small stack | With thousands of fibers, do not map each stack with its own guard page.
@@ -20,7 +21,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dolphin-190 | Retire hand-tuned routines once the platform library is better | Copy and compare routines tuned for one old CPU family end up slower than the toolchain's `memcpy`/`memcmp`, which modern compilers inline or dispatch per CPU. (also: Opus, Filament)
 - dolphin-201 | Pick the shortest encoding for constants and idioms | Code generators should choose the cheapest form for each operation: a 32-bit move when the upper half is zero, a sign-extended 32-bit immediate, `xor r,r` for zero, `lea` for add-and-move, and the negated… (also: PCSX2, DuckStation)
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add.
-- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash, dav1d, x264, libjpeg-turbo)
+- dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash, dav1d, x264, libjpeg-turbo, BoringSSL)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
 - dragonfly-118 | Allocate task stacks from small pages and only as large as needed | The system gives physical memory page by page at the first touch.
 - duckstation-044 | Raise OS timer resolution for sleep-based pacing | On Windows the default timer granularity is about 15.6 ms, so `Sleep(1)` can oversleep by a whole frame.
@@ -44,7 +45,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-035 | Put the FPU in fast mode and reprogram it only when the mode changes | On many CPUs, denormal operands send floating-point instructions down a slow microcode path.
 - flycast-153 | Ask the OS for the fast GPU explicitly | On hybrid-graphics laptops, the default adapter is often the integrated GPU.
 - flycast-191 | Test feature macros by value, not by existence | SDK headers often define platform macros on every target, set to 0 or 1.
-- fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have. (also: Opus)
+- fmt-099 | Offer a size switch that drops tables and special paths | Fast paths, large tables and rare features cost space that some users do not have. (also: Opus, BoringSSL)
 - folly-159 | Remove shortcuts whose success rate has dropped | A trick that first tries a cheap way must be measured for how often it succeeds. (also: astc-encoder)
 - git-168 | Let a watcher name what changed | Instead of asking for each file whether it changed, ask a service that has been listening to the events of the file system since a given point.
 - hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.

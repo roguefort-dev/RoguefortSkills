@@ -1,4 +1,4 @@
-# Lens: io (302 techniques)
+# Lens: io (303 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -24,6 +24,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - arrow-155 | Run the decoder once without input to learn what it reads | Give the decoder a source that only notes the position and size of each read.
 - blake3-040 | Shape one system call so that its result answers several questions | Before choosing a path, code often asks separately: what kind of file is it, how big is it, is it big enough? (also: PPSSPP)
 - blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
+- boringssl-118 | Accept a list of input pieces instead of forcing callers to join them | Let a function that processes a byte sequence take several pieces, each with pointer and length.
 - box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array. (also: Dragonfly, Bevy)
 - brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item.
 - capnp-064 | Relay the raw bytes when both ends speak the same encoding | A relay that decodes messages from one side and encodes them again for the other can skip both steps if the byte representation would be identical.
@@ -84,7 +85,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - envoy-140 | Take cached timestamps at the right point in the loop | If the event loop caches an approximate "now", refresh it after the poll returns and before events are dispatched, and stamp received packets after the read completes.
 - envoy-141 | Bypass the network stack for same-host hops | For TCP between processes on the same host, redirect payloads socket-to-socket in the kernel with eBPF instead of traversing the full TCP/IP stack twice, with transparent fallback for anything ineligible.
 - esbuild-068 | Send large payloads through a temporary file and small ones through the pipe | Choose the transport by size. Below a measured threshold send data inline; above it write a temporary file and send only the path. Fall back to the pipe if the file cannot be written.
-- faiss-095 | Let a container either own its memory or view a mapped file | Give array members a type that either owns a buffer or refers to external memory. (also: Lucene)
+- faiss-095 | Let a container either own its memory or view a mapped file | Give array members a type that either owns a buffer or refers to external memory. (also: Lucene, BoringSSL)
 - faiss-096 | Keep a small filter in memory and full records on disk | If the data exceeds memory, keep a compact code per record in RAM that yields a lower bound.
 - faiss-097 | Wait for a completion instead of polling | In an asynchronous I/O loop, poll without waiting only while other useful work exists.
 - faiss-099 | Copy through a pooled ring of pinned buffers | Direct transfers from ordinary memory make the driver stage the data itself or pin the caller's pages for each copy.
@@ -216,7 +217,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-115 | Track which copy is current to skip redundant transfers | When data lives in two places (GPU and CPU, cache and origin), keep a flag or timestamp saying which side holds the newest version.
 - ppsspp-142 | Back off polling of absent devices | Polling an empty slot every frame wastes CPU on calls that are slow precisely because nothing answers.
 - ppsspp-149 | Cache recipes, not outputs, and warm the cache in the background | When outputs are expensive to build and large to store, persist the small keys that describe how to build them.
-- ppsspp-175 | One bulk query instead of N per-item lookups | When a listing API can return all the needed attributes in one call, request them there instead of stat-ing each entry afterwards. (also: DuckStation, Aeron, uv, Git)
+- ppsspp-175 | One bulk query instead of N per-item lookups | When a listing API can return all the needed attributes in one call, request them there instead of stat-ing each entry afterwards. (also: DuckStation, Aeron, uv, Git, BoringSSL)
 - ppsspp-176 | Attempt the operation instead of checking first | Checking that a file exists and then opening it costs two filesystem round trips, and it's racy.
 - ppsspp-190 | Spread I/O across frames with a time budget and a loader thread | Loading assets on demand inside a frame causes hitches.
 - ppsspp-206 | Defer metadata queries until a caller needs the answer | Opening a file does not mean the caller will ask for its size or start sector. (also: esbuild, mGBA)
@@ -225,7 +226,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-154 | Use a readiness event loop indexed by fd, on the best poller the OS offers | Keep per-fd event slots in an array indexed by the descriptor so registration is O(1), and use a poller whose cost scales with ready descriptors (epoll, kqueue, event ports) rather than all watched descriptors.
 - redis-156 | Gather scattered buffers into one syscall (writev) | When output is spread over several buffers (header, static buffer, list of chunks), pass them all to one scatter-gather call instead of one write per buffer or copying them together first. (also: H2O, Varnish, Kafka, Netty, Tokio, Cap'n Proto, Apache Arrow, Git, Go)
 - redis-157 | Read straight into the parse buffer, and adopt big payloads without copying | Read from the socket directly into the growable buffer the parser uses, not into a stack buffer that is then appended.
-- redis-161 | Seed once from the OS, then generate randomness in user space | For identifiers that must be unique and unpredictable but are produced in bulk, read a seed from the kernel once and expand it with a hash or cipher in counter mode, instead of reading `/dev/urandom` per ID. (also: V8, Wasmtime)
+- redis-161 | Seed once from the OS, then generate randomness in user space | For identifiers that must be unique and unpredictable but are produced in bulk, read a seed from the kernel once and expand it with a hash or cipher in counter mode, instead of reading `/dev/urandom` per ID. (also: V8, Wasmtime, BoringSSL)
 - ripgrep-056 | Enlarge the read buffer until refill overhead stops mattering | Each refill costs a system call, a tail move and a restart of the scan. (also: Cap'n Proto, Git, Go)
 - ripgrep-057 | Buffer output in blocks unless a person is watching | Detect whether output goes to an interactive device.
 - ripgrep-058 | Drop the staging buffer when there is only one producer | Intermediate buffering exists to prevent interleaving.

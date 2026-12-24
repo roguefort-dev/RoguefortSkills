@@ -1,4 +1,4 @@
-# Lens: scheduling (225 techniques)
+# Lens: scheduling (226 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -9,6 +9,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it.
 - bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
 - bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache.
+- boringssl-112 | Run attackable checks only after the sender has proved the data genuine | If one check has a cost that the sender can drive up and another one proves the origin of the data at fixed cost, do the proof first.
 - box2d-074 | Limit the number of refinement steps per item and carry on | Event-driven refinement can loop almost without end in jammed situations. (also: .NET)
 - caffeine-077 | Keep a single timer for the earliest deadline and leave it alone if it is close enough | A collection of items with deadlines needs only one real timer.
 - caffeine-078 | Track a background job with a small state so that it is submitted once and never missed | Use four states: idle, required, running, and running with more to do.

@@ -883,12 +883,12 @@ Watch out: sampled values lag by up to one interval; label them as such.
 Seen in NATS: 137c2d0109 2016-05-05 "Add sampling for pcpu": a periodic sampler re-armed every second stores CPU% atomically; requests only load it. • 3f8a0d8b4a 2017-03-01 `/varz` fields read with atomic loads. • 2135d78634 2020-03-06 Core count and GOMAXPROCS move into `createVarz`: "They do not change." • 361af54f51 2021-06-06 macOS: `getrusage` plus a 1 s background sampler (500 ms minimum delta) replaces exec'ing `ps` per call.
 
 ### nats-189 — Bounded diagnostic history in a ring with its own lock
-Lens: observability · Source: NATS
+Lens: observability · Source: NATS · Also: BoringSSL
 Principle: Keep the last N diagnostic records (closed connections) in a fixed ring indexed by total modulo capacity, guarded by a lock separate from the main server lock, and hand over references instead of copies.
 Why it is faster: Memory stays constant and nothing shifts on append. A dedicated lock stops connection close from contending with everything else on the server lock, and passing the existing map instead of copying it removes an allocation per closed connection.
 Applies elsewhere: Web / backend: recent-request logs; slow-query history. • Embedded: flight recorders in firmware.
 Watch out: handing over references is safe only if the original is never mutated afterwards.
-Seen in NATS: ec8e2636de 2018-06-25 `closedRingBuffer{total; conns}` with `next() = total % cap`. • 94a8317f7a 2024-08-05 `saveClosedClient` receives the subscription map directly instead of a copied slice. • 8b4b361f27 2026-08-29 The ring gets `closedMu` instead of the server mutex; 5bfc95b04e 2026-09-02 moves it into the ring type.
+Seen in NATS: ec8e2636de 2018-06-25 `closedRingBuffer{total; conns}` with `next() = total % cap`. • 94a8317f7a 2024-08-05 `saveClosedClient` receives the subscription map directly instead of a copied slice. • 8b4b361f27 2026-08-29 The ring gets `closedMu` instead of the server mutex; 5bfc95b04e 2026-09-02 moves it into the ring type. • Also seen in BoringSSL (boringssl-091): 0eb01c2780 2024-10-22 Adds a ring buffer of fixed size for DTLS 1.3: the numbers of received records to acknowledge and information about sent ones. Both lists could grow without limit, and both may lose entries. The message gives no measurement.
 
 ### nats-190 — Make periodic telemetry cheap: gate on interest, ramp, cap rate, isolate
 Lens: observability · Source: NATS

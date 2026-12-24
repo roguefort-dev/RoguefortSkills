@@ -1,4 +1,4 @@
-# Lens: compiler-build (234 techniques)
+# Lens: compiler-build (237 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -23,16 +23,19 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - arrow-097 | Check the index before the read and not the value after it | Compare the index with the length first.
 - astcenc-052 | Turn off unneeded float guarantees one by one | Strict float results do not require every float guarantee.
 - blake3-019 | Write the plain idiom when the compiler can select a better instruction from it | A hand-chosen trick fixes one instruction, while a well-known idiom tells the compiler what is meant. (also: LMDB)
+- boringssl-065 | Place optimization barriers only where the compiler really misbehaves | A barrier that hides a value from the optimizer also blocks vectorization of the loop around it.
+- boringssl-067 | Unroll the outer loop of a multi-pass transform so that every inner loop has a fixed length | In a transform where each pass halves the block length, write the passes out one by one with constants.
+- boringssl-070 | Reach the double-width instruction the language hides | Many processors divide a two-word number by one word, or multiply two words to a two-word result, in one instruction.
 - brotli-056 | Compute derivable tables at start-up or on first use instead of shipping them | If a large constant table can be produced by a few lines of code, leave it zero-initialised in the binary and fill it once.
 - capnp-029 | Bind the release function to the type instead of storing or looking it up per object | A general owning pointer carries a second word that says how to release the object, and calls it indirectly.
 - capnp-031 | Compile the protected call into the caller and share only the error translation | A helper that runs a callback and converts exceptions into a result is often built around an indirect call so that its code exists once.
 - clickhouse-054 | Place the functions that run at start next to each other | Trace which functions run between process start and the first result, and give the linker this order. (also: .NET)
 - clickhouse-055 | Pack relative relocations and export no symbols from an executable | A position-independent program patches every stored pointer at start.
-- cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size…
+- cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size… (also: BoringSSL)
 - croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
 - crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
-- dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate)
+- dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate, BoringSSL)
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy. (also: V8, .NET)
 - disruptor-016 | Time each candidate in its own loop, better in its own process | A runtime with a just-in-time compiler specialises code for what it has seen so far.
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity. (also: PPSSPP)
@@ -79,8 +82,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-136 | Use forms of min, abs, rounding and complex math that compile to single instructions | Some standard math functions carry semantics (NaN handling, rounding-mode independence, errno, a fixed Cartesian representation) that stop the compiler from emitting one instruction.
 - ffmpeg-137 | Pass the few scalars a kernel needs directly instead of a pointer to a parameter struct | A leaf kernel that receives a pointer to a large parameter block must load its fields from memory and cannot assume they stay constant.
 - ffmpeg-141 | In build scripts, replace per-item process spawns with built-in string operations and one batched tool call | Command substitution and external filters inside a loop fork a process per iteration. (also: Git)
-- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer, ispc)
-- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc, dav1d)
+- ffmpeg-142 | Tell the compiler that buffers do not overlap, or copy a batch into locals when they may | A loop that reads one pointer and writes another must assume each store can change the next load unless told otherwise. (also: meshoptimizer, ispc, BoringSSL)
+- ffmpeg-144 | Mark internal symbols hidden and replace pointer tables with offsets | In a shared library, any exported symbol may be overridden at load time, so references go through an indirection table and calls cannot be inlined. (also: mimalloc, dav1d, BoringSSL)
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
 - ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.
@@ -115,7 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators. (also: BLAKE3)
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive.
-- highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant. (also: astc-encoder, Velox)
+- highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant. (also: astc-encoder, Velox, BoringSSL)
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt, libjxl)
@@ -234,7 +237,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - wgn-012 | Write derived constants as literals when the compiler may not fold them | Expressions such as -1 + 2*C or 1/41 inside a hot function are free only if the compiler folds them.
 - xxhash-024 | Set unrolling explicitly for the hot loop, per compiler | Compilers choose unroll factors by heuristics that may be too timid or too aggressive for a short, dense kernel. (also: libjpeg-turbo, Stockfish)
 - xxhash-025 | Derive every address from one counter and bound it by the raw length | Write loops with a single index, compute each pointer from it, and compare it with a value already at hand. (also: Apache Arrow)
-- xxhash-027 | Declare functions without side effects so repeated calls can be merged | If a function only reads its arguments and the memory they point to, state that in its declaration.
+- xxhash-027 | Declare functions without side effects so repeated calls can be merged | If a function only reads its arguments and the memory they point to, state that in its declaration. (also: BoringSSL)
 - xxhash-029 | Sort plain keys with a sort that inlines the comparison | A sort routine that takes a comparison callback makes an indirect call for each comparison. (also: HarfBuzz, .NET)
 - yyjson-042 | Let the compiler run the check when the argument is a constant | If an inlined helper is often called with literals, detect that the argument is a compile-time constant and run a full check in a form that the compiler can fold.
 - zlibng-042 | Tell the compiler that a library's own functions cannot be replaced from outside | In shared libraries on ELF systems, calls to exported functions may be redirected by the loader. (also: DuckStation)

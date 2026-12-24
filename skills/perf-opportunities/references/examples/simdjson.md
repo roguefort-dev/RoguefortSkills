@@ -1,4 +1,4 @@
-# Before/after examples for simdjson cards (61 cards)
+# Before/after examples for simdjson cards (62 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## simdjson-NNN /{p=1;print;next} /^## /{p=0} p' simdjson.md
@@ -1484,6 +1484,34 @@ bench search_cached(n):
   search(m, buffer[0 .. n])            // warm up
   loop:
     search(m, buffer[0 .. n])
+```
+
+## simdjson-106 — Measure the real input distribution and test against it, including small and synthetic worst cases
+
+### Generic form
+Before:
+```text
+fn pick(methods) {                        // compares the speed in a long run only
+    let best = methods[0]
+    for m in methods {
+        if m.group_cost / m.group < best.group_cost / best.group { best = m }
+    }
+    return best
+}
+```
+After:
+```text
+fn pick(methods, observed) {              // observed: size -> how often it came, counted in real use
+    let best = null, least = infinity
+    for m in methods {
+        let sum = 0
+        for (size, count) in observed {   // a group that is only partly full costs as much as a full one
+            sum += count * (m.setup + (ceil(size / m.group) * m.group_cost))
+        }
+        if sum < least { least = sum; best = m }
+    }
+    return best                           // keep a test with rare large sizes too: the counts can change
+}
 ```
 
 ## simdjson-107 — Keep naive and alternative variants behind build switches for A/B tests and parameter sweeps

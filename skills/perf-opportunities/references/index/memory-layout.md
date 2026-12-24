@@ -1,4 +1,4 @@
-# Lens: memory-layout (636 techniques)
+# Lens: memory-layout (639 techniques)
 
 Struct packing, cache locality, hot/cold splitting, compact encodings, indirection removal.
 
@@ -45,6 +45,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-099 | Pack three non-negative values with a common exponent | Take the exponent of the largest of three values and store all of them as 9-bit fractions of that power of two.
 - bevy-100 | Merge equal records and refer to them by index | Hash the bytes of each record. The first occurrence goes into the output list, and every later equal one only adds the index of the first.
 - blake3-034 | Write whole blocks directly into the destination and use a scratch block only at the ends | A fill of arbitrary position and length has a partial head, a run of full blocks and a partial tail.
+- boringssl-080 | Store a large table packed and unpack only the entry that was chosen | Working formats often waste bits for the sake of fast arithmetic.
+- boringssl-088 | Store a digest if the data is only compared later | If data is kept only to recognize it again, store a collision-resistant digest and drop the data itself.
+- boringssl-090 | Keep a small window of numbered messages in an array indexed by the number | If only the next few sequence numbers are accepted, a message with number s belongs in slot s modulo window size.
 - box2d-049 | Allocate the two children of a tree node side by side in one cache line | A traversal nearly always tests both children of a node, so allocate them as a pair at an even index and let the pair fill exactly one aligned line.
 - box2d-050 | Keep filter bits and payload out of traversal nodes and test them at the leaves | Store in a node only what is needed to decide where to go next.
 - box2d-053 | Move inactive records out of the arrays the hot loop walks | Keep one set of dense arrays for active items and other sets for sleeping or disabled ones.
@@ -128,7 +131,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-237 | Drop packed structs on hot data | `#pragma pack(1)` takes away natural alignment. (also: TigerBeetle)
 - duckstation-239 | Put fields that are used together next to each other | Arrange a struct so the fields touched on the hot path share cache lines, and push cold configuration to the end. (also: PPSSPP)
 - duckstation-276 | Keep snapshots in the cheaper memory tier | When frequent snapshots of state would use up a scarce resource (VRAM, device memory), keep an equivalent snapshot in a cheaper tier.
-- duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct. (also: melonDS)
+- duckstation-283 | Store a fixed-capacity container inline instead of behind a heap pointer | A container whose capacity is a small compile-time constant can live inside its owning struct. (also: melonDS, BoringSSL)
 - duckstation-285 | Keep optional-value flags in a shared bitmask | `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size. (also: uv)
 - duckstation-315 | Place co-accessed fields adjacently and load them as a pair | If two fields are always read together, put them next to each other and enforce it with `static_assert(offsetof(...))`. (also: Opus)
 - eigen-089 | Factor a narrow panel first and update the rest once per panel | Many factorizations finish one column and then correct everything to the right of it.
@@ -225,7 +228,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - h2o-035 | Track in-flight items in an append-only chain of fixed-size blocks of tagged records | Store an ordered stream of heterogeneous records (a packet header followed by its frames, each with a callback) contiguously in chained fixed-size blocks.
 - h2o-036 | Size each record to its variant, not to the largest member of the union | When records of different kinds share one tagged-union struct, copy or submit only the bytes the given variant uses.
 - haproxy-049 | Put the fields used together on the hot path in the same cache line | Order a record's fields by how often and how close together they are accessed. (also: Mesen2, PCSX2, Brotli, astc-encoder)
-- haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation, nginx, Bevy, Oxc, Wasmtime)
+- haproxy-050 | Remove padding holes and narrow over-wide fields | Reorder members by size so that alignment wastes no bytes. (also: Dolphin, libuv, Varnish, Opus, Envoy, PostgreSQL, DuckStation, nginx, Bevy, Oxc, Wasmtime, BoringSSL)
 - haproxy-051 | Size storage to what is actually used: unions, real bounds, no worst-case arrays | Fields that are never live at the same time should share storage. (also: jemalloc, libuv, dav1d, SVT-AV1, Go)
 - haproxy-052 | Use small fixed-size codes in place of strings and general containers | Convert values that come from a known set to integers or enums once, represent small bounded sets as bitmasks, and keep a hash next to (or instead of) a string that is only ever compared for equality.
 - haproxy-053 | Represent time as one wrapping integer, not a multi-field struct | Store internal timestamps and deadlines as a single integer counter (ms or ns) rather than a {seconds, microseconds} pair. (also: Valkey)
@@ -391,7 +394,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-041 | Align exactly as much as the data needs | Pay for alignment only where the type requires it. (also: H2O)
 - nginx-042 | Store append-only collections as chunked arrays (an unrolled list) | For collections that mostly grow and are iterated in order, use a chain of fixed-size arrays rather than a single array that must be reallocated, or a list with one node per element. (also: Folly)
 - nginx-043 | Make direct-indexed tables sparse: null for empty buckets, sentinel-terminated rows | In a large first-level index array, store only a pointer per slot and leave it NULL when the bucket is empty.
-- nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar, VictoriaMetrics, Apache Arrow)
+- nginx-044 | Intern identical values: keep one copy and share the pointer | When many entries carry the same value, or many config entries refer to the same resource, deduplicate at build time and let them all point to a single instance. (also: Kafka, NATS, Seastar, VictoriaMetrics, Apache Arrow, BoringSSL)
 - nginx-045 | Audit the per-connection memory of library defaults | Libraries can quietly allocate large state for each session for features you never use.
 - onetbb-025 | Keep wait queues in one global table, hashed by address | A lock needs a wait queue only while somebody waits.
 - onetbb-026 | Grow an array by adding segments that double in size | Store a growing array as a short table of segments, each as large as all earlier ones together. (also: Cap'n Proto, Bevy)
@@ -606,7 +609,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - v8-154 | Number repeated records in the order in which they appear | In a stream with shared records, let the first appearance be the definition, and let its number be its position among the definitions.
 - valkey-071 | Give each hash bucket one cache line with a presence mask and a tag byte per slot | Store a small set of slots, a bit mask of used slots and one spare hash byte per slot together in one cache line.
 - varnish-038 | Split hot bookkeeping fields away from the bulky object | Fields read or written by housekeeping on many objects (index positions, LRU links, timestamps, owner pointers) belong in a small, always-resident handle.
-- varnish-041 | Keep phase-specific state out of long-lived structs | State used during one phase of an object's life (hashing, idling in the event loop, a backend connection) should live on the stack, be passed in a context argument, or be reserved from the object's arena only…
+- varnish-041 | Keep phase-specific state out of long-lived structs | State used during one phase of an object's life (hashing, idling in the event loop, a backend connection) should live on the stack, be passed in a context argument, or be reserved from the object's arena only… (also: BoringSSL)
 - varnish-043 | Pack booleans into bit-fields, and partition flag words by the lock that guards them | Store many independent booleans as one-bit fields generated from a single table.
 - varnish-044 | Keep a presence bitmap for optional attributes | When attributes are stored out of line or behind an abstraction, keep a small bitmap in the hot handle of which ones exist.
 - varnish-046 | Store optional fields as small offsets into the owner's arena | Instead of a full pointer per optional attribute, store a 16-bit offset into the object's own arena.
@@ -637,6 +640,6 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - zstd-048 | Align hot tables and rows to cache lines | Start every hot table, and every fixed-size row inside it, on a 64-byte boundary so one logical row maps to exactly one or two cache lines. (also: ClickHouse, Vectorscan)
 - zstd-049 | Fixed-size buckets used as rings with an in-band head | Give each hash bucket a fixed number of slots and insert by moving a small head cursor, overwriting the oldest entry. (also: Brotli)
 - zstd-050 | Give read-mostly data its own lookup-optimised layout | When a structure is built once and searched many times, lay it out for lookup alone: put the first candidates inline in a cache-line bucket and store the rest of each chain contiguously, addressed by a packed…
-- zstd-051 | Group state by lifetime so it can be cloned or shared as a block | Put tables that are always copied or shared together next to each other in one sub-structure. (also: dav1d)
+- zstd-051 | Group state by lifetime so it can be cloned or shared as a block | Put tables that are always copied or shared together next to each other in one sub-structure. (also: dav1d, BoringSSL)
 - zstd-052 | Map several buffers into one monotonic index space | When two regions are searched together, give them disjoint, increasing index ranges so one comparison tells you which region an index is in, and no index is ever negative.
 - zstd-053 | Power-of-two circular tables indexed by mask, grown on demand | Index a circular table with `id & mask`, and when it fills, reallocate to the next power of two instead of overprovisioning. (also: Git)

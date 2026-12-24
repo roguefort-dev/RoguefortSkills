@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (281 techniques)
+# Lens: branching-fast-paths (282 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -20,6 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-058 | Test once per block whether the indirection is the identity | Elements reached through an index list may turn out to be the whole array.
 - bevy-061 | Dispatch on the input length and decode fixed-size arrays | A short text with a few legal lengths, such as a hex colour, is best matched by length first.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
+- boringssl-040 | Undo a subtraction by adding a masked constant instead of selecting a result | To bring a value from 0..2m into 0..m, subtract m and look at the top bit.
 - box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
 - box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia)
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
@@ -107,7 +108,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - highway-025 | Pick a specialised small-size kernel through a table indexed by the rounded-up log2 of the size | When small inputs have several fixed-size kernels, compute the size class as ceil(log2(n)) and call through a table.
 - highway-026 | Swap exceptional values for an ordinary sentinel, count them, and restore them at the end | If a few special values, such as NaN, would need extra checks in the hot loop, replace them in a pre-pass with a normal value that ends up in a known place, and remember only how many there were.
 - highway-027 | Issue two independent lookups unconditionally when skipping the second would create a dependency | If the second of two lookups can be computed without the result of the first, do both and OR the results.
-- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt, Cap'n Proto, SVT-AV1, ispc, Stockfish, Go)
+- highway-028 | Always perform the read or write and make only the cursor movement conditional | If an optional input or output step depends on data that is hard to predict, do it speculatively every time. (also: libjpeg-turbo, simdutf, yyjson, fmt, Cap'n Proto, SVT-AV1, ispc, Stockfish, Go, BoringSSL)
 - highway-029 | Run an unchecked interior loop while far from every limit, then a fully checked loop | Collect all bounds checks into one loop condition that guarantees enough slack for the largest possible step. (also: zlib-ng, libdeflate, Brotli, astc-encoder, Oxc)
 - highway-031 | Let callers declare what they know about the input and drop the special cases | Offer compile-time flags for facts such as "no subnormals", "non-negative", "at least one vector" or "padded to a full vector".
 - highway-032 | Get an all-ones mask for negative values by an arithmetic shift, without constants | Shifting a signed integer right by its width minus one copies the sign bit into all positions.
@@ -146,7 +147,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off. (also: Vectorscan)
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
 - melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer.
-- melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it. (also: SVT-AV1)
+- melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it. (also: SVT-AV1, BoringSSL)
 - melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc, Folly)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work. (also: Flycast, VictoriaMetrics)
 - melonds-151 | Use a type tag and static_cast instead of dynamic_cast | `dynamic_cast` walks RTTI structures at runtime and can do string compares across shared libraries. (also: Mesen2, EnTT, PPSSPP, Velox)
@@ -178,7 +179,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL, mold, Polars, Stockfish)
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
-- mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd)
+- mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd, BoringSSL)
 - mimalloc-021 | Fold several rare conditions into the word you already compare | When the fast path compares an identifier for equality, store the flags of all rare cases in unused bits of the same word.
 - mimalloc-023 | Enlarge the table so the common range check becomes one shift | Size a lookup structure to cover the whole range that practically occurs, rounded to a power of two.
 - openblas-020 | Apply the output factor once, then only add | For a blocked update of the form c = beta * c + alpha * sum, scale the output in a first pass and let every block only add.

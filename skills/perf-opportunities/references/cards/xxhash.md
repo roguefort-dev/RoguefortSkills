@@ -11,12 +11,12 @@ Watch out: The generator must be deterministic. An undersized filter marks nearl
 Seen in xxHash: dadcbc4a0f 2020-02-28 The brute-force collision tester works in these three steps. Its README explains that 24 billion 64-bit hashes need 192 GB when stored, while a 32 GB filter leaves candidates that need about 14 GB.
 
 ### xxhash-004 — Let callers supply expanded key material and skip per-call derivation
-Lens: caching · Source: xxHash
+Lens: caching · Source: xxHash · Also: BoringSSL
 Principle: If a small parameter expands into a table at every call, offer an entry point that takes the prepared table. Send small inputs, which do not need the table, straight to the path that uses the small parameter.
 Why it is faster: Expansion is a fixed cost, so it weighs most on inputs just large enough to need it. Callers normally use one seed for millions of keys, and one expansion can serve them all. The default parameter can use a static table with no expansion at all.
 Applies elsewhere: Web / backend: prepared statements, compiled regular expressions and imported signing keys. • Native / systems: cipher key schedules and keyed hash tables. • Audio / DSP / graphics: filter coefficients and window tables per parameter set. • Embedded: store the expanded table in flash.
 Watch out: Two parameters that must agree can disagree. Provide the generator next to the entry point and test that both routes give identical results.
-Seen in xxHash: 4470a5331c 2019-03-17 XXH3 keys start to be customized from the seed on each long-input call. • 0bced63140 2020-05-27 For callers who still pass only a seed, the expansion itself is vectorized. • 665424e720 2021-08-25 A variant takes both the seed and the prepared secret. The documentation notes that on-the-fly generation is fast but perceptible for keys under 1 KB, and that results match the seeded variant. • dfbd52684f 2021-08-26 The 128-bit hash receives the same variant.
+Seen in xxHash: 4470a5331c 2019-03-17 XXH3 keys start to be customized from the seed on each long-input call. • 0bced63140 2020-05-27 For callers who still pass only a seed, the expansion itself is vectorized. • 665424e720 2021-08-25 A variant takes both the seed and the prepared secret. The documentation notes that on-the-fly generation is fast but perceptible for keys under 1 KB, and that results match the seeded variant. • dfbd52684f 2021-08-26 The 128-bit hash receives the same variant. • Also seen in BoringSSL (boringssl-029): f825229291 2026-12-17 Adds functions that expand the public matrix of ML-DSA once and reuse it for several signing or verification operations, instead of repeating the hash expansion. The message gives no measurement.
 
 ### xxhash-005 — Read short inputs with two overlapping loads instead of a byte loop
 Lens: branching-fast-paths · Source: xxHash · Also: Abseil, Apache Arrow
@@ -123,12 +123,12 @@ Watch out: The bound must not overflow: "end + 32" can wrap when lengths approac
 Seen in xxHash: a39b22e01b 2019-06-07 Indexing the key by the loop counter instead of advancing its pointer takes the scalar path from 20 to 24 GB/s with Apple LLVM 10. • 9b6fa1067f 2019-10-03 The scalar accumulate loop is rewritten in a plain indexed form because neither GCC nor Clang could follow the previous one. • 755445db88 2023-01-11 The 129 to 240 byte loop uses the unchanged length as its upper bound, removing a pair of shifts on x86 and some on AArch64. • Also seen in Apache Arrow (arrow-087): 98f677af3c 2024-01-02 The decoder that sets a pointer for every fixed-size value now uses the index. The message says that the old loop was not vectorized.
 
 ### xxhash-027 — Declare functions without side effects so repeated calls can be merged
-Lens: compiler-build · Source: xxHash
+Lens: compiler-build · Source: xxHash · Also: BoringSSL
 Principle: If a function only reads its arguments and the memory they point to, state that in its declaration. The compiler may then merge repeated calls with the same inputs or move them out of loops, even without seeing the body.
 Why it is faster: A call to an external function must normally be assumed to change any memory. That blocks merging and forces values to be reloaded after the call. The annotation removes the assumption at no run-time cost.
 Applies elsewhere: Native / systems: length, hash, compare and lookup functions exported from a shared library. • Audio / DSP / graphics: math helpers kept in a separate translation unit. • Embedded: accessor functions for configuration tables.
 Watch out: A wrong annotation gives silent miscompilation: calls whose result is unused can vanish, along with any logging or counter inside. Functions that write through a pointer do not qualify.
-Seen in xxHash: 08aff8bfd0 2021-12-11 The one-shot hash, digest and canonical conversion functions are declared pure. • 74eafa97ca 2021-12-11 The stricter form, for results that depend on the arguments alone, goes on the version function. The message says it does not affect much but is a starting point.
+Seen in xxHash: 08aff8bfd0 2021-12-11 The one-shot hash, digest and canonical conversion functions are declared pure. • 74eafa97ca 2021-12-11 The stricter form, for results that depend on the arguments alone, goes on the version function. The message says it does not affect much but is a starting point. • Also seen in BoringSSL (boringssl-069): 15b1f9c6a4 2023-09-07 Ties the library initialization to a getter for the processor capability bits that is marked pure, after a tower of alternatives had begun to emit one initialization call per test. The author confirmed that the AES key set-up then called the helper once; the message gives no timing.
 
 ### xxhash-029 — Sort plain keys with a sort that inlines the comparison
 Lens: compiler-build · Source: xxHash · Also: HarfBuzz, .NET

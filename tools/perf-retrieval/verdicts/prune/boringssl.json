@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "boringssl-020",
+  "winner": "duckdb-030",
+  "start": "an entry that is in both of two short unsorted lists is looked for",
+  "result": "against nested loops, sorting the shorter list was 0.13-0.44x up to 2,500 comparisons or 3 against 1,000 names, 0.53-1.11x for 30 to 300 names and 2.50-2.52x for 1,000 each; the hash set of the shorter list was 1.13-1.84x of sorting from 100 names on, and with fewer names plain loops win, so sorting was best in no case (3 runs, both builds)"
+ },
+ {
+  "drop": "boringssl-041",
+  "winner": "original",
+  "start": "a value is chosen among cases that exclude each other without showing which",
+  "result": "masked cases joined with OR were 1.02-1.03x of the chain of selects in base and 0.94-0.96x in native with barriers, 0.98-1.03x and 0.42-0.64x without (4 runs)"
+ }
+]

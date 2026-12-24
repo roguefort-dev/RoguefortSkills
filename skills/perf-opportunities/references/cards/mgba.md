@@ -1131,12 +1131,12 @@ Watch out: —
 Seen in mGBA: Row pixels are `uint32_t`, with flags `FLAG_TARGET_1/2`, `FLAG_OBJWIN`, `FLAG_REBLEND` and the priority in the top byte and `color & 0x00FFFFFF` below. The macro-selected `_compositeBlendObjwin`, `_compositeNoBlendNoObjwin` and similar routines do the compositing. current code: src/gba/renderers/software-private.h
 
 ### mgba-231 — Load packed sub-word data a word at a time and unpack with constant shifts
-Lens: branching-fast-paths · Source: mGBA · Also: zstd
+Lens: branching-fast-paths · Source: mGBA · Also: zstd, BoringSSL
 Principle: Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. There is then no loop counter and only one load per group.
 Why it is faster: —
 Applies elsewhere: bit-packed integer decoders such as FastPFor, and 1bpp font blitters.
 Watch out: —
-Seen in mGBA: A 4bpp tile row is fetched with `LOAD_32(tileData, charBase, vram)`, then `BACKGROUND_DRAW_PIXEL_16(…, 0..7)` extracts the 8 pixels in unrolled code. 8bpp rows use two 32-bit loads, and horizontally flipped tiles have their own variants. current code: src/gba/renderers/software-mode0.c • Also seen in zstd (zstd-090): 2491c65937 2022-05-23 A `memcpy` into a local struct in `ZSTD_decodeSequence` pushes aarch64 GCC to a single wide load: +2-4% on silesia and +2.5-6% on cantrbry at level 8 on Neoverse N1. • bd38fc2c5f 2025-06-20 The 4X2 Huffman fast loop does `entry = MEM_readLE32(&dtable[index]); write16(op,(U16)entry); bits <<= (entry>>16)&0x3F; op += entry>>24`, with `U64`/`U16` locals in place of `int`: up to 2.5% faster decompression (GCC 13).
+Seen in mGBA: A 4bpp tile row is fetched with `LOAD_32(tileData, charBase, vram)`, then `BACKGROUND_DRAW_PIXEL_16(…, 0..7)` extracts the 8 pixels in unrolled code. 8bpp rows use two 32-bit loads, and horizontally flipped tiles have their own variants. current code: src/gba/renderers/software-mode0.c • Also seen in zstd (zstd-090): 2491c65937 2022-05-23 A `memcpy` into a local struct in `ZSTD_decodeSequence` pushes aarch64 GCC to a single wide load: +2-4% on silesia and +2.5-6% on cantrbry at level 8 on Neoverse N1. • bd38fc2c5f 2025-06-20 The 4X2 Huffman fast loop does `entry = MEM_readLE32(&dtable[index]); write16(op,(U16)entry); bits <<= (entry>>16)&0x3F; op += entry>>24`, with `U64`/`U16` locals in place of `int`: up to 2.5% faster decompression (GCC 13). • Also seen in BoringSSL (boringssl-126): 5542f8db36 2026-12-13 Unpacks groups of four 18-bit numbers from one 64-bit load and one byte. It is used only by the smallest ML-DSA parameter set, where signing took 1.5 percent and verification 1.2 percent less time; key generation took 1.5 percent more.
 
 ### mgba-232 — Store history as reversible XOR deltas, diffed word-wide
 Lens: algorithms · Source: mGBA

@@ -85,7 +85,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-037 | Cache a yes/no fact in one three-valued byte | Store unknown, yes and no in a single static byte. (also: HarfBuzz)
 - folly-038 | Remember the result of an expensive but stable comparison | If a comparison's outcome cannot change for a pair of objects, cache it under their identities.
 - folly-039 | Keep expensive lookups in a cache that outlives the call | If a function builds a cache, uses it once and drops it, move that cache to process scope.
-- golang-054 | Save the state after a common prefix and continue from there | If many inputs begin with the same block, such as a padded key, process this block once and store the inner state.
+- golang-054 | Save the state after a common prefix and continue from there | If many inputs begin with the same block, such as a padded key, process this block once and store the inner state. (also: BoringSSL)
 - golang-062 | Trim a cache when it has grown and remove entries that were never reused | Start the clean-up of a disk cache when its size has grown by a share of the size after the last clean-up, and not only by the clock.
 - golang-064 | Give each place in the code its own small cache for type decisions | If a place in the program must find out by search how a type is handled, let this place remember the results in a small table of its own. (also: V8)
 - h2o-061 | Cache open file descriptors, metadata and failures for one event-loop iteration | Keep a small LRU of refcounted open fds, with lazily formatted metadata (ETag, Last-Modified) and remembered open errors.
@@ -98,7 +98,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - harfbuzz-066 | Pack tag and value of a cache entry into one word | Cache an int to int function in a small direct-mapped array.
 - harfbuzz-068 | Shrink cache entries to the part of the result that is used | Some callers need only the fact that a key is present and discard its index.
 - harfbuzz-070 | Estimate lookup costs once and give the limited cache to the costliest | Several tables could use a cache, but only one slot, or a few, are available.
-- highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call. (also: Velox)
+- highway-017 | Seed a random generator from the operating system once per thread, and give small calls a fast exit | A function that needs randomness, scratch memory or other setup should not acquire it anew for each call. (also: Velox, BoringSSL)
 - highway-018 | Store spare hash bits with each candidate and reject mismatches without touching the data | A hash uses only some of its bits for the bucket index. (also: Lucene)
 - ispc-006 | Ship the standard library compiled and load only what is used | If every run parses and processes the same large library text, do it once when the product is built.
 - jemalloc-057 | Use a table where it is dense, a formula beyond it, and the formula for compile-time constants | Pair a small lookup table for the common small inputs with closed-form arithmetic for the rest. (also: Embree)
@@ -176,10 +176,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-079 | Compile and optimize patterns once, at configuration time | Pay regex analysis ("study") and JIT compilation once when configuration loads, never per match. (also: Envoy, ScyllaDB, Oxc)
 - nginx-080 | Constant-fold configuration: take a fast path when a value has no variables | Values that depend only on configuration are computed once at startup.
 - nginx-081 | Build heavyweight artifacts once and share them across scopes | If many configuration scopes reference the same expensive object (a compiled stylesheet, a TLS context), keep a registry or inherit from the parent scope, so it is built once and shared by pointer unless a… (also: Netty, astc-encoder)
-- nginx-082 | Reuse expensive library contexts instead of creating one per operation | Initialize crypto, cipher or codec contexts once per key or connection and reuse them for every packet. (also: H2O, Polars)
+- nginx-082 | Reuse expensive library contexts instead of creating one per operation | Initialize crypto, cipher or codec contexts once per key or connection and reuse them for every packet. (also: H2O, Polars, BoringSSL)
 - nginx-083 | Hoist per-connection results out of the per-request path | Lookups that depend only on connection properties (the local address's default virtual server, the SNI result) are done once per connection and cached on a connection object that keep-alive requests reuse.
 - nginx-084 | Cache a built structure as a relocatable binary snapshot | Instead of parsing a huge text source on every start, serialize the built in-memory structure to a file. (also: Wasmtime)
-- nginx-085 | Move constants to compile time and read-only memory | Hashes of static strings, fixed key lengths and constant tables should be computed by the compiler and declared `static const`, not computed or copied at runtime on each call. (also: jemalloc, zstd, Stockfish)
+- nginx-085 | Move constants to compile time and read-only memory | Hashes of static strings, fixed key lengths and constant tables should be computed by the compiler and declared `static const`, not computed or copied at runtime on each call. (also: jemalloc, zstd, Stockfish, BoringSSL)
 - nginx-086 | Honor authoritative TTLs and rotate cached multi-answers | Expire cached answers on the source's own TTL rather than a fixed constant.
 - nginx-087 | Key content variants with a secondary hash and confirm the full key on a match | When one key can have several representations, store a hash of the varying inputs.
 - nginx-088 | Cache huge objects as fixed-size slices | Split large objects into fixed-size ranges that are fetched and cached independently, so partial reads hit the cache and the origin sends only missing pieces.
@@ -279,7 +279,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-088 | Invalidate narrowly, and not at all when nothing relevant changed | Scope invalidation to the data actually affected, and skip it when an update provably leaves cached results valid (the value is unchanged, or the change cannot affect the cached result). (also: PostgreSQL)
 - sqlite-089 | Delete caches whose upkeep costs more than recomputation | Every cache taxes the writers that keep it valid and adds code and bugs. (also: jemalloc, FFmpeg, esbuild, Stockfish, .NET)
 - sqlite-090 | Make cache eviction aware of write cost and memory pressure | When choosing a victim, prefer entries that are clean or cheap to drop.
-- sqlite-091 | Store data in the form readers need: normalize once at write time | Do conversions (case folding, binary encoding, sort order) once when data is stored or registered, rather than on every read or lookup. (also: Seastar)
+- sqlite-091 | Store data in the form readers need: normalize once at write time | Do conversions (case folding, binary encoding, sort order) once when data is stored or registered, rather than on every read or lookup. (also: Seastar, BoringSSL)
 - stockfish-035 | Step back once to give the parent the expensive result | If the first of many siblings has to be computed from scratch, derive the data of the common parent from it with one small backward step and store it there.
 - stockfish-036 | Refresh from the last state seen in the same bucket | Sometimes one key changes the meaning of all terms, so that the previous sum is useless.
 - stockfish-038 | Age cache entries with a small generation counter | Store in each entry the number of the round in which it was written.
@@ -327,7 +327,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - x264-029 | Store value + 1 in a zeroed cache so that zero means "not computed" | A cache reset by clearing memory needs a way to tell an empty slot from a computed zero. (also: Wasmtime)
 - x264-030 | Gather neighbour state into a small grid with constant offsets | Per-block data in frame-wide arrays needs edge tests and long index calculations.
 - x264-031 | Memoise pairwise costs by distance while planning over a window | A planner that compares many arrangements asks for the cost of the same item pairs again and again.
-- xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table.
+- xxhash-004 | Let callers supply expanded key material and skip per-call derivation | If a small parameter expands into a table at every call, offer an entry point that takes the prepared table. (also: BoringSSL)
 - yyjson-010 | Record a property you prove while reading and use it to skip work when writing | A scan often proves something about the data as a by-product, such as "contains nothing that needs escaping".
 - zstd-065 | Prepare shared state once, then reference it or snapshot-copy it per job | Do expensive preparation (indexing reference data, building tables) once into an immutable object. (also: LZ4, BLAKE3, PCSX2, V8)
 - zstd-067 | Fold everything derived from a lookup into the table entry itself | If every table lookup is followed by more lookups or arithmetic that depends only on the symbol, precompute those results into the entry so one load gives everything. (also: FFmpeg, zlib-ng, libdeflate, Brotli, Snappy, astc-encoder)

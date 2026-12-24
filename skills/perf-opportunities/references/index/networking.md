@@ -1,4 +1,4 @@
-# Lens: networking (201 techniques)
+# Lens: networking (204 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -14,6 +14,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - aeron-143 | Encode liveness and gap-filling as the smallest possible frame | Send heartbeats as a bare header and transmit padding as a header only, never as payload bytes.
 - aeron-144 | Start congestion windows like TCP and signal window changes immediately | Use a TCP-sized initial congestion window, and send a window update as soon as the window changes rather than on the next timer.
 - arrow-161 | List a whole tree by prefix and not folder by folder | In a store with flat keys, folders are only parts of the names.
+- boringssl-120 | Collect fragments loosely until the message could be complete, then allocate | A fragment announces the total length of its message.
+- boringssl-121 | Track acknowledged parts and send only the missing ones again | Remember for the last sent packets which part of which message they carried.
+- boringssl-124 | Send the material for the most likely choice in advance, and only for that one | If the other side chooses one of several options, send the data for the most probable option with the first message.
 - capnp-068 | Flush early at a small limit that doubles while the burst lasts | A fixed batch limit is either too large for modest load or too small for heavy load.
 - capnp-069 | Set the amount in flight from measured bandwidth and round-trip time | A sender needs about bandwidth times round-trip time in flight: less leaves the link idle, more only fills queues.
 - capnp-070 | Let the reply state that no clean-up message will be needed | Protocols often end an exchange with a message that releases state on the other side.
@@ -68,7 +71,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - haproxy-157 | Tell the transport more data follows so writes coalesce into full segments | When a write is known to be followed by another, mark it "more coming" so the kernel merges them into full-size segments instead of pushing each one out. (also: uWebSockets)
 - haproxy-158 | Send optimistically instead of waiting for the peer, and piggyback setup on real traffic | Do not hold the first request until the peer's handshake or settings arrive unless a feature truly depends on them; bundle preface, settings and first request into one flight.
 - haproxy-160 | Keep about one bandwidth-delay product in flight on the send side | Allow enough unacknowledged data to fill the path, but no more: tie send buffering to the congestion window and cap unsent kernel data near it. (also: H2O)
-- haproxy-162 | Piggyback and coalesce acknowledgements and control frames | Let an acknowledgement ride on data that is about to be sent, and merge many small window or ACK updates into one, re-enabling immediate ACKs only where the peer would otherwise stall. (also: Seastar, nginx, H2O)
+- haproxy-162 | Piggyback and coalesce acknowledgements and control frames | Let an acknowledgement ride on data that is about to be sent, and merge many small window or ACK updates into one, re-enabling immediate ACKs only where the peer would otherwise stall. (also: Seastar, nginx, H2O, BoringSSL)
 - haproxy-163 | Parse streamed protocols incrementally, with a fast path for complete input | Parse bytes as they arrive with a resumable state machine that saves its position when data runs out, process partial frames instead of waiting for whole ones, and add a tight path for the common case where a… (also: NATS, Netty)
 - haproxy-164 | Adapt TLS record size to the traffic pattern | Use small records at the start of a transfer or after idle so the receiver can decrypt early bytes within the first congestion window, then switch to full-size records for bulk streams. (also: H2O, nginx)
 - haproxy-165 | Make on-the-fly compression cheap: light codecs, measured knobs, batched flushes, shared history | Treat response compression as a CPU budget: pick a codec and parameters by measurement, compress whole batches rather than individual writes, keep a small dictionary for streams of similar tiny messages, and… (also: H2O)
@@ -139,15 +142,15 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - netty-160 | Skip an optional encoding when it saves too little | When a protocol allows a value to be sent either raw or compressed, compress only above a size threshold where the bytes saved justify the CPU spent.
 - netty-161 | Validate at the trust boundary once, not on every hop | Let trusted pipelines turn off per-character validation, skip validation for values known to be valid (well-known constants, data copied from an already-validated container), and remember "already validated"… (also: DataFusion, Git, V8)
 - netty-162 | Keep wire data as bytes and let producers write into the destination | Do not convert pass-through protocol fields to text and back; keep them as byte buffers, and let content producers fill a caller-supplied buffer instead of returning a new one to copy. (also: libjxl)
-- netty-163 | Size per-connection protocol buffers from the exact protocol overhead | Compute buffer sizes from the specification's exact bound for the data at hand (pending bytes plus maximum record overhead) instead of a generous constant or the maximum record size.
+- netty-163 | Size per-connection protocol buffers from the exact protocol overhead | Compute buffer sizes from the specification's exact bound for the data at hand (pending bytes plus maximum record overhead) instead of a generous constant or the maximum record size. (also: BoringSSL)
 - netty-164 | Inside codecs: read bits in wide chunks, decode with multi-bit tables, hash well | In bit-level codecs, keep a 64-bit bit buffer refilled in large units, decode several bits per table lookup instead of walking a tree bit by bit, and use a well-dispersing hash in match finders.
 - netty-166 | Distribute stream bandwidth with a fair-queuing scheduler, not tree walks | For multiplexed protocols with stream priorities, allocate send capacity with a weighted fair queue (priority queues and virtual time per node) and integer math, instead of traversing and sorting the whole…
-- netty-167 | Use constant-time comparison only where secrecy needs it | Compare secret values (tokens, sensitive headers) in constant time, and use fast early-exit comparison for everything else.
+- netty-167 | Use constant-time comparison only where secrecy needs it | Compare secret values (tokens, sensitive headers) in constant time, and use fast early-exit comparison for everything else. (also: BoringSSL)
 - nginx-125 | Reuse connections instead of paying a handshake per request | Keep idle connections to frequently used peers open in a bounded LRU pool and hand them to later requests. (also: curl, Seastar, HAProxy, TigerBeetle, PCSX2, DuckDB)
-- nginx-126 | Skip or shorten handshakes: Fast Open, 0-RTT, resumable sessions | Round trips spent on setup dominate short exchanges. (also: Envoy, curl, Netty)
+- nginx-126 | Skip or shorten handshakes: Fast Open, 0-RTT, resumable sessions | Round trips spent on setup dominate short exchanges. (also: Envoy, curl, Netty, BoringSSL)
 - nginx-127 | Control segment boundaries: cork while composing, push at the message end | Small writes become small packets, and Nagle combined with delayed ACK can hold the last small packet for tens of milliseconds.
 - nginx-128 | Multiplex many requests over one connection | Instead of one connection per in-flight request, frame independent streams over a single connection, send from a shared output queue, and apply per-stream and per-connection flow control. (also: curl)
-- nginx-129 | Pack several protocol messages into one packet | Each packet carries fixed overhead: headers, padding, a syscall and per-packet stack work. (also: curl)
+- nginx-129 | Pack several protocol messages into one packet | Each packet carries fixed overhead: headers, padding, a syscall and per-packet stack work. (also: curl, BoringSSL)
 - nginx-131 | Grant flow-control credit ahead of need, and size windows from the bandwidth-delay product | A receiver that opens its window only on demand makes every transfer wait a round trip. (also: HAProxy, H2O, NATS, curl)
 - nginx-132 | Keep the congestion window honest, and probe for bigger packets | A user-space transport owns its own congestion control.
 - nginx-133 | Wake the server only for connections that have something to say | Have the kernel complete accept only once request data has arrived (deferred accept, accept filters), read immediately without another loop round trip, and give the listen queue enough backlog to absorb bursts. (also: H2O, Varnish, Dragonfly)
@@ -166,7 +169,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - redis-167 | Resume a stream from an offset instead of resending everything | Keep a bounded history of the change stream indexed by a monotonically increasing offset tied to a history ID. (also: uv)
 - redis-168 | Write length prefixes directly when the count is cheap to compute | Length-prefixed formats tempt you to emit a placeholder and patch it later. (also: FFmpeg, LMDB, Valkey)
 - redis-170 | Act on state changes in the same loop iteration, not on the next timer tick | When an event makes progress possible (a failover step, an unblocked client, a needed acknowledgment), flag it and handle it before the loop sleeps, or send the message that unblocks the peer right away,… (also: Aeron)
-- redis-171 | Send a content hash instead of a payload the receiver already has | Track which large items every receiver is known to hold, and send their hash instead of their body.
+- redis-171 | Send a content hash instead of a payload the receiver already has | Track which large items every receiver is known to hold, and send their hash instead of their body. (also: BoringSSL)
 - redis-172 | Parse several requests ahead of execution | Decode up to N complete requests from the input buffer and extract their keys before executing the first, so later stages can prefetch, batch or offload them. (also: Valkey)
 - redis-173 | Let one-way bulk streams coalesce packets (leave Nagle on) | `TCP_NODELAY` helps request/response latency but sends many tiny packets on a one-way stream where nobody waits for a reply.
 - redis-174 | Piggyback liveness on gossip instead of all-to-all heartbeats | If every node must hear from every other node directly, traffic grows as N².

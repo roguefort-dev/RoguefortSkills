@@ -1,4 +1,4 @@
-# Lens: simd (370 techniques)
+# Lens: simd (371 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
@@ -26,6 +26,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - blake3-027 | Broadcast the shared inputs and vary only the counter lane | Many jobs run one function on the same large input with a single small parameter changing: a counter, seed or index.
 - blake3-028 | Do byte-aligned rotations as one byte shuffle | A rotation by 8, 16 or 24 bits only moves whole bytes, so a single byte rearrangement per vector does the work of two shifts and an OR.
 - blake3-029 | Emulate a missing lane select with AND, AND, OR and constant masks | When an instruction set has no blend, a select is (b AND mask) OR (a AND NOT mask).
+- boringssl-075 | Ask whether any value exceeds the limit instead of finding the maximum | If the maximum of a list is only compared with a limit afterwards, test every element against the limit and combine the answers with OR.
 - box2d-044 | Turn a four-way box overlap into a single vector compare | Two boxes overlap when each lower corner lies below the other's upper corner.
 - box2d-045 | Choose encodings in which all-zero bytes are the neutral element | Represent state so that zero means nothing happens: store changes instead of absolute values, make index zero mean null, and use inverse mass so that zero means immovable.
 - box2d-046 | Load whole records and transpose them instead of gathering field by field | To build structure-of-arrays vectors from scattered records, load each record with one aligned vector load and transpose the block. (also: Faiss, ispc)
@@ -39,7 +40,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - cmsisdsp-021 | Vectorize FIR across output samples with broadcast scalar coefficients | Put consecutive output samples in the vector lanes and, for each tap, load a vector of input samples starting at that tap offset and fused-multiply-add it by the coefficient broadcast as a scalar. (also: KFR)
 - cmsisdsp-022 | Gather strided polyphase coefficients to vectorize interpolating filters | In a polyphase interpolating filter, the coefficients for one phase sit every L entries of the coefficient array.
 - cmsisdsp-023 | Use widening multiply-accumulate-across-lanes for fixed-point dot products | For a fixed-point dot product that needs a wide accumulator, use a single vector instruction that multiplies all narrow lanes, sums them across the vector and adds into a 64-bit scalar accumulator, with a…
-- cmsisdsp-025 | Replace the scalar remainder loop with one predicated vector operation | Process an array in full-width vector steps and handle the 1 to N-1 leftover elements with one more vector operation whose loads or stores are masked by a lane predicate generated from the remaining count,… (also: zlib-ng, simdutf, Faiss, Eigen, OpenBLAS, astc-encoder, ispc, Skia, Vectorscan)
+- cmsisdsp-025 | Replace the scalar remainder loop with one predicated vector operation | Process an array in full-width vector steps and handle the 1 to N-1 leftover elements with one more vector operation whose loads or stores are masked by a lane predicate generated from the remaining count,… (also: zlib-ng, simdutf, Faiss, Eigen, OpenBLAS, astc-encoder, ispc, Skia, Vectorscan, BoringSSL)
 - cmsisdsp-027 | Use native complex multiply instructions on interleaved data | When the ISA provides complex multiply and multiply-accumulate-with-rotation instructions that operate on interleaved real/imaginary pairs, use them directly instead of de-interleaving and computing ac-bd and…
 - cmsisdsp-028 | Vectorize transcendental functions instead of calling them per element | Compute exp, log and similar functions for a whole vector at once: split the argument with range reduction (x = k*ln2 + r), evaluate a short polynomial with fused multiply-adds and rebuild the result by… (also: Opus, VOLK, KFR, Filament, Eigen)
 - cmsisdsp-029 | Convert floats to narrow fixed point with saturating narrowing into vector halves | When converting floats to 16-bit fixed point, load eight floats as two de-interleaved vectors, scale and convert each to 32-bit integers, and use saturating narrowing moves into the bottom and top halves of…
@@ -182,8 +183,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ispc-051 | Test whether all lanes are equal by comparing them with one lane | All values are equal exactly if each equals one chosen value.
 - ispc-052 | Add up bytes with the instruction for sums of absolute differences | The absolute difference to zero is the value itself.
 - ispc-056 | Replace a table by a short polynomial when every lane needs its own entry | A table lookup per lane is a gather, or a series of single loads.
-- jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D, Embree)
-- jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds. (also: .NET)
+- jolt-042 | Fill the last group with items that can never match | Store items in groups of the vector width and complete the last group with neutral entries. (also: Box2D, Embree, BoringSSL)
+- jolt-043 | Replace high-latency convenience instructions by short sequences | A single instruction for a dot product or horizontal add may take longer than a multiply, two shuffles and two adds. (also: .NET, BoringSSL)
 - jolt-045 | Move the selected lanes to the front with a few conditional shifts | To keep only lanes with a true flag, go from the last lane to the first and shift the later lanes down wherever a flag is false.
 - jpegturbo-052 | Count the useful elements first and choose between bulk and on-demand computation | If a cheap statistic, such as the number of non-zero elements, is already available, use it to choose the strategy per block. (also: SVT-AV1)
 - jpegturbo-053 | Split a constant above one into an integer part and a small remainder to stay in narrow lanes | A signed 16-bit multiply-high can only represent factors in a limited range.
@@ -279,7 +280,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-216 | Vectorize the hottest inner kernel with narrow integer or float lanes | Once profiling shows a kernel such as a filter tap loop or bilinear blend at the top, rewrite it so one instruction processes four or eight elements. (also: FFmpeg)
 - ppsspp-219 | Specialize SIMD loops for the common small sizes | A SIMD loop tuned for long inputs still pays for its full setup and stores on tiny inputs.
 - ppsspp-239 | Evaluate edge functions for a group of pixels at once | A triangle rasterizer that tests each pixel against three linear edge equations can test four horizontally adjacent pixels in one vector.
-- ppsspp-240 | Vectorize across independent items, not within one | Short per-item math, such as setting up one triangle or computing one vertex, has too little parallelism inside it to fill a vector. (also: Opus, BLAKE3, ClickHouse, Eigen, astc-encoder)
+- ppsspp-240 | Vectorize across independent items, not within one | Short per-item math, such as setting up one triangle or computing one vertex, has too little parallelism inside it to fill a vector. (also: Opus, BLAKE3, ClickHouse, Eigen, astc-encoder, BoringSSL)
 - ppsspp-243 | Use the narrowest multiply that fits the operand range | Some ISAs have no fast 32-bit lane multiply but do have a fast 16-bit multiply-add.
 - ppsspp-260 | Multiply by lane to keep a matrix in four registers | Splatting every matrix element into its own vector needs 16 registers for a 4x4 matrix, more than many targets can keep live, so the compiler spills and reloads every iteration.
 - ppsspp-276 | Shape coefficient vectors so results land in storage order | Shuffles can easily cost more than the arithmetic they feed.
