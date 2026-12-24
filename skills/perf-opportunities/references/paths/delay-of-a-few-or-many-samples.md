@@ -28,6 +28,7 @@ Problem: Delay a signal by D samples; D is at least 1 and stays the same.
 
 ## Notes
 
+- See the path `fixed-delay-with-feedback` if the output is fed back.
 - The ring with a mask takes up to twice the memory of D values.
 - In the ring with the remainder (D) keep the remainder as the next index: an index that only grows gives a wrong place when it wraps around.
 - Look at the machine code of C: if the values are shifted in place, the compiler makes a block copy in memory of it, which is as slow as A.

@@ -1,0 +1,493 @@
+== histogram-slot-of-a-value
+P Find the slot of a histogram for a value; the slots divide each doubling into four equal parts.
+S same
+A regular | if the limits of the slots are given and follow no such rule
+A signed | if a value can be 2^63 or more
+0 a search by halves in the list of limits
+1 the same search with conditional moves in place of branches
+2 {signed} the value is compared as a signed number with every limit, and the answers are added up
+3 {regular} `mimalloc-031` place of the highest bit and the two bits after it; branches for values outside
+4 {regular} `mimalloc-031` the same, but the value is first cut to the range, without branches
+5 {regular} the value is cut to the range and converted to a 64-bit float; its exponent and first digits are the slot
+6 `aeron-070` a table by the place of the highest bit gives the first slot, and the next three limits are compared
+7 {regular} the logarithm of the library
+> hits: all values inside the slots | ^(latencies around|spread over all slots|always near)
+> hits: one in ten values outside the slots | ^one in ten outside
+N G works for any limits, as long as no more than three limits lie strictly between two neighbouring powers of two. For more, compare more limits or take B.
+N A 32-bit float is not enough for F: it rounds a value just below a limit up. A 64-bit float does the same for limits above 2^53, and the logarithm in H fails even a little earlier.
+N If slots of equal width are good enough, `tigerbeetle-164`, a single shift finds the slot, but small and large values are not told apart equally well.
+== holes-in-bucket-chains
+P Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full.
+S same
+A moves | if an entry must keep its place, or a walk over the table goes on while it changes
+0 {moves} a deleted key leaves a mark; the table is built anew when a third of the entries are marks
+1 a free place is used again by the next insert in the chain; the chain never gets shorter
+2 {moves} `valkey-001` the last entry of the chain is moved into the hole, and an empty bucket leaves the chain
+> use: keys deleted and inserted | delete and insert$
+> use: lookups of keys that exist | lookup, found$
+> use: lookups of keys that do not exist | lookup, absent$
+X hash-table-churn-deletions | for a table without chains
+N B keeps long chains after many keys were deleted at once. C gives their buckets back.
+== hooks-in-an-interpreter
+P Tell a watcher about chosen operations of an interpreter, and cost little as long as nobody watches.
+S same
+A bit | if an operation has no free bit, or its code may not be changed
+A start | if watching can be switched on or off while the loop runs
+0 before each operation the loop asks whether somebody watches, and then whether this place is watched
+1 {bit} `dolphin-122` a bit is set in the watched operations themselves, so that they go to a handler of their own
+2 {start} `duckdb-154` the loop exists twice, with and without the question; one is chosen at the start of a run
+> use: nobody watches | ^nobody watches,
+> use: one place is watched | ^one place
+> use: all places are watched | ^all places, 
+> use: each place is reported once, as for coverage | ^all places until seen once,
+N In B other readers of the code (a printer, a check sum, a copy to disk) see the changed operations.
+N If several threads run the same code, B changes it while the others read it: the write must be a single atomic one.
+N While nobody watches, the time of A changes a lot from run to run, with the branch prediction of the processor. B and C are steady.
+
+== hot-numbers-not-known-before
+P Wrap 64-bit numbers into shared objects that never change, when a few numbers come again and again but nobody knows which.
+S same
+0 a new object for each use
+1 `caffeine-032` an array of 1,024 objects; the hash of the number picks one place, and a miss replaces what is there
+2 {memory} `caffeine-032` the same with 16,384 places
+3 {memory} a hash table of all objects made so far, emptied when it holds 50,000
+> hits: nearly all uses name one of a few hundred numbers that came a short time before | ^(200 hot numbers, 95%|200 hot numbers that change)
+> hits: nearly all uses name one of several thousand numbers that came before | ^5,000 hot numbers, 95%
+> hits: about half of the uses name a number that came a short time before | ^200 hot numbers, 50% of the uses$
+> hits: no number comes again | ^no number comes again$
+N The same object can stand for several uses, so nobody may compare objects by their address or change them.
+N The arrays here belong to one thread. The objects in them stay alive until they are replaced.
+N If the hot numbers are known to be small, `redis-067` makes fixed objects for all of them once.
+== hour-from-timestamp
+P Work out hour and minute of the local time from seconds since 1970, for a column of rows and one time zone.
+S same
+0 a table with the start of each local day and the change of the clock inside it; one lookup for each row
+1 `duckdb-094` the same, but the day of the last row is kept and tested first
+2 `duckdb-094` the span with a constant offset is kept from the last row and tested first; then plain arithmetic
+3 the list of clock changes is searched by halves for each row
+4 `clickhouse-049` a mark on the zone says that its offset never changed: then plain arithmetic in 64 bits, else the table
+5 `clickhouse-049` the same in 32 bits, if the largest row leaves room for the offset
+> shape: the offset of the zone never changes | ^hour and minute, fixed
+> shape: a zone with summer time; order: neighbours fall on the same day | ^hour and minute, \+1 with summer time, (2000 rows, within one day|2000000 rows, (within one day|sorted over 50 years))$
+> shape: a zone with summer time; order: neighbours fall on different days | ^hour and minute, \+1 with summer time, (2000 rows, sorted over 50 years|(2000|2000000) rows, random over (5|90) years)$
+U ^minute,  | another job: minute-from-timestamp
+X minute-from-timestamp | if only the minute is wanted
+N The mark must be true for all times that can come, not only since the last change of the rule.
+N The table covers a fixed span of years. Times before and after it need another way.
+N Local times before 1970 need a remainder that is never negative.
+== minute-from-timestamp
+M hour-from-timestamp
+P Work out only the minute of the local time from seconds since 1970, for a column of rows and one time zone.
+S same
+0 a table with the start of each local day and the change of the clock inside it; one lookup for each row
+1 `duckdb-094` the same, but the day of the last row is kept and tested first
+6 `clickhouse-049` a mark on the zone says that its offset only ever changed by whole hours: then the first offset is good for all rows, else the table
+> size: any | ^minute, 
+U ^hour and minute,  | another job: hour-from-timestamp
+X hour-from-timestamp | if the hour is wanted too
+N A few zones had changes of half an hour or of some seconds, most of them long ago. The mark has to be worked out from the whole list of changes.
+N The table covers a fixed span of years. Local times before 1970 need a remainder that is never negative.
+== how-many-reads-at-a-time
+P Decide how many reads, each with steps of work and waits for the disk, may run at the same time on one processor.
+S within the order in which the reads end
+0 one read at a time
+1 `haproxy-030` a fixed limit of 4 reads
+2 `haproxy-030` a fixed limit of 16 reads
+3 `haproxy-030` a fixed limit of 100 reads
+4 `varnish-111` one more read is let in whenever one waits, up to a high limit
+5 `scylladb-090` one more read is let in only when all present ones wait for the disk
+> hits: nearly all data are in the cache | ^(all from the cache|one step in 10 from the disk), disk for (1|32), (all at once|arriving) \(ms mean latency\)$ | @ms mean
+> hits: half of the steps and more go to a disk that serves many requests at once | ^(half of the steps|all steps) from the disk, disk for 32, (all at once|arriving) \(ms mean latency\)$ | @ms mean
+> hits: half of the steps and more go to a disk that serves one request at a time | ^(half of the steps|all steps) from the disk, disk for 1, (all at once|arriving) \(ms mean latency\)$ | @ms mean
+N These numbers are counted in a model with one processor and a disk of fixed speed. Measure with your own disk.
+N Every read that runs holds memory. C, D and E hold as many as their limit allows when many reads wait. F holds few as long as the disk keeps up, but nearly all of them behind a slow disk, so give it an upper limit too.
+N If reads arrive faster than the limit lets them end, the queue grows for as long as that lasts. In the model this happens to B when half of the steps or more go to a disk that serves many requests at once, and to A as soon as one step in ten goes there. Their latency in these cases depends on the number of reads.
+
+== how-often-each-position-is-covered
+P Work out how often each position of a range is covered by a list of smaller ranges.
+S same
+5 an ordered map with +1 at each start and -1 at each end, then a walk over its entries
+3 a counter for each position, raised by a loop over each range
+1 `libjxl-017` an array with one place for each position gets +1 at each start and -1 at each end; a running sum gives the counts
+6 `kafka-011` starts and ends are copied into two lists, each is sorted, and both are walked together
+> shape: about as many ranges as a third of the positions, or a handful of positions | ^(4 ranges over 16|300 ranges over 1000|30000 ranges over 100000), how often each
+> shape: at least a hundred positions for each range | ^(10 ranges over 1000|10 ranges over 100000|1000 ranges over 100000|100 ranges over 10000000), how often each
+U , covered once | another job: ranges-that-cover-all-once
+X ranges-that-cover-all-once | if the question is only whether every position is covered exactly once
+N C writes one place behind the last position. Ranges that reach past the end must be cut before, for B too.
+N A and D give the counts as pieces of equal height. If a number for each position is wanted, they still have to be written out.
+== ranges-that-cover-all-once
+M how-often-each-position-is-covered
+P Say whether a list of ranges in any order covers every position exactly once.
+S same
+0 an ordered map with +1 at each start and -1 at each end, and a walk over all positions
+2 the same map, and a walk over its entries only
+3 a counter for each position, raised by a loop over each range, then all counters are tested
+1 `libjxl-017` an array with one place for each position gets +1 at each start and -1 at each end; the running sum must always be 1
+4 `kafka-011` the ranges are sorted by their start; each one must start where the last one ended
+> shape: a few positions for each range, many ranges | ^(300 ranges over 1000|30000 ranges over 100000), covered once
+> shape: at least a hundred positions for each range, or only a handful of ranges | ^(4 ranges over 16|10 ranges over 1000|10 ranges over 100000|1000 ranges over 100000|100 ranges over 10000000), covered once
+U , how often each | another job: how-often-each-position-is-covered
+X how-often-each-position-is-covered | if the counts themselves are wanted
+N In E empty ranges must be left out first. D writes one place behind the last position.
+N Ranges that reach past the end must be refused before: A does not see them, and C and D write past the array.
+== id-in-one-of-many-packs
+P Find in which of many immutable files an id stands; each file has a sorted list of its ids.
+S within which file is named, if an id stands in several of them
+A merged | if files come and go too often to join their lists each time
+2 the lists of all files are searched in a fixed order
+3 `varnish-018` the file of the last answer is searched first, then the others
+4 `varnish-018` the file of the last answer is moved to the front of the order
+5 `varnish-018` `dolphin-023` `rocksdb-105` the file of the last answer first, and a small table of ids that were not found
+6 `tigerbeetle-067` a small filter for each file says "surely not here" before its list is searched
+1 `sqlite-048` lists are joined until each is at least twice as large as all smaller ones together; the few that are left are searched in turn
+7 {merged} `dragonfly-013` `nginx-009` one sorted list over all files with the number of the file, and a table by the first byte in front
+8 {merged} `dragonfly-013` `nginx-009` `dolphin-023` the same, and a small table of ids that were not found
+9 {merged} `dragonfly-013` `nginx-009` `dolphin-023` `rocksdb-105` the same, and the small table keeps found ids too
+10 {merged} `dragonfly-013` `nginx-009` `ppsspp-214` one list, and only the very last answer is kept
+11 {merged} `dragonfly-013` `nginx-009` `tigerbeetle-067` one list, and one small filter over all ids in front of it
+> order: many questions in a row are for the same file | questions in runs of one file$
+> order: questions go to all files | questions from all files$
+X sorted-id-lists-joined-into-one | for the way to make the one list
+N The lists of all versions have a table by the first byte in front of them.
+N Remembered failures must be dropped when a file is added, and remembered answers when a file goes away.
+N The table by the first byte helps because digests are spread evenly.
+> hits: more than half of the ids do not exist; size: about five files | ^5 files, questions 60% absent$
+N The filter in E and K also helps when each absent id is new; the table of failures in D, H and I helps only if an absent id is asked again.
+> hits: more than half of the ids do not exist; size: 50 files and more | ^(50|400) files, questions 60% absent$
+
+== sorted-id-lists-joined-into-one
+M id-in-one-of-many-packs
+P Join many sorted lists of ids of very different length into one sorted list.
+S same
+12 all lists are written one behind the other and sorted
+13 `dragonfly-013` the lists are merged in pairs between two buffers, short ones first, until one is left
+14 `dragonfly-013` the same merge without a branch on the comparison: the first 16 bytes of both ids are compared as one number, which picks the entry and moves both places on
+X id-in-one-of-many-packs | for the search in the list
+> size: 5 to 400 lists | files: making one list$
+N B and C need memory for a second copy of all ids; the two buffers change places after each round.
+N C must compare the whole ids when the first 16 bytes are equal.
+
+== idle-connections-that-grow-old
+P Take the entries that were idle too long out of a pool that is in the order of last use; new ones come in at the other end.
+S same
+A ordered | if the entries do not stand in the order of their last use
+0 a new list of the entries that stay
+1 one pass that moves the entries that stay down inside the list
+2 {ordered} the first entry is removed again and again while it is too old; each time the rest moves down
+3 {ordered} `kafka-007` the oldest entry is looked at first; only if it is too old, one pass over all
+4 {ordered} `pebble-008` a search by halves finds the first entry that stays, and the rest is moved down once
+5 {ordered} `kafka-007` `pebble-008` the oldest is looked at first, then the search by halves
+6 {ordered} a ring; entries are taken from its old end while they are too old
+> rate: nothing or about one entry in 100 is too old at each cleaning | , (nobody|1%) expired$
+> rate: about a fifth is too old at each cleaning | , 20% expired$
+X idle-connection-to-take | for the choice of the connection for the next request
+N The entries of a ring can lie in two pieces, so it cannot be handed on as one array.
+== idle-connection-to-take
+M idle-connections-that-grow-old
+P Choose an idle connection for the next request from a pool that closes connections which were idle for some time.
+S within which of the idle connections is taken
+7 the connection that has been idle for the longest time
+8 `varnish-111` the connection that was used last
+> use: few open connections after a peak | ^model: open connections | @connections
+> use: a connection whose data are still in the caches | ^model: idle time
+X idle-connections-that-grow-old | for the way to close the old ones
+N These numbers are counted in a model. After the load falls A keeps nearly all connections busy enough to stay open, while B lets the surplus grow old. In exchange B opens a few more when the load varies.
+== ids-in-any-of-many-lists
+P Visit every id that stands in at least one of many sorted lists, once and in rising order.
+S same
+1 a heap of the lists by their next id; the smallest is taken out and put back with its following id
+0 for each id, the heads of all lists are compared
+2 `rocksdb-006` the same heap, but the top is changed in place and sinks
+3 all lists are written one behind the other, sorted, and repeats are removed
+4 `tantivy-006` for one window of 4,096 ids after the other, each list sets its bits in a small bitmap, which is then read
+5 `tantivy-006` the same, but a heap of the lists leads to the next window that has an id, and only lists with ids in it are asked
+6 `tantivy-009` each list sets its bits in one bitmap over all ids, which is then read
+> shape: the ids of each list are spread over the whole range | (one in 4|one in 32|one in 1,024|one in 500), visit$
+> shape: hundreds of lists, each with its ids in one small place | side by side, visit$
+U , count alone$ | another job: ids-counted-in-any-list
+X ids-counted-in-any-list | if only the number of ids is wanted
+X next-id-in-any-list-after-jumps | if the consumer jumps far ahead each time
+X hits-counted-by-a-consumer | if the walk hands its hits to a general consumer that only counts them
+N G needs one bit for every possible id, and gives the first id only after all lists were read. If the consumer may stop early, take E or F.
+N A, B and C use the largest 32-bit number as a mark, and in E and F the end of the last window overflows close to it. Ids that large need 64-bit numbers.
+== ids-counted-in-any-list
+M ids-in-any-of-many-lists
+P Count the ids that stand in at least one of 8 sorted lists.
+S same
+11 `rocksdb-006` a heap of the lists, whose top is changed in place; one step for each different id
+3 all lists are written one behind the other and sorted, and repeats are removed
+12 `tantivy-006` `nats-024` windows of 1,024 ids in a small bitmap; the set bits of each word are counted
+6 `tantivy-009` `nats-024` one bitmap over all ids, then its set bits are counted
+> size: any | , count alone$
+U , visit$ | another job: ids-in-any-of-many-lists
+X ids-in-any-of-many-lists | if the ids themselves are wanted
+X hits-counted-by-a-consumer | if the walk over the lists hands its hits to a general consumer
+N D needs one bit for every possible id.
+N A uses the largest 32-bit number as a mark, and in C the end of the last window overflows close to it. Ids that large need 64-bit numbers.
+== hits-counted-by-a-consumer
+M ids-in-any-of-many-lists
+P Count hits through a general interface: a walk over many sorted lists finds them in windows of bits and hands them to a consumer.
+S same
+7 `tantivy-006` one window after the other; the consumer is called for each hit
+8 `tantivy-006` `nats-024` the consumer takes a whole window and counts its bits
+9 `tantivy-006` a heap leads to the next window with an id; the consumer is called for each hit
+10 `tantivy-006` `nats-024` a heap leads to the next window, and the consumer counts the bits of a whole window
+> size: any | , count$
+X ids-counted-in-any-list | if the count does not have to go through a consumer
+X ids-in-any-of-many-lists | if every id itself is wanted
+N A consumer that needs the ids themselves gets them by a default form of the new call, which goes through the bits.
+N The end of the last window overflows for ids close to the largest 32-bit number.
+== next-id-in-any-list-after-jumps
+M ids-in-any-of-many-lists
+P Find, for rising targets, the next id at or after each target that stands in at least one of many sorted lists.
+S same
+13 a heap over all lists; the lists that are behind the target jump ahead with doubling steps
+6 `tantivy-009` all lists set their bits in one bitmap over all ids, which is read from the target on
+14 `lucene-041` the 16 longest lists stay lists in a heap, all others are joined into one bitmap
+> size: about 100 jumps; shape: up to 16 long lists and hundreds of short ones | ^(8|16) long .*, 100 jumps
+> size: about 100 jumps; shape: about 60 long lists and hundreds of short ones | ^60 long .*, 100 jumps
+> size: thousands of jumps and more | , (5000|200000) jumps
+X ids-in-any-of-many-lists | if every id is visited
+N B and C need one bit for every possible id.
+N The targets must rise. The largest 32-bit number stands for "none" in all versions, so it cannot be an id.
+N C reads every list beyond the 16 longest in full before the first answer. If many more than 16 lists are long, that costs more than all the jumps.
+
+== inputs-named-many-times
+P Walk through a graph from its top and mark every node that is reached, when nodes name the same input several times and the graph can have cycles.
+S same
+A once | if the mark also depends on the path that leads to the node
+A simple | if the graph has cycles and only paths that meet no node twice may count
+0 every input is followed; a hash set holds the nodes on the open path, against cycles
+1 the inputs of a node are copied and sorted, and repeats are skipped; a flag for each node on the open path
+2 the same without the copy: an input is skipped if it stands among the inputs before it
+3 {once} `esbuild-003` a node that was entered once is never entered again
+4 {simple} `re2-010` a node is never entered again with the same kind of path: one bit for each pair of node and kind
+> use: one mark for each node, whatever the path | named [0-9]+ times$
+> use: the mark depends on the kind of the path to the node | , result by path$
+N D and E do the work of a node once. If the work must be done for each path (a sum over all paths), they are wrong; keep the result of the node and use it again.
+N E needs a small number of kinds. C is slow for nodes with very many inputs.
+== logarithm-of-one-plus-x
+P Work out ln(1 + x) for 64-bit floats, also for x close to zero.
+S within a few units in the last place and the sign of a zero; B and I lose all digits for x close to zero
+A rough | if x can be close to zero
+A normal | if x can be -1 or less, infinite, NaN or close to the largest float
+0 the function of the library for exactly this, for each number
+1 {rough} the usual logarithm of the library, of the rounded sum 1 + x
+4 {normal} own steps; the sum and the quotient after it are kept as pairs of floats
+5 {avx2 normal} the same in 4 lanes
+6 {normal} own steps with the rounded sum; what the rounding took away is divided by the sum and added
+7 {avx2 normal} the same in 4 lanes
+8 {normal} own steps: the logarithm of the rounded sum u, times x / (u - 1)
+9 {avx2 normal} the same in 4 lanes
+14 {rough normal} `sleef-018` own steps without the sum, but the scaled number lies between 1 and 2, so that digits cancel just below 1
+10 {normal} `sleef-018` `highway-053` own steps; the scaled x is worked out without ever adding x to 1, and the scaled number lies around 1
+11 {avx2 normal} `sleef-018` `highway-053` the same in 4 lanes
+12 {normal} `sleef-018` `highway-053` `highway-039` the same, with the polynomial as a tree
+13 {avx2 normal} `sleef-018` `highway-053` `highway-039` the same tree in 4 lanes
+> use: a list of numbers | ^list of 
+> use: each number depends on the result before | ^each waits for the one before
+N The versions in 4 lanes also use fused multiply-add.
+N If a few numbers of a list are outside the range, work out all of them with the own steps and send those few to the library afterwards.
+== lookups-rebuilt-between-passes
+P Run many passes over a list; each pass asks one or both of two lookups (uses of a value, entries of a block), and some passes change the list.
+S same
+A update | if a pass cannot carry its change over into the lookup
+0 both lookups are built before every pass
+1 `dolphin-222` a lookup is built when a pass asks for it; one flag makes both old after any change
+2 a lookup is built when a pass asks for it; a change makes only the lookup old that it touches
+3 {update} `spirv-026` the same, and a pass that changes the list also updates the lookup and declares that it is still right
+4 {update} `spirv-026` `bevy-033` the same, but a pass that changes more than an eighth of the list drops the lookup
+> size: any | , (most (passes change nothing|change 16 entries)|half change a quarter of all)$
+N D and E are right only if every pass that changes the list tells the truth about both lookups. In a test build, build the lookup anew after each pass and compare.
+== nth-item-visible-at-a-node
+P Pick the n-th of all items that are visible at a node of a tree: its own ones and those of all nodes above it.
+S same
+0 the complete list of visible items is built for each pick
+1 the way to the root is climbed twice: once to add up the numbers of items, once to find the node; no list
+2 `spirv-008` `git-028` each node knows how many items lie above it; the climb stops at the node where n fits
+3 `spirv-008` the same counts, and each node also has a link that skips many levels
+4 {memory} every node keeps its complete list
+> size: about 1,000 nodes; use: counts and links are kept between the picks | ^1000 nodes, (flat|deep|chain)$
+> size: about 100,000 nodes; use: counts and links are kept between the picks | ^100000 nodes, (flat|deep|chain)$
+> size: about 1,000 nodes; use: counts made for about 10 picks; shape: a tree of few levels | flat, counts made in the call, 10 picks$
+> size: about 1,000 nodes; use: counts made for about 10 picks; shape: hundreds of levels | (deep|chain), counts made in the call, 10 picks$
+> size: about 1,000 nodes; use: counts made for about 1,000 picks; shape: a tree of few levels | flat, counts made in the call, 1000 picks$
+> size: about 1,000 nodes; use: counts made for about 1,000 picks; shape: hundreds of levels | (deep|chain), counts made in the call, 1000 picks$
+U , memory$ | A and B need no memory beside the tree and were not counted
+N The counts, links and lists are right only until the tree changes: a new item in a node changes the numbers of all nodes below it.
+N A and B keep nothing beside the tree, C one number for each node, D three, E a complete list.
+N Nodes must stand in the list after the node above them, so that one pass makes the counts.
+== polynomial-with-twice-the-digits
+P Evaluate a polynomial with 6 to 20 coefficients and give the result as a pair of 64-bit floats, with more digits than one float has.
+S within the error of the pair, which grows from version to version as fewer steps are done in pairs, and with the size of x
+A fewer | if all digits of the pair must be right, or the terms do not shrink clearly from each power of x to the next
+A one | if the error must stay far below the last digit of a 64-bit float
+0 every step is a multiplication and an addition of pairs
+1 {avx2} the same in 4 lanes
+8 {fewer} `sleef-023` all steps in plain floats but the last three, which are done in pairs
+9 {avx2 fewer} `sleef-023` the same in 4 lanes
+2 {fewer} `sleef-023` only the last two steps in pairs
+3 {avx2 fewer} `sleef-023` the same in 4 lanes
+4 {fewer} `sleef-023` `highway-039` the last two steps in pairs, the plain part as a tree
+5 {avx2 fewer} `sleef-023` `highway-039` the same in 4 lanes
+6 {one fewer} `sleef-023` only the last step in pairs
+7 {avx2 one fewer} `sleef-023` the same in 4 lanes
+> use: a list of numbers; size: 6 to 12 coefficients | ^list of .*, (6|12) coefficients
+> use: a list of numbers; size: about 20 coefficients | ^list of .*, 20 coefficients
+> use: each number depends on the result before | ^each waits for the one before
+N If the digits of one 64-bit float are enough, do all steps in plain floats: that is another result, and faster in most cases.
+N Work out the error for your own coefficients and the largest x, then take the version with the fewest steps in pairs that is still good enough.
+N The compiler must not reorder float operations in this code ("fast math"), or the pairs lose their lower part.
+N The versions in 4 lanes also use fused multiply-add.
+N The plain loop over a list runs in lanes only if the compiler unrolls the loop over the coefficients. With many coefficients, cut that loop into parts of a few steps.
+
+== running-hash-beside-coding-threads
+P Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
+S same
+A more | if the program may not have one more thread
+0 the thread that feeds the workers hashes each block before it hands it out
+1 `flac-042` the blocks go to a queue for the hash; a worker that finds the queue unattended takes it over for a while
+2 {more} `lz4-060` a thread of its own for the hash, in addition to the workers
+3 `lz4-060` a thread of its own for the hash, and one worker less
+4 `zstd-134` each worker codes its block, waits until all earlier ones are hashed, and then hashes its own
+5 a single thread codes and hashes
+> threads: about 2 workers | ^2 workers, 
+> threads: about 6 workers; use: the feeding thread does nothing else | ^6 workers, hash takes [0-9]+% of the coding:
+> threads: about 6 workers; use: the feeding thread also reads or cuts the data | ^6 workers, .*other work of the feeding thread
+N In A the hash limits everything once feeding and hashing one block take longer than coding it, divided by the number of workers.
+N B copies each block to the queue here, because the caller may use its buffer again. Without that need a reference is enough.
+N E must hash a block even if coding it fails, or all later workers wait for ever.
+== simple-predictors-for-a-block
+P Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one.
+S same
+0 a pass over the block for each order; the order is looked at for each sample
+1 a pass for each order, with a loop written for this order
+2 a pass for each order over a buffer that holds the differences of the order before
+3 `jolt-008` one pass for all five sums; the last difference of each order is kept in a variable
+4 `jolt-008` one pass for all five sums; each order has its own formula from the last five samples
+5 `jolt-008` the same, with shifts and additions in place of the products
+> shape: samples of 16 bits | ^16 bits, 
+> shape: samples of 24 bits, sums of 64 bits | ^24 bits, 
+X constant-block-found-from-the-sums | for blocks that hold a single value
+N The fourth difference needs four bits more than a sample. Samples of 32 bits do not fit into 32-bit arithmetic.
+N A sum of 32 bits holds 4,096 errors of 16-bit samples. Longer blocks or larger samples need 64 bits.
+N A is as fast as B only if the compiler takes the question about the order out of the loop. At a lower optimization level A was several times slower.
+N With AVX-512, D and E do the last samples of a block one by one. In blocks of about 200 samples this can double their time; a length of 4 more than a multiple of 32 avoids it.
+
+== constant-block-found-from-the-sums
+M simple-predictors-for-a-block
+P Find out whether a block of sound samples holds a single value, before the best of the simple predictors is taken.
+S same
+7 a pass of its own compares the samples with the first one and stops at the first that differs
+6 the same pass, but always to the end of the block
+8 `flac-007` no pass: the sum of the errors of order 1 is worked out anyway; if it is zero, only the first four samples are compared
+> rate: blocks are constant, or differ early | ^constant blocks: (no block is constant|half of the blocks are constant)
+> rate: blocks differ only near their end | ^constant blocks: only the last 8 values
+X simple-predictors-for-a-block | for the way to work out the sums
+N In C the sum must not wrap round to zero, so it needs enough bits for the longest block.
+9 the pass of A, but 32 samples are compared before each test whether one differed
+N A, B and D can leave out the sums of a constant block. C has to work them out first.
+
+== sines-with-rare-large-angles
+P Work out the sine of a list of 32-bit floats, nearly all of them small angles but now and then a very large one.
+S within a small absolute error of the library function; NaN for infinite and missing numbers in all versions
+0 a call of the library for each number
+1 {approximate} a test before each number: a short polynomial for small angles, the library for large ones
+2 {approximate} one test over the whole list first; a single large angle sends the whole list to the library
+3 {approximate} `box2d-030` the short way for all numbers while a mark collects "too large"; if it is set, a second pass repairs those with the library
+4 {approximate} `box2d-030` `cmsisdsp-028` the same in blocks of 256 numbers
+5 {avx2 approximate} `box2d-030` `cmsisdsp-028` the same blocks, compiled for AVX2
+6 {avx2 approximate} `box2d-030` `volk-049` 8 lanes with 32-bit steps; lanes with angles above 8,192 are done again with the library
+7 {avx2 approximate} `sleef-008` 8 lanes; for all angles the digits of 1 / pi that matter are taken from a table by the exponent
+8 {avx2 approximate} `box2d-030` `sleef-008` 8 lanes take the short way, or all 8 the way with the table if one angle is large
+9 {avx2 approximate} `box2d-030` `sleef-008` 8 lanes take the short way, and only the lanes with a large angle get the result of the table
+> rate: at most one large angle in 1,000 | , (0|0\.1|0\.001)% outside the range$
+> rate: 5 large angles in 100, and more | , (5|50)% outside the range$
+N The error is absolute. Next to a multiple of pi, where the sine is nearly zero, fewer digits are right.
+N The versions for AVX2 also use fused multiply-add.
+N The range without repair ends earlier in G than in the others, which use 64-bit steps.
+N D to G read the numbers again for the repair, after results were written. Input and output must not be the same array.
+#SKIP slots-and-sleep-for-ordered-output a model with assumed costs of versions that blocks-coded-by-threads-written-in-order (b001) measures
+== small-files-read-whole
+P Read a whole file, already in the cache of the system, into memory of exactly its size.
+S same
+0 the size is asked, then memory is taken and filled
+1 the same, and a last read makes sure that nothing more comes
+2 `bun-077` the first read goes into 16 KB on the stack; only if they are full, the size is asked
+3 `bun-077` the same with 4 KB on the stack
+4 `velox-154` the first read goes into a buffer of 256 KB that is kept between the files; what fits is copied out
+5 the size is never asked; the memory doubles until a read brings nothing
+6 the function of the standard library
+> size: up to 8 KB | ^200 bytes to 8 KB, 
+> size: about 14 to 18 KB | ^14 to 18 KB, 
+> size: about 40 to 90 KB | ^40 to 90 KB, 
+> size: about 1 MB | ^1 MB, 
+N C, D and E take a read that brings less than was asked for as the end of the file. That is right for ordinary files, but not for pipes and sockets. If a file can grow at the same time, read on until nothing comes.
+N C needs 16 KB of stack. E needs one buffer for each thread that reads.
+N A gives nothing for special files that report a size of zero, and cuts off what is added while it reads.
+N Measured on Windows. A call of the system can cost another time elsewhere.
+== square-root-as-a-pair
+P Work out the square root of a number that is held as a pair of 64-bit floats, with about 32 digits.
+S within a few units of the last of about 32 digits
+A usual | if the number can be zero, negative, infinite or close to the ends of the range
+0 {usual} a guess from the bits, then five steps of Newton, all in pairs
+1 {usual} `sleef-024` a guess from the bits, four steps in plain floats, and only the last one in pairs
+2 {usual} `sleef-024` the square root instruction, then one correction by the exact remainder
+3 {usual} `sleef-024` `ffx-019` a guess for 1 / root from the bits, four plain steps without a division, then the correction by the exact remainder
+4 {avx2 usual} version A in 4 lanes
+5 {avx2 usual} `sleef-024` version B in 4 lanes
+6 {avx2 usual} `sleef-024` version C in 4 lanes
+7 {avx2 usual} `sleef-024` `ffx-019` version D in 4 lanes
+> use: a list of numbers | ^lists of 
+> use: each number depends on the result before | ^each waits for the one before
+N Zero gives NaN in C, because the remainder is divided by the root. Test for it.
+N The versions in 4 lanes also use fused multiply-add. The compiler must not reorder float operations in this code.
+== states-saved-before-each-block
+P Walk over the blocks of a program with a state for each register, and go back to the start of a loop with the joined state until nothing changes.
+S same
+0 a copy of the whole state is made before each block
+1 the same copies, one behind the other in one array that is kept between the calls
+2 `bun-053` one state is changed in place, and a copy is made only before blocks to which a loop comes back
+3 `bun-053` the same, with the copies in one array that is kept between the calls
+4 `re2-063` the saved state is a shared reference, copied at the first change after it
+5 `jpegturbo-009` every overwritten value is noted; at the end of a loop the state before its first block is worked out backwards from the notes
+> size: up to 512 registers, or up to 200 blocks, or any size without loops | ^(200 blocks, .*|5000 blocks, (32|512) registers, .*|5000 blocks, 4096 registers, no loops), ns per block$
+> size: thousands of registers and thousands of blocks; shape: with loops | ^5000 blocks, 4096 registers, a loop .*, ns per block$
+> size: hundreds of registers and more; shape: with loops; use: the memory for saved states counts | (512|4096) registers, a loop .*, memory kept$ | @KB
+N C and D have to know before the walk to which blocks a loop comes back.
+N The loops here do not lie inside each other. With loops inside loops every version must also join the state into the saved one each time it comes to the start of a loop, and in F the notes of an outer loop must be kept until its end.
+N Every block here changes the state, so E copies as often as A. If nearly all blocks change nothing, E is faster than A and B, but still not faster than C.
+N Large states in A and E: most of the time goes into new memory. Keep the freed copies and use them again.
+
+== users-of-each-value-that-change
+P Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then.
+S within the order in which the uses are visited
+0 a list for each value; a use is searched in it, removed, and the rest moves down
+1 the same, but the last entry fills the gap
+2 one ordered set of pairs of value and use
+3 `harfbuzz-131` a hash map for each value
+4 `envoy-044` links to the next and the previous use of the same value stand with each operand
+5 a list for each value, and each operand knows its place in it; the last entry fills the gap
+> size: any | , (even use|4 popular values), 
+N A visitor that replaces the operand it stands on must read the next one before in E. In B and F it must walk from the end of the list, because the last entry moves into the gap.
+N E follows links through memory on each visit. If long lists are visited much more often than changed, measure F too.
+N The maps of D use a cheap hash for numbers. With the hash of a standard library, made against attacks, most of the time of D is the hash.
+
+== waiting-requests-that-are-cancelled
+P Take cancelled requests out of a queue and hand out the rest in order.
+S same
+A later | if the record of a cancelled request must be free at once
+0 the queue is searched from its head for the record, which is removed
+1 each record has a rising number; the queue is searched by halves for it, reading the numbers in the records
+2 the same, and the place that the difference of the numbers gives is tried first
+3 the same search by halves, with the numbers beside the pointers in the queue
+4 {later} `redis-058` the record is only marked, and passed over when it reaches the head
+5 `envoy-044` links to the neighbours stand in the record, so that it is taken out without a search
+6 `nats-159` the number of the record minus the first number is its place in the queue, which is emptied
+> rate: every request is cancelled | , all cancelled, 
+> rate: about 1 in 100 is cancelled | , 1 in 100 cancelled, 
+N In E and G the place of a cancelled request stays taken until it reaches the head. If the first one waits for a very long time, the queue keeps growing.
+N In F all changes of a record and its neighbours have to happen under the lock of the queue.
+N A request that was already handed out must not be cancelled any more. Test this first: F and G would damage the queue.
+N In F the next request is found through a link in the record before it. If the records lie anywhere in memory, each step waits for memory.

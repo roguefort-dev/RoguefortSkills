@@ -1,0 +1,5 @@
+{"versions":["start: every frame from the collected heap","seastar-044 adapted: heap with a free list for each size","supercollider-077","speexdsp-052 adapted: stack, copied when a closure is made"],"cases":{
+"no closures":{"unit":"ns","base":{"0":48.53,"1":22.95,"2":21.03,"3":21.23},"native":{"0":49.83,"1":23.09,"2":20.75,"3":20.96}},
+"a closure keeps 2% of the frames":{"unit":"ns","base":{"0":48.46,"1":24.29,"2":22.43,"3":22.8},"native":{"0":47.66,"1":23.16,"2":21.16,"3":21.49}},
+"a closure keeps 30% of the frames":{"unit":"ns","base":{"0":49.87,"1":25.57,"2":24.3,"3":24.43},"native":{"0":49.87,"1":25.26,"2":23.8,"3":24.09}}
+}}

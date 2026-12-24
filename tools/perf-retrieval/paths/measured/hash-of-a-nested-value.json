@@ -1,0 +1,11 @@
+{"versions":["start: parts into a buffer, hash set of open nodes","the same with a list of open nodes","netty-058, hashed while walking","the same, the list is kept","hash while walking, a mark in each node (no card)","victoriametrics-058 adapted: buffer kept, hashed in blocks","kafka-087 adapted: hash kept in the node","start and netty-058, hashed while walking"],"cases":{
+"about 5 parts":{"unit":"ns","base":{"0":218.7,"1":101.5,"2":54.73,"3":14.89,"4":13.32,"5":20.03,"6":0.576},"native":{"0":223.9,"1":99.24,"2":52.31,"3":14.9,"4":13.39,"5":18.93,"6":0.6224}},
+"about 5 parts, one part changed before each question":{"unit":"ns","base":{"2":55.66,"3":16.06,"4":14.27,"6":9.235},"native":{"2":55.66,"3":16.12,"4":14.67,"6":9.146}},
+"about 50 parts":{"unit":"ns","base":{"0":1638,"1":716,"2":490.7,"3":346.9,"4":158.8,"5":437.5,"6":0.6608},"native":{"0":1668,"1":735.9,"2":485.5,"3":336.4,"4":169.1,"5":431,"6":0.6532}},
+"about 50 parts, one part changed before each question":{"unit":"ns","base":{"2":437.3,"3":318.1,"4":133.2,"6":30.13},"native":{"2":437.2,"3":312.2,"4":136.6,"6":30.93}},
+"about 1000 parts":{"unit":"ns","base":{"0":27300,"1":14430,"2":12580,"3":11840,"4":6650,"5":13050,"6":1.032},"native":{"0":27840,"1":14750,"2":12520,"3":11920,"4":6898,"5":13480,"6":1.048}},
+"about 1000 parts, one part changed before each question":{"unit":"ns","base":{"2":13100,"3":12430,"4":6719,"6":184.2},"native":{"2":13170,"3":12370,"4":6812,"6":183.9}},
+"about 500 parts in a chain":{"unit":"ns","base":{"0":20790,"1":29080,"2":28170,"3":27880,"4":1804,"5":28000,"6":1.031},"native":{"0":20490,"1":28700,"2":28180,"3":27760,"4":1807,"5":27760,"6":1.045}},
+"about 500 parts in a chain, one part changed before each question":{"unit":"ns","base":{"2":27610,"3":27850,"4":1784,"6":500.5},"native":{"2":27860,"3":27300,"4":1778,"6":505}},
+"different values with an equal hash of 32 bits":{"unit":"values","base":{"5":0,"6":0,"7":0},"native":{"5":0,"6":0,"7":0}}
+}}

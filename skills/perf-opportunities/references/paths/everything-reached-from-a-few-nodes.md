@@ -22,6 +22,7 @@ Problem: Collect all nodes of a graph that can be reached from a few given ones.
 
 ## Notes
 
+- See the path `functions-that-call-a-marked-function` if a mark goes backwards along the calls.
 - Clear the marks of F and G when the number of the call wraps.
 - Marks need room for every node, and each thread needs its own.
 - Measured with start nodes that come again, so the touched nodes were in the cache.

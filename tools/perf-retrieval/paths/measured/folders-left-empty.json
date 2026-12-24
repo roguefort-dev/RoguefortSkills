@@ -1,0 +1,10 @@
+{"versions":["start: up from each folder","all folders again until nothing changes","box2d-001: ordered set","the same: all parents added first, one sorted list","kafka-044 + box2d-001 (libdeflate-005): one sweep over counts","kafka-044: count goes up at once"],"cases":{
+"40 folders, 0% keep a file: tests":{"unit":"tests a folder","base":{"0":2.208,"1":1.564,"2":1.238,"3":1.238,"4":1.238,"5":2.208},"native":{"0":2.208,"1":1.564,"2":1.238,"3":1.238,"4":1.238,"5":2.208}},
+"40 folders, 0% keep a file, with a copy of the tree":{"unit":"ns","base":{"0":137.6,"2":242.4,"3":403.7,"4":1.105,"5":1.817},"native":{"0":153.6,"2":294.1,"3":453.9,"4":1.176,"5":1.837}},
+"40 folders, 10% keep a file: tests":{"unit":"tests a folder","base":{"0":1.907,"1":1.705,"2":1.154,"3":1.195,"4":1.217,"5":1.907},"native":{"0":1.907,"1":1.705,"2":1.154,"3":1.195,"4":1.217,"5":1.907}},
+"40 folders, 10% keep a file, with a copy of the tree":{"unit":"ns","base":{"0":110.4,"2":206.6,"3":364.2,"4":0.9461,"5":1.548},"native":{"0":129.2,"2":232.3,"3":429.8,"4":1.063,"5":1.576}},
+"2000 folders, 0% keep a file: tests":{"unit":"tests a folder","base":{"0":2.205,"1":1.677,"2":1.206,"3":1.206,"4":1.206,"5":2.205},"native":{"0":2.205,"1":1.677,"2":1.206,"3":1.206,"4":1.206,"5":2.205}},
+"2000 folders, 0% keep a file, with a copy of the tree":{"unit":"ns","base":{"0":191.5,"2":373.8,"3":895.5,"4":0.6905,"5":1.641},"native":{"0":218.1,"2":476.1,"3":1089,"4":0.7252,"5":2.042}},
+"2000 folders, 10% keep a file: tests":{"unit":"tests a folder","base":{"0":1.91,"1":2.005,"2":1.18,"3":1.197,"4":1.217,"5":1.91},"native":{"0":1.91,"1":2.005,"2":1.18,"3":1.197,"4":1.217,"5":1.91}},
+"2000 folders, 10% keep a file, with a copy of the tree":{"unit":"ns","base":{"0":155.2,"2":325.7,"3":749.7,"4":0.7201,"5":1.45},"native":{"0":202.2,"2":385.2,"3":1001,"4":0.7508,"5":1.51}}
+}}

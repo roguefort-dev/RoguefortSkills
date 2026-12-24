@@ -17,5 +17,6 @@ Problem: Add up soft spots of limited radius around random points, one point in 
 ## Notes
 
 - See the path `cell-with-random-points` if only the nearest point is wanted.
+- See the path `glow-of-spots-on-a-row` if the spots are given and lie on a row.
 - The smaller the radius, the more the early compare saves.
 - Not exactly the same result: within the pattern: C and D take other random points of the same quality.

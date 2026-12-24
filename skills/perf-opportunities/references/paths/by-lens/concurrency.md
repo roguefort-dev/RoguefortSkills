@@ -1,4 +1,4 @@
-# Problems: concurrency (54)
+# Problems: concurrency (61)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -34,6 +34,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - files-below-a-remote-folder | List the files below a folder of a remote store that answers in pages.
 - files-of-uneven-cost-in-batches | Work on many files with eight workers, but keep the number of files that are in memory at one time limited.
 - files-shared-out-among-workers | Divide a list of files among eight workers; some files turn out not to be needed.
+- frames-prepared-and-then-drawn | The processor prepares frames and a device draws them in order.
+- free-entry-claimed-by-several-workers | Several workers take tasks from a shared table; each task must be done exactly once.
+- group-of-threads-told-to-stop | Give an order such as "stop" to a group of waiting threads and go on when all of them have carried it out.
+- helpers-that-lock-what-the-caller-holds | Run an operation that locks a list and calls helpers which lock the same list again.
+- idle-connection-to-take | Choose an idle connection for the next request from a pool that closes connections which were idle for some time.
 - item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
 - items-through-several-stages | Each item passes through three stages of work, the last of which needs the other two.
 - jobs-with-conflicts-in-threads | Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
@@ -52,9 +57,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - random-numbers-for-several-threads | Several threads take random numbers that need not be secret.
 - readers-of-rarely-replaced-data | Many threads read data that is replaced seldom.
 - readers-while-an-entry-is-rewritten | One thread builds a new value from the old one and stores it, while several threads read that value.
+- running-hash-beside-coding-threads | Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
+- sleep-of-a-frame-limiter | A limiter lets the program make only a fixed number of frames each second; it sleeps once in each frame.
 - slow-work-beside-a-loop | A loop with a fixed time for each round needs programs that must be compiled first, each when it is first asked for.
 - stages-that-wait-for-the-one-before | Six stages work in a chain on one shared ring; each has to know how far it may go.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

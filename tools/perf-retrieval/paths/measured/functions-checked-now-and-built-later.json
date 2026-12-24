@@ -1,0 +1,8 @@
+{"versions":["everything is translated when loaded","v8-040 check now and build on first use","and simdjson-023: ends of inner functions noted by the check","sqlite-040 adapted: no check, only brackets counted"],"cases":{
+"no inner functions, 3 in 100 are called, per KB of text":{"unit":"ns","base":{"0":2682,"1":2098,"2":2120,"3":648.2},"native":{"0":2692,"1":2085,"2":2060,"3":508.8}},
+"no inner functions, 30 in 100 are called, per KB of text":{"unit":"ns","base":{"0":2615,"1":2635,"2":2635,"3":1284},"native":{"0":2628,"1":2599,"2":2620,"3":1125}},
+"no inner functions, 100 in 100 are called, per KB of text":{"unit":"ns","base":{"0":2741,"1":4605,"2":4626,"3":3211},"native":{"0":2716,"1":4598,"2":4611,"3":3026}},
+"inner functions up to 5 deep, 3 in 100 are called, per KB of text":{"unit":"ns","base":{"0":2422,"1":1780,"2":1787,"3":520.1},"native":{"0":2460,"1":1762,"2":1779,"3":520.5}},
+"inner functions up to 5 deep, 30 in 100 are called, per KB of text":{"unit":"ns","base":{"0":2390,"1":2580,"2":1829,"3":811.7},"native":{"0":2482,"1":2563,"2":1825,"3":769.5}},
+"inner functions up to 5 deep, 100 in 100 are called, per KB of text":{"unit":"ns","base":{"0":2866,"1":8754,"2":4579,"3":4980},"native":{"0":2742,"1":8697,"2":4534,"3":4407}}
+}}

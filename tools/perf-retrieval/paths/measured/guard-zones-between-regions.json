@@ -1,0 +1,17 @@
+{"versions":["envoy-104 a zone after each region","wasmtime-094, 2 keys","wasmtime-094, 7 keys","wasmtime-094, 15 keys","no zone, every access tested"],"cases":{
+"regions of 4 GB, reach of 4 GB more: regions that fit":{"unit":"regions","high":1,"base":{"0":16380,"1":32770,"2":32770,"3":32770,"4":32770},"native":{"0":16380,"1":32770,"2":32770,"3":32770,"4":32770}},
+"regions of 4 GB, reach of 4 GB more: addresses for each region":{"unit":"MB","base":{"0":8192,"1":4096,"2":4096,"3":4096,"4":4096},"native":{"0":8192,"1":4096,"2":4096,"3":4096,"4":4096}},
+"regions of 4 GB, reach of 4 GB more: regions open to one user":{"unit":"regions","high":1,"base":{"0":16380,"1":16380,"2":4681,"3":2184,"4":32770},"native":{"0":16380,"1":16380,"2":4681,"3":2184,"4":32770}},
+"regions of 4 GB, reach of 32 MB more: regions that fit":{"unit":"regions","high":1,"base":{"0":32510,"1":32770,"2":32770,"3":32770,"4":32770},"native":{"0":32510,"1":32770,"2":32770,"3":32770,"4":32770}},
+"regions of 4 GB, reach of 32 MB more: addresses for each region":{"unit":"MB","base":{"0":4128,"1":4096,"2":4096,"3":4096,"4":4096},"native":{"0":4128,"1":4096,"2":4096,"3":4096,"4":4096}},
+"regions of 4 GB, reach of 32 MB more: regions open to one user":{"unit":"regions","high":1,"base":{"0":32510,"1":16380,"2":4681,"3":2184,"4":32770},"native":{"0":32510,"1":16380,"2":4681,"3":2184,"4":32770}},
+"regions of 10 MB, reach of 4 GB: regions that fit":{"unit":"regions","high":1,"base":{"0":32690,"1":65370,"2":228800,"3":490300,"4":13420000},"native":{"0":32690,"1":65370,"2":228800,"3":490300,"4":13420000}},
+"regions of 10 MB, reach of 4 GB: addresses for each region":{"unit":"MB","base":{"0":4106,"1":2053,"2":586.6,"3":273.7,"4":10},"native":{"0":4106,"1":2053,"2":586.6,"3":273.7,"4":10}},
+"regions of 10 MB, reach of 4 GB: regions open to one user":{"unit":"regions","high":1,"base":{"0":32690,"1":32690,"2":32690,"3":32690,"4":13420000},"native":{"0":32690,"1":32690,"2":32690,"3":32690,"4":13420000}},
+"regions of 256 MB, reach of 4 GB: regions that fit":{"unit":"regions","high":1,"base":{"0":30840,"1":61680,"2":215900,"3":462600,"4":524300},"native":{"0":30840,"1":61680,"2":215900,"3":462600,"4":524300}},
+"regions of 256 MB, reach of 4 GB: addresses for each region":{"unit":"MB","base":{"0":4352,"1":2176,"2":621.7,"3":290.1,"4":256},"native":{"0":4352,"1":2176,"2":621.7,"3":290.1,"4":256}},
+"regions of 256 MB, reach of 4 GB: regions open to one user":{"unit":"regions","high":1,"base":{"0":30840,"1":30840,"2":30840,"3":30840,"4":524300},"native":{"0":30840,"1":30840,"2":30840,"3":30840,"4":524300}},
+"regions of 64 KB, reach of 4 GB: regions that fit":{"unit":"regions","high":1,"base":{"0":32770,"1":65530,"2":229400,"3":491500,"4":2147000000},"native":{"0":32770,"1":65530,"2":229400,"3":491500,"4":2147000000}},
+"regions of 64 KB, reach of 4 GB: addresses for each region":{"unit":"MB","base":{"0":4096,"1":2048,"2":585.2,"3":273.1,"4":0.0625},"native":{"0":4096,"1":2048,"2":585.2,"3":273.1,"4":0.0625}},
+"regions of 64 KB, reach of 4 GB: regions open to one user":{"unit":"regions","high":1,"base":{"0":32770,"1":32770,"2":32770,"3":32770,"4":2147000000},"native":{"0":32770,"1":32770,"2":32770,"3":32770,"4":2147000000}}
+}}

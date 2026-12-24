@@ -225,6 +225,7 @@ A new-pattern | if the pattern must stay as it is
 U ^nearest point | about the nearest point, see the other page
 X cell-with-random-points | if only the nearest point is wanted
 N The smaller the radius, the more the early compare saves.
+X glow-of-spots-on-a-row | if the spots are given and lie on a row
 == cells-of-a-tree-with-loose-bounds
 P Build a tree over points in several dimensions, whose cells have bounds, and ask it for all points in a box.
 S within the shape of the tree: the cells may be cut elsewhere, the answers to queries are the same

@@ -1,0 +1,17 @@
+{"versions":["exact test for boxes and round boxes","flag computed again each time","skia-016 quick loop over the points","folly-048 usual spelling first, then exact","sqlite-082 answer kept in the shape"],"cases":{
+"plain boxes, 32 shapes, ns per shape":{"unit":"ns","base":{"0":10.33,"1":9.734,"2":2.55,"3":1.892,"4":0.5708},"native":{"0":10.28,"1":11.51,"2":2.6,"3":1.958,"4":0.5403}},
+"plain boxes, 1000 shapes, ns per shape":{"unit":"ns","base":{"0":13.97,"1":14.4,"2":5.471,"3":2.015,"4":0.4255},"native":{"0":13.9,"1":13.73,"2":5.533,"3":1.994,"4":0.4214}},
+"plain boxes, 20000 shapes, ns per shape":{"unit":"ns","base":{"0":14.89,"1":15.41,"2":7.03,"3":4.8,"4":0.4739},"native":{"0":14.82,"1":14.15,"2":7.02,"3":4.148,"4":0.51}},
+"boxes with extra points, 32 shapes, ns per shape":{"unit":"ns","base":{"0":20.85,"1":21.29,"2":7.823,"3":21,"4":0.5742},"native":{"0":21.06,"1":22.54,"2":8.641,"3":21.27,"4":0.5414}},
+"boxes with extra points, 1000 shapes, ns per shape":{"unit":"ns","base":{"0":60.92,"1":65.18,"2":33.19,"3":61.88,"4":0.4233},"native":{"0":60.5,"1":61.75,"2":32.93,"3":60.73,"4":0.4212}},
+"boxes with extra points, 20000 shapes, ns per shape":{"unit":"ns","base":{"0":60.42,"1":64.61,"2":34.87,"3":61.1,"4":0.4466},"native":{"0":60.09,"1":61.42,"2":33.66,"3":60.88,"4":0.5016}},
+"two boxes in one shape, 32 shapes, ns per shape":{"unit":"ns","base":{"0":1.74,"1":1.738,"2":1.732,"3":1.741,"4":1.742},"native":{"0":1.234,"1":1.255,"2":1.256,"3":1.247,"4":1.246}},
+"two boxes in one shape, 1000 shapes, ns per shape":{"unit":"ns","base":{"0":1.741,"1":1.744,"2":1.743,"3":1.742,"4":1.742},"native":{"0":1.155,"1":1.162,"2":1.354,"3":1.162,"4":1.161}},
+"two boxes in one shape, 20000 shapes, ns per shape":{"unit":"ns","base":{"0":1.746,"1":1.748,"2":1.747,"3":1.747,"4":1.747},"native":{"0":1.159,"1":1.159,"2":1.16,"3":1.155,"4":1.161}},
+"polygons of 24 points, 32 shapes, ns per shape":{"unit":"ns","base":{"0":98.26,"1":43.56,"2":44.33,"3":98.67,"4":43.75},"native":{"0":97.23,"1":43.15,"2":43.92,"3":97.23,"4":43.33}},
+"polygons of 24 points, 1000 shapes, ns per shape":{"unit":"ns","base":{"0":98.58,"1":44.91,"2":45.61,"3":98.83,"4":45.07},"native":{"0":97.4,"1":43.91,"2":44.74,"3":97.58,"4":44.16}},
+"polygons of 24 points, 20000 shapes, ns per shape":{"unit":"ns","base":{"0":99.23,"1":44.87,"2":45.61,"3":99.22,"4":45.27},"native":{"0":97.64,"1":44.2,"2":44.98,"3":97.75,"4":44.27}},
+"nine boxes of ten, one polygon, 32 shapes, ns per shape":{"unit":"ns","base":{"0":23.48,"1":18.52,"2":9.104,"3":20.23,"4":4.792},"native":{"0":23.88,"1":18.84,"2":9.662,"3":20.2,"4":4.644}},
+"nine boxes of ten, one polygon, 1000 shapes, ns per shape":{"unit":"ns","base":{"0":48.3,"1":46.76,"2":24.57,"3":44.17,"4":5.014},"native":{"0":47.51,"1":43.51,"2":24.9,"3":42.88,"4":4.846}},
+"nine boxes of ten, one polygon, 20000 shapes, ns per shape":{"unit":"ns","base":{"0":48.36,"1":46.61,"2":26.77,"3":43.98,"4":5.647},"native":{"0":47.59,"1":43.54,"2":26.15,"3":43.36,"4":5.488}}
+}}

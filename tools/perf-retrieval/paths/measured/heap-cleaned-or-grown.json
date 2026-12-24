@@ -1,0 +1,20 @@
+{"versions":["grow to the limit first","always clean, 1 MB more if nothing is free","redis-025 always clean, double if nearly full (adaptation)","wasmtime-024","wasmtime-024 with curl-070","capnp-011 twice of what lives after each cleaning (adaptation)"],"cases":{
+"much garbage, 300 KB live, per MB allocated":{"unit":"ns","base":{"0":133500,"1":160000,"2":210600,"3":163600,"4":178100,"5":177300},"native":{"0":122500,"1":134200,"2":175800,"3":141200,"4":146200,"5":146900}},
+"much garbage, 300 KB live: largest heap":{"unit":"MB","base":{"0":128,"1":1.047,"2":0.375,"3":0.75,"4":0.5951,"5":0.586},"native":{"0":128,"1":1.047,"2":0.375,"3":0.75,"4":0.5951,"5":0.586}},
+"much garbage, 300 KB live: cleanings":{"unit":"times","base":{"0":3,"1":531,"2":4878,"3":876,"4":1323,"5":1367},"native":{"0":3,"1":531,"2":4878,"3":876,"4":1323,"5":1367}},
+"much garbage, 20 MB live, per MB allocated":{"unit":"ns","base":{"0":133600,"1":187800,"2":153100,"3":135600,"4":137600,"5":156700},"native":{"0":110800,"1":145700,"2":109800,"3":104200,"4":103300,"5":116300}},
+"much garbage, 20 MB live: largest heap":{"unit":"MB","base":{"0":128,"1":20.05,"2":24,"3":48,"4":40,"5":24},"native":{"0":128,"1":20.05,"2":24,"3":48,"4":40,"5":24}},
+"much garbage, 20 MB live: cleanings":{"unit":"times","base":{"0":3,"1":64,"2":38,"3":15,"4":13,"5":44},"native":{"0":3,"1":64,"2":38,"3":15,"4":13,"5":44}},
+"everything lives, 60 MB, per MB allocated":{"unit":"ns","base":{"0":134900,"1":2131000,"2":288600,"3":259900,"4":134500,"5":286200},"native":{"0":120300,"1":2100000,"2":274500,"3":249800,"4":121800,"5":274300}},
+"everything lives, 60 MB: largest heap":{"unit":"MB","base":{"0":96,"1":60.05,"2":96,"3":96,"4":61,"5":96},"native":{"0":96,"1":60.05,"2":96,"3":96,"4":61,"5":96}},
+"everything lives, 60 MB: cleanings":{"unit":"times","base":{"0":0,"1":60,"2":11,"3":6,"4":0,"5":11},"native":{"0":0,"1":60,"2":11,"3":6,"4":0,"5":11}},
+"short run: 6 MB of start-up data, then 4 MB of garbage, per MB allocated":{"unit":"ns","base":{"0":132900,"1":264200,"2":215000,"3":169600,"4":132400,"5":214500},"native":{"0":122800,"1":250100,"2":206400,"3":158700,"4":123000,"5":205200}},
+"short run: 6 MB of start-up data, then 4 MB of garbage: largest heap":{"unit":"MB","base":{"0":12,"1":6.047,"2":12,"3":12,"4":10,"5":12},"native":{"0":12,"1":6.047,"2":12,"3":12,"4":10,"5":12}},
+"short run: 6 MB of start-up data, then 4 MB of garbage: cleanings":{"unit":"times","base":{"0":0,"1":9,"2":8,"3":4,"4":0,"5":8},"native":{"0":0,"1":9,"2":8,"3":4,"4":0,"5":8}},
+"short run: 100 KB of start-up data, 200 KB of garbage, per MB allocated":{"unit":"ns","base":{"0":295600,"1":369800,"2":372300,"3":355500,"4":292200,"5":360400},"native":{"0":262400,"1":328100,"2":376300,"3":348600,"4":273000,"5":358400}},
+"short run: 100 KB of start-up data, 200 KB of garbage: largest heap":{"unit":"MB","base":{"0":0.375,"1":1.047,"2":0.1875,"3":0.1875,"4":0.2976,"5":0.1875},"native":{"0":0.375,"1":1.047,"2":0.1875,"3":0.1875,"4":0.2976,"5":0.1875}},
+"short run: 100 KB of start-up data, 200 KB of garbage: cleanings":{"unit":"times","base":{"0":0,"1":1,"2":3,"3":2,"4":0,"5":4},"native":{"0":0,"1":1,"2":3,"3":2,"4":0,"5":4}},
+"short run with a wrong expectation (10 MB, needs 100 KB), per MB allocated":{"unit":"ns","base":{"0":292100,"1":371000,"2":371900,"3":354900,"4":289700,"5":362800},"native":{"0":261700,"1":332400,"2":384800,"3":347000,"4":265000,"5":356500}},
+"short run with a wrong expectation (10 MB, needs 100 KB): largest heap":{"unit":"MB","base":{"0":0.375,"1":1.047,"2":0.1875,"3":0.1875,"4":10,"5":0.1875},"native":{"0":0.375,"1":1.047,"2":0.1875,"3":0.1875,"4":10,"5":0.1875}},
+"short run with a wrong expectation (10 MB, needs 100 KB): cleanings":{"unit":"times","base":{"0":0,"1":1,"2":3,"3":2,"4":0,"5":4},"native":{"0":0,"1":1,"2":3,"3":2,"4":0,"5":4}}
+}}

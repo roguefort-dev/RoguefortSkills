@@ -1,0 +1,11 @@
+{"versions":["start: both lookups built for every pass","dolphin-222 adapted: built when asked, all old after a change","built when asked, the untouched lookup stays valid","spirv-026, built when asked, valid ones declared","bevy-033 adapted: the same, dropped after many changes"],"cases":{
+"1000 entries, most passes change nothing":{"unit":"ns","base":{"0":993.3,"1":317.3,"2":246.9,"3":168.5,"4":169.1},"native":{"0":998.7,"1":318.3,"2":249.5,"3":172,"4":171.6}},
+"1000 entries, most change 16 entries":{"unit":"ns","base":{"0":1007,"1":668.8,"2":469.1,"3":199.3,"4":215},"native":{"0":1023,"1":682.1,"2":468.3,"3":212,"4":211.3}},
+"1000 entries, half change a quarter of all":{"unit":"ns","base":{"0":1191,"1":821.1,"2":622.9,"3":461.7,"4":575.7},"native":{"0":1350,"1":823.6,"2":630.7,"3":474.7,"4":573}},
+"50000 entries, most passes change nothing":{"unit":"ns","base":{"0":50500,"1":6396,"2":6211,"3":2225,"4":2208},"native":{"0":50990,"1":6498,"2":6235,"3":2222,"4":2220}},
+"50000 entries, most change 16 entries":{"unit":"ns","base":{"0":50230,"1":31450,"2":18910,"3":2247,"4":2266},"native":{"0":50720,"1":30700,"2":19090,"3":2276,"4":2278}},
+"50000 entries, half change a quarter of all":{"unit":"ns","base":{"0":57520,"1":34930,"2":25960,"3":9475,"4":14040},"native":{"0":57900,"1":34450,"2":25700,"3":10300,"4":13890}},
+"1000000 entries, most passes change nothing":{"unit":"ns","base":{"0":1661000,"1":333300,"2":188600,"3":79520,"4":80260},"native":{"0":1660000,"1":330700,"2":195600,"3":87280,"4":80000}},
+"1000000 entries, most change 16 entries":{"unit":"ns","base":{"0":1673000,"1":1035000,"2":532900,"3":88540,"4":79590},"native":{"0":1700000,"1":965200,"2":527700,"3":95740,"4":81530}},
+"1000000 entries, half change a quarter of all":{"unit":"ns","base":{"0":1804000,"1":1117000,"2":650300,"3":565900,"4":570100},"native":{"0":1861000,"1":1101000,"2":660500,"3":439400,"4":456200}}
+}}

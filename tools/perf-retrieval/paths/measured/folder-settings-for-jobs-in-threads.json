@@ -1,0 +1,10 @@
+{"versions":["start: the last folder of each thread","settings looked up before the threads start","esbuild-019: a table for each thread","esbuild-019: one table for all, each place filled once","kfr-049: a range of the sorted list for each thread"],"cases":{
+"400 folders, jobs of 0.5 us: settings worked out":{"unit":"folders","base":{"0":1592,"1":400,"2":1594,"3":400,"4":403},"native":{"0":1594,"1":400,"2":1587,"3":400,"4":403}},
+"400 folders, jobs of 0.5 us":{"unit":"ns","base":{"0":191.1,"1":193.9,"2":191.7,"3":199,"4":162.7},"native":{"0":191.5,"1":192.6,"2":192.8,"3":195.3,"4":160.6}},
+"400 folders, jobs of 5 us: settings worked out":{"unit":"folders","base":{"0":1600,"1":400,"2":1600,"3":400,"4":403},"native":{"0":1600,"1":400,"2":1600,"3":400,"4":403}},
+"400 folders, jobs of 5 us":{"unit":"ns","base":{"0":1513,"1":1503,"2":1528,"3":1518,"4":1530},"native":{"0":1501,"1":1521,"2":1517,"3":1505,"4":1503}},
+"4000 folders, jobs of 0.5 us: settings worked out":{"unit":"folders","base":{"0":14130,"1":3971,"2":14060,"3":3971,"4":3974},"native":{"0":13830,"1":3971,"2":14070,"3":3971,"4":3974}},
+"4000 folders, jobs of 0.5 us":{"unit":"ns","base":{"0":374,"1":411.6,"2":378,"3":399.9,"4":230.8},"native":{"0":409.2,"1":368.9,"2":378.3,"3":405.7,"4":221.9}},
+"4000 folders, jobs of 5 us: settings worked out":{"unit":"folders","base":{"0":14230,"1":3973,"2":14200,"3":3973,"4":3976},"native":{"0":14240,"1":3973,"2":14220,"3":3973,"4":3976}},
+"4000 folders, jobs of 5 us":{"unit":"ns","base":{"0":1682,"1":1699,"2":1710,"3":1621,"4":1577},"native":{"0":1725,"1":1700,"2":1670,"3":1594,"4":1564}}
+}}

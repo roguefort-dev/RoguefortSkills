@@ -594,3 +594,4 @@ S within the age of the text: D can be one tick of the coarse clock late, E one 
 > rate: 16 responses or more in a turn of the loop | ^(16|256) responses
 N The text belongs to one thread. If threads share it, exchange it as a whole, so that nobody copies half of it.
 N In E and F, a turn that takes long keeps the old date for that time.
+X head-of-a-reply | for the whole head of the reply

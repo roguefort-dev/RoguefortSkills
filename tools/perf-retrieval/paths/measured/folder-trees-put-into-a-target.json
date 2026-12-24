@@ -1,0 +1,5 @@
+{"versions":["start: each file copied","libuv-088: each file cloned","uv-111: a folder cloned as a whole where the target is free"],"cases":{
+"own top folders: calls":{"unit":"calls a file","base":{"0":5.434,"1":1.434,"2":0.1374},"native":{"0":5.434,"1":1.434,"2":0.1374}},
+"a third share top folders: calls":{"unit":"calls a file","base":{"0":5.396,"1":1.396,"2":0.2256},"native":{"0":5.396,"1":1.396,"2":0.2256}},
+"a copy is there already: calls":{"unit":"calls a file","base":{"0":5.552,"1":1.552,"2":1.775},"native":{"0":5.552,"1":1.552,"2":1.775}}
+}}

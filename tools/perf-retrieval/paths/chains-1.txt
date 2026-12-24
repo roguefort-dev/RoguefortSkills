@@ -187,6 +187,7 @@ N F is exact for small counts and nearly exact for large ones.
 N A bit scan alone (`libdeflate-049`), without a table for the next bits, is off by whole bits and changes some choices.
 N B and D hold only while the product stays in the number range: few symbols, no tiny chances.
 N A chance of zero costs infinity with the library logarithm, but some finite number with C, D and the tables: test for it.
+X logarithm-from-a-small-table | if the logarithm of any number is wanted, not the cost of a chance
 == dictionaries-merged-into-one
 P Join parts of a column that each have codes and a dictionary of their own.
 S within the new dictionary: it may hold words that no row uses, and in another order; every row keeps its text

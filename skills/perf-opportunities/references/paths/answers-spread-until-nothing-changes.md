@@ -25,6 +25,7 @@ Problem: Each entry of a table is won if one of its successors is won; find all 
 
 - See the path `cheapest-form-of-shared-values` if each entry has a cost made from the costs of others (a sum, or the lowest).
 - See the path `facts-spread-over-a-flow-graph` if a fact is more than yes or no and is joined where paths meet.
+- See the path `functions-that-call-a-marked-function` if a mark goes backwards along the calls of functions.
 - The order must be there already: the time to find it is not in the figures for C, D and E.
 - This holds for answers that only change in one direction (from "not known" to "won"). If an answer can be taken back, the order of the sweeps may change the result.
 - Successors were four numbers in the entry itself. If working out the successors is dear, the list (F to H) gains more.

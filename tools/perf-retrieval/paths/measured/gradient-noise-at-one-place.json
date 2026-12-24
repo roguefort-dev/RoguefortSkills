@@ -1,0 +1,4 @@
+{"versions":["start: corner after corner","the same, left to the compiler","fnl-011","a table in place of the hash","cycles-057, 8 lanes","cycles-057, 2 x 4 lanes","wgn-001 in 8 lanes","a point in each lane"],"cases":{
+"1,024 points of a list: ns per point":{"unit":"ns","base":{"0":89.45,"1":75.54,"2":73.58,"3":78.52,"4":8.13,"5":9.938,"6":19.65,"7":4.414},"native":{"0":58.12,"1":39.82,"2":39.18,"3":41.73,"4":8.162,"5":9.036,"6":13.96,"7":4.336}},
+"a chain, each place depends on the last value: ns per point":{"unit":"ns","base":{"0":90.04,"1":76.95,"2":76.64,"3":79.71,"4":15.58,"5":16.12,"6":28.87},"native":{"0":62.99,"1":45.83,"2":45.81,"3":48.65,"4":16.04,"5":16.04,"6":29.31}}
+}}

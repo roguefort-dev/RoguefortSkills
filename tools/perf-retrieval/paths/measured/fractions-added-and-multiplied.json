@@ -1,0 +1,21 @@
+{"versions":["start: long products, then the divisor","the same, ffmpeg-118 divisor by shifts","cpython-095 common factors first","cpython-095 first, ffmpeg-118 divisor by shifts","reduced at the end"],"cases":{
+"sum, 12 bits, no common factors":{"unit":"ns","base":{"0":287,"1":273.3,"2":239.4,"3":235.9},"native":{"0":299.7,"1":289.2,"2":254.6,"3":248.5}},
+"product, 12 bits, no common factors":{"unit":"ns","base":{"0":248.1,"1":235.3,"2":323.5,"3":313},"native":{"0":248.2,"1":235.2,"2":327.3,"3":313.5}},
+"sum, 12 bits, some common factors":{"unit":"ns","base":{"0":293.8,"1":284.1,"2":344,"3":343.6},"native":{"0":296.7,"1":287.4,"2":353,"3":353.5}},
+"product, 12 bits, some common factors":{"unit":"ns","base":{"0":242.7,"1":232.9,"2":322.8,"3":313},"native":{"0":245.9,"1":235.1,"2":323.8,"3":312.6}},
+"sum, 12 bits, many common factors":{"unit":"ns","base":{"0":305,"1":294.4,"2":326.5,"3":325.3},"native":{"0":296.5,"1":285.1,"2":320.3,"3":319.5}},
+"product, 12 bits, many common factors":{"unit":"ns","base":{"0":253.4,"1":241.3,"2":330.3,"3":321.7},"native":{"0":250.3,"1":234.6,"2":325.8,"3":315.5}},
+"sum, 60 bits, no common factors":{"unit":"ns","base":{"0":636,"1":625.2,"2":313.6,"3":280.4},"native":{"0":654,"1":652.8,"2":319.2,"3":286.8}},
+"product, 60 bits, no common factors":{"unit":"ns","base":{"0":594.2,"1":584.7,"2":442.1,"3":375.6},"native":{"0":618.8,"1":612.3,"2":448.9,"3":379.8}},
+"sum, 60 bits, some common factors":{"unit":"ns","base":{"0":697.2,"1":690.6,"2":446.2,"3":412.9},"native":{"0":723.1,"1":713.5,"2":468.6,"3":437.9}},
+"product, 60 bits, some common factors":{"unit":"ns","base":{"0":569.3,"1":560.5,"2":432.2,"3":367.9},"native":{"0":599,"1":590,"2":441.6,"3":376}},
+"sum, 60 bits, many common factors":{"unit":"ns","base":{"0":691.2,"1":683.9,"2":387.1,"3":352},"native":{"0":712,"1":706.5,"2":398.9,"3":366.3}},
+"product, 60 bits, many common factors":{"unit":"ns","base":{"0":585.3,"1":577,"2":431.3,"3":364.8},"native":{"0":604.2,"1":598.1,"2":439.4,"3":372.8}},
+"sum, 640 bits, no common factors":{"unit":"ns","base":{"0":12910,"1":12810,"2":4600,"3":4614},"native":{"0":13010,"1":12900,"2":5083,"3":5075}},
+"product, 640 bits, no common factors":{"unit":"ns","base":{"0":12830,"1":12740,"2":8856,"3":8860},"native":{"0":12770,"1":12850,"2":9681,"3":9750}},
+"sum, 640 bits, some common factors":{"unit":"ns","base":{"0":13000,"1":12990,"2":5088,"3":5069},"native":{"0":12980,"1":13120,"2":5578,"3":5556}},
+"product, 640 bits, some common factors":{"unit":"ns","base":{"0":12720,"1":12740,"2":8869,"3":8825},"native":{"0":12840,"1":12820,"2":9772,"3":9897}},
+"sum, 640 bits, many common factors":{"unit":"ns","base":{"0":11670,"1":11650,"2":8135,"3":8050},"native":{"0":11640,"1":11570,"2":9113,"3":9104}},
+"product, 640 bits, many common factors":{"unit":"ns","base":{"0":12900,"1":12850,"2":8909,"3":8875},"native":{"0":12850,"1":12800,"2":9734,"3":9728}},
+"1 + 1/2 + 1/3 ..., 400 terms":{"unit":"ns","base":{"0":1891,"1":1885,"2":361.5,"3":358.6,"4":222.8},"native":{"0":1978,"1":1971,"2":361.8,"3":358.9,"4":215.8}}
+}}

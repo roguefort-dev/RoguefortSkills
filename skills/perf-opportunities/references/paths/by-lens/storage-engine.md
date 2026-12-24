@@ -7,4 +7,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - durable-append | Append records of 200 bytes to a log, each one safe on the disk before the next.
 - filter-in-front-of-a-table | Look up keys in a large hash table; a small filter can tell for many absent keys that they are not there.
 
-Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, parts-of-a-flight-that-get-lost, stored-reply-that-is-checked-again, use-counts-in-little-memory
+Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, group-of-threads-told-to-stop, parts-of-a-flight-that-get-lost, stored-reply-that-is-checked-again, use-counts-in-little-memory, waiting-requests-that-are-cancelled

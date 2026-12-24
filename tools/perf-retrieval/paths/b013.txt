@@ -1,0 +1,557 @@
+# batch b013
+== first-letter-outside-ascii
+P Find the first byte above 127 in a text that begins at any address.
+S same
+0 byte by byte up to an address that divides by 8, then 8 bytes at a time, then byte by byte for the rest
+1 one byte after the other
+2 `memchr-022` the first 8 bytes are loaded where the text begins, the next ones from the following border of 8, so the first two loads overlap; the rest byte by byte
+3 `sqlite-111` 8 bytes at a time from the beginning of the text, wherever that is; the rest byte by byte
+4 `folly-060` 8 bytes at a time from the beginning; the last 8 bytes are loaded so that they overlap the ones before; texts under 8 bytes go byte by byte
+5 `folly-060` the same, and texts under 8 bytes are read with two overlapping loads of 4 or 2 bytes
+6 `ppsspp-104` `folly-060` 64 bytes are joined with OR and tested once; the rest as in E
+> size: texts of up to about 80 bytes | ^(3 to 24|20 to 80) bytes
+> size: thousands of bytes | ^4,000 bytes
+N The place inside the word is found by counting zero bits from the low end: right for little-endian loads only.
+N No load may reach past the end of the text; the overlapping loads need a text at least as long as the load.
+
+== first-lines-of-a-history-in-order
+P Print the newest versions of a history that pass a filter, children always before their parents, up to a limit.
+S same
+A levels | if the versions have no stored level number
+0 children of all versions are counted, all versions are put in order, then the filter and the limit are applied
+1 `kafka-023` children of all versions are counted; the filter is applied during the walk, which stops at the limit
+2 `kafka-023` `meshopt-013` the same; the counts lie in one kept array and carry the number of the question, so nothing is cleared
+3 {levels} `git-068` `git-020` children are counted only down to the level of the version that comes next
+4 {levels} `git-068` `git-020` `meshopt-013` the same with the kept array of numbered counts
+> use: only the first lines are wanted | ^first (30|1,000) (lines|of a rare author)$
+> use: all lines are wanted | ^all lines$
+N The level of a version is one more than the largest level of its parents.
+N The kept array has a place for each version. Clear it when the number of the question wraps around.
+N B to E test the limit after a line was added: answer a limit of 0 before the walk.
+
+== first-loads-into-a-new-map
+P Load missing entries of a new map when many callers come at the same moment.
+S same
+0 the map starts with two bins, each with a lock, and a load runs while its bin is locked
+1 the same with 16 bins from the start
+2 the same with 128 bins, made for the expected number of entries
+3 `varnish-144` `jemalloc-092` the bin is locked only to put in a placeholder; the load runs without a lock, and callers of the same key wait at the placeholder
+4 `rocksdb-106` a fixed number of locks for loads beside the map; after taking its lock the caller looks again before it loads
+> threads: many callers at once; use: time until all have their value | ^(16|64) callers.*all have their value | @model ms
+> use: a store to another key must not wait for a load | a store to another key waits | @model ms
+> use: the size of an empty map counts | ^the empty table | @bytes
+N The times come from a counted model: a load takes a fixed time, all other work nothing.
+N A load that fails must take its placeholder out again and wake the callers that wait there.
+
+== first-of-each-equal-record
+P Keep the first of each group of equal records, in the old order.
+S same
+A unique | if records can be equal
+0 a hash table with a copy of every kept record as its key
+1 a hash table whose keys are references to the records
+2 `folly-080` the slots of the table hold only the number of the record
+3 `folly-080` `highway-018` the slots hold the number and spare bits of the hash, which are compared first
+4 {unsafe} `mold-003` a set of two 64-bit hashes of each record; the records themselves are never compared
+5 `harfbuzz-022` the positions are sorted by record, then by number; all but the first of equal neighbours are dropped
+6 `harfbuzz-022` the same, with the first 8 bytes of each record beside its position
+7 `ffmpeg-024` `folly-080` `highway-018` no search as long as each record is larger than the one before; from the first that is not, the table of D
+8 {unique} `folly-002` all records are taken without a search
+> order: rising | rising
+> order: any; size: records of 16 bytes; hits: few repeats, or only some ten records | of 16 bytes, (none|each)|^10 records of 16 bytes, 30
+> order: any; size: records of some 200 bytes; hits: few repeats, or only some ten records | ^(10|1000) records of 200 bytes, (none|each)|^100000 records of 200 bytes, none|^10 records of 200 bytes, 30
+> order: any; size: 100,000 records of some 200 bytes; hits: about half of them repeated | ^100000 records of 200 bytes, each
+> order: any; size: 1,000 records or more; hits: only some 30 different ones | ^10{3,} records of (16|200) bytes, 30
+N E goes wrong when two different records have the same two hashes; somebody who can choose the records may be able to cause that.
+N References and positions are only good as long as the records stay where they are.
+N If it is known that no record repeats, I gives the right result in every case, whatever the order.
+
+== first-parts-of-one-shared-list
+P Many owners share a list and each uses its first part; mark all entries that any owner uses.
+S same
+0 each owner marks its whole part
+1 the same, but a mark is read first and written only if it is not set
+2 `v8-027` the list stores how much of it is marked already; an owner marks only what goes beyond that
+3 a first pass over the owners finds the longest part of each list, a second pass marks each list once
+> use: up to about 10 owners for each list | , (1|10) owners
+> use: hundreds of owners for each list | , 200 owners
+N The marks and the stored length carry the number of the round (`sqlite-052`), so nothing is cleared between rounds. Clear them once when the number wraps around.
+N D goes over all lists, also over those that nobody uses.
+N In B the branch often goes the wrong way if some of the entries are marked already and some not. Writing always is faster, also if nearly all are marked.
+
+== first-record-that-covers-each-item
+P For each item find the first range in a list that covers it.
+S same
+A small | if the items are not whole numbers below a small limit
+A sorted | if the items do not come in rising order
+A once | if an item can occur twice
+0 each item walks the ranges from the start
+1 {once} `harfbuzz-025` the open items stand in an ordered tree; each range takes out the items that it covers
+2 {sorted} `harfbuzz-025` the open items stand in a sorted list, each with a link to the next open one; the links are shortened on the way
+3 {sorted} `harfbuzz-025` one bit for each item that is still open
+4 {sorted} `kafka-011` the ranges are sorted by their start; one sweep with a heap of the open ranges, smallest number on top
+5 {small} `duckdb-001` an array with a place for every possible item, filled from the last range to the first
+> size: up to about 1,000 items; shape: many long ranges, so that one of the first covers an item | ^(20|1000) items, 1,000 of up to 8,000
+> size: about 20 items; shape: some ten ranges | ^20 items, 10 ranges
+> size: about 20 items; shape: about 1,000 short ranges | ^20 items, 1,000 of up to 60
+> size: about 20 items; shape: some 20,000 short ranges | ^20 items, 20,000
+> size: about 1,000 items; shape: some ten ranges | ^1000 items, 10 ranges
+> size: about 1,000 items; shape: many short ranges | ^1000 items, (1,000 of up to 60|20,000)
+> size: about 30,000 items; shape: some ten ranges | ^30000 items, 10 ranges
+> size: about 30,000 items; shape: many short ranges | ^30000 items, (1,000 of up to 60|20,000)
+> size: about 30,000 items; shape: many long ranges | ^30000 items, 1,000 of up to 8,000
+U ^\d+,?\d* runs of | a list of runs is another job
+X entry-at-a-position-in-runs | if the ranges are runs that follow each other without holes
+N Leave out ranges that end before they begin: B and F can fail on them.
+
+== entry-at-a-position-in-runs
+M first-record-that-covers-each-item
+P A list of runs (first value and count) stands for one long list; find the entry at a position.
+S same
+6 each question walks the runs and adds up their counts
+7 {memory} `pcsx2-147` all entries are written into one array first, then each question is one read
+8 the sums of the counts are stored first, then each question is a binary search
+> use: asked once | asked 1 times
+> use: asked about 50 times | asked 50 times
+> use: asked thousands of times | asked 5000 times
+X first-record-that-covers-each-item | if the ranges can overlap and the first one counts
+N The time to make the array or the sums is part of the measured time. Make them again when a run changes.
+N The sums of C need a number type that holds the length of the whole list.
+
+== first-row-of-a-long-product
+P Multiply two long whole numbers.
+S same
+0 the space for the result is cleared, then every row is added to it
+1 `ppsspp-028` `tokio-039` nothing is cleared; the first row stores its products, the other rows add
+2 `ppsspp-196` column by column: all products for one word are added up, and each finished word is written once
+3 zeroed space from the allocator, then every row is added
+> size: up to about 32 words of 64 bits | ^(1|2|4|8|32) words
+> size: about 256 words | ^256 words
+N B fails if the first number has no words, C if both have none.
+N The space of the result must not overlap the two numbers.
+
+== first-state-from-a-plan
+P Bring the state of a machine back to its start: all zero except some bits.
+S within the words that are guarded: C and D leave old values in them
+A guarded | if any word may be read before it was written
+0 all is cleared, then the bits are set one by one
+1 {memory} `ppsspp-047` one copy of a finished template
+2 {guarded} `lz4-053` only the words that can be read at once are cleared, then the bits are set one by one
+3 {guarded} `vectorscan-100` a list made in advance of word numbers and values is stored
+> size: up to about 1 KB; use: at most one word in 20 can be read at once | ^(128|1024) B, one word
+> size: up to about 1 KB; use: a third of the words or more can be read at once | ^(128|1024) B, (one in 3|all open)
+> size: 16 KB or more; use: at most one word in 20 can be read at once | ^(16384|262144) B, one word
+> size: 16 KB or more; use: a third of the words or more can be read at once | ^(16384|262144) B, (one in 3|all open)
+N Guarded means that something else, such as a bit that is off, keeps the program from reading the word before it is written.
+
+== first-use-of-large-buffer
+P Give each job a large zeroed buffer.
+S same
+0 zeroed by the allocator, freed after the job
+1 {memory} one buffer is kept; the part that was touched is cleared after each job
+2 `mgba-209` pages straight from the system for each job, given back after it
+3 `pcsx2-130` the address range is kept, its pages are taken and given back for each job
+4 `jemalloc-124` the pages stay mapped but their contents are given up after the job, so that the system may take them; the used part is cleared before use
+5 `tigerbeetle-063` new pages, all brought in with one call before the work
+6 {threads memory} `tigerbeetle-063` another thread makes and touches the next buffer during the job
+> size: about 256 KB | ^256 KB
+> size: 4 MB or more; use: the whole buffer is touched | ^(4096|65536) KB, all
+> size: 4 MB or more; use: about an eighth is touched | ^(4096|65536) KB, 1/8
+N B needs to know which part was touched, or old values stay in the buffer. One buffer serves one job at a time.
+N E must know before the job which part it will use: only that part is cleared.
+N Measured on Windows.
+
+== first-word-of-a-request
+P Find the length of the method at the start of a request line, or say that it is not valid.
+S same
+0 a search for the first space, then a second loop tests each byte in a table
+1 `netty-098` the first bytes are compared with "GET " and "POST ", then as A
+2 one loop with one table, in which the space ends the loop
+3 `netty-098` "GET " and "POST " first, then the one loop
+4 `nginx-090` the first 4 bytes as a number are compared with the usual methods, then the one loop
+5 `haproxy-086` in 8 bytes at once the space is found and all bytes before it are tested to be capital letters; else the one loop
+6 `haproxy-009` the first 8 bytes, cut behind the space, are looked up in a table without collisions; else the one loop
+> hits: most lines have one of the usual methods | ^(95%|nine methods|one in ten)
+> hits: most methods are words of their own | ^words of their own
+N Copy lines shorter than 8 bytes into a word first, so that no load reaches past the end.
+N G needs a multiplier that was searched for exactly the known methods. Search it again when the list changes.
+
+== fixed-delay-with-feedback
+P Echo: add to each sample a part of the output of d samples ago.
+S same
+0 a ring; both places are found by a remainder for each sample
+1 a ring with a power of two of places; both places are found by a mask
+2 `liquiddsp-037` two places move on, are compared with the end and set back to 0
+3 `liquiddsp-002` a ring of exactly d places with one index: read, then written
+4 `kfr-043` the block is cut into runs up to the end of the ring; the loop inside a run has no wrap test
+5 the same, but no run is longer than the delay, so that the part read and the part written never overlap
+6 {memory} `skia-123` each output is stored twice, one ring length apart, so that the read never wraps
+> size: delays of a few samples | ^5 samples
+> size: delays about as long as a block of 64 or longer | ^(57|1000) samples late|^40000 samples late, 1 lines
+> size: long delays of many lines, together far larger than the caches | ^40000 samples late, 100 lines
+U ^plain lag | without feedback it is another job: see delay-of-a-few-or-many-samples
+X delay-of-a-few-or-many-samples | if there is no feedback
+N The ring must have at least d places, in F more than d. D cannot change its delay without a new ring.
+N In E a run longer than the delay reads values that the same run wrote: do not tell the compiler that the two parts are separate.
+N E can also run in the ring of D, with exactly d places: each place is read and then written, so a long delay touches half the memory. For long delays of many lines this was faster than D in a plain build and slower than D with AVX-512.
+
+== fixed-set-of-code-points
+P Test whether a code point belongs to a fixed set of about 30 scattered values.
+S same
+0 the list of the values is gone through
+1 `fmt-032` a switch with all values, which the compiler turns into range tests and masks
+2 `fmt-032` one mask of 64 bits for each group of 64 that has several members, chosen by range tests; the other members are compared one by one
+3 `sqlite-111` a mask for values below 128, then the list
+4 `tigerbeetle-019` binary search without branches
+5 the wide ranges without members are tested first, then the list
+> shape: Latin text, mostly members, or any code points | ^(English|French|only members|random)
+> shape: Chinese text | ^Chinese
+
+== fixed-set-of-texts-asked-often
+P Tell whether a text is one of a fixed set, and which one.
+S same
+A steady | if the set changes often
+0 an open hash table; all bytes of the text are hashed
+1 `ripgrep-031` a mask of the lengths that occur is tested before the table
+2 {steady} `haproxy-009` the hash reads only the shortest slice in which nearly all texts differ
+3 `haproxy-009` texts are found by their length first, then compared
+4 `dragonfly-006` a sorted list is gone through and left as soon as the place is passed
+5 a list is gone through for an equal text, lengths first
+6 {steady} `nginx-001` the number of buckets is searched so that few texts collide
+7 {steady} `haproxy-009` a seed for the hash is searched so that no texts collide
+8 {steady} `haproxy-009` `croaring-054` the same; texts of 8 to 16 bytes are compared as two overlapping words
+> size: about 4 texts; hits: half of the questions or more | ^4 .*(90|50)% found
+> size: about 4 texts; hits: hardly any | ^4 .* 5% found
+> size: 30 to 500 texts | ^(30|500) .*% found
+> size: tens of thousands of texts | ^20000 .*% found
+> size: up to about 30 texts; use: the time to build counts | ^(4|30) .*building
+> size: 500 texts or more; use: the time to build counts | ^(500|20000) .*building
+> size: up to about 30 texts; use: memory counts | ^(4|30) .*memory | @bytes
+> size: 500 texts or more; use: memory counts | ^(500|20000) .*memory | @bytes
+N C cannot be made if no slice of up to 8 bytes tells the texts apart. H and I were built only up to 500 texts.
+N Always compare the whole text at the end: other texts can have the same hash.
+N D needs room for all texts of one length; it was built only for sets with at most 5 of them.
+
+== fixed-table-with-a-default
+P Pick an entry of a fixed table by a key; unknown keys get a default.
+S same
+A byte | if a key can have more than 256 values
+0 the key is compared with the table length first, with a branch to the default
+1 `wasmtime-034` the default is the last entry; the smaller of the key and the last position is used
+2 {byte} `duckstation-160` a table with an entry for each of the 256 keys, no test
+> use: entries are numbers and all keys are known ahead | ^numbers, keys of \d+ bits, [^,]+, per key
+> use: entries are numbers and each key depends on the last answer; hits: nearly all keys known, or nearly all unknown | ^numbers.*(every key in the table|2 in 100 unknown|all unknown), each key waits for the last answer
+> use: entries are functions that are called | ^functions
+N B needs a key without a sign: a negative number must become a large one.
+> use: entries are numbers and each key depends on the last answer; hits: about a third unknown, in no order; size: keys of one byte | ^numbers, keys of 8 bits, 3 in 10 unknown, each key waits for the last answer
+> use: entries are numbers and each key depends on the last answer; hits: about a third unknown, in no order; size: larger keys | ^numbers, keys of 32 bits, 3 in 10 unknown, each key waits for the last answer
+
+== flag-that-only-allows-a-shortcut
+P After a shape was moved or scaled, find out whether its flag "convex" can be kept; else compute it again.
+S within shapes that were flattened to a line or a point: C, D and E can keep the flag of such a box, A and B take it away
+A resettable | if the shape can change without a place where a stored answer is reset
+0 an exact test for a box or a round box
+1 no test, the flag is always computed again
+2 `skia-016` one loop over the points: every edge upright or flat; it says no too often, never yes by mistake
+3 `folly-048` the usual spelling (5 points, closed) is tested first, then the exact test
+4 {resettable} `sqlite-082` the answer is kept in the shape
+> shape: plain boxes of five points | ^plain boxes
+> shape: mostly boxes, many with extra points | ^(boxes with extra|nine boxes)
+> shape: hardly any boxes | ^(two boxes|polygons)
+N The time to make the stored answer was not measured.
+
+== flags-of-changed-parts
+P Mark changed parts of a heap, then collect all marked parts and clear the marks.
+S within the order of the parts: J gives them in the order in which they were first marked
+0 a byte for each part, all are read
+1 `redis-130` byte flags are read 8 at a time and clear words are skipped
+2 `simdjson-067` 64 byte flags at a time with vector compares, which give a mask of the set ones
+3 `pebble-041` a coarse flag for each 256 parts beside the byte flags
+4 `pebble-041` `redis-130` the coarse flags, and inside a marked group 8 flags at a time
+5 `pebble-041` `simdjson-067` the coarse flags, and inside a marked group 64 flags at a time
+6 `mgba-037` one bit for each part, tested before it is written; a word is gone through place by place
+7 `mgba-037` `dolphin-173` the same, but only the set bits of a word are visited
+8 `pebble-041` `mgba-037` `dolphin-173` the same, with one more bit for each word of 64
+9 `haproxy-012` byte flags, and a flag that was clear puts its number into a list
+> rate: about one part in 10,000 marked | 0\.01% set
+> size: up to some 100,000 parts; rate: about one part in 100 marked, anywhere | ^(4096|262144) flags, 1% set$
+> size: millions of parts; rate: about one part in 100 marked, anywhere | ^16777216 flags, 1% set$
+> rate: about one part in 100 marked, in runs | flags, 1% set in runs
+> rate: about a third of the parts marked | 30% set
+> size: up to some 100,000 parts; use: only marking counts | ^(4096|262144) flags, only the marks
+> size: millions of parts; use: only marking counts | ^16777216 flags, only the marks
+N The table of flags must be filled up to a multiple of 8 flags in B, of 64 in C, of 256 in D to F.
+N The list of J can take several bytes for each part, more than the flags themselves.
+N If several threads mark parts, bits share a word and need atomic operations; bytes do not.
+
+== float-that-may-be-an-index
+P Tell whether a 64-bit float is a whole number from 0 to 2^32 - 1, and give it as an index.
+S same
+0 two compares, a conversion to a whole number and back, one more compare
+1 a conversion to 32 bits that saturates and one back, one compare
+2 `luajit-066` 2^52 is added; the upper half of the bits must be that of 2^52; the lower half is converted back and compared
+3 `luajit-066` the same, but 2^52 is subtracted again and the result compared
+4 `luajit-066` 2^52 + 2^51 is added; the lower half of the bits is converted back and compared
+5 `luajit-065` the exponent tells which bits stand below the point; they must be zero
+> use: the indexes are only added up, so that the loop can run in lanes | , alone$
+> use: the index reads a table | , with a table$
+N The additions need the usual rounding to nearest, and a compiler that does not reorder floats.
+N Minus zero counts as index 0 in all versions.
+
+== float-to-table-index
+P Turn a float into the index of a table, limited to the ends of the table, and read the entry.
+S same
+A small | if values can be NaN or lie beyond 32 bits
+A number | if values can be NaN
+A near | if values can lie further outside than one table length, or be NaN
+0 the float is limited with the minimum and maximum functions of the library, then converted
+1 the float is limited with two compares, then converted
+2 `cmsisdsp-031` the minimum and maximum instructions of the processor, then the plain conversion instruction
+3 a conversion that saturates, then the whole number is limited
+4 {small} the plain conversion instruction, then the whole number is limited
+5 {number} `ffmpeg-110` the bits of the float are limited as a whole number, then converted
+6 {near memory} `ffmpeg-068` the table is made longer at both ends with copies of its first and last entry; no limit
+> use: values lie in the table or near it | ^(all inside|30% outside)
+> use: values can be NaN or huge | ^NaN and huge
+U ^round to a byte | rounding is another job
+X small-floats-rounded-to-bytes | if the float has to be rounded and not cut
+N B needs a conversion that gives 0 for NaN; in some languages the result is not defined.
+N C depends on the order of the operands: the maximum with 0 comes first and must give 0 for NaN.
+N The compiler may turn the compares of A, B, D and F into branches. Then they are much slower when values lie outside in no order; C has nothing that can become a branch.
+
+== small-floats-rounded-to-bytes
+M float-to-table-index
+P Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.
+S within one, for a float directly below a half: adding a half can round it up
+7 the rounding function of the C library
+8 the rounding function of the language, which the compiler may turn into instructions
+9 `faiss-053` a half is added and the fraction is cut off
+> size: any | ^round to a byte
+X float-to-table-index | if the fraction is cut and the value must be limited
+N Limit the values first if they can lie outside: the versions then store different bytes.
+
+== flood-fill-a-region
+P Fill the region around a start point that is connected to it by sides, not corners.
+S same
+A fresh | if the new value can already stand beside pixels of the old one
+0 a list of pixels to look at; each filled pixel puts its four neighbours on it
+1 `libvips-010` from a start pixel the whole run to the left and right is filled; one start pixel for each open run above and below it goes on the list
+2 {fresh} `meshopt-029` a line is swept in both directions and merged into the lines above and below; lines that changed go on a list
+3 `box2d-011` all regions of the picture are numbered by joining neighbours, then the wanted one is filled
+> shape: open areas with a few holes | ^open field
+> shape: noise with many small gaps | ^noise
+> shape: long narrow corridors | ^spiral
+N Return at once if the start pixel already has the new value: A and B would never end.
+N The picture has a wall of one pixel all around; without it each version needs tests at the edges.
+N In C the same line is swept again for each turn of a corridor.
+N D is meant for many questions about the same picture.
+
+== floor-of-each-float
+P Compute the floor of every 32-bit float of a list.
+S within the sign of zero: -0 can become +0
+A whole-range | if values can be NaN or lie beyond 32 bits
+A positive | if values can be negative
+0 the floor function of the library
+1 {whole-range} `skia-073` converted to a whole number and back; one is subtracted where the result is larger
+2 {whole-range} `skia-073` the same, written with vector instructions for four values
+3 {whole-range} `opus-054` one conversion to the nearest whole number and back for each value, and one is subtracted where that is larger
+4 `ffmpeg-136` the rounding instruction for four values if the processor has it, tested at run time
+5 {positive whole-range} `faiss-053` the fraction is cut off by the conversion to a whole number and back
+> use: values can be negative | ^(positive and negative|already whole)
+> use: no value is negative | ^not negative
+N In a build that allows newer instructions the compiler uses the rounding instruction for the library function as well.
+N On processors without that instruction E falls back to C and then has the limit of C.
+
+== flush-at-least-every-few-steps
+P Work must be flushed after at most 20 steps, and also when somebody asks for it.
+S within the moment of the flushes: C has no limit of steps, D lets a request wait a few steps
+A no-limit | if a flush must come after a fixed number of steps
+A may-wait | if a request must be served at once
+0 a flush at every 20th step of a counter that knows nothing of the other flushes
+1 `mesa-140` the steps are counted from the last flush, whoever asked for it
+2 {no-limit} `h2o-022` a flush only when somebody asks for one
+3 {may-wait} `nats-033` a request waits up to 3 steps, so that the next one shares its flush
+> rate: somebody asks less often than every few steps | ^(nobody|1 step in 100|1 step in 15|pairs|a beat).*cost of a step | @units
+> rate: somebody asks every few steps | ^1 step in 4: cost of a step | @units
+N The costs come from a counted model in which a flush costs three steps.
+
+== folder-settings-for-jobs-in-threads
+P Threads take jobs for many files, sorted by folder; each job needs the settings of its folder, which take time to work out.
+S same
+A even | if the jobs take very different times
+0 jobs are taken one at a time from a shared counter; each thread keeps the settings of the folder it asked last
+1 the settings are looked up in sorted order before the threads start
+2 `esbuild-019` each thread keeps a table with the settings of all folders it has seen
+3 `esbuild-019` one table for all threads; the place of each folder is filled once
+4 {even} `kfr-049` each thread gets one range of the sorted list and keeps the last folder
+> use: a job takes less time than the settings of a folder | jobs of 0\.5 us$
+> use: a job takes several times as long as the settings of a folder | jobs of 5 us$
+N Measured with 4 threads, started for each run. All files are known before.
+
+== folder-tree-merged-from-three-versions
+P Merge two changed versions of a folder tree with their common ancestor.
+S same
+A whole | if a list of all files is needed at the end
+0 down to every file; the three hashes are compared there
+1 {whole} `polars-046` the three hashes of a folder are compared first; if one side is unchanged, or both are equal, the whole folder is taken
+2 `polars-046` the same, then the list of all files is made from the folders that were taken
+> rate: any share of the files changed | ^ours changed [\d.]+% of the files$
+X renamed-files-in-a-merge | if a file is missing in one version because it was renamed
+N Each folder needs a stored hash of all that is below it, wide enough that equal hashes can be taken as equal folders.
+N The measured trees have the same names in all three versions.
+
+== renamed-files-in-a-merge
+M folder-tree-merged-from-three-versions
+P In a merge find out which new file of one version is a file that is missing there, by comparing contents.
+S within the choice among similar files: C and D can pair a file with a new one that A and B give to a missing file which C and D leave out
+3 the content of every missing file is compared with every new one
+4 `meshopt-007` files with equal hashes are paired first, the rest is compared
+5 `sqlite-044` only missing files that the other side changed are looked at; for the others the answer is not used
+6 `sqlite-044` `meshopt-007` only those files, equal hashes first
+> rate: some of the missing files were changed by the other side | ^2000 files.*comparisons of content
+> rate: all missing files were changed by the other side | ^100 files.*comparisons of content
+U finding the pairs$ | only the order of the two tests, which costs little beside the comparisons
+X folder-tree-merged-from-three-versions | if the names are the same in all versions
+N A list of all renamed files cannot be made with C or D.
+N The times are counted comparisons with an assumed cost for each. D tests first whether the name matters. If the pairs must be those of B, pair the equal hashes of all missing files first and leave names out after that.
+
+== folder-trees-put-into-a-target
+P Put many folder trees into one target folder.
+S same
+A clones | if the file system cannot clone files
+A folder-clones | if the file system cannot clone a whole folder
+0 each folder is made and listed, each file is opened, read and written
+1 {clones} `libuv-088` each folder is made and listed, each file is cloned with one call
+2 {folder-clones clones} `uv-111` a whole folder is cloned with one call; only where the target folder exists already, each entry in it is handled
+> use: most target folders do not exist yet | ^(own top|a third share).*calls | @calls
+> use: a copy of all folders is there already | ^a copy is there.*calls | @calls
+N Counted calls to the system, no times. A clone of a folder fails if the target exists.
+N On some systems the clone of a file fails too if the target exists; it then needs one more call to remove the old file. The count leaves this out.
+
+== folders-above-sorted-names
+P For each of many names test whether every folder above it is a real folder.
+S same
+A still | if folders can change while the names are worked through
+0 a question to the file system for every folder of every name
+1 {still} `dolphin-023` all answers are kept in a table, the bad ones too; each name goes through its folders from the top
+2 {still} `dolphin-023` `nginx-020` the same table, but a name is cut from its end, and the first known folder ends the search
+3 {still} `ppsspp-214` only the folder of the name before is remembered
+4 {still} `pebble-013` the deepest folder found good is remembered, and the last bad one; only what differs from it is asked
+5 {still} `ppsspp-175` a folder is listed once, and the kinds of all entries in it are kept in a table
+6 {still} `pebble-013` the names are sorted first, then as E
+> order: names sorted | ^names sorted.*questions | @a name
+> order: names in any order | ^names in any order.*questions | @a name
+U own work$ | a real question to the system costs more than all of the program's own work
+N Counted questions and listings. A listing of a folder with very many entries costs more than one question.
+N Among the versions that ask equally often, E has the least work of its own for sorted names and C for names in any order.
+N F needs the right to list each folder, and a file system that tells upper and lower case apart, or a comparison of names that follows its rule.
+
+== folders-left-empty
+P Files were removed; remove each folder that is empty now, and its parents as long as they are empty too.
+S same
+A numbered | if folders are only known by their paths
+A none-before | if folders that were empty before must stay
+0 for each folder that lost a file: test, remove, go on with the parent
+2 `box2d-001` the folders stand in an ordered set; the last one is taken, so that children come before parents, and the parent of a removed one is put in
+3 `box2d-001` all parents are added first; one list, sorted once and gone through from the end
+4 {none-before numbered} `kafka-044` `box2d-001` `libdeflate-005` folders have numbers, parents smaller ones, and a count of what is inside; one sweep from the last to the first
+5 {numbered} `kafka-044` the same numbers and counts; when a count falls to zero, the parent is handled at once
+> use: the tree and its counts lie in memory | with a copy of the tree$
+> use: each test lists a folder on a disk | : tests$ | @tests
+N D goes over all folders of the tree.
+N On a disk, use a call that removes only empty folders, in case a file is made after the test. A folder that is already gone counts as not empty.
+
+== folders-walked-for-a-pattern
+P Collect all files of a tree that match one of a few patterns such as src/*/tests/*.py.
+S same
+0 all folders are walked and each whole path is compared with each pattern
+1 `sqlite-013` a folder is left out if no pattern can match below it; whole paths are compared
+2 `sqlite-013` `nats-078` the patterns are cut into names once; the walk carries along at which name each pattern stands, and ends where none is left
+> use: the tree lies in memory | ^collect
+> use: each folder is read from a disk | folders listed$ | @folders
+U ^one known path | a question about one path is another job
+X one-known-path-against-patterns | if the path is known and only has to be tested
+N With a pattern that ends in **, such as src/**, A and B also take a file named src, C does not.
+
+== one-known-path-against-patterns
+M folders-walked-for-a-pattern
+P Tell whether one known file belongs to the files of a few patterns.
+S same
+A steady | if files come and go between the questions
+3 all files that match are collected by a walk of the tree, then the path is searched among them
+4 `sqlite-013` the same, but the walk leaves out folders in which nothing can match
+5 {steady memory} the matching files are collected once and kept in a hash set
+6 the text of the path is compared with the patterns, which are cut into names for each question
+7 `nats-078` `varnish-093` the same, but the patterns are cut into names once and kept
+> size: any | ^one known path
+X folders-walked-for-a-pattern | if the files have to be found first
+N The file must exist: D and E look only at the text of the path.
+N The time to collect the files once for C is not part of the measured time.
+
+== formula-of-two-small-numbers
+P Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255.
+S same
+0 computed at each use
+1 one table with the logarithms of all numbers; the product is computed
+2 `redis-111` a table with the result for each pair
+3 `jemalloc-057` a table for small pairs, the formula for the others
+> use: again and again in a loop | ^two logarithms(, nine of ten pairs small)?$
+> use: with much other data read in between | ^two logarithms, 256 KB
+U ^(power|divisor) | other formulas
+X power-of-numbers-near-one | if the numbers are floats in a narrow range
+X division-by-one-or-two | if the slow part is a division by one of a few numbers
+N C and D store one byte for each pair: the results must fit.
+N D is for formulas whose full table would be too large. It gains only if nearly all pairs are in the small table; with half of them there it is hardly faster than A.
+N The times with other data in between contain the reading of that data.
+
+== power-of-numbers-near-one
+M formula-of-two-small-numbers
+P Raise a float between a half and two to a fixed power.
+S within a few percent for B, about one percent for C, about a tenth of a percent for D
+7 the power function of the library
+4 {approximate} `volk-002` one line: a number plus a number times x
+5 {approximate} `volk-002` the quotient of two lines
+6 {approximate} `volk-002` a polynomial of degree 3
+> use: the time counts | ^power 0\.528
+> use: a small error is allowed, but the smallest one counts | ^power, (largest|mean) error | @%
+X exponential-of-array | if the function is e^x of any number
+N The numbers in the formulas hold only for this power and this range. Fit them again for others, and limit the input to the range.
+
+== division-by-one-or-two
+M formula-of-two-small-numbers
+P Divide a whole number without a sign by 1 or 2, chosen at run time.
+S same
+8 a division by the variable
+9 `abseil-064` a test for the two divisors, with a constant division in each branch
+10 `dolphin-248` `jpegturbo-041` a multiplier for each divisor is read from a table, multiplied, and shifted
+11 a shift by a count that is worked out from the divisor
+> use: any mix of the two divisors | ^divisor
+N D works only for powers of two. For numbers with a sign it rounds negative ones down and not towards zero.
+
+== formula-over-arrays
+P Compute a formula such as y = (a + b) * c - d for each place of long arrays.
+S same
+A in-step | if y overlaps an input and does not begin at the same place
+0 each operation makes a new array, the last one is copied to y
+1 {in-step} two new arrays, the last operation writes to y
+2 {in-step} the operations run one after the other in one array that is kept
+3 {in-step} `kfr-009` one loop that computes the whole formula for each place
+4 {in-step} `kfr-012` 2,048 places at a time go through all operations, each a function of its own
+> size: any | ^(three|eight) steps
+U ^matrix | a matrix product is another job
+X matrix-product-plus-a-list | if one part of the formula is a matrix product
+N E is for operations that exist only as finished functions over arrays.
+N If the compiler may join a product and a sum into one operation with one rounding, D can differ from the others in the last bit.
+
+== matrix-product-plus-a-list
+M formula-over-arrays
+P Compute y = max(m * x + b, 0) for a matrix and two lists.
+S same
+A apart | if y may share memory with an input
+A in-step | if y overlaps the list b and does not begin at the same place
+5 the product goes into a new list, the sum into a second one, then the maximum into y
+6 {in-step} the product goes into a new list, the rest is one loop
+7 {in-step} `pcsx2-274` a test whether y overlaps m or x; if not, as D, else as B
+8 {apart} `cmsisdsp-001` each row of the product is used as soon as it is known
+> size: up to about 64 x 64 | ^matrix (8|64) x
+> size: about 512 x 512 | ^matrix 512 x
+X formula-over-arrays | if each place depends only on the same place of the inputs

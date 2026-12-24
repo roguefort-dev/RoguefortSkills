@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (35)
+# Problems: branching-fast-paths (40)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -22,9 +22,14 @@ Format: `page | problem`. The page is ../<page>.md.
 - error-function-of-array | The error function of every number of a list, for numbers from 0 on.
 - error-test-behind-each-call | An expensive question for errors follows every call to a library, though errors come only while the program is developed.
 - exponent-the-same-for-a-block | Turn whole numbers that share one decimal exponent into floats.
+- filter-before-a-gain-of-zero | Filter a block of samples, then multiply it by the gain of its channel.
 - filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
 - first-of-equal-values-in-a-sorted-list | Find the first of several equal values in a sorted list.
+- fixed-set-of-code-points | Test whether a code point belongs to a fixed set of about 30 scattered values.
+- fixed-table-with-a-default | Pick an entry of a fixed table by a key; unknown keys get a default.
 - floats-that-need-care | Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
+- gains-that-are-mostly-neutral | Multiply blocks of samples by a gain that is fixed, one for a block or one for each sample.
+- hash-short-strings | Hash a column of texts, most of them short, for a table in memory.
 - ids-compared-field-by-field | Sort or search ids that consist of an index and a generation.
 - lanes-that-a-mask-selects-in-memory | Read only those of a group of neighbouring values that a mask selects.
 - negative-of-a-long-number | Negate a number of many 64-bit digits in two's complement.
@@ -38,4 +43,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, block-in-a-search-window, blur-both-ways, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, byte-that-takes-a-marker-behind-it, bytes-as-hexadecimal-with-separators, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, class-of-each-sample-by-a-tree, code-checked-and-then-translated, codes-of-zeros-and-low-bits-read, comments-beside-nodes, difference-that-needs-one-more-bit, differences-to-a-clamped-gradient, doubles-that-are-mostly-whole-as-text, ends-of-a-search-in-blocks, error-sum-with-a-limit, few-bytes-around-a-hit, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-with-an-outside-marker, filter-with-few-taps, formulas-on-a-stack-machine, guesses-at-whole-offsets, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, block-in-a-search-window, blur-both-ways, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, byte-that-takes-a-marker-behind-it, bytes-as-hexadecimal-with-separators, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, class-of-each-sample-by-a-tree, code-checked-and-then-translated, codes-of-zeros-and-low-bits-read, comments-beside-nodes, difference-that-needs-one-more-bit, differences-to-a-clamped-gradient, doubles-that-are-mostly-whole-as-text, ends-of-a-search-in-blocks, error-sum-with-a-limit, few-bytes-around-a-hit, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-with-an-outside-marker, filter-with-few-taps, fixed-set-of-texts-asked-often, flag-that-only-allows-a-shortcut, formulas-on-a-stack-machine, frame-of-a-box, grains-that-end-at-different-times, graph-of-units-called-in-order, group-ends-in-sorted-rows, guesses-at-whole-offsets, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, sines-with-rare-large-angles, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes

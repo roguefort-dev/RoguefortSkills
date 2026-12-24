@@ -1,0 +1,10 @@
+{"versions":["two compares, convert there and back","convert with saturation there and back","luajit-066 read an integer from the bits of a float","the same, the large number is subtracted again","luajit-066 adapted: 2^52 + 2^51, compared with the number","luajit-065 adapted: bits below the point by the exponent"],"cases":{
+"all are indexes, alone":{"unit":"ns","base":{"0":0.6922,"1":0.6985,"2":0.3945,"3":0.337,"4":0.2035,"5":0.9916},"native":{"0":0.0918,"1":0.5456,"2":0.133,"3":0.106,"4":0.1154,"5":0.1775}},
+"all are indexes, with a table":{"unit":"ns","base":{"0":0.7446,"1":0.7675,"2":0.8041,"3":0.6273,"4":0.6172,"5":1.141},"native":{"0":0.6185,"1":0.7396,"2":0.7295,"3":0.5708,"4":0.6135,"5":0.9133}},
+"1 in 10 has a fraction, alone":{"unit":"ns","base":{"0":1.027,"1":0.7107,"2":0.4015,"3":0.3432,"4":0.2073,"5":1.556},"native":{"0":0.0945,"1":0.5569,"2":0.1339,"3":0.1068,"4":0.1165,"5":0.1767}},
+"1 in 10 has a fraction, with a table":{"unit":"ns","base":{"0":1.827,"1":2.091,"2":1.709,"3":1.553,"4":1.639,"5":1.692},"native":{"0":1.568,"1":1.825,"2":1.63,"3":1.377,"4":1.579,"5":1.524}},
+"indexes, fractions, negative and large ones mixed, alone":{"unit":"ns","base":{"0":5.635,"1":0.7094,"2":0.4015,"3":0.3432,"4":0.2069,"5":4.696},"native":{"0":0.0945,"1":0.5592,"2":0.1357,"3":0.107,"4":0.1155,"5":0.179}},
+"indexes, fractions, negative and large ones mixed, with a table":{"unit":"ns","base":{"0":5.835,"1":4.053,"2":3.564,"3":2.93,"4":3.523,"5":4.671},"native":{"0":5.879,"1":3.792,"2":3.488,"3":2.848,"4":3.279,"5":4.663}},
+"hardly any index, alone":{"unit":"ns","base":{"0":3.244,"1":0.7094,"2":0.4015,"3":0.3425,"4":0.2069,"5":3.662},"native":{"0":0.0942,"1":0.5615,"2":0.1363,"3":0.1076,"4":0.1163,"5":0.1789}},
+"hardly any index, with a table":{"unit":"ns","base":{"0":3.455,"1":0.8512,"2":0.906,"3":0.9006,"4":0.8996,"5":3.543},"native":{"0":3.832,"1":0.8545,"2":0.865,"3":0.8684,"4":0.8102,"5":3.599}}
+}}

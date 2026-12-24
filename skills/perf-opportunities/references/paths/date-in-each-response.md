@@ -19,6 +19,7 @@ Problem: Write the current date as text into every response of a server.
 
 ## Notes
 
+- See the path `head-of-a-reply` for the whole head of the reply.
 - The text belongs to one thread. If threads share it, exchange it as a whole, so that nobody copies half of it.
 - In E and F, a turn that takes long keeps the old date for that time.
 - Not exactly the same result: within the age of the text: D can be one tick of the coarse clock late, E one turn of the loop, F about a second.

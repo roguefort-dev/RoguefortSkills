@@ -1,0 +1,6 @@
+{"versions":["translate every address","flycast-112 physical address, no translation","melonds-088 base and address, mapped by the system","melonds-088 fault and handler"],"cases":{
+"addresses in order":{"unit":"ns","base":{"0":1.094,"1":0.3658,"2":0.3073},"native":{"0":1.093,"1":0.3659,"2":0.291}},
+"random in 64 KB":{"unit":"ns","base":{"0":1.124,"1":0.3764,"2":0.3084},"native":{"0":1.119,"1":0.3764,"2":0.3091}},
+"random in 16 MB of mirrors":{"unit":"ns","base":{"0":1.13,"1":0.66,"2":0.7352},"native":{"0":1.143,"1":0.6778,"2":0.7542}},
+"devices":{"unit":"ns","base":{"0":4.479,"3":1161},"native":{"0":4.482,"3":1519}}
+}}

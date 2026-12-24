@@ -237,6 +237,7 @@ A fixed-length | if the length is only known at run time
 > size: delay of hundreds of samples or more | ^delay of 50+,
 N The ring with a mask takes up to twice the memory of D values.
 N In the ring with the remainder (D) keep the remainder as the next index: an index that only grows gives a wrong place when it wraps around.
+X fixed-delay-with-feedback | if the output is fed back
 9 {memory} `skia-123` ring of D places, and each sample is written twice, D places apart
 > size: delay of 1 to 20, blocks of about 1,000 samples | ^delay of (1|2|4|8|20), blocks of 1024$
 N Look at the machine code of C: if the values are shifted in place, the compiler makes a block copy in memory of it, which is as slow as A.

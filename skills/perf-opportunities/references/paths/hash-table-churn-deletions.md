@@ -17,6 +17,7 @@ Problem: Keep an open-addressing table fast while entries are added and deleted 
 ## Notes
 
 - See the path `hash-table-nearly-full` if the table must stay nearly full.
+- See the path `holes-in-bucket-chains` if the table has buckets that are chained when full.
 - The table without marks (D) is the best way for large tables with many look-ups; with a few thousand entries counting the marks (B) is faster.
 - A must always keep one empty slot, or the search for an absent key never ends.
 - A, B and C need two values that are no keys, for empty and for deleted.

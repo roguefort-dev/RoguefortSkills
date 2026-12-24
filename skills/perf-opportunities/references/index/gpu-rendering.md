@@ -105,13 +105,13 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-084 | Pre-scale a transform so its results need no early normalisation | If a vector will be normalised at the last stage anyway, earlier stages only have to keep it in a safe range.
 - filament-086 | Compute the factor that can zero the result first, and skip the rest | When a result is a product, evaluate the cheapest factor that is often zero before the expensive ones. (also: Bevy)
 - filament-087 | Choose loop length per tile rather than per pixel | Compute in a cheap pre-pass the largest demand inside each screen tile, spread it to neighbouring tiles that it can affect, and let every pixel in the tile run the same number of iterations.
-- filament-088 | Peel the first loop iteration when it has nothing to merge with | Loops that combine each step with the accumulated result need an empty initial state and a merge that does nothing on the first pass. (also: OpenBLAS)
+- filament-088 | Peel the first loop iteration when it has nothing to merge with | Loops that combine each step with the accumulated result need an empty initial state and a merge that does nothing on the first pass. (also: OpenBLAS) [path: four-sums-over-few-steps]
 - filament-089 | Send a compact frame and derive the redundant vectors where they are used | An orthonormal frame has only three degrees of freedom.
 - filament-090 | Compute linear coordinates in the vertex stage and offsets in the sampler | Anything that is linear across a triangle, such as scaled or shifted coordinates, can be calculated at its corners and interpolated.
 - filament-091 | Compute in 16-bit floats and promote only coordinates and accumulators | Make low precision the default and list the quantities that truly need 32 bits: texture coordinates, positions, matrices, depth and sums of high-range values. (also: SPIRV-Tools)
 - filament-092 | Rewrite 1 − cos² as a squared cross product so half precision suffices | One minus a squared dot product cancels catastrophically when the vectors are nearly parallel.
 - filament-093 | Replace a two-square-root expression with an interpolation between its exact endpoints | When a costly function has simple closed forms at both ends of a parameter, blending these forms with that parameter can be a close enough stand-in.
-- filament-094 | Fit a low-degree polynomial that keeps the exact roots and endpoints | Replace a transcendental function over a bounded domain with a short polynomial. (also: FidelityFX, r8brain-free-src)
+- filament-094 | Fit a low-degree polynomial that keeps the exact roots and endpoints | Replace a transcendental function over a bounded domain with a short polynomial. (also: FidelityFX, r8brain-free-src) [path: gains-between-two-speakers]
 - filament-096 | Split an early-exit shader into two passes when the compiler flattens the branch | Some shader compilers turn an early return into a select and run both sides for every pixel.
 - filament-097 | Test local contrast first and run the heavy filter only on edges | Edge-aware filters matter only where there is an edge.
 - filament-098 | Read a 2x2 block of one channel with a single gather | When a shader needs raw values of one channel from neighbouring texels, a gather instruction returns four of them at once. (also: FidelityFX)
@@ -214,7 +214,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pcsx2-269 | Keep several batches open and resume the one that matches | A guest that switches back and forth between a few render states forces a flush at every switch, which produces many tiny draws. (also: Mesa) [path: drawing-that-switches-between-pictures]
 - pcsx2-271 | Push descriptors inline instead of allocating sets per frame | Allocating and updating descriptor sets from per-frame pools for every draw costs CPU time and pool management.
 - pcsx2-273 | Merge dirty rectangles into fewer uploads | Each texture upload has fixed driver and synchronization overhead. [path: uploads-of-changed-blocks]
-- pcsx2-274 | Prove no overlap before paying for a hazard copy or barrier | Sampling from the render target being drawn normally needs a copy or a barrier. (also: Eigen)
+- pcsx2-274 | Prove no overlap before paying for a hazard copy or barrier | Sampling from the render target being drawn normally needs a copy or a barrier. (also: Eigen) [path: matrix-product-plus-a-list]
 - pcsx2-276 | Stage constant data into device-local memory | Reading constants directly from CPU-visible upload heaps makes the GPU fetch them over the bus on every access.
 - pcsx2-298 | Cache pipeline objects under a packed state selector | Creating GPU pipeline objects is expensive. (also: Flycast, mGBA)
 - ppsspp-003 | Defer and merge many small submissions into one batch | Fixed per-call overhead dominates when each call carries little data. (also: Dolphin, Flycast, DuckStation)
@@ -237,7 +237,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - snes9x-025 | Offload scaling and colour conversion to a hardware or library path | Hand-written per-pixel scaling loops are slow. (also: melonDS)
 - snes9x-047 | Render the final pass directly to the output surface | In a multi-pass post-processing chain, the last pass doesn't need its own offscreen target that is then drawn again to the screen. (also: Flycast, Filament)
 - snes9x-049 | Stream uploads through write-only, invalidated pixel buffers | Write each frame into a mapped pixel-unpack buffer and upload from it asynchronously instead of passing a CPU pointer to `glTexSubImage2D`.
-- snes9x-081 | Bound frames in flight separately from swapchain size | Allocating per-frame CPU resources (command buffers, fences, descriptor sets) for every swapchain image ties latency to however many images the driver hands back.
+- snes9x-081 | Bound frames in flight separately from swapchain size | Allocating per-frame CPU resources (command buffers, fences, descriptor sets) for every swapchain image ties latency to however many images the driver hands back. [path: frames-prepared-and-then-drawn]
 - snes9x-083 | Choose the presentation mode for the latency goal | FIFO blocks the producer on vblank. Mailbox replaces the queued image without blocking. Immediate presents with tearing. Pick per mode: FIFO for vsync, immediate or else mailbox when vsync is off, and mailbox… (also: Flycast, mGBA, DuckStation)
 - snes9x-084 | Wait for actual presentation to keep CPU and display in lockstep | Fences only report when the GPU has finished.
 - snes9x-085 | Make pipeline barriers as narrow as possible | A barrier that names `ALL_GRAPHICS` stages and broad access masks forces the GPU to drain more work than it needs to. (also: Filament)

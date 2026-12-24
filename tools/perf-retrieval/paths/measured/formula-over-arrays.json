@@ -1,0 +1,13 @@
+{"versions":["a new array per step","two new arrays, last step direct","steps in one kept array","eigen, kfr-009 one loop","eigen, kfr-012 blocks of 2048","two temporary lists","one temporary list","eigen direct if nothing overlaps","cmsisdsp-001 each row used at once"],"cases":{
+"three steps, 16 floats":{"unit":"ps","base":{"0":4707,"1":3828,"2":741.2,"3":234.8,"4":772.3},"native":{"0":4615,"1":3891,"2":930.7,"3":190.6,"4":756.3}},
+"eight steps, 16 floats":{"unit":"ps","base":{"2":1763,"3":1256,"4":1881},"native":{"2":1834,"3":1175,"4":1864}},
+"three steps, 1000 floats":{"unit":"ps","base":{"0":293.6,"1":315.9,"2":186.1,"3":100.2,"4":186.6},"native":{"0":225.4,"1":247.6,"2":109.9,"3":55.81,"4":92.13}},
+"eight steps, 1000 floats":{"unit":"ps","base":{"2":847.7,"3":497.6,"4":848.1},"native":{"2":416.9,"3":258.2,"4":407.1}},
+"three steps, 30000 floats":{"unit":"ps","base":{"0":2409,"1":1738,"2":212.1,"3":122.8,"4":182.6},"native":{"0":2531,"1":1639,"2":193.5,"3":121,"4":130.1}},
+"eight steps, 30000 floats":{"unit":"ps","base":{"2":860,"3":482.4,"4":837.9},"native":{"2":575.3,"3":239,"4":434.7}},
+"three steps, 4000000 floats":{"unit":"ps","base":{"0":1687,"1":1252,"2":608.7,"3":338.9,"4":349.5},"native":{"0":1657,"1":1264,"2":638.3,"3":330.5,"4":383.8}},
+"eight steps, 4000000 floats":{"unit":"ps","base":{"2":1437,"3":498.3,"4":1050},"native":{"2":1192,"3":329.9,"4":713.5}},
+"matrix 8 x 8 times a list, plus a list":{"unit":"ns","base":{"5":64,"6":44.92,"7":18.35,"8":18.1},"native":{"5":64.22,"6":45.28,"7":16.33,"8":14.98}},
+"matrix 64 x 64 times a list, plus a list":{"unit":"ns","base":{"5":369.6,"6":344.3,"7":337.3,"8":336.2},"native":{"5":259.3,"6":238.4,"7":222.9,"8":222.1}},
+"matrix 512 x 512 times a list, plus a list":{"unit":"ns","base":{"5":18010,"6":17880,"7":18150,"8":18150},"native":{"5":13410,"6":13270,"7":13370,"8":13330}}
+}}

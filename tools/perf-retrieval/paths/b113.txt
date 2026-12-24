@@ -1,0 +1,586 @@
+== formula-over-boxed-numbers
+P A machine computes a formula over number objects with a count of their references.
+S same
+A peak | if the memory must go back after a peak
+A lent | if a variable can get a new value or be freed while the formula runs
+A typed | if the kind of the numbers is only known at each step
+0 each step allocates an object for its result and counts references up and down
+1 `redis-067` whole numbers up to about a thousand have objects made in advance
+2 `haproxy-059` freed objects go on a list of at most 100 and are taken from there
+3 {peak} `seastar-044` the same list without a limit
+4 `haproxy-059` `redis-090` the list, and an operand that nobody else holds takes the result
+5 {lent} `haproxy-059` `redis-090` `rocksdb-167` the same, and variables and constants are used without counting
+6 {lent} `haproxy-059` `redis-090` `rocksdb-167` `redis-067` the same, and small numbers made in advance
+7 {typed} `duckdb-113` the formula runs on plain numbers; one object is allocated for the end result
+> size: any | .
+X sum-of-number-objects | if a list of number objects is added up
+N The list and the counts are for one thread.
+8 {typed} `haproxy-059` `duckdb-113` the formula runs on plain numbers; the one object for the end result comes from a list of at most 100 freed objects
+9 `redis-090` no list; an operand that nobody else holds takes the result
+N Nearly all of the time is the allocator. Once a list serves the objects, overwriting an operand saves nothing more.
+
+== formula-with-products-of-three-numbers
+P Compute a*a + b*b + c*c + a*b + a*c + b*c for 32-bit floats.
+S within rounding
+A fma | if the processor has no fused multiply-add
+0 six products as they are written
+1 `duckstation-299` factored: a * (a + t) + b * t + c * c with t = b + c
+2 half of the sum of the squares of a + b, a + c and b + c
+4 {fma} `flycast-157` as written, each product and sum as one fused step
+5 {fma} `duckstation-299` `flycast-157` the factored form with fused steps
+> use: a list, each item for itself | ^six products, \d+ items
+> use: each result is an input of the next | ^six products, each result
+U ^common factor | another formula
+X products-with-a-common-factor | if all products share one factor
+N C can overflow earlier than the others. Very large inputs give infinity in all.
+
+== products-with-a-common-factor
+M formula-with-products-of-three-numbers
+P Compute g*x1 + g*x2 + ... for 2, 4 or 8 terms, with another g for each item.
+S within rounding
+A fma | if the processor has no fused multiply-add
+3 a product for each term
+1 `duckstation-299` the terms are added first, then multiplied once
+6 {fma} `flycast-157` a fused step for each term
+> size: 2 terms | ^common factor of 2 terms
+> size: 4 to 8 terms | ^common factor of (4|8) terms
+X formula-with-products-of-three-numbers | if the products share their factors only in pairs
+N The sum of the terms can overflow where the single products do not.
+
+== four-sums-over-few-steps
+P Four sums side by side; each step adds four numbers times one factor.
+S within rounding: D, E and F add in another order, and B and C can use fused steps where A does not
+0 plain loops over the steps and the four sums
+1 one register of four sums that starts at zero, one step at a time
+2 `filament-088` the same, but the first step stores its products
+3 `pffft-021` a register of eight sums takes two steps at a time; its halves are added at the end
+4 `pffft-021` `filament-088` the same, and the first two steps store their products
+5 `pffft-021` two registers of eight sums take four steps at a time
+> size: up to about 8 steps | ^(1|2|3|4|8) steps
+> size: about 16 steps | ^16 steps
+> size: 64 steps or more | ^(64|512) steps
+N Without instructions for 256 bits the register of eight is two of four; the gain then comes from the separate chains of additions.
+N C and E must handle zero steps apart.
+
+== fractions-added-and-multiplied
+P Add or multiply two fractions in lowest terms; the result is again in lowest terms.
+S same
+A late | if each partial sum must be in lowest terms
+0 long products, then both parts are divided by their common divisor, found by remainders
+1 `ffmpeg-118` the same, with the common divisor found by shifts and subtractions
+2 `cpython-095` common factors are divided out before the products are formed
+3 `cpython-095` `ffmpeg-118` the same, with the common divisor found by shifts and subtractions
+4 {late} a sum of many terms is kept unreduced and divided once at the end
+> size: parts of about 12 bits | , 12 bits,
+> size: parts of about 60 bits | , 60 bits,
+> size: parts of hundreds of bits | , 640 bits,
+> use: a sum of hundreds of fractions | ^1 \+ 1/2
+N Only positive numbers were tested. The parts are numbers of any length; with fixed words the products of A and B overflow first.
+N For parts longer than one word all versions found the common divisor by shifts, so there A equals B and C equals D.
+
+== fragments-that-are-soon-left
+P Decide which hot places of a program run as a compiled fragment, when execution can leave a fragment early.
+S same
+0 a hot place is compiled and the fragment is kept for ever
+1 `duckstation-091` the first 50 entries are a trial; if too few steps are done on average, the place is interpreted from then on
+2 `duckstation-091` the same, with a new trial after 2,000 entries
+3 `duckstation-091` `luajit-118` after each failed trial the next one needs twice as many entries and a few random ones; after six the place is given up
+4 `duckstation-091` a place is given up when its fragment was left in its first third 8 times in a row
+5 every place is always interpreted
+> use: a place behaves always alike | ^steady places.*cost of a step | @interpreted steps
+> use: some places change their behaviour later | ^a third of the places changes.*cost of a step | @interpreted steps
+> use: the first entries of a place are not typical | ^first 60 entries.*cost of a step | @interpreted steps
+X effort-for-functions-that-get-hot | if the question is when to compile at all
+N Counted model with assumed costs for compiling, entering and leaving. Measure the limits of the trial for your own costs.
+
+== frame-around-a-direction
+P Find two unit vectors at right angles to a unit vector and to each other.
+S within a turn around the direction: each version gives another valid pair
+5 cross product with a helper axis, or with another axis if both are nearly parallel, divided by its length; then a second cross product
+6 {approximate} `ffx-019` the same, with the reciprocal root taken from the bits of the float and one Newton step
+7 the smaller of x and y is taken as zero, one root
+8 `bevy-070` no root; the sign of z is a factor, so that the one division never comes near zero
+9 {approximate} no root; a fixed pair close to the pole z = -1, where the division would fail
+> size: any | ^1000(000)? directions.*\(ns\)
+N E loses digits close to the pole.
+N In D the sign of z must be 1 or -1, also for z = 0; a sign function that gives 0 there breaks it.
+N Measured with x, y and z in arrays of their own, so that the compiler can make lanes.
+
+== frame-of-a-box
+P Draw the outline of a box with square corners in one solid colour.
+S same
+0 each pixel of the picture is tested against the outer and the inner box
+1 `melonds-018` the same tests, but only for the pixels of the outer box
+2 the outline is turned into a list of edges and filled by a filler for any shape
+3 `snes9x-128` a list of the spans of each row is made first, then painted
+4 `skia-009` four filled bars; one bar if the line is so thick that no hole is left
+> size: any | ^box of
+N All versions cut the box to the picture. The four bars must not overlap if the colour is mixed with what is below.
+
+== frames-prepared-and-then-drawn
+P The processor prepares frames and a device draws them in order.
+S same
+A two | if there is no room for the data of a second frame
+A unbounded | if the delay and the memory must stay bounded
+0 a frame is prepared only when the last one is drawn
+1 {two} `ppsspp-235` the wait is moved behind the preparing: at most one frame is at the device
+2 {two} `mgba-211` `snes9x-081` two data sets; preparing waits only until the older one is free
+3 {memory two} `mgba-211` three data sets
+4 {memory two} `mgba-211` four data sets
+5 {unbounded two} `mgba-211` no bound, only the order of the frames is kept
+> rate: preparing and drawing take about as long, and the times vary; use: frames for each second count | ^equal stages, (varying|spikes): time per frame
+> rate: one stage takes longer, or the times are steady; use: frames for each second count | ^(equal stages, steady|the device takes longer, \w+|the processor takes longer, \w+): time per frame
+> use: the delay from input to picture counts | ^[^:]*(steady|varying|spikes): from input
+U 60 frames a second | a limited rate is another problem
+X sleep-of-a-frame-limiter | if a limiter sleeps in each frame
+N Counted model in which a wait and the handing over cost nothing. What a frame needs must not be changed until the device is done with it.
+N A needs the data of one frame, B and C those of two.
+
+== sleep-of-a-frame-limiter
+M frames-prepared-and-then-drawn
+P A limiter lets the program make only a fixed number of frames each second; it sleeps once in each frame.
+S same
+6 the frame is prepared, then the limiter sleeps, then the work is sent to the device
+7 `ppsspp-235` the frame is prepared and sent to the device, then the limiter sleeps
+> use: the delay from input to picture counts | 60 frames a second: from input
+> use: the time per frame counts | 60 frames a second: time per frame
+X frames-prepared-and-then-drawn | if there is no limiter
+N Counted model, no measured times.
+N In B the device gets a frame as soon as it is ready, so the distance between two frames varies with the time of preparing.
+
+== frames-that-closures-may-keep
+P In an interpreter give each call a frame for its values, which a closure may keep after the call.
+S same
+A movable | if addresses inside a frame are kept somewhere
+0 every frame comes from the collected heap, and the collector finds the dead ones later
+1 `seastar-044` the same, but the collector puts dead frames on a free list for each size, and calls take them from there
+2 `supercollider-077` a flag says that a closure has the frame; without it the frame goes back on the free list at the return
+3 {movable} `speexdsp-052` frames lie on one stack; a frame is copied to the heap when a closure is made, and the call then uses the copy
+> rate: up to a third of the frames kept by closures | .
+X calls-between-interpreted-functions | if the other costs of a call count, such as passing arguments
+N In C everything that can keep a frame must set the flag, also a debugger or an error report.
+N In D the stack needs a limit for the depth.
+N If a frame points to the frame of the function around it, D must copy that one as well.
+
+== free-a-tree-of-many-objects
+P Build a tree of many nodes of one size and free it as a whole.
+S same
+A together | if single nodes are freed while the tree is still used
+A plain | if a node owns something that must be released by itself, such as a file, or can outlive the tree
+0 each node from the general allocator; the tree is visited and each node is freed
+1 the same, but all nodes come from a heap of their own
+2 {plain} the heap of its own is destroyed as a whole
+3 {together plain} `duckdb-079` the nodes are cut from chunks that grow up to 1 MB; only the chunks are freed
+4 {together plain} `sqlite-079` the nodes are cut from chunks of 64 nodes; only the chunks are freed
+5 {threads} `redis-141` the tree is unlinked, and another thread visits and frees the nodes
+6 the tree is unlinked, and 256 nodes are freed in each later step
+> use: the time to build counts | nodes, build
+> size: about 1,000 nodes; use: the time until all is free counts | ^1000 nodes, until all
+> size: 50,000 nodes or more; use: the time until all is free counts | ^(50000|1000000) nodes, until all
+> use: the caller has to go on soon | until the caller goes on
+N In G the rest of the work is done later by the same thread. The steps must really be called, or the memory is never freed.
+
+== free-entry-claimed-by-several-workers
+P Several workers take tasks from a shared table; each task must be done exactly once.
+S within the order: another worker can get another task
+A fresh | if some entries are taken at the start or become free again while the workers search
+0 each worker begins at the first entry and tries an atomic swap on every entry until one succeeds
+1 `mimalloc-052` each worker begins at another place
+2 `mimalloc-052` an entry is read first, and the swap is tried only if it looks free
+3 `mimalloc-052` another place for each worker and a read before the swap
+4 `mimalloc-052` `rocksdb-002` the same, and a worker goes on behind the entry that it took last
+5 {memory} `mimalloc-052` `rocksdb-002` `rocksdb-162` the same, with a cache line for each entry
+6 {fresh} one shared counter hands out the numbers in turn
+7 {fresh} `ripgrep-047` each worker takes its own share from a counter of its own, then helps the next ones
+> use: tasks of some 20 ns | 20 ns a task$
+> use: tasks of about 1 us | 1000 ns a task$
+N The workers were on cores of one chiplet, eight of them on two. If few workers are spread over two chiplets or processors, F and G become much slower for short tasks; H and E stay ahead.
+
+== free-place-for-several-registers
+P Find the first free place for a value of one to eight registers with an alignment.
+S same
+A kept | if only a list of the taken ranges exists
+0 every start is tested against all taken ranges
+1 `mimalloc-004` the test gives the end of the range in the way, and the search goes on there
+2 `mimalloc-004` the same, and the scan of the list goes on from where it was
+3 `haproxy-013` the ranges are sorted first, then one walk over the gaps
+4 `dolphin-173` the taken places are written into a bit set, which is searched with shifted words
+5 {kept} `dolphin-173` the bit set is kept up to date all the time and only searched
+> rate: file nearly empty | nearly empty
+> rate: about half of the file taken | half full
+> rate: file full up to a gap near the end | full up to the end
+N The words of the bit set need set bits behind the end of the file. A wanted size must fit into 64 places.
+N In E and F each alignment needs a mask of its own, and a taken range of 64 places or more must be written word by word.
+
+== freed-numbers-shared-by-threads
+P Several threads take numbers of free objects from a common stock and give them back.
+S within the choice of the number that is given out
+A spare | if the stock is so small that a thread must get the free numbers that wait at another one
+0 one shared list with a lock for each number
+1 {spare} `haproxy-062` numbers are linked to clusters of 128; a cluster changes hands with one atomic exchange
+2 {spare} `jemalloc-021` each thread has a list of its own; 16 numbers at a time go to or from the shared list under its lock
+3 {spare} `jemalloc-021` the same with 128 numbers at a time
+4 {spare} `jemalloc-021` `jemalloc-048` the same with 1,024 numbers at a time, the limit of the own list
+5 a linked list in an array with one atomic exchange for each number
+6 {spare} `jemalloc-021` the shared list holds whole blocks of 128; only the block changes hands, one stays with the thread
+7 {spare} `golang-162` `jemalloc-021` the same with two blocks for each thread, whose pointers change places when one is full or empty
+> use: each thread takes one number and gives it back | ^steady, \d threads?$
+> use: numbers are taken and given back in bursts of about 1,000 | ^bursts of 1,000, \d threads?$
+> use: the count of a thread swings by one or two around the size of a block | ^swings around 128, \d threads?$
+> use: some threads only take what others give back | ^one takes, another frees, 4 threads$
+N The atomic exchange in B and F needs a counter beside the head, or a number that came back in the meantime breaks the list.
+N Empty the own list when a thread ends.
+N H is for shared lists of whole blocks: a count that swings around the block size costs G a lock at nearly every number. The lists of C, D and E still hold a block after each exchange, so they need no second one.
+N All threads ran on cores that share their last cache. Between cores that do not, handing over a number took several times as long in B, D, E, G and H.
+
+== front-of-a-list-handed-out
+P Hand out the first n values of a list as a list of their own and keep the rest.
+S same
+A small-part | if a short part must not keep the memory of the whole list
+A views | if one of the parts must grow or be changed in place
+0 the front is copied to a new list, the rest is moved to the start
+1 {small-part} the rest is copied to a new list, the front keeps the old memory
+2 `datafusion-101` the shorter part is copied
+3 `datafusion-101` the same, and room that is left over goes back to the allocator
+4 {views small-part} `h2o-039` two views of the same memory with a count of its owners
+> shape: about one value in 100 handed out | values, 1% handed out
+> shape: half of the list handed out | values, 50% handed out
+> shape: nearly the whole list handed out | values, 99% handed out
+N In C and D the part that keeps the memory is at least half of the list. In E the block lives until both parts are gone.
+
+== full-blocks-of-a-moving-cache
+P A cache in blocks of movable memory needs an empty block for new entries.
+S within the entries that are kept: it is a cache, and each version drops others
+0 `memcached-052` the live entries of the emptiest block are moved, as long as any block has a hole
+1 `scylladb-071` the oldest entries are dropped until the emptiest block is at most 95% full, then the rest of it is moved
+2 `scylladb-071` the same with a limit of 85%
+3 `scylladb-071` the same with a limit of 70%
+4 `scylladb-071` the same with a limit of 50%
+5 all entries of the emptiest block are dropped, nothing is moved
+> use: moving is dear, and a few more misses do no harm | . | @entries moved per new one
+> use: a miss is dear | % misses | @% misses
+N F also drops entries that are still wanted. It misses more often than A to C if few keys are wanted most, more than all others if many entries are deleted, and no more than A if all keys are wanted alike.
+N From B to E a lower limit moves fewer entries and loses more hits. B already saves most of the moves of A and loses hardly any hits.
+N Counted, no times.
+
+== function-found-for-argument-types
+P Find the function for the two argument types of a call; if there is none for these types, both are converted to a common type.
+S same
+A dense | if types have no small numbers
+0 a hash table with entries only for the common type; other pairs are worked out at each call
+1 nothing is stored
+2 `numpy-024` a hash table in which the result is stored under the pair that was asked as well
+3 `haproxy-080` the last question is remembered in front of A
+4 {dense} `numpy-024` `duckdb-001` an array with a place for every pair of types
+> use: some 20 calls, then the table is thrown away | ^20 calls
+> use: thousands of calls with the same table, and the types change from call to call | ^10000 calls,
+N Throw the stored results away when a function or a rule of conversion is added.
+N The mark for an empty place in E must not be a possible result.
+> use: thousands of calls with the same table, and the same types come some 30 times in a row | ^10000 calls in runs
+N Here the function for a common type is at hand at once. If it has to be built first, and that takes longer than a few searches in the table, B and E build it too often: take A, or C for many calls.
+
+== functions-checked-now-and-built-later
+P Load a program text with many functions and translate those that are called.
+S same
+A late-errors | if errors in functions that are never called must be reported at the start
+0 everything is translated when the text is loaded
+1 `v8-040` all functions are checked at the start; a function is translated at its first call, and its inner functions are checked again
+2 `v8-040` `simdjson-023` the same, but the check notes where inner functions end, so that they are passed over later
+3 {late-errors} `sqlite-040` no check; the ends of the functions are found by counting brackets, and a function is translated at its first call
+> rate: about 3 functions in 100 are called | , 3 in 100 are called
+> rate: about 30 functions in 100 are called | , 30 in 100 are called
+> rate: all functions are called | , 100 in 100 are called
+N In D brackets inside texts and comments must be passed over.
+N The text must stay in memory as long as functions can still be translated.
+
+== functions-from-small-tables
+P Compute a rough e^-x for whole numbers with 16 bits behind the point.
+S within a small error: largest in C, then E, then D; B is nearly exact; F and G are close only near zero
+A near-zero | if x can be larger than about 0.05
+0 the exponential of the library in 64 bits
+1 {approximate} the exponential of the library in 32 bits
+2 {approximate} `redis-111` a table with 16 entries for each whole number, the entry below is read
+3 {approximate} `libvips-033` the same table, two entries are mixed
+4 {approximate} `x264-036` x is turned into a power of two: a shift and a table of 64 entries
+5 {near-zero approximate} `box2d-035` 1 / (1 + x)
+6 {near-zero approximate} 1 - x + x*x / 2
+> use: a list of numbers or one after the other | ^e\^-x, .*ns per number$
+U ^(logarithm|root) | other functions
+X logarithm-from-a-small-table | if a logarithm is wanted
+X rough-root-of-whole-numbers | if a square root is wanted
+N If the error of C is too large, take D: it is far more exact. For x near zero F and G are more exact than C and E.
+N x is limited to 7, the end of the table, in all versions.
+
+== logarithm-from-a-small-table
+M functions-from-small-tables
+P Compute a rough logarithm of numbers from 1 to 7 with 16 bits behind the point.
+S within a small error: largest in F, then D, E and C
+0 the logarithm of the library in 64 bits
+1 {approximate} the logarithm of the library in 32 bits
+7 {approximate} `libvips-033` a table with 32 entries for each whole number, two entries are mixed
+8 {approximate} the same table, the nearest entry is read
+9 {approximate} `x264-036` the highest set bit gives the whole part, the next 7 bits read a table
+10 {approximate} `ffmpeg-128` the bits of the number as a float are taken as its logarithm
+> use: a list, each number for itself | ^logarithm of 1 to 7, list
+> use: each result is needed for the next | ^logarithm of 1 to 7, chain
+U ^(e\^-x|root) | other functions
+X functions-from-small-tables | if e^-x is wanted
+N The tables of C and D cover only the numbers up to 7. E and F work for all numbers from 1 on; below 1 the logarithm is negative and needs numbers with a sign.
+X cost-in-bits-of-several-symbols | if the costs of several symbols are added up from their chances
+== rough-root-of-whole-numbers
+M functions-from-small-tables
+P Compute the root of a whole number, rounded down.
+S within about a tenth of the root for C, a few percent for E, below a tenth of a percent for D and F; B can be one off for large numbers, and D gives 1 for 0
+11 the root in 64 bits, converted
+1 {approximate} the root in 32 bits, converted
+12 {approximate} `cmsisdsp-002` the number is shifted until its top bits read a table of 16 roots
+13 {approximate} `cmsisdsp-002` a table read by the top bits, then one Newton step in whole numbers
+14 {approximate} `ffx-019` half of the bits of the number as a float plus a constant
+15 {approximate} `ffx-019` the same with one Newton step
+> use: a list, each number for itself | ^root of 4 to 31 bits, list
+> use: each result is needed for the next | ^root of 4 to 31 bits, chain
+U ^(e\^-x|logarithm) | other functions
+X functions-from-small-tables | if e^-x is wanted
+N The numbers have at most 31 bits.
+
+== functions-placed-for-the-start
+P Choose the order in which the functions of a program lie in the file.
+S same
+A traced | if no traces of real starts can be recorded for each release
+A all-ways | if only one way of use was traced
+0 the order of the source files
+1 `lmdb-028` the rarely used parts of all functions lie in a section of their own
+2 `lmdb-028` whole functions that are rarely used lie apart, the rest as before
+3 {traced} `clickhouse-054` first the functions that run at the start, in the order of one trace
+4 {all-ways traced} `clickhouse-054` functions that run in the same ways of use lie together, from traces of all ways
+5 {traced} `clickhouse-054` `lmdb-028` the order of D with the rare parts apart
+6 {all-ways traced} `clickhouse-054` `lmdb-028` the order of E with the rare parts apart
+> use: pages read at a start that is like the one trace | ^scenario 1.*pages touched | @pages
+> use: pages read at starts that differ from the one trace | ^scenario [234]: pages touched | @pages
+> use: cache misses of the later work, which runs as in the one trace | ^scenario 1.*cache misses | @lines
+> use: cache misses of the later work, which differs from the one trace | ^scenario [234]: cache misses | @lines
+N Counted model, no times; the mean over 100 random programs. In a single program the cache misses of the later work depend mostly on chance, so count them for your own before you choose an order for them. The pages read at the start do not.
+
+== functions-that-call-a-marked-function
+P Mark all functions that call a marked one, directly or through others.
+S same
+A few | if there are more than some thousand functions
+A no-cycles | if functions can call each other in a circle
+0 the list of all calls is gone through again and again until nothing changes
+1 `ffmpeg-022` a list of callers for each function; each newly marked function goes on a list of work
+2 `ffmpeg-022` the same, with all lists of callers in one block that is made by counting
+3 `ffmpeg-022` passes over the calls, but calls whose caller is marked are taken out of the list
+4 {few} `curl-015` a matrix of bits with the callers of each function; the work is a row of bits
+5 {no-cycles} each function asks those that it calls and remembers the answer
+> size: up to about 1,000 functions; hits: about one in 100 is marked; order: calls in no special order | ^(30|1000) functions, .*one in 100 marked$
+> shape: long chains of calls; order: the first caller is listed first | long chain, first caller first
+> shape: long chains of calls; order: the last caller is listed first | long chain, last caller first
+> hits: nothing is marked | nothing marked
+X facts-spread-over-a-flow-graph | if more than one mark is carried and joined
+X everything-reached-from-a-few-nodes | if the lists of callers are there already
+X answers-spread-until-nothing-changes | if each entry holds its few successors in a table
+N A and D need one pass for each step of a chain that is listed from its first caller: choose C if such lists can come.
+> size: many thousands of functions; hits: about one in 100 is marked; order: calls in no special order | ^100000 functions, .*one in 100 marked$
+> hits: about a third are marked; order: calls in no special order | a third marked$
+
+== gains-between-two-speakers
+P Compute the cosine and the sine of one angle between 0 and a quarter turn, as gains for two speakers.
+S within the error of 32-bit floats for D and E, below a thousandth for B, C and F
+0 two calls of the library
+1 {approximate} `opus-023` a table of a quarter sine; the cosine is read from the mirrored place
+2 {approximate} `opus-023` the same, with the nearest entry
+3 `libvips-033` `opus-023` the same table, two entries are mixed
+4 `volk-004` two polynomials of one angle, turned by an eighth of a circle
+5 {approximate} `filament-094` one short polynomial that is exact at the ends and in the middle, used for both
+> use: hundreds of positions at once | ^512 positions
+> use: one position now and then between other work | ^one position
+N Limit the position to the ends before it is turned into a place of the table: outside of the range of whole numbers the conversion is not defined in some languages.
+
+== gains-that-are-mostly-neutral
+P Multiply blocks of samples by a gain that is fixed, one for a block or one for each sample.
+S within the sign of zero
+A finite | if samples can be NaN or infinite
+0 the kind of the gain is tested for each sample
+1 the kind is tested once, with a loop for each kind
+2 `dolphin-034` each channel keeps a pointer to the function for its kind
+3 {finite} `ppsspp-086` the kind is tested once, and a gain of 0 fills the block with zeros, a gain of 1 copies it or does nothing
+> size: blocks of about 64 samples | blocks of 64,
+> size: blocks of about 1,000 samples; rate: hardly any gain is 0 or 1 | ^0% neutral, blocks of 1024
+> size: blocks of about 1,000 samples; rate: more than half of the gains are 0 or 1 | ^(60|95)% neutral, blocks of 1024
+U ^filter of | the filter before the gain is another job
+X filter-before-a-gain-of-zero | if the samples are computed first and only then multiplied
+N In C the pointer must be set again when the kind of the gain changes.
+
+== filter-before-a-gain-of-zero
+M gains-that-are-mostly-neutral
+P Filter a block of samples, then multiply it by the gain of its channel.
+S within the sign of zero
+A inputs-only | if the filter uses its own earlier output
+A finite | if samples can be NaN or infinite
+5 filter, then multiply
+6 {finite} `ppsspp-086` filter, then fill or copy if the gain is 0 or 1
+7 {inputs-only finite} `ppsspp-086` `duckstation-297` the filter is left out while the gain is 0; its last inputs are still stored
+> rate: hardly any gain is 0 | , 0% neutral$
+> rate: a third or more of the gains are 0 | , (60|95)% neutral$
+X gains-that-are-mostly-neutral | if the samples are there already
+
+== gap-marked-from-both-ends
+P Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte.
+S same
+A behind | if the bytes behind the gap can be changed by another thread or are not yours
+0 one byte after the other
+1 the bytes of the number, then zeros
+2 `scylladb-108` a number below 4,096 is written with one store of 8 bytes, further zeros by a loop
+3 `scylladb-108` the same, further zeros by a second store that ends with the gap
+4 `tantivy-108` numbers of up to 48 bits are spread by masks and shifts, then stored as in D
+5 {bmi2} `folly-154` the same, spread by the bit deposit instruction
+6 {behind bmi2} `folly-154` the same, and for gaps below 8 bytes the bytes behind are read and written back
+> size: gaps of 8 bytes or more; use: numbers below 4,096 | ^gap 8( to 16)?, small
+> size: gaps of 8 bytes or more; use: one number in ten is larger | ^gap 8 to 16, one in ten
+> size: gaps of 1 to 16 bytes, many of them below 8; use: numbers below 4,096 | ^gap 1 to 16
+N The number must fit into the gap. If it does not, A cuts it and B writes past the end.
+N The order of the bytes is right for little-endian stores only.
+N A gap of zero bytes must be left out before B and G.
+N The bit deposit instruction is slow on AMD processors before Zen 3: take D or E there.
+
+== glide-along-a-parabola
+P Give each sample of a control that glides along a parabola to its target.
+S within rounding for C and E; the versions in single precision drift, D and F the more the longer the segment
+0 the formula from the number of the sample, in double precision
+1 {approximate} the same formula in single precision
+2 `jpegturbo-044` `ffmpeg-001` two additions for each sample, in double precision
+3 {approximate} `jpegturbo-044` `ffmpeg-001` two additions in single precision
+4 `kfr-027` eight lanes, each with two additions over eight samples, in double precision
+5 {approximate} `kfr-027` the same in single precision
+6 {approximate} `kfr-027` the same, set anew from the formula every 64 samples
+7 {approximate} `kfr-027` the same, set anew every 1,024 samples
+> size: segments of about 64 samples | ^segments of 64$
+> size: segments of thousands of samples | ^segments of (4800|480000)$
+N For segments of many thousands of samples take B, or H instead of F: their error hardly grows with the length.
+N Set the last sample to the target itself if it has to be exact.
+N In C and D each addition waits for the one before, while the formula runs in lanes. They are only a little faster than a formula that cannot run in lanes, for instance because each sample goes straight into other work.
+
+== global-names-of-a-running-program
+P Read a global name: from the table of the module, or if it is not there from the table of built-in names.
+S same
+A writable | if the code cannot be written, or several threads run it
+A cells | if a table of the module can be replaced or changed without the cells
+0 both tables are searched at each read
+1 `sqlite-087` each place in the code keeps the value and the versions of both tables
+2 {writable} `sqlite-087` `sqlite-137` the same, stored in the code behind the instruction
+3 `sqlite-087` each place keeps the position in the table; only a new name changes the version
+4 `mgba-084` each place keeps the value and one number that counts the changes of all tables
+5 {cells} `envoy-079` each name has a numbered cell that holds the value
+> rate: new values are so rare that each place is read many times between two of them | new value never$|^30 places, new value after 1,000
+> rate: a variable gets a new value before most places are read again | ^4000 places, new value after|^30 places, new value after 10 reads
+N In F a new variable must take over the cell of the built-in name, and give it back when it is deleted.
+N Versions are numbers of 32 bits: clear the stored ones when the count wraps around. Names are numbers with a stored hash.
+N Take the versions of all tables from one counter, or two tables can have the same one. Deleting a name must change it too, and in D also making the table larger.
+N In B, D and E each thread needs its own stored places.
+N Put the comparison of the versions into the loop itself and the search into a function of its own: a call for each read costs more than the comparison.
+
+== glow-of-spots-on-a-row
+P Add soft spots with the shape of a bell curve to a row of samples.
+S within 1/512 for each spot
+0 the exponential of the library for each sample of the row
+1 {approximate} `libjxl-008` the same, but only up to the distance at which the spot is too weak to be seen
+2 {approximate} `kfr-027` eight lanes that step by a factor which itself changes by a constant factor, set anew every 64 samples
+3 {approximate} `libvips-033` a table of the curve, two entries are mixed
+4 {approximate} `ffmpeg-013` the curve is computed at every fourth sample and mixed in between; narrow spots as in A
+5 {approximate} `libjxl-008` `kfr-027` the distance of B with the lanes of C
+6 {approximate} `libjxl-008` `libvips-033` the distance of B with the table of D
+7 {approximate} `libjxl-008` `ffmpeg-013` the distance of B with the coarse steps of E
+8 {approximate} a short polynomial for the exponential, written so that the compiler makes lanes
+9 {approximate} `libjxl-008` the distance of B with the polynomial of I
+> size: spots narrower than the row | ^(narrow|wide|weak).*ns per sample
+> size: spots wider than the row | ^spots wider than the row, row
+X soft-spots-around-random-points | if the spots stand at random points of a grid and one place is asked at a time
+N The distance leaves out up to 1/512 of each spot. With many weak spots on one place the errors add up.
+N All loops were compiled for AVX2 in both builds.
+N Work out the distance from the weight without its sign, or spots with a negative weight are left out.
+
+== gradient-noise-at-one-place
+P Compute gradient noise in three dimensions: eight corners with a hash and a product, then seven mixes.
+S within rounding; C and F give another pattern of the same kind
+A new-pattern | if the pattern of the noise is fixed already
+A batch | if the code asks for one point at a time
+A sse41 | on a processor without SSE4.1
+1 one corner after the other, each with its own hash and products
+2 `fnl-011` each coordinate is multiplied by its constant once; the neighbour adds the constant
+3 {new-pattern} a table of 512 bytes in place of the hash
+4 {avx2} `cycles-057` `fnl-011` each corner in a lane of one register of eight, mixed by halving
+5 {sse41} `cycles-057` `fnl-011` the corners in two registers of four lanes
+6 {new-pattern avx2} `wgn-001` `cycles-057` a polynomial modulo 289 in place of the hash, each corner in a lane
+7 {batch avx2} eight points at once, each in a lane
+> use: a list of points is known | ^1,024 points
+> use: each place depends on the last value | ^a chain
+N The pattern of F repeats after 289 cells, that of C after 256.
+N The coordinates must fit into whole numbers of 32 bits. In G the points that do not fill a group of eight are left for another version.
+
+== grains-that-end-at-different-times
+P Mix all sounds that play now; sounds begin and end at different times.
+S within the last bits if the samples are floats, because the sounds are added in another order; the same for whole numbers
+A movable | if others keep the place or the address of a sound
+0 a pool of 512 places; the flag of every place is looked at
+1 {movable} `aeron-006` the sounds lie in a dense list; the last one is copied over the one that ended
+2 {movable} `aeron-006` the list is packed once after the pass, only if a sound ended; the order is kept
+3 `melonds-006` a mask with a bit for each place in use; only set bits are visited
+4 a dense list of the numbers of the places in use; the last number is moved into the hole
+5 a linked list through the places in use
+> size: up to about 60 of 512 places in use | ^about (8|60) sounds
+> size: about 400 of 512 places in use | ^about 400 sounds
+N Measured with whole numbers.
+
+== graph-of-units-called-in-order
+P Run a list of units of different kinds and sizes in a fixed order, each through its function pointer.
+S same
+A independent | if it is not known which units do not feed each other
+0 a loop over the pointers; the units lie where the allocator put them
+1 four calls written out in each round
+2 `haproxy-140` four calls written out, and the next unit is prefetched before each
+3 `haproxy-140` a loop that prefetches the next unit before each call
+4 `haproxy-140` a loop that prefetches the unit three places on
+5 `flycast-018` 1,024 calls written out, one for each unit of the list, so that each place in the code always calls the same function
+6 {independent} `embree-081` units of the same kind stand side by side within groups of 16
+7 {layout} `sqlite-069` all units lie one after the other in one block, in the order of the calls
+> size: up to about 1,000 units | ^(60|1000) units
+> size: about 20,000 units, larger than the second-level cache | ^20000 units
+
+== graph-search-that-has-converged
+P Find the k nearest vectors with an approximate walk through a graph.
+S within the share of the true results that is found
+A hints | if nothing is known that is probably near the goal
+A miss-more | if no more of the true results may be missed
+A miss-many | if only a few more of the true results may be missed
+0 always from the same node, until no candidate can enter the list of the best
+1 {miss-many miss-more} `lucene-052` the walk stops at the third round in a row in which nearly nothing new came into the list
+2 {miss-more} `lucene-052` the same at the eighth round
+3 {miss-more} `lucene-052` the same at the 21st round
+4 {miss-many miss-more} `faiss-010` the walk stops when the mean distance of the list hardly fell for 2 rounds in a row
+5 {miss-more} `faiss-010` the same after 8 rounds in a row
+6 {hints} `lucene-028` the walk starts from results of a search before, or of another method
+9 {hints miss-more} `lucene-028` `lucene-052` start from such results and stop at the eighth quiet round
+> size: about 10 results wanted; use: the time counts | ^k = 10,.*time per query
+> size: about 100 results wanted; use: the time counts | ^k = 100,.*time per query
+> use: the share of true results counts | true results found | @%
+N B and E miss the most. With 100 wanted results the versions that stop early miss clearly more of them. Measure the share with your own data.
+N Measured with 30,000 short vectors. There wrong hints did no harm to the result and cost little time.
+
+== graph-search-with-a-filter
+P Find the 10 nearest vectors that a filter allows, with a graph of all vectors.
+S within the share of the true results that is found; C is exact
+A list | if the filter is only a test for one vector, so that number and list of the allowed ones are not known
+A miss-more | if no more of the true results may be missed
+0 the graph is walked, every node on the way gets a distance, and allowed ones are kept
+1 {miss-more} `lucene-026` nodes that are not allowed get no distance; their neighbours are taken in their place
+2 {list} all allowed vectors are gone through without the graph
+3 {list} `lucene-027` as A, but after as many distances as there are allowed vectors the walk stops and C runs
+4 {list} `lucene-027` `faiss-088` the same, and the budget is tested before each distance
+5 {list miss-more} `faiss-089` `lucene-026` C if its cost, the allowed vectors times their length, is below the cost of the walk, else B
+> size: about 20,000 vectors of 16 numbers; hits: the filter allows half of the vectors or more | ^(90|50)% allowed, time
+> size: about 20,000 vectors of 16 numbers; hits: the filter allows a tenth or less | ^(10|2|0\.1)% allowed(, the farthest)?, time
+N Only 20,000 vectors were measured. A tenth of many millions is a long list: there take F, which compares the costs, or D or E, whose budget decides, and not C.
+N B misses more of the true results when few vectors are allowed, most of all if they lie far from the question.
+> size: about 20,000 vectors of 768 numbers; hits: the filter allows a tenth to a half | ^768 numbers, (50|10)% allowed, time
+> size: about 20,000 vectors of 768 numbers; hits: the filter allows a fiftieth or less | ^768 numbers, 2% allowed, time
+N In F count the cost in numbers read, not in distances: beside its distances the walk reads many links, the more the fewer vectors are allowed, and with short vectors these cost more than the distances. The fit used here for the walk is 400 x (length + 34 / allowed share); fit it to your own data.

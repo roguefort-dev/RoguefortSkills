@@ -1,4 +1,4 @@
-# Problems: allocation (53)
+# Problems: allocation (62)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -36,7 +36,16 @@ Format: `page | problem`. The page is ../<page>.md.
 - feed-library-that-reads | Hand received data to a library that reads through a stream object of its own.
 - first-characters-of-each-text | Take the first n characters of every UTF-8 text of a column.
 - first-in-first-out-queue | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
+- first-row-of-a-long-product | Multiply two long whole numbers.
+- first-use-of-large-buffer | Give each job a large zeroed buffer.
+- formula-over-boxed-numbers | A machine computes a formula over number objects with a count of their references.
+- frames-that-closures-may-keep | In an interpreter give each call a frame for its values, which a closure may keep after the call.
+- free-a-tree-of-many-objects | Build a tree of many nodes of one size and free it as a whole.
 - free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
+- freed-numbers-shared-by-threads | Several threads take numbers of free objects from a common stock and give them back.
+- front-of-a-list-handed-out | Hand out the first n values of a list as a list of their own and keep the rest.
+- full-blocks-of-a-moving-cache | A cache in blocks of movable memory needs an empty block for new entries.
+- graph-of-units-called-in-order | Run a list of units of different kinds and sizes in a fixed order, each through its function pointer.
 - guesses-at-whole-offsets | Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error.
 - history-of-changing-values | At the start of each round, make the previous value of every item equal to its current one; some of the items have changed.
 - implementation-chosen-by-its-properties | Among many implementations, find those with a certain property and create them.
@@ -56,4 +65,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

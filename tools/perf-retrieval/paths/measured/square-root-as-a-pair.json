@@ -1,0 +1,6 @@
+{"versions":["five steps, all in pairs","four steps in plain numbers, one in pairs","sleef-024 plain root, corrected once","guess from the bits (ffx-019), no division","five steps, all in pairs, 4 lanes","four steps in plain numbers, one in pairs, 4 lanes","sleef-024 plain root, corrected once, 4 lanes","guess from the bits (ffx-019), no division, 4 lanes","square root of the processor alone, for comparison"],"cases":{
+"largest relative error":{"unit":"units of 2^-106","base":{"0":1.965,"1":2.393,"2":2.572,"3":3.797,"4":1.965,"5":2.393,"6":2.572,"7":3.559,"8":11040000000000000},"native":{"0":1.965,"1":2.393,"2":2.572,"3":3.559,"4":1.965,"5":2.393,"6":2.572,"7":3.559,"8":11040000000000000}},
+"lists of 1024: ns per root":{"unit":"ns","base":{"0":28.41,"1":6.691,"2":1.47,"3":4.226,"4":9.435,"5":2.48,"6":0.6399,"7":1.204},"native":{"0":5.004,"1":1.49,"2":0.5789,"3":0.7294,"4":9.253,"5":2.397,"6":0.6016,"7":1.183}},
+"lists of 524288: ns per root":{"unit":"ns","base":{"0":28.48,"1":6.711,"2":1.463,"3":4.224,"4":9.352,"5":2.403,"6":0.6329,"7":1.176},"native":{"0":5.012,"1":1.484,"2":0.5873,"3":0.7277,"4":9.316,"5":2.398,"6":0.6344,"7":1.177}},
+"each waits for the one before: ns per root":{"unit":"ns","base":{"0":82.47,"1":33.07,"2":14.31,"3":26.45},"native":{"0":67.66,"1":30.66,"2":10.82,"3":19.39}}
+}}

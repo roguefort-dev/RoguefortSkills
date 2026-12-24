@@ -1,0 +1,12 @@
+{"versions":["start: as written","duckstation-299: factored","half of three squares","start: a product for each term","flycast-157: as written, fused steps","duckstation-299 and flycast-157: factored, fused steps","flycast-157: a fused step for each term"],"cases":{
+"largest error, six products":{"unit":"of the sum of sizes","base":{"0":1.999e-7,"1":1.737e-7,"2":1.954e-7},"native":{"0":1.999e-7,"1":1.737e-7,"2":1.954e-7,"4":2.214e-7,"5":1.313e-7}},
+"six products, 1000 items":{"unit":"ns","base":{"0":0.1651,"1":0.1236,"2":0.1444},"native":{"0":0.0919,"1":0.0835,"2":0.0764,"4":0.0732,"5":0.073}},
+"six products, 4000000 items":{"unit":"ns","base":{"0":0.2585,"1":0.2494,"2":0.254},"native":{"0":0.2338,"1":0.2313,"2":0.2321,"4":0.2299,"5":0.2292}},
+"six products, each result is an input of the next":{"unit":"ns","base":{"0":3.736,"1":2.655,"2":3.205},"native":{"0":3.704,"1":2.643,"2":3.2,"4":4.573,"5":1.749}},
+"largest error, common factor of 2 terms":{"unit":"of the sum of sizes","base":{"1":1.012e-7,"3":9.013e-8},"native":{"1":1.012e-7,"3":9.013e-8,"6":8e-8}},
+"common factor of 2 terms, 1,000 items":{"unit":"ns","base":{"1":0.1168,"3":0.0974},"native":{"1":0.0836,"3":0.0816,"6":0.0872}},
+"largest error, common factor of 4 terms":{"unit":"of the sum of sizes","base":{"1":1.199e-7,"3":1.184e-7},"native":{"1":1.199e-7,"3":1.184e-7,"6":8.893e-8}},
+"common factor of 4 terms, 1,000 items":{"unit":"ns","base":{"1":0.3944,"3":0.3962},"native":{"1":0.1266,"3":0.205,"6":0.1406}},
+"largest error, common factor of 8 terms":{"unit":"of the sum of sizes","base":{"1":1.228e-7,"3":1.241e-7},"native":{"1":1.228e-7,"3":1.241e-7,"6":1.241e-7}},
+"common factor of 8 terms, 1,000 items":{"unit":"ns","base":{"1":0.7765,"3":0.7817},"native":{"1":0.4661,"3":0.4868,"6":0.5461}}
+}}

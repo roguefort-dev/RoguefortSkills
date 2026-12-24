@@ -1,0 +1,14 @@
+{"versions":["dead objects to a list, searched each time","duckdb-079, inside free pieces","luajit-020 the same, mark swapped","croaring-018 living slid together (adaptation)","wasmtime-013"],"cases":{
+"240 KB, about 1% alive: collections":{"unit":"times","base":{"0":7,"1":7,"2":7,"3":7,"4":14},"native":{"0":7,"1":7,"2":7,"3":7,"4":14}},
+"240 KB, about 1% alive, per object made":{"unit":"ns","base":{"0":15.68,"1":14.29,"2":14.18,"3":17.15,"4":12.5},"native":{"0":15.35,"1":14.48,"2":14.5,"3":17.31,"4":13.08}},
+"240 KB, about 10% alive: collections":{"unit":"times","base":{"0":7,"1":7,"2":7,"3":7,"4":16},"native":{"0":7,"1":7,"2":7,"3":7,"4":16}},
+"240 KB, about 10% alive, per object made":{"unit":"ns","base":{"0":22.86,"1":15.47,"2":16.3,"3":19.06,"4":14.88},"native":{"0":30.44,"1":18.86,"2":18.98,"3":21.77,"4":18.55}},
+"240 KB, about a third alive: collections":{"unit":"times","base":{"0":8,"1":10,"2":10,"3":8,"4":25},"native":{"0":8,"1":10,"2":10,"3":8,"4":25}},
+"240 KB, about a third alive, per object made":{"unit":"ns","base":{"0":41.49,"1":20.44,"2":20.44,"3":23.94,"4":23.6},"native":{"0":49.35,"1":21.48,"2":22.75,"3":24.26,"4":23.69}},
+"8 MB, about 1% alive: collections":{"unit":"times","base":{"0":7,"1":7,"2":7,"3":7,"4":14},"native":{"0":7,"1":7,"2":7,"3":7,"4":14}},
+"8 MB, about 1% alive, per object made":{"unit":"ns","base":{"0":19.06,"1":15.56,"2":15.55,"3":18.76,"4":13.87},"native":{"0":18.81,"1":15.75,"2":15.97,"3":18.71,"4":14.42}},
+"8 MB, about 10% alive: collections":{"unit":"times","base":{"0":7,"1":8,"2":8,"3":7,"4":16},"native":{"0":7,"1":8,"2":8,"3":7,"4":16}},
+"8 MB, about 10% alive, per object made":{"unit":"ns","base":{"0":259.8,"1":17.69,"2":18.09,"3":20.54,"4":17.48},"native":{"0":249,"1":17.79,"2":17.93,"3":20.58,"4":17.49}},
+"8 MB, about a third alive: collections":{"unit":"times","base":{"0":9,"1":11,"2":11,"3":8,"4":25},"native":{"0":9,"1":11,"2":11,"3":8,"4":25}},
+"8 MB, about a third alive, per object made":{"unit":"ns","base":{"0":1013,"1":25.99,"2":23.07,"3":27.66,"4":29.07},"native":{"0":981.9,"1":24.99,"2":25.12,"3":27.19,"4":29.13}}
+}}

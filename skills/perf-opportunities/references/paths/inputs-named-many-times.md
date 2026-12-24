@@ -1,0 +1,24 @@
+# Inputs named many times
+
+Problem: Walk through a graph from its top and mark every node that is reached, when nodes name the same input several times and the graph can have cycles.
+
+## Versions
+
+- **A**: every input is followed; a hash set holds the nodes on the open path, against cycles
+- **B**: the inputs of a node are copied and sorted, and repeats are skipped; a flag for each node on the open path
+- **C**: the same without the copy: an input is skipped if it stands among the inputs before it
+- **D** `esbuild-003`: a node that was entered once is never entered again. Not if the mark also depends on the path that leads to the node.
+- **E** `re2-010`: a node is never entered again with the same kind of path: one bit for each pair of node and kind. Not if the graph has cycles and only paths that meet no node twice may count.
+
+## Go straight to
+
+- use: one mark for each node, whatever the path: **D** (`esbuild-003`). Gain over A 8.2-587x, B 2.3-21x, C 0.81-5.3x. Slower than C in "4 layers of 6, 1 inputs named 10 times" (compiled with AVX-512).
+  - If the mark also depends on the path that leads to the node: **C**. Gain over A 6.5-402x, B 2.3-8.0x.
+- use: the mark depends on the kind of the path to the node: **E** (`re2-010`). Gain over A 7.9-421x, B 2.3-14x, C 0.85-3.8x. Slower than C in "4 layers of 6, 1 inputs named 10 times, result by path" (compiled with AVX-512).
+  - If the graph has cycles and only paths that meet no node twice may count: **C**. Gain over A 6.1-442x, B 2.2-7.0x.
+- Anything else: **C**, the best over all measured cases without special needs.
+
+## Notes
+
+- D and E do the work of a node once. If the work must be done for each path (a sum over all paths), they are wrong; keep the result of the node and use it again.
+- E needs a small number of kinds. C is slow for nodes with very many inputs.

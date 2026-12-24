@@ -1,0 +1,7 @@
+{"versions":["x264-026 both planes","four passes","x264-065 / x264-065 load the shared side once for four comparisons","svtav1-128 derive four neighbour errors in one pass","the same, highway-075 take shifted windows from one large load","x264-026 planes made ahead","the same again (no window form at this size)"],"cases":{
+"making the two planes: ns per sample":{"unit":"ns","base":{"0":0.0311},"native":{"0":0.0292}},
+"16 x 16, blocks in reading order: ns per block":{"unit":"ns","base":{"1":36.94,"2":26.63,"3":26.83,"4":29.88,"5":27.63},"native":{"1":35.93,"2":25.55,"3":26.08,"4":28.49,"5":31.17}},
+"16 x 16, blocks anywhere: ns per block":{"unit":"ns","base":{"1":52.53,"2":31.93,"3":30.62,"4":34.29,"5":36.03},"native":{"1":51.63,"2":31.19,"3":31.33,"4":34.07,"5":36.9}},
+"64 x 64, blocks in reading order: ns per block":{"unit":"ns","base":{"1":227.9,"2":132.5,"3":127.5,"5":150.8,"6":125.7},"native":{"1":202.3,"2":150.2,"3":133.5,"5":136.7,"6":132.7}},
+"64 x 64, blocks anywhere: ns per block":{"unit":"ns","base":{"1":306.4,"2":189.1,"3":172.8,"5":206.9,"6":172.6},"native":{"1":277.4,"2":196.1,"3":177.9,"5":202.7,"6":178.4}}
+}}

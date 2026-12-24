@@ -1,0 +1,10 @@
+{"versions":["start: all in order, then the filter, then the limit","kafka-023: filter during the walk","+ meshopt-013: counts with the number of the question","git-068 (levels: git-020)","+ meshopt-013 for its counts"],"cases":{
+"first 30 lines: versions whose children were counted":{"unit":"versions","base":{"0":289900,"1":289900,"2":289900,"3":571,"4":571},"native":{"0":289900,"1":289900,"2":289900,"3":571,"4":571}},
+"first 30 lines":{"unit":"ns","base":{"0":20430000,"1":11210000,"2":4161000,"3":24690,"4":14600},"native":{"0":25480000,"1":14570000,"2":4612000,"3":46750,"4":24660}},
+"first 1,000 lines: versions whose children were counted":{"unit":"versions","base":{"0":289900,"1":289900,"2":289900,"3":2834,"4":2834},"native":{"0":289900,"1":289900,"2":289900,"3":2834,"4":2834}},
+"first 1,000 lines":{"unit":"ns","base":{"0":25170000,"1":14280000,"2":4676000,"3":182400,"4":111800},"native":{"0":28610000,"1":15020000,"2":4708000,"3":209200,"4":125200}},
+"first 30 of a rare author: versions whose children were counted":{"unit":"versions","base":{"0":289900,"1":289900,"2":289900,"3":7967,"4":7967},"native":{"0":289900,"1":289900,"2":289900,"3":7967,"4":7967}},
+"first 30 of a rare author":{"unit":"ns","base":{"0":26090000,"1":14240000,"2":4906000,"3":650100,"4":386500},"native":{"0":26960000,"1":16500000,"2":4956000,"3":773700,"4":405700}},
+"all lines: versions whose children were counted":{"unit":"versions","base":{"0":289900,"1":289900,"2":289900,"3":289900,"4":289900},"native":{"0":289900,"1":289900,"2":289900,"3":289900,"4":289900}},
+"all lines":{"unit":"ns","base":{"0":25800000,"1":25910000,"2":13100000,"3":27590000,"4":15560000},"native":{"0":21560000,"1":22790000,"2":12730000,"3":23850000,"4":13660000}}
+}}

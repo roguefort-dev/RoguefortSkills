@@ -339,6 +339,7 @@ S within the order of the nodes
 > size: 1,000,000 nodes; shape: about three links for each node, to nodes near by | ^1000000 nodes, 3 links
 N Clear the marks of F and G when the number of the call wraps.
 N Marks need room for every node, and each thread needs its own.
+X functions-that-call-a-marked-function | if a mark goes backwards along the calls
 N Measured with start nodes that come again, so the touched nodes were in the cache.
 
 == exact-enough-dot-product

@@ -40,12 +40,12 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pffft-029 | Use a cheaper product when one operand is known to be real | A symmetric, zero-phase filter has a purely real frequency response. (also: r8brain-free-src)
 - pffft-032 | Decimate with integrators and combs in wrapping integers | A cascade of running sums at the input rate, then differences at the output rate, equals a moving-average filter of any length without multiplications.
 - r8brain-032 | Trade waiting time for less work with longer transform blocks | Block filtering throws away as many outputs of each transform as the filter is long.
-- skia-123 | Write a ring buffer twice so windows are contiguous | Store each new sample at position p and at p + size. [path: taps-of-a-signal-delayed-twice, window-over-ring-buffer, delay-of-a-few-or-many-samples]
+- skia-123 | Write a ring buffer twice so windows are contiguous | Store each new sample at position p and at p + size. [path: taps-of-a-signal-delayed-twice, window-over-ring-buffer, delay-of-a-few-or-many-samples, fixed-delay-with-feedback]
 - soundtouch-021 | Weight the fixed side of a repeated correlation once | When one block is compared with many shifted blocks under the same weights, multiply the weights into the fixed block before the loop.
 - speexdsp-055 | Use the transposed form so a recursive filter keeps one state array | The direct form of a recursive filter keeps past inputs and past outputs. (also: Csound) [path: cascade-of-second-order-stages]
 - speexdsp-056 | When splitting into two bands, compute only kept samples and share the products | A band split followed by keeping every second sample wastes half the filtering.
 - speexdsp-060 | Run a long filter as equal blocks in the frequency domain | Cut a long impulse response into pieces of one block each and transform every piece once. (also: SuperCollider, Csound)
 - svtav1-125 | Compute only the outputs that are kept | If only the low part of a transform is used, leave out all operations that lead to the other outputs, in both directions. [path: corner-of-a-transform, corner-of-a-transform-without-energy]
 - svtav1-126 | Measure dropped data before reordering it | If part of the data is only summed and then discarded, do the sum before a costly reordering. [path: corner-of-a-transform]
-- svtav1-128 | Derive neighbouring results in one pass | If the results for left and right neighbours use the same intermediate values one step apart, compute the values once and use each of them twice.
+- svtav1-128 | Derive neighbouring results in one pass | If the results for left and right neighbours use the same intermediate values one step apart, compute the values once and use each of them twice. [path: half-sample-errors-around-a-block]
 - x264-099 | Compare simple predictions in the transform domain where they are sparse | A linear transform of a difference equals the difference of the transforms.

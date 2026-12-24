@@ -1,4 +1,4 @@
-# Problems: observability (5)
+# Problems: observability (6)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -6,6 +6,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - count-by-metric-name | Add one to the counter of a metric whose name is made of a fixed part, the name of an object and a status.
 - events-wanted-by-a-filter | Describe only those events that a filter of names, prefixes and patterns wants.
 - export-of-metrics | Write all metrics of a store as lines of text, again and again.
+- hooks-in-an-interpreter | Tell a watcher about chosen operations of an interpreter, and cost little as long as nobody watches.
 - system-statistics-read-in-a-loop | A loop with a fixed time for each round shows a value (memory, load) that takes a slow call to the system.
 
 Pages in other lists that use a technique of this lens: count-in-many-threads, filter-in-front-of-a-table

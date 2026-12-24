@@ -1,0 +1,20 @@
+{"versions":["start: one operator after the other","the compiler's match","oxc-035","sqlite-102, then a short table","start: one comparison for each kind","table of yes and no","haproxy-097","dolphin-173 bits in four words","sqlite-102","three tables of yes and no"],"cases":{
+"kinds as in source, does it bind more tightly":{"unit":"ns","base":{"0":1.239,"1":1.873,"2":0.695,"3":0.9036},"native":{"0":1.259,"1":1.912,"2":0.7073,"3":0.9256}},
+"kinds as in source, one of 5 kinds, with a jump":{"unit":"ns","base":{"4":1.355,"5":0.2916,"6":0.2815,"7":0.4206,"8":0.4126},"native":{"4":1.373,"5":0.2972,"6":0.2948,"7":0.3884,"8":0.4231}},
+"kinds as in source, one of 14 kinds, with a jump":{"unit":"ns","base":{"4":3.188,"5":0.6384,"6":0.7372,"7":0.7811,"8":0.5752},"native":{"4":3.027,"5":0.6514,"6":0.7147,"7":0.8153,"8":0.555}},
+"kinds as in source, one of 5 kinds, added up":{"unit":"ns","base":{"4":1.433,"5":0.1306,"6":0.1526,"7":0.2313,"8":0.2973},"native":{"4":0.1009,"5":0.1334,"6":0.1204,"7":0.2882,"8":0.0371}},
+"kinds as in source, one of 14 kinds, added up":{"unit":"ns","base":{"4":2.827,"5":0.1329,"6":0.1734,"7":0.2507,"8":0.3014},"native":{"4":2.843,"5":0.1336,"6":0.1233,"7":0.2886,"8":0.0373}},
+"kinds as in source, three questions for each kind":{"unit":"ns","base":{"4":4.02,"6":0.3598,"7":0.7261,"9":0.7225},"native":{"4":3.995,"6":0.3661,"7":0.6952,"9":0.732}},
+"operators only, does it bind more tightly":{"unit":"ns","base":{"0":1.978,"1":4.904,"2":1.37,"3":1.81},"native":{"0":2.038,"1":5.048,"2":1.402,"3":1.873}},
+"operators only, one of 5 kinds, with a jump":{"unit":"ns","base":{"4":0.5023,"5":0.427,"6":0.4012,"7":0.5425,"8":0.5018},"native":{"4":0.5184,"5":0.4467,"6":0.4154,"7":0.5632,"8":0.522}},
+"operators only, one of 14 kinds, with a jump":{"unit":"ns","base":{"4":0.9844,"5":0.3819,"6":0.5123,"7":0.4802,"8":0.3269},"native":{"4":0.762,"5":0.4026,"6":0.4126,"7":0.5492,"8":0.3316}},
+"operators only, one of 5 kinds, added up":{"unit":"ns","base":{"4":0.4363,"5":0.1319,"6":0.1537,"7":0.2338,"8":0.3027},"native":{"4":0.1014,"5":0.1342,"6":0.1206,"7":0.2893,"8":0.0375}},
+"operators only, one of 14 kinds, added up":{"unit":"ns","base":{"4":0.7225,"5":0.1333,"6":0.1742,"7":0.2515,"8":0.3041},"native":{"4":0.8656,"5":0.1347,"6":0.1241,"7":0.2901,"8":0.0376}},
+"operators only, three questions for each kind":{"unit":"ns","base":{"4":1.484,"6":0.3629,"7":0.7291,"9":0.7259},"native":{"4":1.666,"6":0.3728,"7":0.708,"9":0.7457}},
+"all kinds alike, does it bind more tightly":{"unit":"ns","base":{"0":2.299,"1":2.868,"2":0.8007,"3":1.064},"native":{"0":2.38,"1":2.948,"2":0.8293,"3":1.104}},
+"all kinds alike, one of 5 kinds, with a jump":{"unit":"ns","base":{"4":0.7825,"5":0.3283,"6":0.3148,"7":0.4631,"8":0.4435},"native":{"4":0.8506,"5":0.36,"6":0.3396,"7":0.4434,"8":0.4711}},
+"all kinds alike, one of 14 kinds, with a jump":{"unit":"ns","base":{"4":2.481,"5":0.6161,"6":0.7163,"7":0.717,"8":0.5325},"native":{"4":2.462,"5":0.5992,"6":0.6603,"7":0.7525,"8":0.4936}},
+"all kinds alike, one of 5 kinds, added up":{"unit":"ns","base":{"4":0.8116,"5":0.1331,"6":0.1553,"7":0.233,"8":0.3027},"native":{"4":0.1019,"5":0.1348,"6":0.121,"7":0.2927,"8":0.0376}},
+"all kinds alike, one of 14 kinds, added up":{"unit":"ns","base":{"4":2.459,"5":0.1332,"6":0.1745,"7":0.2502,"8":0.3028},"native":{"4":2.323,"5":0.1347,"6":0.1244,"7":0.2916,"8":0.0374}},
+"all kinds alike, three questions for each kind":{"unit":"ns","base":{"4":5.037,"6":0.3679,"7":0.7397,"9":0.7325},"native":{"4":5.077,"6":0.3729,"7":0.708,"9":0.7458}}
+}}

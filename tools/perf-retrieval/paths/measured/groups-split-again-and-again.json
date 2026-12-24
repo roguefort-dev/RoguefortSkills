@@ -1,0 +1,18 @@
+{"versions":["original: lists, the marked part gets the new number","lists + vectorscan-032 new number for the smaller half","the same, hits counted in a hash map, faiss-021","one array, the marked part gets the new number","one array + vectorscan-032 new number for the smaller half","the same, one round for each byte, not for each class"],"cases":{
+"random machine, 200 states: new numbers given":{"unit":"per state","base":{"0":2.39,"1":2.36,"2":2.36,"3":2.425,"4":2.38,"5":2.225},"native":{"0":2.39,"1":2.36,"2":2.36,"3":2.425,"4":2.38,"5":2.225}},
+"random machine, 200 states: ns per state":{"unit":"ns","base":{"0":270.8,"1":267.8,"2":352.4,"3":120,"4":114.9,"5":4736},"native":{"0":274.7,"1":268.8,"2":352.1,"3":117.7,"4":114,"5":4902}},
+"random machine, 6000 states: new numbers given":{"unit":"per state","base":{"0":2.633,"1":2.612,"2":2.612,"3":2.631,"4":2.589,"5":2.622},"native":{"0":2.633,"1":2.612,"2":2.612,"3":2.631,"4":2.589,"5":2.622}},
+"random machine, 6000 states: ns per state":{"unit":"ns","base":{"0":661.9,"1":650.2,"2":738.7,"3":171.8,"4":170.9,"5":5341},"native":{"0":709.8,"1":694.2,"2":784.4,"3":170.3,"4":171.3,"5":5381}},
+"one long chain, 200 states: new numbers given":{"unit":"per state","base":{"0":0.995,"1":0.995,"2":0.995,"3":0.995,"4":0.995,"5":0.995},"native":{"0":0.995,"1":0.995,"2":0.995,"3":0.995,"4":0.995,"5":0.995}},
+"one long chain, 200 states: ns per state":{"unit":"ns","base":{"0":365.4,"1":361.8,"2":434.4,"3":84.44,"4":83.79,"5":4004},"native":{"0":367.9,"1":362.3,"2":438.4,"3":82.84,"4":82.74,"5":3985}},
+"one long chain, 6000 states: new numbers given":{"unit":"per state","base":{"0":0.9998,"1":0.9998,"2":0.9998,"3":0.9998,"4":0.9998,"5":0.9998},"native":{"0":0.9998,"1":0.9998,"2":0.9998,"3":0.9998,"4":0.9998,"5":0.9998}},
+"one long chain, 6000 states: ns per state":{"unit":"ns","base":{"0":2525,"1":2528,"2":2590,"3":103,"4":98.08,"5":4324},"native":{"0":3028,"1":3046,"2":3122,"3":101,"4":102.4,"5":4328}},
+"each state eight times, 200 states: new numbers given":{"unit":"per state","base":{"0":1.56,"1":1.52,"2":1.52,"3":1.52,"4":1.52,"5":1.56},"native":{"0":1.56,"1":1.52,"2":1.52,"3":1.52,"4":1.52,"5":1.56}},
+"each state eight times, 200 states: ns per state":{"unit":"ns","base":{"0":73.92,"1":71.26,"2":113.5,"3":65.13,"4":62.62,"5":2656},"native":{"0":74.58,"1":71.08,"2":113.1,"3":63.26,"4":59.91,"5":2680}},
+"each state eight times, 6000 states: new numbers given":{"unit":"per state","base":{"0":2.251,"1":2.247,"2":2.247,"3":2.264,"4":2.235,"5":2.025},"native":{"0":2.251,"1":2.247,"2":2.247,"3":2.264,"4":2.235,"5":2.025}},
+"each state eight times, 6000 states: ns per state":{"unit":"ns","base":{"0":162.5,"1":183.1,"2":209.7,"3":100.8,"4":99.75,"5":2981},"native":{"0":170.9,"1":199.9,"2":213.7,"3":100.1,"4":100.4,"5":2864}},
+"most steps lead to a few states, 200 states: new numbers given":{"unit":"per state","base":{"0":0.02,"1":0.02,"2":0.02,"3":0.02,"4":0.02,"5":0.02},"native":{"0":0.02,"1":0.02,"2":0.02,"3":0.02,"4":0.02,"5":0.02}},
+"most steps lead to a few states, 200 states: ns per state":{"unit":"ns","base":{"0":29.45,"1":28.95,"2":58.7,"3":38.55,"4":38.3,"5":1731},"native":{"0":29.48,"1":29.24,"2":57.81,"3":38.07,"4":37.69,"5":2211}},
+"most steps lead to a few states, 6000 states: new numbers given":{"unit":"per state","base":{"0":2.618,"1":2.429,"2":2.429,"3":2.618,"4":2.43,"5":2.387},"native":{"0":2.618,"1":2.429,"2":2.429,"3":2.618,"4":2.43,"5":2.387}},
+"most steps lead to a few states, 6000 states: ns per state":{"unit":"ns","base":{"0":401.8,"1":432.1,"2":491.5,"3":133,"4":130.6,"5":4120},"native":{"0":429.2,"1":461.6,"2":533,"3":132.8,"4":132.3,"5":4225}}
+}}

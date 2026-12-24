@@ -16,3 +16,8 @@ Problem: Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, 
 
 - size: any: **G** (`ffmpeg-296`). Gain over A 27-145x, B 1.09-19x, C 4.9-13x, D 0.88-2.5x, E 0.91-2.5x, F 2.7-6.8x. Slower than D in "small, 64 numbers: ns per number" (compiled with AVX-512).
   - On a processor without AVX2: **D** (`astcenc-038`). Gain over A 19-52x, B 4.7-7.9x, C 3.5-5.2x, E 1.04-1.40x, F 1.83-2.8x.
+
+## Notes
+
+- See the path `half-floats-to-and-from-wide-ones` if the numbers are floats of 16 bits.
+- See the path `floats-narrowed-to-half-floats` if the numbers are 32-bit floats.

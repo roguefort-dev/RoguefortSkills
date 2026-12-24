@@ -1,0 +1,17 @@
+{"versions":["moved while a block has any hole","scylladb dropped first above 95%","scylladb dropped first above 85%","scylladb dropped first above 70%","scylladb dropped first above 50%","the emptiest block dropped whole"],"cases":{
+"few keys wanted":{"unit":"entries moved per new one","base":{"0":191.4,"1":16.44,"2":5.171,"3":2.284,"4":0.9996,"5":0},"native":{"0":191.4,"1":16.44,"2":5.171,"3":2.284,"4":0.9996,"5":0}},
+"few keys wanted (% misses)":{"unit":"% misses","base":{"0":39.58,"1":39.74,"2":40.22,"3":41.27,"4":42.26,"5":40.96},"native":{"0":39.58,"1":39.74,"2":40.22,"3":41.27,"4":42.26,"5":40.96}},
+"few keys wanted (most entries moved at once)":{"unit":"most entries moved at once","base":{"0":56060,"1":4860,"2":1519,"3":716,"4":256,"5":0},"native":{"0":56060,"1":4860,"2":1519,"3":716,"4":256,"5":0}},
+"all keys alike, twice the memory":{"unit":"entries moved per new one","base":{"0":236.8,"1":18.24,"2":5.474,"3":2.325,"4":0.9996,"5":0},"native":{"0":236.8,"1":18.24,"2":5.474,"3":2.325,"4":0.9996,"5":0}},
+"all keys alike, twice the memory (% misses)":{"unit":"% misses","base":{"0":50.17,"1":50.57,"2":51.63,"3":54,"4":54.98,"5":50.09},"native":{"0":50.17,"1":50.57,"2":51.63,"3":54,"4":54.98,"5":50.09}},
+"all keys alike, twice the memory (most entries moved at once)":{"unit":"most entries moved at once","base":{"0":64000,"1":4860,"2":1519,"3":716,"4":256,"5":0},"native":{"0":64000,"1":4860,"2":1519,"3":716,"4":256,"5":0}},
+"all keys alike, 85% of the memory":{"unit":"entries moved per new one","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"all keys alike, 85% of the memory (% misses)":{"unit":"% misses","base":{"0":0.886,"1":0.886,"2":0.886,"3":0.886,"4":0.886,"5":0.886},"native":{"0":0.886,"1":0.886,"2":0.886,"3":0.886,"4":0.886,"5":0.886}},
+"all keys alike, 85% of the memory (most entries moved at once)":{"unit":"most entries moved at once","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"only new entries":{"unit":"entries moved per new one","base":{"0":2,"1":2,"2":1.998,"3":1.998,"4":1,"5":0},"native":{"0":2,"1":2,"2":1.998,"3":1.998,"4":1,"5":0}},
+"only new entries (% misses)":{"unit":"% misses","base":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100}},
+"only new entries (most entries moved at once)":{"unit":"most entries moved at once","base":{"0":512,"1":512,"2":512,"3":512,"4":256,"5":0},"native":{"0":512,"1":512,"2":512,"3":512,"4":256,"5":0}},
+"few keys wanted, one in five deleted":{"unit":"entries moved per new one","base":{"0":218.5,"1":17.38,"2":5.415,"3":2.279,"4":1.001,"5":0},"native":{"0":218.5,"1":17.38,"2":5.415,"3":2.279,"4":1.001,"5":0}},
+"few keys wanted, one in five deleted (% misses)":{"unit":"% misses","base":{"0":37.91,"1":38.28,"2":39.2,"3":40.37,"4":40.83,"5":42.08},"native":{"0":37.91,"1":38.28,"2":39.2,"3":40.37,"4":40.83,"5":42.08}},
+"few keys wanted, one in five deleted (most entries moved at once)":{"unit":"most entries moved at once","base":{"0":64000,"1":4860,"2":1519,"3":716,"4":256,"5":0},"native":{"0":64000,"1":4860,"2":1519,"3":716,"4":256,"5":0}}
+}}

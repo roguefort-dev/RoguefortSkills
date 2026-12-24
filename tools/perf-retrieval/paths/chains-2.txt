@@ -31,6 +31,7 @@ N The table without marks (D) is the best way for large tables with many look-up
 N A must always keep one empty slot, or the search for an absent key never ends.
 N A, B and C need two values that are no keys, for empty and for deleted.
 N D moves entries when one is deleted: keep no pointers into the table, and do not delete while you loop over it.
+X holes-in-bucket-chains | if the table has buckets that are chained when full
 == hash-table-nearly-full
 P An open-addressing table that must be nearly full to save memory.
 S same

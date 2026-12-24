@@ -1,0 +1,20 @@
+{"versions":["marks, rebuilt when a third are marks","free slots used again, chains stay","valkey, hole filled from the end of the chain"],"cases":{
+"5000 keys, 2.4 per bucket, delete and insert":{"unit":"ns","base":{"0":42.67,"1":6.844,"2":6.951},"native":{"0":38.83,"1":5.742,"2":5.912}},
+"5000 keys, 2.4 per bucket, lookup, found":{"unit":"ns","base":{"0":4.189,"1":4.095,"2":4.028},"native":{"0":2.843,"1":2.758,"2":2.688}},
+"5000 keys, 2.4 per bucket, lookup, absent":{"unit":"ns","base":{"0":4.401,"1":6.232,"2":4.222},"native":{"0":3.213,"1":5.237,"2":3.024}},
+"5000 keys, 4.9 per bucket, delete and insert":{"unit":"ns","base":{"0":33.85,"1":8.713,"2":10.73},"native":{"0":34.7,"1":7.72,"2":10.09}},
+"5000 keys, 4.9 per bucket, lookup, found":{"unit":"ns","base":{"0":6.444,"1":5.222,"2":4.396},"native":{"0":5.119,"1":3.963,"2":3.159}},
+"5000 keys, 4.9 per bucket, lookup, absent":{"unit":"ns","base":{"0":7.245,"1":8.023,"2":4.945},"native":{"0":6.36,"1":5.725,"2":3.983}},
+"5000 keys, 9.8 per bucket, delete and insert":{"unit":"ns","base":{"0":23.95,"1":14.31,"2":15.72},"native":{"0":32.85,"1":13.32,"2":14.97}},
+"5000 keys, 9.8 per bucket, lookup, found":{"unit":"ns","base":{"0":10.03,"1":8.569,"2":7.161},"native":{"0":8.489,"1":7.19,"2":6.669}},
+"5000 keys, 9.8 per bucket, lookup, absent":{"unit":"ns","base":{"0":11.32,"1":11.9,"2":8.793},"native":{"0":9.602,"1":8.616,"2":6.986}},
+"500000 keys, 1.9 per bucket, delete and insert":{"unit":"ns","base":{"0":60.28,"1":16.24,"2":19.71},"native":{"0":55.64,"1":14.29,"2":20.04}},
+"500000 keys, 1.9 per bucket, lookup, found":{"unit":"ns","base":{"0":31.94,"1":29.83,"2":31.3},"native":{"0":11.6,"1":9.241,"2":10.89}},
+"500000 keys, 1.9 per bucket, lookup, absent":{"unit":"ns","base":{"0":32.93,"1":30.76,"2":32.32},"native":{"0":10.6,"1":9.677,"2":11.48}},
+"500000 keys, 3.8 per bucket, delete and insert":{"unit":"ns","base":{"0":42.36,"1":13.22,"2":14.22},"native":{"0":39.36,"1":10.9,"2":11.75}},
+"500000 keys, 3.8 per bucket, lookup, found":{"unit":"ns","base":{"0":12.55,"1":11.52,"2":10.72},"native":{"0":11.22,"1":9.66,"2":8.878}},
+"500000 keys, 3.8 per bucket, lookup, absent":{"unit":"ns","base":{"0":13.26,"1":14.31,"2":11},"native":{"0":12.3,"1":12.37,"2":8.901}},
+"500000 keys, 7.6 per bucket, delete and insert":{"unit":"ns","base":{"0":52.23,"1":21.75,"2":24.19},"native":{"0":58.74,"1":23.67,"2":22.13}},
+"500000 keys, 7.6 per bucket, lookup, found":{"unit":"ns","base":{"0":20.67,"1":14.35,"2":12.07},"native":{"0":19.4,"1":14.32,"2":9.781}},
+"500000 keys, 7.6 per bucket, lookup, absent":{"unit":"ns","base":{"0":21.78,"1":21.33,"2":16.43},"native":{"0":21.87,"1":21.93,"2":13.49}}
+}}

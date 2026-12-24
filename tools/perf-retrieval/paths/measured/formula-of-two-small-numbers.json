@@ -1,0 +1,10 @@
+{"versions":["start: computed","one table of logarithms, product computed","redis-111","jemalloc-057: small table, formula beyond","volk-002, line","the same, quotient of two lines","the same, polynomial of degree 3","start: power","start: divided","abseil-064","dolphin-248, jpegturbo-041: multiplier for each divisor","shifted by a count"],"cases":{
+"two logarithms":{"unit":"ns","base":{"0":8.171,"1":0.8789,"2":0.575,"3":8.792},"native":{"0":16.34,"1":0.8853,"2":0.5777,"3":15.9}},
+"two logarithms, 256 KB read after 64 uses":{"unit":"ns","base":{"0":36.56,"1":28.8,"2":29.11,"3":37.62},"native":{"0":45.55,"1":29.21,"2":29.27,"3":45.3}},
+"two logarithms, nine of ten pairs small":{"unit":"ns","base":{"0":8.241,"1":0.8888,"2":0.5809,"3":2.11},"native":{"0":16.35,"1":0.8952,"2":0.5805,"3":2.465}},
+"power, largest error":{"unit":"%","base":{"4":3.625,"5":1.033,"6":0.1279},"native":{"4":3.625,"5":1.033,"6":0.1279}},
+"power, mean error":{"unit":"%","base":{"4":2.095,"5":0.2792,"6":0.06121},"native":{"4":2.095,"5":0.2792,"6":0.06121}},
+"power 0.528 of a number from 0.5 to 2":{"unit":"ns","base":{"4":1.115,"5":1.165,"6":1.136,"7":8.735},"native":{"4":1.115,"5":1.164,"6":1.129,"7":8.973}},
+"divisor 1 or 2, mixed":{"unit":"ns","base":{"8":1.174,"9":0.5729,"10":0.7266,"11":0.5748},"native":{"8":1.193,"9":0.5921,"10":0.6922,"11":0.5941}},
+"divisor nearly always 2":{"unit":"ns","base":{"8":1.176,"9":0.5754,"10":0.7258,"11":0.5746},"native":{"8":1.192,"9":0.5943,"10":0.692,"11":0.5943}}
+}}

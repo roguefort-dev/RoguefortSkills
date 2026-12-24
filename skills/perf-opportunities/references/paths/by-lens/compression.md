@@ -1,4 +1,4 @@
-# Problems: compression (42)
+# Problems: compression (44)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -27,6 +27,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - element-of-an-object-by-number | Read elements of many objects; each access has the number of an object and an index in it.
 - encode-a-block-of-numbers | Encode a block of 64-bit numbers of a time series small, and decode it again.
 - equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
+- gap-marked-from-both-ends | Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte.
+- hexadecimal-text-to-bytes | Turn text of hexadecimal digits into bytes, and say no if a character is no digit.
 - letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
 - mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
 - number-inside-sorted-keys | Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.

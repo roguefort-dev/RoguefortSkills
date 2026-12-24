@@ -1,0 +1,14 @@
+{"versions":["start: cleared, all rows add","ppsspp-028 the first row stores","adapted: ppsspp-196 column by column","zeros from the allocator, all rows add"],"cases":{
+"1 words, new space (for each product)":{"unit":"ns","base":{"0":27.39,"1":25.98,"2":27.64,"3":27.75},"native":{"0":28.59,"1":26.89,"2":27.95,"3":28.87}},
+"1 words, space used again (for each product)":{"unit":"ns","base":{"0":4.438,"1":3.095,"2":4.627},"native":{"0":5.42,"1":3.686,"2":4.648}},
+"2 words, new space (for each product)":{"unit":"ns","base":{"0":30.82,"1":29.26,"2":32.58,"3":31.11},"native":{"0":31.81,"1":30.17,"2":33.02,"3":32.13}},
+"2 words, space used again (for each product)":{"unit":"ns","base":{"0":7.313,"1":5.969,"2":9.035},"native":{"0":8.119,"1":6.383,"2":9.465}},
+"4 words, new space (for each product)":{"unit":"ns","base":{"0":41.46,"1":36.55,"2":43.87,"3":38.74},"native":{"0":42.71,"1":38.44,"2":45.85,"3":40.18}},
+"4 words, space used again (for each product)":{"unit":"ns","base":{"0":16.48,"1":14.15,"2":21.24},"native":{"0":17.97,"1":14.9,"2":22.59}},
+"8 words, new space (for each product)":{"unit":"ns","base":{"0":73.92,"1":68.43,"2":82.76,"3":70.26},"native":{"0":72.33,"1":61.96,"2":86.98,"3":69.89}},
+"8 words, space used again (for each product)":{"unit":"ns","base":{"0":47.45,"1":45.03,"2":59.83},"native":{"0":45.64,"1":36.69,"2":62.52}},
+"32 words, new space (for each product)":{"unit":"ns","base":{"0":654.5,"1":647.3,"2":706.4,"3":653.8},"native":{"0":583.1,"1":568.2,"2":721,"3":581.4}},
+"32 words, space used again (for each product)":{"unit":"ns","base":{"0":627.7,"1":622.9,"2":679.7},"native":{"0":552.8,"1":541.5,"2":693.7}},
+"256 words, new space (for each product)":{"unit":"ns","base":{"0":44440,"1":44600,"2":40340,"3":44540},"native":{"0":42900,"1":42560,"2":42330,"3":43100}},
+"256 words, space used again (for each product)":{"unit":"ns","base":{"0":44400,"1":44530,"2":40240},"native":{"0":42810,"1":42450,"2":42190}}
+}}

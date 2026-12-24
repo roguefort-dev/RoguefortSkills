@@ -1,0 +1,18 @@
+{"versions":["start: asked before each operation","dolphin-122 watched operations are marked","adapted: duckdb-154 a second loop without the question"],"cases":{
+"nobody watches, 32 codes, places set before":{"unit":"ns","base":{"0":3.93,"1":1.583,"2":1.942},"native":{"0":3.926,"1":1.505,"2":1.598}},
+"one place outside of the loop, 32 codes, places set before":{"unit":"ns","base":{"0":3.607,"1":1.452,"2":3.605},"native":{"0":3.601,"1":1.492,"2":3.599}},
+"one place outside of the loop, 32 codes, places changed each time":{"unit":"ns","base":{"0":3.633,"1":1.499,"2":3.629},"native":{"0":3.601,"1":1.509,"2":3.599}},
+"one place in the loop, 32 codes, places set before":{"unit":"ns","base":{"0":2.514,"1":1.271,"2":2.507},"native":{"0":2.468,"1":1.267,"2":2.45}},
+"one place in the loop, 32 codes, places changed each time":{"unit":"ns","base":{"0":2.504,"1":1.313,"2":2.504},"native":{"0":1.922,"1":1.294,"2":1.911}},
+"all places, 32 codes, places set before":{"unit":"ns","base":{"0":2.365,"1":5.345,"2":2.344},"native":{"0":5.089,"1":5.5,"2":5.089}},
+"all places, 32 codes, places changed each time":{"unit":"ns","base":{"0":2.352,"1":5.426,"2":2.352},"native":{"0":5.092,"1":5.526,"2":5.09}},
+"all places until seen once, 32 codes, places changed each time":{"unit":"ns","base":{"0":3.636,"1":1.698,"2":3.645},"native":{"0":3.627,"1":1.686,"2":3.621}},
+"nobody watches, 2048 codes, places set before":{"unit":"ns","base":{"0":1.635,"1":1.474,"2":1.916},"native":{"0":1.737,"1":1.528,"2":1.636}},
+"one place outside of the loop, 2048 codes, places set before":{"unit":"ns","base":{"0":3.575,"1":1.495,"2":3.527},"native":{"0":3.586,"1":1.5,"2":3.55}},
+"one place outside of the loop, 2048 codes, places changed each time":{"unit":"ns","base":{"0":3.528,"1":1.556,"2":3.49},"native":{"0":3.554,"1":1.537,"2":3.544}},
+"one place in the loop, 2048 codes, places set before":{"unit":"ns","base":{"0":2.386,"1":1.393,"2":2.341},"native":{"0":1.965,"1":1.38,"2":1.918}},
+"one place in the loop, 2048 codes, places changed each time":{"unit":"ns","base":{"0":2.366,"1":1.423,"2":2.367},"native":{"0":1.957,"1":1.404,"2":1.949}},
+"all places, 2048 codes, places set before":{"unit":"ns","base":{"0":4.395,"1":2.539,"2":4.39},"native":{"0":2.633,"1":2.84,"2":2.645}},
+"all places, 2048 codes, places changed each time":{"unit":"ns","base":{"0":4.373,"1":2.592,"2":4.384},"native":{"0":2.664,"1":2.88,"2":2.694}},
+"all places until seen once, 2048 codes, places changed each time":{"unit":"ns","base":{"0":3.555,"1":1.728,"2":3.546},"native":{"0":3.535,"1":1.691,"2":3.506}}
+}}

@@ -1,0 +1,17 @@
+{"versions":["start: kind tested for each sample","kind tested once, outside the loop (not in a card)","dolphin-034","ppsspp-086","start again, for the noise","start: filter, then multiply","ppsspp-086: filter, then look at the gain","duckstation-297: no filter while the gain is 0"],"cases":{
+"0% neutral, blocks of 64, to another buffer":{"unit":"ns","base":{"0":0.4384,"1":0.0705,"2":0.0948,"3":0.0847,"4":0.4325},"native":{"0":0.4336,"1":0.0663,"2":0.0808,"3":0.0736,"4":0.4308}},
+"0% neutral, blocks of 64, in place (with a copy that fills the buffer)":{"unit":"ns","base":{"0":0.4763,"1":0.12,"2":0.1405,"3":0.1285,"4":0.4761},"native":{"0":0.4747,"1":0.0924,"2":0.123,"3":0.1009,"4":0.4735}},
+"60% neutral, blocks of 64, to another buffer":{"unit":"ns","base":{"0":0.4475,"1":0.0776,"2":0.0987,"3":0.0873,"4":0.4421},"native":{"0":0.4469,"1":0.0689,"2":0.0789,"3":0.0785,"4":0.4397}},
+"60% neutral, blocks of 64, in place (with a copy that fills the buffer)":{"unit":"ns","base":{"0":0.479,"1":0.119,"2":0.1373,"3":0.1109,"4":0.4787},"native":{"0":0.4777,"1":0.0926,"2":0.121,"3":0.0964,"4":0.4758}},
+"95% neutral, blocks of 64, to another buffer":{"unit":"ns","base":{"0":0.4484,"1":0.0786,"2":0.0963,"3":0.0859,"4":0.4425},"native":{"0":0.4503,"1":0.0704,"2":0.0773,"3":0.0832,"4":0.439}},
+"95% neutral, blocks of 64, in place (with a copy that fills the buffer)":{"unit":"ns","base":{"0":0.4797,"1":0.12,"2":0.1402,"3":0.1021,"4":0.4795},"native":{"0":0.4775,"1":0.0932,"2":0.1198,"3":0.0963,"4":0.478}},
+"0% neutral, blocks of 1024, to another buffer":{"unit":"ns","base":{"0":0.403,"1":0.0688,"2":0.0655,"3":0.0659,"4":0.4032},"native":{"0":0.3973,"1":0.0657,"2":0.0652,"3":0.0654,"4":0.3979}},
+"0% neutral, blocks of 1024, in place (with a copy that fills the buffer)":{"unit":"ns","base":{"0":0.4532,"1":0.115,"2":0.1142,"3":0.1159,"4":0.453},"native":{"0":0.4457,"1":0.0915,"2":0.0924,"3":0.0916,"4":0.4461}},
+"60% neutral, blocks of 1024, to another buffer":{"unit":"ns","base":{"0":0.3973,"1":0.0663,"2":0.0651,"3":0.0608,"4":0.3975},"native":{"0":0.3962,"1":0.0634,"2":0.0634,"3":0.0584,"4":0.3973}},
+"60% neutral, blocks of 1024, in place (with a copy that fills the buffer)":{"unit":"ns","base":{"0":0.4517,"1":0.1141,"2":0.1132,"3":0.0956,"4":0.4503},"native":{"0":0.4446,"1":0.0896,"2":0.0909,"3":0.0844,"4":0.4477}},
+"95% neutral, blocks of 1024, to another buffer":{"unit":"ns","base":{"0":0.3996,"1":0.0697,"2":0.0665,"3":0.058,"4":0.3998},"native":{"0":0.3923,"1":0.0655,"2":0.0652,"3":0.0564,"4":0.4393}},
+"95% neutral, blocks of 1024, in place (with a copy that fills the buffer)":{"unit":"ns","base":{"0":0.4547,"1":0.1156,"2":0.115,"3":0.0863,"4":0.4549},"native":{"0":0.4477,"1":0.0911,"2":0.092,"3":0.0809,"4":0.4503}},
+"filter of 8 values before the gain, 0% neutral":{"unit":"ns","base":{"5":0.5066,"6":0.5034,"7":0.5015},"native":{"5":0.4299,"6":0.4307,"7":0.4257}},
+"filter of 8 values before the gain, 60% neutral":{"unit":"ns","base":{"5":0.5056,"6":0.502,"7":0.3938},"native":{"5":0.4288,"6":0.392,"7":0.3226}},
+"filter of 8 values before the gain, 95% neutral":{"unit":"ns","base":{"5":0.5022,"6":0.4939,"7":0.3227},"native":{"5":0.4294,"6":0.3738,"7":0.2612}}
+}}

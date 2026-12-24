@@ -26,6 +26,7 @@ Problem: The cost in bits of a group of symbols: a sum of logarithms.
 ## Notes
 
 - See the path `product-of-many-factors` if the product itself is wanted, or it leaves the number range.
+- See the path `logarithm-from-a-small-table` if the logarithm of any number is wanted, not the cost of a chance.
 - A table by count is only possible for whole-number counts with a known limit.
 - F is exact for small counts and nearly exact for large ones.
 - A bit scan alone (`libdeflate-049`), without a table for the next bits, is off by whole bits and changes some choices.

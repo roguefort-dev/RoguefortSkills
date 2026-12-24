@@ -244,6 +244,8 @@ S same
 5 `ffmpeg-070` a table with the result for each of the 65,536 numbers
 6 {avx2} `ffmpeg-296` 8 at a time with the instruction that converts floats to half floats (F16C)
 > size: any | numbers: ns per number$
+X half-floats-to-and-from-wide-ones | if the numbers are floats of 16 bits
+X floats-narrowed-to-half-floats | if the numbers are 32-bit floats
 == free-many-results
 P Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
 S same

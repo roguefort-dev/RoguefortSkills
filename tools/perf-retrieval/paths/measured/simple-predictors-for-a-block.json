@@ -1,0 +1,9 @@
+{"versions":["start: a pass for each order, order asked for each item","a pass for each order, loop written for the order (not in a card)","differences of differences in a buffer (not in a card)","jolt-008: one pass, last differences kept","one pass, own formulas (not in a card)","one pass, own formulas, products as shifts and additions","start: scan of its own over the whole block","scan that stops at the first difference (not in a card)","flac-007","scan that stops, in steps of 32 samples (not in a card)"],"cases":{
+"16 bits, blocks of 4,096, sums of 32 bits":{"unit":"ns","base":{"0":0.576,"1":0.6022,"2":0.5981,"3":0.4771,"4":0.5432,"5":0.5463},"native":{"0":0.2889,"1":0.2782,"2":0.2893,"3":0.1364,"4":0.1746,"5":0.1773}},
+"16 bits, blocks of 192, sums of 32 bits":{"unit":"ns","base":{"0":0.6185,"1":0.6391,"2":0.6576,"3":0.4948,"4":0.5642,"5":0.5664},"native":{"0":0.3171,"1":0.4753,"2":0.5949,"3":0.3171,"4":0.4305,"5":0.4232}},
+"24 bits, blocks of 4,096, sums of 64 bits":{"unit":"ns","base":{"0":1.225,"1":1.285,"2":0.9995,"3":1.106,"4":1.234,"5":1.231},"native":{"0":0.3137,"1":0.3131,"2":0.3807,"3":0.2603,"4":0.2777,"5":0.2782}},
+"16 bits, 42 MB of samples, blocks of 4,096":{"unit":"ns","base":{"0":0.6736,"1":0.6722,"2":0.7337,"3":0.4746,"4":0.5507,"5":0.5663},"native":{"0":0.3404,"1":0.3289,"2":0.3462,"3":0.1396,"4":0.1825,"5":0.185}},
+"constant blocks: no block is constant, blocks of 1,152":{"unit":"ns","base":{"6":0.5859,"7":0.5477,"8":0.5477,"9":0.5487},"native":{"6":0.2409,"7":0.2085,"8":0.2081,"9":0.2093}},
+"constant blocks: half of the blocks are constant, blocks of 1,152":{"unit":"ns","base":{"6":0.3348,"7":0.3867,"8":0.5477,"9":0.3106},"native":{"6":0.14,"7":0.202,"8":0.2031,"9":0.1221}},
+"constant blocks: only the last 8 values of a block differ, blocks of 1,152":{"unit":"ns","base":{"6":0.5839,"7":0.7409,"8":0.5449,"9":0.5782},"native":{"6":0.2768,"7":0.5436,"8":0.2345,"9":0.275}}
+}}
