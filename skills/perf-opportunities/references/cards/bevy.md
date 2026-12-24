@@ -459,12 +459,12 @@ Watch out: Static conflicts are coarser: two jobs that touch the same kind of da
 Seen in Bevy: 55bb59b844 2025-05-05 Computes the conflicts between systems, and between conditions and systems, when the executor is initialised, and only performs bit tests while it runs.
 
 ### bevy-128 — Merge barriers that have the same depth in the job graph
-Lens: scheduling · Source: Bevy
+Lens: scheduling · Source: Bevy · Also: Mesa
 Principle: If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it. All edges between the same pair of depths can share one barrier.
 Why it is faster: Each barrier runs alone and stops parallel work. The number of barriers falls from the number of edges that need one to the length of the longest chain.
 Applies elsewhere: Web / backend: Group cache invalidations of a build graph into stages. • Native / systems: Merge memory barriers of a render graph by level. • Audio / DSP / graphics: Synchronise parallel audio branches once per stage. • Embedded: Combine bus turnarounds of a transfer list.
 Watch out: Merging moves a barrier later for some jobs, or makes an unrelated job wait. Edges that do not need the effect should be able to say so.
-Seen in Bevy: 6b84ba97a3 2023-12-14 Inserts points that apply deferred commands automatically and shares them between systems at the same number of sync points from the start. • 7f14581495 2025-02-24 Reuses sync points that were added by hand for the same distance.
+Seen in Bevy: 6b84ba97a3 2023-12-14 Inserts points that apply deferred commands automatically and shares them between systems at the same number of sync points from the start. • 7f14581495 2025-02-24 Reuses sync points that were added by hand for the same distance. • Also seen in Mesa (mesa-166): 8cd61d1248 2021-03-19 radeonsi gathers all metadata clears of a call and executes them together. The message describes 16 synchronised clears for 8 render targets, of whose waits 15 were useless. • 9913e040d9 2026-11-04 RADV executes the fast clears of all ranges first and then the slow ones of the rest, so that waiting is needed only between the two groups.
 
 ### bevy-130 — Check for your own result before you help with other work
 Lens: scheduling · Source: Bevy

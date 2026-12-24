@@ -1,4 +1,4 @@
-# Lens: scheduling (227 techniques)
+# Lens: scheduling (230 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -6,7 +6,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 
 - astcenc-092 | Spend a smaller search budget on easy items | When an early result is already close to the target, cap the rest of the search.
 - bevy-127 | Work out job conflicts once and test one bit set at run time | If the resources a job may touch are known in advance, compare all pairs when the schedule is built and store a conflict bit set per job.
-- bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it.
+- bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it. (also: Mesa)
 - bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
 - bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache.
 - boringssl-112 | Run attackable checks only after the sender has proved the data genuine | If one check has a cost that the sender can drive up and another one proves the origin of the data at fixed cost, do the proof first.
@@ -49,7 +49,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dragonfly-099 | Force a rest when background work has used its share | Add up the real time that a background job has run in this burst. (also: Go)
 - dragonfly-101 | Refuse background work when its queue is long | Moving an entry to disk is useful but not required.
 - eigen-119 | Split work by items and not by rows | Rows can have very different lengths. The array of row starts is already a running total of the work. Search in it for equal shares and cut the rows there. (also: OpenBLAS)
-- eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts.
+- eigen-122 | Distribute the remainder instead of leaving it to the last thread | If the items do not divide evenly, give one extra unit to each of the first parts. (also: Mesa)
 - embree-081 | Collect queries in a few buckets by kind and run each bucket when it is full | Before running mixed queries in batches, sort them into a small number of buckets by the property that decides their path.
 - entt-070 | Derive a parallel schedule from declared reads and writes | Let each task state which resources it reads and which it writes.
 - envoy-123 | Eliminate superlinear work from config ingestion | Config load paths run once per resource, so any per-insert scan, per-insert erase or repeated expensive lookup turns into O(n²) at scale.
@@ -141,6 +141,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-107 | Record finished sub-units so retry passes skip them | When a background sweep over a region must loop because some entries are busy, keep a per-entry "done" bitmap or byte vector.
 - memcached-108 | Spread periodic scans over time and sleep until the earliest deadline | Walk a large table in slices with sleeps between them, rather than in one burst.
 - memcached-109 | Give background retries a total time budget with a per-item cap | Bound how long a background phase waits overall, then cap the wait for each item, so it neither gives up too early (losing work) nor falls hopelessly behind.
+- mesa-128 | End a repeated round at the step that changed something last | A sequence of steps is repeated until a full round changes nothing.
+- mesa-140 | Measure a periodic flush from the last one, whoever caused it | If work must be flushed at least every k steps, count the steps since the last flush of any kind.
+- mesa-142 | Use measurements of the previous run to choose the method | If the best method depends on something known only after the work, store a measured value under a key of the task and use it for the next, similar task.
 - mimalloc-060 | Reclaim shared work only when it fits the thread that found it | When a thread touches an orphaned resource it could adopt it.
 - mold-082 | Traverse graphs with work stealing, and recurse a few levels before creating a task | For parallel reachability, do not synchronise after every frontier.
 - mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.

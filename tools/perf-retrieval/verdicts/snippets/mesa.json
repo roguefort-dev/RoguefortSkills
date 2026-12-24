@@ -1,0 +1,6 @@
+{
+ "haproxy-061": {
+  "before": "// free: list of unused buffers\nfn get() {\n  if free.is_empty() { return new_buffer() }\n  return free.take_first()                 // the one unused for longest, no longer in the cache\n}\nfn put(b) {\n  if free.len() == LIMIT { release(b); return }   // drops the buffer that is still in the cache\n  free.append(b)\n}",
+  "after": "// free: double-ended list, oldest in front; LIMIT >= 1\nfn get() {\n  if free.is_empty() { return new_buffer() }\n  return free.take_last()                  // freed most recently, probably still in the cache\n}\nfn put(b) {\n  if free.len() == LIMIT { release(free.take_first()) }   // the oldest goes\n  free.append(b)\n}"
+ }
+}

@@ -1,4 +1,4 @@
-# Before/after examples for haproxy cards (145 cards)
+# Before/after examples for haproxy cards (146 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## haproxy-NNN /{p=1;print;next} /^## /{p=0} p' haproxy.md
@@ -1298,6 +1298,34 @@ function put(x):
     cache.push(x)
 // get + put: 8x on 1 thread, 300-770x on 4, 460-880x on 12
 // each thread keeps up to 64 objects from the others; give them back when the thread ends
+```
+
+## haproxy-061 — Recycle memory while it is still hot: LIFO reuse, evict the coldest, free early
+
+### Generic form
+Before:
+```text
+// free: list of unused buffers
+fn get() {
+  if free.is_empty() { return new_buffer() }
+  return free.take_first()                 // the one unused for longest, no longer in the cache
+}
+fn put(b) {
+  if free.len() == LIMIT { release(b); return }   // drops the buffer that is still in the cache
+  free.append(b)
+}
+```
+After:
+```text
+// free: double-ended list, oldest in front; LIMIT >= 1
+fn get() {
+  if free.is_empty() { return new_buffer() }
+  return free.take_last()                  // freed most recently, probably still in the cache
+}
+fn put(b) {
+  if free.len() == LIMIT { release(free.take_first()) }   // the oldest goes
+  free.append(b)
+}
 ```
 
 ## haproxy-062 — Move objects between local and shared pools in clusters

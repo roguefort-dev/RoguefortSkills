@@ -99,12 +99,12 @@ Watch out: The choice differs from the exact one and depends on the random numbe
 Seen in Eigen: 1815c98004 2026-05-11 Added a randomized QR with column pivoting. The comments describe the Gaussian sketch, the choice of pivots on it, and its cheap update from block to block.
 
 ### eigen-015 — Reorder a chain of products so that the slow step stays small
-Lens: algorithms · Source: Eigen
+Lens: algorithms · Source: Eigen · Also: Mesa
 Principle: Matrix products can be grouped in any way. If the chain contains a slow kind of operation, group it with the smallest operands. Leave the wide operand for one plain product at the end.
 Why it is faster: A triangular solve runs well below the speed of a product. With the other grouping it handles a small square instead of a wide block, and no wide temporary is needed.
 Applies elsewhere: Web / backend: Filter and aggregate before a join, not after it. • Native / systems: Choose the order of matrix chains by cost, and apply matrices to vectors from the right. • Audio / DSP / graphics: Combine small colour matrices before applying them to an image. • Embedded: Combine constants at build time and leave one multiplication at run time.
-Watch out: Rounding differs between groupings. A badly conditioned small factor makes the explicit combined matrix less accurate. Measured for this catalogue on a Ryzen 9 7900X: with fewer columns than rows it ran at 0.18-0.6x of the order as written, with 64 columns at 0.4-1.3x
-Seen in Eigen: b0d40c93fc 2026-08-18 Regrouped the sketch update of the randomized QR. The comment says that the solve stays at the block size and that wide solves run well below the rate of products.
+Watch out: Rounding differs between groupings. A badly conditioned small factor makes the explicit combined matrix less accurate. Measured for this catalogue on a Ryzen 9 7900X: with fewer columns than rows it ran at 0.18-0.6x of the order as written, with 64 columns at 0.4-1.3x. If a product of matrices is applied to one vector only, multiply from the vector's side; for many vectors, combine the matrices once.
+Seen in Eigen: b0d40c93fc 2026-08-18 Regrouped the sketch update of the randomized QR. The comment says that the solve stays at the block size and that wide solves run well below the rate of products. • Also seen in Mesa (mesa-068): 2c38f891ad 2015-03-27 The shading language compiler rewrites matrix * matrix * vector into this order. The message gives 80 scalar multiplications against 32 for the typical case, and instruction counts of -27.74% (Haswell) and -47.27% (Broadwell) in the affected shaders of its collection.
 
 ### eigen-017 — Exploit a diagonal plus low-rank structure in products and solves
 Lens: algorithms · Source: Eigen
@@ -371,12 +371,12 @@ Watch out: One huge row cannot be cut this way. Rows may also cost something the
 Seen in Eigen: 76beb092c5 2026-06-06 Threads get parts with about equal numbers of entries for row and column storage. The comments call it a balanced partition by entries that uses the array of starts. • 53b930887d 2015-06-26 The step before it: equal numbers of rows per thread, only above 20,000 entries, a limit that the comment says was found on Poisson problems. • Also seen in OpenBLAS (openblas-079): 342bbc3871 2011-01-24 Present at the start: the splitters for symmetric updates and symmetric matrix-vector products compute the width of each range with a square root and round it to the kernel width. • 7e876d53bd 2026-09-25 The driver for products that write one triangle uses column ranges of equal area.
 
 ### eigen-122 — Distribute the remainder instead of leaving it to the last thread
-Lens: scheduling · Source: Eigen
+Lens: scheduling · Source: Eigen · Also: Mesa
 Principle: If the items do not divide evenly, give one extra unit to each of the first parts. Cut in units that suit the kernel.
 Why it is faster: All threads wait for the slowest. The simple rule can load the last thread with nearly twice the usual share when parts are small.
 Applies elsewhere: Web / backend: Split a list of users evenly over workers. • Native / systems: Use it for static schedules, radix sort chunks and shards. • Audio / DSP / graphics: Divide image rows between threads. • Embedded: Split a job between two cores without a queue.
 Watch out: Even counts help only if the items cost about the same. If other code relies on the borders, compute them with the same function everywhere. Measured for this catalogue on a Ryzen 9 7900X: from 2000 items on there was no difference (0.96-1.08x)
-Seen in Eigen: 92b359b678 2026-08-24 Splits matrix products this way with small units. The comment reports a loss of 3.5 to 4.5% at high thread counts for units as wide as the kernel's panel.
+Seen in Eigen: 92b359b678 2026-08-24 Splits matrix products this way with small units. The comment reports a loss of 3.5 to 4.5% at high thread counts for units as wide as the kernel's panel. • Also seen in Mesa (mesa-136): 9392bd89e9 2021-10-06 The compute thread pool of llvmpipe changes to this scheme. The message says the remainder could hold up one thread and that the ncnn benchmarks returned to their former level.
 
 ### eigen-123 — Count matching lanes with a mask and a population count
 Lens: compression · Source: Eigen

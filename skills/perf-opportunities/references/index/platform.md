@@ -1,4 +1,4 @@
-# Lens: platform (123 techniques)
+# Lens: platform (125 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -69,6 +69,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-089 | Count only the fast cores when choosing the default thread number | On processors with two kinds of cores, ask the system for the number of fast ones and use that as the default.
 - lmdb-062 | Let an operating system lock tell whether a process is still alive | Each process takes a one-byte file lock at an offset equal to its process number and holds it for life.
 - melonds-089 | Use page protection as a write barrier for cached derived data | If you cache something derived from memory, such as compiled code or a parsed structure, you need to know when the source changes. (also: Flycast)
+- mesa-178 | Read uncached memory with streaming loads into a normal buffer | To read back a large block from write-combining memory, copy it once with the special streaming load instructions, 16 aligned bytes at a time and in address order.
+- mesa-179 | Flush cache lines with the unordered instruction and one fence | To write back or discard a range of cache lines, use the variant of the flush instruction that is not ordered against other flushes, and put a memory fence before and after the whole range as needed.
 - mesen2-102 | Use the OS's native text-conversion API instead of a generic locale facet | Standard library conversion facets such as `std::wstring_convert`/`codecvt` are general, deprecated, and often slow. (also: libuv)
 - mesen2-121 | Don't route rendering through an indirect or remoted graphics path | Indirect GL rendering, which serializes every GL call through the X server, avoids some driver bugs but costs far more CPU per frame.
 - mgba-071 | Raise performance states only during heavy work | Request higher CPU clocks or turbo modes only while the expensive workload runs, and drop back when idle to save power.

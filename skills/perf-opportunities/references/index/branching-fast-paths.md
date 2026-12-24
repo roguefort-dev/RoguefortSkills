@@ -21,8 +21,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - bevy-061 | Dispatch on the input length and decode fixed-size arrays | A short text with a few legal lengths, such as a hex colour, is best matched by length first.
 - blake3-012 | Convert digits to text with a mask from the sign bit | A mapping with two linear ranges, like 0-9 and a-f, can be written as one formula plus a masked correction.
 - boringssl-040 | Undo a subtraction by adding a masked constant instead of selecting a result | To bring a value from 0..2m into 0..m, subtract m and look at the top bit.
-- box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree)
-- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia)
+- box2d-029 | Replace an unpredictable branch by loading from a valid dummy index and storing through a mask | When work is conditional per element, compute it for every element but steer the inputs to an address that is always safe to read. (also: Embree, Mesa)
+- box2d-030 | Guard a rare vector path with one test for all lanes, and a rare stage with one flag | Features such as bounce or rolling resistance are off for most items. (also: Eigen, ispc, Skia, Mesa)
 - brotli-043 | Test once whether a ring copy wraps, and run a loop without masks when it does not | Before copying inside a ring buffer, compare both end positions with the ring size.
 - capnp-021 | Search a small sorted node with a fixed number of steps and no jumps | For a node with 2^k - 1 sorted keys, do exactly k compare-and-add steps.
 - capnp-022 | Mark list positions with permanent dummy nodes instead of nullable pointers | A doubly linked list that always contains dummy nodes at its head, its tail and any named insertion point never has a null neighbour.
@@ -132,7 +132,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-039 | Test for opaque and empty pixels before undoing premultiplication | If alpha is 255 the colour is already right, and if it is 0 there is no colour.
 - lmdb-021 | Mark idle entries with the value that can never win the comparison | When scanning entries for a minimum, let inactive ones hold the largest possible number.
 - luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.
-- luajit-043 | Test at the bottom of the loop and enter through one check | Turn "while" loops into one guard before the loop plus a test at the end of the body.
+- luajit-043 | Test at the bottom of the loop and enter through one check | Turn "while" loops into one guard before the loop plus a test at the end of the body. (also: Mesa)
 - luajit-048 | Return to the general path when a rare phase needs full state | If a specialised path would need a lot of extra code to support a rare event, let it leave to the general implementation, which already handles the event. (also: CPython)
 - luajit-049 | Index two related arrays around one midpoint | Put items of kind A below a fixed bias and items of kind B above it in one index space.
 - luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
@@ -234,7 +234,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snappy-027 | Skip the fast path where the context already rules it out | A fast path has an entry fee: the checks that decide whether it applies.
 - snappy-028 | Run two rounds for each check of the limits | If each round moves the cursors by at most a known amount, reserve that amount twice and test the limits only after two rounds.
 - snappy-030 | Write a loop with few possible rounds as separate conditions | If a loop runs at least once and at most four times, write the first round without a test and each further round behind its own condition on the length.
-- snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd, fmt)
+- snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd, fmt, Mesa)
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.
 - snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop. (also: CPython)

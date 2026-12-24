@@ -43,12 +43,12 @@ Watch out: The order is a precondition: check it in debug builds. Input that ove
 Seen in Skia: a069c8ff9a 2011-11-28 Builds an antialiased clip from a region by writing its runs directly from the sorted rectangles; the message says n^2 to n.
 
 ### skia-009 — Recognise a simple shape before converting it to the general form
-Lens: algorithms · Source: Skia
+Lens: algorithms · Source: Skia · Also: Mesa
 Principle: The outline of a rectangle is the area between two rectangles. Compute both directly instead of building a general outline, stroking it and filling the resulting path.
 Why it is faster: The general path needs allocation, joins, an edge list and a fill that finds the four bars again. The direct form is a handful of additions and four fills.
 Applies elsewhere: Web / backend: Answer a plain equality query straight from the index instead of the full planner. • Native / systems: Special-case axis-aligned boxes before general polygon clipping. • Audio / DSP / graphics: Draw borders, focus rings and selection frames as bars. • Embedded: Send four window fills to the display instead of a path render.
-Watch out: Check every attribute that changes the meaning: join type, dash, rotation, line width of zero. Slightly different pixels can break reference images.
-Seen in Skia: 7ff678bc16 2011-04-04 Draws stroked rectangles directly when the join is a miter that a right angle does not cut off. • 5bff8d2030 2011-04-04 Added a switch to turn the new antialiased version off; the message calls it 8x faster and says the pixels differ slightly and are more correct.
+Watch out: Check every attribute that changes the meaning: join type, dash, rotation, line width of zero. Slightly different pixels can break reference images. A copy without scaling and two triangles that make an upright rectangle are frequent simple cases inside a general drawing routine.
+Seen in Skia: 7ff678bc16 2011-04-04 Draws stroked rectangles directly when the join is a miter that a right angle does not cut off. • 5bff8d2030 2011-04-04 Added a switch to turn the new antialiased version off; the message calls it 8x faster and says the pixels differ slightly and are more correct. • Also seen in Mesa (mesa-018): 5a1d3bcf26 2021-05-07 llvmpipe gets a second rasteriser that goes line by line, finds rectangles made of triangles and copies at 1:1, and generates shader code with 8-bit integers in place of floating point. The message gives 2x to 3x for two-dimensional work such as desktops. Later commits correct details, for example ec5abcdd4ec for certain triangle lists.
 
 ### skia-011 — Limit the number of grid cells, not only their size
 Lens: algorithms · Source: Skia

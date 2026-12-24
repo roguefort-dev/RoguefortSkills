@@ -67,7 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
 - fmt-018 | Fold a threshold comparison into one addition with carry | To compute a base value plus one when a number reaches a threshold, store `(base << 32) - threshold` style constants.
 - fmt-020 | Precompute complete encoded pieces for a small domain | When a value has only a few hundred possible outcomes, store the final bytes for each one, padded to a register width.
-- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli, Snappy)
+- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli, Snappy, Mesa)
 - fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data.
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson, Velox, Go)
@@ -87,7 +87,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libjxl-030 | Resolve special codes into a table once per setup | Short codes often stand for values that depend on a setting, such as distances that depend on the row width.
 - libjxl-032 | Clamp a value to a small range and look up its class | If a chain of thresholds on one number decides the outcome, every number past the outer thresholds has the same outcome.
 - libvips-033 | Read an expensive function from a table and interpolate | If the argument lies in a known range, store the function at evenly spaced points. (also: SVT-AV1)
-- libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number. (also: ispc)
+- libvips-034 | Use the exponent and top bits of a float as the table index | For a function over many orders of magnitude, take the index straight from the bits of the number. (also: ispc, Mesa)
 - libvips-036 | Look up an angle from a few top bits of both coordinates | When only a rough direction is needed, keep the top four bits of each signed component and join them to one 8-bit index.
 - liquiddsp-026 | Replace bit-at-a-time loops with byte-indexed lookup tables | Operations such as finding the highest set bit or reversing bit order can be done one byte at a time through a 256-entry table and then reassembled. (also: libdeflate, Go)
 - liquiddsp-027 | Count bits or parity only over the bytes a narrow value can occupy | When an operand is known to fit in 12, 16 or 24 bits, compute its population count or parity with only the byte-table lookups those bits need, inline, instead of calling a generic full-word popcount function…
@@ -141,7 +141,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-212 | Reuse uploaded resources by content hash | When identical data is uploaded repeatedly, hash it and look for an existing resource with the same hash and shape before uploading again. (also: PCSX2, Envoy)
 - ppsspp-213 | Flat hash tables and cheap hashes for small keys | `std::unordered_map` allocates a node per entry and follows a pointer on every lookup. (also: RE2, Git)
 - ppsspp-214 | One-entry “last lookup” cache in front of a locked map | Lookups often repeat the previous key. Remember the last key and result, and compare against them before taking the lock and probing the map. Make the memo `thread_local` so it needs no atomics or locking. (also: Flycast)
-- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene, Vectorscan, .NET)
+- re2-041 | Index tables by symbol class instead of raw symbol | If many input values are treated identically by every rule, map each value to a small class number first and size all tables by the number of classes. (also: Lucene, Vectorscan, .NET, Mesa)
 - re2-042 | Pack a small automaton so that a step is one load and one shift | If a machine has at most ten states, store for each input symbol a 64-bit word containing the next state for every current state, six bits each.
 - simdutf-015 | Look up what each element contributes from its top few bits | When an element's contribution to a total depends only on its leading bits, a 16- or 32-entry table held in a vector register turns several range comparisons into one lookup and one add.
 - simdutf-016 | Look up the whole rearrangement of a window by its boundary mask | For a small window of variable-length elements, the mask of element ends determines how all bytes must move and how much is consumed.

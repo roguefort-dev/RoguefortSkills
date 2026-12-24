@@ -57,7 +57,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - entt-023 | Do not resolve again when the context is the same | A cached lookup result is valid for the context it came from.
 - envoy-079 | Intern names once up front and use handles on the hot path | Resolve every name a component will use into an interned symbol when the component is constructed, including the full set of values a library can produce, so request-path and update-path code never touches… (also: CPython)
 - envoy-080 | Govern the intern pool: share one dictionary, keep unbounded values out, bound to the configured set | Point every store at one shared symbol table, encode request-derived (high-cardinality) segments inline instead of interning them, and pre-register only values the configuration can produce, sending the rest…
-- envoy-083 | Compile output templates: pre-render static parts and fold constant templates | At config load, flatten a fixed-shape output template into pre-rendered literal byte pieces interleaved with dynamic holes, and turn a template with no holes into a constant. (also: Velox, CPython)
+- envoy-083 | Compile output templates: pre-render static parts and fold constant templates | At config load, flatten a fixed-shape output template into pre-rendered literal byte pieces interleaved with dynamic holes, and turn a template with no holes into a constant. (also: Velox, CPython, Mesa)
 - envoy-084 | Latch dynamic flags once per connection or request | Read runtime feature flags and other dynamic settings once when a connection, request or config object is created, store them as const bools, and test cheap bools before any flag lookup.
 - envoy-088 | Compute expensive hashes once and carry them with the value | Store a precomputed hash alongside large config values, pass already-computed hashes down instead of rehashing, use them as cache keys and as a cheap equality pre-check, and compare stored hashes to detect…
 - envoy-090 | Cache expensive-to-build clients keyed by config, bounded by LRU and one expiry timer | Keep long-lived RPC clients in a thread-local cache keyed by their config, and bound it with an LRU list plus a single timer armed for the oldest entry.
@@ -67,7 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - esbuild-019 | Cache facts per directory, built from the parent's cached facts, misses included | When many lookups walk up the same tree, cache one record per directory. (also: Git)
 - esbuild-024 | Keep parsed data immutable and place changes in a small overlay | If results are shared between runs or jobs, never modify them. (also: V8)
 - esbuild-025 | Preprocess the constant part once and copy it only when customised | If configuration consists of a large built-in set and a few user entries, process the built-in set once.
-- faiss-033 | Run the common first stage once for all shards | If shards use an identical first stage, such as routing, parsing or embedding, compute it once in the coordinator and pass the result to every shard.
+- faiss-033 | Run the common first stage once for all shards | If shards use an identical first stage, such as routing, parsing or embedding, compute it once in the coordinator and pass the result to every shard. (also: Mesa)
 - fasthttp-025 | Hold small files in memory, with a limit | When a small file enters the cache, read it whole and close it.
 - ffmpeg-056 | Do an expensive discovery step once, and keep every fact it reveals | If learning something requires a seek to the end or a probe of the stream, guard it with a "done" flag, and record all by-products (every position/timestamp pair seen) in an index so later operations start…
 - ffmpeg-057 | Cache scattered byte ranges of a slow source in an ordered interval map | To make a slow seekable source fast for non-sequential access, store each fetched range in a local file and keep an ordered map from logical offset to cached location.
@@ -78,12 +78,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - fftw-011 | Keep durable and temporary cache entries in separate tables | If a cache holds entries that must stay and entries that are dropped after each job, use two tables.
 - fftw-012 | Share constant tables through a reference-counted registry | Tables that depend only on a few integers should exist once.
 - ffx-013 | Read distant taps from coarser levels | When a kernel samples at varying distances, choose the source level from the logarithm of the distance plus an offset found by experiment. (also: Filament, Bevy)
-- filament-014 | Hash and compare a compact key with no hidden bytes | Define a separate key struct for a state cache that contains only the fields that vary, packed to the smallest types, with no padding.
+- filament-014 | Hash and compare a compact key with no hidden bytes | Define a separate key struct for a state cache that contains only the fields that vary, packed to the smallest types, with no padding. (also: Mesa)
 - filament-015 | Cache driver objects and evict by age, with a size limit as backstop | Keep expensive objects after release and reuse them on an exact description match.
 - filament-018 | Recycle large resources and trim the pool a little at a time | Keep released textures and staging blocks for reuse, accept a somewhat larger one, and prefer the most recently released.
 - filament-020 | Store cached data relative to an origin so that moving the viewer does not invalidate it | If results are kept in camera space, every camera move changes everything.
 - folly-034 | Refresh the CPU number only once in a while | If a slightly old CPU number costs only performance, cache it in thread-local storage and refresh it after a fixed number of uses.
-- folly-037 | Cache a yes/no fact in one three-valued byte | Store unknown, yes and no in a single static byte. (also: HarfBuzz)
+- folly-037 | Cache a yes/no fact in one three-valued byte | Store unknown, yes and no in a single static byte. (also: HarfBuzz, Mesa)
 - folly-038 | Remember the result of an expensive but stable comparison | If a comparison's outcome cannot change for a pair of objects, cache it under their identities.
 - folly-039 | Keep expensive lookups in a cache that outlives the call | If a function builds a cache, uses it once and drops it, move that cache to process scope.
 - golang-054 | Save the state after a common prefix and continue from there | If many inputs begin with the same block, such as a padded key, process this block once and store the inner state. (also: BoringSSL, CPython)
@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - luajit-024 | Remember that an optional entry is missing | If a lookup for an optional feature usually finds nothing, cache the absence in a bit on the object.
 - luajit-028 | Store the compiled form of a source file | Save the output of the parsing step in a compact binary format, and load that instead of parsing the source again. (also: CPython)
 - luajit-030 | Give equal constants the same index | Look up a constant in a list of existing ones before you add it, and return the existing index. (also: V8)
-- luajit-031 | Recompute a cheap value instead of saving and reloading it | When storage runs short, prefer to drop values that can be recreated from constants with one or two instructions. (also: Wasmtime)
+- luajit-031 | Recompute a cheap value instead of saving and reloading it | When storage runs short, prefer to drop values that can be recreated from constants with one or two instructions. (also: Wasmtime, Mesa)
 - luajit-032 | Widen the specialisation key when variants multiply | Specialise on the exact object at first.
 - luajit-033 | Remember recent results of a recursive analysis in a few slots | When a recursive function visits a graph in which parts are shared, store recent answers in a small fixed array that is overwritten in turn. (also: .NET)
 - lucene-067 | Remember the bucket of each entry between counting and moving | A distribution sort needs the bucket of an entry twice: once to count and once to move it.

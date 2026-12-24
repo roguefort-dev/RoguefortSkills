@@ -499,12 +499,12 @@ Watch out: —
 Seen in mGBA: `ARM_CARRY_FROM` went from `(M>>31)+(N>>31) > (D>>31)` to `UINT_MAX - M < N`. ADC keeps the old form as `ARM_CARRY_FROM_CARRY`. 1c3162da5 2017-01 “ARM: Slightly optimize CARRY check”
 
 ### mgba-095 — Use futex-style locks: atomics on the fast path, kernel only on contention
-Lens: io · Source: mGBA · Also: Filament, oneTBB, Cap'n Proto
+Lens: io · Source: mGBA · Also: Filament, oneTBB, Cap'n Proto, Mesa
 Principle: Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. User-space locks take an atomic fast path and block in the kernel only under contention.
 Why it is faster: —
 Applies elsewhere: Linux futex-based `pthread_mutex`; Win32 `SRWLOCK` instead of `CreateMutex` handles.
 Watch out: Three states suffice: free, held, and held with possible sleepers; a thread that has slept takes the lock again with the third state.
-Seen in mGBA: The 3DS threading layer switched `Mutex` from kernel handles (`svcCreateMutex`, `svcWaitSynchronization`) to libctru `LightLock`. 8a68de198 2016-08 “3DS: Convert mutexes to light locks” • Also seen in Filament (filament-061): 42a3d5ea3 2018-11-28 Switched allocator locks to the library's own mutex: about 2x faster on Android and far fewer instructions, which relieves the instruction cache. • 9e39004b1 2018-11-16 Added timed waits to the matching condition variable, because the standard version performs clock conversions in extended precision and adds several KiB of code. • 0cbf6f8d7 2020-03-06 On 32-bit ARM the spin lock was replaced by this mutex after spurious illegal-instruction faults on the wait-for-event instruction; mutexes are efficient enough there. • Also seen in mGBA (mgba-192): On Vita, `Mutex` changed from an `SceUID` using `sceKernelLockMutex` to `SceKernelLwMutexWork` using `sceKernelLockLwMutex`. 2eca3c147 2024-04 “Vita: Switch to using lw mutexes” • Also seen in oneTBB (onetbb-043): 51c0b2f7 2020-09-25 Source import. src/tbb/semaphore.h: binary_semaphore on Linux follows "Mutex, Take 3" from Drepper's paper "Futexes Are Tricky", as its comment says. • 4523a761 2021-03-01 concurrent_monitor_mutex uses a related form with a separate waiter count: unlock makes the wake call only if the count is not zero. • Also seen in Cap'n Proto (capnp-051): 028b8ea7ba 2013-07-22 Mutex and one-time initialisation built directly on futexes: "measurably faster -- and much smaller -- than the pthread-based". The real word also counts readers in its low bits.
+Seen in mGBA: The 3DS threading layer switched `Mutex` from kernel handles (`svcCreateMutex`, `svcWaitSynchronization`) to libctru `LightLock`. 8a68de198 2016-08 “3DS: Convert mutexes to light locks” • Also seen in Filament (filament-061): 42a3d5ea3 2018-11-28 Switched allocator locks to the library's own mutex: about 2x faster on Android and far fewer instructions, which relieves the instruction cache. • 9e39004b1 2018-11-16 Added timed waits to the matching condition variable, because the standard version performs clock conversions in extended precision and adds several KiB of code. • 0cbf6f8d7 2020-03-06 On 32-bit ARM the spin lock was replaced by this mutex after spurious illegal-instruction faults on the wait-for-event instruction; mutexes are efficient enough there. • Also seen in mGBA (mgba-192): On Vita, `Mutex` changed from an `SceUID` using `sceKernelLockMutex` to `SceKernelLwMutexWork` using `sceKernelLockLwMutex`. 2eca3c147 2024-04 “Vita: Switch to using lw mutexes” • Also seen in oneTBB (onetbb-043): 51c0b2f7 2020-09-25 Source import. src/tbb/semaphore.h: binary_semaphore on Linux follows "Mutex, Take 3" from Drepper's paper "Futexes Are Tricky", as its comment says. • 4523a761 2021-03-01 concurrent_monitor_mutex uses a related form with a separate waiter count: unlock makes the wake call only if the count is not zero. • Also seen in Cap'n Proto (capnp-051): 028b8ea7ba 2013-07-22 Mutex and one-time initialisation built directly on futexes: "measurably faster -- and much smaller -- than the pthread-based". The real word also counts readers in its low bits. • Also seen in Mesa (mesa-121): f98a2768ca 2017-10-16 Adds such a lock for the simple cases on Linux, following the mutex3 algorithm from the paper "Futexes Are Tricky" by Ulrich Drepper. The message counts a compare-exchange and an untaken branch for an uncontended lock, and a locked decrement and an untaken branch for the unlock. • d1ff082637 2017-10-22 The completion fence of the job queue becomes a single word in the same way, 4 bytes in place of 96. Waiting for a fence that is already signalled is then a simple comparison.
 
 ### mgba-097 — Benchmark optimization flags per target; they can make things slower
 Lens: compiler-build · Source: mGBA · Also: Snes9x
@@ -571,12 +571,12 @@ Watch out: —
 Seen in mGBA: Mode-0 BGs re-ran the screen-block address calculation and a VRAM load for every tile span. Each BG now has a `mapCache[64]` plus a `yCache` tag, so the whole map row is decoded once per 8 scanlines. VRAM writes set `yCache = -1` to invalidate it. This is still in the current code. 4e296c3ef 2017-10 “GBA Video: Cache mode 0 map data per 8 rows”
 
 ### mgba-111 — Overwrite the whole word instead of updating packed fields
-Lens: memory-layout · Source: mGBA
+Lens: memory-layout · Source: mGBA · Also: Mesa
 Principle: Setting individual bitfields compiles to load-old-word, mask, OR, store. That creates a read-modify-write dependency. When you are going to set every bit anyway, zero or overwrite the containing unit first so the compiler can build the value in a register and store it once.
 Why it is faster: —
 Applies elsewhere: build a packed protocol header in a local `uint32_t` and write it once, rather than setting each bitfield inside the packet buffer.
-Watch out: —
-Seen in mGBA: A byte view `cpsr.flags` was added. The flag-setting code now does `cpu->cpsr.flags = 0;` and then sets n, z, c and v, so the old CPSR no longer has to be loaded. bf8c1d1b4 2019-03 “ARM: Remove need for CPSR load in some flag calculations”
+Watch out: Bits that the format leaves unused can be overwritten too, which turns a masked clear into a plain fill.
+Seen in mGBA: A byte view `cpsr.flags` was added. The flag-setting code now does `cpu->cpsr.flags = 0;` and then sets n, z, c and v, so the old CPSR no longer has to be loaded. bf8c1d1b4 2019-03 “ARM: Remove need for CPSR load in some flag calculations” • Also seen in Mesa (mesa-098): b21973acaa 2016-01-18 llvmpipe also clears the 8 unused bits of a depth format without stencil. The message gives some 7% for gears in a very large window and expects much less for real programs.
 
 ### mgba-112 — Prove a term redundant and delete it
 Lens: algorithms · Source: mGBA
@@ -683,12 +683,12 @@ Watch out: —
 Seen in mGBA: Rumble used to call into the frontend on every PWM toggle. It now counts up and down transitions and sends one duty-cycle value per frame. a8d991e24 2018-10 “Libretro: Reduce rumble callbacks”
 
 ### mgba-134 — Delay expensive transfers until the data is consumed
-Lens: laziness · Source: mGBA
+Lens: laziness · Source: mGBA · Also: Mesa
 Principle: Let newer data replace pending data, and do the expensive upload only at the moment of use. Frames that are superseded before then never get uploaded.
 Why it is faster: —
 Applies elsewhere: a UI state store that coalesces several updates into one render per animation frame.
 Watch out: —
-Seen in mGBA: `dequeue` now only keeps a reference to the newest buffer. The texture upload happens in `performDraw` right before drawing, and the free pool was raised to 3. b4cd441ef 2020-02 “Qt: Defer texture updates until frame is drawn”
+Seen in mGBA: `dequeue` now only keeps a reference to the newest buffer. The texture upload happens in `performDraw` right before drawing, and the free pool was raised to 3. b4cd441ef 2020-02 “Qt: Defer texture updates until frame is drawn” • Also seen in Mesa (mesa-031): 81dff7c64f 2026-10-13 The etnaviv driver uploads a constant buffer at draw time and only if the bound shader loads it from memory. The message gives 546 to 561 frames per second in one glmark2 scene. • 3da8a8a3d6 2019-09-14 iris creates the descriptor of a constant buffer only when a bound shader needs it. The message gives 31.9774% (error 1.12947%) in the gl_driver2 test of GFXBench5.
 
 ### mgba-138 — Truth-table bitmask instead of a switch
 Lens: lookup-tables · Source: mGBA · Also: melonDS, HarfBuzz
@@ -1075,12 +1075,12 @@ Watch out: Many small mappings can also exhaust the number of mappings that the 
 Seen in mGBA: The 7z `ISzAlloc` now routes requests of 64 KiB or more to `anonymousMemoryMap` and smaller ones to `malloc`, recording each size in a `Table` keyed by `ptr>>2`. This fixed running out of memory on large archives. d83b2f99c 2023-12 “VFS: Use anonymousMemoryMap for large 7z allocations (fixes #3013)” • Also seen in mGBA (mgba-068): The 2 MB RingFIFO, plus the libretro ROM copy and 128 KB savedata, now use `anonymousMemoryMap` instead of `malloc`. c14da05d8 2015-09 “Util: Use anonymousMemoryMap for RingFIFO memory” · 11dc9f516 2015-09 “Libretro: Use anonymous memory mappers for large blocks of memor” • Also seen in Embree (embree-091): 222ec04acd 2017-04-07 Takes blocks under 2 MB from the heap; the comment in the code names the default limit of about 65 thousand areas under Linux. • 25411cdb6b 2017-04-07 Stopped returning the unused end of blocks, because that breaks up the address space. • dcea33f6a6 2016-12-15 Made the kind of allocation selectable; dynamic scenes use the heap. • Also seen in Stockfish (stockfish-111): 7ab49b9bda 2026-08-25 Maps such blocks directly on Linux. With 288 threads the case with the old problem rises from 248.2 to 254.9 million nodes per second, and the case with recreated threads from 253.2 to 254.7 million. • d678f839d8 2026-01-06 Creates the data of each thread inside that thread after it has been bound to its node, to fix remote accesses.
 
 ### mgba-211 — Move the pipeline sync point so stages overlap
-Lens: concurrency · Source: mGBA
+Lens: concurrency · Source: mGBA · Also: Mesa
 Principle: Synchronizing a producer and consumer exactly at the natural boundary, such as the end of a frame, serializes them. Moving the flush point later lets the two run concurrently, at a small cost in consistency. Make this configurable per platform.
 Why it is faster: —
 Applies elsewhere: mailbox or triple-buffered presentation instead of strict FIFO vsync, and asynchronous replication with bounded lag.
-Watch out: —
-Seen in mGBA: `GBAVideoProxyRenderer.flushScanline`: when it is 0 or higher, the command ring is flushed to the render thread at that scanline of the next frame instead of in `FinishFrame`. The 3DS frontend exposes this as a "Loose (faster, can tear)" sync option, on by default. a9041b122 2025-02 “GBA Video: Allow proxy flush timing configuration”; daf01b03d 2025-02 “3DS: Expose late thread flush as "loose sync"”
+Watch out: Give each frame its own data set and limit the frames under way, because every further one adds input delay.
+Seen in mGBA: `GBAVideoProxyRenderer.flushScanline`: when it is 0 or higher, the command ring is flushed to the render thread at that scanline of the next frame instead of in `FinishFrame`. The 3DS frontend exposes this as a "Loose (faster, can tear)" sync option, on by default. a9041b122 2025-02 “GBA Video: Allow proxy flush timing configuration”; daf01b03d 2025-02 “3DS: Expose late thread flush as "loose sync"” • Also seen in Mesa (mesa-138): ec8104c6b2 2020-03-31 llvmpipe no longer waits at the end of drawing a scene; several scenes can be queued for the drawing threads while the next vertices are processed. The message estimates about 10% for one benchmark and saw up to 39 scenes in memory during the first frames. It was reverted in 2022 (1b354ab9137) and reinstated in the same month (6bbbe15a783), as the actual error was in another program. • 64788b2e8d 2014-09-19 The i965 driver holds the program back only until the frame before the last one is done. The message names higher throughput and less jitter against twice the possible delay.
 
 ### mgba-215 — Drop the backlog on a rate change and keep watermarks within capacity
 Lens: concurrency · Source: mGBA

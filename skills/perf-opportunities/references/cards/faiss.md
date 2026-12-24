@@ -179,12 +179,12 @@ Watch out: Copying or serialising the object must not copy the locks. Relocating
 Seen in Faiss: 11e5d39160 2026-04-20 Added an option to retain the lock array of a graph index between additions, with geometric growth and a wrapper that manages the locks.
 
 ### faiss-033 — Run the common first stage once for all shards
-Lens: caching · Source: Faiss
+Lens: caching · Source: Faiss · Also: Mesa
 Principle: If shards use an identical first stage, such as routing, parsing or embedding, compute it once in the coordinator and pass the result to every shard. The shard interface needs an entry point that accepts the precomputed stage.
 Why it is faster: Treating shards as opaque repeats the same work once per shard. The first stage can be a large share of the cost for small shards. The shards must agree on the model or version used in that stage.
 Applies elsewhere: Web / backend: Parse and plan a query once before fan-out. • Native / systems: Hash a key once and pass the hash down all layers. • Audio / DSP / graphics: Compute one spectrum and share it among several analysers. • Embedded: Digitise once and distribute the samples to all consumers.
-Watch out: Verify at start-up that all shards share the same first-stage version, or results will be silently wrong.
-Seen in Faiss: 1dc992bf26 2023-02-15 Added a sharded inverted index with a common coarse quantiser, so that the assignment of queries to lists is computed only once.
+Watch out: Verify at start-up that all shards share the same first-stage version, or results will be silently wrong. Shared preparation in front of a loop over compiled variants must stay read-only or be cloned for each one.
+Seen in Faiss: 1dc992bf26 2023-02-15 Added a sharded inverted index with a common coarse quantiser, so that the assignment of queries to lists is computed only once. • Also seen in Mesa (mesa-074): 5ebd766156 2025-08-11 The Intel compiler does most of its post-processing of compute and mesh shaders before cloning them for the different lane counts and runs one last optimisation loop per clone. The message calls the effect on compile time negligible and names the benefit that the processed form can be examined before the choice. • 3af4e63061 2025-08-11 Uses this position for the check that skips larger lane counts.
 
 ### faiss-035 — Shrink lookup tables until one table fits in a vector register
 Lens: lookup-tables · Source: Faiss

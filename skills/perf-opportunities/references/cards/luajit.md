@@ -43,12 +43,12 @@ Watch out: Without a natural limit the chain can be long. Add a maximum number o
 Seen in LuaJIT: 55b1695971 2009-12-08 Common subexpressions are found through one chain per opcode, with the larger operand reference as the search limit. The source calls this "very fast due to the skip-list chains".
 
 ### luajit-009 — Generate in reverse so that unused work never appears
-Lens: algorithms · Source: LuaJIT
+Lens: algorithms · Source: LuaJIT · Also: Mesa
 Principle: If operations refer only to earlier ones, process them from last to first and mark operands as needed. An operation without a mark and without side effects is skipped at once.
 Why it is faster: A single pass both finds dead work and does the real task, because all users of a value have been seen before the value itself. No use counts, work lists or repeated passes are needed.
 Applies elsewhere: Web / backend: Compute only those derived fields that the response asks for, from the outputs back to the inputs. • Native / systems: Query planners, build systems, shader compilers. • Audio / DSP / graphics: Skip nodes of an audio or render graph that do not reach an output. • Embedded: Link-time removal of unused functions.
 Watch out: Side effects need an explicit mark. Loops need more, since values can be used by an earlier position in the next round.
-Seen in LuaJIT: 55b1695971 2009-12-08 Machine code is generated backwards. A result without a register or spill slot at that point is unused and is skipped: "Dead-code elimination can be soooo easy."
+Seen in LuaJIT: 55b1695971 2009-12-08 Machine code is generated backwards. A result without a register or spill slot at that point is unused and is skipped: "Dead-code elimination can be soooo easy." • Also seen in Mesa (mesa-004): 325f627d88 2020-11-17 Dead code elimination in the shared shader representation replaces its work list by a bit set of live values and a walk in reverse order. The message gives -26.0263% compile time for this pass and -2.08541% overall. • 71a985d80b 2020-11-17 Instructions outside loops are now removed during the marking walk itself; inside loops they are still flagged first and removed later. The message gives -27.0751% for the pass and -1.82644% for the entire run.
 
 ### luajit-011 — Assume the common case and redo the pass when it fails
 Lens: algorithms · Source: LuaJIT
@@ -155,12 +155,12 @@ Watch out: Compare floats by their bits, or +0 and -0 will be merged and NaN wil
 Seen in LuaJIT: 55b1695971 2009-12-08 Constants in the intermediate code are interned "to facilitate reference comparisons. The same constant must get the same reference." • 05973ee440 2010-12-05 C types are interned in the same way, through a small hash table that stores 16-bit indices. • Also seen in V8 (v8-150): 24886f2d1c 2019-06-23 The constants in generated code are stored once per object on arm64 and x64. During an Octane run on arm64 they took 189 kB instead of 723 kB, and the score rose by about 2%.
 
 ### luajit-031 — Recompute a cheap value instead of saving and reloading it
-Lens: caching · Source: LuaJIT · Also: Wasmtime
+Lens: caching · Source: LuaJIT · Also: Wasmtime, Mesa
 Principle: When storage runs short, prefer to drop values that can be recreated from constants with one or two instructions. Derive a new constant from one that is still present if the difference is small.
 Why it is faster: A spill costs a store, a load and stack space. An immediate load or an addition costs one cycle and no memory access. Values from inside the loop should stay, and constants can go first.
 Applies elsewhere: Web / backend: Derive small view data on demand rather than storing it in state. • Native / systems: Recompute an offset or a hash rather than widening a structure. • Audio / DSP / graphics: Recompute interpolation factors in a shader when registers are scarce. • Embedded: Saves scarce RAM at the cost of a few instructions.
 Watch out: Recomputing must be free of side effects and must see the same inputs. For values from slow memory, saving is better.
-Seen in LuaJIT: 55b1695971 2009-12-08 Constants are rematerialised instead of spilled, and the comment notes that this "is cheaper than missing a hint". • aaba681056 2011-05-22 "Add rematerialization scheduler for constants" to the ARM back end, where large constants need several instructions. • Also seen in Wasmtime (wasmtime-045): 49fa381896 2026-11-25 Addresses of nearby functions are computed again in each block. For the start function of one large module the message reports 2.5 GiB instead of 4.9 GiB of memory during compilation. Both numbers already include a separate fix in the register allocator, without which the module did not compile within 12 GB. Generated code did not change for the other modules it lists. • 77d030cc57 2023-10-20 The decision to recompute a value is made when its use is placed, so that it no longer undoes moving expressions out of loops.
+Seen in LuaJIT: 55b1695971 2009-12-08 Constants are rematerialised instead of spilled, and the comment notes that this "is cheaper than missing a hint". • aaba681056 2011-05-22 "Add rematerialization scheduler for constants" to the ARM back end, where large constants need several instructions. • Also seen in Wasmtime (wasmtime-045): 49fa381896 2026-11-25 Addresses of nearby functions are computed again in each block. For the start function of one large module the message reports 2.5 GiB instead of 4.9 GiB of memory during compilation. Both numbers already include a separate fix in the register allocator, without which the module did not compile within 12 GB. Generated code did not change for the other modules it lists. • 77d030cc57 2023-10-20 The decision to recompute a value is made when its use is placed, so that it no longer undoes moving expressions out of loops. • Also seen in Mesa (mesa-078): 61854009f3 2024-01-04 ACO makes constants again in every basic block. In the affected shaders (21.25% of the collection) the message gives -0.27% instructions and +0.66% for the number of threads that fit at once, but +1.12% code size. • f34f740b64 2020-06-01 The SPIR-V front end creates constants near their uses and drops the hash table that shared them. The message reports good savings of spills and fills on Intel hardware, with total instructions only -0.01%.
 
 ### luajit-032 — Widen the specialisation key when variants multiply
 Lens: caching · Source: LuaJIT
@@ -195,12 +195,12 @@ Watch out: The body may change the collection while it runs. Fast and general ve
 Seen in LuaJIT: ac76493df1 2010-09-30 The parser guesses from the name that a loop uses the built-in iterator and emits specialised instructions. A wrong guess rewrites them at run time. The position lives in the hidden control variable, so no key lookup is needed. The message reports "Speedup: 3.5x."
 
 ### luajit-043 — Test at the bottom of the loop and enter through one check
-Lens: branching-fast-paths · Source: LuaJIT
+Lens: branching-fast-paths · Source: LuaJIT · Also: Mesa
 Principle: Turn "while" loops into one guard before the loop plus a test at the end of the body. The loop then has a single conditional backward branch.
 Why it is faster: The naive form runs a conditional exit and an unconditional jump back per iteration. The rotated form runs one taken branch, which saves an instruction and a branch slot each time and gives a natural place for loop-invariant code after the guard.
 Applies elsewhere: Web / backend: Mostly done by the engine; relevant in hand-written WebAssembly. • Native / systems: Hand-written assembly, code generators and small interpreters. • Audio / DSP / graphics: Inner kernels on DSPs with a hardware loop, which need a known entry check. • Embedded: Counting down to zero with the test at the bottom gives the shortest loop on simple cores.
-Watch out: The guard must stay for loops that can run zero times. Measured for this catalogue on a Ryzen 9 7900X: tied at 0.97x to 1.05x in compiled code, because the compiler already moves the test to the bottom of the loop.
-Seen in LuaJIT: 55b1695971 2009-12-08 The code generator in lj_asm.c marks a loop branch as inverted when the last guard of the loop can become the backward branch. A test followed by a jump then becomes one conditional jump.
+Watch out: The guard must stay for loops that can run zero times. Measured for this catalogue on a Ryzen 9 7900X: tied at 0.97x to 1.05x in compiled code, because the compiler already moves the test to the bottom of the loop. If the test stands in the middle, move the work before it in front of the loop and repeat that work before the closing test.
+Seen in LuaJIT: 55b1695971 2009-12-08 The code generator in lj_asm.c marks a loop branch as inverted when the last guard of the loop can become the backward branch. A test followed by a jump then becomes one conditional jump. • Also seen in Mesa (mesa-079): 6b4b044739 2024-03-11 Adds this transformation to the loop optimiser of the shared shader code for loops that contain a break after some work, with a check whether the first condition can be folded to a constant.
 
 ### luajit-048 — Return to the general path when a rare phase needs full state
 Lens: branching-fast-paths · Source: LuaJIT · Also: CPython
@@ -339,12 +339,12 @@ Watch out: The intermediate product must fit the wide type. Leading groups need 
 Seen in LuaJIT: 18f6aa97fd 2016-02-26 The formatter keeps the value in 64 groups of nine digits and multiplies by powers of two in large steps. • 4c882fe714 2012-08-25 The number parser packs two digits into each byte of a small ring buffer and scales by 64 per step.
 
 ### luajit-077 — Use known value ranges to remove conversions
-Lens: cpu-microopt · Source: LuaJIT
+Lens: cpu-microopt · Source: LuaJIT · Also: Mesa
 Principle: If you can show that an index is never negative, or that a value was loaded from an unsigned 8-bit or 16-bit field, replace the sign extension by the free zero extension or by nothing.
 Why it is faster: On many 64-bit machines each 32-bit operation clears the upper half for free, while a sign extension is an additional instruction in each address computation.
 Applies elsewhere: Web / backend: Keep indices as small non-negative integers in script code. • Native / systems: Use pointer-sized unsigned indices in C and C++ loops. • Audio / DSP / graphics: Table lookups with 8-bit or 16-bit samples need no sign extension. • Embedded: Avoid repeated byte masks when the source is already an unsigned byte.
-Watch out: The proof must cover the added offset too. An index that starts below zero breaks the replacement.
-Seen in LuaJIT: 1d86090926 2010-12-09 "Strength-reduce 32 to 64 bit widening using scalar evolution analysis", when the lowest value of the loop index is not negative. • 4c74f70464 2011-02-06 The same for inputs loaded from unsigned 8-bit and 16-bit fields.
+Watch out: The proof must cover the added offset too. An index that starts below zero breaks the replacement. The facts "whole number", "not negative" and "at most one" also remove rounding, absolute values and clamps.
+Seen in LuaJIT: 1d86090926 2010-12-09 "Strength-reduce 32 to 64 bit widening using scalar evolution analysis", when the lowest value of the loop index is not negative. • 4c74f70464 2011-02-06 The same for inputs loaded from unsigned 8-bit and 16-bit fields. • Also seen in Mesa (mesa-080): 5544b2cbbd 2018-01-23 The rule-based shader simplifier gets rules with conditions such as "is a whole number" or "is not negative" for floor, ceil, absolute value and saturation. The message gives -2.18% instructions and -3.10% cycles for the affected shaders on Ice Lake.
 
 ### luajit-078 — Collect constant parts of an address into one offset
 Lens: cpu-microopt · Source: LuaJIT · Also: ispc

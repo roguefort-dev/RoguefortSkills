@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "mesa-062",
+  "winner": "original",
+  "start": "how far a second number lies above the first, or zero",
+  "result": "one subtraction with a test of its sign was 0.69-1.35x (middle 0.97x) of comparing and then subtracting, for whole numbers and floats, in rows of 1,000 and 1 million pairs, with values that depend on each other, and with jumps written in machine code (0.96-1.00x); the compiler already removes the second subtraction"
+ },
+ {
+  "drop": "mesa-130",
+  "winner": "mesa-083",
+  "start": "one of several strategies has to be chosen for a step whose result must fit a limit",
+  "result": "in a counted model, building all variants and taking the best gave 1.00-1.80x better results than stopping at the first that fits, for 1.02-2.11x the time"
+ }
+]

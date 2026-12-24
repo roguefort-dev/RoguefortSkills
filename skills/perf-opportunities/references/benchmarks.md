@@ -1,4 +1,4 @@
-# Head-to-head results (103)
+# Head-to-head results (105)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -50,6 +50,8 @@ When two techniques optimise the same starting point, both were implemented agai
 - the plain original beat ispc-044 | all-items-of-a-group-equal | comparing the lanes and reducing once was 1.12-1.31x faster than comparing packed masks (base 1.20-1.31x, native 1.12-1.19x; 5, 50 and 95 of 100 pairs equal, 4 runs)
 - meshopt-072 beat libjxl-059 | move a symbol to the front of a 256-entry list | the first 16 places turned in a register 2.23-9.20x over moving item by item, overlapping blocks of 16 0.94-2.46x; the register form was faster in every case, 1.56-9.72x over the blocks (five runs, base and native, benchmark newest-symbol-to-the-front)
 - cmsisdsp-031 beat libvips-053 | turn a float into a table index that must stay inside the table | 1.05x to 4.75x over library minimum and maximum, against 1.81x to 7.50x for processor minimum and maximum: 1.23x to 1.77x behind in all 6 cases (4,000 values to 96 MB; inside, 30% outside, NaN), both builds, six runs; a seventh, noisy run had it 1.14x ahead in one case
+- the plain original beat mesa-062 | how far a second number lies above the first, or zero | one subtraction with a test of its sign was 0.69-1.35x (middle 0.97x) of comparing and then subtracting, for whole numbers and floats, in rows of 1,000 and 1 million pairs, with values that depend on each other, and with jumps written in machine code (0.96-1.00x); the compiler already removes the second subtraction
+- mesa-083 beat mesa-130 | one of several strategies has to be chosen for a step whose result must fit a limit | in a counted model, building all variants and taking the best gave 1.00-1.80x better results than stopping at the first that fits, for 1.02-2.11x the time
 - dolphin-097 beat dolphin-088 | expand 8-bit intensity bytes to 32-bit RGBA pixels | unpack 2.0-2.3x faster than broadcast+mask, n=64..1M px, SSE2
 - snes9x-159 beat melonds-029 | blend two packed RGB565 pixels with integer weights | R|B+G two multiplies 1.24-1.38x faster than three masked multiplies, n=64..1M, SSE2 and AVX-512 builds
 - pcsx2-067 beat dolphin-218 | compare keys of several plain fields, field by field | Comparing the key as a few wide words ran at 1.0 to 5.7x of field by field; the general memory compare at 0.1 to 1.1x, and it lost to the wide words everywhere.

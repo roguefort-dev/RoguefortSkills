@@ -1,4 +1,4 @@
-# Lens: io (303 techniques)
+# Lens: io (304 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -144,13 +144,13 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-051 | Commit by overwriting the older of two fixed root slots | Write all new data to unused places, flush, then write one small root record into the slot that does not hold the current root.
 - lmdb-052 | Write the tiny commit record through a synchronous handle, or let the next commit flush it | A commit often ends with a small record followed by a second full flush.
 - lmdb-053 | Use the data-only sync, and the full one only when the file has grown | A data-only sync skips file metadata such as the modification time.
-- lmdb-054 | Join neighbouring dirty blocks into one gathered, positioned write | Walk the dirty blocks in file order and collect them while each begins where the last one ended. (also: libuv)
+- lmdb-054 | Join neighbouring dirty blocks into one gathered, positioned write | Walk the dirty blocks in file order and collect them while each begins where the last one ended. (also: libuv, Mesa)
 - lmdb-055 | Let trusted writers modify the mapping itself and drop private copies | Normally a writer keeps changed pages in heap buffers and writes them at commit.
 - lmdb-059 | Stamp each block with its version and back up only the newer ones | Write the version of the committing transaction into every block header.
 - lucene-132 | Put the entry that allows a skip directly in front of the block it describes | A skip structure over a long list tells the last key and the length of each block.
 - lucene-135 | Write merged data once and build the index from the finished file | Split a merge into two steps. First write the merged data for all fields and close the file. Then open that file and build the index by reading from it. Do not write a temporary copy for the build.
 - lucene-137 | Keep small new files in memory until they must be durable | Decide at the creation of a file, from its expected size, whether it stays in memory.
-- lucene-141 | Ask for prefetching less often when the data was in memory each time | Count consecutive hits: calls that found the data already loaded.
+- lucene-141 | Ask for prefetching less often when the data was in memory each time | Count consecutive hits: calls that found the data already loaded. (also: Mesa)
 - lucene-142 | Order the sections of a file by size, smallest first | When several files are packed into one, sort them by length and write the small ones first.
 - lz4-067 | Keep buffer addresses and file positions equal modulo the page size | After reading a small header, the following large reads start at an odd file position.
 - lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264, SVT-AV1, libjxl)
@@ -162,6 +162,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memcached-121 | Place data in separate write streams by expected lifetime | Route writes into different pages by kind: short-TTL, compacted survivors, chunked, cold, old.
 - memcached-123 | Flush to the slower tier ahead of need, driven by a free-memory watermark | Keep a reserve of free memory and start demoting data to the slower tier whenever the reserve dips, instead of waiting until allocation fails. (also: ScyllaDB)
 - memcached-124 | Drive devices independently instead of striping them | Give each storage device its own active pages and route writes per device, rather than putting them behind RAID striping.
+- mesa-148 | Test a stored total for plausibility and rebuild it if it is wrong | A cache that keeps its total size in a file relies on this number for every insertion.
 - mesen2-042 | Sort and truncate by cheap metadata before reading contents | To show the top N items of a large set, rank them by cheap filesystem metadata, keep N, and open only those.
 - mesen2-043 | Sample inputs as late as possible, and sleep in short slices | For latency, read user input after the frame-pacing sleep, right before the frame that uses it, not before the sleep. (also: Snes9x)
 - mesen2-068 | Load large files in chunks on first access | Don't read a multi-hundred-megabyte file into memory at startup.
@@ -173,7 +174,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - meshopt-093 | Encode embedded binaries so that a later compressor still finds matches | When binary data must be stored as text and is compressed in transport, avoid codings that spread bytes over unaligned bit groups.
 - mgba-025 | Map files copy-on-write instead of reading and copying them | A private copy-on-write mapping loads pages on demand and copies only the pages that get modified, so a large file is never duplicated in full. (also: Wasmtime)
 - mgba-055 | Stream into a looping output buffer instead of one-shot submissions | Set up one long-lived circular hardware or OS buffer and write into it.
-- mgba-095 | Use futex-style locks: atomics on the fast path, kernel only on contention | Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. (also: Filament, oneTBB, Cap'n Proto)
+- mgba-095 | Use futex-style locks: atomics on the fast path, kernel only on contention | Lock primitives that always make a system call charge kernel-entry cost on every uncontended lock and unlock. (also: Filament, oneTBB, Cap'n Proto, Mesa)
 - mgba-194 | Use positional I/O instead of seek, write, seek back | Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. (also: Aeron, Valkey, uv)
 - mold-090 | Overwrite the existing output file instead of creating a new one | If the previous output still exists, open it, set the new size and write into it.
 - mold-091 | Move the deletion of a large old file off the critical path | Unlinking a big file makes the file system free all its blocks and cached pages.
@@ -181,7 +182,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mold-096 | Recognise the same file by device and inode before parsing it | The same file is often reached through several paths and links.
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O, Folly, Cap'n Proto, uWebSockets, Seastar, fasthttp)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy, Varnish, Apache Arrow)
-- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets, Dragonfly, Valkey, fasthttp)
+- netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets, Dragonfly, Valkey, fasthttp, Mesa)
 - netty-145 | Program the kernel timer only when the earliest deadline moves | Remember which deadline the kernel timer is armed for and re-arm it only when a new task is due sooner; prefer a wait call that takes a precise timeout so no separate timer syscall is needed. (also: Folly)
 - nginx-116 | Register interest once, and let batching and teardown absorb the rest | Each change of event interest is a syscall. (also: Netty, Tokio, Envoy, CPython)
 - nginx-117 | Let readiness hints decide how many reads to make | The poller often already knows how many bytes are pending, whether the peer has half-closed, or that EOF is waiting.
@@ -232,9 +233,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-058 | Drop the staging buffer when there is only one producer | Intermediate buffering exists to prevent interleaving.
 - ripgrep-059 | Resolve names lexically, once, and only if something consumes them | Making a path absolute can be string work on the current directory, whereas canonicalising consults the file system for every component.
 - ripgrep-060 | Read the directory once and answer existence checks from the listing | Before probing for several optional files in a directory you will enumerate anyway, enumerate first and test the names in memory. (also: esbuild, CPython)
-- rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka, Tantivy, PostgreSQL, VictoriaMetrics)
+- rocksdb-138 | Submit every independent read before waiting on any of them | When one request needs several reads that don't depend on each other, issue them all at once (vectored, async or thread-pooled) and then wait. (also: Kafka, Tantivy, PostgreSQL, VictoriaMetrics, Mesa)
 - rocksdb-139 | Suspend instead of block: keep many I/Os in flight per thread behind a synchronous-looking API | Turn each blocking read into a suspension point (coroutine, async task) backed by an async I/O engine.
-- rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB, Tantivy, Polars, ScyllaDB, QuestDB, Velox, Apache Arrow, Git)
+- rocksdb-140 | Sort pending reads by offset and merge neighbours into fewer, larger I/Os | Collect the reads you know you will need, sort them by position, and merge ranges that touch or nearly touch (up to a gap threshold). (also: DuckDB, Tantivy, Polars, ScyllaDB, QuestDB, Velox, Apache Arrow, Git, Mesa)
 - rocksdb-141 | Detect sequential access and read ahead in growing windows | When reads turn out to be sequential, replace many small reads with large prefetches into a buffer you own. (also: Pebble, Tantivy, Polars, ScyllaDB, uv)
 - rocksdb-142 | Double-buffer sequential reads so I/O overlaps consumption | While the consumer drains buffer A, an async read fills buffer B. (also: PCSX2, Apache Arrow)
 - rocksdb-143 | Never read past what the query can use: clip prefetch and skip blocks using bounds and cache state | Use the caller's limits (upper bound, prefix, declared scan ranges) and what is already cached to shrink every read to the bytes that will actually be consumed and are actually missing. (also: ScyllaDB, Apache Arrow)
