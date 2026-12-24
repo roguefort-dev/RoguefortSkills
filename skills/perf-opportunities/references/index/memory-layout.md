@@ -14,7 +14,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-099 | Split a wide field to get rid of tail padding | A struct of one 8-byte and one 4-byte field takes 16 bytes because of alignment.
 - abseil-101 | Store the common result inside the pointer word | A result type that is usually "OK" or a bare code fits into one word: set the lowest bit for an inline code and leave it clear for a pointer to a heap object with details.
 - abseil-103 | Replace a pointer to common metadata by a small index | If most objects refer to one of a few dozen strings, store an index of some bits into a shared table. (also: Go)
-- aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly, crossbeam)
+- aeron-037 | Lay out fields by which thread uses them and how often | Order the fields of a structure so that the fields one code path uses together sit on the same line, fields written by different threads sit in different blocks, and cold configuration and references go to… (also: mimalloc, Folly, crossbeam, LMAX Disruptor)
 - aeron-038 | Write shared cache lines only when something actually changed | A store to a line that other cores read invalidates their copies even when the stored value is identical. (also: ScyllaDB, VictoriaMetrics)
 - aeron-039 | Design shared-memory control blocks line by line | In a memory-mapped or shared metadata block, give each independently written counter its own line or line pair, co-locate the fields a reader always needs together on one line, and align every atomically…
 - aeron-040 | Flatten pointer chains on hot paths | Each pointer hop (object → wrapper → buffer → field) is a dependent load that cannot start until the previous one finishes.
@@ -407,7 +407,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-014 | Store entries by value in a sorted array and binary-search it | A vector of pointers to separately allocated records costs a pointer chase and a likely cache miss per comparison. (also: LMDB)
 - pcsx2-022 | Deduplicate constants in a pool using a small hash | Appending a fresh copy of every constant that generated code references fills the constant area quickly and forces resets.
 - pcsx2-023 | On reset, clear only what is actually stale | A reset routine that wipes every buffer, including large regions that are rebuilt or never read before being overwritten, turns each reset into a visible stall.
-- pcsx2-052 | Power-of-two ring buffer with masked indices | If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`.
+- pcsx2-052 | Power-of-two ring buffer with masked indices | If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`. (also: LMAX Disruptor)
 - pcsx2-053 | Copy while you parse, in one pass | If data must be both validated and moved, a parse pass followed by a copy pass reads the input twice.
 - pcsx2-079 | Place fixed-size memory at static addresses the compiler can see | Reaching emulated or pooled memory through separately allocated global pointers costs an extra load per access. (also: DuckStation)
 - pcsx2-080 | Use whole bytes and words instead of bitfields for hot fields | Every read of a bitfield member compiles to a load, shift and mask, and every write to a read-modify-write.

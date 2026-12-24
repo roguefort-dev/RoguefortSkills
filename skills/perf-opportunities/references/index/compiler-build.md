@@ -1,4 +1,4 @@
-# Lens: compiler-build (233 techniques)
+# Lens: compiler-build (234 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -34,6 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
 - dav1d-041 | Let the compiler discard fallbacks the build target can never use | With run-time dispatch, the portable version of each function is normally kept alive by its first assignment. (also: zlib-ng, libdeflate)
 - dav1d-043 | Let variants jump into one shared ending | If several variants of a routine differ only at the start, have them branch to a common epilogue instead of each carrying a copy. (also: V8, .NET)
+- disruptor-016 | Time each candidate in its own loop, better in its own process | A runtime with a just-in-time compiler specialises code for what it has seen so far.
 - dolphin-024 | Specialize generated code and leave out identity operations | When you generate source code from configuration, emitting the general formula and hoping the downstream compiler simplifies it is a missed opportunity. (also: PPSSPP)
 - dolphin-038 | Replace a virtual stream reader with an inline pointer bump | A virtual `Read8()`/`Read32()` interface costs an indirect call per field and blocks inlining.
 - dolphin-044 | Compile out debug checks in release builds | Breakpoint lookups, memory watchpoints and checked iterators each add work to every operation. (also: Mesen2, melonDS, ares, PCSX2, Flycast, TigerBeetle, FFmpeg, Jolt Physics, DuckStation, Bevy, Wasmtime)
@@ -55,11 +56,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-028 | Force-inline tiny accessors on hot paths | Compilers sometimes decline to inline small helpers, especially across translation units or in less-optimised builds. (also: zstd, ares, Dolphin, Snes9x, Mesen2, PCSX2)
 - duckstation-029 | Compile diagnostics out of hot functions | Even untaken logging or assertion code makes a function bigger. (also: Rayon)
 - duckstation-059 | Pass inputs and let the callee recompute derived values | At a call boundary, every argument costs a register move and keeps a value alive across the call.
-- duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call. (also: EnTT)
+- duckstation-061 | Use plain function pointers with a context pointer instead of std::function | `std::function` type-erases through a heap-allocated or small-buffer callable and an extra indirect call. (also: EnTT, LMAX Disruptor)
 - duckstation-067 | Force-inline hot leaf helpers and keep cold paths out of line | Inlining small helpers called per element removes call overhead and lets the compiler optimize across what were call boundaries. (also: PCSX2)
 - duckstation-103 | Specialize hot loops with templates, but limit how many variants you create | Turning runtime flags into template parameters takes per-pixel branches out of the inner loop, and a table of function pointers picks the variant once per call. (also: libjxl)
 - duckstation-105 | Mark leaf classes final so calls can be devirtualized | The compiler can turn a virtual call into a direct (and inlinable) call only if it can prove nothing overrides the method.
-- duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined. (also: KFR, Skia)
+- duckstation-106 | Make hot-path assertions debug-only and force-inline only in release builds | An always-on assertion inside a per-instruction or per-sample function costs a compare, a branch and a call to a cold panic path, and it can stop the function from being inlined. (also: KFR, Skia, LMAX Disruptor)
 - duckstation-184 | Turn off unused language runtime features | RTTI and exception support add type-info tables, unwind data and code-size overhead, and can inhibit some optimizations. (also: Jolt Physics)
 - duckstation-197 | Stop specializing on a flag when code size costs more than the branch | Each bool template parameter doubles the number of instantiations. (also: TigerBeetle, zstd, PCSX2, Seastar, Tokio)
 - duckstation-225 | Use overflow-checking builtins instead of hand-written sign tricks | `__builtin_add_overflow` and `__builtin_sub_overflow` compile to the add plus a jump on the CPU's overflow flag. (also: Folly)
@@ -193,7 +194,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - seastar-090 | Run continuations of ready values inline; yield only at loop and await boundaries | If the input of a continuation is already available, call it directly instead of allocating a task and queueing it. (also: Folly, Apache Arrow)
 - seastar-091 | Combinators: check readiness first, build shared state only on the slow path | Aggregators (wait for all, for each, do with) should first test whether inputs are already available, empty or singular, and return a ready result or the single pending handle directly; allocate the… (also: ScyllaDB)
 - seastar-092 | Remove async hops: fuse continuations, drop wrappers, de-futurize synchronous code | Every continuation, background fiber or future in a hot path is an allocation and a scheduler round trip.
-- seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it. (also: Go, V8)
+- seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it. (also: Go, V8, LMAX Disruptor)
 - seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready. (also: Apache Arrow)
 - seastar-095 | Wait for N operations with one continuation, starting from the last | To wait for many futures, keep one state object that waits on a single pending future at a time, starting with the last; when it wakes, sweep every future that completed meanwhile before waiting again. (also: LMDB)
 - seastar-096 | Carry errors as values through async chains; never throw to convert | Move the exception object (or error code) through the chain as data, check `failed()` before extracting values, pass exception handles by rvalue, and when a rethrow is unavoidable, inline it. (also: ScyllaDB)

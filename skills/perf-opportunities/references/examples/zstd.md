@@ -1,4 +1,4 @@
-# Before/after examples for zstd cards (110 cards)
+# Before/after examples for zstd cards (111 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## zstd-NNN /{p=1;print;next} /^## /{p=0} p' zstd.md
@@ -2717,6 +2717,21 @@ fn release(source) {
   for mode in ALL_MODES { run(probe, ["long", mode]) }
   return compile(source, ["-O3", "-fprofile-use"])
 }
+```
+
+## zstd-149 — Instrument waits and progress so both humans and control loops can see the bottleneck
+
+### Generic form
+Before:
+```text
+function report(items, seconds):
+    return [items / seconds]             // says nothing about how it was reached
+```
+After:
+```text
+// batches is counted once per group by the receiver; items >= batches >= 1
+function report(items, batches, seconds):
+    return [items / seconds, items / batches, 1 - batches / items]
 ```
 
 ## zstd-152 — Keep expensive invariant checks at loop boundaries, not inside the loop

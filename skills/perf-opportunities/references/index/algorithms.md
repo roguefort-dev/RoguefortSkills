@@ -1,4 +1,4 @@
-# Lens: algorithms (1159 techniques)
+# Lens: algorithms (1160 techniques)
 
 Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort.
 
@@ -19,7 +19,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - abseil-017 | Link runs of equivalent waiters so a scan can jump over them | In a queue whose entries have a condition and a priority, neighbours are often equal.
 - abseil-018 | Sample from a weighted list in constant time | Split total probability into n equal buckets, so that each holds at most two outcomes: its own and one alias.
 - abseil-019 | Accept most samples with one compare by covering the shape with boxes | Slice the area under a density into strips of equal area.
-- aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects. (also: mGBA)
+- aeron-003 | Pass messages between threads as inline records in a pre-allocated byte ring | Serialize each command into a fixed byte ring buffer as a length-prefixed record instead of queueing pointers to heap objects. (also: mGBA, LMAX Disruptor)
 - aeron-004 | Pad to the end of a buffer instead of splitting a record across the wrap | When a record does not fit before the end of a circular or segmented buffer, write a padding record over the remainder and start the record at the beginning (or in the next segment).
 - aeron-005 | Encode stream positions as one wrap-safe 64-bit number derived by shifts | Fold a segment number and an offset into one monotonic 64-bit position, `(segmentCount << log2(segmentSize)) + offset`, computed relative to an initial segment id so 32-bit ids can wrap.
 - aeron-006 | Remove from unordered arrays by swapping in the last element; compact after the pass | When element order does not matter, delete by moving the last element into the hole and shrinking (O(1)) rather than shifting the tail (O(n)). (also: Varnish, Jolt Physics, EnTT, QuestDB, HarfBuzz, Skia, Go, Wasmtime, .NET)
@@ -153,6 +153,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dav1d-003 | Collapse runs of identical inputs into one weighted step | If a scan calls a pure function on neighbouring cells and coarse objects make many cells identical, compare each cell with the previous one.
 - dav1d-004 | Use a stable insertion sort for lists of a handful of elements | For candidate lists bounded by about eight entries, a plain insertion sort is hard to beat. (also: CRoaring, Stockfish, V8)
 - dav1d-005 | Compute related statistics together and slide the window | If several window sums run over the same data, keep them in one loop. (also: libvips)
+- disruptor-001 | Track only the readers that nobody else waits for | A sender must not overwrite slots that some reader still needs.
 - dolphin-055 | Hash the key once and switch the ordered map to a hash map | If a lookup table never needs ordered iteration, a hash map answers in O(1) where a tree takes O(log n) multi-word comparisons. (also: Vectorscan, uv)
 - dolphin-081 | Detect changes with a sampled, cheap hash | To decide whether a large buffer changed, you don't always need to hash every byte.
 - dolphin-116 | Put a bitset in front of an ordered-map range query | If most queries ask "is anything here?" and the answer is usually no, a dense bitset with one bit per fixed-size chunk answers in a single memory access.

@@ -168,7 +168,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle.
 - polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating.
-- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage. (also: Apache Arrow)
+- polars-107 | Apply trivial steps inside the neighbouring stage | Renaming, reordering or adding constants does not deserve its own pipeline stage. (also: Apache Arrow, LMAX Disruptor)
 - questdb-087 | Let the requesting thread wait briefly before it takes tasks back | A thread that split its query into tasks can also run them.
 - questdb-089 | Give the queue slot back before you run the task | If results may arrive in any order, a worker needs the queue slot only to learn what to do.
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB)

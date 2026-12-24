@@ -1515,12 +1515,12 @@ Watch out: Measured: isolated values ran at 0.5-0.6x of an element tree; at 100k
 Seen in Dolphin: The JIT block cache replaced a per-address set of physical addresses with `Common::RangeSet` and added `overlaps(from, to)`. The commit reports `ErasePhysicalRange` about 50% faster, `PPCAnalyzer::Analyze` about 40% faster, and Rogue Squadron 2's cockpit switch 20–30% faster. c1a26808ce 2026-02 “Jit: Use RangeSet for physical_addresses” • Also seen in uv (uv-009): bdef5f8763 2026-08-08 A rejected version is recorded together with the gaps to its known neighbours. For a resolution with hundreds of rejected releases the message gives about 20% (wall time), and the largest accumulated range fell from 287 pieces to 2.
 
 ### dolphin-304 — Null object instead of null checks
-Lens: branching-fast-paths · Source: Dolphin
+Lens: branching-fast-paths · Source: Dolphin · Also: LMAX Disruptor
 Principle: If a pointer may be "nothing", install a do-nothing implementation instead of null. Every call site loses its branch, and the invariant becomes "always valid".
 Why it is faster: —
 Applies elsewhere: no-op loggers and metrics sinks, and default strategy objects in UI frameworks.
-Watch out: Measured: 0.2x of a null check when no object is set, 0.3x at a random half, 0.75-1.1x when all are set.
-Seen in Dolphin: `HSPManager` now always holds an `IHSPDevice`. `Read` became just `return m_device->Read(address);`, and `AddDevice`/`RemoveDevice` became `SetDevice`. 187fcfa7dc 2026-03 “HW/HSP: Ensure an IHSPDevice object always exists to remove null checks as a micro optimization.”
+Watch out: Measured: 0.2x of a null check when no object is set, 0.3x at a random half, 0.75-1.1x when all are set. An inherited empty method also replaces a type test for an optional interface; keep a test if the arguments are costly to compute.
+Seen in Dolphin: `HSPManager` now always holds an `IHSPDevice`. `Read` became just `return m_device->Read(address);`, and `AddDevice`/`RemoveDevice` became `SetDevice`. 187fcfa7dc 2026-03 “HW/HSP: Ensure an IHSPDevice object always exists to remove null checks as a micro optimization.” • Also seen in LMAX Disruptor (disruptor-010): f8333ddec1 2021-10-22 Gave the optional handler interfaces default methods and removed type tests from the event processor; the message says the aim is to reduce the amount of them. • ee747f30e6 2021-10-30 Moved the optional interfaces for batch start, life cycle and position reporting into the handler interface.
 
 ### dolphin-305 — Shrink small value types to 16 bytes so they travel in registers
 Lens: memory-layout · Source: Dolphin

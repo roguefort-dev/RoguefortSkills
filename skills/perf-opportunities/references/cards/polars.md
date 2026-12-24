@@ -267,12 +267,12 @@ Watch out: Peak memory differs by design; the work done is the same. A task that
 Seen in Polars: 24df2cfaa4 2026-11-03 Streaming operators take a grant from a shared pool for memory they cannot spill. • 48de7aeb5f 2026-10-25 Tasks over the memory budget wait for spills already in progress.
 
 ### polars-107 — Apply trivial steps inside the neighbouring stage
-Lens: scheduling · Source: Polars · Also: Apache Arrow
+Lens: scheduling · Source: Polars · Also: Apache Arrow, LMAX Disruptor
 Principle: Renaming, reordering or adding constants does not deserve its own pipeline stage. Let the connection between two real stages apply it on the way through.
 Why it is faster: A stage means a task per thread, a channel hand-over and a wake-up for each block. The trivial step itself is a few pointer moves per block and is lost in that overhead.
 Applies elsewhere: Web / backend: Merge tiny middleware or stream transforms into one function. • Native / systems: Operator fusion in compilers and stream processors. • Audio / DSP / graphics: Fold a gain or channel swap into the next processor's loop. • Embedded: Do unit scaling inside the driver callback.
-Watch out: Fused steps vanish from per-stage metrics. Keep them pure and cheap; a slow step needs its own parallelism.
-Seen in Polars: 01941d3e23 2026-12-08 Column renames and constant columns in the streaming plan are applied by the bridge between nodes, with no additional stage. • Also seen in Apache Arrow (arrow-145): 756f2b7249 2022-03-29 Took back a change that had made each mapping stage submit its own task. The message gives 95.0 ms before and 91.5 ms after for TPC-H query 1.
+Watch out: Fused steps vanish from per-stage metrics. Keep them pure and cheap; a slow step needs its own parallelism. Three joined stages were 2.1-2.6x faster when nearly empty, but 2.5-2.9x slower at 100 to 1,000 ns each in a steady stream.
+Seen in Polars: 01941d3e23 2026-12-08 Column renames and constant columns in the streaming plan are applied by the bridge between nodes, with no additional stage. • Also seen in Apache Arrow (arrow-145): 756f2b7249 2022-03-29 Took back a change that had made each mapping stage submit its own task. The message gives 95.0 ms before and 91.5 ms after for TPC-H query 1. • Also seen in LMAX Disruptor (disruptor-046): 1252c7a0d8 2011-11-01 Added a handler that contains a list of handlers and calls them in turn for every event. It is still in the library. • 17cfd0fd88 2020-11-09 The user guide advises the busy-spinning strategy only if there are fewer handler threads than physical cores.
 
 ### polars-112 — Fetch the end of a file with a suffix request instead of asking for its size first
 Lens: networking · Source: Polars · Also: uv

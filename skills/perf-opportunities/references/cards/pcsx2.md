@@ -235,12 +235,12 @@ Watch out: —
 Seen in PCSX2: The MTGS ring buffer once let the EE queue up to 8 frames, which caused input lag. The redesign capped it at 2. A later fix found an off-by-one that allowed only 1 frame of lookahead, so the two threads were stalling on each other: `if( AtomicIncrement(m_QueuedFrameCount) == 0 ) return;` became `< 2`. 0433a3872 2009-11 “(experimental) Partial implementation of a new model MTGS…” · ae4248131 2009-11 “More MTGS optimizations.” · a6b3acb5d 2010-07 “ReorderingMTGS: Minor performance tweak. MTGS was only queuing 1 frame ahead instead of 2.”
 
 ### pcsx2-052 — Power-of-two ring buffer with masked indices
-Lens: memory-layout · Source: PCSX2
+Lens: memory-layout · Source: PCSX2 · Also: LMAX Disruptor
 Principle: If a ring buffer's size is a power of two, wrapping an index is just `(pos + n) & mask`. There is no compare-and-branch, no special restart packet, and no stall while the reader catches up to the start. The buffer stays continuously in use.
 Why it is faster: —
 Applies elsewhere: lock-free SPSC queues (LMAX Disruptor, Linux kfifo), audio callback buffers, UART receive buffers in firmware.
-Watch out: —
-Seen in PCSX2: The first MTGS redesign forced a wrap ("restart") back to the start every other frame, partly so that the front of the buffer, likely still in L2 cache, got reused. The ReorderingMTGS replaced the restart mechanism with "a truly free-flowing wrapping mechanism" over `RingBufferSize = 1<<RingBufferSizeFactor` (8 MB) and `RingBufferMask = RingBufferSize - 1`. This removed overhead from `PrepDataPacket`. 0433a3872 2009-11 “(experimental) Partial implementation of a new model MTGS…” · a9084741b 2010-07 “ReorderingMTGS: * Implemented GIFPath_CopyTag…”
+Watch out: Let both positions grow without wrapping: their difference is the number of waiting items, and no slot has to stay empty.
+Seen in PCSX2: The first MTGS redesign forced a wrap ("restart") back to the start every other frame, partly so that the front of the buffer, likely still in L2 cache, got reused. The ReorderingMTGS replaced the restart mechanism with "a truly free-flowing wrapping mechanism" over `RingBufferSize = 1<<RingBufferSizeFactor` (8 MB) and `RingBufferMask = RingBufferSize - 1`. This removed overhead from `PrepDataPacket`. 0433a3872 2009-11 “(experimental) Partial implementation of a new model MTGS…” · a9084741b 2010-07 “ReorderingMTGS: * Implemented GIFPath_CopyTag…” • Also seen in LMAX Disruptor (disruptor-012): 4ec64e2687 2011-04-25 The ring already works this way in the first code: the size is rounded up to a power of two and a slot is found by a mask of a growing 64-bit sequence. • dc6907ac97 2011-09-05 The size is no longer rounded up; a size that is not a power of two is refused.
 
 ### pcsx2-053 — Copy while you parse, in one pass
 Lens: memory-layout · Source: PCSX2

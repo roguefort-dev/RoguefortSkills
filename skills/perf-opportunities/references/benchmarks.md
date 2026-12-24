@@ -1,4 +1,4 @@
-# Head-to-head results (98)
+# Head-to-head results (99)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -22,6 +22,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - mimalloc-028 beat capnp-023 | reduce a hash by a divisor from a short run-time list | stored reciprocal 1.35-1.6x faster per 32-bit reduction and 1.6-7x on 64-bit hashes, 1.1-3x in whole table lookups; the compiler merged the plain switch into a division; stable, run-wise and random sizes, both builds
 - the plain original beat capnp-025 | check that an untrusted offset and then the size of the object behind it stay inside a block | the clamped offset ran at 0.79-1.16x of two plain tests and made the code 9-11% smaller; joining both tests or carrying a failure flag was as fast and as small or smaller; blocks of 256 bytes and 1 MB, 0, 5 and 50% bad offsets, both builds
 - duckdb-116 beat clickhouse-045 | count random keys in a hash table larger than the cache, prefetching the slot of a key a few rows ahead | a fixed 16 rows ahead gave the same speed within 5% at 16 MB and 256 MB with cheap, middle and heavy steps (1.0-2.4x over no prefetch), in both builds; the only gain, no prefetch in cache (up to 13%), comes from the size test that duckdb-116 already asks for
+- crossbeam-044 beat disruptor-030 | several senders fill claimed places of a ring in any order, and readers need to know what is complete | marks on the slots alone were 1.12-4.58x faster than letting any thread move the shared position with 1 to 7 senders, 1.14-5.95x with 3 readers of every message, 1.01-3.80x on two processors; against announcing in turn the dropped form was 0.56-1.84x with one reader and 0.51-1.44x with 3 readers (5 runs, base and native, Ryzen 9 7900X)
 - luajit-112 beat dotnet-031 | the path of a node is built from links to its parent | building during the return from recursion, with or without a stack buffer, was 0.19-0.95x of the best other variant in every case (depth 2 to 274, both builds, 5 runs); adding up lengths first (luajit-112) wins at medium depth, append then reverse at depth 274
 - dolphin-310 beat dotnet-171 | a block of known size is cleared | unaligned ends with an aligned middle part of 16-byte stores were 0.51-1.01x of the best other variant (24 to 4,000 bytes, 32 KB and 64 MB, both builds, 3 runs)
 - the plain original beat dotnet-173 | an insertion into a full array makes it grow | one copy with a gap was 0.91-1.08x of growing first and moving the tail; no case beat the best other variant (at most 1.02x, both builds, 3 runs)

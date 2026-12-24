@@ -1,4 +1,4 @@
-# Lens: io (301 techniques)
+# Lens: io (302 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -42,6 +42,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - curl-139 | Read and compute only what you will use | Bound reads from sources that might be huge or endless. (also: HAProxy)
 - datafusion-120 | Merge only as many files early as the last pass needs | When there are more sorted files than one merge can take, some must be merged first. (also: Velox)
 - datafusion-121 | Store the largest batch size of each spill file and derive the merge width from it | A merge holds a batch of every input. Record the size of the largest batch when a file is written. Before the merge, add up these sizes and open only as many files as the budget covers. Repeat with…
+- disruptor-048 | Commit whole batches and repeat from the start after a passing failure | Handle all ready items inside one transaction.
 - dolphin-060 | Trigger a transfer once, when its final parameter is written | When a command is configured through several register or field writes, don't re-check readiness after each write.
 - dolphin-105 | Let the consumer read straight into its own buffer | A reader that loads each record into a temporary buffer and then hands it to a callback costs one allocation and one copy per record.
 - dolphin-109 | Turn many tiny readbacks into one block read plus a cache | Every synchronous read from a device (GPU, disk, remote service) pays a large fixed round-trip cost no matter how small it is.

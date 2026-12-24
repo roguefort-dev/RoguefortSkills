@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "disruptor-030",
+  "winner": "crossbeam-044",
+  "start": "several senders fill claimed places of a ring in any order, and readers need to know what is complete",
+  "result": "marks on the slots alone were 1.12-4.58x faster than letting any thread move the shared position with 1 to 7 senders, 1.14-5.95x with 3 readers of every message, 1.01-3.80x on two processors; against announcing in turn the dropped form was 0.56-1.84x with one reader and 0.51-1.44x with 3 readers (5 runs, base and native, Ryzen 9 7900X)"
+ }
+]

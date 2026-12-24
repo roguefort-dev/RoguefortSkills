@@ -1898,5 +1898,9 @@
  "libuv-093": {
   "before": "fn send_all(sock, buffers) {\n  let msg = { list: buffers.map(b => ({ base: b, len: b.length })), control: null };\n  return sys_send_message(sock, msg);        // structure is copied and checked\n}",
   "after": "fn send_all(sock, buffers) {\n  if (buffers.length == 1) {\n    return sys_send(sock, buffers[0], buffers[0].length);\n  }\n  let msg = { list: buffers.map(b => ({ base: b, len: b.length })), control: null };\n  return sys_send_message(sock, msg);\n}"
+ },
+ "zstd-149": {
+  "before": "function report(items, seconds):\n    return [items / seconds]             // says nothing about how it was reached",
+  "after": "// batches is counted once per group by the receiver; items >= batches >= 1\nfunction report(items, batches, seconds):\n    return [items / seconds, items / batches, 1 - batches / items]"
  }
 }
