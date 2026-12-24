@@ -12,7 +12,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - aeron-152 | Build the log writer as a garbage-free, batched pipeline | Pass one reusable builder down through formatters, encode into a preallocated buffer, and flush to the file once per drain rather than per line.
 - aeron-153 | Benchmark against a raw baseline of the underlying mechanism | Alongside the system benchmark, measure the bare primitive it is built on (raw UDP ping-pong) on the same machine, so the system's own overhead is visible as the difference.
 - aeron-154 | Keep frame pointers so hot spots stay measurable | Build native code with frame pointers, including leaf functions, so sampling profilers produce reliable stack traces in production builds.
-- bevy-158 | Read slow system statistics on a background task | If a measurement needs slow system calls, start it as a background task and publish the last finished value.
+- bevy-158 | Read slow system statistics on a background task | If a measurement needs slow system calls, start it as a background task and publish the last finished value. [path: system-statistics-read-in-a-loop]
 - bevy-162 | Age the allocator before a benchmark | A fresh program hands out slots in ascending order, which is the best case for caches.
 - bevy-163 | Measure at powers of ten instead of many close sizes | A suite that checks for regressions needs three or four sizes per case, spread by a constant factor.
 - blake3-046 | Vary the buffer offset within a page while benchmarking | Speed can depend on where a buffer starts relative to cache lines and pages.

@@ -1,0 +1,10 @@
+{"versions":["start: compiled in the loop","bevy-135 in the background, item left out","dolphin-217 in the background, general program meanwhile","ppsspp-179 in the background, wait at the use 2 rounds later","start: asked in each round","asked once a second in the loop","bevy-158 on a background task, once a second","start: in the loop","bevy-158 on another thread"],"cases":{
+"200 variants asked for over 1,000 rounds: longest round":{"unit":"ms","base":{"0":2629,"1":8,"2":11.35,"3":1308},"native":{"0":2629,"1":8,"2":11.35,"3":1308}},
+"200 variants asked for over 1,000 rounds: rounds over 16.7 ms":{"unit":"rounds","base":{"0":121,"1":0,"2":0,"3":66},"native":{"0":121,"1":0,"2":0,"3":66}},
+"200 variants asked for over 1,000 rounds: items not shown":{"unit":"item-rounds","base":{"0":0,"1":3921,"2":0,"3":375},"native":{"0":0,"1":3921,"2":0,"3":375}},
+"200 variants asked for over 1,000 rounds: items shown by the general program":{"unit":"item-rounds","base":{"0":0,"1":0,"2":3921,"3":0},"native":{"0":0,"1":0,"2":3921,"3":0}},
+"system statistics in 1,000 rounds: longest round":{"unit":"ms","base":{"4":38,"5":38,"6":8},"native":{"4":38,"5":38,"6":8}},
+"system statistics in 1,000 rounds: rounds over 16.7 ms":{"unit":"rounds","base":{"4":1000,"5":17,"6":0},"native":{"4":1000,"5":17,"6":0}},
+"system statistics in 1,000 rounds: greatest age of the value":{"unit":"ms","base":{"4":0,"5":959.9,"6":988.7},"native":{"4":0,"5":959.9,"6":988.7}},
+"measured: rounds of 0.1 ms, 1 ms of slow work now and then: longest round":{"unit":"us","base":{"7":1100,"8":116.7},"native":{"7":1100,"8":116.8}}
+}}

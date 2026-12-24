@@ -5,10 +5,10 @@ Draw-call and state batching, texture and shader caches, pipelines, presentation
 Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - bevy-139 | Carry a mode flag per item instead of switching state | If items that need no texture stand between textured ones, leave the texture bound. [path: draws-broken-by-a-mode]
-- bevy-141 | Upload only changed elements and scatter them on the device | Pack changed elements tightly into a small staging buffer with a list of their target positions.
+- bevy-141 | Upload only changed elements and scatter them on the device | Pack changed elements tightly into a small staging buffer with a list of their target positions. [path: uploads-of-changed-blocks]
 - bevy-144 | Draw what was visible last time first, then test the rest against it | Test all objects against the depth pyramid of the last frame and draw the survivors.
 - bevy-145 | Count the work groups while filling the queue | If a later stage works in groups of 64, raise its group count whenever a claimed queue position is a multiple of 64.
-- bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. (also: Cycles)
+- bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. (also: Cycles) [path: running-sum-on-threads]
 - bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word. [path: nearest-surface-for-each-pixel]
 - bevy-153 | Draw random samples once into tiles and let neighbours share a tile | Before the main pass, choose for example 128 tiles of 1,024 random lights and store all their data packed.
 - csound-092 | Let GPU threads add straight into the output instead of storing every part | When thousands of threads each compute one contribution to a shared output, they can add it with an atomic operation.
@@ -24,9 +24,9 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dolphin-128 | Rotate through several streaming buffers to avoid CPU–GPU stalls | If the CPU writes into a buffer the GPU is still reading, the driver must either block or copy. (also: PPSSPP, mGBA)
 - dolphin-137 | Give the driver everything it would otherwise compute or infer | Some API calls make the driver scan your data to find things you already know.
 - dolphin-139 | Collapse a two-pass effect into one pass, and don't write what isn't tested | A second geometry pass to produce one more output (such as destination alpha) doubles vertex and raster work.
-- dolphin-174 | Upload shader constants as one buffer, only when dirty | Setting uniforms one by one per draw costs a driver call each. (also: DuckStation)
+- dolphin-174 | Upload shader constants as one buffer, only when dirty | Setting uniforms one by one per draw costs a driver call each. (also: DuckStation) [path: uploads-of-changed-blocks]
 - dolphin-176 | Choose cheaper shader primitives and integer arithmetic | In generated shaders, call the specialized built-in (`exp2(x)` rather than `pow(2.0, x)`), because not every driver rewrites it.
-- dolphin-217 | Compile specialized code in the background and use a generic fallback meanwhile | Compiling a specialized variant on the critical path causes a hitch the first time each variant is needed. (also: V8, .NET, Cycles)
+- dolphin-217 | Compile specialized code in the background and use a generic fallback meanwhile | Compiling a specialized variant on the critical path causes a hitch the first time each variant is needed. (also: V8, .NET, Cycles) [path: slow-work-beside-a-loop]
 - dolphin-220 | Binary-search a dynamic index instead of switching on it | Some compilers and drivers lower a `switch` on a runtime value into a linear if-else chain.
 - dolphin-228 | Let the GPU consume formats it supports natively | Decompressing or reformatting data on the CPU before upload costs CPU time and bandwidth.
 - dolphin-236 | Defer device-to-host readbacks until a synchronization point | Reading results back from an asynchronous device (GPU, DMA engine, remote service) forces the host to wait until the device drains its queue.
@@ -63,7 +63,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-249 | Skip render passes that would have no effect | An intermediate pass costs a full-screen read and write of bandwidth.
 - duckstation-252 | Keep a small dedicated buffer for per-draw constants | Streaming a handful of per-draw constants through a big shared uniform ring brings alignment padding (often 256 bytes), map and unmap bookkeeping, and descriptor rebinding with every draw.
 - duckstation-253 | Do the CPU work before blocking on a fence, when it's safe | When the CPU must wait for submitted GPU work, check whether the next per-frame resource is already free.
-- duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset. (also: PCSX2, HarfBuzz)
+- duckstation-327 | Track a dirty rectangle so clears and copies cover only what changed | Keep the union of the areas actually written since the last reset. (also: PCSX2, HarfBuzz) [path: uploads-of-changed-blocks]
 - duckstation-328 | Skip redundant graphics-API state updates, and batch the ones you do make | Re-binding descriptors or setting state that hasn't changed, or isn't used, costs CPU in the driver. (also: Snes9x, Flycast, PCSX2)
 - duckstation-329 | Write GPU readback results with a compute shader directly into the destination buffer | The render-to-texture, copy-to-staging, read-back path adds a full intermediate surface and copy.
 - duckstation-330 | Change presentation mode per present instead of recreating the swap chain | Recreating a swap chain to toggle vsync is expensive and causes hitches, so with blocking vsync people skip presents instead.
@@ -121,7 +121,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-103 | Gate rare features with a specialization constant so they compile to nothing | Instead of a uniform branch or a precompiled variant per feature, use a constant that is set when the pipeline is created. (also: SPIRV-Tools)
 - filament-105 | Fetch morph targets on the GPU by vertex index instead of rewriting vertex buffers | Store all deltas once in a texture array indexed by vertex and target.
 - filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight. (also: Oxc)
-- filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands.
+- filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands. [path: steps-through-a-volume-with-empty-space]
 - filament-108 | Round pyramid sizes so every level halves exactly | Choose the base size as a multiple of 2 to the number of levels. (also: Bevy)
 - filament-109 | Find the lights for a pixel with a direct 3D grid index | Divide the view volume into cells, screen tiles by logarithmic depth slices, and store for every cell an offset and counts into a shared index list. [path: lights-for-each-pixel]
 - filament-110 | Use a 1D table when the function acts on each channel alone | A 3D colour table is needed only if channels interact.
@@ -170,7 +170,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - melonds-134 | Two-level tile binning with bitmasks | A tiled GPU rasteriser first assigns primitives to screen tiles so each tile only shades what touches it.
 - melonds-135 | Bucket GPU work by pipeline state with a counting sort, then dispatch per bucket | Branching on material or blend mode inside one shader causes divergence and register pressure. (also: Cycles)
 - melonds-136 | Let the GPU size its own dispatches (indirect dispatch) | If the CPU needs a count the GPU just produced, it must stall on a readback. (also: Mesa)
-- melonds-145 | Upload only the dirty sub-ranges of a GPU texture | Re-uploading a whole texture each frame wastes bus bandwidth when only a few blocks changed.
+- melonds-145 | Upload only the dirty sub-ranges of a GPU texture | Re-uploading a whole texture each frame wastes bus bandwidth when only a few blocks changed. [path: uploads-of-changed-blocks]
 - mesa-156 | Separate the test from the update to allow an early rejection | A routine may cancel its item late, and therefore the update of the shared state must wait until its end.
 - mesa-157 | Keep the farthest depth of each block and reject whole blocks | Store for every block of pixels one value that is at least as far as all depths in it.
 - mesa-158 | Discard small triangles that lie between the sample points | A pixel is drawn only if its centre lies in the triangle.
@@ -213,7 +213,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pcsx2-227 | Pick memory types by access direction | CPU-to-GPU upload buffers should be write-combined and coherent, so no flushes are needed. (also: Flycast, Mesa)
 - pcsx2-269 | Keep several batches open and resume the one that matches | A guest that switches back and forth between a few render states forces a flush at every switch, which produces many tiny draws. (also: Mesa)
 - pcsx2-271 | Push descriptors inline instead of allocating sets per frame | Allocating and updating descriptor sets from per-frame pools for every draw costs CPU time and pool management.
-- pcsx2-273 | Merge dirty rectangles into fewer uploads | Each texture upload has fixed driver and synchronization overhead.
+- pcsx2-273 | Merge dirty rectangles into fewer uploads | Each texture upload has fixed driver and synchronization overhead. [path: uploads-of-changed-blocks]
 - pcsx2-274 | Prove no overlap before paying for a hazard copy or barrier | Sampling from the render target being drawn normally needs a copy or a barrier. (also: Eigen)
 - pcsx2-276 | Stage constant data into device-local memory | Reading constants directly from CPU-visible upload heaps makes the GPU fetch them over the bus on every access.
 - pcsx2-298 | Cache pipeline objects under a packed state selector | Creating GPU pipeline objects is expensive. (also: Flycast, mGBA)

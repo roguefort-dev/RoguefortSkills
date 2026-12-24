@@ -1,9 +1,10 @@
-# Problems: compression (13)
+# Problems: compression (17)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - arguments-that-are-mostly-small | Store a stream of operations, some with an argument that is nearly always below 256 and never above 65,535, and run through it.
 - column-of-mostly-defaults | Work on a column in which most rows hold 0: sum and minimum of a function, a filter, or an addition to another column.
+- comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second.
 - equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 - letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
 - mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
@@ -15,5 +16,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - packet-numbers-seen-before | Refuse packets whose number was seen before or is older than a window.
 - page-with-levels-and-codes | Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups.
 - present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other.
+- tests-on-half-floats | Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
+- two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
+- unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 
-Pages in other lists that use a technique of this lens: best-hits-by-score-and-number, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, dictionary-rows-in-small-batches, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels
+Pages in other lists that use a technique of this lens: best-hits-by-score-and-number, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, dictionary-rows-in-small-batches, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance

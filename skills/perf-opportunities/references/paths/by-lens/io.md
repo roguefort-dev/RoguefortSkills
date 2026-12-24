@@ -7,4 +7,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - reads-a-decoder-will-make | A decoder needs some buffers of a file that lies behind slow requests; load them.
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already.
 
-Pages in other lists that use a technique of this lens: digest-over-scattered-pieces, history-of-changing-values, record-made-of-several-pieces
+Pages in other lists that use a technique of this lens: digest-over-scattered-pieces, history-of-changing-values, record-made-of-several-pieces, small-files-served-again-and-again, stored-reply-that-is-checked-again, tiles-missing-in-a-batch, undo-point-before-each-unit

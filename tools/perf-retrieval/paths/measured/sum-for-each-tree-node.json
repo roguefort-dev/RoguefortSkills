@@ -1,0 +1,8 @@
+{"versions":["scan at each level","embree-016 returned by the children","embree-016 read from the finished children","box2d-001 one backward sweep after"],"cases":{
+"500 items, leaves of 1, ns per item":{"unit":"ns","base":{"0":16.06,"1":11.5,"2":11.25,"3":8.315},"native":{"0":16.86,"1":16.97,"2":11.94,"3":8.46}},
+"500 items, leaves of 8, ns per item":{"unit":"ns","base":{"0":8.686,"1":3.647,"2":3.486,"3":3.115},"native":{"0":6.807,"1":3.486,"2":2.942,"3":2.482}},
+"30000 items, leaves of 1, ns per item":{"unit":"ns","base":{"0":26.49,"1":18.38,"2":17.65,"3":14.3},"native":{"0":24.98,"1":23.19,"2":17.92,"3":14.04}},
+"30000 items, leaves of 8, ns per item":{"unit":"ns","base":{"0":13.53,"1":4.016,"2":3.882,"3":3.47},"native":{"0":10.15,"1":4.521,"2":3.765,"3":3.267}},
+"1000000 items, leaves of 1, ns per item":{"unit":"ns","base":{"0":30.31,"1":18.12,"2":17.41,"3":14.16},"native":{"0":27.27,"1":22.97,"2":17.45,"3":14.27}},
+"1000000 items, leaves of 8, ns per item":{"unit":"ns","base":{"0":16.83,"1":3.73,"2":3.52,"3":3.136},"native":{"0":11.5,"1":3.792,"2":3.188,"3":2.63}}
+}}

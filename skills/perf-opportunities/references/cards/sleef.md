@@ -18,7 +18,7 @@ Why it is faster: Half the range cuts the number of terms almost by half. The ol
 Applies elsewhere: Web / backend: Merge several ratios of a report into one division of products. • Native / systems: Compute a quotient and its inverse case with one divider pass by exchanging the operands. • Audio / DSP / graphics: Derive a filter coefficient that needs tan(x) from a short polynomial and the division of the formula itself. • Embedded: Save table space: tabulate half the range and double by formula.
 Watch out: The denominator 1 − u² must not come near zero; for |r| ≤ π/4 it stays above 0.8. The snippet model uses plain series coefficients, so its number of terms gives about ten digits; fitted coefficients reach more.
 Seen in SLEEF: ca4fd109fe 2019-02-13 The 3.5 ULP tangent goes from 16 to 9 coefficients at half the angle and ends in one division with exchanged operands, where a reciprocal and a select had been. The message gives 1.17 for old time divided by new time, together with the tree evaluation of the same commit. • 1be36545bb 2019-05-12 Lowers the limit for the shorter reduction from 1e7 to 1e6, because the error of this tangent had exceeded 3.5 ULP on very rare occasions.
-Where it doesn't help: when each angle waits for the one before: use `highway-039` (Evaluate polynomials as a tree rather than as one chain); one long polynomial as a tree ran 1.27-1.64x faster • in plain loops without wide instructions: use `highway-039` (Evaluate polynomials as a tree rather than as one chain); the same tree ran 1.30-1.32x faster
+Where it doesn't help: when each angle waits for the one before: see the path `tangent-of-angles`; one long polynomial as a tree ran 1.27-1.64x faster • in plain loops without wide instructions: see the path `tangent-of-angles`; the same tree ran 1.30-1.32x faster
 
 ### sleef-005 — Derive a family of functions from one well-chosen kernel
 Lens: algorithms · Source: SLEEF
@@ -72,7 +72,7 @@ Why it is faster: The additional precision and one reduction disappear, because 
 Applies elsewhere: Web / backend: Treat percentages, powers of ten or whole hours in a separate short routine. • Native / systems: Write a shift version for sizes that are powers of two. • Audio / DSP / graphics: Convert semitones or decibels to gain with a power of two kernel. • Embedded: Scale by powers of two through the exponent field.
 Watch out: Each kernel needs its own error analysis and tests. For base 10 the constant remains and is subtracted in two parts.
 Seen in SLEEF: 6df80b4044 2017-10-19 Adds kernels of their own for 2ˣ, 10ˣ and log₁₀, which had called the general functions with a product in pairs. The message gives 2.74, 2.45 and 1.39 for old time divided by new time.
-Where it doesn't help: when each number waits for the one before: use `v8-083` (Combine a table with a short polynomial); a table of 32 powers ran 1.30-1.39x faster; with the polynomial as a tree the kernel won again, 1.08-1.28x
+Where it doesn't help: when each number waits for the one before: see the path `two-to-the-power-of-x`; a table of 32 powers ran 1.30-1.39x faster; with the polynomial as a tree the kernel won again, 1.08-1.28x
 
 ### sleef-021 — Search for good constants after they have been rounded to the real number format
 Lens: cpu-microopt · Source: SLEEF

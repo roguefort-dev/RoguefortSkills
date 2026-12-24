@@ -1,0 +1,8 @@
+{"versions":["start: a full pass for each bit","croaring-022: a pass for each bit that ends at the first set bit","the same, stop at the first odd sample","the same OR over the whole block","flac-024, OR tested after 64 samples","velox-026: OR and AND over the whole block","trailing zeros of each sample, smallest (not in a card)"],"cases":{
+"24-bit music, blocks of 4096: ns for a block":{"unit":"ns","base":{"0":600.9,"1":2.596,"2":1.833,"3":105.6,"4":2.979,"5":200.3,"6":7731},"native":{"0":213.9,"1":1.896,"2":1.719,"3":102.8,"4":4.594,"5":107.5,"6":111.4}},
+"16-bit music in 24 bits, blocks of 4096: ns for a block":{"unit":"ns","base":{"0":5369,"1":9363,"2":800,"3":104.9,"4":233.6,"5":200.3,"6":7619},"native":{"0":1947,"1":9363,"2":1560,"3":102.1,"4":261.3,"5":108.3,"6":109.9}},
+"every fourth block has 8 unused bits, blocks of 4096: ns for a block":{"unit":"ns","base":{"0":1815,"1":2344,"2":246.7,"3":104.9,"4":62.09,"5":200.3,"6":7538},"native":{"0":612.5,"1":2344,"2":392.5,"3":97.86,"4":66.91,"5":98.52,"6":104.7}},
+"nearly silent, few samples are not zero, blocks of 4096: ns for a block":{"unit":"ns","base":{"0":617,"1":268.3,"2":117,"3":105.4,"4":25.16,"5":201.3,"6":826.3},"native":{"0":203.8,"1":267,"2":176.2,"3":99.34,"4":23.81,"5":100,"6":106.4}},
+"one unused bit, blocks of 4096: ns for a block":{"unit":"ns","base":{"0":1219,"1":1565,"2":797.5,"3":105.4,"4":233.6,"5":200.3,"6":7575},"native":{"0":405.6,"1":1565,"2":1560,"3":97.81,"4":260.4,"5":98.52,"6":105}},
+"silence, blocks of 4096: ns for a block":{"unit":"ns","base":{"0":409.4,"1":783.8,"2":800,"3":104.9,"4":234,"5":200.7,"6":784.4},"native":{"0":133.9,"1":783.3,"2":1560,"3":101.9,"4":260.3,"5":108.3,"6":110.2}}
+}}

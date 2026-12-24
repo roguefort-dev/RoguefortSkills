@@ -1,0 +1,14 @@
+{"versions":["start: files in turn","caffeine-084 hash of each test","hash of each file","tests in turn","known times, longest first","ffmpeg-210 one queue for all machines"],"cases":{
+"40 files, 4 machines: slowest machine":{"unit":"times the mean","base":{"0":1.952,"1":1.301,"2":1.979,"3":1.264,"4":1.001,"5":1.054},"native":{"0":1.952,"1":1.301,"2":1.979,"3":1.264,"4":1.001,"5":1.054}},
+"40 files, 4 machines: tests that change machine when one test is added":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":54.68,"4":62.35,"5":40.47},"native":{"0":0,"1":0,"2":0,"3":54.68,"4":62.35,"5":40.47}},
+"40 files, 16 machines: slowest machine":{"unit":"times the mean","base":{"0":5.466,"1":2.354,"2":5.723,"3":2.225,"4":1.474,"5":1.793},"native":{"0":5.466,"1":2.354,"2":5.723,"3":2.225,"4":1.474,"5":1.793}},
+"40 files, 16 machines: tests that change machine when one test is added":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":54.68,"4":75.93,"5":50.51},"native":{"0":0,"1":0,"2":0,"3":54.68,"4":75.93,"5":50.51}},
+"40 files, 64 machines: slowest machine":{"unit":"times the mean","base":{"0":19.87,"1":6.34,"2":20.68,"3":6.179,"4":5.29,"5":5.548},"native":{"0":19.87,"1":6.34,"2":20.68,"3":6.179,"4":5.29,"5":5.548}},
+"40 files, 64 machines: tests that change machine when one test is added":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":54.68,"4":77.61,"5":53.35},"native":{"0":0,"1":0,"2":0,"3":54.68,"4":77.61,"5":53.35}},
+"400 files, 4 machines: slowest machine":{"unit":"times the mean","base":{"0":1.466,"1":1.099,"2":1.449,"3":1.083,"4":1,"5":1.005},"native":{"0":1.466,"1":1.099,"2":1.449,"3":1.083,"4":1,"5":1.005}},
+"400 files, 4 machines: tests that change machine when one test is added":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":50.3,"4":62.02,"5":37.48},"native":{"0":0,"1":0,"2":0,"3":50.3,"4":62.02,"5":37.48}},
+"400 files, 16 machines: slowest machine":{"unit":"times the mean","base":{"0":3.187,"1":1.397,"2":3.17,"3":1.331,"4":1,"5":1.081},"native":{"0":3.187,"1":1.397,"2":3.17,"3":1.331,"4":1,"5":1.081}},
+"400 files, 16 machines: tests that change machine when one test is added":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":50.3,"4":77.16,"5":46.95},"native":{"0":0,"1":0,"2":0,"3":50.3,"4":77.16,"5":46.95}},
+"400 files, 64 machines: slowest machine":{"unit":"times the mean","base":{"0":9.692,"1":2.259,"2":9.673,"3":2.179,"4":1.086,"5":1.624},"native":{"0":9.692,"1":2.259,"2":9.673,"3":2.179,"4":1.086,"5":1.624}},
+"400 files, 64 machines: tests that change machine when one test is added":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":50.3,"4":80.4,"5":49.28},"native":{"0":0,"1":0,"2":0,"3":50.3,"4":80.4,"5":49.28}}
+}}

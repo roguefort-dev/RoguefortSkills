@@ -187,7 +187,7 @@ Why it is faster: The general addition looks up the types and creates a new obje
 Applies elsewhere: Web / backend: Keep arrays of plain numbers separate from arrays with mixed content. • Native / systems: Add in 64 bits and change to a wide type only on overflow. • Audio / DSP / graphics: Accumulate in integers per block and convert at the end. • Embedded: Add 16-bit values in a 32-bit register and transfer in time to 64 bits.
 Watch out: Do not repeat or lose the element at which the change happens. Types derived from the number type may define their own addition, so check the exact type. For floating point numbers, the order of the additions must stay the same if the result has to be equal.
 Seen in CPython: 3f8caa3ba7 2007-10-24 The built-in sum adds integers in a machine word with an overflow test, and floating point numbers in a machine number, and goes over to the general addition otherwise.
-Where it doesn't help: when the sum leaves 64 bits: it gained only 0.96-1.51x; adding in 128 bits at once gave 8.18-48.1x • when the list may hold the numbers themselves and not references to objects: use `duckdb-113` (Keep hot paths on raw typed arrays, not boxed dynamic values); plain numbers in the list gave 13.2-83.5x, this 3.19-44.1x
+Where it doesn't help: when the sum leaves 64 bits: it gained only 0.96-1.51x; adding in 128 bits at once gave 8.18-48.1x • when the list may hold the numbers themselves and not references to objects: see the path `sum-of-number-objects`; plain numbers in the list gave 13.2-83.5x, this 3.19-44.1x
 
 ### cpython-098 — Generate machine code by copying prepared pieces and filling in the holes
 Lens: compiler-build · Source: CPython
@@ -212,7 +212,7 @@ Why it is faster: Reserving the additional digit for safety is nearly always wro
 Applies elsewhere: Web / backend: Compute the exact encoded length first if the check is cheap, instead of the worst case. • Native / systems: Encoders: reserve the escape space only if the first pass found a character to escape. • Audio / DSP / graphics: Estimate the vertex count from the input and enlarge only in special cases. • Embedded: Fixed message buffers can be smaller if the worst case is excluded by a check.
 Watch out: The numbers must be in normal form, with a top digit that is not zero, except for zero itself. The limit must be "largest digit" and not one more, because a carry can come from the lower digits.
 Seen in CPython: e59260b1c0 2026-11-18 The addition of long integers reserves the additional digit only if the top digits add up to at least the largest digit value.
-Where it doesn't help: when time counts and not memory: it saved 4 bytes for each number but no time, 0.91-1.03x • for adding a small number to one of 200 digits or more: use `golang-080` (Stop a carry loop as soon as nothing is carried); ending the loop when no carry is left gave 1.47-4.53x
+Where it doesn't help: when time counts and not memory: it saved 4 bytes for each number but no time, 0.91-1.03x • for adding a small number to one of 200 digits or more: see the path `small-number-added-to-a-long-one`; ending the loop when no carry is left gave 1.47-4.53x
 
 ### cpython-138 — Count references of the owning thread without atomic operations
 Lens: concurrency · Source: CPython

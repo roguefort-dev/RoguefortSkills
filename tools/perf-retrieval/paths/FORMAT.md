@@ -12,7 +12,7 @@ A reuse | if each query is new    a condition of your own (see below), with the 
 1 `redis-042` what this version looks like in code
 3 {avx2} `redis-042` `simdjson-067` ...
 > size: up to 64,000 keys; hits: most absent | regular expression for the names of the measured cases | note, if one is needed
-> size: millions of keys | pattern | @bytes          a case about another unit than time
+> size: millions of keys | pattern | @bytes          a case about another unit than time ("ns per step", "us a chain" count as time)
 U pattern | why these measured cases are not a case for a reader
 X other-slug | when to use that page instead
 N A condition for a correct result, or another short note.

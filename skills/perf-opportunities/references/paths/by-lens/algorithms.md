@@ -1,8 +1,9 @@
-# Problems: algorithms (130)
+# Problems: algorithms (169)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - absent-keys-and-table-fill | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it.
+- add-a-batch-to-a-sorted-list | A batch of new entries, some of them known already, comes to a sorted list without duplicates.
 - add-many-ids-to-a-set | Add batches of 32-bit ids to a set.
 - any-entry-taken-until-none-is-left | Take any entry out of a table, again and again, until it is empty.
 - batches-of-mixed-kinds | Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot.
@@ -72,6 +73,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - line-of-a-step-in-packed-pairs | The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps.
 - line-of-a-text-position | Find the line number of positions in a text; an index of the text was made before.
 - lines-of-positions-without-an-index | Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too.
+- linked-chain-cycle-guard | Follow a chain of links from untrusted data, add up the sizes, and refuse a chain that runs in a circle.
 - links-of-consumed-nodes | Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
 - lone-items-between-two-points | On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone between the king and an attacker on the same line.
 - lower-triangle-times-matrix | Add the product of a lower triangular matrix and a rectangular one to a third matrix.
@@ -79,6 +81,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - many-equations-of-signatures | Tell for each of many public signatures whether its equation on the curve holds.
 - many-keys-searched-in-one-sorted-list | Find the places of many keys in one sorted list.
 - map-from-small-codes | A map from small whole numbers to values.
+- mean-and-deviation-over-image-windows | For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it.
 - merge-blocks-that-rarely-overlap | Merge sorted lists whose rows lie in blocks; long stretches may come from one list.
 - merge-rows-of-many-columns | Merge sorted inputs whose rows have many columns.
 - merge-runs-of-plain-numbers | Merge sorted runs of plain whole numbers into one sorted run.
@@ -96,6 +99,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - order-of-small-counts | Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
 - outputs-that-are-signed-sums | Each of n outputs is a sum of the same n inputs, each with a plus or a minus sign.
 - pairs-of-points-that-lie-close | Find all pairs of points that differ by no more than a small tolerance on each axis.
+- pairs-with-a-larger-left-value | For each row of a list "right", in the order of its values, find the first larger row of a sorted list "left"; rows without one are left out.
 - parents-made-from-children | Make each parent after all its children.
 - parts-of-a-message-in-any-order | Put the parts of a message together that arrive in any order and sometimes twice, and notice when it is complete.
 - pivots-chosen-on-a-sketch | Choose some columns of a matrix one after another, each time the one with the largest rest after the chosen ones are taken off.
@@ -122,15 +126,50 @@ Format: `page | problem`. The page is ../<page>.md.
 - root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 - rotate-by-a-secret-amount | Rotate a short buffer of bytes by an amount that must not show in time or memory accesses.
 - rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span.
+- rows-picked-from-many-batches | Build a column from a list of (batch, row) pairs, where each batch knows how its values are stored.
+- rows-with-a-larger-partner | Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
+- running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
+- sequences-joined-one-after-another | Join sequences one after another, then go through the items of the result once.
+- sets-checked-for-overlap | Check that no id occurs in two of many small sets, and name the first set that shares an id with an earlier one.
+- settings-tried-on-a-picture | Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way.
+- short-label-of-a-shared-graph | Give each node of a graph of expressions a name: its text with all parts written out, cut after a fixed number of bytes.
 - short-text-keys-in-a-table | Give each different short text a number with a hash table.
 - sine-and-cosine-of-every-angle | The sine and the cosine of every angle of a list of 64-bit floats.
+- small-map-with-one-value-changed | Make a new version of a map that is never changed, in which one key that it already has gets another value; older versions stay readable.
+- smallest-k-with-row | Find the rows with the k smallest values, in order, and read a wide part of those rows.
+- solve-small-symmetric-system | Solve 3 or 4 linear equations with a symmetric matrix.
+- sort-by-many-number-columns | Give the order of rows by several columns of whole numbers.
+- sorted-items-above-a-limit | Give all items at or above a limit, from large to small.
 - spare-room-of-several-heaps | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
+- square-of-a-long-number | Work out the exact square of a number of 2 to 1,000 words of 64 bits.
 - states-found-by-many-settings | Look up a state in a hash map by a key of about ten small settings.
+- steps-through-a-volume-with-empty-space | Find how much light passes a box of densities along a ray; a large part of the box is empty.
+- stored-signal-read-between-its-samples | Read a signal at a delay between its samples, with an interpolating polynomial of order 1 to 7.
+- sum-for-each-tree-node | Build a tree over a range that is cut in halves, with the bounds of its range in each node.
+- sum-of-4-to-200-terms | Add 4 to 200 terms, each worked out by itself (a product, or a root).
+- sums-over-image-windows | For every position in a picture of 8-bit pixels, add up the pixels of the window around it.
+- table-of-multiples-for-one-use | Multiply a point of a curve by a public number, with a small table of odd multiples of this point made first.
 - table-ordered-by-level | Bring the entries of a table into the order of their level (a few levels), so that each phase finds its part at the start.
 - take-excluded-ids-out | Copy a sorted list of ids without those of a second sorted list.
+- take-rows-by-a-list-of-numbers | Copy the rows that a list of row numbers names out of one or several columns.
+- tangent-of-angles | The tangent of every angle of a list of 64-bit floats.
+- threads-filter-into-one-array | Threads test the items of an input and write the converted valid ones into one array without gaps.
+- threads-partition-an-array | Bring the items of a large array that pass a test to the left side and the others to the right.
 - time-of-a-log-line | Write a point in time as text with date and time of day.
+- total-over-a-long-moving-window | The total of the last W values is asked for again and again while the window moves over a long list.
+- tree-after-items-moved | Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
+- tree-of-links-from-untrusted-data | Walk a tree of links from untrusted data, add up the sizes, and stop if the links do not form a tree.
+- undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
+- unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text.
+- unused-low-bits-of-a-block | How many low bits are zero in every sample of a block.
 - value-for-each-constant | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
+- values-passed-down-a-tree | Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
+- what-came-and-what-left | Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round.
 - whole-power-with-a-varying-exponent | A whole number raised to a small power that differs from value to value.
+- width-of-search-nodes | Find the first key that is not below x in a sorted array that rarely changes.
 - window-edges-over-sorted-times | Find both edges of a sliding time window in a sorted list of times, for many output points.
+- window-with-the-lowest-sum | The smallest sum of W neighbours in a long series of whole numbers.
+- words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
+- write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: allocate-from-fixed-region, bit-for-each-comparison, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, split-of-a-cache-for-changing-use, totals-by-a-short-key, visit-hit-children
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, bit-for-each-comparison, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, columns-by-a-merge-plan, correlation-at-many-lags, cosine-of-every-angle, count-keys-in-threads, dictionaries-merged-into-one, entries-with-own-lifetimes, group-by-two-dictionary-columns, hash-table-churn-deletions, items-of-a-source-into-one-array, log-line-from-its-parts, mostly-zero-bytes-times-a-small-matrix, nearest-of-a-few-centres, nearest-surface-for-each-pixel, new-keys-in-a-full-cache, nudge-values-of-a-small-grid, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

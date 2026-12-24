@@ -124,7 +124,7 @@ Why it is faster: Keys that never return take a few bits instead of several coun
 Applies elsewhere: Web / backend: Counting visitors, terms or addresses with many one-time values. • Native / systems: Deciding what is worth writing to a slower cache level. • Audio / DSP / graphics: Marking tiles or notes that were used at least twice before caching them. • Embedded: Counting radio or bus addresses with little RAM.
 Watch out: The snippet assumes an exact set; a real Bloom filter sometimes claims to know a new key, so the first sighting then goes to the counters. In the project this stayed an option of the simulator.
 Seen in Caffeine: 7ee54e19f7 2016-05-29 Adds such a filter, called doorkeeper, to the simulator, switched off by default. The message says a cursory look shows 25% less space for small caches with short traces and that better parameters still have to be found.
-Where it doesn't help: when speed matters more than the last few wrong estimates: use `rocksdb-038` (Confine all probes for a key to one cache line); counters in one cache line without a bitmap ran 1.32-1.64x faster, with 1-3.9% instead of 0.05-0.16% errors
+Where it doesn't help: when speed matters more than the last few wrong estimates: see the path `use-counts-in-little-memory`; counters in one cache line without a bitmap ran 1.32-1.64x faster, with 1-3.9% instead of 0.05-0.16% errors
 
 ### caffeine-030 — Set one bit on a hit and do the ordering work only when something is evicted
 Lens: caching · Source: Caffeine · Also: CPython, Cycles
@@ -196,7 +196,7 @@ Why it is faster: The time falls nearly by the number of machines, without a cen
 Applies elsewhere: Web / backend: End-to-end tests over several browsers. • Native / systems: Splitting keys or files over workers without a coordinator. • Audio / DSP / graphics: Render farms that split by frame and tile. • Embedded: Test benches with several boards.
 Watch out: The hash balances numbers, not times; a few very slow tests still need care. Changing the number of machines moves nearly all the tests, which matters if results are cached per shard.
 Seen in Caffeine: ddf801387c 2026-01-21 Splits the tests into shards so that the work is spread more evenly over the jobs. • 9257e89ba8 2026-02-12 Decides the shard when the tests are discovered, by a hash of the test method.
-Where it doesn't help: when test times differ a lot and all machines can ask one server: use `ffmpeg-210` (Let any idle worker take the next independent task, with scratch state owned per worker); counted: the slowest machine took 1.01-5.6 times the mean with one shared queue against 1.1-6.3 with the hash • when test times are known from an earlier run: counted: sharing out by time gave 1-5.3 times the mean against 1.1-6.3 with the hash
+Where it doesn't help: when test times differ a lot and all machines can ask one server: see the path `tests-over-machines`; counted: the slowest machine took 1.01-5.6 times the mean with one shared queue against 1.1-6.3 with the hash • when test times are known from an earlier run: counted: sharing out by time gave 1-5.3 times the mean against 1.1-6.3 with the hash
 
 ### caffeine-091 — Use the result of what you measure, or the compiler measures an empty loop
 Lens: observability · Source: Caffeine · Also: Go

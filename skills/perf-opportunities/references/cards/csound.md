@@ -27,7 +27,7 @@ Why it is faster: Silence, which is common, costs two comparisons per sample ins
 Applies elsewhere: Web / backend: Rolling statistics can return at once for idle periods. • Native / systems: Occupancy counters in front of bitmap scans. • Audio / DSP / graphics: Analysis and reverb stages during silence. • Embedded: Lets a sensor node skip its processing while the input rests.
 Watch out: Real recordings rarely contain exact zeros; a threshold would be needed there and changes the result. The counter must start in agreement with the contents of the window.
 Seen in Csound: 2d838e9d23 2026-11-18 Skipped the update of the sliding transform when the entering and leaving sample are equal, in order to preserve the sums, according to the subject line. • 6062376280 2026-11-19 Counted the nonzero samples in the window, cleared the sums when the count reached zero and skipped updates while it stayed there.
-Where it doesn't help: when the window is never silent: it gained nothing, 0.92-1.00x • for signals with notes and pauses: use `mgba-080` (Classify state as "can't affect output" and short-circuit it); a flag for each block gained 2.3-6.9x, counting values 1.00-4.17x • when the window moves in long steps: it ran at 0.59-1.61x of updating always
+Where it doesn't help: when the window is never silent: it gained nothing, 0.92-1.00x • for signals with notes and pauses: see the path `weighted-sums-over-a-window-that-is-often-silent`; a flag for each block gained 2.3-6.9x, counting values 1.00-4.17x • when the window moves in long steps: it ran at 0.59-1.61x of updating always
 
 ### csound-044 — Bind call parameters to the caller's storage once instead of copying them every call
 Lens: compiler-build · Source: Csound
@@ -63,7 +63,7 @@ Why it is faster: Workers do not have to test all blocked tasks again and again,
 Applies elsewhere: Web / backend: Park a waiting request on one missing resource instead of polling all of them. • Native / systems: Job systems, build tools and futures with several inputs. • Audio / DSP / graphics: Audio graphs run thousands of times per second and must not allocate while they do. • Embedded: One node per task gives a fixed memory bound.
 Watch out: A counter of open predecessors per task is simpler and also avoids polling, but every finished predecessor then has to visit all its successors. The marker must differ from an empty list.
 Seen in Csound: 0ea5ec7545 2013-02-18 Gave every task one preallocated watch node and stored the dependencies as rows of bytes. • 78e671b42c 2013-02-26 Took the list of a finished task and installed the existing end marker in one compare-and-swap; before, the list was read and marked in two plain steps.
-Where it doesn't help: with 8 threads and tasks that wait for dozens of others: use `ffmpeg-227` (Break work into dependency-ordered stage tasks and keep the ready queue O(1)); a counter of open inputs for each task was as fast or up to 1.41x faster; waiting for whole layers was faster than both • with about two inputs for each task: it tied with counters of open inputs, 0.92-1.01x
+Where it doesn't help: with 8 threads and tasks that wait for dozens of others: see the path `tasks-that-wait-for-others`; a counter of open inputs for each task was as fast or up to 1.41x faster; waiting for whole layers was faster than both • with about two inputs for each task: it tied with counters of open inputs, 0.92-1.01x
 
 ### csound-092 — Let GPU threads add straight into the output instead of storing every part
 Lens: gpu-rendering · Source: Csound

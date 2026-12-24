@@ -27,7 +27,7 @@ Why it is faster: Testing each bit position separately reads the block once per 
 Applies elsewhere: Web / backend: Detect that all timestamps are whole seconds or that all prices are multiples of a power of two. • Native / systems: Find the common alignment of a set of addresses or sizes. • Audio / DSP / graphics: Recognise 16-bit audio in a 24-bit file and code it with 16 bits. • Embedded: Drop constant low bits of converter readings before sending them.
 Watch out: A block with only zeros has no lowest set bit and needs its own answer. The early stop is what makes the check cheap for ordinary data.
 Seen in FLAC: 859bc548ce 2001-03-27 Added the detection of wasted low bits: the samples are ORed until one is odd, the zero bits at the bottom are counted, and all samples are shifted down if there are any.
-Where it doesn't help: when most blocks do have unused low bits, or are silent: use `velox-026` (Find bits that never change with one OR and one AND over the data); one OR and AND over the whole block ran 1.16-2.64x faster
+Where it doesn't help: when most blocks do have unused low bits, or are silent: see the path `unused-low-bits-of-a-block`; one OR and AND over the whole block ran 1.16-2.64x faster
 
 ### flac-042 — Turn a step that must stay serial into a job that one worker at a time takes over
 Lens: concurrency · Source: FLAC

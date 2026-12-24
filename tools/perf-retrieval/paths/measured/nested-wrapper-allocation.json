@@ -1,0 +1,10 @@
+{"versions":["heap per stage","spare room","scratch stack"],"cases":{
+"chains of 1 to 1 stages, one at a time":{"unit":"ns per stage","base":{"0":24.41,"1":24.78,"2":3.088},"native":{"0":24.98,"1":24.15,"2":3.035}},
+"chains of 2 to 6 stages, one at a time":{"unit":"ns per stage","base":{"0":27.11,"1":8.239,"2":2.759},"native":{"0":27.03,"1":8.101,"2":2.71}},
+"chains of 10 to 10 stages, one at a time":{"unit":"ns per stage","base":{"0":24.94,"1":4.562,"2":2.206},"native":{"0":25.13,"1":4.463,"2":2.214}},
+"chains of 40 to 40 stages, one at a time":{"unit":"ns per stage","base":{"0":24.22,"1":4.978,"2":2.503},"native":{"0":24.42,"1":4.932,"2":2.513}},
+"chains of 1 to 1 stages, 1,000 alive":{"unit":"ns per stage","base":{"0":28.85,"1":60.9},"native":{"0":28.84,"1":60.39}},
+"chains of 2 to 6 stages, 1,000 alive":{"unit":"ns per stage","base":{"0":37.99,"1":22.94},"native":{"0":37.18,"1":22.65}},
+"chains of 10 to 10 stages, 1,000 alive":{"unit":"ns per stage","base":{"0":37.75,"1":10.74},"native":{"0":37.83,"1":10.55}},
+"chains of 40 to 40 stages, 1,000 alive":{"unit":"ns per stage","base":{"0":42.11,"1":20.41},"native":{"0":42.67,"1":20.42}}
+}}

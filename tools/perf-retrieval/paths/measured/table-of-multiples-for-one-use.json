@@ -1,0 +1,8 @@
+{"versions":["start: Z = 1, an inverse for each entry","boringssl-009: Z = 1, one inverse for all entries","libsodium-037: every entry with its own Z"],"cases":{
+"the table alone":{"unit":"ns","base":{"0":18320,"1":3709,"2":980.6},"native":{"0":19540,"1":3819,"2":962.7}},
+"size of the table":{"unit":"bytes","base":{"0":960,"1":960,"2":1280},"native":{"0":960,"1":960,"2":1280}},
+"table and 1 use":{"unit":"ns","base":{"0":46220,"1":31530,"2":29260},"native":{"0":47240,"1":31590,"2":29070}},
+"table and 4 uses":{"unit":"ns","base":{"0":123600,"1":109000,"2":107700},"native":{"0":123300,"1":107600,"2":106500}},
+"table and 16 uses":{"unit":"ns","base":{"0":433000,"1":417600,"2":420200},"native":{"0":428700,"1":412800,"2":414600}},
+"table and 64 uses":{"unit":"ns","base":{"0":1674000,"1":1660000,"2":1678000},"native":{"0":1651000,"1":1633000,"2":1657000}}
+}}

@@ -1,0 +1,8 @@
+{"versions":["widen each, with cases","widen each without a branch","whole-number test, plain loop","eigen compare, mask, count bits","eigen, two vectors per mask","highway-073 count in the lanes","eigen compare as whole numbers, plain loop","eigen compare as whole numbers, in lanes","ffmpeg-296 widen with the instruction"],"cases":{
+"not zero, 100":{"unit":"ps","base":{"0":705.3,"1":517.1,"2":105.7,"3":170.4,"4":117.4,"5":77.58},"native":{"0":160.8,"1":267.2,"2":60.17,"3":75.78,"4":57.42,"5":76.92,"8":74.4}},
+"less than, 100":{"unit":"ps","base":{"0":1576,"1":977,"6":325.2,"7":224.2},"native":{"0":391.9,"1":345.4,"6":131.2,"7":116.7,"8":94.85}},
+"not zero, 4096":{"unit":"ps","base":{"0":680.7,"1":527,"2":73.57,"3":133.5,"4":66.69,"5":49.8},"native":{"0":130.1,"1":134.7,"2":16.37,"3":36.03,"4":21.28,"5":49.47,"8":39.24}},
+"less than, 4096":{"unit":"ps","base":{"0":1544,"1":898.2,"6":276.9,"7":162},"native":{"0":313.3,"1":202.2,"6":49.32,"7":76.83,"8":40.84}},
+"not zero, 1000000":{"unit":"ps","base":{"0":1738,"1":529.9,"2":72.02,"3":134.4,"4":66,"5":47.68},"native":{"0":129.8,"1":135.7,"2":16.46,"3":37.41,"4":20.51,"5":47.83,"8":39.59}},
+"less than, 1000000":{"unit":"ps","base":{"0":4355,"1":885.8,"6":273.9,"7":160.4},"native":{"0":313.9,"1":205.7,"6":48.71,"7":76.03,"8":39.72}}
+}}

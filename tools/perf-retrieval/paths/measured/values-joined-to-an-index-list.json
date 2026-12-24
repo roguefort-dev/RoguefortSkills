@@ -1,0 +1,10 @@
+{"versions":["joined copy, one by one","astcenc-078 follow the index, one by one","joined copy, gather","astcenc-078 follow the index, two gathers","weights applied to the values once for 8 tables","joined copy","astcenc-078 lists only"],"cases":{
+"4 tables: ns per entry":{"unit":"ns","base":{"0":0.2505,"1":0.2697,"2":0.2899,"3":0.4982,"4":0.1687},"native":{"0":0.2514,"1":0.3168,"2":0.2735,"3":0.4706,"4":0.2016}},
+"4 tables, set-up: ns per table":{"unit":"ns","base":{"5":47.75,"6":7.817},"native":{"5":46.71,"6":7.767}},
+"256 tables: ns per entry":{"unit":"ns","base":{"0":0.2643,"1":0.2803,"2":0.3045,"3":0.5055,"4":0.1808},"native":{"0":0.2721,"1":0.3239,"2":0.2816,"3":0.4766,"4":0.2139}},
+"256 tables, set-up: ns per table":{"unit":"ns","base":{"5":52.1,"6":2.141},"native":{"5":52.52,"6":2.14}},
+"4096 tables: ns per entry":{"unit":"ns","base":{"0":0.318,"1":0.2942,"2":0.3577,"3":0.51,"4":0.1865},"native":{"0":0.3158,"1":0.3397,"2":0.3369,"3":0.4806,"4":0.2225}},
+"4096 tables, set-up: ns per table":{"unit":"ns","base":{"5":93.26,"6":5.282},"native":{"5":91.87,"6":5.26}},
+"32768 tables: ns per entry":{"unit":"ns","base":{"0":0.3489,"1":0.3341,"2":0.3742,"3":0.5293,"4":0.2327},"native":{"0":0.3552,"1":0.3786,"2":0.3784,"3":0.5007,"4":0.2648}},
+"32768 tables, set-up: ns per table":{"unit":"ns","base":{"5":87.73,"6":30.19},"native":{"5":89.34,"6":15.09}}
+}}

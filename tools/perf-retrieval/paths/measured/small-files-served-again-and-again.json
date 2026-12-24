@@ -1,0 +1,11 @@
+{"versions":["start: nginx-075, handle kept, read for each answer","no cache: open each time","fasthttp-025, small contents in memory","all contents in memory","adapted: victoriametrics-097, each file mapped"],"cases":{
+"256 files of 200 bytes to 8 KB":{"unit":"ns","base":{"0":2376,"1":27880,"2":788.7,"3":852.4,"4":889.9},"native":{"0":2393,"1":28040,"2":811.6,"3":877.2,"4":890.9}},
+"256 files of 200 bytes to 8 KB, open handles":{"unit":"handles","base":{"0":256,"1":0,"2":0,"3":0,"4":256},"native":{"0":256,"1":0,"2":0,"3":0,"4":256}},
+"256 files of 200 bytes to 8 KB, content held":{"unit":"KB","base":{"0":0,"1":0,"2":560.8,"3":560.8,"4":0},"native":{"0":0,"1":0,"2":560.8,"3":560.8,"4":0}},
+"256 files of 64 KB":{"unit":"ns","base":{"0":5021,"1":30790,"2":4517,"3":2584,"4":2615},"native":{"0":5296,"1":31120,"2":4581,"3":2675,"4":2602}},
+"256 files of 64 KB, open handles":{"unit":"handles","base":{"0":256,"1":0,"2":256,"3":0,"4":256},"native":{"0":256,"1":0,"2":256,"3":0,"4":256}},
+"256 files of 64 KB, content held":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":16380,"4":0},"native":{"0":0,"1":0,"2":0,"3":16380,"4":0}},
+"small and large files mixed":{"unit":"ns","base":{"0":6090,"1":30240,"2":5109,"3":4115,"4":4087},"native":{"0":6154,"1":30030,"2":5088,"3":4151,"4":4317}},
+"small and large files mixed, open handles":{"unit":"handles","base":{"0":512,"1":0,"2":256,"3":0,"4":512},"native":{"0":512,"1":0,"2":256,"3":0,"4":512}},
+"small and large files mixed, content held":{"unit":"KB","base":{"0":0,"1":0,"2":514.2,"3":16900,"4":0},"native":{"0":0,"1":0,"2":514.2,"3":16900,"4":0}}
+}}

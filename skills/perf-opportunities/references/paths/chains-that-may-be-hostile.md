@@ -16,12 +16,12 @@ Problem: Check a chain of certificates with names, limits of the issuers, dates 
 
 ## Go straight to
 
-- use: the mean work for a chain counts; hits: all chains are honest (fewest us): **D** (`kafka-018`). Gain over A 1.05x, B 1.05x, C 1.05x, E 1.00x, F 1.03x, G 1.03x, H 1.05x, I 1.00x.
-  - If no honest chain may be refused: **A**. Gain over B 1.00x, C 1.00x.
-- use: the mean work for a chain counts; hits: some chains are hostile (fewest us): **I** (`h2o-150` + `boringssl-112` + `kafka-018`). Gain over A 1.63-1039x, B 1.63-1039x, C 1.02-1040x, D 1.04-26x, E 1.00-6.1x, F 1.61-70x, G 1.01-71x, H 1.05-26x.
+- use: the mean work for a chain counts; hits: all chains are honest: **A**. Gain over B 1.00x, C 1.00x, D 0.95x, E 0.95x, F 0.98x, G 0.98x, H 1.00x, I 0.95x.
+- use: the mean work for a chain counts; hits: some chains are hostile: **I** (`h2o-150` + `boringssl-112` + `kafka-018`). Gain over A 1.63-1039x, B 1.63-1039x, C 1.02-1040x, D 1.04-26x, E 1.00-6.1x, F 1.61-70x, G 1.01-71x, H 1.05-26x.
   - If no honest chain may be refused: **C** (`boringssl-112`). Gain over A 1.00-187x, B 1.00-187x.
-- use: the worst single chain counts (fewest us): **I** (`h2o-150` + `boringssl-112` + `kafka-018`). Gain over A 38-373x, B 38-373x, C 38-373x, D 0.99-22x, E 1.00-1.85x, F 24-25x, G 24-25x, H 38x.
+- use: the worst single chain counts: **I** (`h2o-150` + `boringssl-112` + `kafka-018`). Gain over A 38-373x, B 38-373x, C 38-373x, D 0.99-22x, E 1.00-1.85x, F 24-25x, G 24-25x, H 38x.
   - If no honest chain may be refused: **C** (`boringssl-112`). Gain over A 1.00-9.8x, B 1.00-9.8x.
+- Anything else: **C** (`boringssl-112`), the best over all measured cases without special needs.
 
 ## Notes
 

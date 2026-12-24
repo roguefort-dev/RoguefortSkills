@@ -1,4 +1,4 @@
-# Problems: caching (13)
+# Problems: caching (16)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -12,8 +12,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - record-of-an-id | From the id of an object to its record, when objects lie in groups and tables and an id may be gone.
 - results-kept-over-many-rounds | A cache of results with small buckets serves one round of work after the other; many keys come again in the next round.
 - room-for-powers-of-ten | Find how often all numbers of a block can be multiplied by ten before one leaves 63 bits.
+- small-files-served-again-and-again | Answer requests for files, some of which are asked for again and again, with a head and the content in one output buffer.
 - small-value-of-an-id | Find the small value of an id with a generation that must match, or notice that it has none.
 - split-of-a-cache-for-changing-use | A cache with a part for new keys and a part for proven keys; how large should each be?
+- tiles-missing-in-a-batch | Many items need a few blocks (tiles) of data each from a slow store, and only some of the tiles are in memory.
+- values-joined-to-an-index-list | Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
 - voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample.
 
-Pages in other lists that use a technique of this lens: arithmetic-with-constant-columns, cache-that-fills-up, characters-of-a-set-in-16-bit-text, codes-for-a-picture-in-parts, constant-for-an-array-argument, count-per-hashed-key, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, states-found-by-many-settings, time-of-a-log-line
+Pages in other lists that use a technique of this lens: arithmetic-with-constant-columns, cache-that-fills-up, characters-of-a-set-in-16-bit-text, codes-for-a-picture-in-parts, constant-for-an-array-argument, count-per-hashed-key, descriptions-compared-again-and-again, elements-read-from-a-shared-list, fields-of-messages-found-by-name, files-that-differ-between-folder-trees, groups-by-two-small-keys, groups-that-have-all-keys, heights-of-a-tree-measured-again, line-of-a-step-in-packed-pairs, log-line-from-its-parts, names-same-as-last-time, nudge-values-of-a-small-grid, path-from-links-to-the-parent, prefilter-rows-by-join-keys, queue-between-two-threads, raise-a-block-to-a-common-exponent, readers-of-rarely-replaced-data, short-label-of-a-shared-graph, states-found-by-many-settings, time-of-a-log-line, tree-after-items-moved, use-counts-in-little-memory, words-within-a-small-distance

@@ -6,7 +6,7 @@
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'
 const here = path.dirname(fileURLToPath(import.meta.url)), src = path.join(here, 'paths'), refs = path.join(here, '../../skills/perf-opportunities/references'), out = path.join(refs, 'paths'), mdir = path.join(src, 'measured')
 const [cmd = 'check', ...args] = process.argv.slice(2), read = f => fs.readFileSync(f, 'utf8').replace(/\r/g, '')
-const TIME = /^(ps|ns|us|ms|s)$/, FACETS = ['size', 'shape', 'order', 'hits', 'rate', 'threads', 'use']
+const TIME = /^(ps|ns|us|ms|s)( (per|a) .+)?$/, FACETS = ['size', 'shape', 'order', 'hits', 'rate', 'threads', 'use']
 const WITHOUT = { avx512: 'on a processor without AVX-512', avx2: 'on a processor without AVX2', bmi2: 'on a processor without BMI2', threads: 'on one thread', layout: 'if the storage order is given', memory: 'if memory is tight', 'varies-time': 'if the input is secret', approximate: 'if the result must be exact', unsafe: 'if the input is not known to be harmless' }
 const NEEDS = { avx512: 'Needs AVX-512', avx2: 'Needs AVX2', bmi2: 'Needs BMI2', threads: 'Needs several free threads', layout: 'Needs a storage order of its own', memory: 'Takes more memory', 'varies-time': 'Its time depends on the input: not for secrets', approximate: 'Not exact', unsafe: 'Goes wrong for some inputs' }
 const timings = p => { const f = path.join(mdir, p + '.json'); return fs.existsSync(f) ? JSON.parse(read(f)) : null }
@@ -83,7 +83,7 @@ for (const q of pages) {
   if (pages.filter(x => x.slug === q.slug).length > 1) err(q, 'two pages with this name')
   if (!q.problem) err(q, 'no P line'); if (!q.same) err(q, 'no S line (rule 1)'); if (q.v.length < 2) err(q, 'fewer than two versions')
   for (const v of q.v) { if (!d.versions[v.n]) err(q, `version ${v.n} was not measured`); for (const i of v.ids) if (!cards[i]) err(q, `no card ${i}`); for (const a of v.needs) if (!WITHOUT[a] && !q.own[a]) err(q, `unknown condition {${a}}`)
-    const said = (d.versions[v.n] || '').match(/\b[a-z0-9]+-\d{3}\b/g) || []; for (const i of said) if (cards[i] && !v.ids.includes(i)) err(q, `version ${v.n} was measured as ${i}, which its line does not name`) }
+    const said = (d.versions[v.n] || '').match(/(?<!not )\b[a-z0-9]+-\d{3}\b/g) || []; for (const i of said) if (cards[i] && !v.ids.includes(i)) err(q, `version ${v.n} was measured as ${i}, which its line does not name`) }
   for (const v of q.v) if (/^[{`]/.test(v.sign)) err(q, `version ${v.n}: conditions belong into one pair of braces, before the ids`)
   if (new Set(q.v.map(v => v.n)).size !== q.v.length) err(q, 'a version number stands twice')
   for (const m of q.notes.concat(q.near.map(x => x.why)).join(' ').matchAll(/`([a-z0-9]+-\d{3})`/g)) if (!cards[m[1]]) err(q, `no card ${m[1]}`)

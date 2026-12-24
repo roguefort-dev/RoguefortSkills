@@ -1,0 +1,6 @@
+{"versions":["start: one loop on one thread","bevy-147 scan of blocks, totals added","bevy-147 with one block for each thread","first pass only adds, second writes","onetbb-001 final values at once where the start is known"],"cases":{
+"4096 counts, 4 threads":{"unit":"ns","base":{"0":0.1877,"1":0.3002,"2":0.226,"3":0.1615,"4":0.1532},"native":{"0":0.192,"1":0.6728,"2":0.6862,"3":0.2806,"4":0.3076}},
+"65536 counts, 4 threads":{"unit":"ns","base":{"0":0.2321,"1":0.1128,"2":0.1071,"3":0.103,"4":0.1081},"native":{"0":0.1906,"1":0.1986,"2":0.1052,"3":0.0941,"4":0.1119}},
+"1048576 counts, 4 threads":{"unit":"ns","base":{"0":0.1956,"1":0.1151,"2":0.1057,"3":0.1067,"4":0.1191},"native":{"0":0.1945,"1":0.1562,"2":0.0955,"3":0.094,"4":0.1103}},
+"16777216 counts, 4 threads":{"unit":"ns","base":{"0":0.2064,"1":0.2566,"2":0.2701,"3":0.2097,"4":0.1825},"native":{"0":0.206,"1":0.2515,"2":0.2344,"3":0.1732,"4":0.1703}}
+}}

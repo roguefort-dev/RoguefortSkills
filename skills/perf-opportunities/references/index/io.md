@@ -26,7 +26,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - blake3-041 | Size the I/O buffer for the widest batch the consumer can use | A copy loop's buffer sets the largest batch that the processing stage ever sees.
 - boringssl-118 | Accept a list of input pieces instead of forcing callers to join them | Let a function that processes a byte sequence take several pieces, each with pointer and length. [path: digest-over-scattered-pieces, record-made-of-several-pieces]
 - box2d-076 | Save and restore state as raw arrays guarded by a layout fingerprint | If state consists of arrays without pointers, write a count followed by the raw bytes of each array. (also: Dragonfly, Bevy)
-- brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item.
+- brotli-079 | Parse optimistically and restore a small checkpoint when the input runs out | Save the few variables that describe the reader position before a multi-part item. [path: undo-point-before-each-unit]
 - bun-077 | Read into a fixed buffer first and ask for the file size only if it was full | Loading a whole file often starts with a size query, although most files are small.
 - capnp-064 | Relay the raw bytes when both ends speak the same encoding | A relay that decodes messages from one side and encodes them again for the other can skip both steps if the byte representation would be identical.
 - capnp-066 | Write long constant fills by listing one static block many times | A vectored write takes a list of addresses, and nothing prevents the same address from appearing repeatedly. (also: Apache Arrow)
@@ -158,7 +158,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264, SVT-AV1, libjxl)
 - melonds-129 | Serialise into a memory buffer, then write once | Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. (also: libjpeg-turbo)
 - melonds-139 | Cache compiled program binaries keyed by source hash, and compile incrementally | Shader compilation can take seconds. Hash the final source string and store the driver's program binary under that hash on disk. On the next run, load the binary instead of compiling. Programs that are… (also: Dolphin, DuckStation, x264)
-- memcached-117 | Suspend a request on slow I/O, batch the submissions, resume on completion | When a request needs slow I/O (flash, an upstream server), reserve its response slot, queue the I/O, take the connection off the event loop and keep serving others. (also: QuestDB)
+- memcached-117 | Suspend a request on slow I/O, batch the submissions, resume on completion | When a request needs slow I/O (flash, an upstream server), reserve its response slot, queue the I/O, take the connection off the event loop and keep serving others. (also: QuestDB) [path: tiles-missing-in-a-batch]
 - memcached-119 | Tier cold values to flash, keeping a tiny in-RAM pointer header | Keep keys and metadata in RAM, write cold values to SSD, and replace each in-memory object with a small header (page id, page version, offset).
 - memcached-120 | Write flash append-only through page buffers, and invalidate with page versions | Copy objects into a large in-RAM buffer for the active page and flush it sequentially.
 - memcached-121 | Place data in separate write streams by expected lifetime | Route writes into different pages by kind: short-TTL, compacted survivors, chunked, cold, old.
@@ -293,7 +293,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - tokio-100 | Keep the registration path thin: owner-held handles, pointer tokens, no syscalls under locks | The poller should only need a cheap token for each registered resource.
 - tokio-102 | Turn asynchronous OS notifications into one coalesced event-loop wakeup | Inside an async signal (or interrupt) handler, do only async-safe, constant-time work: set a per-source pending flag and poke a self-pipe or eventfd registered with the event loop. (also: libuv)
 - tokio-103 | Make child-process exit an event, not a scan | Avoid polling every child on every loop iteration. (also: libuv)
-- uv-093 | Put the small changing part at the end of a cache file and rewrite only that | A cached reply consists of a large body that stays and a small record that changes at each check, such as its expiry time.
+- uv-093 | Put the small changing part at the end of a cache file and rewrite only that | A cached reply consists of a large body that stays and a small record that changes at each check, such as its expiry time. [path: stored-reply-that-is-checked-again]
 - uv-095 | Leave tiny items out of deduplication | Look at the size distribution before sharing equal items.
 - valkey-122 | Let a worker poll for new events while the main thread works on the current ones | When the main thread has events to handle, give a worker one job: a non-blocking poll.
 - valkey-129 | Run commands at once and hold back only the replies until the log is on disk | Execute writes in memory, append them to the log and let a background thread sync the log.
@@ -307,6 +307,6 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - vectorscan-115 | Serialise a sparse structure block by block, valid ones only | When a structure knows which of its blocks are valid, write the summary and then only those blocks, in order.
 - velox-154 | Read small files completely with the first request | If a file has at most a few megabytes, fetch all of it at once and serve header, index and data from memory.
 - velox-156 | Join only those reads that are about equally likely to be used | Track how often each column is really read after it was requested.
-- victoriametrics-097 | Read through the mapping when the page is in memory, else by a system call | Copying from a memory-mapped file is the fastest way for data in the page cache.
+- victoriametrics-097 | Read through the mapping when the page is in memory, else by a system call | Copying from a memory-mapped file is the fastest way for data in the page cache. [path: small-files-served-again-and-again]
 - yyjson-061 | Save parser state only at token boundaries and plant a stop byte at the end of the data | To parse input that arrives in pieces, record a resume point after each finished token.
 - zlibng-057 | Make an outer buffer a multiple of the inner layer's output unit | If a wrapper hands work to an engine with its own internal buffer, size the wrapper's buffer so that the engine can deliver whole units. (also: libvips, Valkey)

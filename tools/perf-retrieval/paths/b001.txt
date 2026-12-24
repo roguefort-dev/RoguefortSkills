@@ -285,9 +285,9 @@ A strict | if no honest chain may be refused
 6 {strict} `boringssl-112` `capnp-001` signatures first, then names with the budget
 7 {strict} `h2o-150` a limit on the bytes of a chain that are read at all, names before signatures
 8 {strict} `h2o-150` `boringssl-112` `kafka-018` the limit on the bytes, then signatures, then names with a limit
-> use: the mean work for a chain counts; hits: all chains are honest | ^honest.*mean work | @us
-> use: the mean work for a chain counts; hits: some chains are hostile | hostile.*mean work | @us
-> use: the worst single chain counts | largest work | @us
+> use: the mean work for a chain counts; hits: all chains are honest | ^honest.*mean work
+> use: the mean work for a chain counts; hits: some chains are hostile | hostile.*mean work
+> use: the worst single chain counts | largest work
 N Counted with a model of the costs, no time was measured.
 N A limit on the bytes does not help against hostile chains that stay just below it; the order of the checks does, as long as the sender has no right signature.
 == changes-since-the-last-look
@@ -388,6 +388,7 @@ A kept | if sessions are not kept
 5 {visited kept} `nginx-126` `boringssl-124` the kept session of this server, otherwise as D
 > use: the time added to a visit counts | time added | @ms
 > use: the bytes sent count | sent$ | @bytes
+U : work$ | the work of the processor is a part of the time added
 N Counted with a model of the costs, no time was measured. The gain of D, E and F depends on the prices of a share and of a round trip.
 == claimed-inverses-to-check
 P A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair.

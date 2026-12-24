@@ -9,7 +9,7 @@ Why it is faster: Serving it needs no file read, and header and content can leav
 Applies elsewhere: Web / backend: icons, scripts, style sheets • Native / systems: small include or shader files • Audio / DSP / graphics: short one-shot samples • Embedded: small web pages on a device
 Watch out: Multiply both limits to see the largest memory use. A change of the file appears only when the entry expires.
 Seen in fasthttp: c997615ad9 2026-10-03 Files up to 8 KiB are kept in memory. From a directory 1,499 to 809 ns, through the file system interface 2,132 to 795 ns, small gzip files 1,718 to 1,072 ns; 64 KiB without cache unchanged. Over TCP with 16 requests in flight 33.3% more requests per second, with one at a time 2.8% more.
-Where it doesn't help: for files of 64 KB and more: use `victoriametrics-097` (Read through the mapping when the page is in memory, else by a system call); the size limit leaves them out, 1.00-1.13x over a kept handle; mapped files gave 1.66-1.96x • when small and large files are mixed: use `victoriametrics-097` (Read through the mapping when the page is in memory, else by a system call); it gained only 1.17-1.28x; mapped files gave 1.40-1.58x, but keep all handles
+Where it doesn't help: for files of 64 KB and more: see the path `small-files-served-again-and-again`; the size limit leaves them out, 1.00-1.13x over a kept handle; mapped files gave 1.66-1.96x • when small and large files are mixed: see the path `small-files-served-again-and-again`; it gained only 1.17-1.28x; mapped files gave 1.40-1.58x, but keep all handles
 
 ### fasthttp-047 — Carry "start of a part" from byte to byte with a shift
 Lens: simd · Source: fasthttp

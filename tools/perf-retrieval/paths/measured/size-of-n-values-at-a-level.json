@@ -1,0 +1,8 @@
+{"versions":["branch, then divide","astcenc-compute-packed-sizes, divide by a variable","astcenc-compute-packed-sizes, jpegturbo-041","full table, all levels of n together","full table, all n of a level together","a table of the answers"],"cases":{
+"size, up to 100,000 values, any level: ns per question":{"unit":"ns","base":{"0":3.46,"1":1.164,"2":0.8383,"3":1.174},"native":{"0":3.74,"1":1.149,"2":0.732,"3":1.256}},
+"size, any n and level: ns per question":{"unit":"ns","base":{"0":4.127,"1":0.7973,"2":0.7574,"3":0.3985,"4":0.4922},"native":{"0":3.802,"1":0.7732,"2":0.5503,"3":0.3827,"4":0.4299}},
+"size, one n, any level: ns per question":{"unit":"ns","base":{"0":3.881,"1":0.7694,"2":0.7591,"3":0.3967,"4":0.4928},"native":{"0":3.744,"1":0.7682,"2":0.5535,"3":0.3856,"4":0.4305}},
+"size, one level: ns per question":{"unit":"ns","base":{"0":0.9609,"1":0.7968,"2":0.7716,"3":0.4006,"4":0.4953},"native":{"0":1.056,"1":0.7771,"2":0.5541,"3":0.3863,"4":0.4306}},
+"largest level that fits, few values: ns per question":{"unit":"ns","base":{"0":7.974,"1":13.57,"2":8.043,"3":5.608,"4":5.542,"5":0.3859},"native":{"0":8.344,"1":12.74,"2":8.173,"3":5.641,"4":5.528,"5":0.3867}},
+"largest level that fits, up to 64 values: ns per question":{"unit":"ns","base":{"0":9.189,"1":17.66,"2":9.631,"3":4.886,"4":4.663,"5":0.388},"native":{"0":9.432,"1":17.74,"2":9.698,"3":4.842,"4":4.837,"5":0.3874}}
+}}

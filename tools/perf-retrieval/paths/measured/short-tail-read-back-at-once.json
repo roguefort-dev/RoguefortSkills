@@ -1,0 +1,7 @@
+{"versions":["masked store of AVX","masked store of AVX-512","eigen-054 three plain stores","eigen-054 two lanes, then one","simdjson-050 joined in a register"],"cases":{
+"read back at once, chain":{"unit":"ps","base":{"0":4973,"1":4499,"2":4686,"3":4686,"4":2598},"native":{"0":4520,"1":4520,"2":4708,"3":4708,"4":2610}},
+"read back at once, apart":{"unit":"ps","base":{"0":4896,"1":4393,"2":4625,"3":4624,"4":566.1},"native":{"0":4393,"1":4393,"2":4657,"3":4667,"4":565.7}},
+"read back lane by lane, chain":{"unit":"ps","base":{"0":5344,"1":4723,"2":2622,"3":2621,"4":2801},"native":{"0":4708,"1":4708,"2":2623,"3":2623,"4":2815}},
+"fill 1000 groups, read later":{"unit":"ps","base":{"0":1696,"1":1119,"2":1121,"3":1126,"4":1131},"native":{"0":1119,"1":1119,"2":1182,"3":1182,"4":1124}},
+"fill 1000000 groups, read later":{"unit":"ps","base":{"0":1228,"1":576.8,"2":575.4,"3":571.5,"4":573.9},"native":{"0":576.8,"1":576,"2":617.1,"3":608.5,"4":574.4}}
+}}

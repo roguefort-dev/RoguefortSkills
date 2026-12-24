@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (17)
+# Problems: branching-fast-paths (19)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -12,6 +12,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - floats-that-need-care | Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
 - ids-compared-field-by-field | Sort or search ids that consist of an index and a generation.
 - lanes-that-a-mask-selects-in-memory | Read only those of a group of neighbouring values that a mask selects.
+- negative-of-a-long-number | Negate a number of many 64-bit digits in two's complement.
 - nudge-values-of-a-small-grid | Go once over a small grid; for each entry try one step up and one step down, and keep what lowers the squared error of the items that are interpolated from the grid.
 - numbers-of-a-record-all-finite | Test whether all floats of a small record (six numbers) are finite.
 - partly-filled-blocks | Add up what the ids of a block of 8 name, when a block often holds fewer than 8.
@@ -19,5 +20,6 @@ Format: `page | problem`. The page is ../<page>.md.
 - special-floats-counted | Find the floats of a list that are zero, negative, infinite, not a number, or too small to be normal, 8 at a time.
 - sum-of-loose-differences | Add up many differences of numbers modulo 2^255 - 19 before one product.
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
+- window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer.
 
-Pages in other lists that use a technique of this lens: best-hits-by-score-and-number, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-text-keys-in-a-table, whole-power-with-a-varying-exponent
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, error-sum-with-a-limit, formulas-on-a-stack-machine, hash-table-nearly-full, intersect-two-sorted-lists, items-interpolated-from-a-small-grid, length-of-long-vector, many-keys-searched-in-one-sorted-list, merge-blocks-that-rarely-overlap, multiply-small-matrices, position-of-largest-value, product-brought-below-a-long-modulus, short-filter-over-blocks-of-a-stream, short-text-keys-in-a-table, small-number-added-to-a-long-one, steps-through-a-volume-with-empty-space, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes

@@ -1,0 +1,14 @@
+{"versions":["normalised","embree-040 left as it is","filament-030 squared"],"cases":{
+"16 points, one axis, ns per point":{"unit":"ns","base":{"0":0.9358,"1":0.8203},"native":{"0":0.617,"1":0.7578}},
+"16 pairs of vectors, sign, ns per pair":{"unit":"ns","base":{"0":1.59,"1":0.9359},"native":{"0":1.344,"1":0.748}},
+"16 pairs of vectors, limit 0.5, ns per pair":{"unit":"ns","base":{"0":1.629,"2":1.149},"native":{"0":1.345,"2":0.9107}},
+"1000 points, one axis, ns per point":{"unit":"ns","base":{"0":0.4231,"1":0.4185},"native":{"0":0.1303,"1":0.1462}},
+"1000 pairs of vectors, sign, ns per pair":{"unit":"ns","base":{"0":1.1,"1":0.6683},"native":{"0":0.3951,"1":0.2343}},
+"1000 pairs of vectors, limit 0.5, ns per pair":{"unit":"ns","base":{"0":1.083,"2":0.7563},"native":{"0":0.3951,"2":0.3303}},
+"30000 points, one axis, ns per point":{"unit":"ns","base":{"0":0.4108,"1":0.4099},"native":{"0":0.1231,"1":0.1349}},
+"30000 pairs of vectors, sign, ns per pair":{"unit":"ns","base":{"0":1.074,"1":0.6502},"native":{"0":0.3983,"1":0.298}},
+"30000 pairs of vectors, limit 0.5, ns per pair":{"unit":"ns","base":{"0":1.075,"2":0.7487},"native":{"0":0.4,"2":0.3312}},
+"2000000 points, one axis, ns per point":{"unit":"ns","base":{"0":0.4144,"1":0.4149},"native":{"0":0.1422,"1":0.1417}},
+"2000000 pairs of vectors, sign, ns per pair":{"unit":"ns","base":{"0":1.116,"1":0.7859},"native":{"0":0.5464,"1":0.5387}},
+"2000000 pairs of vectors, limit 0.5, ns per pair":{"unit":"ns","base":{"0":1.102,"2":0.8203},"native":{"0":0.5602,"2":0.5948}}
+}}

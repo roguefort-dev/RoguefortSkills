@@ -1,4 +1,4 @@
-# Problems: concurrency (27)
+# Problems: concurrency (30)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -28,6 +28,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - random-numbers-for-several-threads | Several threads take random numbers that need not be secret.
 - readers-of-rarely-replaced-data | Many threads read data that is replaced seldom.
 - readers-while-an-entry-is-rewritten | One thread builds a new value from the old one and stores it, while several threads read that value.
+- slow-work-beside-a-loop | A loop with a fixed time for each round needs programs that must be compiled first, each when it is first asked for.
 - stages-that-wait-for-the-one-before | Six stages work in a chain on one shared ring; each has to know how far it may go.
+- tests-over-machines | Give the tests of many files to several machines so that all are done soon.
+- uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads
+Pages in other lists that use a technique of this lens: free-many-results, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

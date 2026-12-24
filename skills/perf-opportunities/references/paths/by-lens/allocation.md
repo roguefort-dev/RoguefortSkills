@@ -1,7 +1,8 @@
-# Problems: allocation (20)
+# Problems: allocation (26)
 
 Format: `page | problem`. The page is ../<page>.md.
 
+- 16-bit-text-to-utf-8-in-a-new-buffer | Turn 16-bit text into UTF-8 in a new buffer of the right size.
 - allocate-from-fixed-region | Hand out and take back blocks of many sizes from one fixed region of memory.
 - append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row.
 - chunks-of-items-from-a-source | Hand out the items of a source in chunks of a size that the caller gives; the source may end early.
@@ -15,6 +16,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size.
 - memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
 - nested-lists-into-one-list | Turn nested lists of numbers into one flat list.
+- nested-text-assembly | Build a text with nested functions, where each puts the results of the inner ones into its own text.
+- nested-wrapper-allocation | Build a chain of small objects in which each one wraps and owns the one before, then release it.
 - output-of-a-join-as-runs | Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one.
 - output-whose-size-can-be-guessed | Unpack a body block by block into memory when the size of the result is not known for sure.
 - packed-parts-one-after-another | Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
@@ -22,5 +25,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - queue-of-waiting-pointers | A first-in first-out queue of pointers.
 - queue-used-at-both-ends | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
 - record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
+- small-number-added-to-a-long-one | Add a small number to a whole number of many 64-bit digits, into a new number.
+- text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
+- two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps
+Pages in other lists that use a technique of this lens: copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, elements-read-from-a-shared-list, group-items-by-key, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
