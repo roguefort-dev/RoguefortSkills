@@ -96,7 +96,7 @@ Lens: algorithms · Source: Bevy
 Principle: If many outputs evaluate one shared graph and each needs only a few sources, compute the relevant nodes per output once. A subset of a children-first order is again in children-first order, so one pass is enough.
 Why it is faster: Evaluating the whole graph for each output costs outputs times nodes. With the lists, every output visits only sources that affect it and the nodes on the way to the root.
 Applies elsewhere: Web / backend: Recompute only the formulas a visible cell depends on. • Native / systems: Prune a plan to the operators that feed the wanted columns. • Audio / DSP / graphics: Run only the effects connected to an active output. • Embedded: Evaluate only control blocks that drive an enabled output.
-Watch out: The lists need memory for each output and must be rebuilt after a change of the graph. Outputs with equal lists can share one.
+Watch out: The lists need memory for each output and must be rebuilt after a change of the graph. Outputs with equal lists can share one. Measured for this catalogue on a Ryzen 9 7900X: in trees where an output has 1 or 3 sources, pushing the values upwards from the sources was 1.4-2.6x faster than ready lists, and making the list for each evaluation was 2.7-4.9x slower than that.
 Seen in Bevy: e978b8230c 2026-08-19 Builds a subgraph of the animation blend graph for each animated target when the graph or a clip changes. The message calls it a trade of memory for time, and names a worst case of quadratic work before. • 104207f4e6 2026-12-09 Corrects how masks apply to nodes with several parents and also leaves masked clips out of the subgraphs. The message reports about 4.5 to 3.9 ms per frame in a benchmark; results change for such graphs because the old ones were wrong.
 Where it doesn't help: when each output uses about half of a large graph: the plain loop over all nodes ran 3.33-4.76x faster, because it is vectorised
 
@@ -159,7 +159,7 @@ Lens: laziness · Source: Bevy
 Principle: Incremental updates pay for bookkeeping per change. Count the changes, stop counting at a limit such as a quarter of all elements, and run the plain full pass if the limit is reached.
 Why it is faster: The worst case of the incremental path is slower than doing everything. The switch keeps its gain for calm rounds and bounds the loss for busy ones to the short count.
 Applies elsewhere: Web / backend: Rebuild an index after a bulk import. • Native / systems: Copy the entire file when a delta would be large. • Audio / DSP / graphics: Recompute the whole filter bank if many bands moved. • Embedded: Redraw the full screen when most regions are dirty.
-Watch out: Near the threshold the path can alternate every round. The best value depends on element size and hardware, so make it adjustable.
+Watch out: Near the threshold the path can alternate every round. The best value depends on element size and hardware, so make it adjustable. Measured for this catalogue on a Ryzen 9 7900X, matrices of 48 bytes: patching cost as much as the full pass only when about nine tenths of the objects changed, came or went; a limit of a quarter was 1.3-2.8x slower than patching at 30%
 Seen in Bevy: 8976a45199 2025-02-17 Updates only changed skins, but extracts all joints once more than 25% have changed. Per the message, the unconditional change test made extraction 3.4 times slower in many_foxes; with the switch a regression of about 10 to 25% remains there, while a static scene goes from 1.79 ms to near zero. • de3df29ab1 2026-07-08 Uploads the whole buffer instead of single elements when more than 15% of them are dirty.
 Where it doesn't help: once half or more of the elements change every time: it only avoids a loss: 0.91-1.31x of the plain full pass
 
@@ -439,7 +439,7 @@ Why it is faster: Offsets never change, so nobody has to be told about growth. N
 Applies elsewhere: Web / backend: Reserve a large virtual range for a WebAssembly heap. • Native / systems: Reserve address space and commit pages on demand. • Audio / DSP / graphics: Keep handles to samples valid while a pool grows. • Embedded: Assign fixed logical addresses and add memory banks later.
 Watch out: It works only if the allocator prefers low offsets; otherwise the first request may demand the full size. The buffer itself still changes, so references to the old one must be renewed.
 Seen in Bevy: ce433955e6 2025-02-11 Lets the offset allocator manage the full 512 MiB of a mesh slab, while the buffer behind it grows from 1 MiB as needed. The message presents this as the way to keep the offsets of retained data valid.
-Where it doesn't help: if other data does not hold the offsets, so that they may change: placing everything again ran 1.18-1.67x faster, since the copy includes the gaps
+Where it doesn't help: if the offsets may change: placing everything again ran 1.39-1.64x faster, since the copy includes the gaps, even with four records for each object that were corrected at each growth
 
 ### bevy-107 — Bind a tiny placeholder while a feature is unused
 Lens: allocation · Source: Bevy

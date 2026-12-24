@@ -1,0 +1,20 @@
+{"versions":["original: read all","re2-002 stop when dead","vectorscan-023 count in the last 256 bytes first","vectorscan-023 count in all of it first"],"cases":{
+"dead after 1, lines of 40, 100 bytes (92% dead): ns per stretch":{"unit":"ns","base":{"0":96.07,"1":53.47,"2":24.71,"3":24.11},"native":{"0":101,"1":53.03,"2":17.04,"3":16.95}},
+"dead after 1, lines of 40, 600 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":670.9,"1":47.77,"2":29.27,"3":53.63},"native":{"0":670.9,"1":48.04,"2":10.06,"3":22.51}},
+"dead after 1, lines of 40, 5000 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":5669,"1":40.13,"2":23.67,"3":332.9},"native":{"0":5692,"1":40.27,"2":9.223,"3":100.1}},
+"dead after 1, lines of 400, 100 bytes (22% dead): ns per stretch":{"unit":"ns","base":{"0":97.4,"1":96.53,"2":93.53,"3":93.63},"native":{"0":101.4,"1":96.6,"2":87.83,"3":88.13}},
+"dead after 1, lines of 400, 600 bytes (76% dead): ns per stretch":{"unit":"ns","base":{"0":671.1,"1":361.5,"2":239.6,"3":208.3},"native":{"0":670.6,"1":362.6,"2":223.4,"3":180}},
+"dead after 1, lines of 400, 5000 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":5668,"1":445.3,"2":262.7,"3":332.8},"native":{"0":5666,"1":445.5,"2":248,"3":99.77}},
+"dead after 3, lines of 40, 100 bytes (45% dead): ns per stretch":{"unit":"ns","base":{"0":97.67,"1":96.13,"2":72.63,"3":72.92},"native":{"0":101.3,"1":96.1,"2":68.19,"3":67.73}},
+"dead after 3, lines of 40, 600 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":675.3,"1":153.1,"2":36.76,"3":53.96},"native":{"0":673,"1":152.7,"2":16.93,"3":22.64}},
+"dead after 3, lines of 40, 5000 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":5698,"1":141.5,"2":31.73,"3":334.4},"native":{"0":5700,"1":142.1,"2":16.7,"3":100.4}},
+"dead after 3, lines of 400, 100 bytes (0% dead): ns per stretch":{"unit":"ns","base":{"0":97.87,"1":105,"2":115.1,"3":114.6},"native":{"0":101.2,"1":104.5,"2":107.1,"3":107}},
+"dead after 3, lines of 400, 600 bytes (19% dead): ns per stretch":{"unit":"ns","base":{"0":672,"1":637.5,"2":647.6,"3":585.3},"native":{"0":671.6,"1":641.7,"2":628.2,"3":549.2}},
+"dead after 3, lines of 400, 5000 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":5674,"1":1376,"2":1347,"3":332.6},"native":{"0":5672,"1":1393,"2":1348,"3":100}},
+"dead after 12, lines of 40, 100 bytes (0% dead): ns per stretch":{"unit":"ns","base":{"0":98.87,"1":106.1,"2":115.9,"3":115.7},"native":{"0":102,"1":105.6,"2":108.5,"3":108.5}},
+"dead after 12, lines of 40, 600 bytes (82% dead): ns per stretch":{"unit":"ns","base":{"0":834.7,"1":697.5,"2":697.7,"3":194.9},"native":{"0":829.6,"1":685.8,"2":677.4,"3":166.8}},
+"dead after 12, lines of 40, 5000 bytes (100% dead): ns per stretch":{"unit":"ns","base":{"0":5888,"1":740.3,"2":729,"3":332.7},"native":{"0":5882,"1":734.3,"2":702,"3":100.1}},
+"dead after 12, lines of 400, 100 bytes (0% dead): ns per stretch":{"unit":"ns","base":{"0":97.97,"1":104.9,"2":114.6,"3":114.4},"native":{"0":101.2,"1":104.4,"2":107.3,"3":107.3}},
+"dead after 12, lines of 400, 600 bytes (0% dead): ns per stretch":{"unit":"ns","base":{"0":673.4,"1":683,"2":708.9,"3":723.8},"native":{"0":673,"1":683.2,"2":689,"3":694.4}},
+"dead after 12, lines of 400, 5000 bytes (59% dead): ns per stretch":{"unit":"ns","base":{"0":5875,"1":5049,"2":5049,"3":2637},"native":{"0":5847,"1":5027,"2":5013,"3":2456}}
+}}

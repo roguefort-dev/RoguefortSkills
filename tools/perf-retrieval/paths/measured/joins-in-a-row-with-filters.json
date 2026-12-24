@@ -1,0 +1,12 @@
+{"versions":["filter bit by bit in front of its join","no filters","rocksdb-130 bloom probe without early exit (tigerbeetle-067)","the same + duckdb-116 ask for memory some keys ahead","duckdb-031 send the filter to the first user, bit by bit","duckdb-031 send the filter to the first user, all bits","the same + duckdb-116 ask for memory, all three","duckdb-031 lowest, highest, a bit for each key","duckdb-153 filters in measured order","table from the left side","duckdb-030 hash the smaller side"],"cases":{
+"three joins, 2000 keys, the last drops 99%":{"unit":"ns","base":{"0":25.08,"1":19.36,"2":21.36,"3":22.82,"4":17.06,"5":15,"6":14.16,"7":3.222,"8":5.639},"native":{"0":26.9,"1":19.28,"2":13.18,"3":13.3,"4":17.63,"5":5.259,"6":4.607,"7":3.389,"8":1.869}},
+"three joins, 2000 keys, each drops half":{"unit":"ns","base":{"0":17.35,"1":16.61,"2":12.23,"3":13.09,"4":14.88,"5":11.25,"6":10.83,"7":4.048,"8":11.38},"native":{"0":18.06,"1":16.66,"2":7.295,"3":7.302,"4":15.7,"5":5.506,"6":5.221,"7":4.103,"8":4.935}},
+"three joins, 2000 keys, none drops any":{"unit":"ns","base":{"0":28.21,"1":16.74,"2":28.59,"3":30.51,"4":29.63,"5":30.66,"6":31,"7":19.5,"8":16.53},"native":{"0":31.35,"1":16.63,"2":19.72,"3":20.03,"4":30.52,"5":21.14,"6":21.67,"7":19.47,"8":15.66}},
+"three joins, 500000 keys, the last drops 99%":{"unit":"ns","base":{"0":34.42,"1":27.55,"2":27.87,"3":26.14,"4":22.72,"5":15.51,"6":22.36,"7":6.148,"8":5.823},"native":{"0":35.79,"1":27.61,"2":19.74,"3":17.55,"4":24.02,"5":7.813,"6":7.689,"7":6.081,"8":2.517}},
+"three joins, 500000 keys, each drops half":{"unit":"ns","base":{"0":24.31,"1":23.67,"2":15.47,"3":15.04,"4":20.47,"5":12.22,"6":16.06,"7":6.797,"8":12.1},"native":{"0":25.36,"1":23.85,"2":10.7,"3":9.55,"4":21.45,"5":7.439,"6":7.202,"7":6.779,"8":6.654}},
+"three joins, 500000 keys, none drops any":{"unit":"ns","base":{"0":43.4,"1":22.55,"2":35.8,"3":34.58,"4":43.03,"5":36.88,"6":41.22,"7":32.09,"8":22.83},"native":{"0":44.66,"1":22.22,"2":27.55,"3":24.36,"4":44.63,"5":29.4,"6":26.9,"7":31.96,"8":21.54}},
+"join 1000000 rows with 1000":{"unit":"ns","base":{"9":9.027,"10":6.481},"native":{"9":9.225,"10":6.326}},
+"join 1000000 rows with 100000":{"unit":"ns","base":{"9":9.658,"10":6.842},"native":{"9":9.768,"10":6.634}},
+"join 1000 rows with 1000000":{"unit":"ns","base":{"9":6.56,"10":6.763},"native":{"9":6.306,"10":6.417}},
+"join 100000 rows with 100000":{"unit":"ns","base":{"9":6.262,"10":6.278},"native":{"9":6.21,"10":6.176}}
+}}

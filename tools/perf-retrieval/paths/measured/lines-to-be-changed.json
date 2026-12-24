@@ -1,0 +1,11 @@
+{"versions":["no prefetch","prefetch for reading","embree-034 prefetch for writing"],"cases":{
+"1 threads, 2000 nodes, ns per node":{"unit":"ns","base":{"0":1.034,"1":1.229,"2":1.257},"native":{"0":1.016,"1":1.164,"2":1.262}},
+"1 threads, 100000 nodes, ns per node":{"unit":"ns","base":{"0":1.541,"1":1.351,"2":1.39},"native":{"0":1.477,"1":1.279,"2":1.35}},
+"1 threads, 2000000 nodes, ns per node":{"unit":"ns","base":{"0":7.093,"1":6.496,"2":6.815},"native":{"0":6.934,"1":6.273,"2":6.615}},
+"4 threads, 2000 nodes, ns per node":{"unit":"ns","base":{"0":1.102,"1":0.8827,"2":0.5746},"native":{"0":1.202,"1":0.8703,"2":0.5591}},
+"4 threads, 100000 nodes, ns per node":{"unit":"ns","base":{"0":0.4921,"1":0.4118,"2":0.3801},"native":{"0":0.4812,"1":0.4033,"2":0.3726}},
+"4 threads, 2000000 nodes, ns per node":{"unit":"ns","base":{"0":2.67,"1":2.446,"2":2.565},"native":{"0":2.638,"1":2.455,"2":2.544}},
+"8 threads, 2000 nodes, ns per node":{"unit":"ns","base":{"0":2.694,"1":2.054,"2":1.449},"native":{"0":2.677,"1":2.031,"2":1.427}},
+"8 threads, 100000 nodes, ns per node":{"unit":"ns","base":{"0":2.11,"1":1.07,"2":0.7685},"native":{"0":1.496,"1":1.149,"2":0.8232}},
+"8 threads, 2000000 nodes, ns per node":{"unit":"ns","base":{"0":1.752,"1":1.542,"2":1.572},"native":{"0":1.782,"1":1.551,"2":1.609}}
+}}

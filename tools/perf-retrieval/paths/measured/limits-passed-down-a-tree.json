@@ -1,0 +1,8 @@
+{"versions":["original: two copies for each node","one copy for each node","copies in one array, a part for each level","libjxl-076 shared limits, undone on return","jpegturbo-009 log of changes, no recursion","x264-072 records that point back (adapted)"],"cases":{
+"bushy, 999 nodes, 4 keys: ns per node":{"unit":"ns","base":{"0":30.94,"1":16.96,"2":6.287,"3":3.88,"4":4.889,"5":27.64},"native":{"0":33.04,"1":18.08,"2":5.233,"3":3.65,"4":4.7,"5":27.18}},
+"bushy, 999 nodes, 16 keys: ns per node":{"unit":"ns","base":{"0":28.17,"1":16.61,"2":6.865,"3":3.765,"4":4.478,"5":20.75},"native":{"0":30.08,"1":17.7,"2":7.024,"3":3.521,"4":4.365,"5":21.29}},
+"bushy, 999 nodes, 256 keys: ns per node":{"unit":"ns","base":{"0":43.51,"1":23.98,"2":17.11,"3":3.369,"4":4.083,"5":12},"native":{"0":46.32,"1":24.98,"2":16.6,"3":3.083,"4":4.032,"5":11.67}},
+"bushy, 99999 nodes, 16 keys: ns per node":{"unit":"ns","base":{"0":30.13,"1":18.64,"2":8.421,"3":6.221,"4":6.76,"5":33.79},"native":{"0":31.85,"1":19.44,"2":8.491,"3":6.003,"4":6.66,"5":33.5}},
+"deep and thin, 599 nodes, 16 keys: ns per node":{"unit":"ns","base":{"0":28.41,"1":15.98,"2":5.263,"3":3.138,"4":2.967,"5":155.2},"native":{"0":29.58,"1":16.2,"2":6.154,"3":3.121,"4":2.868,"5":155.6}},
+"tiny, 11 nodes, 16 keys: ns per node":{"unit":"ns","base":{"0":26.25,"1":15.85,"2":5.667,"3":2.821,"4":3.279,"5":4.539},"native":{"0":28,"1":16.19,"2":5.406,"3":2.866,"4":3.173,"5":4.573}}
+}}

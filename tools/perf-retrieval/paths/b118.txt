@@ -1,0 +1,639 @@
+== move-a-few-overlapping-bytes
+P Move a short piece of memory whose source and target may overlap.
+S same
+0 byte by byte, in the direction that is safe
+1 the move function of the library
+2 `duckstation-308` a test for overlap: a plain copy if there is none, else byte by byte
+3 {room} `snappy-055` a whole block of 16 or 64 bytes is loaded into registers, then stored
+4 {room} steps of 16 bytes in the safe direction
+5 `mimalloc-027` one block from the start and one that ends at the end are loaded, then both are stored
+A room | if bytes behind the piece must not be read or overwritten
+> size: up to 64 bytes | ns per move
+N The whole block reads and writes 16 or 64 bytes for every length. Behind the target there must be room that may be overwritten; for a fixed length of exactly one block nothing is written too much.
+N Load everything before the first store: a load after a store would read bytes that were already moved.
+N Pieces of more than 64 bytes need another way.
+N The byte loop is timed as a loop of single bytes. If the compiler may turn it into vector steps, it gets several times faster for pieces of a fixed length; with mixed lengths nothing changes.
+
+== move-ids-to-buckets-by-a-far-key
+P One pass of a distribution sort over ids: count the buckets, then move the ids; the bucket comes from data that lies elsewhere.
+S same
+0 the bucket is worked out twice, once to count and once to move
+1 `lucene-067` the count writes the bucket of each entry to a small array, and the move reads it there
+2 `meshopt-081` one pass in the order of the id numbers copies the byte of each item to an array first; both loops read it there
+> size: up to about a million ids; shape: the bucket is a byte of a text elsewhere | ^(1000|100000|1000000) ids, a byte of a text
+> size: many millions of ids; shape: the bucket is a byte of a text elsewhere | ^8000000 ids, a byte of a text
+> size: any; shape: the bucket is a digit of the number itself | a digit of the number itself
+N The byte array for each id takes one byte for each entry while the pass runs.
+N Copying in the order of the numbers needs ids without large gaps.
+== moved-lines-in-a-difference
+P Find blocks of inserted lines that also occur, in the same order, among the deleted lines.
+S same
+0 each line is looked up in a table of the deleted lines, and those places are kept that continue the block
+1 the same, and the two sorted lists of places are walked together
+2 `lz4-004` only the line behind each place that is still in play is compared; the table is asked at the start of a block
+3 {numbered} `lz4-004` `curl-015` the same, with a number for each different line, so that a comparison is one of numbers
+4 {numbered} `lz4-004` `curl-015` the same, and a loop of its own as soon as a single place is left
+> size: any | lines$
+N The numbers for the lines and the table are made before; that time is not in the numbers. A comparison of texts often has the numbers already.
+A numbered | if equal lines do not have the same number yet
+
+== moves-that-happen-at-once
+P Carry out a set of moves between places as if all happened at the same time.
+S same
+0 for each step all moves are compared with all others to find a target that nobody reads any more
+1 `v8-012` a counter for each place tells how many moves still read it; a move whose target has none left is done at once
+2 `kfr-044` chains and cycles are followed from move to move; a bit marks the moves that are done
+3 {temps} all sources are copied to temporary places, then all targets are written
+A temps | if there are no free places for all values
+> size: any; use: the time to find the order counts | moves among \d
+> size: any; use: the number of moves counts | single moves for each$ | @moves
+N A cycle needs one free place, or an exchange.
+N The way through temporary places does up to twice the moves: right if a move is cheap, wrong if the moves become code that runs often.
+N The versions write the moves in different orders; the values at the end are the same. Each place may be the target of one move only.
+N The counter of a place must be able to hold the number of all moves: every move can read the same place.
+
+== multiply-256-bit
+P Multiply whole numbers of 256 bits and keep the low 256 bits.
+S same
+0 a loop over eight limbs of 32 bits
+1 a loop over four limbs of 64 bits with products of 128 bits
+2 `clickhouse-051` two halves of 128 bits; the products above the result are left out
+3 {varies-time} `clickhouse-051` a test whether both numbers fit in 64 bits, then one product; else the halves
+4 {varies-time} `clickhouse-051` `polars-056` the test once for each block of 1,024 pairs; else the halves
+> shape: all values fit in 64 bits, or only a few in a few places are wider | , 64-bit values$
+> shape: many or all values are wider | , (half of them 64-bit|256-bit values)$
+N The tests are for numbers without a sign; negative numbers in two's complement look wide and always take the slow way.
+N The two halves and the four limbs of 64 bits do the same ten products. Which of them is faster, by up to a quarter, depends on the loop around them and the compiler: try both.
+
+== multiply-column-saturating
+P Multiply every whole number of a column by one factor and give the largest or smallest value where the product does not fit.
+S same
+0 a product of twice the width, compared with the limits
+1 a checked product, and a branch if it overflowed
+2 the product is divided by the factor and compared with the number
+3 `clickhouse-050` the largest and the smallest number that fit are worked out before the loop; each number is compared with them
+4 `clickhouse-050` the same, but the product is always made, and the comparisons choose the result
+5 `polars-056` a whole block is compared with the bounds; if all fit, a loop of plain products, else one number at a time
+> size: any | ^n=
+N The bounds, the division and the checked product here are for a factor above zero. For a negative factor the bounds change places and so do the two limits; a factor of 0 needs a way of its own before the loop.
+N The smallest result here is minus the largest number. If the smallest number of the type is wanted, which is one further from zero, its bound must be worked out by a division of its own.
+N The version that always multiplies needs a product that may wrap (in C one of numbers without a sign).
+
+== multiply-large-matrices
+P Multiply two large square matrices of floating-point numbers.
+S within rounding: the products of each sum are added in another order
+0 three loops; the inner one goes down a column of b
+1 `liquiddsp-069` the loops change places: the inner one adds a multiple of a row of b to a row of the result
+2 `cmsisdsp-043` b is transposed first, then rows are multiplied with rows
+3 `cmsisdsp-005` a small tile of the result stays in registers while the inner loop runs
+4 three loops over blocks that fit the caches; the inner one still goes down a column of b
+5 `cmsisdsp-005` the blocks and the tiles; the matrices stay where they are
+6 blocks of 64, and the block of b is copied to a small array
+7 `cmsisdsp-005` `cmsisdsp-044` blocks and tiles, and both matrices are copied in the order in which the tile reads them
+8 `cmsisdsp-005` `cmsisdsp-044` `ppsspp-028` the same, and the first pass writes the result instead of adding to zeros
+9 {layout} `rayon-035` the matrices are stored in quadrants of quadrants, down to 32 x 32; eight smaller products
+10 {layout} `rayon-035` the same, down to 64 x 64
+11 {memory} `rayon-035` the same, but the matrices are changed to quadrants first and the result is changed back
+> size: about 64 x 64 | ^64 x
+> size: 256 to about 1,000 rows | ^(256|1000|1024) x
+> size: 2,000 rows and more | ^2048 x
+X multiply-small-matrices | if the matrices have fewer than about 100 rows
+N The code measured here wants a number of rows that is a multiple of 8, and the quadrants want a power of two; other sizes need code for the edge.
+N Before you write this yourself, look for a tested library: it also uses several threads.
+
+== named-arguments-of-a-call
+P Bind the arguments of a call, some of them given by name, to the parameters of a function.
+S same
+0 a map from name to value is made for each call and asked for each parameter
+1 `cpython-123` values and names are passed as two arrays; each name is compared with the names of the parameters
+2 `cpython-123` `haproxy-098` the same, and the lengths are compared before the characters
+3 `h2o-002` names that stand in the program exist only once, so their addresses are compared first; the texts only if no address is equal
+4 `h2o-002` the same, and the search goes on behind the last parameter found
+5 {numbered} `h2o-002` names that stand in the program were replaced by the numbers of the parameters before the call; a name made at run time is compared as in the version with the lengths
+A numbered | if the function or the names of a call are known only when it runs
+> size: no named values | ^0 named values
+> size: one to six named values; shape: all or nearly all names stand in the program | ^[126] named values, (names from the pool|one name in 10)
+> size: one to six named values; shape: names made at run time | ^[126] named values, names made at run time
+U lower limit | a call without any names, only to show what is left
+N Equal texts at different addresses must still be found: never leave out the comparison of the texts.
+N A name that no parameter has must be an error, and so must a name given twice or one whose parameter already has a value by its place. The code measured here tests only the first of these.
+N The numbers of the names in the program are found once, when it is translated; that time is not in the numbers here. The search for a name made at run time is.
+
+== names-equal-in-any-case
+P Tell whether two names are equal if large and small ASCII letters count as the same.
+S same
+0 both bytes are made lower case and compared, one after the other; the lengths come last
+1 `haproxy-098` the lengths are compared first
+2 the lengths first, and a table of 256 bytes gives the lower-case letter
+3 `curl-095` the lengths first; equal bytes are accepted at once, only different ones are made lower case
+4 the lengths first, then the whole names as they are; only if they differ, one byte at a time
+5 `netty-088` `haproxy-086` eight bytes at a time are made lower case in one word; the rest byte by byte
+6 `netty-088` eight bytes at a time, and the last word overlaps the one before
+7 the function of the library
+8 {lowered} `haproxy-098` both names were made lower case before; length and bytes are compared as they are
+A lowered | if the names cannot be made lower case once, when they arrive
+> size: any | ^(one name|pairs)
+X ascii-lowercase | if a lower-case copy of a text is wanted
+N Only ASCII letters are the same here. Names in other alphabets need the rules of the Unicode standard.
+N These comparisons stop at the first difference, so do not use them for secrets.
+N The time to make the lower-case copies is not in the numbers.
+
+== names-gathered-in-a-chained-table
+P Fill a hash table with chains, whose final size is not known at the start.
+S within the order of the names in a chain
+0 8,192 buckets, whatever comes
+1 64 buckets, and the table never grows
+2 `mgba-168` the number of buckets doubles at three quarters; each entry is copied to a new node
+3 `mgba-168` the same, but the nodes are kept and only linked anew; each name is hashed again
+4 `abseil-003` the hash is kept in the node; at doubling one bit of it sends each entry to one of two buckets
+5 `redis-027` both tables live for a while; each insert moves two chains
+6 {known} `duckdb-011` the number of buckets is right from the start
+A known | if the number of names is not known before
+> size: about 20 names | ^20 names, fill
+> size: a thousand names and more; use: the time to fill counts | ^(1000|100000) names, fill
+> size: a thousand names and more; use: the slowest insert counts | slowest 64 inserts
+U , find, | the search is on the page chain-with-the-last-found-in-front
+X chain-with-the-last-found-in-front | if names are mostly looked up and the table is finished
+N While two tables live, every search must look in both, and a walk over all entries too.
+N One large bucket array for many small tables wastes memory and pushes other data out of the cache.
+== chain-with-the-last-found-in-front
+M names-gathered-in-a-chained-table
+P Find names in a finished hash table with chains.
+S within the order of the names in a chain
+0 8,192 buckets, whatever the number of names
+7 `varnish-018` the same; a node that was found moves to the front of its chain
+4 `abseil-003` the number of buckets grew with the names
+8 `abseil-003` `varnish-018` a table that grew, and the node that was found moves to the front
+1 64 buckets, whatever the number of names
+9 `varnish-018` 64 buckets, and the node that was found moves to the front
+> size: up to about a thousand names | ^(20|1000) names, find
+> size: about 100,000 names; order: a few names are wanted often | ^100000 names, find, a few
+> size: about 100,000 names; order: all names in turn, or the same 2,000 names in turn | ^100000 names, find, (all names|the same 2,000 names) in turn
+U , (fill|slowest) | the time to fill is on the page names-gathered-in-a-chained-table
+X names-gathered-in-a-chained-table | if the table is filled again and again
+N Moving a node writes to the table during a search: several threads may then no longer search at the same time without a lock.
+N Short chains need no such move. First give the table enough buckets.
+N If all names of a large table are asked in turn, the move makes the search slower: the name asked next is the one that was moved longest ago. If always the same few are asked, it shortens long chains as well as more buckets do.
+N Only names that are in the table were looked up. A search for a missing name goes through its whole chain, so there only more buckets help.
+
+== names-in-nested-blocks
+P Keep the names of nested blocks, where an inner name hides an outer one until its block ends.
+S same
+0 a new hash table for each block; a search goes from the inner table outwards
+2 `redis-084` the tables of ended blocks are emptied and used again
+5 `redis-084` the same, but a table that grew above 256 places is given back
+3 `zstd-056` one table for all; a list of the changes of a block, which are undone at its end
+6 one list for all blocks, searched from its end; a block ends by cutting the list
+7 `wasmtime-006` one table; an entry holds depth and generation of its block and is void when they no longer fit; hidden entries are kept aside
+> shape: blocks of about the same size | ^blocks of
+> shape: one huge block first, then many small ones | ^small blocks after
+U ^no hidden names | those programs are on the page nested-blocks-without-hidden-names
+X nested-blocks-without-hidden-names | if no inner name ever hides an outer one
+X equal-values-in-nested-scopes | if the entries are values found equal, not names that hide each other
+N Emptying a table costs time for its size, not for its entries: one huge block makes all later ones slow.
+N The list is right for some dozen names in sight; with more, each search gets long.
+X names-through-a-chain-of-scopes | if the scopes are finished and are only searched
+N In the version with generations void entries stay in the table until their places are used again, and a generation number must not come round to an old value while entries with it are left.
+
+== nested-blocks-without-hidden-names
+M names-in-nested-blocks
+P Keep the names of nested blocks, where an inner block never repeats a name of an outer one.
+S same
+0 a new hash table for each block; a search goes from the inner table outwards
+1 one table; at the end of a block its names are removed one by one
+2 `redis-084` a table for each block; the tables of ended blocks are emptied and used again
+3 `zstd-056` one table for all; a list of the changes of a block, which are undone at its end
+4 `wasmtime-006` one table; an entry holds depth and generation of its block; the end of a block raises the generation, and its entries are void
+> size: any | ^no hidden names
+U ^(blocks|small blocks) | those programs hide names; see the page names-in-nested-blocks
+X names-in-nested-blocks | if an inner name can hide an outer one
+X equal-values-in-nested-scopes | if the entries are values found equal, not names
+N Without a removal, void entries stay in the table until their places are used again: it can grow larger than the names in sight.
+N The generation number must not come round to an old value while entries with it are left.
+== names-in-stacked-tables-with-deletions
+P List all living names from several sorted tables, where newer tables hide or delete names of older ones.
+S same
+0 a heap of the tables; for each name the top is taken out and put in again
+1 `rocksdb-006` the top is replaced and sinks in one step
+2 `rocksdb-006` `clickhouse-010` the same; a name from the same table as the one before is not compared with it, and the last table that is left is read without the heap
+3 `clickhouse-010` as long as one table is ahead of the second one, a whole piece of it is taken; its end is found by doubling steps and halving
+> shape: each table covers a range of names of its own | ^list: tables in different ranges
+> shape: the names of the tables lie mixed | ^list: mixed
+X merge-sorted-inputs | if no input hides or deletes entries of another one
+X merge-blocks-that-rarely-overlap | if the inputs are blocks that mostly do not overlap
+X one-name-in-stacked-tables | if single names are asked for
+N Between equal names the newest table must come first, also in the short ways.
+X events-of-many-sources-in-order | if nothing is hidden, and moving a source on is costly
+N The versions with short ways need tables that hold each name only once.
+N The version that takes whole pieces looks at all tables to find the first two; five tables were measured. With many tables a heap must find them.
+
+== one-name-in-stacked-tables
+M names-in-stacked-tables-with-deletions
+P Find one name in several sorted tables, where newer tables hide or delete names of older ones.
+S same
+4 a merged list is opened at the name; it steps over deleted names to the next living one
+5 `pebble-166` the same, but the list shows deleted names, so that it can stop at the wanted one
+6 the tables are searched one by one, the newest first; the first hit decides
+7 a cursor over all tables that keeps its decoded blocks, opened anew for each name
+8 `sqlite-037` one such cursor stays open; a block is decoded again only if the name is not in the present one
+> order: names from anywhere, or from a deleted block | ^one name, .*(anywhere|in the deleted block)$
+> order: rising names, close together | ^one name, .*close together$
+X names-in-stacked-tables-with-deletions | if all names of a range are wanted
+N An open cursor shows the tables as they were when it was opened, and it keeps them from being removed.
+
+== names-left-over-after-crossing-out
+P Take a list of existing names and a list of wanted ones; return the existing names that nobody wants, sorted.
+S same
+0 the existing names go into an ordered tree, the wanted ones are taken out
+1 `dolphin-055` the same with a hash set; what is left is sorted
+2 `mold-015` the wanted names go into a hash set; existing names that are not in it are collected and sorted
+3 `rocksdb-004` the existing names are sorted; each wanted name is searched in them by halving and crossed out
+4 `kafka-011` `tigerbeetle-016` both lists are sorted, then one walk goes over both
+> size: about a dozen names | ^12 files
+> size: hundreds of names and more; order: the lists come in any order | ^(300|20000) files, .*any order
+> size: hundreds of names and more; order: both lists come sorted | ^(300|20000) files, .*both sorted
+N If an existing name can stand twice in its list, the results differ: the tree and the set of existing names return it once, the others twice, and the search by halving crosses out only one of the two.
+N Read the list of existing names before new ones can be added, or fresh files are taken for unwanted ones.
+
+== names-most-like-a-given-one
+P Find the names of a list that share the largest part of their letters, in order, with a given name.
+S same
+0 the exact share is worked out for each name
+1 `sqlite-099` a bound from the two lengths, then one from the letters that both have; the exact share only if both pass
+2 `sqlite-099` `duckdb-096` the same, and the letters of the given name are counted only once
+3 `tantivy-008` the exact work stops when the rest of the name cannot reach the limit any more
+4 `sqlite-099` `tantivy-008` both bounds first, then the work that stops early
+5 {short} `duckdb-096` for each letter a word of bits says where it stands in the given name; one step of whole words for each letter of the other name
+6 {short} `sqlite-099` `duckdb-096` both bounds first, then the words of bits
+> size: any | ^(all from|\d+ best)
+N The words of bits here have 16 bits, for names of up to 16 letters.
+N With "the best few", the limit is the worst of the best so far; good names first make it sharp early.
+A short | if a name can have more letters than a word has bits
+
+== names-of-many-records-in-order
+P Make the sorted list of the different names that occur in many records.
+S same
+0 each name is searched by halving in a sorted list and put in if it is new
+1 `mold-015` a hash set drops the repeats; the different names are sorted once
+2 `mold-015` `abseil-061` the same, with a table that compares 16 marks of a byte at once
+3 `mold-015` `duckdb-105` the same, and the sort compares eight bytes of each name as a number first
+4 `rocksdb-004` all names are appended, sorted once, and repeats dropped
+5 `rocksdb-004` `duckdb-105` the same, and the sort compares eight bytes of each name as a number first
+6 an ordered tree
+> rate: up to about a third of the names are different | , (1|30)% different
+> rate: nearly all names are different | nearly all different
+N The eight bytes must begin behind the part that all names share, or they decide nothing; names that are equal there still need the full comparison.
+N The order is that of the bytes. For an order by the rules of a language the first eight bytes must come from the sort key of that language.
+
+== names-of-removed-items
+P Items are removed; remove also all names that belong to them from one long list of names. All removed items are known at once.
+S same
+0 for each removed item a pass over all names
+1 `envoy-011` the removed items go into a hash set; one pass over all names
+2 {numbered} `envoy-011` `curl-015` the same with a bit for each item instead of the set
+3 `pcsx2-147` a hash map leads from each item to its names
+4 {numbered} `pcsx2-147` an array holds the first name of each item, and each name links to the next one of its item
+A numbered | if the items have no small numbers of their own
+> size: a few hundred items; rate: about 1 in 100 removed | ^300 items, 3 removed at once$
+U one at a time$ | one removal after the other is on the page names-of-items-removed-one-at-a-time
+X names-of-items-removed-one-at-a-time | if the names must be gone after each single removal
+N The time to make the set, the bits, the map or the links from the list is in the numbers. A program that keeps the map or the links all the time saves that time here, but pays with each new name.
+> size: thousands of items, or a few hundred of which many are removed | ^(300 items, 100|10000 items, \d+|300000 items, \d+) removed at once$
+
+== names-of-items-removed-one-at-a-time
+M names-of-removed-items
+P Items are removed one at a time; after each one all names that belong to it must be gone from a long list.
+S same
+0 a pass over all names
+3 `pcsx2-147` a hash map leads from the item to its names
+4 {numbered} `pcsx2-147` an array holds the first name of each item, and each name links to the next one of its item
+5 a pass over all names for each removed item, which only marks the places as empty; the list is closed up once at the end
+6 `meshopt-078` a second list of places, sorted by item; the range of an item is found by halving
+A numbered | if the items have no small numbers of their own
+> size: a few hundred items; rate: about 1 in 100 removed | ^300 items, 3 removed one at a time$
+> size: hundreds of thousands of items | ^300000 items, .*one at a time$
+U at once$ | many removals together are on the page names-of-removed-items
+X names-of-removed-items | if all removed items are known together
+N All versions but the first only mark the places and close up the list at the end; until then every reader must skip the marks.
+N The sorted second list must be made again when names are added; it is for lists that mostly shrink.
+> size: about 10,000 items, or a few hundred of which many are removed | ^(300 items, 100|10000 items, \d+) removed one at a time$
+N The time to make the map, the links or the sorted list is in the numbers, shared by all removals.
+N Look at the machine code if you mark places in a build with AVX-512: the compiler can turn that loop into vectors with masked writes, which take much longer than a loop with a branch.
+
+== names-outside-excluded-prefixes
+P List the names of a sorted table that begin with none of some excluded prefixes.
+S same
+1 each name is compared with each prefix
+2 the prefixes are sorted; for each name the right one is found by halving
+3 `re2-032` names and prefixes are walked side by side; only the next prefix is compared
+4 `pebble-008` each folder is tested once, and the answer holds for all names in it
+5 `pebble-008` the end of each excluded range is searched in the table, and the walk jumps over it
+0 {memory} `nats-008` a tree of the parts of the names; excluded branches are not entered
+> size: any | ^excluded:
+X names-that-begin-with-wanted-prefixes | if the prefixes say what is wanted
+N The table must be sorted by bytes, and no prefix may lie inside another one: drop such prefixes first.
+N Decide whether a prefix ends at the end of a folder name: "ab" must not exclude "abc/x" by accident.
+N The tree is made before; that time is not in the numbers.
+N The result measured here is a list of places in the table. Where each name is copied out, that work is the same in all versions, and the gains are smaller.
+
+== names-that-begin-with-wanted-prefixes
+M names-outside-excluded-prefixes
+P List the names of a sorted table that begin with one of some wanted prefixes.
+S same
+6 each name is compared with each pattern
+7 `sqlite-022` the start of each range is searched; the names behind it are tested until one does not fit
+8 `pebble-008` start and end of each range are searched, and all names between them are taken without a test
+0 {memory} `nats-008` a tree of the parts of the names; only wanted branches are entered
+> size: any | ^wanted:
+X names-outside-excluded-prefixes | if the prefixes say what is not wanted
+N The end of a range is the first name behind its start that does not begin with the prefix; search it by halving with that test. A prefix with its last byte raised by one also works, but a last byte of 255 needs care.
+N No prefix may lie inside another one, or names are listed twice.
+N The tree is made before; that time is not in the numbers.
+
+== names-that-are-mostly-normal
+P Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already.
+S same
+0 one new text with small letters, then a second one without the runs of signs
+1 one new text of the right size, filled in one loop
+2 `nats-065` the name is tested byte by byte first; if it is normal, the input itself is returned
+3 `nats-065` the same test without an early end, so that the compiler can use vectors
+4 `nats-065` the test finds the first byte to change; the part before it is copied as it is
+5 `nats-065` `sqlite-111` the test takes eight bytes at a time as one word
+6 `nats-065` `duckdb-115` the test takes 16 bytes at a time
+7 `abseil-084` always a new text; the change of each byte has no branch
+> hits: most names are normal | ^(97|70)% normal
+> hits: hardly any name is normal | ^0% normal
+X ascii-lowercase | if only the case of the letters changes, and a copy is wanted every time
+N A returned input lives only as long as the input itself; a caller that keeps it needs a copy.
+N Only ASCII letters are changed here.
+N The test of eight bytes as one word is for ASCII or valid UTF-8: in other data a byte of 219 or more directly before a "Z" hides the "Z". The version with 16 bytes uses that test for names of fewer than 16 bytes.
+
+== names-that-stand-for-other-names
+P In a program where each value has a number, find the joins whose inputs are all the same value; such a join gets the number of that value.
+S within which joins are found: the comparison of the numbers as written misses those whose inputs are equal only because another join was found
+0 {approximate} the numbers of the inputs are compared as they are written, in one round
+1 `wasmtime-001` a list says for which other value a number stands; it is asked when an input is read
+2 `wasmtime-001` `box2d-011` the same, and each search shortens the links that it went along
+3 after each round all inputs are written anew with the final numbers, until nothing changes
+> use: all such joins are wanted | : found$ | @% of the joins
+> order: each join comes after those that it names; use: the time counts more than finding all | in order, .*, per join$
+N Compare the numbers behind the links, never the numbers as written, wherever two values are tested for equality.
+N Links must always lead to an older value, or they can form a ring. In a loop a join can name itself: leave that input out of the comparison. The joins measured here name only older values.
+4 {ordered} `wasmtime-001` the list is asked, but there is only one round
+A ordered | if a join can come before one of the joins that it names
+> order: joins in any order; use: the time counts more than finding all | in any order, .*, per join$
+N One round is enough if each join comes after those that it names. In any other order one round misses about a quarter of the joins.
+
+== names-through-a-chain-of-scopes
+P Find a name in a chain of nested scopes, from the innermost one outwards.
+S same
+0 the table of each scope is asked in turn
+1 `mgba-197` each scope holds a word of bits for its names; the table is asked only if two bits of the name are set
+2 `mgba-197` the same with four words, and one bit in each
+3 `dolphin-125` one table for all scopes; scope and name together are the key, and it is still asked once for each scope
+4 `jemalloc-006` 256 answers are remembered by scope and name in front of the search
+> use: the same scopes again and again | , one program$
+> use: thousands of different scopes, each used little | , 4,000 programs$
+X names-in-nested-blocks | if scopes begin and end while the search goes on
+N Remembered answers and bits must follow every new name in a scope; a remembered "not found" too.
+
+== narrow-numbers-with-check
+P Convert a column to a narrower type; a value that does not fit gives 0, and a bit says so.
+S same
+0 each value is tested; a branch writes the result and the bit
+1 no branch: the value or 0 is chosen, and the bits are gathered in a word
+2 two loops: one makes the bits, one the values
+3 `opus-030` 1,024 values are tested as a whole; if all fit, a plain loop converts them, else each one is tested
+4 `opus-030` the same, but a block with a bad value takes the two loops
+5 `opus-030` 64 values are tested as a whole; else the loop without a branch
+6 `opus-030` the whole column is converted while the test is collected; if one value was bad, all is done again with the two loops
+> hits: every value fits, or all but one in many thousands | (all fit|1 in 100,000 bad)$
+> hits: a hundredth of the values or more do not fit | (1%|50%) bad$
+N Test the value before the conversion, in the wide type. NaN must fail the test: write "in range" and not "not out of range".
+N To test the whole column in one pass, count the values that do not fit. With a flag that is only combined with each test, the compiler here made no vector loop for f64.
+
+== near-far-side-of-boxes
+P Find where a ray enters and leaves each of many boxes, or that it misses.
+S within rounding at the edge of a box, and what happens when the ray runs exactly along a side
+0 one box at a time; both sides of each axis, then minimum and maximum
+1 `embree-030` one box at a time; the sign of the direction tells once for the ray which side is near
+2 {layout} four boxes at a time, minimum and maximum; the boxes are stored in groups of four
+3 {layout} `embree-030` four boxes at a time, near and far side chosen by the sign
+4 {layout} `embree-030` `filament-024` the same, and origin times inverse direction is worked out once for the ray
+> size: any | ^\d+ boxes, rays
+X far-side-of-boxes-with-a-margin | if the far side is moved outwards against rounding
+X nearest-item-in-box-tree | if the boxes form a tree
+N The version with the product worked out once is less exact if the origin is far from the boxes; it pays where multiply and add are one instruction.
+N A direction of exactly 0 gives an infinite inverse, and 0 times infinity is NaN: replace such a direction by a tiny one.
+N If AVX-512 is allowed, the compiler makes slower code from the loops for one box than without it. Measure such a loop in both builds, or write the four lanes by hand.
+
+== far-side-of-boxes-with-a-margin
+M near-far-side-of-boxes
+P Test a ray against boxes so that rounding never makes it miss one: the far distance is made a little larger.
+S within rounding: the margin is the same, but a hit at its very edge can differ
+5 minimum and maximum for each axis, then the far distance times the margin
+6 `embree-030` near and far side by the sign of the direction, then the far distance times the margin
+7 `embree-030` `ffmpeg-273` the margin is multiplied into the inverse direction for the far side, once for the ray
+> size: any | boxes with margin
+X near-far-side-of-boxes | if no margin is needed
+N Without a margin, a ray can slip through between two boxes that touch.
+N All versions here test four boxes at a time, which are stored in groups of four.
+N A direction of exactly 0 gives an infinite inverse, and 0 times infinity is NaN: replace such a direction by a tiny one.
+
+== nearest-common-node-of-two-in-a-tree
+P Find the deepest node that is above both of two nodes of a tree.
+S same
+0 the deeper node climbs to the depth of the other, then both climb together
+1 nodes are numbered in the order of a walk; the node with the larger number climbs until both are the same
+2 {memory} `mesa-012` for each length that is a power of two a row with the smallest entries of the walk; two reads answer a question
+3 `duckdb-015` a tree of minima with 16 entries in each node over the order of the walk
+4 {memory} for each node its ancestors 1, 2, 4, 8 ... steps above
+> size: about 60 nodes | ^60 nodes,
+> size: thousands of nodes; shape: long paths of hundreds of steps or more | ^(3000|200000) nodes, (program|chain with leaves),
+X ancestor-questions-in-a-tree | if the question is only whether one node is above the other
+N Climbing takes as many steps as the tree is deep: a long chain makes it useless.
+N The rows and the tree of minima are void when the tree changes.
+> size: thousands of nodes; shape: bushy, with paths of some ten to thirty steps | ^(3000|200000) nodes, bushy,
+N The time to make the rows or the tree of minima is in the numbers, but not the walk that numbers the nodes and finds their depths.
+N Making the rows pays already with one question for each eight nodes. With only a handful of questions for a large tree, climb.
+
+== nearest-item-in-box-tree
+P Find the first item that a ray hits in a tree of boxes.
+S within ties and rounding: the distance is the same, but another item at that distance may be found, and a ray that runs exactly along a side can hit or miss
+4 both children go on a stack in the order in which they are stored
+5 `jolt-004` the distance is kept on the stack; a box is dropped when it is taken off, if a nearer hit was found since
+6 `jolt-004` the same, and the nearer child is visited first
+7 `jolt-004` the nearer child first, without the second test
+8 a heap gives the nearest open box
+9 {layout} four children in a node, tested one after the other
+10 {layout} `embree-020` four children in a node, tested at once
+11 {layout} `embree-020` `embree-030` the same, and near and far sides are chosen by the sign of the direction
+12 {layout} the boxes of both children stand in the parent
+3 {layout} the boxes in the parent, and the items of the leaves in an array of their own
+> size: any | ns per ray$
+X near-far-side-of-boxes | if there is no tree, or to make the test of the boxes faster
+N Write the distance of a hit back at once: every later test uses it.
+N If any hit will do, stop at the first one; the order then matters less.
+N The nodes with four children are made from the finished tree before; that time is not in the numbers.
+N The stack must have room for the deepest path; a tree that is not balanced can run over a stack of fixed size.
+N A direction of exactly 0 gives an infinite inverse, and 0 times infinity is NaN: replace such a direction by a tiny one.
+
+== nearest-item-of-a-kind
+P For items of a row, find the last one before them that is of a certain kind.
+S same
+0 a walk back from each item that asks
+1 `esbuild-004` only the items since the last search are looked at; else the old answer holds
+2 `esbuild-004` a cursor walks over all items up to the place that asks, and keeps the last one of that kind
+3 `croaring-030` the answer is carried along in the loop over all items
+4 `dolphin-173` a bit for each item; the highest set bit before the place is the answer
+> size: any | ^back,
+X next-item-that-counts | if the search goes forward
+N The walk back and the bits answer questions in any order; the three others need them in rising order.
+
+== next-item-that-counts
+M nearest-item-of-a-kind
+P For each item of a row that counts, find the next one that counts.
+S same
+5 every item walks forward to the next one that counts
+6 only items that count walk forward
+7 `haproxy-003` the walk goes on where the last one ended
+8 the last item that counted is kept; when the next one comes, the pair is complete
+4 `dolphin-173` a bit for each item; the lowest set bit behind the place is the answer
+> rate: nearly every item counts | ^ahead, .* 1 in 50 does not count
+> rate: half of the items or fewer count | ^ahead, .* (half|95 of 100|all but 1 in 500)
+X nearest-item-of-a-kind | if the search goes back
+N Mind the last item that counts: it has no next one.
+
+== nearest-stored-line
+P Find the stored line (a point and a direction) that fits a small group of points best.
+S within the error of the fit: versions that leave lines out by an estimate can take a slightly worse one; the others can differ only between lines with the same error
+0 the full error for all lines
+1 {approximate} the directions are compared with the main direction of the points; the full error only for the best ones
+2 {approximate} the same, with more room for lines that look a little worse
+3 `meshopt-042` a cheap lower bound first; the full error only if the bound is below the best so far
+4 `meshopt-042` `embree-004` all bounds first; the lines are taken from the smallest bound on, until a bound is not below the best
+5 {approximate} `speexdsp-005` all bounds first; the full error only for the eight smallest
+> size: any | ns per line$
+X candidates-with-lower-bounds | if the candidates are not lines
+N The bound must never be larger than the true error, rounding included, or the best line can be lost.
+N The middle, the products and the main direction of the points are worked out before; that time is not in the numbers.
+N The version with the eight smallest bounds needs at least eight lines.
+
+== nearest-whole-number-of-doubles
+P Round 64-bit floats to the nearest whole number; halves go to the even one.
+S same
+0 round down, then tests of the rest and of the lowest bit
+1 the function of the library
+2 `highway-049` 2 to the power of 52 is added and taken away; large values are left alone, and the sign is put back
+3 {middle} `highway-049` 1.5 times 2 to the power of 52 is added and taken away; values from 2 to the power of 51 on are left alone, and the sign is put back
+4 `skia-073` converted to a whole number and back; large values are left alone, and the sign is put back
+5 {half} `highway-049` the constant is added and taken away without a test for large values
+6 {avx2} `highway-049` the constant with the sign put back, four values at a time
+7 {middle avx2} `highway-049` the same with 1.5 times 2 to the power of 52, four values at a time
+8 {avx2} `ffmpeg-136` the rounding instruction, four values at a time
+9 {half avx2} `highway-049` the constant without a test, four values at a time
+A half | if values can reach 2 to the power of 51, or -0 must stay -0
+> use: a list; size: no value of 2 to the power of 51 or more | ^list .*(up to a million|at a half)
+> use: a list; size: some very large values | ^list .*beyond
+> use: each value waits for the one before | ^each waits
+X floor-of-each-float | if values are rounded down, in 32 bits
+N The compiler must not be allowed to change the order of sums, or it removes the addition and the subtraction.
+N The trick with the constant needs the normal rounding mode of the processor.
+A middle | if values can lie between 2 to the power of 51 and 2 to the power of 52
+N Without AVX2 and with small values only, the constant without a test is the right one: the compiler makes two lanes of it on every x86-64 processor.
+N The function of the library is one instruction if the build allows SSE4.1; else it is a call for each value, which stops the compiler from working on several at once.
+
+== needless-plan-steps
+P Add up a column of a table that is joined with another one whose columns nobody uses.
+S same
+0 the join is carried out, then the sum
+1 {one-partner} `duckdb-043` the join is left out
+> size: any | ^sum over a join
+X count-over-a-sorted-subquery | if the needless step is a sort
+X different-values-of-a-unique-column | if the needless step is a search for duplicates
+X rows-above-the-average-of-their-group | if a subquery runs for each row
+N Every row finds exactly one partner, or stays without one, if the key is declared unique and either the join keeps rows without a partner or a rule of the database promises that there is one.
+A one-partner | if a row can find several partners, or drops out because it finds none
+
+== count-over-a-sorted-subquery
+M needless-plan-steps
+P Count the rows of a subquery that asks for an order.
+S same
+2 the subquery sorts its rows, then they are counted
+3 `duckdb-043` the sort is left out, because nobody sees the order
+> size: any | ^count over a sorted
+X needless-plan-steps | if the needless step is a join
+N If the rows are used for more than a count, keep the sort where the subquery also has a limit, or where a function above it depends on the order.
+
+== different-values-of-a-unique-column
+M needless-plan-steps
+P Return the different values of a column that is declared unique.
+S within the order of the values
+4 a hash set drops the duplicates
+5 {unique} `sqlite-030` no check: the values are passed on
+A unique | if the column has no enforced rule that makes it unique
+> size: any | ^different ids
+X needless-plan-steps | if the needless step is a join
+N A unique column can still hold several missing values in many databases: it must be declared as never missing too.
+
+== first-rows-in-the-order-of-an-index
+M needless-plan-steps
+P Return the first k rows in the order of a column, among rows that pass a filter.
+S within ties: rows that are equal in that column can come in another order, and at the end another one of them can be returned
+6 all rows that pass are sorted, then the first k are taken
+7 a heap keeps the best k rows
+8 {index} `postgresql-031` an index in that order is walked; it stops at the k-th row that passes
+A index | if there is no index in that order
+> size: up to about 1,000 rows wanted | ^first (10|1000) rows
+> size: a large part of the rows wanted | ^first 100000 rows
+X index-or-scan-by-a-histogram | if all rows of a range are wanted
+N If few rows pass the filter, or they all lie at the far end of the index, the walk goes over almost everything.
+N The heap needs a test of its own if 0 rows are wanted.
+
+== index-or-scan-by-a-histogram
+M needless-plan-steps
+P Add up the rows of a range, through an index or with a scan of the whole table.
+S same
+9 always through the index
+10 always a scan, with a branch for each row
+12 `sqlite-026` a histogram tells the share of the rows; above a guessed limit of 5% it scans without a branch
+13 `sqlite-026` `sqlite-038` the same, with the limit from measured costs of a step in the index and in the scan
+> rate: up to about a third of the rows | ^total of the (0.1|2|10|30)% of
+> rate: about half of the rows | ^total of the 50% of
+X first-rows-in-the-order-of-an-index | if only the first few rows are wanted
+N The limit is a property of the machine and the data: here all rows lie in memory. On a disk or with wide rows it lies far lower. Measure it where the program runs.
+N A scan with a branch for each row takes longest at half of the rows, where the branch guesses wrong most often. Compare the index with a scan without that branch, or the limit comes out far too high.
+N A histogram gets old: make it again when the table has changed much.
+N If the range is known only when the program runs, take the histogram with the measured limit: it finds the right way at both ends.
+11 always a scan that adds without a branch: a row outside the range adds 0
+> rate: most rows | ^total of the (70|95)% of
+
+== rows-above-the-average-of-their-group
+M needless-plan-steps
+P Return the rows whose value is above the average of their own group.
+S same
+14 for each row a subquery scans the table for the average of its group
+15 `sqlite-029` the averages of all groups are worked out once, then joined
+16 for each row a subquery finds its group through an index
+17 `sqlite-029` the averages of all groups once, then joined, though there is an index
+> shape: no index on the group; rate: some dozen rows are asked, or more | ^orders above the average
+> shape: an index on the group; rate: about 1 row in 100 is asked | ^the same with an index on the customer, 4,000 outer rows
+X needless-plan-steps | if a step can be left out altogether
+N With an index the subquery is cheaper only while few rows are asked: its work grows with each row, the work for all averages does not.
+N A count over an empty group is 0 in the subquery, but a missing value after a join.
+> shape: an index on the group; rate: 1 row in 10 is asked, or more | ^the same with an index on the customer, (40,000|all 400,000) outer rows
+
+== neighbour-tests-between-blocks
+P Find all places where a byte of one class follows a byte of another class, in blocks of vector width.
+S same
+1 byte after byte; the class of the last byte is carried along
+0 `croaring-067` a second load, one byte earlier, gives the byte before each place
+2 `simdjson-047` the classes become bits; the last bit of a block is carried to the next one
+3 `simdjson-047` the last bytes of the block before are shifted in from a register
+4 `simdutf-061` the bits of 64 places are gathered in one word first
+> shape: few hits; use: each class is one byte value | ^comma and blank, .* of (text|random bytes|one byte only)$
+> shape: few hits; use: a class of several byte values | ^digit and vowel, .* of (text|random bytes|one byte only)$
+> shape: a hit at many places | many hits$
+N The very first byte has no byte before it: begin the second load at the second place, or carry in a zero.
+N Take care with the rest at the end that does not fill a block.
+N A class of several byte values is tested with two small tables and a shuffle of bytes (SSSE3 on x86).

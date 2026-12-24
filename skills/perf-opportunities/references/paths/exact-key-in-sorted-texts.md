@@ -21,5 +21,6 @@ Problem: Look up a text in a sorted list of texts, and tell its place or that it
 
 ## Notes
 
+- See the path `keys-that-begin-alike` if the first key that is not below the wanted one is needed, or all texts of a block begin alike.
 - E and F need texts that are sorted by the values of their bytes, not by the rules of a language.
 - Not exactly the same result: within which of several equal texts is found; the same if no text stands in the list twice.

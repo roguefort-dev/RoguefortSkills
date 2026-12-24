@@ -1,0 +1,19 @@
+{"versions":["bit by bit through a tree","table of 11 bits, input byte by byte","table of 11 bits, 64-bit buffer (netty-164)","32-bit rounds","64-bit rounds (ppsspp-140)","one bit after the other","four products of 32 bits (simdjson-084)","the machine's wide product (simdjson-084)","product put together from 16-bit halves","one wide product (opus-117)","tested for lost infinities","textbook formula (volk-016)","one loop with the library's logarithm","one loop, same formula as the kernels","four passes of vector kernels (volk-058)","the same passes on blocks of 4096","shifts of a decimal number (standard library)","comparison of two large integers (simdjson-088)","longer and longer until it reads back","one shortest-digits algorithm (simdjson-094)","digit by digit, zeros removed first","8 at a time, second half skipped if 0 (simdjson-094)","decoded to a scratch area, then copied","straight into the string (simdjson-100)","masks of 64 bits built byte by byte","one switch, runs skipped in inner loops (simdjson-083)"],"cases":{
+"symbols of a prefix code, up to 11 bits":{"unit":"ns","base":{"0":2.413,"1":2.419,"2":2.171},"native":{"0":2.502,"1":2.425,"2":2.178}},
+"hash of 16 bytes":{"unit":"ns","base":{"3":0.2224,"4":0.2148},"native":{"3":0.2183,"4":0.1911}},
+"hash of 64 bytes":{"unit":"ns","base":{"3":0.1542,"4":0.1345},"native":{"3":0.1092,"4":0.1136}},
+"hash of 1024 bytes":{"unit":"ns","base":{"3":0.1391,"4":0.075},"native":{"3":0.0847,"4":0.0452}},
+"hash of 1048576 bytes":{"unit":"ns","base":{"3":0.1366,"4":0.0697},"native":{"3":0.0832,"4":0.0419}},
+"product of 64 by 64 bits, all 128 bits":{"unit":"ns","base":{"5":66.54,"6":2.456,"7":1.505},"native":{"5":68.86,"6":2.456,"7":1.504}},
+"recursive filter, 32-bit fixed point":{"unit":"ns","base":{"8":2.458,"9":1.131},"native":{"8":2.553,"9":1.142}},
+"product of complex numbers":{"unit":"ns","base":{"10":1.025,"11":0.7092},"native":{"10":0.9622,"11":0.6851}},
+"power in dB of 1024 complex numbers (values differ by up to 0.003)":{"unit":"ns","base":{"12":2.67,"13":0.5572,"14":0.5116,"15":0.5083},"native":{"12":2.624,"13":0.2059,"14":0.2395,"15":0.2443}},
+"power in dB of 2097152 complex numbers (values differ by up to 0.003)":{"unit":"ns","base":{"12":2.982,"13":0.5621,"14":0.5187,"15":0.5223},"native":{"12":2.916,"13":0.2095,"14":0.2743,"15":0.2714}},
+"text next to the middle of two doubles":{"unit":"ns","base":{"16":318.7,"17":178.5},"native":{"16":317.8,"17":206.9}},
+"double to its shortest text":{"unit":"ns","base":{"18":1000,"19":72.65},"native":{"18":980.7,"19":71.42}},
+"digits of a 16-digit number, 16 digits in use":{"unit":"ns","base":{"20":13.05,"21":4.645},"native":{"20":12.65,"21":4.489}},
+"digits of a 16-digit number, half of them with 3 to 8 digits":{"unit":"ns","base":{"20":19.18,"21":5.049},"native":{"20":18.66,"21":5.41}},
+"strings from a text, short":{"unit":"ns","base":{"22":10.16,"23":2.501},"native":{"22":10.08,"23":2.374}},
+"strings from a text, 1 in 5 long, 1 in 20 with escapes":{"unit":"ns","base":{"22":16.5,"23":10.24},"native":{"22":16.25,"23":10.22}},
+"structure of a JSON text, no vector unit":{"unit":"ns","base":{"24":1.254,"25":0.405},"native":{"24":1.064,"25":0.4004}}
+}}

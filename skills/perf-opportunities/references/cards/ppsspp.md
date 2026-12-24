@@ -1428,7 +1428,7 @@ Seen in PPSSPP: Texture replacement used to build `ToMap()` of the `[hashes]` se
 
 ### ppsspp-274 — Parallelize bulk copies only above a size threshold, with a thread cap
 Lens: concurrency · Source: PPSSPP · Also: Apache Arrow
-Principle: Splitting a memcpy across threads only pays when the copy is large enough to cover the dispatch cost, and memory bandwidth saturates after a few cores. Set a high minimum size and block size, and cap the thread count.
+Principle: Splitting a memcpy across threads only pays when the copy is large enough to cover the dispatch cost, and memory bandwidth saturates after a few cores. Set a high minimum size and block size, and cap the thread count. Threads that sleep in a pool need longer to wake than one thread needs for 64 KB. Measured for this catalogue on a Ryzen 9 7900X: with four threads 0.16-1.06x up to 1 MB, 1.05-1.10x from 8 MB into memory in use (all four on one group of cores), 2.16-2.54x into new memory.
 Why it is faster: —
 Applies elsewhere: parallel buffer fills in image editors, multi-threaded checksum or compression of large files, NUMA-aware page zeroing.
 Watch out: —

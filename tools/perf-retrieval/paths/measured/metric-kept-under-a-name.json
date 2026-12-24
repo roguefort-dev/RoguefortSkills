@@ -1,0 +1,8 @@
+{"versions":["start: found by its name at each event","envoy-161 handle from the start, atomic addition","envoy-161 handle, load and store","haproxy-036 field of the object, read by the report"],"cases":{
+"objects: 1, a report each 100 events":{"unit":"ns","base":{"0":8.503,"1":1.49,"2":1.141,"3":1.159},"native":{"0":7.849,"1":1.573,"2":1.218,"3":1.206}},
+"objects: 1, a report each 100000 events":{"unit":"ns","base":{"0":7.449,"1":1.532,"2":1.16,"3":1.154},"native":{"0":7.621,"1":1.539,"2":1.166,"3":1.16}},
+"objects: 100, a report each 100 events":{"unit":"ns","base":{"0":8.437,"1":1.659,"2":1.234,"3":1.271},"native":{"0":8.581,"1":1.655,"2":1.251,"3":1.237}},
+"objects: 100, a report each 100000 events":{"unit":"ns","base":{"0":8.313,"1":1.586,"2":1.169,"3":1.178},"native":{"0":8.679,"1":1.591,"2":1.172,"3":1.174}},
+"objects: 100000, a report each 100 events":{"unit":"ns","base":{"0":75.55,"1":15.31,"2":13.82,"3":9.174},"native":{"0":80.62,"1":14.48,"2":12.91,"3":9.091}},
+"objects: 100000, a report each 100000 events":{"unit":"ns","base":{"0":79.14,"1":13.96,"2":12.47,"3":7.044},"native":{"0":79.19,"1":13.27,"2":11.93,"3":6.817}}
+}}

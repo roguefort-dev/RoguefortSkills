@@ -1,0 +1,6 @@
+{"versions":["spread the top bit, then and/or (SSE2)","astcenc-067 and/or with the whole mask (SSE2)","xor, and, xor with the whole mask (SSE2)","blend instruction (SSE4.1)","spread the top bit, then and/or (AVX2)","astcenc-067 and/or with the whole mask (AVX2)","blend instruction (AVX2)"],"cases":{
+"mask of a comparison, 256 floats: ns per 8 floats":{"unit":"ns","base":{"0":1.18,"1":1.164,"2":1.183,"3":1.196,"4":1.076,"5":1.076,"6":1.067},"native":{"0":1.183,"1":1.136,"2":1.139,"3":1.19,"4":1.09,"5":1.1,"6":1.082}},
+"mask of a comparison, 65536 floats: ns per 8 floats":{"unit":"ns","base":{"0":1.248,"1":1.239,"2":1.246,"3":1.257,"4":1.222,"5":1.228,"6":1.226},"native":{"0":1.234,"1":1.229,"2":1.24,"3":1.249,"4":1.22,"5":1.229,"6":1.224}},
+"only the top bit is right, 256 floats: ns per 8 floats":{"unit":"ns","base":{"0":1.189,"3":1.188,"4":1.071,"6":1.09},"native":{"0":1.191,"3":1.184,"4":1.077,"6":1.111}},
+"only the top bit is right, 65536 floats: ns per 8 floats":{"unit":"ns","base":{"0":1.249,"3":1.228,"4":1.209,"6":1.228},"native":{"0":1.224,"3":1.237,"4":1.204,"6":1.214}}
+}}

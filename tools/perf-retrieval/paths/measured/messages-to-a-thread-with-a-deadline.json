@@ -1,0 +1,6 @@
+{"versions":["start: queue behind a lock, the receiver releases","dolphin-298, snes9x-074: ring, the receiver releases","redis-141 adapted: a third thread releases","supercollider-080: the sender releases"],"cases":{
+"block of the receiver, mean":{"unit":"us","base":{"0":0.8641,"1":0.8149,"2":0.2703,"3":0.1244},"native":{"0":0.9164,"1":0.8494,"2":0.2745,"3":0.1237}},
+"block of the receiver, slowest of 100":{"unit":"us","base":{"0":6.281,"1":6.452,"2":1.482,"3":0.641},"native":{"0":6.321,"1":6.432,"2":1.482,"3":0.631}},
+"block of the receiver, slowest of 1,000":{"unit":"us","base":{"0":15.27,"1":18.89,"2":2.084,"3":0.811},"native":{"0":21.3,"1":19.15,"2":2.003,"3":0.831}},
+"sender, for each message":{"unit":"ns","base":{"0":707.7,"1":667.9,"2":682.9,"3":794.5},"native":{"0":702.1,"1":657.3,"2":678.7,"3":787.8}}
+}}

@@ -88,6 +88,7 @@ S same
 N All versions but A need an order in which every version comes before its parents: a stored date that is raised above those of the parents, or a stored level. With plain dates, a few of which are wrong, the answer can be wrong.
 N The marks beside the versions take one place for each version of the whole history and belong to one question at a time: each thread needs its own array.
 N Clear the numbered marks when the number is about to wrap around.
+X items-reached-from-roots | if only one mark is needed: is a node reached from the roots or not
 == common-part-of-two-sequences
 P Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged).
 S within the choice of pairs: the common part is always equally long, but other equal elements may be paired
@@ -191,6 +192,7 @@ S same
 N The part of the table must follow from the size of the input alone, else the outputs of the versions differ.
 N A kept block belongs to one thread at a time. It still holds the last input: clear it if that was secret.
 N G and H need the size of the largest input in advance: a larger one must be refused or get a new block.
+X messages-that-resemble-earlier-ones | if an input often repeats parts of earlier ones
 == compute-then-write-strips
 P Compute a result strip by strip and write each strip to a file.
 S same
@@ -309,6 +311,7 @@ N The time of F and G depends on the modulus: never for a secret one, such as a 
 N B, D and E show the length of the modulus in bits. That must be public.
 N The squarings of C, D and E work for odd moduli only.
 N F and G as measured need a modulus of at least two words whose highest word is not 0.
+X long-division-by-a-secret-number | if any long number is divided by a secret one
 == constants-along-a-chain-of-steps
 P Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products.
 S within a few units in the last place if all terms have the same sign; far more where a product and an offset, or the two lights, nearly cancel

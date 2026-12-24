@@ -1,0 +1,14 @@
+{"versions":["git-103","croaring-001: empty pieces left out","start: two full sets","esbuild-003: known ones not opened","git-103 (dolphin-173)","git-051: folders of the border","the exact ways","+ croaring-001: empty pieces left out","start: the kind of each object","each set bit, then its kind","mesen2-097: a list for each kind, each tested in the set","git-034"],"cases":{
+"bitmaps for every 100th version":{"unit":"MB","base":{"0":0.276,"1":0.1584},"native":{"0":0.276,"1":0.1584}},
+"5 versions behind: objects opened":{"unit":"objects","base":{"2":70990,"3":35510,"4":2910,"5":1097},"native":{"2":70990,"3":35510,"4":2910,"5":1097}},
+"5 versions behind: sent without need":{"unit":"%","base":{"5":0,"6":0},"native":{"5":0,"6":0}},
+"5 versions behind":{"unit":"ns","base":{"2":4410000,"3":549200,"4":39530,"5":3198,"7":38940},"native":{"2":4588000,"3":574500,"4":36100,"5":3200,"7":34760}},
+"500 versions behind: objects opened":{"unit":"objects","base":{"2":67880,"3":35590,"4":4745,"5":4407},"native":{"2":67880,"3":35590,"4":4745,"5":4407}},
+"500 versions behind: sent without need":{"unit":"%","base":{"5":0.6385,"6":0},"native":{"5":0.6385,"6":0}},
+"500 versions behind":{"unit":"ns","base":{"2":4360000,"3":586600,"4":78460,"5":73680,"7":76080},"native":{"2":4545000,"3":617200,"4":73210,"5":74360,"7":68790}},
+"nothing there: objects opened":{"unit":"objects","base":{"2":35250,"3":35250,"4":937.5,"5":35250},"native":{"2":35250,"3":35250,"4":937.5,"5":35250}},
+"nothing there: sent without need":{"unit":"%","base":{"5":0,"6":0},"native":{"5":0,"6":0}},
+"nothing there":{"unit":"ns","base":{"2":2620000,"3":916900,"4":45110,"5":936600,"7":44740},"native":{"2":2549000,"3":917000,"4":43760,"5":981300,"7":44030}},
+"only the versions of a set of 36760 objects":{"unit":"ns","base":{"8":22140,"9":21590,"10":6413,"11":5838},"native":{"8":23380,"9":16840,"10":6763,"11":6050}},
+"only the files of a set of 36760 objects":{"unit":"ns","base":{"8":28260,"9":24980,"10":13460,"11":13000},"native":{"8":28650,"9":21110,"10":13330,"11":11290}}
+}}

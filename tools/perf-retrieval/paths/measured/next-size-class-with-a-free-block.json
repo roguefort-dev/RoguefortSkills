@@ -1,0 +1,8 @@
+{"versions":["walk over the empty classes","note the next class that is not empty","jemalloc-001 a bit for each class that is not empty","folly-003 lowest and highest class in use"],"cases":{
+"24 classes, many blocks":{"unit":"ns","base":{"0":2.314,"1":2.744,"2":3.022,"3":3.314},"native":{"0":2.336,"1":2.856,"2":3.206,"3":3.621}},
+"24 classes, 20 blocks, 16 of them held":{"unit":"ns","base":{"0":11.08,"1":16.77,"2":6.95,"3":14.38},"native":{"0":11.48,"1":16,"2":7.95,"3":14.1}},
+"512 classes, many blocks":{"unit":"ns","base":{"0":2.242,"1":2.755,"2":3.039,"3":3.337},"native":{"0":2.282,"1":2.75,"2":3.294,"3":3.407}},
+"512 classes, 60 blocks":{"unit":"ns","base":{"0":9.4,"1":20.95,"2":6.25,"3":13.3},"native":{"0":9.767,"1":18.75,"2":6.938,"3":13.5}},
+"512 classes, 600 blocks, 500 of them held":{"unit":"ns","base":{"0":33.7,"1":53.65,"2":12.85,"3":17.7},"native":{"0":35.85,"1":37.55,"2":13.13,"3":17.52}},
+"4,096 classes, 200 blocks":{"unit":"ns","base":{"0":24.6,"1":72.9,"2":11.93,"3":21.02},"native":{"0":27.75,"1":51.95,"2":10.12,"3":21.38}}
+}}

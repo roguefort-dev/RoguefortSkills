@@ -23,5 +23,6 @@ Problem: Multiply small matrices of 32-bit floats whose size is known only at ru
 
 ## Notes
 
+- See the path `multiply-large-matrices` if the matrices have more than about 100 rows.
 - The code without the copy needs a masked load for the columns that do not fill a vector; without one (plain x86-64) it copies them.
 - Not exactly the same result: within rounding: the products may be added in another order.

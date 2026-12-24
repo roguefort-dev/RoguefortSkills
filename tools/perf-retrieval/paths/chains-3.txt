@@ -217,6 +217,7 @@ S same
 X many-keys-searched-in-one-sorted-list | if the keys come in any order
 X rows-inside-time-window | if the keys are the rows of the list itself, less a span
 X window-edges-over-sorted-times | if the keys are the edges of windows at even steps
+X batch-of-keys-in-a-sorted-list | if the keys are words
 == root-of-a-quotient-modulo-a-prime
 P The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 S same
@@ -271,6 +272,7 @@ S same
 X absent-keys-and-table-fill | if the keys are numbers of a fixed size
 N F to O also search once and hash with overlapping loads.
 N These hashes have no secret start value: if strangers choose the texts, they can make all of them collide.
+X number-of-each-text | if a whole column of texts of any length gets its numbers in one go
 == smoother-of-a-control-value
 P Smooth a control value sample by sample toward a target that changes once for a block.
 S within a ten-thousandth of full scale for weights w of 0.001 or more; the error grows as w falls

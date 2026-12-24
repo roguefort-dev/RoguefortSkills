@@ -22,6 +22,7 @@ Problem: Compute 2^(2N) mod m for an odd modulus m that fits into N bits (whole 
 
 ## Notes
 
+- See the path `long-division-by-a-secret-number` if any long number is divided by a secret one.
 - The time of F and G depends on the modulus: never for a secret one, such as a prime factor of a private key.
 - B, D and E show the length of the modulus in bits. That must be public.
 - The squarings of C, D and E work for odd moduli only.

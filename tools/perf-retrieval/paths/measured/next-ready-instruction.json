@@ -1,0 +1,7 @@
+{"versions":["all that are left sorted for each step","sorted once, read until one is ready","h2o-107 split waiting work from ready work","sqlite-009 the ready ones in a heap","h2o-106 the ready ones in lists by cost, with bits"],"cases":{
+"12 instructions":{"unit":"ns","base":{"0":16.41,"1":7.128,"2":8.333,"3":5.722,"4":9.611},"native":{"0":15.5,"1":6.205,"2":7.881,"3":5.467,"4":7.809}},
+"150 instructions, few ready at a time":{"unit":"ns","base":{"0":84,"1":19.96,"2":14.47,"3":15,"4":10.94},"native":{"0":71.67,"1":14.67,"2":10.37,"3":7.833,"4":8.191}},
+"150 instructions, many ready at a time":{"unit":"ns","base":{"0":83,"1":16.19,"2":35.2,"3":13.58,"4":6},"native":{"0":76.78,"1":15.17,"2":32.73,"3":14,"4":6.185}},
+"5,000 instructions, few ready at a time":{"unit":"ns","base":{"1":86.16,"2":177.3,"3":28.56,"4":14.92},"native":{"1":85.86,"2":161.3,"3":30.08,"4":14.86}},
+"5,000 instructions, many ready at a time":{"unit":"ns","base":{"1":84.14,"2":803.3,"3":30.54,"4":12.48},"native":{"1":84.36,"2":748.8,"3":31.78,"4":12.54}}
+}}

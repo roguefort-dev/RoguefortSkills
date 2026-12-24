@@ -1,0 +1,12 @@
+{"versions":["start: heap, pop and push","rocksdb-006: top replaced in one step","+ clickhouse-010: short ways","clickhouse-010: pieces up to the second table","start: merged list, deleted names hidden","pebble-166: deleted ones seen","table by table, the newest first","a cursor with decoded blocks, opened for each name","sqlite-037: one open cursor"],"cases":{
+"list: tables in different ranges":{"unit":"ns","base":{"0":37.71,"1":16.39,"2":12.15,"3":1.366},"native":{"0":37.48,"1":16.17,"2":12.09,"3":1.358}},
+"one name, tables in different ranges, anywhere":{"unit":"ns","base":{"4":424.4,"5":413.1,"6":271.5,"7":1500,"8":284.6},"native":{"4":427.1,"5":420.5,"6":266.8,"7":1448,"8":318.8}},
+"one name, tables in different ranges, rising, close together":{"unit":"ns","base":{"4":344,"5":340.8,"6":207.5,"7":1405,"8":166.3},"native":{"4":339.7,"5":341.5,"6":197.9,"7":1366,"8":165.1}},
+"list: mixed tables":{"unit":"ns","base":{"0":47.82,"1":25.07,"2":21.88,"3":19.53},"native":{"0":47.67,"1":25.27,"2":22.06,"3":19.51}},
+"one name, mixed tables, anywhere":{"unit":"ns","base":{"4":685.9,"5":672,"6":494.6,"7":5424,"8":806.9},"native":{"4":685.4,"5":673.7,"6":499,"7":5201,"8":869.9}},
+"one name, mixed tables, rising, close together":{"unit":"ns","base":{"4":423.2,"5":417.7,"6":260.4,"7":4071,"8":278.3},"native":{"4":413.3,"5":411.4,"6":254.3,"7":4052,"8":279.7}},
+"list: mixed, half of the names deleted in one block":{"unit":"ns","base":{"0":45.21,"1":29.54,"2":27,"3":29.56},"native":{"0":44.62,"1":29.72,"2":27.12,"3":29.76}},
+"one name, mixed, half of the names deleted in one block, anywhere":{"unit":"ns","base":{"4":1421,"5":780.3,"6":474,"7":4469,"8":746.4},"native":{"4":1420,"5":779.1,"6":471.3,"7":4375,"8":746.8}},
+"one name, mixed, half of the names deleted in one block, in the deleted block":{"unit":"ns","base":{"4":1013,"5":402.1,"6":145.9,"7":2871,"8":300.1},"native":{"4":984.4,"5":380.7,"6":134.3,"7":2810,"8":293.3}},
+"one name, mixed, half of the names deleted in one block, rising, close together":{"unit":"ns","base":{"4":465.4,"5":460.3,"6":284.8,"7":5341,"8":330.5},"native":{"4":455.8,"5":455.2,"6":277.6,"7":5217,"8":323.7}}
+}}

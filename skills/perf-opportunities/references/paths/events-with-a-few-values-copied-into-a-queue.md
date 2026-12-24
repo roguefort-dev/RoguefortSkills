@@ -29,6 +29,7 @@ Problem: Copy events that hold a few values each into a queue, and free them whe
 
 ## Notes
 
+- See the path `mostly-tiny-sets` if the few values are a set that stays with its object.
 - In B the pointer must be set again when a record moves.
 - E writes behind the end of its block if an event has more values than fit. Test the number, and take a block from the allocator for longer ones.
 - If several threads copy and free, the counter of F must be atomic. Here it is not.

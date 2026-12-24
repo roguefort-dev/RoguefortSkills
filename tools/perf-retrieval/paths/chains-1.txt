@@ -60,6 +60,8 @@ S same
 > size: blocks of thousands of bytes | ^length 4096
 X text-column-in-one-piece | if many texts lie one after the other in one block
 X lower-case-header-name | if illegal bytes must be found as well
+X names-equal-in-any-case | if two names are only compared
+X names-that-are-mostly-normal | if most texts need no change and can be returned as they are
 == best-hits-by-score-and-number
 P Keep the k best (score, number) pairs out of many.
 S same
@@ -139,6 +141,7 @@ S within ties: the smallest distance is the same, but D may name another point a
 > shape: wide groups of a few points | wide clusters of 4 points
 X candidates-after-improvement | if the exact test is one chain of steps that depend on each other
 N The bounds must be true lower bounds, also after rounding, or B, C and D can miss the nearest.
+X nearest-stored-line | if the candidates are stored lines and the exact test is a fit of a group of points
 == changed-places-of-a-small-board
 P List the places where two byte arrays of the same length differ.
 S same
@@ -203,6 +206,7 @@ S within the new dictionary: it may hold words that no row uses, and in another 
 X dictionary-rows-in-small-batches | if each row only needs a value worked out from its text
 N F: a dictionary must stay alive and unchanged while its address is remembered, or another one at the same address gets a wrong map.
 X counts-over-parts-with-own-dictionaries | if only the counts of equal texts are wanted, not new codes
+X join-codes-of-two-dictionaries | if two columns are joined on equal texts, and no new column is needed
 == dictionary-rows-in-small-batches
 P Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
 S same

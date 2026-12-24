@@ -1,0 +1,22 @@
+{"versions":["append all, move the rest","uws in place, save a cut message","uws in place, reserve its length","uws rest in front of the next read","haproxy-163 state machine","join rest and read, take parts","append all, take parts","uws-018 save a cut head, take parts","uws-019 rest in front, take parts"],"cases":{
+"messages of 20-80, reads up to 1400, ns per message":{"unit":"ns","base":{"0":3.92,"1":3.521,"2":3.946,"3":3.598,"4":7.73},"native":{"0":3.927,"1":3.533,"2":3.753,"3":3.484,"4":7.799}},
+"text in parts, messages of 20-80, reads up to 1400, ns per read":{"unit":"ns","base":{"5":154.3,"6":59.42,"7":46.98,"8":47.88},"native":{"5":149,"6":58.88,"7":47.59,"8":46.35}},
+"messages of 20-80, reads up to 65536, ns per message":{"unit":"ns","base":{"0":4.021,"1":3.253,"2":3.63,"3":3.058,"4":7.021},"native":{"0":3.744,"1":3.057,"2":3.239,"3":3.085,"4":6.971}},
+"text in parts, messages of 20-80, reads up to 65536, ns per read":{"unit":"ns","base":{"5":2853,"6":2723,"7":2057,"8":2046},"native":{"5":2809,"6":2706,"7":2041,"8":2085}},
+"messages of 300-900, reads up to 1400, ns per message":{"unit":"ns","base":{"0":22.2,"1":20.36,"2":19.82,"3":19.28,"4":24.41},"native":{"0":22.02,"1":18.97,"2":18.93,"3":19.18,"4":23.76}},
+"text in parts, messages of 300-900, reads up to 1400, ns per read":{"unit":"ns","base":{"5":70.99,"6":30.3,"7":18.05,"8":18.26},"native":{"5":65.58,"6":31.13,"7":17.67,"8":18.68}},
+"messages of 300-900, reads up to 65536, ns per message":{"unit":"ns","base":{"0":19.49,"1":11.14,"2":11.16,"3":10.96,"4":15.65},"native":{"0":18.55,"1":10.82,"2":10.76,"3":10.75,"4":15.71}},
+"text in parts, messages of 300-900, reads up to 65536, ns per read":{"unit":"ns","base":{"5":1718,"6":1537,"7":838.8,"8":844.2},"native":{"5":1710,"6":1573,"7":845.5,"8":848.3}},
+"messages of 5000-15000, reads up to 1400, ns per message":{"unit":"ns","base":{"0":284.2,"1":270.7,"2":263.6,"3":926.3,"4":278.7},"native":{"0":275.6,"1":266.8,"2":273.6,"3":921,"4":275.7}},
+"text in parts, messages of 5000-15000, reads up to 1400, ns per read":{"unit":"ns","base":{"5":60.98,"6":28.27,"7":15.31,"8":16.19},"native":{"5":61.97,"6":52.09,"7":15.43,"8":16.24}},
+"messages of 5000-15000, reads up to 65536, ns per message":{"unit":"ns","base":{"0":272.9,"1":153.4,"2":153.2,"3":161.7,"4":156.4},"native":{"0":270.2,"1":150.1,"2":150.6,"3":157.5,"4":155.9}},
+"text in parts, messages of 5000-15000, reads up to 65536, ns per read":{"unit":"ns","base":{"5":1556,"6":1401,"7":680.3,"8":687.6},"native":{"5":1625,"6":1408,"7":675.4,"8":674.5}},
+"messages of 30000-60000, reads up to 16384, ns per message":{"unit":"ns","base":{"0":805.6,"1":746.2,"2":740.7,"3":2270,"4":750.2},"native":{"0":793,"1":736.9,"2":731.3,"3":2254,"4":734.5}},
+"text in parts, messages of 30000-60000, reads up to 16384, ns per read":{"unit":"ns","base":{"5":331.1,"6":212.5,"7":114.1,"8":118.7},"native":{"5":341.3,"6":215.9,"7":111.2,"8":112}},
+"heads of 2-10, text of 2-60, reads up to 64, ns per read":{"unit":"ns","base":{"6":12.35,"7":10.58,"8":11.77},"native":{"6":12.5,"7":10.86,"8":11.88}},
+"heads of 2-10, text of 2-60, reads up to 1400, ns per read":{"unit":"ns","base":{"6":87.47,"7":76.03,"8":77.14},"native":{"6":87.57,"7":76.77,"8":77.84}},
+"heads of 2-10, text of 20-300, reads up to 200, ns per read":{"unit":"ns","base":{"6":19.49,"7":11.67,"8":14.07},"native":{"6":19.15,"7":12.25,"8":13.82}},
+"heads of 2-10, text of 20-300, reads up to 1400, ns per read":{"unit":"ns","base":{"6":37.56,"7":25.42,"8":26.31},"native":{"6":37.7,"7":25.59,"8":25.94}},
+"heads of 2-10, text of 1000-70000, reads up to 1400, ns per read":{"unit":"ns","base":{"6":28.25,"7":15.69,"8":16.74},"native":{"6":49.15,"7":15.54,"8":16.55}},
+"heads of 2-10, text of 1000-70000, reads up to 65536, ns per read":{"unit":"ns","base":{"6":1324,"7":688.3,"8":629.7},"native":{"6":1284,"7":618.5,"8":616.5}}
+}}

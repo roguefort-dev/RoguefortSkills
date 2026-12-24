@@ -17,6 +17,7 @@ Problem: Multiply a point of a curve by a public number, with a small table of o
 
 ## Notes
 
+- See the path `table-of-one-base-with-scale-one` if the table is for a fixed point and many products, or the numbers are secret.
 - The result is the same point; the entries of C have one field more, so its table is a third larger.
 - Only for public numbers: which entry is read, and when, depends on the digits of the number.
 - In B one scale factor of 0 (the point at infinity on some curves) spoils all entries: leave it out of the product.

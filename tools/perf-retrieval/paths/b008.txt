@@ -201,6 +201,7 @@ S within rounding, because the sums are taken in another order
 N G and H need a block of samples; if single samples must come out at once, take D or E.
 N The transposed forms (E to H) keep other numbers as their state. If the factors change while the signal runs, they give another transition than A to D.
 N H works on groups of four stages; those left over run one after the other as in G.
+X many-resonators-on-one-input | if all filters read the same input and their outputs are added
 == cell-with-random-points
 P For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it.
 S within the pattern: C and D take other random points of the same quality
@@ -523,6 +524,7 @@ N The marks answer whether all nodes pass. If the result of each single node is 
 N When the number of E comes back to 0, clear the array once.
 N In G a call that leaves nodes out, or stops at the first failure, spoils the next one.
 N In G a node that is made between two calls must get the mark that means "not visited" in the next one.
+X items-reached-from-roots | if everything that some roots refer to is marked in one walk
 == check-sum-over-binary-polynomials
 P Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL).
 S same

@@ -31,7 +31,7 @@ Lens: algorithms · Source: SVT-AV1
 Principle: If the data to be hashed is no longer than the key, pack it into the key directly. That is cheaper than any hash function and has no collisions.
 Why it is faster: A checksum of four bytes takes several steps and a table or a special instruction. Packing is a load, and equal keys then mean equal data, so no verification is needed at that level.
 Applies elsewhere: Web / backend: Use short codes or 64-bit ids directly as map keys. • Native / systems: Small string optimisation: strings of up to eight bytes compared as integers. • Audio / DSP / graphics: Block matching for screen content, palette lookups. • Embedded: Match short command codes as one integer.
-Watch out: Plain values are unevenly spread. If the table index comes from a few low bits, mix the bits before indexing. Values that are combined by exclusive or are no longer unique. Measured for this catalogue on a Ryzen 9 7900X: with many different squares, table search included, only 0.84-1.31x against a checksum instruction; unmixed low bits as index were up to about 100 times slower
+Watch out: Plain values are unevenly spread. If the table index comes from a few low bits, mix the bits before indexing. Values that are combined by exclusive or are no longer unique. Measured for this catalogue on a Ryzen 9 7900X: with many different squares, table search included, only 0.90-1.11x against a checksum instruction; unmixed low bits as index were 113-129 times slower. For the keys alone, weaving the bytes of 16 squares together with vector instructions was 2.6-4.0x faster than the loop over single squares, which the compiler did not turn into this form
 Seen in SVT-AV1: 6b14a97807 2025-08-25 Uses the four samples of a 2×2 block as a 32-bit value instead of a CRC; larger sample types are combined by exclusive or. Larger blocks still hash the values of their parts.
 
 ### svtav1-010 — Check once that half the rows represent the whole
@@ -39,7 +39,7 @@ Lens: algorithms · Source: SVT-AV1
 Principle: Compute costs from every second row and double them, but only for blocks where a first test shows that even and odd rows give almost the same error.
 Why it is faster: Half the rows is half the work in every comparison and in the transform that follows. The guard costs one full comparison per block and avoids the case where the skipped rows are the difficult ones, for example interlaced lines or thin horizontal text.
 Applies elsewhere: Web / backend: Estimate aggregates from a sample if two halves of the sample agree. • Native / systems: Subsampled training or clustering steps with a consistency check. • Audio / DSP / graphics: Block matching, loudness estimates from every second frame. • Embedded: Lower the sampling rate while consecutive samples agree.
-Watch out: The result is an estimate. The guard is only as good as the candidate it was tested with. Do the final decision or coding with all rows. Measured for this catalogue on a Ryzen 9 7900X: on usual pictures plain half rows were faster (1.80-1.98x against 1.40-1.84x) at under 1% loss; where rows differ only 0.97-1.24x
+Watch out: The result is an estimate. The guard is only as good as the candidate it was tested with. Do the final decision or coding with all rows. Measured for this catalogue on a Ryzen 9 7900X: on usual pictures plain half rows were faster (1.86-1.92x against 1.49-1.74x) at under 1% loss; where rows differ only 1.00-1.13x
 Seen in SVT-AV1: 7e7d4c17b6 2021-06-01 Adds the row-subsampled cost to the first partition pass together with a guard: if the error of the even rows deviates from that of the odd rows by more than a percentage, all rows are used.
 
 ### svtav1-011 — Size the search window by what the first look found
@@ -47,7 +47,7 @@ Lens: algorithms · Source: SVT-AV1
 Principle: Use the result of a coarse step to choose the size of the next one: a small window if the match is already good and near, the full one if it is not.
 Why it is faster: Search time grows with the window area, so half the width and height is a quarter of the work. Easy blocks are frequent, and the numbers needed for the decision exist already.
 Applies elsewhere: Web / backend: Page size or fan-out chosen from the selectivity of the first page. • Native / systems: Adaptive step or interval in numerical solvers. • Audio / DSP / graphics: Motion search range, pitch search range in voiced speech. • Embedded: Shorten a scan if the first reading is already stable.
-Watch out: Use a lower limit for the window so that the refinement can still correct small errors. The snippet’s limits and divisors are examples. Measured for this catalogue on a Ryzen 9 7900X: up to 58.5% more cost; a small picture first with three places kept gave 5.78-7.03x, usually faster at lower loss
+Watch out: Use a lower limit for the window so that the refinement can still correct small errors. The snippet’s limits and divisors are examples. Measured for this catalogue on a Ryzen 9 7900X: up to 58.5% more cost; a small picture first with three places kept gave 6.15-6.85x, usually faster at lower loss
 Seen in SVT-AV1: 0abb167fee 2020-07-09 Divides the search area of a reference by a stationary divisor if the coarse vector is short and its error low, and by another divisor if only the error is low. • ba47a3d87f 2023-06-07 Divides the area by 2 or 4 when the errors of the 64 small blocks at the first point vary little.
 
 ### svtav1-015 — Search independent settings separately and combine the best
@@ -151,7 +151,7 @@ Lens: simd · Source: SVT-AV1
 Principle: A mask such as “lane is inside the row” is a range test on the lane number. Compare a constant vector of lane numbers with the two limits.
 Why it is faster: Building the mask in a byte array takes a loop, eight stores and a wider load that has to wait for them. Two vector compares and an “and” stay in registers.
 Applies elsewhere: Web / backend: Validity masks for the last partial batch. • Native / systems: Tail masks for vector loops of any length. • Audio / DSP / graphics: Picture borders, partial audio blocks. • Embedded: Range checks for a group of channels.
-Watch out: Limits must fit the lane type. Where an edge is absent, use the smallest or largest value so that the compare always passes. Measured for this catalogue on a Ryzen 9 7900X: with edges at one block in 32, a plain loop as compiled was faster in the base build: the comparison ran at 0.62-0.70x base, 1.01-1.09x native of its speed
+Watch out: Limits must fit the lane type. Where an edge is absent, use the smallest or largest value so that the compare always passes. Measured for this catalogue on a Ryzen 9 7900X: with edges at one block in 32, a plain loop as compiled was faster in the base build: the comparison ran at 0.63-0.66x base, 1.00-1.02x native of its speed
 Seen in SVT-AV1: c06d2ef442 2026-10-30 Builds the border masks of the 8-bit directional filter with vector compares. The message for the change gives 0.9959 times the instructions on an Apple M1.
 
 ### svtav1-095 — Run the inside in narrow lanes, without the marker value
@@ -167,7 +167,7 @@ Lens: simd · Source: SVT-AV1
 Principle: When the last columns of a block do not fill a vector, turn the loop: compare one source value with many positions at once.
 Why it is faster: The leftover has only 1 to 3 values per row but the search has many neighbouring positions. One broadcast value against a full vector of neighbours uses all lanes. The scalar version also stored small values and loaded them as one wide vector, which stalls.
 Applies elsewhere: Web / backend: Vectorise over rows when columns are few. • Native / systems: Batched small matrix operations. • Audio / DSP / graphics: Odd widths in filters, short correlation lengths. • Embedded: Loop interchange for short inner loops.
-Watch out: Reads extend beyond the block by the number of positions; the buffer needs that margin. Test the odd sizes, since standard sizes never reach this code. Measured for this catalogue on a Ryzen 9 7900X: at 5 or 7 leftover columns a masked load past the end comes close or wins (0.86-1.24x (base), 1.14-1.35x (native))
+Watch out: Reads extend beyond the block by the number of positions; the buffer needs that margin. Test the odd sizes, since standard sizes never reach this code. Measured for this catalogue on a Ryzen 9 7900X: at 5 or 7 leftover columns a masked load past the end comes close or wins: this technique ran at 0.91-1.62x of its speed
 Seen in SVT-AV1: 8130eb4f5d 2026-10-21 Vectorises the 1 to 3 leftover columns over 8 or 16 positions. For 360×640 video the message gives a fall of the kernel from 3.97% to 0.71% of the cycles and −2.5% for the encoder. Sizes without such a rest are not affected.
 
 ### svtav1-102 — Split ten-bit samples into an eight-bit and a two-bit plane

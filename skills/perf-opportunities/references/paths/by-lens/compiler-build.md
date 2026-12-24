@@ -1,4 +1,4 @@
-# Problems: compiler-build (14)
+# Problems: compiler-build (28)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -13,8 +13,22 @@ Format: `page | problem`. The page is ../<page>.md.
 - curves-for-named-nodes | In every frame, each animation curve finds its node by a path of names and sets a number in it.
 - decimal-text-to-a-long-number | Turn a long decimal text into a binary number of any length.
 - empty-and-single-layers-in-a-list | Play back a recorded list of drawing commands with many layers that are empty or hold a single draw.
+- every-item-of-many-blocks | Go over all items that lie in many blocks that each have their own length, and combine them into one result.
 - factors-of-every-pass | Go through all passes of a fast Fourier transform; every item is multiplied by its factor.
 - functions-placed-for-the-start | Choose the order in which the functions of a program lie in the file.
+- handlers-of-a-block-in-a-row | Call the handlers of a block of instructions, one after the other.
+- inner-loop-with-modes | Draw spans of pixels when half a dozen mode flags decide what is done for each pixel, and the flags are the same for a whole span.
+- kernels-for-two-directions | Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
+- large-result-of-a-function | Return a large record from a function that chooses between two ways to fill it.
+- limit-for-inlined-functions | Compile code that is made of many small functions in layers, so that few calls are left in the hot loops.
+- long-number-over-one-word | Divide a long number by one word.
+- mode-known-by-the-caller | A function gets a mode as an argument and tests it at each call, though every caller passes a constant.
+- numbers-of-ten-or-twelve-bits | Unpack numbers of 4 to 12 bits that lie in memory without gaps.
+- numbers-packed-into-ten-or-twelve-bits | Pack numbers of 4 to 12 bits into memory without gaps.
+- object-shared-by-all-calls | Let every call use an object that lives longer than all calls and that all threads share.
+- pixel-format-chosen-at-run-time | Convert many pixels to a format that is chosen while the program runs.
+- product-of-complex-numbers | Multiply arrays of complex numbers.
 - short-compare-behind-a-pointer | Compare keys of 16 bytes with one wanted key inside a loop.
+- timer-ticks-one-at-a-time | Advance a timer by several ticks, where switches tell what each tick has to do.
 
-Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, items-of-a-source-into-one-array, results-in-the-order-they-finish, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values
+Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, results-in-the-order-they-finish, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values

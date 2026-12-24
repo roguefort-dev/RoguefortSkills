@@ -25,3 +25,4 @@ Problem: Find the line numbers of a group of positions in a text of which no ind
 ## Notes
 
 - See the path `line-of-a-text-position` if an index was made before.
+- See the path `line-ends-before-a-changing-cut` if each position is only known after the last answer.

@@ -27,4 +27,5 @@ Problem: Mark all functions that call a marked one, directly or through others.
 - See the path `facts-spread-over-a-flow-graph` if more than one mark is carried and joined.
 - See the path `everything-reached-from-a-few-nodes` if the lists of callers are there already.
 - See the path `answers-spread-until-nothing-changes` if each entry holds its few successors in a table.
+- See the path `nodes-visited-until-stable` if the values of the nodes can change several times.
 - A and D need one pass for each step of a chain that is listed from its first caller: choose C if such lists can come.

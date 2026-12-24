@@ -14,15 +14,14 @@ Problem: Test a node and all nodes it refers to, directly or through others, whe
 
 ## Go straight to
 
-- shape: the same nodes are reached on thousands of paths: **D** (`esbuild-003`). Gain over A 389-428x, B 5.3-5.4x, C 2.9-3.0x, E 0.95-0.99x, F 1.08-1.11x, G 0.96-1.00x.
-- shape: hardly any node is shared; use: a call goes through the whole graph: **A**. Gain over B 4.7-6.2x, C 2.5-3.2x, D 0.96-1.12x, E 0.94-1.16x, F 1.09-1.29x, G 0.90-1.07x. Slower than G in "20,000 types, some shared: ns per check" (compiled for plain x86-64).
-- shape: hardly any node is shared; use: a call goes through a small part of a large graph:
-  - Compiled for plain x86-64: **E** (`esbuild-003` + `meshopt-013`). Gain over A 1.10x, B 5.4x, C 2.3x, D 1.21x, F 3.1x.
-  - Compiled with AVX-512 allowed: **A**. Gain over B 4.9x, C 2.8x, D 1.10x, E 0.92x, F 2.9x.
+- shape: the same nodes are reached on thousands of paths: **D** (`esbuild-003`). Gain over A 350-363x, B 4.3x, C 2.1x, E 0.96-0.99x, F 1.07-1.09x, G 0.95-0.96x.
+- shape: hardly any node is shared; use: a call goes through the whole graph: **A**. Gain over B 4.0-4.6x, C 1.84-2.1x, D 1.01-1.13x, E 1.02-1.17x, F 1.12-1.29x, G 0.94-1.07x.
+- shape: hardly any node is shared; use: a call goes through a small part of a large graph: **A**. Gain over B 3.8-3.9x, C 1.38-1.41x, D 1.12-1.13x, E 0.93x, F 2.9-3.0x.
 - Anything else: **D** (`esbuild-003`), the best over all measured cases without special needs.
 
 ## Notes
 
+- See the path `items-reached-from-roots` if everything that some roots refer to is marked in one walk.
 - A and F never end if a node refers to itself through others; the marks of B to E and G are set before the walk goes on, so they do.
 - The marks answer whether all nodes pass. If the result of each single node is wanted, a node met again must give its own result: store it (F).
 - When the number of E comes back to 0, clear the array once.

@@ -1,0 +1,13 @@
+{"versions":["general","special","one by one","in groups"],"cases":{
+"8 different operands, mixed order":{"unit":"ns per operation","base":{"0":5.468,"1":6.868},"native":{"0":6.175,"1":7.037}},
+"8 different operands, the same 1,000 operations again and again":{"unit":"ns per operation","base":{"0":5.455,"1":6.894},"native":{"0":6.159,"1":7.018}},
+"64 different operands, mixed order":{"unit":"ns per operation","base":{"0":6.673,"1":7.412},"native":{"0":7.284,"1":7.587}},
+"64 different operands, the same 1,000 operations again and again":{"unit":"ns per operation","base":{"0":6.689,"1":7.389},"native":{"0":7.312,"1":7.567}},
+"256 different operands, mixed order":{"unit":"ns per operation","base":{"0":6.912,"1":9.535},"native":{"0":7.563,"1":8.847}},
+"256 different operands, the same 1,000 operations again and again":{"unit":"ns per operation","base":{"0":6.912,"1":9.355},"native":{"0":7.567,"1":8.815}},
+"1,024 different operands, mixed order":{"unit":"ns per operation","base":{"0":6.926,"1":10.24},"native":{"0":7.599,"1":9.749}},
+"1,024 different operands, the same 1,000 operations again and again":{"unit":"ns per operation","base":{"0":6.937,"1":10.16},"native":{"0":7.606,"1":9.719}},
+"64 requests through 2 stages":{"unit":"ns per request and stage","base":{"2":164.8,"3":164.8},"native":{"2":168,"3":164.1}},
+"64 requests through 8 stages":{"unit":"ns per request and stage","base":{"2":216.6,"3":164.6},"native":{"2":188.7,"3":170.1}},
+"64 requests through 32 stages":{"unit":"ns per request and stage","base":{"2":279.8,"3":167.1},"native":{"2":274,"3":172}}
+}}

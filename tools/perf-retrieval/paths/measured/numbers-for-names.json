@@ -1,0 +1,6 @@
+{"versions":["start: a table of all names","postgresql-084 32 bits and the first place","haproxy-008","envoy-079 a table known before","haproxy-008 without a seed","haproxy-008 with a seed"],"cases":{
+"1000 different names: kept":{"unit":"bytes for each name","base":{"0":82.53,"1":16.38,"2":0},"native":{"0":82.53,"1":16.38,"2":0}},
+"1000 different names":{"unit":"ns","base":{"0":13.08,"1":16.5,"3":12.6,"4":4.229,"5":4.231},"native":{"0":14.09,"1":17.23,"3":12.69,"4":4.777,"5":4.809}},
+"200000 different names: kept":{"unit":"bytes for each name","base":{"0":83.86,"1":16.59,"2":0},"native":{"0":83.86,"1":16.59,"2":0}},
+"200000 different names":{"unit":"ns","base":{"0":73.53,"1":26.53,"3":32.61,"4":4.262,"5":4.242},"native":{"0":75.05,"1":26.98,"3":33.59,"4":4.774,"5":4.803}}
+}}

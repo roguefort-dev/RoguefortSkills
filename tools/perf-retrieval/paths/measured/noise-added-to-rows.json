@@ -1,0 +1,10 @@
+{"versions":["original: one generator, converted and multiplied","luajit-071 float from raw bits, one generator","highway-080 a generator for each lane, plain arrays","highway-080 a generator for each lane, AVX2, converted","luajit-071 + highway-080, AVX2","ffmpeg-007 sum of two older outputs","ffmpeg-007 sum of two older outputs, 8 at a time, AVX2","highway-080 a generator for each lane, seeds of their own","highway-080 jump from one seed","original: index wrapped for each entry","abseil-088 start of the table repeated","kfr-043 runs up to the end","gather with wrapped index"],"cases":{
+"noise, rows of 64, in cache: ns per value":{"unit":"ns","base":{"0":0.6089,"1":0.5191,"2":0.4792,"3":0.1722,"4":0.1699,"5":0.8141,"6":0.1656},"native":{"0":0.4805,"1":0.4336,"2":0.2998,"3":0.1756,"4":0.1458,"5":0.8553,"6":0.1697}},
+"noise, rows of 1920, in cache: ns per value":{"unit":"ns","base":{"0":0.5758,"1":0.4807,"2":0.4586,"3":0.1611,"4":0.1492,"5":0.7676,"6":0.1269},"native":{"0":0.4329,"1":0.4107,"2":0.1778,"3":0.1515,"4":0.1217,"5":0.7951,"6":0.1423}},
+"noise, rows of 1920, 58 MB: ns per value":{"unit":"ns","base":{"0":0.5741,"1":0.4794,"2":0.4589,"3":0.1649,"4":0.1509,"5":0.7646,"6":0.1379},"native":{"0":0.4415,"1":0.4135,"2":0.1858,"3":0.1563,"4":0.1269,"5":0.7935,"6":0.149}},
+"start of four lanes: ns per start":{"unit":"ns","base":{"7":1.91,"8":231.2},"native":{"7":1.83,"8":227.4}},
+"dither, rows of 8, in cache: ns per value":{"unit":"ns","base":{"9":0.7712,"10":0.5275,"11":0.6771,"12":0.695},"native":{"9":0.7925,"10":0.5537,"11":0.6592,"12":0.7471}},
+"dither, rows of 64, in cache: ns per value":{"unit":"ns","base":{"9":0.4106,"10":0.1209,"11":0.1346,"12":0.3212},"native":{"9":0.4024,"10":0.1007,"11":0.1369,"12":0.2922}},
+"dither, rows of 1920, in cache: ns per value":{"unit":"ns","base":{"9":0.3368,"10":0.0425,"11":0.046,"12":0.2634},"native":{"9":0.2793,"10":0.0283,"11":0.0483,"12":0.2198}},
+"dither, rows of 1920, 58 MB: ns per value":{"unit":"ns","base":{"9":0.315,"10":0.0453,"11":0.061,"12":0.2639},"native":{"9":0.2944,"10":0.0376,"11":0.0637,"12":0.2186}}
+}}

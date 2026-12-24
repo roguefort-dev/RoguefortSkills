@@ -31,5 +31,6 @@ Problem: Go through a text from one byte of a class (digits, some signs) to the 
 
 - See the path `characters-of-a-set-in-16-bit-text` if the text has 16-bit units.
 - See the path `end-of-a-name-in-source-text` for the end of a name, which mostly comes after a few bytes.
+- See the path `next-of-a-few-special-bytes` if the class is a few fixed bytes and every one of them in the text is visited.
 - Each search started anew behind the last hit. If hits are frequent, keep the mask of all hits in the block instead.
 - The last bytes of the text are done one by one.

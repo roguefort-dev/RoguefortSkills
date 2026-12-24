@@ -1,0 +1,18 @@
+{"versions":["start: one switch, every move an instruction","sqlite-129, dolphin-263: moves joined","ppsspp-221, sqlite-129: multiply and add joined","both joined","flycast-017, ares-037: steps with operands","flycast-017, both joined"],"cases":{
+"instructions for each sample, 4 filters with 1 cells of history":{"unit":"instructions","base":{"0":30,"1":30,"2":22,"3":22,"4":30,"5":22},"native":{"0":30,"1":30,"2":22,"3":22,"4":30,"5":22}},
+"4 filters with 1 cells of history":{"unit":"ns","base":{"0":7.101,"1":7.329,"2":6.225,"3":6.591,"4":9.838,"5":8.625},"native":{"0":7.747,"1":7.6,"2":6.284,"3":6.442,"4":10.48,"5":8.85}},
+"instructions for each sample, 4 filters with 2 cells of history":{"unit":"instructions","base":{"0":34,"1":30,"2":26,"3":22,"4":34,"5":22},"native":{"0":34,"1":30,"2":26,"3":22,"4":34,"5":22}},
+"4 filters with 2 cells of history":{"unit":"ns","base":{"0":8.255,"1":7.758,"2":7.37,"3":7.01,"4":11.45,"5":9.07},"native":{"0":8.328,"1":7.971,"2":7.227,"3":6.867,"4":12.1,"5":9.259}},
+"instructions for each sample, 4 filters with 8 cells of history":{"unit":"instructions","base":{"0":58,"1":30,"2":50,"3":22,"4":58,"5":22},"native":{"0":58,"1":30,"2":50,"3":22,"4":58,"5":22}},
+"4 filters with 8 cells of history":{"unit":"ns","base":{"0":14.73,"1":8.268,"2":13.86,"3":7.525,"4":37.25,"5":9.213},"native":{"0":14.87,"1":8.697,"2":13.77,"3":7.596,"4":36.37,"5":9.44}},
+"instructions for each sample, 4 filters with 64 cells of history":{"unit":"instructions","base":{"0":282,"1":30,"2":274,"3":22,"4":282,"5":22},"native":{"0":282,"1":30,"2":274,"3":22,"4":282,"5":22}},
+"4 filters with 64 cells of history":{"unit":"ns","base":{"0":80.74,"1":10.34,"2":79.45,"3":9.58,"4":119.2,"5":11.23},"native":{"0":81.21,"1":10.74,"2":79.88,"3":9.614,"4":122.3,"5":11.46}},
+"instructions for each sample, 24 filters with 1 cells of history":{"unit":"instructions","base":{"0":170,"1":170,"2":122,"3":122,"4":170,"5":122},"native":{"0":170,"1":170,"2":122,"3":122,"4":170,"5":122}},
+"24 filters with 1 cells of history":{"unit":"ns","base":{"0":6.683,"1":7.011,"2":5.948,"3":6.29,"4":31.68,"5":8.586},"native":{"0":7.028,"1":7.386,"2":5.925,"3":6.29,"4":35.19,"5":8.789}},
+"instructions for each sample, 24 filters with 2 cells of history":{"unit":"instructions","base":{"0":194,"1":170,"2":146,"3":122,"4":194,"5":122},"native":{"0":194,"1":170,"2":146,"3":122,"4":194,"5":122}},
+"24 filters with 2 cells of history":{"unit":"ns","base":{"0":7.797,"1":7.411,"2":7.045,"3":6.68,"4":32.88,"5":8.811},"native":{"0":8.118,"1":7.751,"2":7.018,"3":6.654,"4":36.75,"5":8.989}},
+"instructions for each sample, 24 filters with 8 cells of history":{"unit":"instructions","base":{"0":338,"1":170,"2":290,"3":122,"4":338,"5":122},"native":{"0":338,"1":170,"2":290,"3":122,"4":338,"5":122}},
+"24 filters with 8 cells of history":{"unit":"ns","base":{"0":14.51,"1":8.093,"2":13.55,"3":7.36,"4":43.51,"5":9.128},"native":{"0":14.81,"1":8.611,"2":13.52,"3":7.523,"4":46.48,"5":9.31}},
+"instructions for each sample, 24 filters with 64 cells of history":{"unit":"instructions","base":{"0":1682,"1":170,"2":1634,"3":122,"4":1682,"5":122},"native":{"0":1682,"1":170,"2":1634,"3":122,"4":1682,"5":122}},
+"24 filters with 64 cells of history":{"unit":"ns","base":{"0":80.11,"1":9.975,"2":79.36,"3":9.271,"4":121.9,"5":11},"native":{"0":80.57,"1":10.49,"2":79.23,"3":9.398,"4":124.7,"5":11.18}}
+}}

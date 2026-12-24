@@ -1,4 +1,4 @@
-# Problems: concurrency (61)
+# Problems: concurrency (78)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -41,11 +41,28 @@ Format: `page | problem`. The page is ../<page>.md.
 - idle-connection-to-take | Choose an idle connection for the next request from a pool that closes connections which were idle for some time.
 - item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
 - items-through-several-stages | Each item passes through three stages of work, the last of which needs the other two.
+- jobs-that-wait-under-overload | Decide what a queue in front of a few workers does when more jobs arrive than can be done and callers give up after a while. All figures are counts and waits from a model, not timings of real code.
+- jobs-the-caller-could-do | Do a short job for a caller that waits for the answer, when there is a queue with a few workers.
 - jobs-with-conflicts-in-threads | Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
 - key-locks-of-one-thread | One thread owns the data; each piece of work has to be sure that no other one holds the keys that it uses.
 - keys-looked-up-while-the-table-grows | Threads look up keys in a table with chains while one writer adds keys and the table doubles.
+- keys-of-a-request-on-other-threads | Answer a request for several keys when each part of the keys belongs to one thread.
+- large-copy-on-threads | Copy a block of memory that may be many megabytes long.
+- latest-state-handed-to-another-thread | One thread writes a record again and again; another reads the newest one from time to time.
+- launch-a-group-and-wait | Start a group of small tasks on a pool of threads and wait until all are done.
 - list-that-only-grows-read-by-all | Many threads walk over a list to which entries are added now and then and from which none is removed.
+- live-bytes-of-pages-from-threads | Threads that find live objects add the size of each one to a counter of its page.
+- lock-asks-who-holds-it | Take a lock that its owner may take again: compare the owner with the running thread.
+- lock-of-an-object-with-one-owner | Change an object under a lock, although most of the time nobody else holds the object.
+- locks-side-by-side | Threads use small locks or counters that stand in one array.
+- many-files-checked-for-changes | Find out which files of a tree have changed, when size and time of each file are known from before.
+- marks-of-a-group-made-visible | Make several marks visible to other threads, then look at something that another thread may have set.
+- marks-set-by-one-or-many-workers | Workers claim items; each item must be claimed exactly once.
+- memory-counted-against-a-limit | Add each allocation and release of several threads to a total, and refuse an allocation that would pass a limit.
+- messages-to-a-thread-with-a-deadline | Hand messages to a thread that must not be late, and release their memory afterwards.
+- modules-entered-in-a-global-table | Many short instances of modules start and end in several threads; a global table tells to which module an address belongs.
 - nearest-surface-for-each-pixel | Several threads write points with a depth and a number into one picture; the nearest point of each pixel stays.
+- numbers-handed-out-to-groups | Give each selected item in groups of eight a number of its own from one counter that all threads share.
 - one-clean-up-job-for-many-requests | Many requests ask for the same clean-up in the background; it must run again after the last request, but not once for each.
 - one-large-tree-on-threads | Walk a tree, or many trees, on several threads.
 - one-queue-for-all-workers | One thread hands jobs to several workers; each job is done by one of them.
@@ -64,4 +81,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved

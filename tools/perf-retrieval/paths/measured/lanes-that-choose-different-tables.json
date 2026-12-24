@@ -1,0 +1,10 @@
+{"versions":["start: ispc-043 for each read","ispc-043","each lane on its own","embree-081 lanes of 64 groups in buckets"],"cases":{
+"all lanes agree: rounds per group":{"unit":"rounds","base":{"0":3,"1":1},"native":{"0":3,"1":1}},
+"all lanes agree: ns per lane":{"unit":"ns","base":{"0":1.757,"1":1.498,"2":2.647,"3":3.496},"native":{"0":1.702,"1":1.512,"2":2.563,"3":3.556}},
+"2 tables in a group: rounds per group":{"unit":"rounds","base":{"0":5.924,"1":1.975},"native":{"0":5.924,"1":1.975}},
+"2 tables in a group: ns per lane":{"unit":"ns","base":{"0":3.159,"1":2.516,"2":2.776,"3":4.529},"native":{"0":2.98,"1":2.42,"2":2.599,"3":4.484}},
+"about 4 tables in a group: rounds per group":{"unit":"rounds","base":{"0":12.08,"1":4.027},"native":{"0":12.08,"1":4.027}},
+"about 4 tables in a group: ns per lane":{"unit":"ns","base":{"0":6.107,"1":4.682,"2":2.792,"3":4.658},"native":{"0":5.718,"1":4.478,"2":2.601,"3":4.59}},
+"any table for each lane: rounds per group":{"unit":"rounds","base":{"0":21.63,"1":7.208},"native":{"0":21.63,"1":7.208}},
+"any table for each lane: ns per lane":{"unit":"ns","base":{"0":10.95,"1":7.927,"2":2.829,"3":4.595},"native":{"0":10.14,"1":7.617,"2":2.614,"3":4.534}}
+}}

@@ -1,10 +1,14 @@
-# Problems: signal-processing (4)
+# Problems: signal-processing (8)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - corner-of-a-transform | Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
 - corner-of-a-transform-without-energy | Transform a block of samples and keep only the corner with the low frequencies.
+- inverse-transform-of-few-numbers | Run the inverse cosine transform of blocks when the place of the last number that is not zero is known, and most blocks hold only a few.
+- length-of-transform-blocks | Run a long symmetric filter over two channels of sound.
+- long-response-under-a-deadline | Run a signal through a long response in blocks of 64 samples; each block must be ready in time.
 - models-of-every-size | Predictors with 1, 2, 3 ... up to n coefficients are all wanted, each with its error.
 - polynomial-fitted-to-each-window | Smooth values by fitting a polynomial to each window by least squares and taking its value in the middle.
+- sum-over-a-sparse-block | Add up the absolute values of a block in which only the first diagonals hold anything.
 
-Pages in other lists that use a technique of this lens: block-scaled-changed-and-divided, cascade-of-second-order-stages, coverage-along-a-slanted-edge, coverage-of-a-filled-outline, delay-of-a-few-or-many-samples, filter-columns-with-borders, fixed-delay-with-feedback, half-sample-errors-around-a-block, items-interpolated-from-a-small-grid, main-direction-of-a-few-channels, one-model-size-chosen-by-its-error, stored-signal-read-between-its-samples, taps-of-a-signal-delayed-twice, window-over-ring-buffer
+Pages in other lists that use a technique of this lens: block-scaled-changed-and-divided, cascade-of-second-order-stages, copy-of-a-sparse-block, coverage-along-a-slanted-edge, coverage-of-a-filled-outline, delay-of-a-few-or-many-samples, far-side-of-boxes-with-a-margin, filter-columns-with-borders, fixed-delay-with-feedback, half-sample-errors-around-a-block, items-interpolated-from-a-small-grid, long-smooth-filter, main-direction-of-a-few-channels, map-of-a-sparse-block, one-model-size-chosen-by-its-error, stored-signal-read-between-its-samples, taps-of-a-signal-delayed-twice, window-over-ring-buffer

@@ -22,5 +22,6 @@ Problem: Join parts of a column that each have codes and a dictionary of their o
 
 - See the path `dictionary-rows-in-small-batches` if each row only needs a value worked out from its text.
 - See the path `counts-over-parts-with-own-dictionaries` if only the counts of equal texts are wanted, not new codes.
+- See the path `join-codes-of-two-dictionaries` if two columns are joined on equal texts, and no new column is needed.
 - F: a dictionary must stay alive and unchanged while its address is remembered, or another one at the same address gets a wrong map.
 - Not exactly the same result: within the new dictionary: it may hold words that no row uses, and in another order; every row keeps its text.

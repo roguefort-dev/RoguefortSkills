@@ -23,6 +23,7 @@ Problem: Work out three smooth curves (the colour of a glowing body) for one tem
 
 ## Notes
 
+- See the path `inverse-of-a-falloff` if a falling curve must be inverted: the distance is wanted for a random number.
 - Table and curves hold for 800 to 12,000 K; limit the temperature to that range first.
 - The coefficients were fitted by least squares; for other curves the error must be found again.
 - Dividing in G costs nearly the same for one lane or eight; G also needs FMA.

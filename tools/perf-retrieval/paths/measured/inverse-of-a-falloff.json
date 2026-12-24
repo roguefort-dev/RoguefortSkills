@@ -1,0 +1,6 @@
+{"versions":["start: steps of Newton","40 halvings","duckdb-099","closed form with a cube root (no card)","libvips-033","supercollider-035 start and slope stored","table over the root of 1 - u (warning of the card)"],"cases":{
+"a list of random numbers: ns per value":{"unit":"ns","base":{"0":63.63,"1":601.5,"2":17,"3":15.77,"4":1.272,"5":1.034,"6":1.654},"native":{"0":63.18,"1":530.1,"2":17,"3":15.53,"4":0.9242,"5":0.9046,"6":1.435}},
+"a chain, each depends on the last distance: ns per value":{"unit":"ns","base":{"0":79.76,"1":612,"2":35.32,"3":35.43,"4":8.046,"5":7.068,"6":10.69},"native":{"0":80.4,"1":551.5,"2":35.56,"3":36.57,"4":7.329,"5":6.224,"6":10.39}},
+"distances from 0 to 16":{"unit":"largest error","base":{"0":0.0000459,"1":0.00004941,"2":0.000034,"3":0.0001386,"4":0.0212,"5":0.0212,"6":0.0001899},"native":{"0":0.0000459,"1":0.00004941,"2":0.000034,"3":0.0001386,"4":0.0212,"5":0.0212,"6":0.0001899}},
+"distances from 0 to 16 (root mean square error)":{"unit":"root mean square error","base":{"0":0.000001264,"1":0.000001693,"2":9.84e-7,"3":0.000003969,"4":0.000649,"5":0.0006485,"6":0.000008654},"native":{"0":0.000001264,"1":0.000001693,"2":9.84e-7,"3":0.000003969,"4":0.000649,"5":0.0006485,"6":0.000008654}}
+}}

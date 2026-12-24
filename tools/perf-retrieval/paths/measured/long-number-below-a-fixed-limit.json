@@ -1,0 +1,7 @@
+{"versions":["start: every byte under masks","words subtracted, last borrow","byte by byte from the top (shows the number)","netty-088 adapted: words from the top (shows it)","sqlite-099: 4 bits first, start behind it (shows it)","4 bits first, words subtracted behind it (shows it)","fmt-003 adapted: top word first, start behind it (shows it)"],"cases":{
+"below the limit":{"unit":"ns","base":{"0":16.73,"1":0.564,"2":0.3858,"3":0.3809,"4":0.3791,"5":0.3729,"6":0.3794},"native":{"0":14.29,"1":0.6082,"2":0.4272,"3":0.3743,"4":0.4134,"5":0.3711,"6":0.3804}},
+"below 2^253, half too large":{"unit":"ns","base":{"0":17.24,"1":0.5775,"2":0.4773,"3":0.3897,"4":10.6,"5":2.271,"6":2.582},"native":{"0":14.86,"1":0.6444,"2":0.5014,"3":0.3955,"4":9.932,"5":2.281,"6":2.562}},
+"any 32 bytes":{"unit":"ns","base":{"0":17.24,"1":0.5804,"2":0.4177,"3":0.3899,"4":16.32,"5":0.8714,"6":0.9106},"native":{"0":14.89,"1":0.6368,"2":0.4479,"3":0.3926,"4":14.16,"5":0.7287,"6":0.758}},
+"equal to the limit in the upper 16 bytes":{"unit":"ns","base":{"0":17.27,"1":0.5801,"2":2.005,"3":0.5769,"4":17.59,"5":0.9138,"6":17.7},"native":{"0":14.93,"1":0.6409,"2":1.857,"3":0.5406,"4":15.2,"5":0.7375,"6":15.21}},
+"equal to the limit in the upper 24 bytes":{"unit":"ns","base":{"0":17.35,"1":0.5873,"2":2.517,"3":0.5886,"4":19.1,"5":1.454,"6":19.16},"native":{"0":14.96,"1":0.6409,"2":2.603,"3":0.5702,"4":16.54,"5":1.839,"6":16.51}}
+}}

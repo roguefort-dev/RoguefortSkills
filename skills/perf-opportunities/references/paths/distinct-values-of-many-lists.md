@@ -25,6 +25,8 @@ Problem: Join many short lists of 32-bit numbers into one sorted list without re
 ## Notes
 
 - See the path `different-values-of-one-list` if all values stand in one list.
+- See the path `ids-of-unknown-number` if the numbers are ids below a known bound and the lists are sorted.
+- See the path `ids-of-a-few-lists-without-repeats` if there are only a few short lists and the order of arrival must stay.
 - The vectors of G compare 4 values with SSE2, which every 64-bit x86 processor has.
 - H needs room for the largest value: set a limit before it is chosen.
 - E must not have a branch at "equal to the one before": with repeats at random places it is often guessed wrong.

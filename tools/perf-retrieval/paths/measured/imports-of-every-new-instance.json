@@ -1,0 +1,14 @@
+{"versions":["looked up and compared at each start","postgresql-103","luajit-022 (types)","mgba-084 kept with the number of the last change"],"cases":{
+"3 imports, started again and again, per import":{"unit":"ns","base":{"0":39.4,"1":8.204,"2":32.09,"3":8.489},"native":{"0":39.13,"1":8.133,"2":32.18,"3":8.4}},
+"3 imports, each module starts once, per import":{"unit":"ns","base":{"0":39.6,"1":39.47,"2":32.22,"3":39.67},"native":{"0":40.4,"1":39.6,"2":32.71,"3":40.07}},
+"3 imports, a definition changes after 2 starts of each module, per import":{"unit":"ns","base":{"0":39.03,"2":31.77,"3":23.96},"native":{"0":39.51,"2":32.55,"3":24.4}},
+"3 imports, a definition changes after 10 starts of each module, per import":{"unit":"ns","base":{"0":37.92,"2":30.92,"3":10.94},"native":{"0":39.53,"2":32.57,"3":11.36}},
+"30 imports, started again and again, per import":{"unit":"ns","base":{"0":28.05,"1":1.282,"2":21.06,"3":1.327},"native":{"0":28.64,"1":1.244,"2":21.45,"3":1.235}},
+"30 imports, each module starts once, per import":{"unit":"ns","base":{"0":27.96,"1":28,"2":21.09,"3":28.06},"native":{"0":28.61,"1":28.61,"2":21.51,"3":28.56}},
+"30 imports, a definition changes after 2 starts of each module, per import":{"unit":"ns","base":{"0":27.97,"2":21.26,"3":15.02},"native":{"0":28.95,"2":21.22,"3":14.97}},
+"30 imports, a definition changes after 10 starts of each module, per import":{"unit":"ns","base":{"0":28.09,"2":21.64,"3":4.273},"native":{"0":28.45,"2":21.18,"3":3.995}},
+"400 imports, started again and again, per import":{"unit":"ns","base":{"0":36,"1":0.704,"2":18.35,"3":0.75},"native":{"0":36.25,"1":0.674,"2":18.33,"3":0.6727}},
+"400 imports, each module starts once, per import":{"unit":"ns","base":{"0":35.3,"1":35.43,"2":18.3,"3":35.43},"native":{"0":36.11,"1":36.3,"2":18.51,"3":36.14}},
+"400 imports, a definition changes after 2 starts of each module, per import":{"unit":"ns","base":{"0":36.01,"2":18.41,"3":18.46},"native":{"0":36.78,"2":18.77,"3":18.88}},
+"400 imports, a definition changes after 10 starts of each module, per import":{"unit":"ns","base":{"0":36.19,"2":18.33,"3":4.28},"native":{"0":36.84,"2":18.63,"3":4.336}}
+}}

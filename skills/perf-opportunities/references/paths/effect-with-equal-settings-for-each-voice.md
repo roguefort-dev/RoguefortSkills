@@ -25,6 +25,7 @@ Problem: Several voices pass through the same linear effect with the same settin
 
 ## Notes
 
+- See the path `many-resonators-on-one-input` if all filters read one input, each with settings of its own.
 - Adding first is right only for a linear effect. A limiter, a distortion or a gain that follows the level is not linear.
 - C always keeps eight lanes, also for two voices.
 - Not exactly the same result: within the rounding of 32-bit floats.

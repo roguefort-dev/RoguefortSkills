@@ -32,6 +32,7 @@ Problem: Each of many objects holds a text of its own, mostly a short one.
 
 - See the path `order-of-short-texts` if the texts are compared for their order.
 - See the path `equality-of-short-texts` if the texts are compared for equality.
+- See the path `mostly-tiny-sets` if each object owns a set of small numbers.
 - C, D and E make each object 8 bytes smaller, F and G 16 bytes, and texts that fit inside need no block.
 - A text inside the object moves with it: a pointer to its characters is void when the object moves, in G also when the shared buffer grows.
 - E has to unpack a packed text before anything can point to its characters.

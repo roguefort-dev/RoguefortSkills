@@ -1,0 +1,9 @@
+{"versions":["start: add one with a jump","start as the compiler makes it, duckstation-301","sqlite-110: lowest bit joined with OR","right = middle - (side >> 1), left = right + side (not in a card)","start: change the sign with a jump","sqlite-110: xor with 0 or all ones"],"cases":{
+"middle and side to left and right: random lowest bits, blocks of 4,096":{"unit":"ns","base":{"0":2.455,"1":0.1229,"2":0.1229,"3":0.1001},"native":{"0":2.264,"1":0.1033,"2":0.1033,"3":0.1016}},
+"middle and side to left and right: equal channels (side always 0), blocks of 4,096":{"unit":"ns","base":{"0":0.6602,"1":0.1276,"2":0.1284,"3":0.101},"native":{"0":0.6561,"1":0.106,"2":0.1058,"3":0.1043}},
+"middle and side to left and right: random lowest bits, 64 MB in and out":{"unit":"ns","base":{"0":2.607,"1":0.2523,"2":0.2528,"3":0.2443},"native":{"0":2.598,"1":0.2514,"2":0.2511,"3":0.2481}},
+"unfold the sign of an array: random signs":{"unit":"ns","base":{"1":0.0731,"4":2.424,"5":0.0731},"native":{"1":0.029,"4":2.41,"5":0.029}},
+"unfold the sign, each result needed by the next step: random signs":{"unit":"ns","base":{"1":0.5695,"4":2.393,"5":0.5695},"native":{"1":0.5695,"4":2.269,"5":0.5695}},
+"unfold the sign of an array: mostly zero":{"unit":"ns","base":{"1":0.073,"4":0.4401,"5":0.0728},"native":{"1":0.029,"4":0.4364,"5":0.0289}},
+"unfold the sign, each result needed by the next step: mostly zero":{"unit":"ns","base":{"1":0.5725,"4":0.6226,"5":0.5725},"native":{"1":0.5731,"4":0.5927,"5":0.5725}}
+}}

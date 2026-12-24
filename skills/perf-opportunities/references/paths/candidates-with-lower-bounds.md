@@ -18,5 +18,6 @@ Problem: Up to 8 groups of points come with lower bounds from one vector test; f
 ## Notes
 
 - See the path `candidates-after-improvement` if the exact test is one chain of steps that depend on each other.
+- See the path `nearest-stored-line` if the candidates are stored lines and the exact test is a fit of a group of points.
 - The bounds must be true lower bounds, also after rounding, or B, C and D can miss the nearest.
 - Not exactly the same result: within ties: the smallest distance is the same, but D may name another point at that distance.

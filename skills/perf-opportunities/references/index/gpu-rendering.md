@@ -5,7 +5,7 @@ Draw-call and state batching, texture and shader caches, pipelines, presentation
 Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
 - bevy-139 | Carry a mode flag per item instead of switching state | If items that need no texture stand between textured ones, leave the texture bound. [path: draws-broken-by-a-mode]
-- bevy-141 | Upload only changed elements and scatter them on the device | Pack changed elements tightly into a small staging buffer with a list of their target positions. [path: uploads-of-changed-blocks]
+- bevy-141 | Upload only changed elements and scatter them on the device | Pack changed elements tightly into a small staging buffer with a list of their target positions. [path: uploads-of-changed-blocks, changed-entries-sent-to-a-device]
 - bevy-144 | Draw what was visible last time first, then test the rest against it | Test all objects against the depth pyramid of the last frame and draw the survivors.
 - bevy-145 | Count the work groups while filling the queue | If a later stage works in groups of 64, raise its group count whenever a claimed queue position is a multiple of 64.
 - bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. (also: Cycles) [path: running-sum-on-threads]
@@ -83,14 +83,14 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ffmpeg-253 | Put shader tables and per-slice state in the storage class the driver handles best | Where a shader reads its data from matters more than the arithmetic.
 - ffmpeg-254 | Run a serial coder across one SIMD group in lockstep instead of one lane plus barriers | When a workgroup implements a serial algorithm with one active invocation and shared memory guarded by barriers, restructure it so the whole subgroup executes the serial steps on uniform values and each lane…
 - ffmpeg-255 | Keep only the lines a predictor needs in a small cache instead of round-tripping through images | A predictor that needs the previous one or two lines does not need a full intermediate image.
-- ffx-035 | Build a whole reduction pyramid in one dispatch through group shared memory | Let each thread group own a tile large enough to produce many levels, and pass intermediate levels between its threads in shared memory. (also: Bevy)
+- ffx-035 | Build a whole reduction pyramid in one dispatch through group shared memory | Let each thread group own a tile large enough to produce many levels, and pass intermediate levels between its threads in shared memory. (also: Bevy) [path: lowest-value-of-any-area, passes-of-a-pyramid-on-a-device]
 - ffx-037 | Exchange 2x2 neighbours through quad lanes instead of shared memory | If four consecutive lanes hold a 2x2 block, cross-lane reads within a quad supply the neighbours.
 - ffx-038 | Give each thread several outputs so the next level uses only its own values | When work shrinks fourfold per level, have each thread process four tiles of the current level.
 - ffx-039 | Spread shared-memory slots of later levels to avoid bank conflicts | On-chip shared memory is divided into banks by address.
 - ffx-042 | Process two distant tiles together, one in each half of packed 16-bit registers | If results tolerate 16-bit floats and the hardware does two 16-bit operations per instruction, let one thread handle two pixels.
 - ffx-043 | Let one thread group filter several tiles in a row | When a thread's setup is significant relative to a small filter, cover more pixels per thread by repeating the body for a few fixed tile offsets. (also: Mesa)
 - ffx-044 | Map linear lane numbers to positions in nested 2x2 order | Lane indices run linearly, but 2D algorithms need lanes 0 to 3 to form a 2x2 block, 0 to 15 a 4x4 block and so on.
-- ffx-045 | Append from a whole wave with one atomic operation | When some lanes want to append to a shared list, count them across the wave, let one lane reserve that many slots, and give each lane its own slot from a prefix count. (also: ispc, Mesa)
+- ffx-045 | Append from a whole wave with one atomic operation | When some lanes want to append to a shared list, count them across the wave, let one lane reserve that many slots, and give each lane its own slot from a prefix count. (also: ispc, Mesa) [path: numbers-handed-out-to-groups, largest-value-of-all-threads]
 - ffx-046 | Classify first, then dispatch work only for the items that need it | A cheap pass writes a list of the pixels or tiles that need an expensive one, and also the arguments for an indirect dispatch. (also: Bevy, Cycles)
 - ffx-047 | End a loop early when only a few lanes are still working | A wave runs until its slowest lane finishes.
 - ffx-048 | Run several filter iterations in one group with a shrinking border | Load a tile plus a border as wide as the number of iterations into shared memory.
@@ -122,7 +122,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-105 | Fetch morph targets on the GPU by vertex index instead of rewriting vertex buffers | Store all deltas once in a texture array indexed by vertex and target.
 - filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight. (also: Oxc)
 - filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands. [path: steps-through-a-volume-with-empty-space]
-- filament-108 | Round pyramid sizes so every level halves exactly | Choose the base size as a multiple of 2 to the number of levels. (also: Bevy) [path: extremes-of-a-recording-for-each-pixel]
+- filament-108 | Round pyramid sizes so every level halves exactly | Choose the base size as a multiple of 2 to the number of levels. (also: Bevy) [path: extremes-of-a-recording-for-each-pixel, lowest-value-of-any-area, passes-of-a-pyramid-on-a-device]
 - filament-109 | Find the lights for a pixel with a direct 3D grid index | Divide the view volume into cells, screen tiles by logarithmic depth slices, and store for every cell an offset and counts into a shared index list. [path: lights-for-each-pixel]
 - filament-110 | Use a 1D table when the function acts on each channel alone | A 3D colour table is needed only if channels interact.
 - filament-111 | Accumulate angular coverage in a bitmask and count bits | Quantize the domain into 32 sectors. Each sample sets the sectors it covers with OR, so overlaps count once, and the covered fraction is a population count.
@@ -157,7 +157,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - flycast-179 | Hash the payload and skip uploads that would change nothing | Re-uploading identical data every frame costs bus bandwidth and driver synchronisation. (also: Mesa)
 - flycast-181 | Let the vertex fetch unit normalise integers | Declaring byte attributes as normalised (UNORM) makes the input assembler convert them to the 0–1 float range for free.
 - flycast-183 | Follow vendor best-practice hints for sampler state | Some GPUs run a slower sampler path when the three wrap modes differ or when LOD clamping is enabled, even for 2-D textures that never use them.
-- harfbuzz-144 | Give each pixel a short list of the curves near it | A pixel shader that evaluates an outline has to consider each curve whose extent crosses the row or column of the pixel. [path: curves-on-the-right-of-a-pixel]
+- harfbuzz-144 | Give each pixel a short list of the curves near it | A pixel shader that evaluates an outline has to consider each curve whose extent crosses the row or column of the pixel. [path: curves-on-the-right-of-a-pixel, items-that-cover-a-row, items-that-cross-each-row]
 - harfbuzz-145 | Sort by extent, leave early, and walk from the shorter side | A ray to the right only meets items whose right end lies beyond the pixel. [path: curves-on-the-right-of-a-pixel]
 - jolt-079 | Simulate a few guide elements and derive the visible ones from them | Run the expensive model on a sparse set and compute the dense output as a weighted blend of a few guides.
 - jolt-080 | Replace pairwise interactions by averages in a grid, added up in fixed point | Let every element add its quantity and weight to the surrounding grid cells and read back the local average.

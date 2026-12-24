@@ -23,4 +23,5 @@ Problem: Many state machines each report matches in rising order; give out all m
 - See the path `merge-sorted-inputs` if the inputs are sorted rows in memory, and moving on to the next row costs almost nothing.
 - See the path `merge-blocks-that-rarely-overlap` if whole blocks of rows can be copied.
 - See the path `merge-runs-of-plain-numbers` if plain numbers in memory are merged.
+- See the path `names-in-stacked-tables-with-deletions` if newer tables hide or delete entries of older ones.
 - Not exactly the same result: within the order of matches at the same place.

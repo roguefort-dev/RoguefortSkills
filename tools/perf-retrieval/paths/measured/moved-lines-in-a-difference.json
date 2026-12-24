@@ -1,0 +1,5 @@
+{"versions":["start: the table for each line","the table, sorted lists walked together","lz4-004: candidates followed","+ curl-015: numbers for lines","+ lz4-004: one candidate, the line behind it"],"cases":{
+"unique lines":{"unit":"ns","base":{"0":46.48,"1":15.63,"2":6.7,"3":1.88,"4":1.17},"native":{"0":48.55,"1":15.93,"2":6.7,"3":1.949,"4":1.163}},
+"30% common lines":{"unit":"ns","base":{"0":1182,"1":207.4,"2":84.35,"3":28.15,"4":26.93},"native":{"0":1189,"1":241.7,"2":90.17,"3":28.2,"4":28.2}},
+"97% common lines":{"unit":"ns","base":{"0":65660,"1":3670,"2":670.5,"3":455.2,"4":466.9},"native":{"0":45640,"1":3629,"2":693.6,"3":421.6,"4":474.6}}
+}}

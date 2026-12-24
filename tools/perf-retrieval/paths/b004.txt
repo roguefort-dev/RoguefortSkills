@@ -329,6 +329,7 @@ N A text inside the object moves with it: a pointer to its characters is void wh
 N E has to unpack a packed text before anything can point to its characters.
 N A and B end each text with a zero byte and keep a capacity; C to G do neither: C functions need a copy, and a text that grows gets a new block each time.
 N C and F hold texts of up to 4 GB, G a buffer of up to 4 GB.
+X mostly-tiny-sets | if each object owns a set of small numbers
 == side-of-a-plane
 P Test for many points or vectors whether their product with a direction is above zero.
 S within rounding for products close to zero; for a direction so long or so short that its square overflows or vanishes, A can be wrong and B is right

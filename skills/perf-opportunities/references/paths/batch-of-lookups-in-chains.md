@@ -20,6 +20,7 @@ Problem: Look up a whole list of keys in a hash table with chains, whose nodes, 
 ## Notes
 
 - See the path `batch-of-known-lookups` if the table is flat.
+- See the path `lookups-of-uneven-depth` if many chains hold several nodes, or a batch holds only about 4 keys.
 - The table must not change while the lookups are under way.
 - If the order of the answers counts, write each one to the place of its key.
 - Not exactly the same result: within the order in which the values are used: D and E finish short chains first.

@@ -36,7 +36,7 @@ Why it is faster: The copy in and copy out around every run disappear, which mat
 Applies elsewhere: Web / backend: Resolve template variables to slots once per compiled template. • Native / systems: Works for interpreters and dataflow graphs with fixed connections. • Audio / DSP / graphics: Sub-patches can read the parent's signal blocks directly. • Embedded: Saves the RAM for local copies of every block.
 Watch out: If the body writes to an input, the caller's value changes. Keep the copying form where the language promises value semantics or where the inner block length differs.
 Seen in Csound: 1e8f98fee0 2024-02-19 Added pass-by-reference for new-style user-defined opcodes: during set-up a map from parameter names to the caller's pointers is built, and the argument pointers of the inner opcodes are set once. • ea51b965a4 2024-10-08 Merged this into the common set-up function; it is used only when the block size and sample rate equal those of the caller. • 862734077e 2025-11-15 Removed aliasing steps of that mechanism that had turned out to be unnecessary.
-Where it doesn't help: when the called code does much work itself, such as 20 operations: the gain shrank to 1.14-1.31x, from 2.26-3.69x with 2 operations
+Where it doesn't help: when the called code does much work itself, such as 20 operations: the gain shrank to 1.18-1.27x, from 2.27-3.50x with 2 operations
 
 ### csound-053 — Turn a one-pole recursion into a weighted sum when only its last value is needed
 Lens: simd · Source: Csound

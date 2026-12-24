@@ -1,0 +1,561 @@
+== is-this-object-permanent
+P Tell for each reference whether its object is one of the permanent ones, which never move and never die.
+S same
+A one-range | if permanent objects can lie anywhere in the heap
+0 the flag in the header of the page that holds the object
+1 {one-range} `v8-152` all permanent objects lie at the start of the heap; the reference is compared with the end of that range
+2 {layout} `nginx-039` the lowest bit of each reference says it
+3 `sqlite-061` one bit for each page number, in a table of its own
+4 a flag in the header of the object
+5 the flags of the page are read once, for this question and for the next one
+> use: only this question is asked | , ask only$
+> use: other flags of the page are read right after, for the objects that are not permanent | , filter$
+U , known object$ | another job: is-it-one-known-object
+X is-it-one-known-object | if the question is about one certain object
+N C needs aligned objects, and every reader of a reference must clear the bit.
+== is-it-one-known-object
+M is-this-object-permanent
+P Compare many references with one well-known object, such as the value true.
+S same
+A fixed-address | if the address of the object is known only when the program runs
+6 the address is read again from a table of roots for each comparison
+7 {fixed-address} `v8-152` the address is a constant in the code, the references are compared one at a time
+8 {fixed-address} `v8-152` the address is a constant, in a plain loop that the compiler can turn into vector code
+> size: any | , known object$
+U , (ask only|filter)$ | another job
+X is-this-object-permanent | if the question is about a whole group of objects
+N Loads that are volatile or atomic keep the compiler from making vector code.
+N If the address is found when the program runs but cannot change during the loop, read it once before the loop. The compiler can then make vector code of the loop as in C. This form was not measured.
+
+== item-passed-between-two-tasks
+P Pass items from a writing task to a reading task when all tasks take turns on one thread.
+S same
+A buffered | if the writer may go on only after its item was taken
+A others-wait | if the other tasks must get their turns while items are passed
+0 a background task of the channel takes each item, and the writer waits for an event made for that item
+1 {others-wait} `haproxy-024` the same, but a woken task goes to the front of the queue
+2 {buffered} `haproxy-027` a ring of 32 items; the other side is woken only if it sleeps
+3 `haproxy-027` no background task: the item goes straight to a reader that waits, else the writer waits with it
+> shape: hardly any other task is ready | , 0 other tasks, per item$
+> shape: many other tasks are ready | , 20 other tasks, per item$
+> use: the number of turns counts; shape: hardly any other task is ready | , 0 other tasks: turns$ | @turns
+> use: the number of turns counts; shape: many other tasks are ready | , 20 other tasks: turns$ | @turns
+N If the two tasks of B never sleep, the others get no turn at all. Limit how many turns in a row they may take.
+== items-crowded-in-a-grid-cell
+P Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid.
+S within the order in which a query finds the items
+0 30-bit codes sorted once; a run of equal codes is cut in the middle
+1 `embree-015` a run of equal codes gets new codes, relative to its own bounds, and is sorted again
+2 63-bit codes for all items, sorted in twice the passes
+3 `box2d-002` no codes: each cut is chosen by area and count over 16 bins
+> use: queries; shape: many items lie in one small spot | (half in|99% in).*, ns per query$
+> use: queries; shape: items are spread evenly | , even, ns per query$
+> use: the time to build counts; shape: many items lie in one small spot | (half in|99% in).*, build
+> use: the time to build counts; shape: items are spread evenly | , even, build
+N Items with the same centre cannot be told apart by any code. They still need the cut in the middle.
+N The depth of the trees of A and C is limited by the bits of the code and the number of items. B and D can go deeper when one crowded spot lies inside another: give the stack of a query enough room.
+
+== items-in-the-lowest-and-highest-bucket
+P For each of many scales, round the scaled values and add up the squared rounding error of all, of those in the lowest and of those in the highest bucket.
+S within the rounding of the sums
+A never-falls | if the mapping can turn a larger value into a smaller bucket
+0 lowest and highest are followed while reading; a branch restarts the sum at each new extreme
+1 `libdeflate-032` the same, but the sums are restarted by selects
+2 {never-falls} `astcenc-043` smallest and largest value are found once, then mapped for each scale; the loop only compares buckets
+3 {never-falls} `kfr-026` `astcenc-043` the same, and the end of each bucket is turned back into a limit for the raw values
+4 {avx2} `libdeflate-032` 8 values in a vector; each lane restarts its own sums, and lanes without the final extreme are dropped at the end
+5 {avx2 never-falls} `astcenc-043` the extremes are found once, then 8 values in a vector for each scale
+6 {avx2 never-falls} `astcenc-043` the extremes are found once, then each value goes through 8 scales in a vector
+> size: any | : ns per value and scale$
+N E and F add the values in another order, the others in the original order.
+N E and F as measured need a number of values that divides by 8, and G such a number of scales. Handle the rest apart.
+N All forms need at least one value, no NaN, and scaled values from zero to below the largest 32-bit integer. The rounding cuts towards zero after adding a half, and the conversions treat other values in different ways.
+N In D a value that lies right on the limit of a bucket can be counted in the other bucket, because the limit is not rounded as in the loop. Values and scales were chosen so that this could not happen; with other ones test the limit with the rounding of the loop.
+
+== copy-written-in-a-short-or-long-form
+M items-in-two-formats
+P Write each copy of a compressed stream in 2 bytes if its distance is small, else in 3 bytes.
+S same
+A spare-byte | if two bytes behind the output may not be written
+0 a branch on the distance, then byte by byte
+1 {spare-byte} `simdjson-044` a branch, then the whole item as one word; the fields are joined with OR
+2 {spare-byte} `simdjson-044` `snappy-047` the same, the fields are joined with additions
+3 {spare-byte} `simdjson-044` `snappy-047` `zstd-081` the same, with a barrier so that the compiler keeps the branch
+4 {spare-byte} `snappy-020` `simdjson-044` no branch: one common word, one of two constants is added, and the length is chosen
+5 {spare-byte} `snappy-020` `simdjson-044` `zstd-081` the same, with the conditional move written in assembly
+> order: near and far copies are mixed at random; shape: all copies are known before | ^(half are near|1 in 10 is near|9 in 10 are near), ns per copy$
+> order: all copies have one form, or the forms follow a pattern; shape: all copies are known before | ^(all are far|near and far in turn), ns per copy$
+> shape: the place of the next copy depends on the last one, as in a compressor | , chained, ns per copy$
+U ^(lengths of 1 byte|1 or 2 bytes|1 to 4 bytes|copies of 65) | other jobs: number-in-as-few-bytes-as-needed and long-copy-cut-in-pieces
+X number-in-as-few-bytes-as-needed | if a number of 1 to 4 bytes is written
+X long-copy-cut-in-pieces | if a copy is too long for one item
+N The chained case has table reads between the copies, and only the length of a copy led to the next one.
+N One byte behind the output is enough for B, C and D. E and F always write four bytes, also for the short form.
+N All lengths were 4 to 11, which the short form can hold. If others occur, the test for the short form must ask for the length too.
+
+== number-in-as-few-bytes-as-needed
+M items-in-two-formats
+P Write numbers in as many bytes as each needs, 1 to 4, behind a tag that tells the count.
+S same
+A spare-bytes | if 3 bytes behind the output may not be written
+6 a loop writes the low byte and shifts until nothing is left
+7 {spare-bytes} `simdjson-044` `abseil-037` a bit scan gives the count; 4 bytes are always stored, and the place moves on by the count
+8 {spare-bytes} `simdjson-044` a chain of comparisons with one store for each count
+> shape: nearly all numbers fit in 1 byte | ^lengths of 1 byte, ns per length$
+> shape: the byte counts are mixed | ^(1 or 2 bytes|1 to 4 bytes), ns per length$
+U (ns per copy|chained|^copies of 65) | other jobs
+X copy-written-in-a-short-or-long-form | if each item has one of two fixed layouts
+N The bit scan of B is wrong for zero. Set the lowest bit for the scan, or keep zero out as here. A must be told what zero looks like too.
+== long-copy-cut-in-pieces
+M items-in-two-formats
+P Cut a copy that is longer than one item can hold into several items.
+S within the place of the cuts; what is decoded is the same
+9 pieces of 64 as long as more than 64 are left, then the rest, which can be too short for the cheap form
+10 `snappy-007` the last full piece is made shorter, so that the rest is at least 4 long
+> use: the size of the output counts; shape: near copies just above the limit | ^copies of 65 to 80 bytes, near, size$ | @bytes
+> use: the size of the output counts; shape: far or much longer copies | ^copies of 65 to (80 bytes, far|400 bytes, (near|far)), size$ | @bytes
+> use: only the time to write counts | ^copies of 65 .*, ns per copy$
+U ^(half|1 in 10|9 in 10|all are far|near and far|lengths|1 or 2|1 to 4) | other jobs
+X copy-written-in-a-short-or-long-form | for the writing of one item
+== items-named-by-a-mask
+P Go through the set bits of small masks and work on the item that each bit names, somewhere in a large array.
+S same
+0 no prefetch
+1 `seastar-082` before the work on an item, the next one is prefetched into the first cache and the one after it into the second
+2 `seastar-082` before the work on an item, only the next one is prefetched
+3 `ffmpeg-094` all items of the group are prefetched before the first one is used
+4 `ffmpeg-094` the same, with every cache line of each item
+5 `ffmpeg-094` at the start of a group, the items of the next group are prefetched
+6 `haproxy-140` one word of each item of the group is loaded in a pass of its own before the work
+> size: the items fit in the cache | ^1000 items
+> size: far more than the cache; use: one word of each item, no further work | ^(200000|500000|2000000) items .*, one word$
+> size: far more than the cache; use: the whole item is read, or much work follows | ^(200000|500000|2000000) items .*(, all words|60 steps)$
+N F needs the masks and numbers of the next group before this group is done.
+== items-picked-by-checked-places
+P Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error.
+S same
+0 each place is tested right before its item is copied; a branch handles places below zero
+1 `sqlite-110` one pass; the length is added under a mask of the sign, then one unsigned comparison
+2 `arrow-100` all places are tested first, left at the first wrong one, then a copy without tests
+3 `arrow-100` the same, but the tests are joined without a branch and asked once at the end
+4 `arrow-100` `sqlite-110` the length is added to each place, and one unsigned maximum answers the test
+5 `arrow-100` `sqlite-110` the maximum also tells that no place is below zero; then a copy loop that adds nothing
+6 `arrow-100` test and copy in turns, 256 places at a time
+> size: about 10 places | ^10 of
+> size: 1,000 places or more, the source fits in the cache; shape: no place is below zero | ^(1000|100000) of (1000|100000) items, (random|rising) places$
+> size: 1,000 places or more, the source fits in the cache; shape: many places are below zero | ^(1000|100000) of (1000|100000) items, half below zero$
+> size: the source is far larger than the cache | of 16000000 items
+> hits: one wrong place somewhere in the list | ^100000 places, one of them is wrong$
+N After an error A, B and G have already written a part of the output. The others have written nothing.
+N C to G read the list of places twice or more. Nobody may change it in between, or the copy without tests reads outside the source.
+
+== items-reached-from-roots
+P Mark all records that can be reached from some roots, and go through the references of each once.
+S same
+A any-order | if the records must be visited in the order of the original
+0 the mark is in the record and is tested when a number leaves the work list; all marks are cleared before
+1 {any-order} the mark is in the record, but it is tested and set before a number enters the work list
+2 `luajit-020` the mark in the record is the number of the round, so nothing is cleared
+3 {numbered} a byte for each record in a table of its own
+4 {numbered} `sqlite-061` a bit for each record in a table of its own
+5 {numbered any-order} `sqlite-061` the bits, tested and set before a number enters the work list
+6 {numbered} `meshopt-013` the number of the round in a table of its own, so nothing is cleared
+> shape: about 3 references for each record | , 3 references each$
+> shape: about 20 references for each record | , 20 references each$
+X check-of-types-with-shared-parts | if one node after the other is tested together with all that it refers to
+X common-ancestors-in-a-history | if two marks spread through a history of versions
+N When the number of the round wraps around, C and G must clear all marks once.
+N E and F need one bit for each record, D eight, the others 32 as written here.
+A numbered | if the records are known by address only and have no small numbers
+
+== items-that-arrive-at-the-front
+P Build a list whose new items mostly go to its front, then read it in order.
+S same
+0 one array with its free room at the end; an item for the front moves all others
+1 `v8-136` one array with its free room in front; an item for the end moves all others while there is room in front
+2 {layout} `haproxy-014` two lists that both grow at the end; the one for the front is read backwards
+3 {layout} `dolphin-041` a ring that doubles when it is full
+4 one array with free room on both sides
+> size: up to about 60 items; shape: all arrive at the front | ^(5|60) items, all at the front
+> size: about 5 items; shape: some arrive at the end | ^5 items, (1 in 10|half) at the end
+> size: about 60 items; shape: some arrive at the end | ^60 items, (1 in 10|half) at the end
+> size: thousands of items; shape: all arrive at the front | ^(3|60),000 items, all at the front
+> size: thousands of items; shape: some arrive at the end | ^(3|60),000 items, (1 in 10|half) at the end
+N A, B and E keep the items in one piece of memory. C and D give the reader two pieces.
+== items-that-cover-a-row
+P List the items whose range of rows covers a given row, in the order of the items.
+S same
+A in-order | if rows are not asked one after the other from the first to the last
+2 every item is tested for each row
+0 `libjxl-009` an interval tree: items that cross the middle row are in a node, sorted by start and by end, the others in two subtrees
+1 {memory} `harfbuzz-144` a list for every row, made beforehand by a counting pass
+3 `ppsspp-259` items sorted by start; a search goes back by the longest short item, and the few long ones are in a list of their own
+4 {in-order} `kafka-011` `brotli-002` a list of active items: an item enters at its first row and leaves after its last
+> order: rows are asked in any order; size: thousands of rows | , rows in any order: ns per query$
+> order: rows are asked in any order; size: a million rows; shape: few items are long | one in twenty is long, a million rows
+> order: rows are asked in any order; size: a million rows; shape: many items are long | half are long, a million rows
+> order: all rows are asked in order, the time to build counts | , build and all rows in order: ns per row$
+> use: memory counts | : numbers stored$ | @numbers
+X items-that-cross-each-row | if all rows are visited in order and the order of the items in a row does not matter
+N With a million rows and long items C stores a number for each row of each item. It was not measured there.
+N For rows in any order, the time to make the tree, the lists or the sorted starts is not in the figures.
+N C needs items that lie inside the first and last row. Cut them to these rows first.
+
+== items-that-cross-each-row
+P Visit, for every row of an image, the items that reach into this row.
+S within the order in which the items of a row are visited
+A item-order | if the items of a row must be visited in the order of their first rows
+A row-order | if a row must be finished before the next one begins
+0 the items sorted by first row; each row goes through the sorted list from its start until an item begins later
+1 {item-order} each row tests all items
+2 `kafka-011` the items sorted by first row, and a list of active items that is packed at each row
+3 `brotli-002` a linked list of items for each first row instead of the sort, and the list of active items
+4 {item-order} `brotli-002` `entt-002` the linked lists; the active list holds copies of the items and is read from its end, so that a finished item is replaced by the last one
+5 a counting sort by first row, and a list of active items
+6 {item-order} `harfbuzz-144` a list for each row of all items that reach into it, made beforehand
+7 {item-order row-order} no list by rows: each item is followed through its own rows
+> shape: items of a few rows | items of 1 to 4 rows, (each visit adds to 16 cells, )?ns per row$
+> shape: items over a tenth of the rows or more | (of a tenth|over half|over half of the rows), (each visit adds to 16 cells, )?ns per row$
+X items-that-cover-a-row | if rows are asked in any order, or the items must come in the order of their numbers
+N Items with the same first row come in any order in A and C, in reversed order in D, and in their old order in F. B and G keep the old order for all items of a row.
+N Cut the items to the rows of the image first. D to G use the rows as places in a table, and H also visits rows outside the image.
+N A visit was one sum here, or an addition to 16 cells of the row. The largest gains of H belong to the sum, which the compiler turns into vector code.
+
+== jobs-that-wait-under-overload
+P Decide what a queue in front of a few workers does when more jobs arrive than can be done and callers give up after a while. All figures are counts and waits from a model, not timings of real code.
+S within the choice of the jobs that fail; every rule lets other jobs fail
+A refusal | if no job may be refused or dropped before its time is over
+A late-is-useless | if an answer still has a use after the caller gave up
+A newest-first | if jobs must be done in the order in which they came
+0 no limit; all jobs are done, also those whose caller has given up
+1 {late-is-useless} `seastar-033` `haproxy-040` no limit, but a job whose time is over is skipped before the work begins
+2 {refusal} `varnish-113` `seastar-027` a new job is refused if the waiting jobs need about a third of the time limit
+3 {refusal} `varnish-113` `seastar-027` a new job is refused, but the limit is so high that the wait is longer than the callers stay
+4 {refusal} `flycast-198` the oldest job is dropped for a new one, with the low limit
+5 {refusal} `flycast-198` the oldest job is dropped for a new one, with the limit that is too high
+6 {refusal late-is-useless} `varnish-113` `seastar-027` `seastar-033` new jobs refused at the high limit, and expired ones are skipped
+7 {refusal late-is-useless} `flycast-198` `seastar-033` the oldest job dropped at the high limit, and expired ones are skipped
+8 {refusal late-is-useless newest-first} `flycast-198` `seastar-033` the same, and the newest job is done first
+> rate: more jobs than can be done, all the time; use: jobs failed | ^(120|200)% load: jobs failed$ | @%
+> rate: short bursts of many jobs; use: jobs failed | ^50% load, bursts of 400%: jobs failed$ | @%
+> rate: more jobs than can be done, all the time or in bursts; use: the usual wait of the answers in time, in the model | ^(120% load|200% load|50% load, bursts of 400%): median
+> rate: about twice as many jobs as can be done, all the time; use: the longest waits of the answers in time, in the model | ^200% load: 99th
+> rate: fewer jobs than can be done; use: the usual wait of the answers in time, in the model | ^80% load: median
+> rate: fewer jobs than can be done; use: the longest waits of the answers in time, in the model | ^80% load: 99th
+N The model has 4 workers. A refusal costs nothing in it, and refused callers do not come back.
+N The limit must follow from the time: waiting jobs times the time for a job, divided by the workers, must stay well below the patience of the callers.
+N The waits count only jobs that were answered in time. Under overload some rules answer few jobs in time, so compare the share of failed jobs first.
+> rate: a little more jobs than can be done all the time, or short bursts of many; use: the longest waits of the answers in time, in the model | ^(120% load|50% load, bursts of 400%): 99th
+
+== jobs-the-caller-could-do
+P Do a short job for a caller that waits for the answer, when there is a queue with a few workers.
+S same
+A no-limit | if the number of jobs at one time must stay limited, for memory or for a resource
+A any-thread | if the job can run only on a thread of the pool
+0 always through the queue: a worker is woken and the caller sleeps until the answer is there
+1 {any-thread} `nats-110` the caller does the job itself while one of a few slots is free, else the queue
+2 {no-limit any-thread} `dolphin-014` the caller always does the job itself
+> size: jobs of about a microsecond; threads: no more callers than workers | ^short jobs, [14] callers \(ns
+> size: jobs of about a microsecond; threads: more callers than workers | ^short jobs, 8 callers \(ns
+> size: jobs of tens of microseconds; threads: no more callers than workers | ^long jobs, [14] callers \(ns
+> size: jobs of tens of microseconds; threads: more callers than workers | ^long jobs, 8 callers \(ns
+> use: the number of jobs at one time counts; threads: more callers than workers | 8 callers, most at one time$ | @jobs
+N With B, as many jobs as slots and workers together can run at one time. Take the slots out of the same limit if that is too many.
+== join-codes-of-two-dictionaries
+P Join two columns of texts that are stored as codes, each with a dictionary of its own.
+S same
+0 the text of every row is hashed and compared, on both sides
+1 `duckdb-093` the right side is grouped by code; the hash of each entry of the left dictionary is kept, texts are still compared
+2 `questdb-041` a left code is translated into a right code when it is met first, and the answer is kept, also for texts that are absent
+3 `questdb-041` the whole left dictionary is translated before the first row
+> shape: several rows for each text in the dictionary | ^(1000 rows join 1000, 100 texts|100000 rows|1000000 rows)
+> shape: far more texts in the dictionary than rows | ^1000 rows join 1000, 10000 texts
+N B, C and D need a dictionary of the right side that holds no text twice.
+N Each left row got only the first right row with the same text. For all pairs keep a list of right rows for each code.
+X counts-over-parts-with-own-dictionaries | if equal texts are counted over many parts, each with a dictionary of its own
+X dictionaries-merged-into-one | if the parts must become one column with one dictionary
+== join-constant-and-column-texts
+P Build a text for each row from constant pieces and the texts of columns.
+S same
+A spare-bytes | if 16 bytes behind each piece cannot be read, or behind the output cannot be written
+0 an empty text for each row, to which one part after the other is appended
+1 `envoy-083` neighbouring constants are joined before the first row
+2 `envoy-150` the size of the row is added up first, so that its text is allocated once
+3 {layout} all rows go into one buffer that grows, with an array of places
+4 {layout} `duckdb-084` `croaring-002` the sizes of all rows are added up, then one allocation for all
+5 {layout} `envoy-083` `duckdb-084` `croaring-002` constants joined before, and one allocation for all
+6 {layout spare-bytes} `envoy-083` `duckdb-084` `croaring-002` `velox-080` the same, and parts of up to 16 bytes are copied as 16 bytes
+> size: texts of up to about 12 bytes | short texts
+> size: texts of 50 to 200 bytes; shape: several constants stand next to each other | texts of 50 to 200 bytes, column, 5 constants
+> size: texts of 50 to 200 bytes; shape: no two constants stand next to each other | texts of 50 to 200 bytes, (three columns|constants and columns)
+N The places are numbers of 32 bits, so one buffer holds less than 4 GB.
+== joins-in-a-row-with-filters
+P Send rows through three joins, one after the other, where each join drops the rows without a partner.
+S same
+A dense-keys | if the keys of a table are spread over a range far wider than their number
+0 a Bloom filter in front of each table, tested bit by bit, right before the lookup in this table
+1 no filters, only the tables
+2 `rocksdb-130` `tigerbeetle-067` the same place, but all 8 bits of a key lie in one block and are tested at once
+3 `rocksdb-130` `tigerbeetle-067` `duckdb-116` the same, and filter blocks and table slots are prefetched 16 keys ahead when they are large
+4 {keys-at-scan} `duckdb-031` the filters of all three joins are tested first, on the first scan; bit by bit
+5 {keys-at-scan} `duckdb-031` `rocksdb-130` `tigerbeetle-067` all three filters first, all bits of a key at once
+6 {keys-at-scan} `duckdb-031` `rocksdb-130` `tigerbeetle-067` `duckdb-116` the same, with prefetches for filters and tables
+7 {dense-keys keys-at-scan} `duckdb-031` all three first; a filter is the lowest key, the highest key and one bit for each key between them
+8 {keys-at-scan} `duckdb-153` `duckdb-031` `rocksdb-130` `tigerbeetle-067` all bits at once; filters go in the order of the share they let through, measured in every 32nd batch, and one that drops hardly anything is left out
+> hits: at least one of the joins drops many rows; size: about 2,000 keys in each table | ^three joins, 2000 keys, (the last drops 99%|each drops half)$
+> hits: at least one of the joins drops many rows; size: hundreds of thousands of keys in each table | ^three joins, 500000 keys, (the last drops 99%|each drops half)$
+> hits: no join drops any row | ^three joins, .*, none drops any$
+U ^join \d+ rows with | another job: join-table-from-the-smaller-side
+X join-table-from-the-smaller-side | for the choice of the side that gets the table
+N A filter may drop rows only in joins that drop rows without a partner. In an outer join it may not.
+A keys-at-scan | if the key of a later join comes from the table of an earlier one
+
+== join-table-from-the-smaller-side
+M joins-in-a-row-with-filters
+P Find all pairs of equal keys of two unsorted lists with a hash table.
+S same
+A any-order | if the pairs must come in the order of the right list
+9 the table is always built from the left list
+10 {any-order} `duckdb-030` the lengths are compared, and the table is built from the shorter list
+> size: the left list is ten times as long as the right one, or more | ^join 1000000 rows with (1000|100000)$
+> size: the left list is no longer than the right one | ^join (1000|100000) rows with
+U ^three joins | another job
+X joins-in-a-row-with-filters | for filters in front of joins that drop many rows
+== jumps-to-the-next-block
+P Write machine code block by block without jumps that lead to the very next place.
+S same
+A next-known | if the block that follows is not known yet when a block is written
+0 all jumps are written; later the needless ones are cut out one by one, and the code behind moves up each time
+1 `wasmtime-010` the last jumps written stay open; when the next block begins and is their goal, they are taken back or the condition is turned round
+2 `croaring-018` all jumps are written; one pass moves the kept parts and maps old places to new ones
+3 {next-known} `dolphin-193` the number of the next block is compared before a jump is written
+> shape: most blocks go on at the next one | , 4 of 5 jumps to the next place, per block$
+> shape: most blocks go on somewhere else | , 3 of 10, per block$
+N Fill in the distances of the jumps after the last block, when all places are final.
+== keep-the-last-rows
+P Keep the last n rows of a stream of batches, where each row must be converted.
+S same
+A input-stays | if a batch is gone when the next one arrives, or the kept rows are read in between
+0 all rows of a batch are converted and appended, then the front is cut off
+1 a ring in which each new row takes the place of the oldest one; every row is converted
+2 `datafusion-039` the rows of a batch that cannot be among the last n are left out before the conversion
+3 {input-stays} the batches are only noted, old ones are let go when newer ones hold n rows, and the conversion comes at the end
+> size: a batch is longer than n | (last 100 rows, batches of (1000|100000)|last 10000 rows, batches of 100000)$
+> size: a batch is shorter than n; shape: all batches together are far longer than n | (last 100 rows, batches of 10|last 10000 rows, batches of (10|1000))$
+> size: all batches together hold no more than n rows | last 10000 rows, only 200 batches of 10$
+N The conversion of a row must not have an effect outside, because C and D do not convert every row.
+N B needs an n of at least 1. D keeps whole batches in memory until the end, also those of which only a few rows are needed.
+
+== kernel-for-this-processor
+P Call the kernel that fits the instructions of the processor the program runs on.
+S same
+A start-step | if no code can run before the first call
+0 the processor is asked in each call
+1 a table of kernels made at the first call and read under a lock
+2 `h2o-097` a flag is read with acquire order; only if it is not set, the lock is taken and the flag is tested again
+3 `duckstation-260` the once cell of the library around the table
+4 {start-step} `ffmpeg-295` asked when the program is loaded; a byte is tested in each call and the kernel is called directly
+5 {start-step} `duckstation-156` a table of function pointers is filled at the start; each call goes through a pointer
+6 the test function of the standard library, which keeps the answer, then a direct call
+> size: any | ^[18] threads, \d+ numbers$
+U ^thread count, | another job: number-of-threads-for-a-job
+X number-of-threads-for-a-job | if the question to the system is how many processors there are
+N Ask also whether the system saves the wide registers, not only whether the processor has the instructions.
+N Kernels of different width add real numbers in different order, and some round a product and a sum only once. Their sums differ in the last bits from processor to processor.
+
+== number-of-threads-for-a-job
+M kernel-for-this-processor
+P Decide in each call of a routine whether one thread or all processors do the job.
+S same
+A fixed-count | if the number of processors for this program can change while it runs
+7 the number of processors is asked first, then the size of the job is tested
+8 the size is tested first; the system is asked only for a large job
+9 {fixed-count} `duckstation-260` asked at the first call and kept in a once cell
+> size: jobs too small for a second thread | ^thread count, small job$
+> size: jobs large enough for all processors | ^thread count, large job$
+U threads, \d+ numbers$ | another job
+X kernel-for-this-processor | if the question is which instructions the processor has
+== kernels-for-two-directions
+P Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
+S same
+A ssse3 | if the processor has no SSSE3
+0 a plain loop over all samples, with place and weight computed for each
+1 {ssse3} `svtav1-067` the kernel for the other direction writes into a temporary block, which is then transposed
+2 {ssse3} `ffmpeg-163` a kernel of its own: places and weights of 8 columns are made once, then each row is one load, one byte shuffle and one product
+> size: blocks of 8 x 8 | ^8 x 8: ns
+> size: blocks of 16 x 16 or more | ^(16 x 16|32 x 32|64 x 64): ns
+> use: the size of the machine code counts | ^machine code | @bytes
+N C reads up to 14 bytes behind the last sample that it needs. The slants were at most 45 degrees; for steep ones one load of 16 bytes may not hold all neighbours of 8 columns.
+
+== key-already-passed-by-a-scan
+P Tell whether a changed key was already handed out by a walk over a hash table that goes on in small steps.
+S same
+A numbered | if the keys have no small numbers
+A high-bits | if the bucket must come from the low bits of the hash
+0 a hash set of all keys handed out so far
+1 {numbered} one bit for each key, set when the key is handed out
+2 `valkey-005` `redis-014` the walk goes through the buckets in the order of their reversed bits; the reversed bucket number is compared with the reversed cursor
+3 {high-bits} `dragonfly-005` the bucket is the high bits of the hash and the walk goes upwards; the bucket number is compared with the cursor
+> size: thousands of keys | ^1024 buckets
+> size: hundreds of thousands of keys | ^262144 buckets
+N A and B need memory that grows with the number of keys, C and D none.
+N When the table doubles, the cursor must be doubled too.
+N The table must not shrink during the walk: a bucket can then hold keys from both sides of the cursor.
+N C and D tell whether the bucket of a key was passed. A key that was inserted there later counts as handed out, though the walk never gave it; A and B say no for it.
+
+== key-of-a-tiny-square
+P Make a key for each 2 x 2 square of 8-bit samples of a picture.
+S within the value of the key; equal squares always get equal keys
+A sse42 | if the processor has no SSE4.2
+0 a checksum of the four bytes with a table
+1 {sse42} the same checksum with the instruction, one byte at a time
+2 four rounds of exclusive or and multiplication
+3 `svtav1-009` the four bytes side by side are the key
+> size: any | , keys only: ns per square$
+U , last equal square | another job: last-equal-tiny-square
+X last-equal-tiny-square | for the search of equal squares with such a key
+N Only C can give two different squares the same key. A checksum of 32 bits over 4 bytes has no collisions.
+N The keys of D and E are badly spread. Mix them before they choose a slot of a table.
+4 `svtav1-009` the four bytes side by side, 16 squares at a time: the bytes of the four places are woven into one another with vector instructions
+N E needs only SSE2. Write it out: the compiler did not make this form from the loop of D.
+
+== last-equal-tiny-square
+M key-of-a-tiny-square
+P Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table.
+S same
+A sse42 | if the processor has no SSE4.2
+0 a checksum with a table is key and slot; no sample is compared again, because a checksum of 32 bits over 4 bytes has no collisions
+1 {sse42} the same with the checksum instruction
+5 four rounds of exclusive or and multiplication, the slot from one more product; two squares can get one key, so the samples are compared again
+3 `svtav1-009` `zlibng-031` the four bytes are the key, the slot comes from the high bits of a product; nothing is compared again
+6 `svtav1-009` the four bytes are the key, their low bits are the slot
+> shape: few different squares | ^few different squares, last equal
+> shape: many different squares, or a drawing with even areas | ^(many different squares|a drawing), last equal
+U , keys only | another job
+X key-of-a-tiny-square | if only the keys are needed
+N Never do what E does. With many different squares most of them fall into a few places of the table.
+N The table needs more slots than the picture has different squares, or the search for a free slot never ends.
+
+== key-to-server-mapping
+P Send each key to one of n servers so that few keys move when a server is added.
+S within the choice of the server; each form sends a key somewhere else
+A last-only | if a server can leave from the middle of the list
+A all-may-move | if keys must stay where they are when the number of servers changes
+0 a ring: many sorted points for each server, a search by halves for the next point
+1 `envoy-147` a table of 65,537 slots, a prime number, that the servers fill in turns, each in an order of its own
+2 {memory} `envoy-147` a table of ten times as many slots
+3 {last-only} `memcached-142` a short loop with a product and a division jumps from server to server; nothing is stored
+4 a score from key and server is computed for all servers, the highest one wins
+5 {all-may-move} the high bits of the product of hash and number of servers; nothing is stored
+> use: many lookups for each change of the servers | ^(5|100|2,000) servers$
+> use: a change of the servers for each 1,000 lookups | ^(5|100|2,000) servers, 1,000 lookups for each change$
+> use: the share of keys that move counts | , keys that move when one is added$ | @%
+> use: the load of the fullest server counts | , load of the fullest$ | @times
+N F moves about half of the keys when one server is added.
+N With thousands of servers the tables of B and C still have too few slots, so many more keys move than with A, D or E.
+> use: a change of the servers for each 100,000 lookups | ^(5|100|2,000) servers, 100,000 lookups for each change$
+N The time for a change is that of building the whole ring or table anew.
+
+== keyed-digest-of-short-messages
+P Compute a keyed digest (HMAC with SHA-256) for each message.
+S same
+A sha | if the processor has no SHA instructions
+0 the two blocks made from the key are hashed again for every message
+1 `golang-054` the states after the two key blocks are saved; each message starts from a copy
+2 {sha} `envoy-103` the digest instructions of the processor, chosen when the program runs; the key blocks are hashed every time
+3 {sha} `golang-054` `envoy-103` digest instructions and saved states
+> size: up to about 200 bytes; rate: a key serves two messages or more | ^messages of (32|200) bytes, (one key|a new key each (2|10)), per message$
+> size: about 32 bytes; rate: each message has a new key | ^messages of 32 bytes, a new key each 1, per message$
+> size: thousands of bytes | ^messages of 4096 bytes
+N The saved states are as secret as the key. Clear them when the key is given up.
+== keys-in-rising-order-through-a-tree
+P Look up a batch of words in a tree with one node for each character.
+S same
+A any-order | if the answers must come in the order of the questions
+0 every word starts at the root
+1 `tantivy-041` the nodes along the last word are kept; the next word goes on behind the part that both share
+2 {any-order} `tantivy-041` the words are sorted first, then the same
+> order: the words come sorted | , (sorted|sorted, near each other), ns per key$
+> order: the words come in any order | , any order, ns per key$
+X batch-of-keys-in-a-sorted-list | if the words are in a sorted list and not in a tree
+N B must also shorten the kept path when a word is not found.
+N The path of B and C needs room for the longest word.
+
+== batch-of-keys-in-a-sorted-list
+M keys-in-rising-order-through-a-tree
+P Look up a batch of words in a sorted list of words.
+S same
+A any-order | if the answers must come in the order of the questions
+A sorted-batch | if the words of a batch come in any order
+3 a search by halves over the whole list for each word
+4 {any-order} `rocksdb-002` `croaring-003` the words are sorted first; a cursor moves forward with doubled steps, then a search by halves in the last step
+5 {sorted-batch} `rocksdb-002` `croaring-003` the same cursor without the sort, for words that come sorted
+6 {any-order} the words are sorted first, then one walk over both lists
+> size: about 100 words, far apart; order: sorted | ^batch of 100, sorted, ns per key$
+> size: about 100 words, near each other; order: sorted | ^batch of 100, sorted, near each other, ns per key$
+> size: about 100 words; order: any order | ^batch of 100, any order, ns per key$
+> size: thousands of words or more; order: sorted | ^batch of (5000|100000), sorted, ns per key$
+> size: thousands of words or more; order: any order | ^batch of (5000|100000), any order, ns per key$
+X keys-in-rising-order-through-a-tree | if the words are in a tree of characters
+N The list held 200,000 words. A batch of 100 words touches so few of them that a sort does not pay.
+X rising-keys-in-a-sorted-list | if the keys are numbers that come in rising order
+== keys-of-a-request-on-other-threads
+P Answer a request for several keys when each part of the keys belongs to one thread.
+S same
+A shared-parts | if only the owner may touch its part
+0 a message to the owner of each key, one after the other, also for the own keys
+1 `netty-012` own keys are looked up directly; one message after the other for the rest
+2 `netty-012` own keys directly; all messages leave before the first answer is awaited, still one for each key
+3 `rocksdb-132` `netty-012` one message with all its keys for each owner, but the owners are asked in turn
+4 `dragonfly-084` `netty-012` one message for each owner, all sent before the first answer is awaited; own keys directly
+5 `dragonfly-084` one message for each owner, all sent at once; the own keys go through the own queue too
+6 {shared-parts} no messages: a lock for each part, and the thread that has the request looks up all keys
+> size: 1 key in a request | ^1 keys,
+> size: 4 to 16 keys in a request; threads: one thread asks at a time | ^(4|16) keys, owners
+> size: more than 100 keys in a request; threads: one thread asks at a time | ^128 keys, owners
+N Under the locks of G and H stood only lookups here. Longer work under a lock keeps everybody else waiting.
+N If owners send requests too, an owner that waits for answers must go on serving its own queue, or two owners that ask each other wait for ever.
+7 {shared-parts} no messages: the keys are sorted by part first, and the lock of each part is taken once for all its keys
+> size: 4 to 16 keys in a request; threads: all threads have requests at the same time | ^(4|16) keys, all
+> size: more than 100 keys in a request; threads: all threads have requests at the same time | ^128 keys, all
+
+== keys-that-an-attacker-chose
+P Find the slot for a 32-bit key in a hash table whose keys come from outside.
+S same
+A trusted-keys | if somebody can choose the keys to do harm
+0 {trusted-keys} times 31, then the low bits
+1 {trusted-keys} `haproxy-007` the remainder of a prime number
+2 {trusted-keys} two rounds of shift and product mix all bits, without a seed
+3 the same rounds after an exclusive or with the seed of the table
+4 `haproxy-007` the same, and the table is built again with a new seed when a key needs more than 64 steps
+5 {trusted-keys} `haproxy-007` one product with an odd number, then the high bits
+6 `envoy-015` the short form of xxHash with the seed of the table
+7 `abseil-047` seed and key joined, one wide product, both halves joined
+> hits: keys that nobody chose to do harm | ^keys (random|in a row|multiples of 4,096|two letters in the high bits), ns per lookup$
+> hits: keys chosen to fall into the same slots | ^keys chosen .*, ns per lookup$
+> hits: keys that nobody chose to do harm; use: the time to build counts | ^keys (random|in a row|multiples of 4,096|two letters in the high bits), table built, ns per key$
+> hits: keys chosen to fall into the same slots; use: the time to build counts | ^keys chosen .*, table built, ns per key$
+X index-from-keys-in-regular-steps | if the keys are harmless but lie in regular steps
+N With D, E, G and H the order of the slots differs from table to table. Do not write it to a file or rely on it.
+N The seed must be random and must stay secret. None of these hashes is made against somebody who can measure the time of many lookups; take a keyed hash such as SipHash there.
+N E needs a limit for the number of rebuilds, or a larger table after a few. In a nearly full table no seed keeps every key within 64 steps, and the building never ends.
+N Each set of chosen keys was made against one of A, B, C and F. The other three can be fast on it by luck, but an attacker knows which function the program uses.
+N On keys chosen against one of A, B, C or F that function looks at about 1,000 slots for each key. The versions with a seed look at about as many as on random keys, all four alike.
+
+== keys-that-arrive-in-order
+P Insert keys into a tree with sorted leaves when they often arrive in rising order.
+S same
+0 the leaf is searched for each key, and a full leaf is split in halves
+1 `h2o-013` the last leaf is tried before any search; a full leaf is split in halves
+2 `highway-011` `h2o-013` the same, but a full last leaf stays full and the new key opens a new leaf
+3 `postgresql-015` `h2o-013` a leaf also remembers where the last key went; if the new key comes right behind it, the leaf is split at this place
+> order: all keys rise | ^\d+ keys, rising, insert$
+> order: several sources, each of which rises | ^\d+ keys, 16 rising sources, insert$
+> order: random, or rising with neighbours mixed | ^\d+ keys, (random|rising, 16 neighbours mixed), insert$
+> order: all keys rise; use: lookups and walks after the inserts | ^\d+ keys, rising, (lookup|walk)
+> order: several sources, each of which rises; use: lookups and walks after the inserts | ^\d+ keys, 16 rising sources, (lookup|walk)
+> order: random, or rising with neighbours mixed; use: lookups and walks after the inserts | ^\d+ keys, (random|rising, 16 neighbours mixed), (lookup|walk)
+> order: all keys rise; use: memory counts | ^\d+ keys, rising, leaves full$ | @%
+> order: several sources, each of which rises; use: memory counts | ^\d+ keys, 16 rising sources, leaves full$ | @%
+N A full leaf must be split at the first key that later arrives inside its range. Leave some room if such keys are common.
+N After keys with neighbours mixed, D leaves some leaves out of order in memory and of different lengths. A walk over a tree of a million keys takes longer then.

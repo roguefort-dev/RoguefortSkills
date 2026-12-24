@@ -13,10 +13,10 @@ Problem: Find the smallest and largest index in a part of an index buffer before
 
 ## Go straight to
 
-- hits: the same parts come again, no writes: **C** (`ppsspp-211`). Gain over A 11-52x, B 9.9-11x, D 0.97-1.05x, E 4.0-4.1x, F 3.6x.
-- hits: parts that never come again, no writes: **F** (`duckdb-015`). Gain over A 2.4-10x, B 2.1-2.4x, C 2.4-2.6x, D 2.4-2.6x, E 0.99-1.02x.
-- rate: same parts, a write before every 50th question: **F** (`duckdb-015`). Gain over A 3.0-13x, B 2.6-3.0x, C 2.7-3.1x, D 1.14-1.34x, E 1.11-1.13x.
-- rate: same parts, a write before every second question: **E** (`clickhouse-060`). Gain over A 2.2-9.6x, B 1.87-2.1x, C 2.1-2.4x, D 5.9-7.2x, F 0.93-1.12x.
+- hits: the same parts come again, no writes: **D** (`ppsspp-211`). Gain over A 30-151x, B 29-30x, C 1.03-1.06x, E 11-12x, F 9.9-10x.
+- hits: parts that never come again, no writes: **E** (`clickhouse-060`). Gain over A 2.3-10x, B 2.1-2.3x, C 2.2-2.4x, D 2.2-2.4x, F 0.99-1.01x.
+- rate: same parts, a write before every 50th question: **F** (`duckdb-015`). Gain over A 2.9-13x, B 2.6-3.0x, C 2.6-2.9x, D 0.96-1.11x, E 1.12-1.14x.
+- rate: same parts, a write before every second question: **E** (`clickhouse-060`). Gain over A 2.2-9.3x, B 1.89-2.2x, C 1.98-2.2x, D 5.5-7.2x, F 0.97-1.13x.
 - Anything else: **F** (`duckdb-015`), the best over all measured cases without special needs.
 
 ## Notes

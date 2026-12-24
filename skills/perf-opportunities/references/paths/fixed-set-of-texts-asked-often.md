@@ -30,6 +30,7 @@ Problem: Tell whether a text is one of a fixed set, and which one.
 
 ## Notes
 
+- See the path `is-a-name-a-keyword` if the texts are a few dozen keywords that are known when the program is built.
 - C cannot be made if no slice of up to 8 bytes tells the texts apart. H and I were built only up to 500 texts.
 - Always compare the whole text at the end: other texts can have the same hash.
 - D needs room for all texts of one length; it was built only for sets with at most 5 of them.

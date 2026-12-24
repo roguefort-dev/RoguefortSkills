@@ -1,0 +1,13 @@
+{"versions":["blend every layer","libvips-003","filament-004 bits for each tile","test every cell","libvips-004"],"cases":{
+"10 layers":{"unit":"us","base":{"0":197.1,"1":7.548,"2":7.325},"native":{"0":53.03,"1":2.347,"2":2.32}},
+"10 layers, only the choice":{"unit":"ns","base":{"1":4.897,"2":1.665},"native":{"1":4.57,"2":1.571}},
+"100 layers":{"unit":"us","base":{"0":1970,"1":79.08,"2":78.82},"native":{"0":510.2,"1":21.33,"2":20.93}},
+"100 layers, only the choice":{"unit":"ns","base":{"1":69.76,"2":6.628},"native":{"1":53.88,"2":6.913}},
+"1000 layers":{"unit":"us","base":{"1":839,"2":835.5},"native":{"1":218.9,"2":216.9}},
+"1000 layers, only the choice":{"unit":"ns","base":{"1":1352,"2":93.95},"native":{"1":612.5,"2":65.89}},
+"10000 layers":{"unit":"us","base":{"1":8287,"2":8260},"native":{"1":2173,"2":2148}},
+"10000 layers, only the choice":{"unit":"ns","base":{"1":26490,"2":1393},"native":{"1":23630,"2":1306}},
+"grid of 10 x 10":{"unit":"ns","base":{"3":120.4,"4":17.52},"native":{"3":120.6,"4":17.13}},
+"grid of 100 x 100":{"unit":"ns","base":{"3":11570,"4":17.82},"native":{"3":11560,"4":17.53}},
+"grid of 1000 x 1000":{"unit":"ns","base":{"3":1154000,"4":17.48},"native":{"3":1156000,"4":17.23}}
+}}

@@ -23,6 +23,7 @@ Problem: Say for each token of a source text whether its kind belongs to a fixed
 
 - See the path `several-groups-of-a-token-kind` if the same token is asked about several groups.
 - See the path `binding-strength-of-a-token` if the question is how tightly an operator binds.
+- See the path `kind-and-its-parents` if the kinds inherit from each other and the question is whether one is a heir of another.
 - The tables need a place for every value that a kind can have. With more than 256 kinds they grow.
 - In E two groups that overlap can not always both have their numbers in a row.
 - If the answers are added up, count them in bytes, at most 255 at a time, and add each count to the large counter. A compiler without wide vectors otherwise widens every answer to 64 bits. Counted in bytes, the range test of E is the fastest in every build.

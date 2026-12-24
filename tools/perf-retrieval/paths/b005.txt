@@ -335,6 +335,7 @@ U ^the table alone | the table is of no use without a multiplication
 N The result is the same point; the entries of C have one field more, so its table is a third larger.
 N Only for public numbers: which entry is read, and when, depends on the digits of the number.
 N In B one scale factor of 0 (the point at infinity on some curves) spoils all entries: leave it out of the product.
+X table-of-one-base-with-scale-one | if the table is for a fixed point and many products, or the numbers are secret
 == tables-with-rows-of-unequal-length
 P Keep many small tables whose rows have unequal lengths, and read all rows of a table.
 S same
@@ -591,6 +592,7 @@ N In B and C a NaN or infinity spoils the total until it is added anew, also aft
 X sums-over-image-windows | if the window has two dimensions
 X mean-and-deviation-over-image-windows | if mean and deviation over a square are needed
 X window-with-the-lowest-sum | if only the smallest of all sums is wanted
+X noise-from-rows-at-halving-rates | if each step replaces one of a few numbers, and not the oldest one
 == transform-modulo-a-small-prime
 P A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
 S same
@@ -786,6 +788,7 @@ A shuffle | if the processor has no byte shuffle (SSSE3)
 > size: any; shape: the width changes from block to block | ^any width
 N G to J write 8 values at a time: the output needs room for 7 more.
 N On AMD processors before Zen 3 the bit deposit is slow: use J there.
+X numbers-of-ten-or-twelve-bits | if the values form one long run or have more than 8 bits
 == unused-low-bits-of-a-block
 P How many low bits are zero in every sample of a block.
 S same

@@ -1,0 +1,11 @@
+{"versions":["array on the stack, cleared","array from the heap, cleared","zstd-059 owned by the caller, exact size","the same, only used entries cleared","made at the first use, on the heap","asked for at each byte","pcsx2-277 made by the compiler"],"cases":{
+"16 KB of scratch, 20 bytes of input, ns per call":{"unit":"ns","base":{"0":109.6,"1":146.6,"2":110,"3":23.11},"native":{"0":110.1,"1":149.5,"2":109.6,"3":24.27}},
+"64 KB of scratch, 20 bytes of input, ns per call":{"unit":"ns","base":{"0":410.4,"1":756,"2":109.9,"3":23},"native":{"0":411.2,"1":536,"2":110.5,"3":24.22}},
+"256 KB of scratch, 20 bytes of input, ns per call":{"unit":"ns","base":{"0":1578,"1":14530,"2":110.1,"3":23.14},"native":{"0":1578,"1":14290,"2":110.6,"3":24.14}},
+"16 KB of scratch, 2000 bytes of input, ns per call":{"unit":"ns","base":{"0":1931,"1":1968,"2":2007,"3":2595},"native":{"0":1920,"1":2048,"2":1918,"3":2612}},
+"64 KB of scratch, 2000 bytes of input, ns per call":{"unit":"ns","base":{"0":2255,"1":2359,"2":2015,"3":2595},"native":{"0":2236,"1":2430,"2":1919,"3":2612}},
+"256 KB of scratch, 2000 bytes of input, ns per call":{"unit":"ns","base":{"0":3408,"1":8278,"2":2006,"3":2582},"native":{"0":3404,"1":8670,"2":1919,"3":2601}},
+"table for a checksum of 4 bytes, ns per call":{"unit":"ns","base":{"4":2.245,"5":2.717,"6":1.862},"native":{"4":2.538,"5":2.697,"6":2.152}},
+"table for a checksum of 64 bytes, ns per call":{"unit":"ns","base":{"4":79.48,"5":80,"6":78.57},"native":{"4":78.35,"5":83.4,"6":78.72}},
+"table for a checksum of 4096 bytes, ns per call":{"unit":"ns","base":{"4":6274,"5":6275,"6":6158},"native":{"4":6178,"5":6184,"6":6178}}
+}}

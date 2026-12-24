@@ -1,0 +1,18 @@
+{"versions":["start: step through all before it","abseil-014 count and skip by block length","box2d-067 start places, halving","redis-005 sums over 32 blocks, then lengths","start: count them","box2d-067 last start place","start: next item, block tested each time","hashbrown-034 give the loop to the container","library flatten, for loop"],"cases":{
+"8 blocks of 8192: the n-th item":{"unit":"ns","base":{"0":7654,"1":1.962,"2":3.239,"3":2.108},"native":{"0":7644,"1":1.992,"2":3.292,"3":2.117}},
+"8 blocks of 8192: how many":{"unit":"ns","base":{"1":2.123,"4":25060,"5":1.527},"native":{"1":3.443,"4":25180,"5":1.727}},
+"8 blocks of 8192: sum":{"unit":"ns","base":{"6":0.3822,"7":0.0455,"8":0.2153},"native":{"6":0.2897,"7":0.0253,"8":0.2219}},
+"8 blocks of 8192: a chain over all items":{"unit":"ns","base":{"6":0.5701,"7":0.5699,"8":0.5699},"native":{"6":0.5728,"7":0.5726,"8":0.5699}},
+"400 blocks of 1 to 300: the n-th item":{"unit":"ns","base":{"0":8056,"1":63.83,"2":6.55,"3":7.229},"native":{"0":8866,"1":63.59,"2":6.764,"3":7.992}},
+"400 blocks of 1 to 300: how many":{"unit":"ns","base":{"1":72.17,"4":23850,"5":1.52},"native":{"1":52.6,"4":23990,"5":1.717}},
+"400 blocks of 1 to 300: sum":{"unit":"ns","base":{"6":0.4032,"7":0.0591,"8":0.2184},"native":{"6":0.3105,"7":0.0503,"8":0.2166}},
+"400 blocks of 1 to 300: a chain over all items":{"unit":"ns","base":{"6":0.5705,"7":0.57,"8":0.57},"native":{"6":0.572,"7":0.5698,"8":0.57}},
+"20000 blocks of 0 to 4: the n-th item":{"unit":"ns","base":{"0":9391,"1":2638,"2":14.63,"3":110.4},"native":{"0":10200,"1":2556,"2":15.41,"3":114.7}},
+"20000 blocks of 0 to 4: how many":{"unit":"ns","base":{"1":3805,"4":25250,"5":1.52},"native":{"1":2986,"4":25280,"5":1.703}},
+"20000 blocks of 0 to 4: sum":{"unit":"ns","base":{"6":1.128,"7":1.655,"8":1.416},"native":{"6":1.166,"7":1.483,"8":1.532}},
+"20000 blocks of 0 to 4: a chain over all items":{"unit":"ns","base":{"6":1.259,"7":1.722,"8":1.57},"native":{"6":0.9621,"7":1.512,"8":1.676}},
+"20000 blocks of one: the n-th item":{"unit":"ns","base":{"0":4239,"1":2767,"2":14.46,"3":109.8},"native":{"0":4303,"1":2672,"2":15.39,"3":109}},
+"20000 blocks of one: how many":{"unit":"ns","base":{"1":3823,"4":11470,"5":1.527},"native":{"1":3002,"4":11470,"5":1.717}},
+"20000 blocks of one: sum":{"unit":"ns","base":{"6":0.5865,"7":0.7731,"8":0.472},"native":{"6":0.5815,"7":0.5798,"8":0.4644}},
+"20000 blocks of one: a chain over all items":{"unit":"ns","base":{"6":0.606,"7":0.8567,"8":0.6128},"native":{"6":0.6028,"7":0.8076,"8":0.608}}
+}}

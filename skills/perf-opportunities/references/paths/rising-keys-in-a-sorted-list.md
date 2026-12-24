@@ -24,3 +24,4 @@ Problem: Look up many rising keys in one sorted list.
 - See the path `many-keys-searched-in-one-sorted-list` if the keys come in any order.
 - See the path `rows-inside-time-window` if the keys are the rows of the list itself, less a span.
 - See the path `window-edges-over-sorted-times` if the keys are the edges of windows at even steps.
+- See the path `batch-of-keys-in-a-sorted-list` if the keys are words.

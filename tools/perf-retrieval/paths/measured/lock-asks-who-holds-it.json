@@ -1,0 +1,5 @@
+{"versions":["start: GetCurrentThreadId each time","start on systems with a real call","dolphin-185","slot with a lazy constructor","address of a slot of the thread","envoy-136 no check, number not needed"],"cases":{
+"taken 1 time inside each other":{"unit":"ns","base":{"0":2.664,"1":439.5,"2":2.682,"3":2.694,"4":2.673,"5":2.209},"native":{"0":2.754,"1":443.3,"2":2.686,"3":2.619,"4":2.943,"5":2.228}},
+"taken 3 times inside each other":{"unit":"ns","base":{"0":2.379,"1":437.8,"2":1.313,"3":1.386,"4":1.317},"native":{"0":2.401,"1":445.6,"2":1.317,"3":1.391,"4":1.395}},
+"only the question":{"unit":"ns","base":{"0":1.144,"1":217.7,"2":0.3845,"3":0.3849,"4":0.1949},"native":{"0":1.144,"1":219.9,"2":0.385,"3":0.3871,"4":0.1951}}
+}}

@@ -1,0 +1,4 @@
+{"versions":["array written lane by lane, then a load","svtav1-094 lane numbers compared with two limits","pcsx2-262 two loads from a sliding table","a ready mask for each pair of limits","array, only at an edge","svtav1-094 only at an edge","pcsx2-262 only at an edge"],"cases":{
+"an edge at half of the blocks: ns per block":{"unit":"ns","base":{"0":3.351,"1":1.034,"2":1.423,"3":2.473,"4":3.938,"5":3.14,"6":3.039},"native":{"0":2.958,"1":0.7549,"2":1.54,"3":1.592,"4":3.58,"5":2.718,"6":3.122}},
+"an edge at one block in 32: ns per block":{"unit":"ns","base":{"0":0.6893,"1":1.039,"2":1.442,"3":1.437,"4":0.5338,"5":0.6414,"6":0.5811},"native":{"0":0.7641,"1":0.7659,"2":1.555,"3":1.607,"4":0.7591,"5":0.75,"6":0.7625}}
+}}

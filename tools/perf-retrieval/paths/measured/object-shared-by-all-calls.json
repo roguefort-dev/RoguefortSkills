@@ -1,0 +1,12 @@
+{"versions":["counted in every call","rocksdb-167 borrowed, not counted","rocksdb-167 a counter for each thread (adaptation)","tokio-064 lent, counted when it is kept"],"cases":{
+"short calls, 1 thread, same results":{"unit":"ns","base":{"0":3.32,"1":2.566,"2":3.2},"native":{"0":3.507,"1":2.569,"2":3.293}},
+"short calls, 2 threads":{"unit":"ns","base":{"0":31.84,"1":2.596,"2":3.364},"native":{"0":37.9,"1":2.581,"2":3.472}},
+"short calls, 2 threads, 1 call in 50 keeps the object":{"unit":"ns","base":{"0":27.91,"3":4.148},"native":{"0":33.99,"3":4.163}},
+"short calls, 8 threads":{"unit":"ns","base":{"0":183.9,"1":2.709,"2":7.993},"native":{"0":191.1,"1":2.67,"2":8.816}},
+"short calls, 8 threads, 1 call in 50 keeps the object":{"unit":"ns","base":{"0":213.4,"3":19.09},"native":{"0":202.2,"3":19.04}},
+"calls of about 60 ns, 1 thread, same results":{"unit":"ns","base":{"0":51.97,"1":51.9,"2":52.03},"native":{"0":52.17,"1":51.97,"2":52.5}},
+"calls of about 60 ns, 2 threads":{"unit":"ns","base":{"0":117.8,"1":51.83,"2":52},"native":{"0":126,"1":52.55,"2":52.26}},
+"calls of about 60 ns, 2 threads, 1 call in 50 keeps the object":{"unit":"ns","base":{"0":136,"3":52.76},"native":{"0":143.9,"3":53.23}},
+"calls of about 60 ns, 8 threads":{"unit":"ns","base":{"0":735.3,"1":53.81,"2":53.94},"native":{"0":746.8,"1":53.24,"2":53.96}},
+"calls of about 60 ns, 8 threads, 1 call in 50 keeps the object":{"unit":"ns","base":{"0":749.5,"3":83.27},"native":{"0":762.5,"3":81.16}}
+}}

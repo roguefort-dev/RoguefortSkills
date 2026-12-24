@@ -99,6 +99,7 @@ S same
 > order: kinds at random | kinds at random
 > order: runs of about 20 or more of one kind, or nearly all of one kind | runs of|95%
 N A bucket (C) holds a query back until it is full, and the sort (E) needs all queries first.
+X lanes-that-choose-different-tables | if each lane of a vector reads from a table that it chooses itself
 == bit-for-each-comparison
 P Compare two columns, write one bit for each row and count the rows that fail.
 S same
@@ -588,6 +589,7 @@ S same
 > threads: 4 or more; shape: one busy object | ^1 object, [48] threads$
 > threads: 4 or more; shape: thousands of objects used alike | ^4096 objects, [48] threads$
 N To read a counter made of cells, all its cells are added up.
+X metric-kept-under-a-name | if one thread raises the metric and the search for its name takes the time
 == counts-lowered-through-a-structure
 P The last use of an object ends: lower the counts of its children and free all that reach zero.
 S same

@@ -23,6 +23,7 @@ Problem: Compute the floor of every 32-bit float of a list.
 
 ## Notes
 
+- See the path `nearest-whole-number-of-doubles` if 64-bit floats are rounded to the nearest whole number.
 - In a build that allows newer instructions the compiler uses the rounding instruction for the library function as well.
 - On processors without that instruction E falls back to C and then has the limit of C.
 - Not exactly the same result: within the sign of zero: -0 can become +0.

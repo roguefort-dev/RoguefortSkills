@@ -1,0 +1,11 @@
+{"versions":["looked up again after every call","valkey-043, only for drivers that may free","nginx-114, place and generation compared"],"cases":{
+"64 connections, 0% with a driver that may free":{"unit":"ns","base":{"0":5.861,"1":5.007,"2":4.948},"native":{"0":5.525,"1":4.978,"2":4.635}},
+"64 connections, 10% with a driver that may free":{"unit":"ns","base":{"0":6.25,"1":5.545,"2":5.313},"native":{"0":6.415,"1":5.822,"2":5.335}},
+"64 connections, 10% with a driver that may free and does at every fourth call":{"unit":"ns","base":{"0":7.149,"1":6.417,"2":6.128},"native":{"0":6.979,"1":6.538,"2":5.87}},
+"5000 connections, 0% with a driver that may free":{"unit":"ns","base":{"0":6.406,"1":5.383,"2":5.18},"native":{"0":6.174,"1":5.249,"2":4.961}},
+"5000 connections, 10% with a driver that may free":{"unit":"ns","base":{"0":6.809,"1":5.855,"2":5.607},"native":{"0":6.606,"1":5.962,"2":5.433}},
+"5000 connections, 10% with a driver that may free and does at every fourth call":{"unit":"ns","base":{"0":7.5,"1":6.727,"2":6.229},"native":{"0":7.257,"1":6.658,"2":5.893}},
+"100000 connections, 0% with a driver that may free":{"unit":"ns","base":{"0":8.106,"1":5.827,"2":5.812},"native":{"0":8.097,"1":5.9,"2":5.532}},
+"100000 connections, 10% with a driver that may free":{"unit":"ns","base":{"0":8.337,"1":6.602,"2":6.256},"native":{"0":8.439,"1":6.807,"2":5.932}},
+"100000 connections, 10% with a driver that may free and does at every fourth call":{"unit":"ns","base":{"0":9.431,"1":7.479,"2":7.029},"native":{"0":9.391,"1":7.71,"2":6.732}}
+}}

@@ -1,4 +1,4 @@
-# Problems: compression (44)
+# Problems: compression (58)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -22,7 +22,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second.
 - csv-block-to-columns | Read a block of text with rows of cells, some in quotes, into typed columns.
 - decimal-floats-in-few-bits | Keep a column of 64-bit floats that were decimal numbers (prices, readings) in blocks, so that every value comes back bit for bit.
+- decimal-text-near-the-middle-of-two-doubles | Turn a decimal text with many digits into the nearest double when it lies almost exactly between two of them.
 - decode-short-runs | Decode many short runs of wanted rows out of a packed column.
+- digits-of-a-16-digit-number | Write the digits of a whole number with exactly 16 digits, without the zeros at the end.
 - directions-in-few-bytes | Store vectors of length 1 in 4 bytes each and get them back.
 - element-of-an-object-by-number | Read elements of many objects; each access has the number of an object and an index in it.
 - encode-a-block-of-numbers | Encode a block of 64-bit numbers of a time series small, and decode it again.
@@ -30,8 +32,18 @@ Format: `page | problem`. The page is ../<page>.md.
 - gap-marked-from-both-ends | Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte.
 - hexadecimal-text-to-bytes | Turn text of hexadecimal digits into bytes, and say no if a character is no digit.
 - letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
+- map-of-a-sparse-block | Make a map of clamped absolute values with a border from a block in which only the first diagonals hold anything.
+- mask-over-selected-items | Combine two masks, when the second has one bit for each item that passed the first.
 - mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
+- neighbour-tests-between-blocks | Find all places where a byte of one class follows a byte of another class, in blocks of vector width.
+- number-field-of-a-request | Turn a whole text field into a number, and refuse it if it holds anything but digits.
 - number-inside-sorted-keys | Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.
+- numbers-as-differences-in-blocks | Unpack a column of 64-bit whole numbers that is stored in blocks with as few bits for each number as possible.
+- numbers-from-a-buffered-stream | Read lists of decimal numbers from a buffered stream, and leave the bytes behind the list in the stream.
+- numbers-from-a-range-for-selected-rows | Turn the values of the selected rows into small numbers, add them to an output, and report a selected value outside of the allowed range.
+- numbers-in-a-text-log | Write a log of small events with start time, length and thread, and read it again.
+- numbers-of-a-source-map | Write signed numbers as base-64 characters with 5 bits in each, lowest bits first, as in source maps.
+- numbers-written-in-variable-width | Write a list of whole numbers that are mostly small in as few bytes as they need.
 - offsets-of-texts-before-a-compressor | Write the offsets of a text column (32 bits each) so that they take little room, and read them back as offsets.
 - one-model-size-chosen-by-its-error | Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted.
 - ones-in-a-bitmap | Count the set bits of a byte array.
@@ -40,6 +52,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - packet-numbers-seen-before | Refuse packets whose number was seen before or is older than a window.
 - page-with-levels-and-codes | Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups.
 - present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other.
+- short-strings-out-of-json | Decode strings from a JSON text into string objects that hold short texts inside themselves.
+- shortest-text-of-a-double | Write a double as the shortest text that reads back as the same number.
 - small-numbers-in-seven-bit-groups | Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows.
 - smallest-of-a-column-with-missing-values | Find the smallest value of a column in which a bitmap marks the missing ones.
 - tests-on-half-floats | Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
@@ -47,4 +61,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, one-record-for-each-set-bit, positions-of-matching-slots, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, lanes-to-a-number, last-present-entries-before-a-row, limit-distinct-keys, literals-and-copies-decoded, long-number-from-hex-text, many-texts-with-repeats-to-write, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, numbers-of-ten-or-twelve-bits, numbers-of-variable-width, numbers-packed-into-ten-or-twelve-bits, one-record-for-each-set-bit, positions-of-matching-slots, records-behind-their-lengths, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance

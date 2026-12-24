@@ -22,5 +22,6 @@ Problem: Sort a linked list of events by time; events of the same time keep thei
 
 ## Notes
 
+- See the path `linked-list-in-order` if the records are sorted by a name or a whole number and are not nearly in order.
 - Smoothsort does not keep the order of equal times by itself: compare the place in the list as well.
 - G needs times that are not negative, and no version can sort a time that is not a number.

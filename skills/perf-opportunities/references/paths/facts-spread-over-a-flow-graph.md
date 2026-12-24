@@ -21,5 +21,6 @@ Problem: Carry facts along the edges of a flow graph, joining them where edges m
 - See the path `answers-spread-until-nothing-changes` if an entry only turns from "not known" to "won".
 - See the path `cheapest-form-of-shared-values` if each value depends on finished values and there are no loops.
 - See the path `functions-that-call-a-marked-function` if only one mark is passed on along the calls.
+- See the path `nodes-visited-until-stable` if the nodes keep numbers that do not follow the flow.
 - Flow order: each node after all nodes that lead to it, except along the edges that go back in a loop. The times include working it out; keep it if the graph stays the same.
 - The result does not depend on the order only if joining facts can never go back and forth: a fact may change only towards "unknown".

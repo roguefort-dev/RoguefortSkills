@@ -1,0 +1,503 @@
+== leave-or-chain-blocks
+P Run a program that is cut into prepared blocks, where the next block is known only at the end of each one.
+S same
+0 each block returns to an outer loop, which looks up the next block and calls it
+1 `ppsspp-283` the function that runs a block looks up the next one itself and goes on
+2 the exit of a block keeps the place of the next one after the first lookup
+> size: any | ^blocks of
+X returns-from-called-code | if machine code is generated and the question is how a call comes back
+N B and C must still stop when the time for this turn is over. The links of C must be cut when a block is thrown away or made again.
+== returns-from-called-code
+M leave-or-chain-blocks
+P Come back from a called function in generated machine code.
+S same
+3 the return address is popped into a register and jumped to
+4 `dolphin-145` a RET that belongs to the CALL
+> shape: the function is called from a single place | ^calls from 1 places
+> shape: the function is called from several places in turn | ^calls from (4|64) places
+N Every RET needs its CALL; a guest that changes its return address needs a check before the RET.
+== handlers-that-test-for-rare-cases
+M leave-or-chain-blocks
+P Call a handler for each memory read, which must also treat rare cases such as a watched address.
+S same
+A mode-stays | if a rare case can be switched on inside a run
+5 each handler tests for all rare cases itself
+6 `snes9x-101` two tables of handlers, with and without the tests; one test before each call chooses the table
+7 {mode-stays} `snes9x-101` the table is chosen once for the whole run
+> size: any | ^reads
+N The handlers without tests must give the same result for every address that can reach them.
+== leaves-emptied-by-deletes
+P Delete most keys from a tree with sorted leaves, and go on using it.
+S same
+0 a leaf is freed only when its last key goes
+1 a leaf is joined with a neighbour as soon as both fit in one
+2 `lmdb-012` a leaf is joined or filled up only when it falls below a quarter
+3 `valkey-010` when all leaves under one parent together fall below 50%, they are packed again to 80%
+4 `valkey-010` below 50% they are packed to 60%
+5 `valkey-010` below 75% they are packed to 80%
+> use: the time of the deletes counts | , delete$
+> use: the time of later deletes and inserts counts | , then delete and insert$
+> use: the time of a walk over all keys counts | walk over all
+> use: the memory after the deletes counts | leaf bytes per key( at the end)?$ | @bytes
+N D to F need the number of keys under each parent.
+#SKIP leftover-items-of-equal-shares a model with assumed costs for an item and for a share; no threads and no clock, although the unit is ns
+
+== length-of-a-match
+P Find how many bytes two places of a buffer have in common.
+S same
+0 byte after byte
+1 `zstd-084` words of 8 bytes; the trailing zeros of the first XOR that is not zero give the place
+2 `zstd-084` `lz4-028` the first word is compared before the loop, with a branch of its own
+3 `zstd-084` `lz4-028` `snappy-012` the same; once 8 bytes agree, the lines 64 bytes ahead are prefetched
+4 `zstd-084` `lz4-028` the same, but the prefetch comes always and before the first word
+5 `zstd-084` `lz4-028` after the first word, 16 bytes at a time with a vector compare
+> size: most matches shorter than 16 bytes | , (0 to 7 equal|0 to 15|mostly short.*), ns
+> size: matches of about 40 bytes or more | , (40 to 300|1000 to 4000), ns
+N The last bytes before the end of the buffer need a loop of their own.
+N On a big-endian processor the leading zeros of the XOR give the place, not the trailing ones.
+
+== length-of-gradient-vectors
+P Give the length of many small vectors with x and y in 8 bits as a rounded number.
+S same
+0 the square root of the sum of squares, x and y in arrays of their own
+2 {layout} the same with x and y side by side in one array
+3 {layout} `volk-027` x and y side by side; one instruction squares and adds each pair, then a vector square root
+1 {approximate} `libvips-051` the sum of the absolute values
+4 {approximate layout} `libvips-051` the sum of the absolute values, x and y side by side
+> size: any | ^length
+U ^longer | another job: gradients-longer-than-a-limit
+X gradients-longer-than-a-limit | if the length is only compared with a limit
+N The sum of absolute values lies between the length and 1.42 times the length, and stops at 255.
+== gradients-longer-than-a-limit
+M length-of-gradient-vectors
+P Count the small vectors that are longer than a limit.
+S same
+0 the square root of the sum of squares is compared with the limit
+5 `liquiddsp-047` the sum of squares is compared with the square of the limit
+1 {approximate} `libvips-051` the sum of the absolute values is compared with the limit
+> size: any | ^longer than a limit
+U ^length | another job: length-of-gradient-vectors
+N The limit must not be negative, and the squares must fit in the number type. C counts too many vectors: also those whose length lies between the limit divided by 1.42 and the limit.
+
+== length-of-transform-blocks
+P Run a long symmetric filter over two channels of sound.
+S within rounding errors of the largest input in either channel
+A may-wait | if a result may not come several filter lengths late
+0 every weight for every output
+1 `liquiddsp-007` `pffft-029` `pffft-003` blocks through a transform of twice the filter length; the bins stay unsorted and take a real factor
+2 {may-wait} `r8brain-032` `liquiddsp-007` `pffft-029` `pffft-003` the same with a transform twice as long as in B
+3 {may-wait} `r8brain-032` `liquiddsp-007` `pffft-029` `pffft-003` 4 times as long as in B
+4 {may-wait} `r8brain-032` `liquiddsp-007` `pffft-029` `pffft-003` 8 times as long
+5 {may-wait} `r8brain-032` `liquiddsp-007` `pffft-029` `pffft-003` 16 times as long
+6 {may-wait} `r8brain-032` `liquiddsp-007` `pffft-029` `pffft-003` 32 times as long
+7 `speexdsp-060` `liquiddsp-007` `pffft-003` the filter cut into 4 pieces, each with a transform of its own; the transforms of the last blocks are kept
+> size: a filter of about 60 weights | ^63 weights, ns
+> size: a filter of about 250 weights or more | ^(255|1023|4095) weights, ns
+> use: the first result must come soon | ^\d+ weights$ | @new samples
+N The real factor in B to G is only correct for a symmetric filter that is centred at zero; H takes any filter.
+N An infinite value or one that is not a number spoils its whole block and both channels in all versions but A.
+
+== level-for-the-result-of-a-merge
+P A store with levels of growing size has merged all its files; choose the level for the result.
+S same
+0 the highest level of the inputs; later merges rewrite the files one by one
+1 `rocksdb-018` the highest level of the inputs; a file moves down without a rewrite if nothing lies below it
+2 `rocksdb-018` `scylladb-012` the level whose limit fits the size of the result
+3 `rocksdb-018` always the last level
+4 `rocksdb-018` `rocksdb-022` the highest level of the inputs; the limits of the levels follow from the size of the last one
+5 `rocksdb-018` `scylladb-012` `rocksdb-022` the level that fits the size, and limits that follow from the last one
+> use: the files written later count | added$ | @files written
+> use: the levels that a read must visit count | \(levels per read\)$ | @levels per read
+N The numbers are counted in a model of the levels with keys at random, not timed.
+== levels-of-nested-ranges
+P Check that each range has a higher level than the ranges around it, when ranges either nest or lie apart.
+S same
+0 every pair of ranges is compared
+1 `wasmtime-004` the ranges are sorted by start; a stack holds the open ones, and each range is compared only with the nearest around it
+2 `wasmtime-004` the same without a stack: each range keeps the number of the nearest one around it
+3 `duckdb-013` sorted by start; each range looks at the later ones until one starts behind its end
+4 `kafka-011` starts and ends sorted as events; the levels of the open ranges on a stack
+> size: about ten ranges | ^12 ranges
+> size: hundreds of ranges or more; shape: hardly nested | ^(300|20000) ranges, flat
+> size: hundreds of ranges or more; shape: nested several levels deep | ^(300|20000) ranges, (some levels|deep)
+N B, C and E rely on ranges that never cut each other half, and B to E on no two equal ranges. The time includes the sort.
+N E takes a range that starts exactly where another one ends for a range inside it, so sort such ends before the starts.
+
+== lexer-for-a-small-language
+P Cut the source text of a small language into tokens.
+S same
+0 a character is decoded, then asked for each class in turn; names are read byte by byte
+1 `sqlite-100` a table gives the class of the first byte, and a switch goes to its code
+2 `sqlite-100` a table of functions by first byte; the position is a field in memory
+3 `simdutf-044` a table of functions; the position is passed in and returned in registers
+4 `sqlite-100` `highway-029` as B; names are read 16 bytes for each test of the end
+5 `sqlite-100` `oxc-074` as B; names are read with a vector compare that folds upper and lower case
+6 `sqlite-100` `simdjson-021` as B; names are read without a test for the end, because a zero byte behind the text stops them
+7 `simdutf-044` `highway-029` as D; names are read 16 bytes for each test of the end
+8 `simdutf-044` `oxc-074` as D; names are read with the vector compare
+9 `sqlite-100` `yyjson-048` as B; kind, start and end of a token packed in one 128-bit number
+10 `simdutf-044` `yyjson-048` as D with packed tokens
+> shape: names of usual length, or many comments | ^(short names|long comments|outside ASCII),
+> shape: names of one or two letters, or mostly numbers | ^(minified|tables of numbers),
+> shape: mostly long strings | ^long strings,
+N All versions read a few bytes past the end; the text needs 32 zero bytes behind it.
+N Every byte from 128 on counts as a part of a name; A also needs valid UTF-8.
+
+== library-and-user-state
+P A library keeps a part of its own for each connection, and the user of the library a second part.
+S same
+A small-numbers | if the connections have no small numbers that are used again
+0 two blocks of memory; the part of the library holds a pointer to the part of the user
+1 `redis-060` one block; the part of the user begins at a fixed distance
+2 `sqlite-069` one block, but the part of the library still holds the pointer
+3 {small-numbers} `curl-015` the user keeps an array of his own, indexed by the number of the connection
+> use: both parts are visited | visit$
+> use: connections close and open | ns per close and open$
+N B and C must know the size of the user's part when the connection opens. In D the array moves when it grows, so nobody may keep a pointer into it.
+== library-behind-each-small-program
+P A compiler needs a few functions of a large standard library for each small program.
+S same
+0 the text of the whole library is parsed for each program
+1 `luajit-028` the parsed library is stored in a compact form and loaded as a whole
+2 `ispc-006` `luajit-028` the stored form has an index of names; only the functions that the program reaches are loaded
+> size: any | .
+N The stored form must be made again when the library or the compiler changes. The files were in memory, so the time to read them is not included.
+== light-made-and-lost-along-a-ray
+P Compute how much light passes along a ray through a medium that is sampled in steps.
+S within the rounding of 32-bit numbers
+0 the light is multiplied by an exponential at each step; the loop ends when almost nothing is left
+1 `astcenc-050` the exponents are added; one exponential at every 8th step for the early end, and one at the end
+2 the exponents are added and compared with the exponent of the limit; one exponential at the end
+3 `astcenc-050` the exponents are added over all steps, one exponential at the end, no early end
+4 {approximate} `box2d-035` each step divides by one plus the exponent instead of an exponential
+5 `arrow-077` `astcenc-050` a mark says that the medium is the same everywhere: one exponential for the whole ray; else as B
+> shape: the medium changes along half of the rays or more | ^light that passes, .*, (0|50)% constant$
+> shape: the medium is the same along every ray | ^light that passes, .*, 100% constant$
+X light-made-along-a-ray | if the medium also glows
+N F needs a mark that says whether the medium is the same everywhere; the program that describes the medium can tell. Without the early end, D samples the whole ray, also behind a point where no light is left.
+== light-made-along-a-ray
+M light-made-and-lost-along-a-ray
+P Add up the light that a medium makes along a ray, weakened by the medium in front of it.
+S within the error of the steps; B and C are nearer to the true value than A
+6 for each step one exponential for its middle and one for its end
+7 `arrow-077` a mark says that the medium is the same everywhere: one formula for the whole ray; else as A
+8 the exact formula inside each step, with one exponential
+> shape: the medium changes along every ray | ^light made on the way, .*, 0% constant$
+> shape: the medium is the same along half of the rays or more | ^light made on the way, .*, (50|100)% constant$
+N For a thin medium the formula needs a short series, or it divides by almost zero.
+== light-through-many-thin-layers
+P Find how much light passes along a line through a tree of thin layers that each let a part of it through.
+S within rounding errors
+1 the nearest layer is searched, its part is multiplied, and the search starts again from the root behind it
+2 `cycles-002` one search collects all layers on the line, which are then sorted by distance and multiplied
+4 `cycles-002` one search collects all layers; they are multiplied in the order in which they were found
+3 `haproxy-003` one search that goes on: nodes and layers wait in a heap ordered by distance
+0 {approximate} `speexdsp-006` `cycles-002` one search; each layer has two stored end values that are mixed instead of its costly function
+> size: any | \(ns\)$
+N The list of B and C has a fixed length; a line with more layers must count as dark in all versions, or go on with a second search.
+N C is only correct if the order of the layers does not matter, so not for layers that also add light.
+== light-to-display-bytes
+P Turn linear light, as 32-bit numbers from 0 to 1, into bytes with the curve of a display (sRGB).
+S within one step of a byte; only A gives the nearest byte almost always
+0 the power function for each value
+1 `libvips-034` exponent and top bits of the number choose a straight piece from a table
+2 `libvips-034` the same with a parabola for each piece
+3 `libvips-033` a table with 4,096 even steps, and a straight line between two entries
+4 {avx2} `libvips-034` straight pieces with 8 lanes and gathers
+5 {avx2} `libvips-034` parabolas with 8 lanes and gathers
+6 {avx2} `libvips-033` even steps with 8 lanes and gathers
+7 {avx2 approximate} `filament-028` a rough logarithm and power from the bits of the number, 8 lanes, no table
+> size: any | ^to bytes, values
+X display-bytes-to-light | if bytes must be turned into light
+N Even steps in D and G are the most exact of the tables, then the parabolas; straight pieces miss the nearest byte for a few values in a hundred. H can be wrong by more than one step.
+== display-bytes-to-light
+M light-to-display-bytes
+P Turn bytes with the curve of a display (sRGB) into linear light as 32-bit numbers.
+S within a thousandth of the value; each byte comes back from its number
+8 a table of 256 numbers
+9 `ispc-056` a polynomial, one value at a time
+10 {avx2} the table, read with gathers
+11 {avx2} `ispc-056` the polynomial with 8 lanes
+> size: any | ^to light: ns
+
+== limit-distinct-keys
+P Let at most a given number of different keys pass in a period.
+S same
+A hash-is-key | if two keys with the same 64-bit hash may not count as one
+0 a set with a copy of each key that has passed
+1 {hash-is-key} a set of the 64-bit hashes of the keys
+2 `folly-080` all keys in one buffer; the hash table holds short numbers and a part of the hash
+3 {approximate hash-is-key} `victoriametrics-110` 16 bits for each allowed key; four places from one hash are tested and set
+4 {approximate hash-is-key} `victoriametrics-110` the same with a hash of its own for each of the four places
+5 `mgba-197` two bits in front of the set answer for most keys that are not in it
+> use: time counts | distinct keys$
+> use: memory counts | , memory$ | @KB
+N D and E let a few more keys pass than allowed, but never refuse a key that has passed before.
+N With hashes instead of keys, a stranger who knows the seed can make keys that count as one.
+
+== limit-for-inlined-functions
+P Compile code that is made of many small functions in layers, so that few calls are left in the hot loops.
+S same
+1 the highest level of the compiler (opt-level 3) with its own limit
+0 opt-level 2
+2 opt-level 3 with a much smaller limit for inlining
+3 opt-level 3 with a limit about 4 times as large
+4 opt-level 3 with a limit about 9 times as large
+5 `sqlite-093` the small functions of the hot path are marked inline(always)
+6 `hashbrown-039` the small functions are marked inline, which raises the limit for them
+> use: the speed of the program counts | ^used in
+> use: the size of the program counts | ^compiled file$ | @KB
+> use: the time to compile counts | \(s to compile\)$ | @s to compile
+N A larger limit applies to the whole program, a mark only to its function. Measure again after a change of the compiler.
+== limits-passed-down-a-tree
+P Walk down a tree where each node needs the range that is still possible for each key.
+S same
+0 both children get a new copy of all ranges
+1 one child gets a copy, the other one the ranges of the parent
+2 the copies lie in one array, with a part for each level
+3 `libjxl-076` one shared set of ranges; each node changes one limit and restores it on return
+4 `jpegturbo-009` a loop with its own stack; a log of the changes is taken back to the last branch
+5 `x264-072` each node adds a record of its change with a link to the record before; a range is found by going back
+> size: any | .
+N A to D use the call stack for each level, so a damaged, very deep tree can overflow it; E and F do not.
+
+== line-ends-before-a-changing-cut
+P Tell again and again how many lines end before a cut in a text, while the cut moves.
+S same
+0 the places of all line ends before the cut are collected anew for each new cut
+1 the line ends before the cut are counted anew for each new cut
+2 `nginx-020` the places found so far are kept; a longer cut scans only what is new, a shorter one steps back over the last places
+3 `nginx-020` only the count is kept; the text between the old and the new cut is scanned, forwards or backwards
+4 `nginx-020` only the count is kept; a shorter cut starts again from the beginning
+5 `v8-018` the places of all line ends are collected once, and a binary search answers
+6 `oxc-090` the count before each 1 KB is made once; the rest of the block is scanned
+> order: each cut lies behind the last one | , always longer$
+> order: the cut also moves back a little; size: about ten questions | , 8 questions, longer, some shorter$
+> order: cuts anywhere; size: a text of a few KB, about ten questions | ^2 KB, 8 questions, anywhere$
+> order: the cut also moves back; size: a text of a few KB, hundreds of questions | ^2 KB, 200 questions, (longer, some shorter|anywhere)$
+> order: cuts anywhere, or hundreds that also move back; size: a text of hundreds of KB | ^200 KB, (8 questions, anywhere|200 questions, (longer, some shorter|anywhere))$
+X line-of-a-text-position | if an index of the text exists already
+X lines-of-positions-without-an-index | if all positions are known before the first answer is needed
+X line-of-a-step-in-packed-pairs | if the lines are stored as differences for each step of a program
+N What is kept must be thrown away or repaired when the text changes. The time to make the tables of F and G is included.
+
+== lines-of-a-request-head
+P Take the head of a web request apart into names and values, and answer the few questions of the handler about it.
+S same
+0 a pass each for line end, colon, name and value; name and value are copied into a hash table
+1 `sqlite-014` one pass finds and checks all of it with a table of byte classes; then the hash table
+2 `sqlite-014` `dragonfly-006` one pass; the copies stand in a list that is searched from the front
+3 `sqlite-014` `dragonfly-006` `h2o-039` the list holds places in the head instead of copies
+4 `sqlite-014` `dragonfly-006` `h2o-039` as D; the end of a value is searched 16 bytes at a time
+5 `sqlite-014` `dragonfly-006` `h2o-039` `netty-107` as E, but the first 16 bytes of a value one by one
+6 `sqlite-014` `dragonfly-006` `h2o-039` `netty-107` `h2o-002` as F; usual names get a number in the list, and the handler asks by number
+7 `sqlite-014` `dragonfly-006` `h2o-039` `netty-107` `envoy-004` as F; usual names have fields of their own outside the list
+8 `sqlite-014` `dragonfly-006` `h2o-039` `netty-107` `envoy-004` `ppsspp-012` as H; cookies are taken apart only when somebody asks
+9 `sqlite-014` `dragonfly-006` `h2o-039` `netty-107` `envoy-004` `ppsspp-012` `sqlite-002` as I; from 32 lines on, a hash index over the list
+> size: up to a few dozen lines | ^(8|24) lines
+> size: hundreds of lines | ^400 lines
+N From D on the bytes of the head must stay where they are until the request is done.
+N A list that is searched from the front takes time for lines times questions, so limit the number of lines.
+N Below 32 lines J makes no index and does the same work as I, with a few tests more. In the measurement one request in ten asked for a cookie.
+N Of several lines with the same name all versions give the first one.
+
+== lines-to-be-changed
+P Read and change records that lie scattered in memory, in an order that is known in advance.
+S same
+0 no prefetch
+1 `ffmpeg-094` the record 8 steps ahead is prefetched for reading
+2 `embree-034` `ffmpeg-094` the record 8 steps ahead is prefetched for writing
+> threads: 1; size: all records in the cache | ^1 threads, 2000 nodes
+> threads: 1; size: more records than the cache holds | ^1 threads, (100000|2000000) nodes
+> threads: 4 or more that change the same records in turn; size: all records in the caches | ^[48] threads, (2000|100000) nodes
+> threads: 4 or more that change the same records in turn; size: more records than the caches hold | ^[48] threads, 2000000 nodes
+
+== linked-list-in-order
+P Sort a linked list of records by a number or a name, and leave the records where they are.
+S same
+0 rounds of a merge sort; each walks over the whole list to cut off runs of twice the length
+1 `git-050` one record after the other is merged into a small stack of runs, like a carry in a binary counter
+2 `rocksdb-004` the addresses are collected in an array, sorted with the stable sort of the library, and linked again
+3 `highway-006` number and place are packed in one 64-bit integer; the integers are sorted, then the records linked again
+4 `highway-006` the first 8 bytes of the name and the place in one 128-bit integer; equal beginnings are sorted again by the whole name
+> size: about 30 records | ^30 items
+> size: thousands of records or more; order: almost sorted | ^300+ items, almost in order
+> size: thousands of records or more; shape: sorted by a number of 32 bits | ^300+ items, (random keys|20 different keys).*by number$
+> size: thousands of records or more; shape: sorted by a name | ^300+ items, random keys.*by name$
+X events-listed-nearly-in-time-order | if the list is nearly sorted or made of sorted parts, or the keys are times: versions that look for sorted parts are only measured there
+N C to E need an array for the time of the sort. D works if number and place fit together in one integer.
+N All versions keep the order of records with equal keys. E gains little if most names begin with the same 8 bytes.
+
+== linked-list-insert-remove
+P Insert and take out nodes of a doubly linked list.
+S same
+0 null links at both ends, and a branch for each end in every insert and removal
+1 `capnp-022` a permanent dummy node at each end, so every node has two neighbours and no branch is needed
+2 `sqlite-011` each node points back to the place that points to it, so only the end of the list needs a branch
+> size: any | .
+N B needs room for two more nodes in each list.
+== links-between-blocks-after-each-pass
+P Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them.
+S same
+0 the lists are made again after every pass
+1 `mgba-083` a pass that changes a branch sets a mark; the lists are made again after it
+2 `flycast-083` a hash over all targets is compared with the one of the last lists after every pass
+3 `mgba-083` a change sets a mark; the next one who reads the lists makes them again
+> size: any | per block$
+N In D, blocks that nobody reaches any more stay in the passes until the next reader. Every place that changes a branch must set the mark; C finds the change by itself.
+N C misses a change if two hashes are equal, which is very rare with 64 bits.
+
+== list-in-an-arena-of-unknown-length
+P Read a list whose length is not known before into an arena, where memory is never given back one by one.
+S same
+A read-twice | if the input can be read only once
+0 the list grows in the arena by doubling; if something else was taken from the arena in between, the old copy stays behind
+1 `rocksdb-073` the first 8 items are kept on the stack; a longer list goes on in the arena
+2 `rocksdb-073` the same with 32 items on the stack
+3 {read-twice} `simdjson-014` the items are counted by skipping over them, then read into a list of the right size
+4 `redis-084` one growing list is kept for all calls; the finished items are copied into the arena
+> size: lists of up to about 3 items | ^0 to 3 items.*\(ns\)$
+> size: lists of up to about 20 items, or some very long ones | ^(0 to 20 items|mostly short).*\(ns\)$
+> use: the memory of the arena counts | items take (no )?memory$|half of the items take memory$ | @words per item
+N If the items can hold lists themselves, the list of E must be used like a stack.
+
+== list-that-keeps-its-addresses
+P Fill a list by appending elements one at a time.
+S same
+A may-move | if the elements must keep their addresses
+A length-known | if the number of elements is not known before
+0 {may-move} `redis-025` one block; when it is full, all elements move to a block of twice the size
+5 {may-move} one block that grows by 64 places each time
+3 {length-known} one block of the right size from the start
+1 `onetbb-026` a short table of blocks, each as large as all before it together; no element moves
+4 `entt-051` pages of 1,024 elements and a table of pages; no element moves
+> size: about 100 elements | ^100 elements.*filled$
+> size: 10,000 elements or more; shape: elements of about 8 bytes; use: memory that was used before | ^(10000|1000000) elements of 8 bytes: filled$
+U read (in order|at random)$ | another job: list-read-in-pieces
+X list-read-in-pieces | if the time to read the list counts more
+N C keeps the addresses only up to the length that was asked for. The constant step of B copies the whole list again and again when it gets long.
+N The longest single append of A moves half of all elements; D and E never move one.
+> size: 10,000 elements or more; shape: elements of about 64 bytes; use: memory that was used before | ^(10000|1000000) elements of 64 bytes: filled$
+> size: about a million elements; use: memory that the system hands out for the first time | ^1000000 elements of \d+ bytes, new memory: filled$
+
+== list-read-in-pieces
+M list-that-keeps-its-addresses
+P Read the elements of a long list that may lie in one block or in several.
+S same
+6 one block
+7 `onetbb-026` blocks that double in size, read block after block with an inner loop
+8 `onetbb-026` the same blocks; for each index a count of leading zeros finds the block
+9 `entt-051` pages of 1,024 elements, read page after page with an inner loop
+10 `entt-051` the same pages; for each index a shift and a mask find page and place
+1 `onetbb-026` single elements from blocks that double in size
+4 `entt-051` single elements from pages of 1,024 elements
+> order: from the first to the last | read in order$
+> order: at random | read at random$
+U filled$ | another job: list-that-keeps-its-addresses
+N If elements must keep their addresses while the list grows, one block is only possible with a known largest length.
+N Where only one word of each 64-byte element is read, a compiler can make an AVX-512 loop for one block that takes twice as long as one element after the other; look at the machine code.
+
+== lists-that-share-their-objects
+P Compare two lists of texts place by place, where equal texts are often the same object.
+S same
+A one-object | if equal texts can exist as two objects
+0 the contents are compared
+1 `sqlite-099` the addresses are compared first, then the contents
+2 `sqlite-099` `seastar-005` the addresses, then hashes that are kept in the objects, then the contents
+3 `sqlite-099` the lengths and the first 8 letters, then the contents
+4 `sqlite-099` the addresses, then the lengths and the first 8 letters, then the contents
+5 {one-object} `postgresql-111` only the addresses, because each text exists once
+> hits: the same object, or half of them equal copies | lists, (all pairs the same object|half the same object, half equal copies)$
+> hits: only equal copies | lists, all equal copies$
+> hits: half the same object, the others different at the beginning | half different$
+> hits: half the same object, the others different only at the end | half different in the last letter$
+X names-looked-up-by-shared-objects | if a text is looked up in a table
+N A text that changes must clear its kept hash; if several threads compare the same texts, the kept hash must be an atomic field. The times of C are for texts that were hashed before.
+
+== names-looked-up-by-shared-objects
+M lists-that-share-their-objects
+P Look up texts in a hash table, where the text asked for is often the object that is the key.
+S same
+6 the text is hashed, then compared with the content of each key on the way
+7 `seastar-005` the hash also stands in the slot and is compared before the content
+8 `seastar-005` the hash is kept in the text object too, so it is computed once
+9 `seastar-005` `sqlite-099` the same, and the addresses are compared before all else
+10 `sqlite-099` the text is hashed each time; the addresses are compared before the content
+> hits: the keys themselves are asked for | asked with the keys themselves$
+> hits: equal copies are asked for | asked with equal copies$
+N A text that changes must clear its kept hash; if several threads use the same text, the kept hash must be an atomic field. The times are for objects that were hashed before.
+N Names that are not in the table were not measured.
+
+== literals-and-copies-decoded
+P Decode a compressed block that consists of literals and of copies from the output (Snappy), safe against damaged input.
+S same
+0 every check for each item; input and output position are fields of an object
+1 `dolphin-163` the positions are kept in local variables
+2 `dolphin-163` `ffmpeg-269` one check that input and output have room for the largest item; rare items are handled inside the loop
+3 `dolphin-163` `ffmpeg-269` `jpegturbo-001` rare items leave the fast loop for the careful code
+4 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` as D, with the fast loop in a function of its own
+5 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` `haproxy-100` as E; positions are compared with limits that were moved in advance
+6 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` `lz4-039` as E; both limits become one count of safe rounds
+7 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` `haproxy-100` `sqlite-103` as F; one table entry for length and distance, in which rare items fail the usual test
+8 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` `haproxy-100` `sqlite-103` `lz4-029` as H; a conditional move chooses between literal and copy
+9 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` `haproxy-100` `sqlite-103` `lz4-029` `snappy-028` as I, two items for each check
+10 `dolphin-163` `ffmpeg-269` `jpegturbo-001` `libdeflate-052` `haproxy-100` `sqlite-103` `lz4-029` `snappy-028` `snappy-041` as J, each copy carried out one item later
+> size: blocks of about 64 KB; shape: text, records or a mixture | ^(text|records|all kinds in turn), blocks of 64 KB
+> size: blocks of about 1 KB; shape: text, records or a mixture | ^(text|records|all kinds in turn), blocks of 1000 bytes
+> shape: data that hardly compresses, long runs or short periods | ^(random|long runs|short periods),
+N The fast loop writes more than an item needs, but only inside the output buffer; the last items must go through the careful code.
+N All versions refuse the same damaged blocks, but what they have written until then can differ.
+
+== live-bytes-of-pages-from-threads
+P Threads that find live objects add the size of each one to a counter of its page.
+S same
+0 an atomic addition for each object
+1 `duckdb-094` page and sum of the last objects are kept; an atomic addition only when the page changes
+2 `v8-174` a small table in each thread collects the sums of 64 pages; an entry that is pushed out is added to its page
+3 `v8-174` the same with 1,024 entries
+4 {memory} `haproxy-103` a counter for every page in each thread, added up at the end
+> threads: 1; shape: neighbouring objects lie on different pages; size: up to a few thousand pages | ^(40|3,000) pages, 1 in a row, 1 threads$
+> threads: 1; shape: neighbouring objects lie on different pages; size: about 100,000 pages | ^100,000 pages, 1 in a row, 1 threads$
+> threads: 1; shape: about a dozen objects in a row on one page | , about 12 in a row, 1 threads$
+> threads: 4 or more; size: up to a few thousand pages | ^(40|3,000) pages, .*, [48] threads$
+> threads: 4 or more; size: about 100,000 pages; shape: neighbouring objects lie on different pages | ^100,000 pages, 1 in a row, [48] threads$
+N In all versions but A the counters are right only after each thread has written out what it kept.
+> threads: 4 or more; size: about 100,000 pages; shape: about a dozen objects in a row on one page | ^100,000 pages, about 12 in a row, [48] threads$
+N The counters of two threads must not share a cache line.
+
+== live-objects-in-sparse-pages
+P Move the living objects of a heap out of nearly empty pages, so that pages become free.
+S same
+0 all living objects are copied into new pages
+1 `redis-101` objects move out of pages that are less than half full
+2 `redis-101` objects move out of pages that are less than 80% full
+3 `redis-101` objects move out of pages that are less full than the average, in several passes
+4 `jemalloc-146` the pages are ordered once by use; objects of the emptiest move into the fullest that have room
+> use: the time counts | living(, uneven)?$
+> use: the pages that stay count | living(, uneven)?, pages that stay$ | @pages
+X page-for-a-new-object | if the question is where new objects go
+N Every pointer to an object that moves must be found and changed. A needs room for all living objects a second time.
+== page-for-a-new-object
+M live-objects-in-sparse-pages
+P Choose the page for a new object while objects come and go and their number stays the same.
+S same
+5 the page that was full until a place in it was freed last (a stack of the pages with room)
+6 `jemalloc-146` the lowest page that has room, found through a word of bits for 64 pages
+> use: the time counts | come and go$
+> use: the pages that stay count | come and go, pages that stay$ | @pages
+N The number of living objects stayed the same in the measurement; when it falls, the lowest page lets the last pages become empty.
+
+== load-seen-by-all-cores
+P Each core stores its load after every reply and needs the largest load of all cores.
+S within how old the largest load may be
+A may-be-old | if the largest load must be the one of this moment
+0 the slots of all cores side by side; all are read each time
+1 `rocksdb-187` each slot on cache lines of its own; all are read each time
+2 {may-be-old} `rocksdb-187` `haproxy-046` one core reads all slots once in an interval and stores the largest; the others read that
+3 {may-be-old} `rocksdb-187` `haproxy-046` the same, and each core asks the clock only at every 16th update
+4 {may-miss} `rocksdb-187` `jemalloc-008` a shared largest value that is written only when the own change can alter it
+> threads: 1 | ^1 threads
+> threads: 4 or more | ^[48] threads
+N In E two cores can change the largest value at the same moment; then a wrong one stays until a later change repairs it, however long that takes.
+A may-miss | if a wrong largest load may not stay when two cores change theirs at the same moment
+N In C and D the largest load is only taken anew when some core stores its load after the interval.

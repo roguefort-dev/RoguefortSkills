@@ -1,0 +1,14 @@
+{"versions":["start: always the queue","nats-110: the caller itself while a slot is free","dolphin-014 always the caller itself"],"cases":{
+"short jobs, 1 callers, most at one time":{"unit":"jobs","base":{"0":1,"1":1,"2":1},"native":{"0":1,"1":1,"2":1}},
+"short jobs, 1 callers (ns of a caller for a job)":{"unit":"ns","base":{"0":12520,"1":1387,"2":1387},"native":{"0":13940,"1":1382,"2":1382}},
+"short jobs, 4 callers, most at one time":{"unit":"jobs","base":{"0":4,"1":4,"2":4},"native":{"0":4,"1":4,"2":4}},
+"short jobs, 4 callers (ns of a caller for a job)":{"unit":"ns","base":{"0":5045,"1":1729,"2":1480},"native":{"0":3982,"1":1543,"2":1727}},
+"short jobs, 8 callers, most at one time":{"unit":"jobs","base":{"0":4,"1":8,"2":8},"native":{"0":4,"1":8,"2":8}},
+"short jobs, 8 callers (ns of a caller for a job)":{"unit":"ns","base":{"0":7651,"1":2440,"2":1540},"native":{"0":7159,"1":2473,"2":1567}},
+"long jobs, 1 callers, most at one time":{"unit":"jobs","base":{"0":1,"1":1,"2":1},"native":{"0":1,"1":1,"2":1}},
+"long jobs, 1 callers (ns of a caller for a job)":{"unit":"ns","base":{"0":56990,"1":42620,"2":42640},"native":{"0":59430,"1":42640,"2":43440}},
+"long jobs, 4 callers, most at one time":{"unit":"jobs","base":{"0":4,"1":4,"2":4},"native":{"0":4,"1":4,"2":4}},
+"long jobs, 4 callers (ns of a caller for a job)":{"unit":"ns","base":{"0":53310,"1":42670,"2":43760},"native":{"0":56810,"1":44050,"2":43910}},
+"long jobs, 8 callers, most at one time":{"unit":"jobs","base":{"0":4,"1":8,"2":8},"native":{"0":4,"1":8,"2":8}},
+"long jobs, 8 callers (ns of a caller for a job)":{"unit":"ns","base":{"0":87120,"1":50730,"2":43810},"native":{"0":87670,"1":50470,"2":43950}}
+}}

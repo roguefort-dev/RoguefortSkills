@@ -1,0 +1,12 @@
+{"versions":["one function that tests the mode","melonds-011/mesen2-092 a function for each","a call through a pointer for each pixel","format read for each pixel","format as an argument","snes9x-011 one format built in","a call for each tick","number of ticks as an argument","ares-094 number and features built in","loop over the handlers","flycast-020 a runner for each length"],"cases":{
+"memory reads, two callers with a fixed mode, ns per read":{"unit":"ns","base":{"0":1.508,"1":1.137},"native":{"0":1.529,"1":1.052}},
+"8 pixels of a chosen format, ns per pixel":{"unit":"ns","base":{"2":1.288,"3":0.9781,"4":0.5009,"5":0.6028},"native":{"2":1.307,"3":0.9437,"4":0.4356,"5":0.3631}},
+"256 pixels of a chosen format, ns per pixel":{"unit":"ns","base":{"2":0.9713,"3":0.8008,"4":0.1296,"5":0.1297},"native":{"2":0.9859,"3":0.6868,"4":0.0472,"5":0.0468}},
+"65536 pixels of a chosen format, ns per pixel":{"unit":"ns","base":{"2":0.9543,"3":0.7835,"4":0.1278,"5":0.1277},"native":{"2":0.9683,"3":0.7694,"4":0.0481,"5":0.0523}},
+"a timer that runs, 8 ticks at a time, ns per tick":{"unit":"ns","base":{"6":1.155,"7":0.536,"8":0.3482},"native":{"6":1.15,"7":0.3846,"8":0.2966}},
+"half of the timers off, 8 ticks at a time, ns per tick":{"unit":"ns","base":{"6":1.324,"7":0.3883,"8":0.3121},"native":{"6":1.276,"7":0.3282,"8":0.286}},
+"blocks of 1 to 16 handlers, 10 blocks, ns per handler":{"unit":"ns","base":{"9":1.541,"10":1.185},"native":{"9":1.549,"10":1.109}},
+"blocks of 1 to 16 handlers, 1000 blocks, ns per handler":{"unit":"ns","base":{"9":4.248,"10":3.956},"native":{"9":4.293,"10":4.153}},
+"blocks of 1 to 4 handlers, 10 blocks, ns per handler":{"unit":"ns","base":{"9":1.954,"10":1.776},"native":{"9":1.938,"10":1.611}},
+"blocks of 1 to 4 handlers, 1000 blocks, ns per handler":{"unit":"ns","base":{"9":3.549,"10":4.859},"native":{"9":3.483,"10":4.932}}
+}}

@@ -24,6 +24,7 @@ Problem: Encrypt or decrypt a message with a cipher that makes numbered blocks o
 
 ## Notes
 
+- See the path `message-encrypted-then-summed` if a check sum is made over the encrypted bytes too.
 - The long messages were multiples of 512 bytes, so nothing was left for the narrower blocks of E and F.
 - Ask the processor at run time and keep the way without AVX2 beside the wide one. The byte shuffle of H needs SSSE3.
 - No version reads a table or branches on the key or the message; keep it so.

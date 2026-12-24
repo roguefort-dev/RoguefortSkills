@@ -1,0 +1,12 @@
+{"versions":["a function with a check for each number","the same, inlined","mesen2-062","h2o-070 one check, then the loop (adaptation)","one check, then two registers of 16 bytes in turn","a check for each number, inlined"],"cases":{
+"lists of about 3 numbers, per number":{"unit":"ns","base":{"0":1.849,"1":1.905,"2":1.522,"3":1.529,"4":1.426},"native":{"0":1.9,"1":1.88,"2":1.507,"3":1.527,"4":1.436}},
+"lists of about 3 numbers, places may overlap, per number":{"unit":"ns","base":{"2":1.408,"3":1.534,"4":1.444,"5":1.925},"native":{"2":1.418,"3":1.546,"4":1.458,"5":1.909}},
+"lists of about 20 numbers, per number":{"unit":"ns","base":{"0":1.115,"1":0.4754,"2":0.4156,"3":0.4265,"4":0.2806},"native":{"0":1.095,"1":0.7272,"2":0.4245,"3":0.4336,"4":0.3023}},
+"lists of about 20 numbers, places may overlap, per number":{"unit":"ns","base":{"2":0.4103,"3":0.4284,"4":0.2804,"5":0.4728},"native":{"2":0.4151,"3":0.4367,"4":0.2966,"5":0.7181}},
+"lists of about 200 numbers, per number":{"unit":"ns","base":{"0":0.9429,"1":0.0985,"2":0.0848,"3":0.0858,"4":0.0935},"native":{"0":0.943,"1":0.1398,"2":0.0852,"3":0.0866,"4":0.0959}},
+"lists of about 200 numbers, places may overlap, per number":{"unit":"ns","base":{"2":0.0849,"3":0.0859,"4":0.0936,"5":0.0984},"native":{"2":0.0818,"3":0.0835,"4":0.0915,"5":0.1339}},
+"lists of about 5000 numbers, per number":{"unit":"ns","base":{"0":0.9558,"1":0.0656,"2":0.0494,"3":0.0493,"4":0.0628},"native":{"0":0.9284,"1":0.0533,"2":0.0474,"3":0.0471,"4":0.0628}},
+"lists of about 5000 numbers, places may overlap, per number":{"unit":"ns","base":{"2":0.0493,"3":0.0494,"4":0.0631,"5":0.0653},"native":{"2":0.0476,"3":0.0478,"4":0.063,"5":0.0543}},
+"lists of about 500000 numbers, per number":{"unit":"ns","base":{"0":0.9569,"1":0.0681,"2":0.1154,"3":0.1155,"4":0.0713},"native":{"0":0.9593,"1":0.0629,"2":0.1155,"3":0.1155,"4":0.0717}},
+"lists of about 500000 numbers, places may overlap, per number":{"unit":"ns","base":{"2":0.1155,"3":0.1154,"4":0.0704,"5":0.0678},"native":{"2":0.1155,"3":0.1155,"4":0.0721,"5":0.0626}}
+}}

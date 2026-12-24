@@ -1,0 +1,20 @@
+{"versions":["every pair","wasmtime-004","wasmtime-004, links instead of a stack","duckdb-013 sorted, forward until the end","kafka-011 starts and ends as events"],"cases":{
+"12 ranges, flat, no conflict, per range":{"unit":"ns","base":{"0":25.4,"1":8.149,"2":5.372,"3":4.807,"4":13.13},"native":{"0":25.65,"1":7.497,"2":5.673,"3":4.982,"4":10.83}},
+"12 ranges, flat, a conflict in every second set, per range":{"unit":"ns","base":{"0":17.85,"1":6.489,"2":5.572,"3":5.033,"4":13.78},"native":{"0":16.01,"1":7.095,"2":5.51,"3":4.97,"4":10.48}},
+"12 ranges, some levels, no conflict, per range":{"unit":"ns","base":{"0":32.23,"1":8.634,"2":7.313,"3":5.974,"4":16.06},"native":{"0":33.03,"1":8.568,"2":6.894,"3":6.794,"4":13.45}},
+"12 ranges, some levels, a conflict in every second set, per range":{"unit":"ns","base":{"0":21.76,"1":8.283,"2":7.346,"3":5.936,"4":16.06},"native":{"0":21.39,"1":8.517,"2":7.279,"3":6.288,"4":13.2}},
+"12 ranges, deep, no conflict, per range":{"unit":"ns","base":{"0":30.77,"1":7.53,"2":6.325,"3":6.564,"4":14.51},"native":{"0":30.87,"1":7.58,"2":5.648,"3":8.183,"4":12.27}},
+"12 ranges, deep, a conflict in every second set, per range":{"unit":"ns","base":{"0":21.84,"1":6.953,"2":5.924,"3":6.689,"4":15.09},"native":{"0":17.7,"1":7.43,"2":5.61,"3":7.881,"4":12}},
+"300 ranges, flat, no conflict, per range":{"unit":"ns","base":{"0":272.2,"1":14.89,"2":14,"3":13.31,"4":24.61},"native":{"0":275.7,"1":15.39,"2":14.06,"3":13.78,"4":22.17}},
+"300 ranges, flat, a conflict in every second set, per range":{"unit":"ns","base":{"0":157.2,"1":14.31,"2":13.53,"3":12.91,"4":23.86},"native":{"0":158.2,"1":16.36,"2":13.56,"3":13.37,"4":21.31}},
+"300 ranges, some levels, no conflict, per range":{"unit":"ns","base":{"0":285.3,"1":17,"2":16.5,"3":18.06,"4":26.53},"native":{"0":287.7,"1":17.75,"2":16.19,"3":18.33,"4":23.72}},
+"300 ranges, some levels, a conflict in every second set, per range":{"unit":"ns","base":{"0":168.9,"1":15.89,"2":15.36,"3":17.5,"4":25.94},"native":{"0":169.2,"1":16.61,"2":15.28,"3":18.06,"4":22.89}},
+"300 ranges, deep, no conflict, per range":{"unit":"ns","base":{"0":312.6,"1":14.39,"2":13.17,"3":61.28,"4":24.58},"native":{"0":308.2,"1":14.92,"2":13.44,"3":60.83,"4":21.47}},
+"300 ranges, deep, a conflict in every second set, per range":{"unit":"ns","base":{"0":198.7,"1":13.78,"2":12.74,"3":56.39,"4":24.14},"native":{"0":199.8,"1":14.22,"2":13.04,"3":58.11,"4":21.06}},
+"20000 ranges, flat, no conflict, per range":{"unit":"ns","base":{"1":20.43,"2":19.24,"3":18.82,"4":30.43},"native":{"1":20.88,"2":19.58,"3":19.09,"4":27.38}},
+"20000 ranges, flat, a conflict in every second set, per range":{"unit":"ns","base":{"1":20.38,"2":17.7,"3":18.79,"4":28.9},"native":{"1":20.8,"2":18.03,"3":18.96,"4":25.76}},
+"20000 ranges, some levels, no conflict, per range":{"unit":"ns","base":{"1":22.73,"2":21.8,"3":50.06,"4":32.34},"native":{"1":23.51,"2":22.04,"3":50.16,"4":29.51}},
+"20000 ranges, some levels, a conflict in every second set, per range":{"unit":"ns","base":{"1":22.7,"2":19.24,"3":41.41,"4":30.09},"native":{"1":23.53,"2":19.55,"3":45.84,"4":27.04}},
+"20000 ranges, deep, no conflict, per range":{"unit":"ns","base":{"1":21.66,"2":20.55,"3":1627,"4":31.23},"native":{"1":22.2,"2":20.57,"3":1708,"4":28.14}},
+"20000 ranges, deep, a conflict in every second set, per range":{"unit":"ns","base":{"1":21.66,"2":19.35,"3":1608,"4":30.2},"native":{"1":22.16,"2":19.63,"3":1608,"4":27.04}}
+}}

@@ -1,0 +1,615 @@
+== membership-filter-probe
+P Test keys against a Bloom filter, which says "surely absent" or "perhaps present".
+S within the share of absent keys that pass by mistake: a present key is never refused, but filters that keep the bits of a key close together let a few more absent keys pass at the same size
+0 the bits of a key lie anywhere in the filter; each place is a remainder of a division
+1 the same, but each place is taken from the upper half of a product
+2 `pebble-084` the hash chooses one line of 64 bytes, and all bits of the key lie in it
+3 `tigerbeetle-067` the hash chooses a block of 32 bytes; one bit is tested in each of its eight 32-bit words, in plain code
+4 {avx2} `tigerbeetle-067` the same block; the eight bits are made and tested with one vector operation each
+> size: filter fits the caches (up to about 200,000 keys) | ^(2000|200000) keys
+> size: filter far larger than the caches | ^60000000 keys
+X filter-bits-per-level | if the question is how many bits each level of a store gets
+X filter-in-front-of-a-table | if the question is whether a filter pays at all
+N Each layout is a format of its own: a filter stored by one version cannot be read by another.
+N Choose the number of bits for each key from measured shares of false hits; the formula for bits that lie anywhere is too hopeful for blocks.
+
+== memory-counted-against-a-limit
+P Add each allocation and release of several threads to a total, and refuse an allocation that would pass a limit.
+S within which requests are refused close to the limit: room that a thread or a shard holds in reserve is not free for the others
+0 one shared atomic number: add, compare with the limit, take back if it is above
+1 one number behind a mutex
+2 `varnish-109` each thread reserves 1 MB at a time from the shared number and serves its own changes from it
+3 `varnish-109` the same with leases of 64 KB
+4 `memcached-089` 16 counters, each with a part of the limit that it takes from the shared number in steps of 1 MB
+5 {over} `duckdb-137` each thread has a number of its own and tests against an old sum; only every 64th allocation, or a refusal, adds all numbers up anew
+A over | if the limit must never be passed
+> threads: one | , 1 threads: ns
+> threads: several; size: up to about 200 bytes for each allocation | ^sizes up to 200 bytes, [48] threads: ns
+> threads: several; size: up to about 100 KB for each allocation | ^sizes up to 100 KB, [48] threads: ns
+> threads: several; size: up to megabytes for each allocation | ^sizes up to 4 MB, [48] threads: ns | Requests as large as the reserve go to the shared number each time
+N A reserve must be much larger than the usual request; a lease smaller than the request brings nothing.
+N With a low limit and many threads the reserves are a large part of it: give them back before a request is refused.
+
+== memory-for-one-callback
+P Give a callback a list of small entries (name and value) whose memory is needed only until it returns.
+S same
+0 a block of a fixed size from the allocator for each entry, released after the call
+1 a block of the exact size from the allocator for each entry
+2 {short} `haproxy-059` blocks of a fixed size from a list of free ones; the link stands in the free block
+3 {short few} `nginx-058` an array of 128 fixed blocks, taken in order; one assignment sets the index back to zero
+4 `duckdb-079` `nginx-058` exact sizes one behind the other in a chunk; the position is set back after the call
+5 `simdjson-024` one buffer that grows; entries are offsets until all are written, then addresses
+A few | if the number of entries has no limit
+> size: any | ns per request
+X memory-of-many-results-back-soon | if the entries form a large result that is freed later
+N Nothing in this memory may be kept after the callback returns: what is needed later must be copied.
+N In the growing buffer addresses are right only after the last entry was written, because the buffer may move.
+A short | if an entry can be longer than a block (here 512 bytes)
+N If the callback can start the same work again, set the index or the position back to its value before the call, not to zero.
+
+== memory-lost-to-rounded-sizes
+P Choose the block sizes of an allocator, so that little is lost when a request is rounded up to the next one.
+S within the unused rest behind each object: every request gets a block that is large enough
+0 powers of two only
+1 `postgresql-097` powers of two and one block of 24 bytes
+2 `postgresql-097` powers of two and four sizes between them (24, 48, 96, 192)
+3 `jemalloc-044` two sizes in each doubling
+4 `jemalloc-044` four sizes in each doubling
+5 `jemalloc-044` four sizes in each doubling, and 24 bytes
+6 `jemalloc-044` eight sizes in each doubling
+> size: any | , memory$ | @bytes per byte | Each further size needs a free list of its own, whose blocks no other size can use
+X size-class-of-a-request | if the block sizes are fixed and the search for the right one takes the time
+X room-behind-a-growing-array | if the lost room lies behind arrays that grow
+N Look at the sizes that the program really asks for: a single added size helps only if many requests fall just above a power of two.
+N Blocks of a power of two can lie at multiples of their size; the sizes between them cannot (24 bytes: only at multiples of 8). Types that need more get another size.
+
+== size-class-of-a-request
+M memory-lost-to-rounded-sizes
+P Find the number of the block size that a request of n bytes gets, if the sizes are powers of two and 24 bytes.
+S same
+9 `postgresql-097` a test for the added size, then the power of two
+10 `postgresql-097` a table with one entry for each 8 bytes of the size
+> size: any | time to find the class
+X memory-lost-to-rounded-sizes | if the block sizes can still be chosen
+N The table costs the same for every list of sizes, so it leaves the choice of the sizes free. It ends at a largest size (here 8 KB); larger requests need a test in front.
+== room-behind-a-growing-array
+M memory-lost-to-rounded-sizes
+P Grow an array whose memory comes from an allocator that rounds sizes up.
+S within the capacity: the elements are the same, but the array moves at other times
+13 the new capacity is twice the old one; the room that the allocator adds stays unused
+14 `redis-094` the capacity is the whole block that the allocator gives, divided by the size of an element
+> shape: elements do not fill the block (24 or 40 bytes in powers of two); use: unused bytes count | elements of (24|40) bytes, classes: powers of two, unused | @bytes
+> shape: elements fill the block, or the block sizes are closer together; use: unused bytes count | (elements of 8 bytes, .*|classes: four per doubling), unused | @bytes
+X memory-lost-to-rounded-sizes | if you choose the block sizes of the allocator yourself
+N The allocator must tell the real size of a block, or give it at the request; using bytes behind the size that was asked for is an error otherwise.
+== memory-of-shared-buffers
+P Add up the memory of many slices, where several slices share a buffer that counts once.
+S same
+0 a hash set of the library with the addresses seen so far
+1 a hash set of its own: open addressing, the hash is one multiplication
+2 a list of the addresses seen, searched from the start
+3 all addresses in an array, sorted, repeats dropped
+4 `datafusion-130` room for 16 addresses on the stack, searched one by one; only the 17th opens a set of the library
+5 `datafusion-130` room for 16 addresses on the stack; only the 17th opens a hash set of its own
+> size: up to about 64 slices of up to 16 buffers | ^(8 slices|64 slices of 16)
+> size: about 64 slices of up to 64 buffers, few of them shared | ^64 slices of 64
+> size: thousands of slices of up to 16 buffers; order: the buffers come in the same turn again and again | ^4096 slices of 16 buffers, in order
+> size: thousands of slices of up to 16 buffers; order: mixed | ^4096 slices of 16 buffers, mixed
+> size: thousands of slices of thousands of buffers | ^4096 slices of 4096
+N Compare the address of the buffer, not of the slice. Two buffers can have the same address only if one was freed meanwhile.
+
+== memory-reset-between-requests
+P Set a large private memory back to zero after each request, when only a part of its pages was written.
+S same
+0 the whole range is given back to the system, which supplies zero pages at the next use
+1 the whole range is cleared by hand
+2 `wasmtime-065` the first 64 KB are cleared by hand, the rest is given back
+3 `wasmtime-065` the first 1 MB is cleared by hand, the rest is given back
+4 `wasmtime-092` the system lists the written pages, and only these are cleared
+5 {marks} each write sets a mark for its page; only marked pages are cleared
+6 `jemalloc-126` memory of up to 256 KB is cleared by hand, larger memory is given back
+7 {moves} `mgba-209` the memory is released and a new one is taken from the system
+A marks | if the writes cannot be marked, for example because foreign code writes
+A moves | if the address of the memory must stay the same
+> size: about 128 KB | ^128 KB
+> size: a few megabytes; shape: a small part of the pages written | ^4 MB, (4|60) pages
+> size: a few megabytes; shape: most pages written | ^4 MB, 900 pages
+> size: tens of megabytes; shape: a few written pages, close together | ^64 MB, 4 pages
+N The list of written pages needs support of the system, and the memory must be taken with that option. The times are from Windows.
+N A write that misses its mark leaves data of one request for the next one: that is a hole in security, not only an error.
+N Memory that is cleared by hand stays in use; memory that is given back does not. With many memories that wait for work, give them back.
+X memory-that-grows-in-small-steps | if the access rights of the memory take the time
+> size: tens of megabytes; shape: written pages in many places | ^64 MB, (60|900) pages
+
+== memory-that-grows-in-small-steps
+P Open a reserved range of addresses step by step as a memory grows, and set it back for the next user.
+S same
+0 the access rights of the whole open range are set at each step, and those of the whole reserved range for the next user
+1 `curl-076` only the rights that change are set: the pages between the old and the new end
+2 {tested} `redis-025` rights are opened in doubling steps; each access tests the size
+3 {tested} the whole range is open from the start; each access tests the size
+A tested | if the accesses cannot test the size themselves
+> size: any | one run
+N In the tested versions the processor does not catch an access behind the size: the test must stand in front of every access.
+N An open range counts as used memory on systems that promise memory in advance, even if no page was touched.
+N No version clears the bytes of the user before: that is a step of its own.
+X memory-reset-between-requests | if the old contents must be cleared for the next user
+N Most of the time goes into the first access to each page after its rights came back, not into the calls. So fewer calls, as with doubling steps, save little.
+
+== merge-two-hash-tables
+P Add all entries of one hash table to another one that uses the same hash.
+S within the order of the slots; if the smaller table is added to the larger one, take care which value stays for a key that is in both
+0 the entries are taken in slot order, and the target grows whenever it is too full
+1 `clickhouse-002` a sample of 256 keys tells how many are new; the target grows once before the first entry
+2 `redis-085` the target gets room for the sum of both sizes before the first entry
+3 {known} `clickhouse-080` the target gets room for the size that the same job reached last time
+4 {given} the smaller table is added to the larger one, whichever is the target; the larger one becomes the result
+5 blocks of slots are taken in a scattered order, and the target grows on the way
+6 blocks of slots in a scattered order, and room for both sizes first
+> size: the added table is about 100 times as large as the target | ^(100000 into 1000|1000000 into 10000|110000 into 1000),
+> size: both tables about equal; rate: tables at most half full | ^(1000 into 1000|100000 into 100000|1000000 into 1000000),
+> size: both tables about equal; rate: tables up to 7/8 full | ^(1750 into 1000|110000 into 60000|110000 into 110000|60000 into 110000),
+N In slot order the keys come with rising hash values. If the target grows on the way, they pile up in one part of it, and in a table that may be 7/8 full the searches become extremely long.
+N Room for both sizes is too much if most keys are in both tables; the sample avoids that.
+N Another hash seed for each table takes the danger away, but then the slots of the two tables do not run side by side.
+A known | if the same job has not run before, or its size changes much
+N If the added table is the smaller one, the first version already adds the smaller to the larger.
+A given | if the added table must stay as it is
+
+== merge-two-search-graphs
+P Merge parts that each have a neighbour graph over their vectors into one graph.
+S within another graph: the share of true neighbours that a search finds stays within about two percent
+0 a new graph is built from nothing, one vector after the other
+1 `lucene-023` the graph of the largest part is kept, and the vectors of the others are inserted
+2 `lucene-023` `lucene-024` a small covering set of the other parts is inserted first; each remaining vector starts at its neighbours in that set
+3 `lucene-023` `lucene-024` the same, with a candidate list half as long for the remaining vectors
+> size: any | , time$
+N Measure the share of true neighbours after several merges in a row, not only after the first one: losses add up.
+N The largest graph can be kept only if few of its vectors were deleted.
+== message-encrypted-then-summed
+P Encrypt a message with a stream of key bytes and make a check sum over the encrypted bytes.
+S same
+0 two passes: the whole message is encrypted, then the whole result is read again
+1 `ffmpeg-090` `kfr-012` both steps for one slice of 4 KB, then the next slice
+2 `h2o-074` both steps for one group of blocks (256 bytes), then the next group
+3 `h2o-074` one loop in which the instructions of both steps stand mixed
+4 `ffmpeg-090` both steps for one slice of 128 KB, then the next slice
+> size: any | bytes
+X message-opened-with-its-check-key | if messages are short and the work around them counts
+N When a message is opened, the sum runs over the input: give no byte of the text away before the sum was compared.
+N The mixed loop takes whole groups; the rest of a message needs code of its own.
+X cipher-stream-over-a-message | if the cipher itself takes the time
+
+== message-opened-with-its-check-key
+P Open a sealed message: derive a key, take the check key from the start of the key stream, test the sum, decrypt.
+S same
+0 each step is a function of its own that starts from the key; the message is copied into a padded buffer
+1 `redis-104` the derived key is made once and handed to both steps
+2 `redis-104` `libsodium-014` the rest of the first stream block, behind the check key, is used for the first bytes of the message
+3 `redis-104` `libsodium-014` `haproxy-070` the stream is combined with the message as it is made, without a buffer for the stream
+4 `redis-104` `libsodium-014` `haproxy-070` `blake3-034` no padded copies: the message is combined with the stream straight into the target, one block at a time
+> size: up to about 1,000 bytes | ^(16|32|100|1000) bytes$
+> size: many thousand bytes | ^16384 bytes$
+X message-encrypted-then-summed | if messages are long and the two passes over the data take the time
+N The text must not leave the function before the sum was compared, and the comparison must not stop at the first difference.
+
+== messages-cut-by-reads
+P Take whole messages out of a stream whose reads end anywhere.
+S same
+0 every read is appended to a buffer of the connection; whole messages are taken from it and the rest is moved to the front
+1 `uws-018` messages are taken straight from the read buffer; only a message that is cut off is saved, and the next read completes it first
+2 `uws-018` `h2o-046` the same, and the buffer for the cut message gets its announced length at once
+3 {room} `uws-018` the cut rest is copied in front of the place where the next read begins
+4 `haproxy-163` a state machine takes the head byte by byte and keeps its state between reads; the text of a cut message is collected as it comes
+A room | if a cut message can be longer than the free room in front of the read buffer
+> size: messages mostly shorter than a read | ^messages of (20-80|300-900|5000-15000, reads up to 65536)
+> size: messages longer than a read | ^messages of (5000-15000, reads up to 1400|30000-60000)
+X text-passed-on-as-it-arrives | if the receiver can take the text of a message in parts
+N A message that lies in the read buffer is valid only until the next read: the receiver must copy what it keeps.
+N Set a limit for the announced length before memory is reserved for it: the sender chooses that number.
+
+== text-passed-on-as-it-arrives
+M messages-cut-by-reads
+P Read a stream of messages and pass their text on in parts, as the reads bring it.
+S same
+5 the saved rest and each new read are joined in a new buffer
+6 every read is appended to the buffer of the connection, and the parts are taken from there
+7 `uws-018` text goes straight from the read buffer to the receiver; only a head that is cut off is saved
+8 {room} `uws-018` the same, but the cut head is copied in front of the place where the next read begins
+> size: any | ^(text in parts|heads of 2-10)
+X messages-cut-by-reads | if the receiver needs each message in one piece
+N The receiver must be able to work on parts and to take them back if the message turns out wrong at its end.
+A room | if there are no free bytes in front of the read buffer, as many as the longest head has
+
+== messages-kept-for-two-rounds
+P Keep messages readable for two rounds, then drop them.
+S same
+0 at the end of a round the messages that are young enough are copied to a new list
+1 old messages are removed from the list in place, by the stamp of their round
+2 the old part is cut off the front of the list, and the rest moves up
+3 a ring; the end of a round moves its start
+4 two lists; the older one is freed and a new one is made for each round
+5 `bevy-102` `haproxy-068` `ppsspp-252` two lists change places; the older one is cleared and filled again
+> size: a few messages in each round | ^4 in a round$
+> size: thousands of messages in a round, always or once | ^(1,000|100,000|10) in a round(, once 20,000)?$
+N Every reader must look at least once in each round, or it misses messages.
+N The versions that use their memory again keep room for the largest round there ever was.
+== messages-of-a-handshake-in-packets
+P Send the messages of one flight of a conversation in sealed packets (the times here are worked out in a model, not measured).
+S within how the messages share packets, and when each packet leaves
+0 a packet and a call to the system for each message
+1 `h2o-022` a packet for each message, all handed over with one call
+2 `nginx-129` messages are packed into one packet; a call when it is full and at the end
+3 `nginx-129` `h2o-022` packets are filled, and all of them leave with one call
+4 {wait} `nginx-129` `h2o-022` the same, and messages that nobody waits for travel with the next flight
+5 `aeron-028` whole messages are put together as long as they fit; none is split
+6 `haproxy-157` each message is sealed alone and given over with a call that says more will follow, so that the transport fills its packets
+7 `h2o-022` the first message leaves at once, the others together
+A wait | if there are no messages that may wait for the next flight
+> shape: several small messages; use: the time until the last needed byte counts | ^(handshake|small replies).*last needed | @us of the model
+> shape: several small messages; use: the time until the first packet counts | ^(handshake|small replies).*first packet | @us of the model | Sending the first message at once and the others together is as quick here, and the last byte leaves much earlier
+> shape: one message larger than a packet; use: the time until the last needed byte counts | ^one large message.*last needed | @us of the model
+> shape: several small messages; use: the work of the processor counts | ^(handshake|small replies).*work of the processor
+> shape: one message larger than a packet; use: the work of the processor counts | ^one large message.*work of the processor
+X messages-of-several-threads-on-one-connection | if the messages come from several threads at any time
+N The model has fixed costs for a packet, a call, a byte and a lost packet; measure on your own line.
+N The end of a flight must always send what is left in the packet, or both sides wait for each other.
+
+== messages-of-several-threads-on-one-connection
+P Several threads send messages on one connection (the times here are worked out in a model, not measured).
+S within when a message is written and who learns of an error: with a queue the sender goes on before its message was written
+0 each thread takes the lock of the connection and writes its message with a call of its own
+1 `nats-170` threads append to a queue; one writer thread takes what is there and writes it with one call
+2 `h2o-022` threads append to a queue; the loop writes once in each turn, and at once if nothing else is to do
+3 `kafka-033` `nats-117` threads append to a queue; the first one writes for all until the queue is empty
+> threads: two; use: the delay of a message counts | ^2 threads.*: delay$
+> threads: eight; use: the delay of a message counts | ^8 threads.*: delay$
+> threads: any; use: the time a sender is held up counts | : sender held up$
+> threads: any; use: the time until all is sent counts | : time$
+> threads: any; use: the number of calls to the system counts | : writes$ | @a message
+X messages-of-a-handshake-in-packets | if one thread knows all messages of a flight
+N The model has fixed costs for a call, a byte and for waking the writer; measure on your own connection.
+N The queue needs a limit and a rule for the case that it is full, or a slow receiver fills the memory.
+N In the version in which the first one writes for all, one unlucky thread can write for the others for a long time.
+
+== messages-that-resemble-earlier-ones
+P Compress short messages on many connections, where a message often repeats parts of earlier ones.
+S within the bytes on the line: the receiver gets the same messages, but both sides must use the same way
+0 {memory} a coder for each connection, with its table and its window, stays alive between messages
+1 each message is compressed alone
+2 `fasthttp-055` one shared coder; each connection keeps only the last 1 KB of its text, which is loaded as a dictionary
+3 `fasthttp-055` the same with the last 4 KB
+4 `fasthttp-055` the same with the last 16 KB
+5 `rocksdb-065` one fixed text, made from samples, is the dictionary for all connections
+> shape: messages much alike; use: the bytes sent count | ^alike.*bytes sent | @%
+> shape: messages share only their field names; use: the bytes sent count | ^same names only.*bytes sent | @%
+U ^unlike.*bytes sent | messages without common parts get no smaller in any version: send them as they are
+> shape: any; use: the time counts | connections$
+N Do not compress a secret together with text that someone else can choose: the length of the result betrays the secret.
+N A kept text works only if messages arrive complete and in order.
+N If messages have nothing in common, as with random or already compressed data, every version makes them a little longer: send them as they are.
+X compressor-called-for-small-inputs | if the inputs have nothing to do with each other and the memory for each call takes the time
+
+== messages-to-a-thread-with-a-deadline
+P Hand messages to a thread that must not be late, and release their memory afterwards.
+S within when the memory of a used message is released
+0 a queue behind a lock; the receiver holds the lock while it runs and releases all messages that have arrived
+1 {oneeach} `dolphin-298` `snes9x-074` a ring with one index for each side; the receiver releases the messages
+2 {oneeach threads} `redis-141` the ring, and a second one that takes used messages to a third thread, which releases them
+3 {oneeach} `supercollider-080` the ring has a third index: at its next message the sender releases what the receiver has used
+> use: the time of the thread with the deadline counts | ^block of the receiver
+> use: the time of the sender counts | ^sender
+N If there are several senders, give each one a ring of its own.
+N A ring has a fixed size: the sender needs a rule for the case that it is full.
+N If the sender falls silent, the last used messages stay in memory until it sends again.
+A oneeach | if several threads send or receive on the same queue
+
+== method-called-on-an-object
+P An interpreter calls a method of an object with a few arguments.
+S same
+0 an object is made that holds the function and its receiver, and the arguments go into a new list
+1 `cpython-123` the object is made, but the arguments are passed as an address and a number
+2 `cpython-123` `seastar-044` the same, and the object comes from a list of free ones
+3 `cpython-123` `h2o-055` the same, and the object lies in a place of the caller
+4 `luajit-083` one combined instruction finds the function and calls it with the receiver, without the object; the arguments still go into a list
+5 `luajit-083` `cpython-123` the combined instruction, and the arguments by address and number
+> size: any | calls of methods
+X method-of-an-object-by-class-and-name | if finding the function takes the time
+N If the method is stored or passed on instead of called, the object is still needed.
+N The callee must not keep the address of the arguments after it returns.
+N A plain function that is stored in the object itself is called without the receiver: the combined instruction must tell the two apart.
+
+== method-of-an-object-by-class-and-name
+P Find the function for a class and a method name, where a class inherits from its parents.
+S same
+6 the table of the class is searched, then that of its parent, and so on
+7 {fixed} `supercollider-038` one array in which the rows of all names lie over each other; name offset plus class gives the slot, and empty slots are tested
+8 {fixed} `supercollider-038` `sqlite-103` the same, but empty slots point to an entry that fails the usual test
+1 {fixed} `supercollider-038` the same array, with the entries themselves in the slots instead of their addresses
+2 {fixed} `duckstation-099` for each class a list of pages of 32 names; equal pages, mostly empty or inherited ones, are stored once
+3 {fixed memory} a full table with a place for each class and name
+9 a global cache of 4,096 places in front of the search
+10 a cache at each place of a call, for the class seen last
+A fixed | if classes or methods change while the program runs
+> size: about 60 classes | ^60 classes, .*(calls|places with many classes)$
+> size: about 900 classes | ^900 classes, .*(calls|places with many classes)$
+X method-called-on-an-object | if the call itself makes objects and lists
+N Classes and names must be small numbers without large gaps.
+N The caches must be emptied when a class changes, and each thread needs its own or safe reads.
+N The tables are built before; the time for that is not in the numbers.
+
+== methods-found-by-name-in-a-type
+P Look up a few wanted names among the methods of a type; only public methods count.
+S same
+0 for each wanted name all records are loaded, tested for public, and their names compared
+1 `sqlite-003` the hashes of the names are gathered in an array first; a name is compared only if its hash is equal
+2 `sqlite-003` the same array, eight hashes compared at once
+3 {stored} `sqlite-003` the hash stands in each record from the start and is compared before the name
+4 `redis-003` a hash table over the public methods is made for the call
+5 `redis-018` methods and wanted names are sorted, then both lists are walked together
+A stored | if no hash can be stored with the methods when they are loaded
+> size: fewer than about 10 methods | ^6 methods
+> size: 40 methods and more; use: a few names wanted | ^(40|300|3000) methods, .*, 3 wanted
+> size: about 40 methods; use: a third of the names wanted | ^40 methods, .*, 13 wanted
+> size: hundreds of methods and more; use: a third of the names wanted | ^(300|3000) methods, .*, 1000? wanted
+N The hash in the record is made when the type is loaded; that time is not in the numbers.
+N If the same type is asked again, keep the table; then it pays much earlier.
+X equal-records-of-several-fields | if every record must be matched with the first one equal to it
+== metric-kept-under-a-name
+P Count events in a metric that has a name in a report.
+S same
+0 each event looks the metric up by its name in a table
+1 `envoy-161` the metric is looked up once, and its address is kept; each event does an atomic addition
+2 {onewriter} `envoy-161` the address is kept; each event does a plain atomic load and an atomic store
+3 {onewriter} `haproxy-036` each event raises a field of the object it works on anyway; the report reads that field
+A onewriter | if several threads add to the same metric
+> size: any | ^objects:
+N With load and store two threads lose counts if they write at the same time.
+N The report must know every object: an object that ends has to hand its number over before its memory is released.
+N The events here come from one thread; an atomic addition gets much slower when several threads raise the same metric.
+X count-by-metric-name | if the name is put together from parts at each event
+X counters-of-many-objects | if several threads raise the same counter
+
+== middle-and-side-back-to-two-channels
+P Make left and right again from their mean (rounded down) and their difference.
+S same
+0 the lost lowest bit is added back with a branch, then half of sum and difference
+1 `duckstation-301` the same formula without a branch, in a loop that the compiler vectorizes
+2 `sqlite-110` twice the middle OR the lowest bit of the difference
+3 right = middle - (side >> 1), left = right + side
+> size: any | ^middle and side
+X sign-in-the-lowest-bit | if signs that were folded into the lowest bit must be unfolded
+N The first three double the middle: for samples that use all bits of the number type this overflows; the last one does not double it.
+
+== sign-in-the-lowest-bit
+M middle-and-side-back-to-two-channels
+P Unfold whole numbers whose sign was stored in the lowest bit.
+S same
+4 shift right by one, then a branch on the lowest bit that changes the sign
+1 `duckstation-301` the same as a choice between two values, without a branch
+5 `sqlite-110` shift right by one, XOR with 0 or all ones made from the lowest bit
+> size: any | ^unfold the sign
+X middle-and-side-back-to-two-channels | if a mean and a difference are turned back into two channels
+N Shift an unsigned number, so that no sign bit moves in from the left.
+N With random signs the branch guesses wrong for half of the numbers. If nearly all numbers are zero or have the same sign, and each step needs the last result, the versions are nearly equal.
+
+== mirror-of-a-changing-table
+P Keep a dense array with a converted copy of each living object, when some objects change, come or go in each round.
+S within the order of the entries: the patched array holds the same entries in other places
+3 the array is built anew from all living objects
+4 `rocksdb-051` `entt-056` only changed entries are written; the last entry fills a hole; a hash map tells the place of an object
+5 {small} `rocksdb-051` `entt-056` `entt-049` the same, and a plain array from object number to place instead of the map
+6 {small} `rocksdb-051` `entt-056` `entt-049` `bevy-033` the same, but built anew if changed, new and removed objects together are more than seven eighths of all objects
+> rate: up to about 5% of the objects change in a round | (0\.1|5)% change
+> rate: about a third change | 30% change
+> rate: all change | all change
+X changed-entries-sent-to-a-device | if the array is copied to a device and the bytes on the way count
+N The program must report every change; a change that is not reported leaves an old entry in the copy.
+N Measure the limit for building anew. Here patching with an array of places costs as much as building anew only when about nine tenths of the objects change, come or go; a limit of a quarter loses time.
+A small | if the object numbers are large or have wide gaps
+N If the share of changes is not known before, take the version with the measured limit: it is close to the best at every share.
+
+== changed-entries-sent-to-a-device
+M mirror-of-a-changing-table
+P Bring a dense array of entries on a device up to date when some entries changed.
+S same
+0 the whole array is sent
+1 `bevy-141` the changed entries are sent packed, with a list of their places; a short program on the device writes them there
+2 pages of 4 KB with a changed entry are sent whole
+> rate: up to about a third of the entries change, spread over the array; use: the bytes sent count | (0\.1|5|30)% change$ | @bytes
+> rate: all entries change; use: the bytes sent count | all change$ | @bytes
+X mirror-of-a-changing-table | if the time to make the array counts
+N Sending pages pays only if changed entries lie side by side; here they are spread.
+N Two changes for one place in the same list must not run side by side on the device.
+== missing-key-in-short-list
+P Ask a request for a few names, most of which are not among its fields; the list is new for each request.
+S within which value counts if a name occurs twice: the walk finds the first, the place for each name keeps the last
+0 the list is walked and each name compared
+1 `mgba-197` while the list is filled, a filter of 256 bits is filled from four characters and the length; the walk runs only if the filter says perhaps
+2 `mgba-197` the same with four words of 64 bits and a hash over the whole name
+3 {known} `haproxy-009` `curl-050` while the list is filled, a hash without collisions gives the number of a known name, and the value goes to its place
+A known | if the names that will be asked for are not known before
+> size: up to 4 names asked for each request | , (1|4) asked
+> size: about 16 names asked for each request | , 16 asked
+X find-record-key-in-short-list | if the keys are records of many fields and the comparison takes the time
+N The price for a filter or a table is paid for each field while the list is filled, so it depends on how often a list is asked.
+
+== mix-buses-silent-at-each-block
+P Many sound buses must be silent at the start of each block, but only some are written in it.
+S within the sign of zero: a copy keeps a negative zero, an addition to zero makes it positive
+0 all buses are set to zero at the start of the block
+1 `sqlite-052` each bus has a stamp; the first voice of a block copies its samples and sets the stamp, later ones add; a bus with an old stamp is not read
+2 `x264-029` the same with one byte for each bus; all bytes are cleared for each block
+3 `ares-077` a bit for each written bus; at the end of the block only those are set to zero
+4 a list of the written buses; at the end of the block only those are set to zero
+> hits: few or a quarter of the buses written | ^(128 buses, (4|32)|4096 buses, (4|32|128)) written
+> hits: all buses written | ^(128 buses, 128|4096 buses, 4096) written
+X clear-reused-hash-set | if the marked things are the slots of a set
+N With stamps or bytes every reader must look at the mark first: an unwritten bus still holds old samples.
+N A stamp of 32 bits starts again at some time; set all stamps to zero then.
+== mode-for-each-block
+P Find the cheapest of 13 ways to predict a block, where the exact cost of each way takes long.
+S within the total cost: the versions that do not suit a limit of ten percent may cost up to about a quarter more on some pictures, the other short ways up to about a tenth
+0 the exact cost of all 13 ways
+1 {approximate} `speexdsp-005` a quick estimate for all, the exact cost for the best four that are close to the leader
+2 {approximate} a better estimate for all, the exact cost for the best three
+3 {approximate} `speexdsp-005` the quick estimate for all, the better one for six, the exact cost for two
+4 {loose approximate} the winner of the quick estimate is taken
+5 {loose approximate} `x264-007` flat and vertical first, horizontal only if vertical was not better; the rest only on the side that was better
+6 {loose approximate} `x264-007` five ways that stand for a family each, then only the family of the winner
+7 {approximate} `svtav1-033` only the ways of the kind that won for this block in the first search
+8 {approximate} the way that won in the first search is taken without a new choice
+A loose | if the cost must stay within about ten percent on every kind of picture
+> use: a block is searched for the first time | step \d+: ns per block
+> use: the same block is searched again with a slightly other setting | second look: ns per block
+X candidates-with-lower-bounds | if a cheap bound can rule candidates out without a mistake
+N Measure the loss on your own pictures: on smooth and detailed ones a quick estimate loses most, on noisy ones hardly anything.
+
+== mode-known-by-the-caller
+P A function gets a mode as an argument and tests it at each call, though every caller passes a constant.
+S same
+0 one function that tests the mode inside
+1 `melonds-011` one function for each mode, called directly by those who know it
+> size: any | ^memory reads
+X pixel-format-chosen-at-run-time | if the mode is a format that decides about every element of a loop
+X timer-ticks-one-at-a-time | if the argument is a count and a set of switches
+X handlers-of-a-block-in-a-row | if the known number is the length of a list of functions
+N Make the functions from one source (a template or a macro), so that the forms cannot drift apart.
+== pixel-format-chosen-at-run-time
+M mode-known-by-the-caller
+P Convert many pixels to a format that is chosen while the program runs.
+S same
+2 a call through a pointer for each pixel
+3 one loop; the format is read from the settings and tested for each pixel
+4 one loop; the format is an argument of the function
+5 {fixed} `snes9x-011` one loop with the format built in when the program is compiled
+A fixed | if the format can change while the program runs
+> size: any | pixels of a chosen format
+X mode-known-by-the-caller | if the mode is tested once in each call and not for each element
+N The compiler moves the test out of the loop if it can see that the format stays the same; look at the machine code after a change.
+N Read the format into a local variable before the loop. If it is read again for each pixel, the test stays in the loop, and the loop cannot use vector steps.
+
+== timer-ticks-one-at-a-time
+M mode-known-by-the-caller
+P Advance a timer by several ticks, where switches tell what each tick has to do.
+S same
+6 a call for each tick; the switches are tested in each one
+7 {unseen} one call; the number of ticks is an argument, and the loop is inside
+8 {constant unseen} `ares-094` one call; number and switches are built in, and the switches are tested once outside
+A constant | if the number of ticks is not a constant at the place of the call
+> size: 8 ticks at a time | 8 ticks at a time
+X mode-known-by-the-caller | if there is one test and no loop
+A unseen | if something looks at the timer or changes its switches between two ticks of a group
+
+== handlers-of-a-block-in-a-row
+M mode-known-by-the-caller
+P Call the handlers of a block of instructions, one after the other.
+S same
+9 a loop over the list of handlers
+10 `flycast-020` one runner for each length, in which the calls stand one below the other; the block keeps the address of its runner
+> size: blocks of 1 to 16 handlers | ^blocks of 1 to 16
+> size: blocks of 1 to 4 handlers | ^blocks of 1 to 4
+X mode-known-by-the-caller | if the known argument is a mode and not a length
+N The gain comes from calls that the processor can tell apart by their address; with very many blocks it gets small.
+N Lists that are longer than the longest runner need the loop or several runners.
+== modules-entered-in-a-global-table
+P Many short instances of modules start and end in several threads; a global table tells to which module an address belongs.
+S within how long a module stays in the table: in the last version it stays while no instance of it runs
+0 each instance enters its module and takes it out again, both under the write lock
+1 the entry has a counter that is changed under the read lock; the write lock is taken only for the first and the last use
+2 {apart} `rocksdb-161` 16 tables with a lock each, chosen by the address
+3 `envoy-110` the module is entered once when it is made; an instance only holds a counted reference to it
+> size: any | per instance
+N The module must leave the table before its code is released, and nobody may still ask for its addresses then.
+A apart | if one module can lie in the areas of two tables
+
+== most-frequent-keys
+P Find the most frequent keys of a long stream.
+S within estimates: the small tables find most of the frequent keys, not always all of them, and their counts are too low or too high
+0 a hash map with an exact count for each key
+1 {approximate} `dragonfly-015` 2 rows of 256 cells with a key and a count; another key lowers the count with a probability that falls as the count grows
+2 {approximate} `dragonfly-015` the same with 1 row of 512 cells
+3 {approximate} `dragonfly-015` the same with 4 rows of 1,024 cells
+4 {approximate} `duckdb-017` 256 counters in order of their count; a new key takes over the smallest one
+5 {approximate} `duckdb-017` the same, with a small table of counts in front that keeps rare keys out
+6 {approximate} `redis-082` 8 bits in the entry that each key has anyway, raised with falling probability
+> size: about 10,000 different keys | ^10000 keys
+> size: about a million different keys; shape: some keys much more frequent than others | ^1000000 keys, skew (1\.1|0\.8)$
+U skew 0$ | all keys are equally frequent, so there is nothing to find
+N With one row, two frequent keys that share a cell push each other out; two rows make that rare.
+N The 8 bits in the entry are for keys that are stored anyway: the time to enter the keys is not in the numbers. The search for the entry is in them, though a store makes it anyway.
+
+== mostly-tiny-sets
+P Each of many objects owns a set of small numbers; most sets have no or one member.
+S same
+0 a hash table for each set
+1 an ordered tree of the library for each set
+2 a sorted array for each set
+3 {fits} `duckdb-064` `netty-036` one word for each set: its lowest bits tell whether the rest is one member or the address of a larger form (a sorted array, above 127 members a hash table)
+4 `abseil-095` 16 bytes for each set, which hold either 3 members or the address of the same larger forms
+> size: no or one member; use: the time counts | ^0 or 1 members, (add|is|list)
+> size: 2 to 10 members; use: members are added | ^2 to 10 members, add
+> size: 2 to 10 members; use: asked or listed much more often than changed | ^2 to 10 members, (is|list)
+> size: mostly tiny, a few with thousands; use: members are added and asked for | ^mixed.*, (add|is it a member)
+> size: mostly tiny, a few with thousands; use: listed in order | ^mixed.*, list
+> size: no or one member; use: the memory counts | ^0 or 1 members, memory | @bytes
+> size: 2 to 10 members; use: the memory counts | ^2 to 10 members, memory | @bytes
+> size: mostly tiny, a few with thousands; use: the memory counts | ^mixed.*, memory | @bytes
+X short-text-in-each-object | if the members are the characters of a text
+X few-items-in-each-object | if each object holds a list, where order and repeats count
+X none-one-or-several-members | if the set is one word of 64 bits and you only ask whether it has none, one or several members
+N Three members fit into 16 bytes only if a member has 32 bits.
+A fits | if a member does not fit beside the bits of the mark, such as any 64-bit number
+X events-with-a-few-values-copied-into-a-queue | if the objects are events that are copied into a queue and freed again
+== motion-of-blocks-between-pictures
+P For each block of a picture find the place in another picture that looks most alike.
+S within the difference that is left. On pictures that moved, the versions that do not suit a limit of ten percent leave up to about a seventh more in the cases here, those that do not suit a limit of one percent less than a tenth, the others at most about one percent
+1 every position in the window is compared in full
+2 {far loose approximate} only every second row is compared
+3 {approximate} `svtav1-010` one test tells whether even and odd rows give the same error; only then every second row is compared
+4 {far loose approximate} `opus-005` a picture of a quarter of the size is searched first, then a small window around its best place
+5 {loose approximate} `opus-005` the same, with small windows around its three best places
+6 {far loose approximate} `svtav1-011` a coarse look sets the size of the window: small if the match is good and near
+7 {approximate} `zstd-003` `x264-044` the place without a move is tested first; if it is good enough, there is no search
+8 {far loose approximate} `zstd-003` `x264-044` `opus-005` the same, and the small picture for all other blocks
+A loose | if the difference may grow by no more than about one percent
+> hits: most blocks did not move | ^still: ns
+> hits: most blocks moved | ^(small moves|large moves|smooth, large moves|two interleaved pictures|faint still rows between moving ones): ns
+U ^noisy | in strong noise the small picture and the coarse look miss the right place and leave far more difference; the test of the rows, the test for no move and the full search find it
+X small-moves-from-the-neighbours | if blocks move little and mostly like their neighbours
+X best-of-several-source-pictures | if there are several pictures to choose from
+N Every second row alone goes badly wrong for pictures of two fields or with still rows between moving ones; the test in front catches that.
+A far | if the difference may grow by no more than about ten percent
+N In strong noise the small picture and the coarse look miss the right place and leave far more difference; the full search, the test of the rows and the test for no move find it.
+N The small pictures are made once for each picture; that time is not in the numbers.
+
+== small-moves-from-the-neighbours
+M motion-of-blocks-between-pictures
+P Find where a block came from when it moved little or like the blocks beside it.
+S within the difference that is left: the walk stops at the first place that is better than all around it. For small moves that costs at most about one percent, for far moves or noise it can leave several times the difference
+1 every position in the window is compared in full
+9 {approximate} `ffmpeg-006` the moves of the left and upper block are tried first, then small steps to the best neighbour place
+10 {approximate} `ffmpeg-006` the same start, then steps in a hexagon
+11 {approximate} `ffmpeg-006` `x264-002` the hexagon, but each step tests only the places that the last one did not
+> hits: blocks do not move | ^still: ns
+> hits: blocks move by a few samples | ^small moves: ns
+U ^(large|noisy|smooth|two|faint) | the walk gets stuck far from the right place and leaves several times the difference
+X motion-of-blocks-between-pictures | if blocks move far, or the picture is noisy
+N Test the result: if the difference at the end is large, start a wider search for this block.
+
+== best-of-several-source-pictures
+M motion-of-blocks-between-pictures
+P Find the best match of a block in one of four pictures.
+S within the difference that is left: a picture that is left out may have held the best place. The versions that do not suit a limit of one percent may leave up to about a quarter more
+12 each of the four pictures is searched by itself: a coarse search, then small windows around its three best places
+13 {loose approximate} `speexdsp-005` a coarse search in all four; those that are more than 20 percent worse than the best are left out
+14 {loose approximate} `speexdsp-005` the same with a limit of 100 percent
+15 {loose approximate} a coarse search in all four; only the three best places of all are searched finely
+16 {approximate} `x264-013` the pictures are searched in turn, and the search ends at the first one with a good match
+A loose | if the difference may grow by no more than about one percent
+> hits: the first picture mostly holds a good match | ^four sources, (still|small moves|large moves|smooth, large moves): ns
+> hits: a good match is rare | ^four sources, (noisy, large moves|two interleaved pictures|faint still rows between moving ones): ns
+X motion-of-blocks-between-pictures | if there is one picture, or to make the search in each of them faster
+N The early end lives from a good order: put the picture first that won most often, usually the nearest in time.
+N The first version is a short search too: for the exact best place each picture needs the full search.
+N The small pictures are made once for each picture; that time is not in the numbers.

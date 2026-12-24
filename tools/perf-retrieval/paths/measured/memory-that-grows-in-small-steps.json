@@ -1,0 +1,9 @@
+{"versions":["rights of the whole range each time","curl-076","redis-025 opened in doubling steps, size tested (adaptation)","all open, size tested at each access"],"cases":{
+"4 MB reserved, never grows, start sizes differ, one run":{"unit":"ns","base":{"0":52270,"1":10500,"2":9927,"3":146.1},"native":{"0":52870,"1":10640,"2":10130,"3":142.8}},
+"4 MB reserved, 3 steps, one run":{"unit":"ns","base":{"0":184000,"1":33970,"2":34290,"3":606.3},"native":{"0":186600,"1":34090,"2":34420,"3":612.1}},
+"4 MB reserved, 40 steps, one run":{"unit":"ns","base":{"0":2990000,"1":401300,"2":390900,"3":6736},"native":{"0":3026000,"1":423000,"2":402200,"3":7008}},
+"64 MB reserved, never grows, start sizes differ, one run":{"unit":"ns","base":{"0":122000,"1":12840,"2":12600,"3":146.9},"native":{"0":122300,"1":12910,"2":12900,"3":143.4}},
+"64 MB reserved, 3 steps, one run":{"unit":"ns","base":{"0":255600,"1":39180,"2":39520,"3":611.5},"native":{"0":257100,"1":39220,"2":39000,"3":613.5}},
+"64 MB reserved, 40 steps, one run":{"unit":"ns","base":{"0":3057000,"1":406800,"2":393900,"3":6872},"native":{"0":3062000,"1":405600,"2":393600,"3":6555}},
+"64 MB reserved, 900 steps, one run":{"unit":"ns","base":{"0":197800000,"1":12740000,"2":12260000,"3":694600},"native":{"0":197000000,"1":12620000,"2":12180000,"3":683700}}
+}}

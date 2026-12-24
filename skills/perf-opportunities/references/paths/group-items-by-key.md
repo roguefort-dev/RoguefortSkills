@@ -23,4 +23,5 @@ Problem: Build, for each key, the list of its items.
 
 - See the path `items-of-each-key-read-in-order` for the time to read the lists.
 - See the path `append-to-rows-of-a-packed-table` if items still arrive after the first reading.
+- See the path `notes-of-each-member` if the lists are built and then asked for some or all keys.
 - The counted forms and F need all items before the first list can be used.

@@ -42,6 +42,7 @@ S same
 > size: groups of about 1,000 rows | groups of 1000, (number|text) first$
 N A and B are right only if the rows are sorted, and "equal" must mean the same as in the sort. C, D and E need only equal rows side by side.
 N Test for an empty table first: as written here, C, D and E report one end for it, A and B none.
+X neighbouring-rows-differ | if a mark for each row is needed, or the rows have several key columns
 == group-of-a-token-kind
 P Say for each token of a source text whether its kind belongs to a fixed group of kinds, such as the assignment operators.
 S same
@@ -59,7 +60,7 @@ X binding-strength-of-a-token | if the question is how tightly an operator binds
 N The tables need a place for every value that a kind can have. With more than 256 kinds they grow.
 N In E two groups that overlap can not always both have their numbers in a row.
 N If the answers are added up, count them in bytes, at most 255 at a time, and add each count to the large counter. A compiler without wide vectors otherwise widens every answer to 64 bits. Counted in bytes, the range test of E is the fastest in every build.
-
+X kind-and-its-parents | if the kinds inherit from each other and the question is whether one is a heir of another
 == several-groups-of-a-token-kind
 M group-of-a-token-kind
 P Ask for each token of a source text whether its kind belongs to each of three fixed groups.

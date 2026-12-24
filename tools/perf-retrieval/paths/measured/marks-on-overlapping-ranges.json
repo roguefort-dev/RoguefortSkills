@@ -1,0 +1,13 @@
+{"versions":["every range item by item","harfbuzz long ranges left out","kafka-011 begins and ends, one sweep","farthest end for each start, one sweep"],"cases":{
+"60 items, 60 ranges of 2 to 6, ns per range":{"unit":"ns","base":{"0":1.569,"1":1.999,"2":1.025,"3":1.051},"native":{"0":2.533,"1":2.575,"2":1.158,"3":1.206}},
+"60 items, 60 half of up to 200, half of up to all, ns per range":{"unit":"ns","base":{"0":7.507,"1":7.537,"2":0.9964,"3":1.161},"native":{"0":12.62,"1":12.56,"2":1.169,"3":1.241}},
+"60 items, 60 of a half to all, ns per range":{"unit":"ns","base":{"0":11.04,"1":11.03,"2":1.035,"3":1.145},"native":{"0":16.47,"1":16.4,"2":1.197,"3":1.224}},
+"3000 items, 3000 ranges of 2 to 6, ns per range":{"unit":"ns","base":{"0":5.07,"1":5.087,"2":0.8799,"3":1.08},"native":{"0":7.044,"1":7.087,"2":0.9723,"3":1.24}},
+"3000 items, 3000 of up to 200, ns per range":{"unit":"ns","base":{"0":27.62,"1":27.91,"2":0.8411,"3":1.021},"native":{"0":42,"1":42.71,"2":0.954,"3":1.2}},
+"3000 items, 2000 half of up to 200, half of up to all, ns per range":{"unit":"ns","base":{"0":168.3,"1":17.22,"2":1.049,"3":1.221},"native":{"0":283.1,"1":25.68,"2":1.23,"3":1.456}},
+"3000 items, 2000 of a half to all, ns per range":{"unit":"ns","base":{"0":449.1,"1":0.5729,"2":1.056,"3":1.227},"native":{"0":780.9,"1":0.809,"2":1.235,"3":1.461}},
+"100000 items, 20000 ranges of 2 to 6, ns per range":{"unit":"ns","base":{"0":5.933,"1":5.97,"2":6.862,"3":7.537},"native":{"0":8.295,"1":8.27,"2":8.035,"3":8.412}},
+"100000 items, 20000 of up to 200, ns per range":{"unit":"ns","base":{"0":31.55,"1":31.54,"2":3.111,"3":3.343},"native":{"0":49.28,"1":49.69,"2":3.566,"3":4.119}},
+"100000 items, 2000 half of up to 200, half of up to all, ns per range":{"unit":"ns","base":{"0":4706,"1":25.11,"2":23.7,"3":29.1},"native":{"0":8234,"1":40.02,"2":28.72,"3":36.11}},
+"100000 items, 2000 of a half to all, ns per range":{"unit":"ns","base":{"0":14900,"1":7.933,"2":23.49,"3":32.16},"native":{"0":25870,"1":14.76,"2":28.72,"3":39.5}}
+}}

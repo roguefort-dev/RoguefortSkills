@@ -1,0 +1,8 @@
+{"versions":["original: switch over constants","switch outside the loop","vectorscan-092 variable shift instead of a switch, one count","vectorscan-092 variable shift instead of a switch, count per lane","fmt-037 multiply by a power of two from a table","one lane after the other"],"cases":{
+"1 registers in a call, counts at random: ns per call":{"unit":"ns","base":{"0":5.647,"1":6.231,"2":0.7727,"3":0.7732,"4":1.02,"5":0.9884},"native":{"0":5.608,"1":6.225,"2":0.7982,"3":0.8362,"4":1.054,"5":0.9102}},
+"1 registers in a call, a new count every 200 calls: ns per call":{"unit":"ns","base":{"0":1.802,"1":1.479,"2":0.7763,"3":0.7766,"4":1.03,"5":0.9502},"native":{"0":1.94,"1":1.804,"2":0.8096,"3":0.8403,"4":1.064,"5":0.8617}},
+"1 registers in a call, always 7: ns per call":{"unit":"ns","base":{"0":1.54,"1":0.9727,"2":0.7799,"3":0.7805,"4":1.035,"5":0.9707},"native":{"0":1.355,"1":1.356,"2":0.8134,"3":0.8427,"4":1.069,"5":0.8751}},
+"64 registers in a call, counts at random: ns per call":{"unit":"ns","base":{"0":70.8,"1":14.73,"2":8.634,"3":8.343,"4":24.83,"5":24.81},"native":{"0":48.91,"1":13.09,"2":14.29,"3":7.717,"4":17.83,"5":13.96}},
+"64 registers in a call, a new count every 200 calls: ns per call":{"unit":"ns","base":{"0":61.86,"1":8.446,"2":8.641,"3":8.384,"4":24.95,"5":24.68},"native":{"0":42.42,"1":9.465,"2":14.28,"3":7.63,"4":17.83,"5":13.89}},
+"64 registers in a call, always 7: ns per call":{"unit":"ns","base":{"0":74.58,"1":8.337,"2":8.637,"3":8.387,"4":24.98,"5":25.13},"native":{"0":31.28,"1":9.645,"2":14.29,"3":7.707,"4":17.83,"5":13.73}}
+}}

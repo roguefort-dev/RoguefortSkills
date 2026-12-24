@@ -28,6 +28,7 @@ S same
 > size: 2,000 records or more; hits: half of the records or more are different | ^(2,000|20,000) records, (half of them|different only|one code)
 X equal-instructions-joined | if every record has the same few small fields
 N A field that is missing in the hash gives a right result, but all records that differ only there meet in one place.
+X methods-found-by-name-in-a-type | if a few names are looked up in a list, and equal records are not joined
 == equal-texts-in-an-arena
 P Compare two texts of the same length that lie somewhere in large blocks of memory.
 S same
@@ -71,6 +72,8 @@ S same
 X write-that-reaches-a-read | if a read needs the last write of its variable in the blocks above it
 N C, D and E need the scopes to be walked one after the other, each one with all scopes inside it before the next.
 N E needs scopes that are numbered in the order of the walk, with the last number inside each scope known before.
+X names-in-nested-blocks | if an inner entry hides an outer one of the same name
+X nested-blocks-without-hidden-names | if names are declared in blocks and looked up later
 == equality-of-secret-bytes
 P Test whether two byte strings are equal, such as a token and the expected one.
 S same
@@ -288,6 +291,7 @@ S within the order of matches at the same place
 X merge-sorted-inputs | if the inputs are sorted rows in memory, and moving on to the next row costs almost nothing
 X merge-blocks-that-rarely-overlap | if whole blocks of rows can be copied
 X merge-runs-of-plain-numbers | if plain numbers in memory are merged
+X names-in-stacked-tables-with-deletions | if newer tables hide or delete entries of older ones
 == events-wanted-by-a-filter
 P Describe only those events that a filter of names, prefixes and patterns wants.
 S same
@@ -323,6 +327,7 @@ A frozen | if the source changes its values after the copy, or its memory must n
 N In B the pointer must be set again when a record moves.
 N E writes behind the end of its block if an event has more values than fit. Test the number, and take a block from the allocator for longer ones.
 N If several threads copy and free, the counter of F must be atomic. Here it is not.
+X mostly-tiny-sets | if the few values are a set that stays with its object
 == everything-reached-from-a-few-nodes
 P Collect all nodes of a graph that can be reached from a few given ones.
 S within the order of the nodes
@@ -369,6 +374,7 @@ A single | if the first one of several equal texts is wanted
 > shape: texts that differ in their first bytes | random texts
 > shape: long texts with the same start | long texts, same start
 N E and F need texts that are sorted by the values of their bytes, not by the rules of a language.
+X keys-that-begin-alike | if the first key that is not below the wanted one is needed, or all texts of a block begin alike
 == exclude-a-rare-operation
 P A frequent operation runs in many threads, and a rare one must not run at the same time as any of them.
 S same

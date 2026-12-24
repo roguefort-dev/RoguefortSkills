@@ -382,7 +382,7 @@ X answers-spread-until-nothing-changes | if each entry holds its few successors 
 N A and D need one pass for each step of a chain that is listed from its first caller: choose C if such lists can come.
 > size: many thousands of functions; hits: about one in 100 is marked; order: calls in no special order | ^100000 functions, .*one in 100 marked$
 > hits: about a third are marked; order: calls in no special order | a third marked$
-
+X nodes-visited-until-stable | if the values of the nodes can change several times
 == gains-between-two-speakers
 P Compute the cosine and the sine of one angle between 0 and a quarter turn, as gains for two speakers.
 S within the error of 32-bit floats for D and E, below a thousandth for B, C and F
@@ -478,6 +478,7 @@ N Versions are numbers of 32 bits: clear the stored ones when the count wraps ar
 N Take the versions of all tables from one counter, or two tables can have the same one. Deleting a name must change it too, and in D also making the table larger.
 N In B, D and E each thread needs its own stored places.
 N Put the comparison of the versions into the loop itself and the search into a function of its own: a call for each read costs more than the comparison.
+X is-this-message-wanted | if the question is whether a message of some level is wanted
 
 == glow-of-spots-on-a-row
 P Add soft spots with the shape of a bell curve to a row of samples.

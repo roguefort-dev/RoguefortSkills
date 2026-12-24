@@ -14,11 +14,11 @@ Problem: Pick k items one by one, each time the one furthest from all items pick
 
 ## Go straight to
 
-- size: 64 picks or more; shape: hardly any items equal: **G** (`faiss-013` + `astcenc-057`). Gain over A 51-142x, B 3.2-4.6x, C 1.87-2.4x, D 2.2-2.8x, E 3.1-4.5x, F 4.5-5.6x.
-  - On a processor without AVX2: **C** (`faiss-013`). Gain over A 24-60x, B 1.92-2.5x, D 1.05-1.23x, E 1.50-2.2x, F 2.6-2.9x.
-- size: 64 picks or more; shape: nine of ten items equal to another: **F** (`faiss-013` + `faiss-019`). Gain over A 160-232x, B 6.5-7.0x, C 2.8-3.7x, D 3.1-3.9x, E 5.9-6.9x, G 1.43-1.65x.
-- size: about 6 picks: **G** (`faiss-013` + `astcenc-057`). Gain over A 1.85-2.1x, B 1.11-1.77x, C 1.50-1.66x, D 1.70-1.95x, E 1.98-2.2x, F 5.7-8.9x.
-  - On a processor without AVX2: **C** (`faiss-013`). Gain over A 1.25x, B 1.06x, D 1.17x, E 1.34x, F 5.4x.
+- size: 64 picks or more; shape: hardly any items equal: **G** (`faiss-013` + `astcenc-057`). Gain over A 40-144x, B 3.2-5.0x, C 1.54-2.5x, D 1.70-2.9x, E 3.1-4.6x, F 3.8-5.1x.
+  - On a processor without AVX2: **C** (`faiss-013`). Gain over A 24-55x, B 2.0-2.4x, D 0.92-1.10x, E 1.41-2.2x, F 2.0-2.8x.
+- size: 64 picks or more; shape: nine of ten items equal to another: **F** (`faiss-013` + `faiss-019`). Gain over A 202-310x, B 7.9-8.9x, C 3.2-4.8x, D 3.4-5.2x, E 7.1-8.9x, G 2.0-2.1x.
+- size: about 6 picks: **G** (`faiss-013` + `astcenc-057`). Gain over A 1.89-2.4x, B 1.14-1.64x, C 1.41-1.50x, D 1.70-1.83x, E 1.98-2.1x, F 3.5-5.1x.
+  - On a processor without AVX2: **C** (`faiss-013`). Gain over A 1.69x, B 1.16x, D 1.30x, E 1.46x, F 3.6x.
 - Anything else: **C** (`faiss-013`), the best over all measured cases without special needs.
 
 ## Notes

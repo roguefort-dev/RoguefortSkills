@@ -17,5 +17,6 @@ Problem: Compute a formula such as y = (a + b) * c - d for each place of long ar
 ## Notes
 
 - See the path `matrix-product-plus-a-list` if one part of the formula is a matrix product.
+- See the path `many-inputs-mixed-into-one-buffer` if the formula is only the sum of many arrays.
 - E is for operations that exist only as finished functions over arrays.
 - If the compiler may join a product and a sum into one operation with one rounding, D can differ from the others in the last bit.

@@ -1,0 +1,14 @@
+{"versions":["minimum and maximum, one box","embree-near-and-far-side, one box","minimum and maximum, 4 lanes","embree-near-and-far-side, 4 lanes","embree-fold-constants 4 lanes","minimum and maximum, widened","sign, widened","embree-put-the-tolerance-into-the-constants"],"cases":{
+"64 boxes, rays one way, ns per box":{"unit":"ns","base":{"0":0.9559,"1":0.8878,"2":0.474,"3":0.3841,"4":0.3905},"native":{"0":1.584,"1":1.637,"2":0.4677,"3":0.3829,"4":0.2766}},
+"64 boxes with margin, rays one way, ns per box":{"unit":"ns","base":{"5":0.4902,"6":0.4036,"7":0.3967},"native":{"5":0.4704,"6":0.3909,"7":0.378}},
+"64 boxes, rays in all directions, ns per box":{"unit":"ns","base":{"0":0.9714,"1":0.902,"2":0.4772,"3":0.3901,"4":0.3928},"native":{"0":1.583,"1":1.642,"2":0.4699,"3":0.3839,"4":0.2795}},
+"64 boxes with margin, rays in all directions, ns per box":{"unit":"ns","base":{"5":0.4905,"6":0.4038,"7":0.397},"native":{"5":0.4697,"6":0.3909,"7":0.3787}},
+"4000 boxes, rays one way, ns per box":{"unit":"ns","base":{"0":0.9506,"1":0.8273,"2":0.4661,"3":0.3221,"4":0.3194},"native":{"0":1.465,"1":1.477,"2":0.4684,"3":0.3286,"4":0.2271}},
+"4000 boxes with margin, rays one way, ns per box":{"unit":"ns","base":{"5":0.4791,"6":0.3364,"7":0.3234},"native":{"5":0.4673,"6":0.3389,"7":0.3294}},
+"4000 boxes, rays in all directions, ns per box":{"unit":"ns","base":{"0":0.9505,"1":0.8277,"2":0.4661,"3":0.3221,"4":0.3196},"native":{"0":1.468,"1":1.482,"2":0.4744,"3":0.3294,"4":0.2268}},
+"4000 boxes with margin, rays in all directions, ns per box":{"unit":"ns","base":{"5":0.4789,"6":0.3366,"7":0.3239},"native":{"5":0.4675,"6":0.3372,"7":0.3237}},
+"200000 boxes, rays one way, ns per box":{"unit":"ns","base":{"0":0.9546,"1":0.8344,"2":0.4661,"3":0.3206,"4":0.3244},"native":{"0":1.667,"1":1.628,"2":0.469,"3":0.3301,"4":0.232}},
+"200000 boxes with margin, rays one way, ns per box":{"unit":"ns","base":{"5":0.4788,"6":0.3289,"7":0.3222},"native":{"5":0.4706,"6":0.3367,"7":0.3308}},
+"200000 boxes, rays in all directions, ns per box":{"unit":"ns","base":{"0":0.9581,"1":0.8344,"2":0.4686,"3":0.3214,"4":0.3261},"native":{"0":1.638,"1":1.632,"2":0.4689,"3":0.3232,"4":0.2249}},
+"200000 boxes with margin, rays in all directions, ns per box":{"unit":"ns","base":{"5":0.4784,"6":0.3285,"7":0.3236},"native":{"5":0.4739,"6":0.3389,"7":0.3319}}
+}}

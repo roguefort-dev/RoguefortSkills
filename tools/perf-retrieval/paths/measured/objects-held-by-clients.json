@@ -1,0 +1,18 @@
+{"versions":["a set in each object, all objects asked","a short list in each object, all asked","arrow-036 a set in each client, a number in the object","dolphin-261 sets on both sides","duckdb-101 a bit for each object in each client"],"cases":{
+"1000 objects, 4 clients with 10 each, give back and take":{"unit":"ns","base":{"0":6.933,"1":2.647,"2":15.43,"3":18.31,"4":2.233},"native":{"0":6.77,"1":2.672,"2":15.92,"3":18.19,"4":2.127}},
+"1000 objects, 4 clients with 10 each, leave and come back":{"unit":"ns","base":{"0":162,"1":24.99,"2":9.6,"3":13.98,"4":2.77},"native":{"0":144.5,"1":25.19,"2":9,"3":13.31,"4":2.433}},
+"1000 objects, 4 clients with 300 each, give back and take":{"unit":"ns","base":{"0":13.55,"1":2.855,"2":8.129,"3":14.74,"4":1.674},"native":{"0":7.463,"1":2.957,"2":8.286,"3":18.06,"4":1.598}},
+"1000 objects, 4 clients with 300 each, leave and come back":{"unit":"ns","base":{"0":16.18,"1":5.947,"2":5.053,"3":11.82,"4":1.63},"native":{"0":14.94,"1":6.014,"2":4.635,"3":12.82,"4":1.408}},
+"1000 objects, 64 clients with 10 each, give back and take":{"unit":"ns","base":{"0":7.7,"1":3.08,"2":15.91,"3":18.98,"4":2.217},"native":{"0":7.707,"1":3.265,"2":16.35,"3":20.59,"4":2.168}},
+"1000 objects, 64 clients with 10 each, leave and come back":{"unit":"ns","base":{"0":169.5,"1":73.77,"2":9.22,"3":17.19,"4":2.597},"native":{"0":153.8,"1":74.25,"2":8.727,"3":14.27,"4":2.66}},
+"1000 objects, 64 clients with 300 each, give back and take":{"unit":"ns","base":{"0":10.15,"1":18.8,"2":9.781,"3":19.7,"4":1.779},"native":{"0":11.27,"1":19.07,"2":10.08,"3":19.46,"4":1.589}},
+"1000 objects, 64 clients with 300 each, leave and come back":{"unit":"ns","base":{"0":25.08,"1":36.26,"2":5.93,"3":15.29,"4":1.373},"native":{"0":25.07,"1":37.28,"2":5.277,"3":14.88,"4":1.21}},
+"100000 objects, 4 clients with 10 each, give back and take":{"unit":"ns","base":{"0":8.597,"1":2.91,"2":16.03,"3":17.79,"4":2.105},"native":{"0":6.82,"1":2.917,"2":16.42,"3":19.87,"4":2.02}},
+"100000 objects, 4 clients with 10 each, leave and come back":{"unit":"ns","base":{"0":15410,"1":2115,"2":9.843,"3":13.11,"4":37.4},"native":{"0":13490,"1":2099,"2":9.247,"3":12.41,"4":38.02}},
+"100000 objects, 4 clients with 300 each, give back and take":{"unit":"ns","base":{"0":13.77,"1":2.951,"2":8.4,"3":15.46,"4":1.969},"native":{"0":13.94,"1":3.021,"2":8.467,"3":15.52,"4":1.785}},
+"100000 objects, 4 clients with 300 each, leave and come back":{"unit":"ns","base":{"0":533.3,"1":103.1,"2":5.583,"3":17.73,"4":3.744},"native":{"0":480.2,"1":103.6,"2":5.082,"3":15.53,"4":3.211}},
+"100000 objects, 64 clients with 10 each, give back and take":{"unit":"ns","base":{"0":9.707,"1":3.36,"2":15.73,"3":19.02,"4":2.627},"native":{"0":8.367,"1":3.442,"2":16.54,"3":19.19,"4":2.558}},
+"100000 objects, 64 clients with 10 each, leave and come back":{"unit":"ns","base":{"0":15410,"1":2518,"2":10.16,"3":15.81,"4":41.28},"native":{"0":13590,"1":2492,"2":9.887,"3":15.35,"4":42.55}},
+"100000 objects, 64 clients with 300 each, give back and take":{"unit":"ns","base":{"0":14.18,"1":4.42,"2":9.82,"3":19.78,"4":2.251},"native":{"0":14.09,"1":4.82,"2":10.13,"3":19.65,"4":2.006}},
+"100000 objects, 64 clients with 300 each, leave and come back":{"unit":"ns","base":{"0":571.7,"1":390.2,"2":7.556,"3":19.33,"4":9.457},"native":{"0":558.7,"1":387.2,"2":7.446,"3":18.35,"4":9.341}}
+}}

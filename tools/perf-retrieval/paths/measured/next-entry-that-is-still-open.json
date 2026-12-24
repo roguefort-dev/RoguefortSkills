@@ -1,0 +1,11 @@
+{"versions":["start: from the front, a flag in the record","haproxy-003 (nginx-020)","jemalloc-002: bits, from the front","jemalloc-002: bits, first word remembered","nats-026: jumps over finished runs"],"cases":{
+"1000 entries, in order":{"unit":"ns","base":{"0":103.7,"1":1.332,"2":3.578,"3":1.463,"4":1.393},"native":{"0":101.7,"1":1.334,"2":3.579,"3":1.373,"4":1.802}},
+"1000 entries, a folder further back first":{"unit":"ns","base":{"0":96.96,"1":1.981,"2":3.939,"3":1.784,"4":1.888},"native":{"0":97.28,"1":2.016,"2":3.948,"3":1.694,"4":2.255}},
+"1000 entries, also opened again":{"unit":"ns","base":{"0":96.42,"1":2.073,"2":4.033,"3":1.851,"4":2.666},"native":{"0":96.37,"1":2.082,"2":4.011,"3":1.785,"4":2.978}},
+"30000 entries, in order":{"unit":"ns","base":{"0":3176,"1":1.472,"2":48.61,"3":1.487,"4":2.12},"native":{"0":3164,"1":1.458,"2":48.66,"3":1.39,"4":1.678}},
+"30000 entries, a folder further back first":{"unit":"ns","base":{"0":3081,"1":2.349,"2":47.22,"3":1.873,"4":1.977},"native":{"0":3005,"1":2.341,"2":47.17,"3":1.862,"4":2.271}},
+"30000 entries, also opened again":{"unit":"ns","base":{"0":3006,"1":2.429,"2":47.33,"3":1.954,"4":2.868},"native":{"0":2990,"1":2.41,"2":46.92,"3":1.918,"4":3.142}},
+"1000000 entries, in order":{"unit":"ns","base":{"1":1.459,"3":1.523,"4":1.929},"native":{"1":1.457,"3":1.422,"4":2.012}},
+"1000000 entries, a folder further back first":{"unit":"ns","base":{"1":2.729,"3":1.904,"4":2.007},"native":{"1":2.672,"3":1.86,"4":2.274}},
+"1000000 entries, also opened again":{"unit":"ns","base":{"1":2.736,"3":1.946,"4":2.842},"native":{"1":2.716,"3":1.913,"4":3.082}}
+}}

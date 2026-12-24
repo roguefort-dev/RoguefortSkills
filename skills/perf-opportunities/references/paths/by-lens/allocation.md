@@ -1,4 +1,4 @@
-# Problems: allocation (62)
+# Problems: allocation (94)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -25,7 +25,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - commands-recorded-and-played | Record commands of different sizes in a list and carry them out later in the same order.
 - compressor-called-for-small-inputs | Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
 - compute-then-write-strips | Compute a result strip by strip and write each strip to a file.
+- context-for-each-request | Have a context with several parts of its own (buffers, a list, a hash table) ready for each request.
 - contexts-that-are-rarely-read | Give each nested call a context that depends on all its callers, although hardly any call reads it.
+- copy-of-a-sparse-block | Copy a block in which only the first diagonals hold anything.
 - decode-to-scratch-buffer | Decode a message whose decoded length is not known and hand it over in one piece.
 - decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
 - delete-all-entries | Empty a cache with a hash table and a list by age, whose entries were allocated one by one.
@@ -46,23 +48,53 @@ Format: `page | problem`. The page is ../<page>.md.
 - front-of-a-list-handed-out | Hand out the first n values of a list as a list of their own and keep the rest.
 - full-blocks-of-a-moving-cache | A cache in blocks of movable memory needs an empty block for new entries.
 - graph-of-units-called-in-order | Run a list of units of different kinds and sizes in a fixed order, each through its function pointer.
+- growing-a-shared-buffer | Add thousands of objects to a shared buffer that must grow, while some older objects have been freed.
 - guesses-at-whole-offsets | Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error.
 - history-of-changing-values | At the start of each round, make the previous value of every item equal to its current one; some of the items have changed.
 - implementation-chosen-by-its-properties | Among many implementations, find those with a certain property and create them.
+- input-that-comes-in-pieces | Read records with a head and a short body from a source that delivers its bytes in pieces, whose borders can lie inside a record.
 - integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
 - items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size.
+- label-sets-as-keys | Group rows by a set of text labels.
+- large-scratch-in-a-small-function | A function needs a large work array that must be empty at the start, but short inputs touch few entries of it.
+- list-for-each-level-of-a-recursion | Fill a list for each part during a recursive walk.
+- list-in-an-arena-of-unknown-length | Read a list whose length is not known before into an arena, where memory is never given back one by one.
+- list-passed-on-to-a-function | Hand a list of numbers to a function that only reads it.
+- live-objects-in-sparse-pages | Move the living objects of a heap out of nearly empty pages, so that pages become free.
+- many-small-files-put-into-a-tree | Copy a few hundred small files into a new tree of folders.
+- memory-for-one-callback | Give a callback a list of small entries (name and value) whose memory is needed only until it returns.
+- memory-lost-to-rounded-sizes | Choose the block sizes of an allocator, so that little is lost when a request is rounded up to the next one.
 - memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
+- memory-reset-between-requests | Set a large private memory back to zero after each request, when only a part of its pages was written.
+- merge-two-hash-tables | Add all entries of one hash table to another one that uses the same hash.
 - message-in-pieces | Send a message that lies in memory in several pieces.
+- messages-cut-by-reads | Take whole messages out of a stream whose reads end anywhere.
+- messages-kept-for-two-rounds | Keep messages readable for two rounds, then drop them.
+- method-called-on-an-object | An interpreter calls a method of an object with a few arguments.
+- names-in-nested-blocks | Keep the names of nested blocks, where an inner name hides an outer one until its block ends.
+- names-that-are-mostly-normal | Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already.
+- nested-blocks-without-hidden-names | Keep the names of nested blocks, where an inner block never repeats a name of an outer one.
+- nested-data-written-with-indentation | Write nested lists as text, with each element on a line of its own that is indented by its level.
 - nested-lists-into-one-list | Turn nested lists of numbers into one flat list.
 - nested-text-assembly | Build a text with nested functions, where each puts the results of the inner ones into its own text.
 - nested-wrapper-allocation | Build a chain of small objects in which each one wraps and owns the one before, then release it.
+- notes-that-start-and-end-at-any-time | Get memory for the state of a note when it starts and give it back when the note ends, in a synthesiser that must never be late.
+- object-for-each-call | Get memory for an object at the start of a call and give it back soon after.
+- objects-in-shared-buffers | Draw many objects of different size with as few changes of the bound buffer as possible.
 - output-of-a-join-as-runs | Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one.
 - output-whose-size-can-be-guessed | Unpack a body block by block into memory when the size of the result is not known for sure.
 - packed-parts-one-after-another | Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
+- page-for-a-new-object | Choose the page for a new object while objects come and go and their number stays the same.
 - path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent.
 - record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
+- records-taken-from-a-queue | Take records of a fixed size out of a ring and read them.
+- room-behind-a-growing-array | Grow an array whose memory comes from an allocator that rounds sizes up.
+- size-class-of-a-request | Find the number of the block size that a request of n bytes gets, if the sizes are powers of two and 24 bytes.
 - small-number-added-to-a-long-one | Add a small number to a whole number of many 64-bit digits, into a new number.
+- table-for-a-small-checksum | A checksum needs a fixed table of numbers that can be computed.
+- table-of-an-unused-feature | Bind a table or texture that the program must have, while the feature that uses it is switched off.
+- text-for-a-result-code | Give the message that belongs to a result code.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, items-that-arrive-at-the-front, join-constant-and-column-texts, library-and-user-state, lines-of-a-request-head, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, longest-pause-of-a-collector, message-opened-with-its-check-key, named-arguments-of-a-call, number-of-each-text, numbers-for-large-sets, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

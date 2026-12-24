@@ -1,0 +1,14 @@
+{"versions":["cut out one by one","wasmtime-010","croaring-018 one pass, places mapped (adaptation)","dolphin-193 look at the next block before writing"],"cases":{
+"12 blocks, short blocks, 4 of 5 jumps to the next place, per block":{"unit":"ns","base":{"0":17.71,"1":9.444,"2":15.48,"3":8.024},"native":{"0":15.96,"1":9.359,"2":15.76,"3":7.867}},
+"12 blocks, long blocks, 4 of 5 jumps to the next place, per block":{"unit":"ns","base":{"0":22.94,"1":10.58,"2":18.83,"3":9.083},"native":{"0":21.71,"1":10.58,"2":21.39,"3":9.212}},
+"12 blocks, short blocks, 3 of 10, per block":{"unit":"ns","base":{"0":13.46,"1":10,"2":13.63,"3":8.952},"native":{"0":13.63,"1":9.639,"2":13.38,"3":8.905}},
+"12 blocks, long blocks, 3 of 10, per block":{"unit":"ns","base":{"0":17.67,"1":10.88,"2":17.19,"3":9.923},"native":{"0":19.81,"1":11.11,"2":17,"3":10.36}},
+"300 blocks, short blocks, 4 of 5 jumps to the next place, per block":{"unit":"ns","base":{"0":30.61,"1":12.31,"2":21.92,"3":10.69},"native":{"0":31.22,"1":12.28,"2":22.13,"3":10.56}},
+"300 blocks, long blocks, 4 of 5 jumps to the next place, per block":{"unit":"ns","base":{"0":61,"1":12,"2":20.95,"3":10.25},"native":{"0":61.33,"1":13.08,"2":23.38,"3":11.44}},
+"300 blocks, short blocks, 3 of 10, per block":{"unit":"ns","base":{"0":22.25,"1":12.31,"2":17.96,"3":11.69},"native":{"0":22.13,"1":12.48,"2":17.85,"3":11.48}},
+"300 blocks, long blocks, 3 of 10, per block":{"unit":"ns","base":{"0":36,"1":13.92,"2":20.88,"3":13.17},"native":{"0":35.27,"1":13.82,"2":20.42,"3":13.08}},
+"12000 blocks, short blocks, 4 of 5 jumps to the next place, per block":{"unit":"ns","base":{"0":412.9,"1":12.83,"2":22.52,"3":11.53},"native":{"0":413.2,"1":12.79,"2":22.76,"3":11.35}},
+"12000 blocks, long blocks, 4 of 5 jumps to the next place, per block":{"unit":"ns","base":{"0":1819,"1":15.58,"2":26.75,"3":14.26},"native":{"0":1821,"1":15.44,"2":27.05,"3":14.28}},
+"12000 blocks, short blocks, 3 of 10, per block":{"unit":"ns","base":{"0":193.6,"1":12.45,"2":18.87,"3":11.8},"native":{"0":193.5,"1":12.61,"2":19,"3":11.89}},
+"12000 blocks, long blocks, 3 of 10, per block":{"unit":"ns","base":{"0":709.1,"1":15.21,"2":22.48,"3":14.68},"native":{"0":708.7,"1":15.15,"2":22.63,"3":14.61}}
+}}

@@ -22,4 +22,5 @@ Problem: Each of many objects has a counter that several threads raise; any obje
 
 ## Notes
 
+- See the path `metric-kept-under-a-name` if one thread raises the metric and the search for its name takes the time.
 - To read a counter made of cells, all its cells are added up.

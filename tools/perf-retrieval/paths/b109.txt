@@ -87,6 +87,7 @@ A owner | if the code that counts has no object at hand to which the metric belo
 N The full name is still needed for the report: build it there from the owner and the status.
 N G needs a set of counters for each owner and thread, on cache lines of its own: much memory with many owners.
 N E, F and G have counters only for the statuses that are known in advance: give all others a common one.
+X metric-kept-under-a-name | if the metric has a fixed name for each object
 == count-characters
 P Count the characters of a text in valid UTF-8.
 S same
@@ -293,6 +294,7 @@ N E keeps a number of 32 bits for each text of each part, and the merged diction
 N Merging as in D needs sorted dictionaries without repeated texts.
 X dictionaries-merged-into-one | if the parts must end up with one common dictionary and new codes
 X dictionary-rows-in-small-batches | if each row only needs a value worked out from its text
+X join-codes-of-two-dictionaries | if two columns are joined, each with one dictionary of its own
 == counts-while-levels-are-written
 P Count how often each of a few small values (0 to 1, or 0 to 7) occurs in a list of 16-bit numbers.
 S same

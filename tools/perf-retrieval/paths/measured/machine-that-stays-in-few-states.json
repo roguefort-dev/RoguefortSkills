@@ -1,0 +1,18 @@
+{"versions":["original: table for all states","harfbuzz-007 stay while the state maps to itself","vectorscan-077 hot states in registers","the same + re2-044 one test for 16 bytes"],"cases":{
+"state seldom repeats, never leaves, 150 B":{"unit":"ns","base":{"0":1.056,"1":2.109,"2":0.5293,"3":0.366},"native":{"0":1.061,"1":2.134,"2":0.5544,"3":0.3762}},
+"state seldom repeats, never leaves, 16384 B":{"unit":"ns","base":{"0":1.138,"1":2.011,"2":0.497,"3":0.3799},"native":{"0":1.141,"1":2.061,"2":0.4888,"3":0.3798}},
+"state seldom repeats, leaves every 2,000 bytes, 150 B":{"unit":"ns","base":{"0":1.105,"1":2.155,"2":0.5693,"3":0.4038},"native":{"0":1.068,"1":2.149,"2":0.5736,"3":0.403}},
+"state seldom repeats, leaves every 2,000 bytes, 16384 B":{"unit":"ns","base":{"0":1.149,"1":2.026,"2":0.5119,"3":0.4069},"native":{"0":1.148,"1":2.078,"2":0.5015,"3":0.4079}},
+"state seldom repeats, every 100, 150 B":{"unit":"ns","base":{"0":1.148,"1":2.177,"2":0.788,"3":0.8219},"native":{"0":1.11,"1":2.174,"2":0.7707,"3":0.8031}},
+"state seldom repeats, every 100, 16384 B":{"unit":"ns","base":{"0":1.192,"1":2.087,"2":0.6836,"3":0.7917},"native":{"0":1.19,"1":2.098,"2":0.665,"3":0.7889}},
+"state seldom repeats, every 10, 150 B":{"unit":"ns","base":{"0":1.419,"1":2.351,"2":2.017,"3":2.451},"native":{"0":1.374,"1":2.351,"2":2.092,"3":2.406}},
+"state seldom repeats, every 10, 16384 B":{"unit":"ns","base":{"0":1.514,"1":2.277,"2":1.948,"3":2.374},"native":{"0":1.515,"1":2.306,"2":2.05,"3":2.351}},
+"state mostly repeats, never leaves, 150 B":{"unit":"ns","base":{"0":1.098,"1":0.7429,"2":0.5458,"3":0.3791},"native":{"0":1.061,"1":0.8122,"2":0.554,"3":0.3758}},
+"state mostly repeats, never leaves, 16384 B":{"unit":"ns","base":{"0":1.143,"1":0.6187,"2":0.4989,"3":0.38},"native":{"0":1.141,"1":0.6883,"2":0.4905,"3":0.3798}},
+"state mostly repeats, leaves every 2,000 bytes, 150 B":{"unit":"ns","base":{"0":1.107,"1":0.7642,"2":0.5727,"3":0.4038},"native":{"0":1.069,"1":0.8596,"2":0.5762,"3":0.4049}},
+"state mostly repeats, leaves every 2,000 bytes, 16384 B":{"unit":"ns","base":{"0":1.15,"1":0.6325,"2":0.5147,"3":0.4097},"native":{"0":1.149,"1":0.7099,"2":0.5032,"3":0.4093}},
+"state mostly repeats, every 100, 150 B":{"unit":"ns","base":{"0":1.145,"1":0.9936,"2":0.792,"3":0.8196},"native":{"0":1.108,"1":1.076,"2":0.7693,"3":0.7947}},
+"state mostly repeats, every 100, 16384 B":{"unit":"ns","base":{"0":1.191,"1":0.8609,"2":0.6845,"3":0.7976},"native":{"0":1.19,"1":0.9421,"2":0.6689,"3":0.7951}},
+"state mostly repeats, every 10, 150 B":{"unit":"ns","base":{"0":1.419,"1":2.17,"2":2,"3":2.447},"native":{"0":1.378,"1":2.216,"2":2.096,"3":2.415}},
+"state mostly repeats, every 10, 16384 B":{"unit":"ns","base":{"0":1.517,"1":2.07,"2":1.922,"3":2.361},"native":{"0":1.514,"1":2.148,"2":2.035,"3":2.342}}
+}}

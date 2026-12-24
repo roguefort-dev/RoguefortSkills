@@ -23,4 +23,5 @@ Problem: Find the line number of positions in a text; an index of the text was m
 
 - See the path `lines-of-positions-without-an-index` if no index exists yet.
 - See the path `line-of-a-step-in-packed-pairs` if the lines are stored as differences for each step of a program.
+- See the path `line-ends-before-a-changing-cut` if no index exists and each position is only known after the last answer.
 - In text with ordinary lines the counts for each block take far less memory than the table of line starts.

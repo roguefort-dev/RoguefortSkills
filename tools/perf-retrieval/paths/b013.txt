@@ -230,7 +230,7 @@ A steady | if the set changes often
 N C cannot be made if no slice of up to 8 bytes tells the texts apart. H and I were built only up to 500 texts.
 N Always compare the whole text at the end: other texts can have the same hash.
 N D needs room for all texts of one length; it was built only for sets with at most 5 of them.
-
+X is-a-name-a-keyword | if the texts are a few dozen keywords that are known when the program is built
 == fixed-table-with-a-default
 P Pick an entry of a fixed table by a key; unknown keys get a default.
 S same
@@ -360,7 +360,7 @@ A positive | if values can be negative
 > use: no value is negative | ^not negative
 N In a build that allows newer instructions the compiler uses the rounding instruction for the library function as well.
 N On processors without that instruction E falls back to C and then has the limit of C.
-
+X nearest-whole-number-of-doubles | if 64-bit floats are rounded to the nearest whole number
 == flush-at-least-every-few-steps
 P Work must be flushed after at most 20 steps, and also when somebody asks for it.
 S within the moment of the flushes: C has no limit of steps, D lets a request wait a few steps
@@ -541,7 +541,7 @@ U ^matrix | a matrix product is another job
 X matrix-product-plus-a-list | if one part of the formula is a matrix product
 N E is for operations that exist only as finished functions over arrays.
 N If the compiler may join a product and a sum into one operation with one rounding, D can differ from the others in the last bit.
-
+X many-inputs-mixed-into-one-buffer | if the formula is only the sum of many arrays
 == matrix-product-plus-a-list
 M formula-over-arrays
 P Compute y = max(m * x + b, 0) for a matrix and two lists.

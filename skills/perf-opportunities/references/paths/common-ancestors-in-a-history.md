@@ -21,6 +21,7 @@ Problem: Find the latest common ancestors of two versions in a history with bran
 
 ## Notes
 
+- See the path `items-reached-from-roots` if only one mark is needed: is a node reached from the roots or not.
 - All versions but A need an order in which every version comes before its parents: a stored date that is raised above those of the parents, or a stored level. With plain dates, a few of which are wrong, the answer can be wrong.
 - The marks beside the versions take one place for each version of the whole history and belong to one question at a time: each thread needs its own array.
 - Clear the numbered marks when the number is about to wrap around.

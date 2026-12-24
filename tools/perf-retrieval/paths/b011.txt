@@ -13,6 +13,7 @@ A shared | if the settings of the voices differ or the result of each voice is n
 > use: bytes for the states | memory of the states | @bytes
 N Adding first is right only for a linear effect. A limiter, a distortion or a gain that follows the level is not linear.
 N C always keeps eight lanes, also for two voices.
+X many-resonators-on-one-input | if all filters read one input, each with settings of its own
 == effort-for-each-pixel-of-an-average
 P Average random samples for every pixel of a picture until the noise is low enough.
 S within the noise of the average: E ends with a little more error than A, the versions with a condition with clearly more
@@ -141,6 +142,7 @@ X characters-of-a-set-in-16-bit-text | if the text has 16-bit units and the sear
 N Here every byte above 127 ends the name.
 N G needs a shuffle of bytes by an index (SSSE3).
 X first-byte-of-a-class | if you go through a whole byte text from hit to hit
+X next-of-a-few-special-bytes | if you walk through a whole text from one special byte to the next
 == end-of-header-value
 P Find the end of a header value and refuse control characters in it.
 S same

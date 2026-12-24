@@ -1,4 +1,4 @@
-# Problems: storage-engine (4)
+# Problems: storage-engine (6)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -6,5 +6,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - commit-several-parts | Write a commit that has several parts (record, summary, mark) so that after a crash it is there as a whole or not at all.
 - durable-append | Append records of 200 bytes to a log, each one safe on the disk before the next.
 - filter-in-front-of-a-table | Look up keys in a large hash table; a small filter can tell for many absent keys that they are not there.
+- level-for-the-result-of-a-merge | A store with levels of growing size has merged all its files; choose the level for the result.
+- newest-range-covering-key | Find for a key the range with the highest number among all ranges that contain it.
 
-Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, group-of-threads-told-to-stop, parts-of-a-flight-that-get-lost, stored-reply-that-is-checked-again, use-counts-in-little-memory, waiting-requests-that-are-cancelled
+Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, group-of-threads-told-to-stop, many-small-files-put-into-a-tree, one-name-in-stacked-tables, parts-of-a-flight-that-get-lost, stored-reply-that-is-checked-again, use-counts-in-little-memory, waiting-requests-that-are-cancelled

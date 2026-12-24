@@ -1,0 +1,10 @@
+{"versions":["the set-up runs at each start","memcached-065 start from a ready image, addresses corrected (memcached-065)","sqlite-058 adapted: distances instead of addresses, copied","re2-063 share initial data until the first write, as a whole","shared pages, each copied at its first write","distances, the file is mapped, only its stamp is checked","the table is filled for every instance","zstd-065 fill a table once and copy it for the next","one table for all, never changed (re2-063 share initial data)","sqlite-040 an entry is decoded when it is first used"],"cases":{
+"objects, nothing used afterwards, per start":{"unit":"ns","base":{"0":160200,"1":23230,"2":11220,"3":2.54,"4":111.4},"native":{"0":160400,"1":23230,"2":11200,"3":2.54,"4":107.2}},
+"objects, 300 objects read, per start":{"unit":"ns","base":{"0":163900,"1":27000,"2":16170,"3":4250,"4":4533},"native":{"0":165400,"1":27200,"2":16030,"3":4183,"4":4480}},
+"objects, 300 objects read, 10 changed, per start":{"unit":"ns","base":{"0":163900,"1":27050,"2":16100,"3":16200,"4":7540},"native":{"0":163400,"1":26900,"2":16000,"3":16070,"4":7400}},
+"objects, 12,000 objects read, 3,000 changed, per start":{"unit":"ns","base":{"0":560500,"1":361900,"2":325600,"3":354000,"4":436100},"native":{"0":568500,"1":364300,"2":335300,"3":356700,"4":437900}},
+"objects, image in a file, 300 objects read, 10 changed, per start":{"unit":"ns","base":{"0":169500,"1":98800,"2":74400,"5":170000},"native":{"0":168500,"1":103600,"2":78900,"5":165300}},
+"objects, image in a file, 12,000 objects read, 3,000 changed, per start":{"unit":"ns","base":{"0":568500,"1":421200,"2":392400,"5":875900},"native":{"0":571100,"1":423900,"2":401100,"5":862900}},
+"table of 1,500 entries, 20 entries used, per instance":{"unit":"ns","base":{"6":3877,"7":118.3,"8":9.36,"9":165.1},"native":{"6":3885,"7":112,"8":9.78,"9":162.3}},
+"table of 1,500 entries, 3,000 uses, per instance":{"unit":"ns","base":{"6":5060,"7":1308,"8":1157,"9":3200},"native":{"6":5060,"7":1303,"8":1152,"9":3582}}
+}}

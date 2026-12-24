@@ -38,6 +38,7 @@ Problem: The total of the last W values is asked for again and again while the w
 - See the path `sums-over-image-windows` if the window has two dimensions.
 - See the path `mean-and-deviation-over-image-windows` if mean and deviation over a square are needed.
 - See the path `window-with-the-lowest-sum` if only the smallest of all sums is wanted.
+- See the path `noise-from-rows-at-halving-rates` if each step replaces one of a few numbers, and not the oldest one.
 - In floats the difference of two large running totals (D) loses digits, and one NaN or infinity spoils all that follows; the trees and the stored totals (E, F, G) only add.
 - Values added at the end extend the tables; the time to make them is not in the figures.
 - A value that changes after it was added must be corrected in the kept total and in every table entry that holds it.

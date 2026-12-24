@@ -119,7 +119,8 @@ N The vectors of G compare 4 values with SSE2, which every 64-bit x86 processor 
 N H needs room for the largest value: set a limit before it is chosen.
 > hits: only about 50 different values; size: about 60 values | ^60 values, 50 different ones
 N E must not have a branch at "equal to the one before": with repeats at random places it is often guessed wrong.
-
+X ids-of-unknown-number | if the numbers are ids below a known bound and the lists are sorted
+X ids-of-a-few-lists-without-repeats | if there are only a few short lists and the order of arrival must stay
 == divide-by-one-run-time-number
 P Divide many sums by one number that is only known at run time, with rounding to the nearest: the average of blocks of pixels.
 S same

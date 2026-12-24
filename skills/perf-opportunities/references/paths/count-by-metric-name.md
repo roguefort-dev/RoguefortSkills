@@ -27,6 +27,7 @@ Problem: Add one to the counter of a metric whose name is made of a fixed part, 
 
 ## Notes
 
+- See the path `metric-kept-under-a-name` if the metric has a fixed name for each object.
 - The full name is still needed for the report: build it there from the owner and the status.
 - G needs a set of counters for each owner and thread, on cache lines of its own: much memory with many owners.
 - E, F and G have counters only for the statuses that are known in advance: give all others a common one.

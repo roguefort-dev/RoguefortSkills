@@ -1,0 +1,4 @@
+{"versions":["general instructions","pcsx2-070 chosen once, called per array","pcsx2-070 chosen once, called per word","ares-065 chosen by the compiler"],"cases":{
+"2 bits set":{"unit":"ns","base":{"0":2.6,"1":0.3519,"2":1.235,"3":2.786},"native":{"0":2.547,"1":0.2625,"2":1.14,"3":0.2629}},
+"32 bits set":{"unit":"ns","base":{"0":8.229,"1":0.3536,"2":1.235,"3":8.251},"native":{"0":8.063,"1":0.2628,"2":1.076,"3":0.2629}}
+}}

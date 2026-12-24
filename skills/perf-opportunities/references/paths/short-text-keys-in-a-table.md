@@ -33,5 +33,6 @@ Problem: Give each different short text a number with a hash table.
 ## Notes
 
 - See the path `absent-keys-and-table-fill` if the keys are numbers of a fixed size.
+- See the path `number-of-each-text` if a whole column of texts of any length gets its numbers in one go.
 - F to O also search once and hash with overlapping loads.
 - These hashes have no secret start value: if strangers choose the texts, they can make all of them collide.

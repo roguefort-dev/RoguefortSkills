@@ -1,0 +1,20 @@
+{"versions":["start: climb by depth","climb by preorder number (no card)","mesa-012","duckdb-015 tree of minima, 16 wide","jumps of doubled length (no card)"],"cases":{
+"60 nodes, program, few questions: ns per question with building":{"unit":"ns","base":{"0":20.85,"1":18.68,"2":9.552,"3":20.13,"4":33.7},"native":{"0":21.23,"1":19.12,"2":7.631,"3":19.7,"4":34.36}},
+"60 nodes, program, many questions: ns per question with building":{"unit":"ns","base":{"0":18.02,"1":16.44,"2":1.421,"3":15.33,"4":10.13},"native":{"0":18.13,"1":16.47,"2":1.405,"3":14.84,"4":9.953}},
+"60 nodes, bushy, few questions: ns per question with building":{"unit":"ns","base":{"0":14.42,"1":13.48,"2":9.543,"3":20.5,"4":22.35},"native":{"0":14.45,"1":13.44,"2":7.452,"3":19.47,"4":22.82}},
+"60 nodes, bushy, many questions: ns per question with building":{"unit":"ns","base":{"0":12.37,"1":11.52,"2":1.427,"3":15.32,"4":6.895},"native":{"0":12.54,"1":11.67,"2":1.413,"3":14.83,"4":6.811}},
+"60 nodes, chain with leaves, few questions: ns per question with building":{"unit":"ns","base":{"0":16.88,"1":14.99,"2":9.614,"3":20.35,"4":32.84},"native":{"0":17.29,"1":15.03,"2":7.533,"3":19.46,"4":33.7}},
+"60 nodes, chain with leaves, many questions: ns per question with building":{"unit":"ns","base":{"0":14.75,"1":13.11,"2":1.427,"3":15.4,"4":10.06},"native":{"0":14.74,"1":13.15,"2":1.411,"3":14.85,"4":9.876}},
+"3000 nodes, program, few questions: ns per question with building":{"unit":"ns","base":{"0":203.4,"1":199.1,"2":11.49,"3":28.29,"4":64.49},"native":{"0":200.9,"1":182.7,"2":7.58,"3":27.14,"4":65.62}},
+"3000 nodes, program, many questions: ns per question with building":{"unit":"ns","base":{"0":198.3,"1":187.2,"2":1.559,"3":26.19,"4":22.58},"native":{"0":198.6,"1":187.2,"2":1.487,"3":24.82,"4":23.07}},
+"3000 nodes, bushy, few questions: ns per question with building":{"unit":"ns","base":{"0":17.45,"1":16.71,"2":11.46,"3":29.3,"4":27.33},"native":{"0":17.38,"1":16.69,"2":7.551,"3":27.58,"4":27.9}},
+"3000 nodes, bushy, many questions: ns per question with building":{"unit":"ns","base":{"0":16.58,"1":15.96,"2":1.568,"3":26.18,"4":8.683},"native":{"0":16.49,"1":15.97,"2":1.496,"3":25.03,"4":9.504}},
+"3000 nodes, chain with leaves, few questions: ns per question with building":{"unit":"ns","base":{"0":257.6,"1":240.9,"2":11.5,"3":28.8,"4":60.84},"native":{"0":259.9,"1":241.1,"2":7.638,"3":27.49,"4":62.52}},
+"3000 nodes, chain with leaves, many questions: ns per question with building":{"unit":"ns","base":{"0":257.9,"1":242.5,"2":1.557,"3":25.96,"4":20.17},"native":{"0":257.9,"1":242.8,"2":1.497,"3":24.82,"4":20.27}},
+"200000 nodes, program, few questions: ns per question with building":{"unit":"ns","base":{"0":12780,"1":12010,"2":26.12,"3":41.64,"4":158.3},"native":{"0":12780,"1":12010,"2":22.34,"3":39.11,"4":167.3}},
+"200000 nodes, program, many questions: ns per question with building":{"unit":"ns","base":{"2":4.286,"3":38.95,"4":92.36},"native":{"2":3.885,"3":36.53,"4":93.04}},
+"200000 nodes, bushy, few questions: ns per question with building":{"unit":"ns","base":{"0":30.94,"1":24.9,"2":19.14,"3":41.57,"4":43.02},"native":{"0":30.8,"1":24.89,"2":15.57,"3":38.86,"4":44.47}},
+"200000 nodes, bushy, many questions: ns per question with building":{"unit":"ns","base":{"0":30.73,"1":24.43,"2":3.846,"3":38.87,"4":26.03},"native":{"0":30.8,"1":24.51,"2":3.554,"3":36.41,"4":26.84}},
+"200000 nodes, chain with leaves, few questions: ns per question with building":{"unit":"ns","base":{"2":20.18,"3":41.96,"4":136},"native":{"2":16.44,"3":39.13,"4":139.2}},
+"200000 nodes, chain with leaves, many questions: ns per question with building":{"unit":"ns","base":{"2":4.086,"3":38.93,"4":73.08},"native":{"2":3.9,"3":36.44,"4":73.37}}
+}}

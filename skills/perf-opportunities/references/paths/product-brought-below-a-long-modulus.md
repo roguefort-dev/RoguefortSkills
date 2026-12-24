@@ -20,4 +20,5 @@ Problem: Bring a number of up to 510 bits (a product) below 2^255 - 19.
 
 ## Notes
 
+- See the path `long-division-by-a-secret-number` if the divisor is not a fixed prime but any long number, and must stay secret.
 - Folding (`libsodium-034`) needs a modulus just below a power of two; for any other one the stored reciprocal (`fmt-050`) is the way.

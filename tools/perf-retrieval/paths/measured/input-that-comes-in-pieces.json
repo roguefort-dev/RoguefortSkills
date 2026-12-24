@@ -1,0 +1,10 @@
+{"versions":["two small reads for each record","reads of 4 KB","everything joined first","rest and next piece joined","snappy lent pieces, state machine","snappy/uws-018 lent pieces, stitched at borders"],"cases":{
+"bodies of 0 to 16 bytes, pieces of about 50 bytes, ns per record":{"unit":"ns","base":{"0":21.03,"1":8.457,"2":8.564,"3":11.24,"4":16.13,"5":11.37},"native":{"0":20.81,"1":8.373,"2":8.383,"3":11.09,"4":16.29,"5":11.5}},
+"bodies of 0 to 16 bytes, about 1,500 bytes, ns per record":{"unit":"ns","base":{"0":17.7,"1":6.881,"2":6.745,"3":6.987,"4":13.1,"5":6.553},"native":{"0":18.19,"1":6.821,"2":6.571,"3":6.733,"4":13.21,"5":6.667}},
+"bodies of 0 to 16 bytes, about 64 KB, ns per record":{"unit":"ns","base":{"0":17.46,"1":6.821,"2":6.722,"3":6.851,"4":12.99,"5":6.383},"native":{"0":18,"1":6.72,"2":6.513,"3":6.588,"4":13.1,"5":6.522}},
+"bodies of 0 to 16 bytes, one piece, ns per record":{"unit":"ns","base":{"0":17.51,"1":6.838,"2":6.782,"3":6.758,"4":12.98,"5":6.391},"native":{"0":18.19,"1":6.754,"2":6.542,"3":6.436,"4":12.81,"5":6.562}},
+"bodies of 0 to 200 bytes, pieces of about 50 bytes, ns per record":{"unit":"ns","base":{"0":44.58,"1":28.06,"2":30.35,"3":40.31,"4":48.1,"5":42.03},"native":{"0":43.38,"1":27.83,"2":28.94,"3":38.34,"4":47.88,"5":40.37}},
+"bodies of 0 to 200 bytes, about 1,500 bytes, ns per record":{"unit":"ns","base":{"0":26.43,"1":14.23,"2":15.14,"3":14.64,"4":18.62,"5":14.62},"native":{"0":26.22,"1":13.88,"2":13.13,"3":14.14,"4":19.68,"5":13.59}},
+"bodies of 0 to 200 bytes, about 64 KB, ns per record":{"unit":"ns","base":{"0":25.88,"1":13.8,"2":14.24,"3":13.91,"4":17.69,"5":12.52},"native":{"0":27.48,"1":13.48,"2":13.22,"3":14.23,"4":18.76,"5":12.17}},
+"bodies of 0 to 200 bytes, one piece, ns per record":{"unit":"ns","base":{"0":25.64,"1":13.63,"2":14.2,"3":12.74,"4":17.39,"5":12.38},"native":{"0":25.85,"1":13.36,"2":13.11,"3":11.61,"4":18.51,"5":12.08}}
+}}

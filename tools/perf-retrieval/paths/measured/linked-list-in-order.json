@@ -1,0 +1,23 @@
+{"versions":["start: rounds of growing runs","git-050","rocksdb-004: array of addresses, stable sort","highway-006: key and place in one integer","highway-006: first 8 bytes and place in one integer"],"cases":{
+"30 items, random keys, in memory order, by number":{"unit":"ns","base":{"0":6.075,"1":4.458,"2":10.13,"3":9.467},"native":{"0":5.892,"1":4.842,"2":10.05,"3":9.367}},
+"30 items, random keys, in memory order, by name":{"unit":"ns","base":{"0":11.99,"1":10.65,"2":23.38,"4":16.18},"native":{"0":12.18,"1":10.36,"2":23.58,"4":16.45}},
+"30 items, random keys, scattered, by number":{"unit":"ns","base":{"0":5.933,"1":4.433,"2":10.25,"3":9.533},"native":{"0":5.833,"1":4.85,"2":10.17,"3":9.342}},
+"30 items, random keys, scattered, by name":{"unit":"ns","base":{"0":12.02,"1":10.78,"2":24.94,"4":16.37},"native":{"0":12.14,"1":10.43,"2":25.18,"4":16.5}},
+"30 items, almost in order, in memory order, by number":{"unit":"ns","base":{"0":5.867,"1":4.017,"2":8.942,"3":9.475},"native":{"0":5.825,"1":4.458,"2":8.717,"3":9.192}},
+"30 items, almost in order, in memory order, by name":{"unit":"ns","base":{"0":11.68,"1":10.36,"2":21.77,"4":17.35},"native":{"0":11.46,"1":9.742,"2":22.04,"4":17.07}},
+"30 items, 20 different keys, in memory order, by number":{"unit":"ns","base":{"0":6.042,"1":4.35,"2":9.983,"3":9.475},"native":{"0":5.958,"1":5.042,"2":9.95,"3":9.242}},
+"3000 items, random keys, in memory order, by number":{"unit":"ns","base":{"0":58.43,"1":34.02,"2":16.63,"3":11.7},"native":{"0":57.14,"1":33.63,"2":16.18,"3":11.57}},
+"3000 items, random keys, in memory order, by name":{"unit":"ns","base":{"0":86.5,"1":63.71,"2":93.62,"4":41.5},"native":{"0":86.79,"1":63.34,"2":92.96,"4":39.17}},
+"3000 items, random keys, scattered, by number":{"unit":"ns","base":{"0":70.53,"1":35.08,"2":18.16,"3":13.6},"native":{"0":69.33,"1":34.85,"2":17.72,"3":13.49}},
+"3000 items, random keys, scattered, by name":{"unit":"ns","base":{"0":99.15,"1":64.85,"2":96.51,"4":43.46},"native":{"0":99.45,"1":64.38,"2":96.46,"4":41.17}},
+"3000 items, almost in order, in memory order, by number":{"unit":"ns","base":{"0":21.32,"1":8.175,"2":10.82,"3":8.317},"native":{"0":21.32,"1":8.808,"2":10.72,"3":8.242}},
+"3000 items, almost in order, in memory order, by name":{"unit":"ns","base":{"0":57.99,"1":35.64,"2":50.98,"4":42.31},"native":{"0":58.07,"1":35.61,"2":49.1,"4":41.17}},
+"3000 items, 20 different keys, in memory order, by number":{"unit":"ns","base":{"0":52.15,"1":28.48,"2":8.875,"3":11.68},"native":{"0":52.04,"1":27.98,"2":8.642,"3":11.63}},
+"300000 items, random keys, in memory order, by number":{"unit":"ns","base":{"0":220.2,"1":84.42,"2":36.74,"3":26.87},"native":{"0":220,"1":83.61,"2":36.53,"3":26.87}},
+"300000 items, random keys, in memory order, by name":{"unit":"ns","base":{"0":299.1,"1":151,"2":189.1,"4":119.9},"native":{"0":300.3,"1":152,"2":194.9,"4":95.51}},
+"300000 items, random keys, scattered, by number":{"unit":"ns","base":{"0":377.5,"1":109.4,"2":52.84,"3":41.21},"native":{"0":377,"1":109.6,"2":52.82,"3":41.76}},
+"300000 items, random keys, scattered, by name":{"unit":"ns","base":{"0":461,"1":174.9,"2":217.4,"4":138.9},"native":{"0":458.9,"1":174.1,"2":220.4,"4":114.6}},
+"300000 items, almost in order, in memory order, by number":{"unit":"ns","base":{"0":37.37,"1":13.61,"2":19.9,"3":15.31},"native":{"0":37.45,"1":14.51,"2":19.59,"3":15.14}},
+"300000 items, almost in order, in memory order, by name":{"unit":"ns","base":{"0":127.1,"1":61.98,"2":93.23,"4":79.68},"native":{"0":131,"1":62.05,"2":93.29,"4":80.3}},
+"300000 items, 20 different keys, in memory order, by number":{"unit":"ns","base":{"0":212.3,"1":81.15,"2":21.44,"3":25.23},"native":{"0":212.4,"1":80.56,"2":21.14,"3":25.19}}
+}}

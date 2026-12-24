@@ -1,0 +1,526 @@
+== loads-repeated-in-straight-code
+P Find the loads in straight code whose result is known already, because the same field of the same object was loaded or stored before and no store to this field, of any object, came between.
+S within the number of repeated loads that are found; a load that is reported is always a true repeat
+A misses | if every repeated load must be found
+0 one list of all known facts, searched from end to end for each load; a store deletes the facts of its field
+1 {misses} the same list, but only the last 32 facts are kept
+2 {misses} the same list, cut at the last 200 facts
+3 `duckdb-001` a list for each field, reached with the number of the field; a store empties the list
+4 `sqlite-052` one hash table for all facts; a store only raises a counter of its field, and facts with an older count are no longer valid
+5 {misses} `jemalloc-006` `sqlite-052` 64 fixed places chosen by a hash; a new fact overwrites what stands there; counters for the stores
+> size: about 60 loads and stores in a row | ^60 operations, 1 in \d+ a store$
+> size: 1,000 loads and stores or more | ^(1000|20000) operations, 1 in \d+ a store$
+N The fixed places lose more and more facts as the code gets longer: with thousands of loads they find only a small part.
+N The lists of D and the counters of E and F need fields with small numbers from a known range.
+
+== lock-asks-who-holds-it
+P Take a lock that its owner may take again: compare the owner with the running thread.
+S same
+A once | if the owner may take the lock a second time
+0 the number of the thread comes from the system library for each lock
+1 the number comes from a real system call for each lock
+2 `dolphin-185` the number is kept in a slot of the thread; zero means not asked yet
+3 a slot of the thread that is filled by a constructor at the first use
+4 the address of a variable of the thread serves as its number
+5 {once} `envoy-136` the lock does not store or compare an owner at all
+> use: taken once and released | ^taken 1 time
+> use: taken again several times by its owner | ^taken 3 times
+> use: only the question which thread runs | ^only the question
+N The library call is cheap where it only reads memory, as on Windows. Where it enters the kernel, B shows the price.
+N Clear a kept number in the child after a fork. An address can be used again by a new thread once the old one has ended.
+== lock-given-to-a-waiting-writer
+P The last reader leaves a read-write lock and makes a waiting writer its owner; the writer must now get a processor.
+S within the order in which the tasks run
+0 the writer is marked as ready and goes to the end of the queue
+1 `haproxy-024` the writer runs next on this processor, after the task that released the lock has given it up
+2 `golang-184` the releasing task gives its processor to the writer at once and goes itself to the front of the queue
+> use: how long a writer waits; rate: processors about half busy | ^half load.*writer waits
+> use: how long a writer waits; rate: processors 80% busy or more | ^(80|92)% load.*writer waits
+> use: how long a writer waits; rate: all work is there at the start | ^all at once.*writer waits
+> use: time of all operations | : (operation|time per operation)
+N Nothing here was timed: a model of a scheduler counts these times, with assumed costs for a switch and for each task. Take the order of the versions from it, not the size of the gains.
+N Everybody else is blocked from the moment the writer owns the lock until it runs, so its place in the queue delays all of them.
+N In the model a task works much longer after the lock than inside it. That is why the writer waits so long in B; if the releasing task soon sleeps or ends, B comes close to C.
+
+== lock-of-an-object-with-one-owner
+P Change an object under a lock, although most of the time nobody else holds the object.
+S same
+A counted | if the object can be reached in another way than through its counted references
+0 a semaphore of the system for each change
+5 the lock of the standard library
+1 `tokio-070` an atomic counter in front of the semaphore, which is asked only if somebody waits
+2 {counted} `haproxy-105` with a single reference no lock is taken, else the semaphore
+3 {counted} `haproxy-105` `tokio-070` with a single reference no lock is taken, else the atomic counter in front of the semaphore
+4 `tigerbeetle-100` a spinning lock that reads the state before it tries to swap, and gives up its turn after a while
+> threads: one; use: a single reference exists | ^one thread, one reference
+> threads: one; use: a second reference exists | ^one thread, two references
+> threads: two to four change the same object | ^[24] threads
+N Weak references count too: one of them can turn into a second user at any time. The one reference itself must not be shared between threads either.
+N A spinning lock wastes time when its holder is stopped by the system. With several threads the lock of the standard library is close to it, and it sleeps in that case.
+N The counter in C and E only helps while nobody has to wait. If several threads change the same object all the time, the threads fall asleep in turn, and C and E cost as much as A.
+
+== locks-side-by-side
+P Threads use small locks or counters that stand in one array.
+S same
+0 the entries stand side by side, several in one cache line
+1 {memory} `rocksdb-162` each entry is aligned to 64 bytes
+2 {memory} `rocksdb-162` each entry is aligned to 128 bytes
+3 `mimalloc-049` entries stay small; the index is multiplied by an odd number, modulo the length of the array; here one more than the number of entries in a cache line
+> threads: one; use: takes locks or counts | ^1 threads
+> threads: 4 to 8, each with an entry of its own | ^[48] threads, each
+> threads: 4 to 8; size: random entries out of about 64 | ^[48] threads, one of 64
+> threads: 4 to 8; size: random entries out of thousands | ^[48] threads, one of 4096
+> threads: one; use: reads all entries in order | ^one thread reads
+N The odd number must bring neighbouring indexes into different cache lines, for all indexes that are in use at once. One more than the number of entries in a line does this for the first indexes. Another number can fail: with 37 and 64 entries of 8 bytes the first and the eighth index share a line, and D loses most of its gain with 8 threads.
+N The length of the array in D must be a power of two, else two indexes can get the same place. With few entries the array needs empty places (at least 64 entries of 8 bytes here), and then D takes as much memory as B.
+
+== log-lines-from-hot-path
+P Write a line to the access log for each request.
+S within the time at which a line reaches the file
+A late | if each line must be in the file before the request goes on
+A raw | if the log must be a text file without a separate reader
+0 a general formatter makes the text, and each line is written to the file at once
+1 {late} `aeron-152` the general formatter writes into one buffer that is used again; the file gets 100 lines at a time
+2 `h2o-154` digits, fixed parts and escapes are copied by hand; each line is written at once
+3 {late} `aeron-152` `h2o-154` copied by hand into one buffer; the file gets 100 lines at a time
+4 {raw late} `varnish-157` the fields go as a binary record into a ring in memory, and no text is made
+5 {late} `varnish-157` `varnish-163` binary records in a ring; a reader makes the text later and writes 100 lines at a time
+> size: any | ns per line$
+N Lines that are still in memory are lost in a crash.
+N A ring overwrites records that no reader has taken yet, unless the writer waits. The ring here has a single writer; several threads need a ring each or an atomic step to reserve their place.
+
+== log-records-beside-the-main-write
+P Write a small record about each main write to a slower place, without holding up the main write.
+S within the time at which a record is written
+A lossy | if no record may be lost
+0 the main write waits until its record is written
+1 {memory} records are written in the background, any number at once
+4 `duckdb-126` in the background, at most four at once; then the main write waits
+3 `duckdb-126` in the background, bounded by the bytes that wait (room for 16 records)
+5 {lossy} `aeron-147` in the background with 16 places; a record that finds no place is dropped
+> rate: four records or fewer are under way at any time | ^((one block in 100?|each block) with a record of 4 ms(, in bursts)?|one block in 100? with a record of 40 ms)$
+> rate: bursts fill the queue, but on average it empties | ^one block in 100? with a record of 40 ms, in bursts$
+> rate: more records come all the time than can be under way within the limit | ^each block with a record of 40 ms(, in bursts)?$
+N Nothing here was timed: a model counts these times. In it each record takes the same time however many are under way. A real place gets slower, so the gain of B is an upper bound.
+N If more records come than can be written, the queue without a limit grows until memory is full.
+N Count the dropped records, and write that number into the log.
+N After a crash, all versions but A can have many main writes without their records.
+
+== logarithm-of-a-factorial
+P Compute the logarithm of k! for whole numbers k.
+S within rounding
+A known | if the largest k is not known before, or a table of 8 bytes for each k is too large
+0 a loop adds the logarithms of all numbers up to k
+3 a series for large k; a small k is first moved up to 16 with a product
+1 `jemalloc-057` a small table for k below 126, the series beyond it
+2 {known} `duckdb-100` a table for every k that can occur
+> size: the largest k is about 126 or less | ^k below (20|126)$
+> size: the largest k is about 1,000 to 100,000 | ^k below 1(00)?,000
+
+== logarithm-of-array
+P Natural logarithm of each 32-bit float of a list of ordinary positive numbers.
+S within an absolute error of about 1e-5; the short polynomial of B only within about 0.02, which is much near 1, where the logarithm is close to 0
+A ordinary | if zeros, negative numbers, infinity, NaN or denormal numbers can occur
+0 the function of the library, one number after the other
+1 {approximate ordinary} `volk-046` exponent from the bits, a short polynomial for the mantissa between 1 and 2
+2 {ordinary} mantissa between 1 and 2, halved by a select if it is above 1.5; a longer polynomial
+4 {ordinary} mantissa between 0.5 and 1, doubled by a select if it is below 0.707; a longer polynomial
+3 {ordinary} `highway-053` half a mantissa step is added to the bits before the exponent is cut off, so no select is needed
+5 {ordinary} `highway-053` the distance of 1 and 0.707 is added to the bits before the exponent is cut off
+> size: any | ^\d+ floats$
+X logarithm-of-array-with-odd-values | if zeros, negative numbers, infinity or NaN can occur
+
+== logarithm-of-array-with-odd-values
+M logarithm-of-array
+P Natural logarithm of each 32-bit float of a list in which zeros, negative numbers, infinity and NaN may occur.
+S within an absolute error of about 1e-5; zero, negative numbers, infinity and NaN give what the library gives
+0 the function of the library, one number after the other
+6 {denormal} a polynomial for 8 lanes, and selects that repair the odd values in every block
+8 {denormal} the same with 16 lanes
+7 {denormal} `box2d-030` one test for 8 lanes; the repairs run only if a value of the block is odd
+9 {denormal} `box2d-030` one test for 16 lanes; the repairs run only if a value of the block is odd
+> rate: none or few odd values | (none odd|one odd in 1000)$
+> rate: about one odd value in 8 | one odd in 8$
+X logarithm-of-array | if no odd value can occur
+A denormal | if denormal numbers can occur and must come out right
+N The code takes whole blocks: values behind the last whole block need a loop of their own.
+
+== long-chains-of-states
+P Run a machine that looks for long strings in a text; most of its states have a single way forward.
+S same
+0 a table with a row of 256 entries for each state, one step for each byte
+1 {alike} `vectorscan-095` a state holds one symbol with its next state, and shares one full row with the others for all other bytes
+2 {alike} `vectorscan-014` the machine keeps the first states only; the rest of the string is compared with the text, 16 bytes at a time
+> hits: strings are rare in the text | text between seldom strings
+> hits: whole strings one after the other; size: strings of about 12 bytes | ^strings of 12, whole strings
+> hits: whole strings one after the other; size: strings of 60 bytes or more | ^strings of (60|800), whole strings
+> hits: beginnings that break off after a few bytes | strings broken off early
+> hits: beginnings that break off anywhere; size: strings of about 12 bytes | ^strings of 12, strings broken off anywhere
+> hits: beginnings that break off anywhere; size: strings of 60 bytes or more | ^strings of (60|800), strings broken off anywhere
+> size: any; use: a small table counts | size of the machine$ | @KB
+N The states of a chain agree on wrong bytes, for example, if the first byte of a string stands nowhere else in it.
+A alike | if the states of a chain differ in where a wrong byte leads, or a match can end inside a chain
+
+== long-division-by-a-secret-number
+P Divide a long number by another long number that must stay secret.
+S same
+A limit | if no lower limit for the length of the divisor is public
+0 one step for each bit of the number; the subtraction always runs, and a mask chooses the result
+1 {limit} `boringssl-003` the first bits, which cannot lead to a subtraction, are loaded at once; then bit by bit under masks
+> shape: the divisor is at most half as long as the number | ^[\d,]+ by (64|256|512) bits$|^2,048 by 1,024 bits$
+> shape: both have the same length | ^1,024 by 1,024 bits$
+> shape: only half of the stored length of the divisor is promised | limit is half of the width$
+> shape: no limit is known | no limit known$
+X product-brought-below-a-long-modulus | if the divisor is a fixed prime just below a power of two
+X constant-for-a-long-modulus | if only the constant for scaled products modulo a number is wanted
+N Treat a divisor of zero apart, and make that test public only if it may be.
+N Long division by words is many times faster in most cases, but its time depends on the numbers: only for numbers that are public.
+
+== long-filter-on-whole-numbers
+P Predict each sample from the last 8 to 32 samples with whole coefficients of about 14 bits.
+S same
+4 all products summed in 64 bits, one output after the other
+3 `opus-060` all products summed in 64 bits, shifted once at the end, for 16 outputs at once
+0 a fixed rule from the width of the samples and of the coefficients decides between 32-bit and 64-bit sums
+1 `ffmpeg-129` the sum of the magnitudes of the coefficients and the width of the samples prove that 32-bit sums are enough
+2 `ffmpeg-129` the same proof with the largest sample of the block, which is looked up first
+5 `duckstation-292` samples and coefficients packed to 16 bits, two products and a sum in one instruction, if the bound allows it
+> size: samples of 16 bits | ^16 bits, \d+ coefficients of 14 bits$
+> size: samples of 17 bits | ^17 bits, \d+ coefficients of 14 bits$
+> size: samples of 20 bits | ^20 bits, \d+ coefficients of 14 bits$
+> size: samples of 24 bits | ^24 bits, \d+ coefficients of 14 bits$
+N The bound must cover every sum on the way, not only the last one, unless the sums may wrap and the last one fits.
+== long-number-below-a-fixed-limit
+P Test whether a number of 32 bytes, lowest byte first, is below a fixed limit just above a power of two.
+S same
+0 every byte is compared under masks, from the top to the bottom
+1 four words are subtracted from the limit; the last borrow is the answer
+2 {varies-time} byte by byte from the top, stops at the first difference
+3 {varies-time} `netty-088` word by word from the top, stops at the first difference
+4 {varies-time} `sqlite-099` the upper 4 bits first: if they are zero, the number is below the limit; else all bytes under masks
+5 {varies-time} `sqlite-099` the upper 4 bits first: if they are zero, the number is below the limit; else the words are subtracted
+6 {varies-time} `fmt-003` the top word first; only if it equals the limit, all bytes under masks
+> hits: nearly all numbers are far below the limit | ^below the limit$
+> hits: any bytes, or about half too large | ^(below 2\^253, half too large|any 32 bytes)$
+> hits: numbers made to share their upper half with the limit | ^equal to the limit
+N Public numbers, such as a part of a signature, may use the versions whose time shows the number.
+
+== long-number-from-hex-text
+P Read a long number from hexadecimal text.
+S same
+0 the whole number is multiplied by 16 for each digit
+1 `yyjson-040` 15 digits are gathered in a word, then the whole number is multiplied once
+2 `oxc-060` each digit is put into its place with shifts, starting at the last digit
+3 `oxc-060` `curl-090` shifts, and the value of a digit comes from a table with 256 entries
+4 `oxc-060` `simdjson-089` shifts, and 8 letters are checked and joined in one word
+> size: up to 16 digits | ^5 to 16 digits$
+> size: 64 digits or more | ^(64|1,000|100,000) digits$
+N The shifts work only for bases that are powers of two, and the 8 letters at once only for base 16.
+N Not for secret keys: the table is read at a place that depends on the digit, and a wrong letter ends some versions early.
+
+== long-number-in-decimal-text
+P Write a long binary number in decimal.
+S same
+0 the whole number is divided by ten for each digit
+1 `abseil-059` divided by a billion for each nine digits
+2 `luajit-075` the number is built up again in groups of nine digits, from the highest word on
+3 divided by the largest power of ten in a word, 19 digits per pass, with a division of two words by one
+4 `fmt-050` 19 digits per pass, with a reciprocal instead of the division
+5 `golang-019` `fmt-050` split in the middle by a large power of ten, down to 8 words, then 19 digits per pass
+6 `golang-019` `fmt-050` the same, split down to 30 words
+> size: up to 32 words | ^(2|8|32) words, per digit$
+> size: 128 words or more | ^(128|512|2048) words, per digit$
+N The powers of ten for the splitting are made once and kept; making them is not in these times.
+== long-number-over-one-word
+P Divide a long number by one word.
+S same
+A fixed | if each number has a divisor of its own
+0 the library divides two words by one for each word
+1 one step for each bit
+3 two ordinary divisions for each word if the divisor is below 2^32, else the library
+2 {quick} `boringssl-070` the division instruction for two words by one, written as assembly
+4 `fmt-050` two products with a reciprocal, which is made anew for each number
+5 {fixed} `fmt-050` two products with a reciprocal that was made before
+> size: any | per word$
+A quick | if the program also runs on processors that have no such instruction, or a slow one (older x86-64)
+N The instruction faults if the quotient does not fit one word, so the remainder must go in as the upper word. Test for a divisor of zero first, in every version.
+
+== long-response-under-a-deadline
+P Run a signal through a long response in blocks of 64 samples; each block must be ready in time.
+S within rounding; the versions that delay give the same values later
+A delay | if the output must not come a large block later (about 1,000 samples in F and G, the length of the response in C)
+0 each output is the sum over the whole response
+1 each block runs one transform over the whole response
+2 {delay} `liquiddsp-007` transforms of blocks as long as the response
+3 `speexdsp-060` the response in parts of 64 samples, each transformed once; one forward and one inverse transform for each block
+4 `speexdsp-060` `kfr-054` the same, but the sum over the older blocks is formed after the output is handed out
+5 {delay} `speexdsp-060` parts of 1,024 samples; every 16th block does all the work
+6 {delay} `speexdsp-060` `tigerbeetle-091` parts of 1,024 samples; the transforms stay in one block, the products are spread over the next blocks
+7 `speexdsp-060` parts of 64 for the beginning and parts of 1,024 for the rest, whose work falls into one block
+8 `speexdsp-060` `tigerbeetle-091` both sizes of parts, and the work of the large ones is spread over the next 16 blocks
+> use: mean time of a block; size: response of about 1,000 samples | ^response of 1024: mean$
+> use: mean time of a block; size: response of about 8,000 samples | ^response of 8192: mean$
+> use: the slowest block; size: response of about 1,000 samples | ^response of 1024: slowest block$
+> use: the slowest block; size: response of about 8,000 samples | ^response of 8192: slowest block$
+> use: time until the output of the slowest block is ready | : until the output of the slowest block$
+X long-smooth-filter | if the filter is smooth and symmetric and no deadline counts
+> use: mean time of a block; size: response of about 65,000 samples | ^response of 65536: mean$
+N Spreading does not make the mean time shorter. I even needs a first part of twice the length, so H is faster in the mean.
+> use: the slowest block; size: response of about 65,000 samples | ^response of 65536: slowest block$
+
+== long-smooth-filter
+P Smooth a signal with a long symmetric filter.
+S within rounding; versions marked approximate have a slightly different response
+0 each output is the sum over all taps
+1 `opus-056` the two samples with the same weight are added first, then multiplied once
+2 `cmsisdsp-007` 8 outputs are formed at once, so each weight is loaded once for all
+3 {approximate} `libvips-084` 8 boxes, each with a running sum
+4 `liquiddsp-007` blocks through a transform
+5 {approximate bell} `ares-031` three recursive sections in a row; the phase differs too
+6 {approximate bell} `libjxl-115` three cosines, each kept up by a recursion
+> size: about 9 taps | ^9 taps
+> size: about 33 taps | ^33 taps
+> size: about 129 taps | ^129 taps
+> size: about 1,000 taps | ^1025 taps
+X long-response-under-a-deadline | if the filter has no simple shape and each block has a deadline
+N The sum of two samples must fit the type before the product in B.
+A bell | if the weights do not follow a bell curve
+N D needs weights that only fall from the middle to both ends.
+N The recursion of G never forgets a rounding error: use 64-bit numbers for its state.
+
+== longest-pause-of-a-collector
+P Free the dead objects of a heap when no free object is left.
+S within which free place is used next, and when a dead object is noticed
+0 mark all living objects, then walk over all objects: clear the marks and link the dead ones
+1 `luajit-020` the meaning of the mark changes in each round, so no mark is cleared; the walk still links the dead ones
+2 `supercollider-076` marking moves an object to a second linked list; what is left on the first list is joined to the free list in one step
+3 `luajit-020` `dotnet-053` no walk after the marking; the allocation looks for the next dead object itself
+4 {barrier} `aeron-033` `v8-029` `supercollider-076` marking in small pieces between allocations, new objects count as living, the lists are joined
+5 {barrier} `aeron-033` `v8-029` `dotnet-053` marking in small pieces, new objects count as living, the allocation looks for dead ones
+> use: the longest pause counts | longest pause$
+> use: the time of the whole program counts | whole program$
+N Marking in pieces needs spare objects for the time in which it runs, else the program waits for the end of the marking.
+N Let the search of the allocation go round the heap and go on where it stood when a marking ends. From the start of the heap it would first pass over everything that was allocated during the marking, and all of that is alive.
+A barrier | if no check can be put at each store of a reference
+N C and E need two links in each object, because marking takes it out of the middle of a list.
+
+== longest-stretch-in-a-bit-mask
+P Find the longest run of set bits in a list of 64-bit words.
+S same
+0 a test for each bit
+1 a table with 256 entries for each byte: ones at the start, ones at the end, longest run inside
+2 run by run: count the zeros up to the next run, then its ones
+3 `mimalloc-032` a run is removed by adding its lowest bit
+4 `golang-002` the word is ANDed with itself shifted by one; first by the longest length known so far, bit by bit
+5 `golang-002` the same, but the known length is reached with doubled shifts
+> rate: about half of the bits set, at random | half of the bits$
+> rate: about one bit in eight set, at random | one in eight$
+> rate: about seven bits in eight set, at random | seven in eight$
+> shape: long runs and long gaps | long runs and gaps$
+== look-again-after-a-call
+P Go on with a connection after a call into a driver that may have freed it.
+S same
+A readable | if the memory of a freed connection can be given back or used for something else
+0 the connection is looked up again by its id after every call
+1 `valkey-043` looked up again only if the driver is of a kind that may free it
+2 {readable} `nginx-114` the place is kept, and its generation is compared with the one from before the call
+> size: any | connections
+N A generation that wraps can take a new connection for the old one: make it wide enough.
+N Keep the id in a variable of your own before the call: the freed connection must not be asked for it.
+N B is safe only if every driver that can free a connection says so.
+
+== lookup-in-a-table-with-high-byte-first
+P Search keys in a sorted table of records that is stored with the high byte first.
+S same
+0 all records are turned into native ones when the table is opened, then a binary search
+1 {memory} all records go into a hash map when the table is opened
+2 `aeron-041` binary search in the stored bytes; a key is put together byte by byte
+3 `aeron-041` `curl-101` the same, a key is put together with shifts in one expression, which the compiler can join into one load
+5 `aeron-041` the search function of the library with a callback that reads the stored key
+4 `aeron-041` one unaligned load and a byte swap for each compared key
+6 `aeron-041` `hashbrown-058` one load and a swap down to the last 8 records, which are compared with the wanted key in stored order
+> use: at least as many questions as records for each opening | ^(100 records, opened and asked 100(00)?|10000 records, opened and asked 10000) times
+> use: fewer questions than records for each opening | ^((100|10000|1000000) records, opened and asked 1|10000 records, opened and asked 100|1000000 records, opened and asked (100|10000)) times
+X one-field-of-all-records-high-byte-first | if all records are read in a row
+N Test the length of the table once when it is opened, so that no search reads past its end.
+N Each key must stand in the table once, else the versions can find different records.
+N Measured with room for the native records and the map that stays from one opening to the next. The first opening also pays for fresh memory in A and B.
+N B needs a cheap hash for whole numbers. A hash that resists chosen keys takes away a large part of its gain.
+
+== one-field-of-all-records-high-byte-first
+M lookup-in-a-table-with-high-byte-first
+P Read one field of every record of a table that is stored with the high byte first.
+S same
+0 all records are turned into native ones first
+7 in the stored bytes, byte by byte, with a test of the limit for each record
+8 `curl-101` in the stored bytes with shifts, with a test of the limit for each record
+9 `aeron-041` `duckdb-096` one load and a byte swap for each record; the limit is tested once in front of the loop
+> size: any | one field of all
+X lookup-in-a-table-with-high-byte-first | if single keys are searched
+== lookups-in-a-store-of-packed-blocks
+P Look up a batch of thousands of keys first in a cache of single keys, then in a sorted store of packed blocks.
+S same
+0 one key after the other in the order in which they came
+1 `rocksdb-002` the same, but the search goes on in the block of the key before if the key lies there
+2 `duckdb-124` the batch is sorted first
+3 `duckdb-124` `rocksdb-002` sorted, and the search goes on from the place of the key before
+4 `rocksdb-132` the cache is asked for all keys first; only the misses are sorted and go to the blocks
+5 `rocksdb-132` `rocksdb-002` misses sorted, and the search goes on from the place of the miss before
+6 `rocksdb-132` `haproxy-003` misses sorted; each block is walked once for all its misses
+7 `rocksdb-132` `duckdb-021` misses grouped by block with a counting sort, not sorted inside a block
+> order: keys of a batch spread over the whole store | ^spread keys
+> order: keys of a batch close together; hits: none in the cache of keys; use: most blocks unpacked already | ^keys close together, 0% known, (256|8192)
+> order: keys of a batch close together; hits: most keys in the cache, or few blocks unpacked | ^keys close together, (0% known, 16 |90% known)
+N Put the answers back into the order of the questions.
+N All keys asked for are in the store here. If a key can be missing, the walk of G must also stop at the end of the block, and each version must compare the key that it finds.
+N H clears a counter for each block of the store in each batch: with far more blocks than keys, sort instead.
+
+== lookups-of-uneven-depth
+P Look up a batch of keys in a chained table in which some chains are long.
+S same
+0 one key after the other
+1 `rocksdb-133` one loop fetches all buckets, the next all first nodes, the next their names; then each chain is walked to its end
+2 `redis-135` a small state for each key; every turn moves one key on by one step and fetches the next node
+3 `redis-135` rounds over a list of the keys that are still busy, one step for each
+> size: table fits the caches | ^2000 names, (?!buckets)
+> size: table far larger than the caches; use: batches of about 4 | ^1000000 names, (?!buckets).*batches of 4$
+> size: table far larger than the caches; use: batches of 16 or more | ^1000000 names, (?!buckets).*batches of (16|64)$
+X batch-of-lookups-in-chains | if nearly all chains hold one node, or much work is done with each value
+X batch-of-known-lookups | if the table is flat
+U names, buckets | about a table without chains
+N The table must not change while a batch is under way.
+
+== loop-with-one-recursive-statement
+P Process a block of samples with a statement that needs its last result and with work that does not.
+S same
+1 one loop; the state is written back to its object at each sample
+0 `kfr-022` one loop; the state is held in local variables until the block ends
+2 pieces of 32 samples, still one loop
+3 pieces of 32 samples, two loops: the work in front of the recursive statement has a loop of its own
+4 `opus-095` pieces of 32 samples, three loops: work in front, recursive statement, work behind
+5 `duckdb-114` three loops over the whole block, with lists as long as the block between them
+> size: blocks of a single sample | , blocks of 1$
+> size: blocks of 16 samples or more; use: a few additions and products beside the recursion | ^light work, blocks of \d\d+$
+> size: blocks of 16 samples or more; use: a short polynomial beside the recursion | ^middle work, blocks of \d\d+$
+> size: blocks of 16 samples or more; use: divisions, roots or long formulas beside the recursion | ^heavy work, blocks of \d\d+$
+
+== loops-at-any-address
+P Place the code of a small hot loop in memory.
+S same
+5 the loop begins wherever the code before it ends
+10 `zstd-144` the loop begins at a multiple of 32 bytes
+7 `luajit-059` only a small hot loop is moved, and only so far that it lies inside one block of 32 bytes
+> size: a loop of about 25 bytes | ^a real loop of 25 bytes
+N The gain is for loops that run often and fit one or two blocks. Padding in front of other loops makes the code larger and is run through each time.
+N A is the mean over all starting addresses; a single build can be much better or worse.
+== loops-in-nested-references
+P Walk a structure whose parts refer to other parts, and stop if a part contains itself.
+S within how many parts are visited before a loop is seen
+A shallow | if honest input can be nested deeper than a fixed limit
+0 the parts on the way down are in a hash set
+1 the parts on the way down are in a list that is searched for each part
+2 {mark} a mark in each part, set on the way down and cleared on the way up
+3 `netty-011` each part is compared with the one at half the depth of the path
+4 `netty-011` the same slow pointer, moved through records on the stack
+5 {shallow} only a counter of the depth with a limit of 1,024
+6 {mark} `esbuild-003` all parts are checked once with three states for each part, then the walk runs without tests
+> shape: trees or chains, no part is shared | ^(depth \d+, \d wide|chain of 1,000), ns per part$
+> shape: parts are shared by many others | ^14 levels of shared parts, ns per part$
+> shape: a loop is there | ^loop of \d+ after 3, ns
+X list-for-each-level-of-a-recursion | if the walk also makes a list for each part
+A mark | if the parts can neither be written nor have small numbers for a list of marks, or if walks share their marks
+N A limit on the depth does not bound the work: shared parts can still be visited very many times.
+
+== list-for-each-level-of-a-recursion
+M loops-in-nested-references
+P Fill a list for each part during a recursive walk.
+S same
+7 a new list for each part
+8 `redis-084` one list is kept for each depth, emptied and used again
+9 `redis-084` one list for all levels; each level appends behind the others and cuts the list to its old length on return
+> size: any | a list at each level, ns per part$
+X loops-in-nested-references | if the question is how the walk notices a loop
+== lowest-value-of-any-area
+P Build a pyramid with the lowest value of each area from a picture whose sizes are not powers of two.
+S within how far a value lies below the true lowest one; it is never above it
+10 each level is half as large; three cells instead of two are read where a size is odd
+11 {memory} `filament-108` the picture is stretched to a power of two first, then every level halves exactly
+12 {memory} `filament-108` `ffx-035` stretched to a power of two, then many levels for one tile before the next tile
+13 `filament-108` the picture is padded to a multiple of 64, then every level halves exactly
+14 `filament-108` `ffx-035` padded to a multiple of 64, then many levels for one tile before the next tile
+> size: about 300 x 200 pixels, with odd sizes at several levels | ^333 x 187 \(ns\)$
+> size: 1 to 2 million pixels | ^(1366 x 768|1920 x 1080|1024 x 1024) \(ns\)$
+X passes-of-a-pyramid-on-a-device | if a graphics device builds the pyramid
+N These times are from a processor, where tiles bring nothing.
+N With padding, places in the picture must be converted with the padded size, not with the size of the picture.
+N NaN must not occur: the comparison can drop it or keep it.
+
+== passes-of-a-pyramid-on-a-device
+M lowest-value-of-any-area
+P Build a pyramid with the lowest value of each area on a graphics device, where each pass ends with a barrier.
+S within how far a value lies below the true lowest one; it is never above it
+1 a pass for each level; three cells instead of two are read where a size is odd
+3 {memory} `filament-108` stretched to a power of two, a pass for each level
+5 {memory} `filament-108` `ffx-035` stretched to a power of two; one group builds many levels of its tile in shared memory
+7 `filament-108` padded to a multiple of 64, a pass for each level
+9 `filament-108` `ffx-035` padded to a multiple of 64; one group builds many levels of its tile in shared memory
+> size: any | \(passes\)$ | @passes
+X lowest-value-of-any-area | if the processor builds the pyramid
+N The passes are counted, not timed.
+N With padding, places in the picture must be converted with the padded size, not with the size of the picture.
+
+== machine-that-fell-behind
+P Bring a state machine up to date over a stretch of text that it has not seen, when a few line ends anywhere kill it.
+S same
+0 the machine reads the whole stretch
+1 `re2-002` the machine stops when it is dead
+2 `re2-002` `vectorscan-023` line ends in the last 256 bytes are counted first; enough of them prove that the machine is dead
+3 `re2-002` `vectorscan-023` line ends in the whole stretch are counted first
+> rate: few stretches hold enough line ends to kill the machine | \((0|19|22)% dead\)
+> rate: about half or more of the stretches kill it; shape: short lines, one to three line ends are enough | ^dead after (1|3), lines of 40,
+> rate: half or more of the stretches kill it; shape: long lines, or a dozen line ends are needed | ^dead after (1|3), lines of 400, .*\((76|100)% dead\)|^dead after 12, .*\((59|82|100)% dead\)
+N The count is a proof only if the bytes kill the machine wherever they stand and whatever stands between them.
+
+== machine-that-stays-in-few-states
+P Run a state machine with hundreds of states that spends nearly all its time in a dozen of them.
+S same
+0 a lookup in the table of all states for each byte
+1 `harfbuzz-007` a small loop as long as the state maps to itself
+2 {ssse3} `vectorscan-077` the busy states are stepped with byte shuffles; the table takes over when the machine leaves them
+3 {ssse3} `vectorscan-077` `re2-044` the same, with one test for 16 bytes whether the machine has left
+> rate: the machine leaves the busy states every 2,000 bytes or never | (never leaves|leaves every 2,000 bytes),
+> rate: it leaves them about every 100 bytes | every 100,
+> rate: it leaves them about every 10 bytes | every 10,
+N The shuffles take at most 15 busy states, so that one number is free for all others.
+A ssse3 | if the processor has no byte shuffle (SSSE3)
+
+== machine-with-events
+P After each step of a state machine, notice rare conditions: a match, a skip, a dead machine.
+S same
+0 one loop with a test for the mode and for each condition
+1 `mesen2-007` a copy of the loop for each mode
+2 `duckdb-035` the test for a dead state is left out if this machine has none
+3 a small loop runs until a flag of the state says that something happened
+4 `re2-043` the special states have the highest numbers, so one compare finds them all
+5 `re2-043` the special states have the lowest numbers, so one compare finds them all
+6 `re2-043` small loop with one compare
+7 `re2-043` `mesen2-007` small loop with one compare, and a copy for each mode
+> rate: an event about every 4 bytes; use: all matches are reported | all reports, an event every 4 bytes$
+> rate: an event about every 4 bytes; use: nothing is reported | no reports, an event every 4 bytes$
+> rate: an event every 50 bytes or less often | , every (50|5,000)$
+N If some events need no work in the present mode, the one compare stops for them as well.
+
+== machine-with-few-states
+P Run a small state machine over a text, one step for each byte.
+S same
+0 a table with 256 entries for each state; the state is a 16-bit number
+1 `haproxy-096` the same table; the state is a full machine word
+2 `re2-041` bytes are mapped to classes first, so the table is narrower
+3 `re2-041` `haproxy-096` classes, and the state is a full machine word
+4 `re2-042` one 64-bit word for each byte value holds the next state of up to ten states; a step is a load and a shift
+5 {ssse3} `vectorscan-093` the next states for each byte value are a vector of 16; a step is a byte shuffle
+> size: up to 10 states | ^8 states
+> size: 11 to 16 states | ^14 states
+> size: hundreds of states or more | ^(300|4000) states
+A ssse3 | if the processor has no byte shuffle (SSSE3)
+N Only the state at the end is wanted here; a report after each step costs more.

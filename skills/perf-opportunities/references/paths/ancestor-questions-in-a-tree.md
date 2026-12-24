@@ -19,6 +19,7 @@ Problem: Is node A an ancestor of node B (or B itself)?
 
 ## Notes
 
+- See the path `nearest-common-node-of-two-in-a-tree` if the deepest node above both is wanted.
 - In the cases with changes the time to number the whole tree again is included, and B and D were not measured.
 - C and D are right only until the tree changes. A new leaf can be given a number if gaps were left.
 - The sets of E need a bit for each pair of nodes: only for some thousand nodes.

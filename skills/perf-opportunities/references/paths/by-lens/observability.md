@@ -1,4 +1,4 @@
-# Problems: observability (6)
+# Problems: observability (8)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,6 +7,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - events-wanted-by-a-filter | Describe only those events that a filter of names, prefixes and patterns wants.
 - export-of-metrics | Write all metrics of a store as lines of text, again and again.
 - hooks-in-an-interpreter | Tell a watcher about chosen operations of an interpreter, and cost little as long as nobody watches.
+- log-lines-from-hot-path | Write a line to the access log for each request.
+- memory-of-shared-buffers | Add up the memory of many slices, where several slices share a buffer that counts once.
 - system-statistics-read-in-a-loop | A loop with a fixed time for each round shows a value (memory, load) that takes a slow call to the system.
 
-Pages in other lists that use a technique of this lens: count-in-many-threads, filter-in-front-of-a-table
+Pages in other lists that use a technique of this lens: count-in-many-threads, filter-in-front-of-a-table, ids-that-match-several-filters, joins-in-a-row-with-filters, load-seen-by-all-cores, log-records-beside-the-main-write, loops-at-any-address, metric-kept-under-a-name

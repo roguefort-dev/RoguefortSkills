@@ -22,5 +22,6 @@ Problem: Find where each group of equal rows ends in a table that is sorted by s
 
 ## Notes
 
+- See the path `neighbouring-rows-differ` if a mark for each row is needed, or the rows have several key columns.
 - A and B are right only if the rows are sorted, and "equal" must mean the same as in the sort. C, D and E need only equal rows side by side.
 - Test for an empty table first: as written here, C, D and E report one end for it, A and B none.

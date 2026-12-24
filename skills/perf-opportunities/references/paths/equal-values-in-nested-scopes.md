@@ -17,5 +17,7 @@ Problem: Find for each item an equal one that stands earlier in the same scope o
 ## Notes
 
 - See the path `write-that-reaches-a-read` if a read needs the last write of its variable in the blocks above it.
+- See the path `names-in-nested-blocks` if an inner entry hides an outer one of the same name.
+- See the path `nested-blocks-without-hidden-names` if names are declared in blocks and looked up later.
 - C, D and E need the scopes to be walked one after the other, each one with all scopes inside it before the next.
 - E needs scopes that are numbered in the order of the walk, with the last number inside each scope known before.

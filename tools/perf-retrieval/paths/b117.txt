@@ -1,0 +1,553 @@
+== magnitudes-added-in-short-runs
+P Add up the magnitudes of the 32-bit residuals of each part of a block; the largest possible magnitude is known.
+S same
+0 `polars-070` each magnitude is widened to 64 bits and added
+1 `highway-073` one 32-bit sum if the length of the part and the known number of bits prove that it cannot overflow, else 64 bits
+2 `highway-073` runs that are just short enough for a 32-bit sum; each run is added to a 64-bit total
+3 `highway-073` 32-bit lanes that are widened into the total before they can overflow
+4 the low and the high halves of the magnitudes are added in separate 32-bit lanes
+> size: parts of about 16 numbers | parts of 16$
+> size: parts of 64 numbers or more; shape: the sum of a part fits 32 bits | ^values below 2\^(12|16|20), parts of (64|256|4096)
+> size: parts of 256 numbers or more; shape: the sum of a part does not fit 32 bits | ^values below 2\^(25|28),
+N B, C and D are wrong if a residual has more bits than was promised; A and E do not use the promise.
+
+== many-active-states
+P Run a machine that can be in many states at once over a text.
+S same
+0 a flag for each state; all successors of each active state are visited through a list
+1 the active states are the bits of a word, visited one after the other
+2 `vectorscan-015` all states move at once: a shift and a mask for each distance; a loop only for the special states
+3 `vectorscan-015` `duckdb-035` the same without the test for no active state, because one is always active
+4 `vectorscan-015` `haproxy-080` the shifts with the test for no active state; the last set of special states is kept with its result
+5 {memory} `re2-033` each set of states becomes one state of a table that is filled when a step is taken for the first time
+> shape: text or random bytes | , (text|random bytes)$
+> shape: long runs of the same byte | , runs$
+N The table made on the way must be emptied when it grows too large. With some machines it is soon complete, and each byte costs one load. With others new sets keep coming, the table is thrown away again and again, and it falls far behind the shifts.
+N B to E hold the states in one word of 64 bits. More states need several words, and the shifts must carry bits from one word to the next.
+
+== many-files-checked-for-changes
+P Find out which files of a tree have changed, when size and time of each file are known from before.
+S same
+A watcher | if nothing reports the changed names, or events may have been lost
+0 the system is asked for each file, one after the other
+1 {threads} `snes9x-070` 2 threads ask for the files
+2 {threads} `snes9x-070` 4 threads ask for the files
+3 {threads} `snes9x-070` 8 threads ask for the files
+4 {listed} `ppsspp-175` each folder is listed once, and the list holds size and time of its files
+5 {listed threads} `ppsspp-175` `snes9x-070` 4 threads list the folders
+6 {watcher} `git-168` only the names that a watcher has reported are asked for
+> size: 2,000 files or more | ^(20000|2000) files$
+> size: about 100 files | ^120 files$
+> size: any; use: number of questions to the system | questions to the system$ | @questions
+N Measured on Windows. There the list of a folder can hold an old size or time for a file that is still open or has several hard links, and it tells of a symbolic link itself: ask for such a file by its name.
+N The cost of the watcher itself is not in these times. After lost events all files must be checked once.
+A listed | if the system lists only names and kinds of files, not their sizes (Linux and most others except Windows)
+X facts-about-many-files | if size and kind are only read, not compared with those from before
+== many-inputs-mixed-into-one-buffer
+P Add several input buffers into one output buffer.
+S within rounding
+0 the output is cleared, then one input after the other is added
+1 the first input is copied, the others are added; nothing is cleared
+2 `eigen-008` four inputs are added in one pass
+3 `eigen-008` eight inputs are added in one pass
+4 `kfr-009` one loop over the samples, 32 at a time, that adds all inputs before it stores
+5 `kfr-012` slices of 1,024 samples; inside a slice one input after the other
+6 `kfr-012` `eigen-008` slices of 1,024 samples, four inputs per pass
+> size: buffers of about 16 samples; use: 2 inputs | ^2 inputs of 16 samples
+> size: buffers of about 16 samples; use: 5 inputs or more | ^(5|8|64) inputs of 16 samples
+> size: buffers of 64 samples or more; use: 2 to 8 inputs | ^[258] inputs of (64|1024|65536) samples
+> size: buffers of 64 samples or more; use: about 64 inputs | ^64 inputs of (64|1024|65536) samples
+X formula-over-arrays | if a fixed formula over a few arrays is computed
+N Without any input the output must still be cleared.
+== many-multiples-of-one-point
+P Multiply one point of a curve by many secret numbers.
+S same
+A fixed | if the point changes with each product, or for each few of them
+0 a doubling and an addition for each bit; a mask chooses between zero and the point
+1 windows of 4 bits: 4 doublings and one addition; the entry is read out of 16 with masks
+2 `boringssl-036` windows of 4 bits with signed digits: a table of 9 entries, and a mask for the sign
+3 {fixed} `boringssl-035` a comb: 5 bits far apart choose one of 32 sums, one doubling and one addition for each step
+4 {fixed} `boringssl-035` `boringssl-037` the comb with 5 bits; entries with scale one, so the addition is shorter
+5 {fixed} `boringssl-035` `boringssl-037` `fmt-099` the comb with 4 bits and scale one, the small table
+6 {fixed} `boringssl-035` `boringssl-037` `fmt-099` the comb with 6 bits and scale one, the large table
+7 {varies-time fixed} `boringssl-035` `boringssl-037` the comb with 6 bits, but only the wanted entry is read: the cache shows the number
+8 {fixed memory} `libsodium-018` `boringssl-037` a row of 16 multiples for each of 63 digits; no doubling
+9 {fixed memory} `libsodium-018` `boringssl-037` a row of 16 for every second digit; 4 doublings in the middle serve the other half
+10 {fixed memory} `libsodium-018` `boringssl-036` `boringssl-037` rows of 9 for every second digit, with signed digits
+> size: any; use: time of a product | ^k \* B$
+U ^table for one base$ | only some of the versions were timed there; see the other page
+X table-of-one-base-with-scale-one | if the time to build the table counts
+N The time to build the table is not in the time of a product.
+N Every entry of a row must be read for each digit, else the cache shows the secret number.
+N The addition must be right for any two points, also for zero and for equal ones. Special cases for them would show the number through the time.
+N The digits must cover every bit that the number can have. The point can come out with another scale in each version: divide by it before points are compared or sent.
+
+== table-of-one-base-with-scale-one
+M many-multiples-of-one-point
+P Build a table of sums of one point whose entries all have scale one.
+S same
+11 `boringssl-037` each entry is divided by its scale with an inversion of its own
+12 `boringssl-037` `boringssl-009` all scales are multiplied together and inverted once; three products for each entry give its inverse
+> size: about 32 entries | ^table for one base$
+X table-of-multiples-for-one-use | if the point is public and the table serves a few products only
+X many-multiples-of-one-point | if the question is which table to use
+N A scale of zero would make every entry wrong: keep such entries out of the product.
+== many-passes-over-one-input
+P Run a hundred passes over one sequence of ids; each pass looks for its own small set of ids and replaces or counts them.
+S same
+A range | if the ids are not numbers from a small known range
+0 every pass goes over the whole sequence
+1 `harfbuzz-002` three words of bits summarise the ids of the sequence; a pass is skipped if one of its own three words shares no bit with them; made again after a change
+2 `harfbuzz-002` `dolphin-077` the same summary, made again only when the next pass asks for it
+3 `harfbuzz-002` the same summary; new ids are only added to it, nothing is ever taken out
+4 `ppsspp-253` one byte of bits for 8 kinds of id; a pass that wants none of these kinds is skipped
+5 {range} `tantivy-009` a bitmap with one bit for each possible id; a pass asks for each of its ids
+6 {range} `tantivy-009` `h2o-025` the bitmap, but sequences below 24 ids go through every pass
+> size: sequences of about 5 ids | ; 5 of
+> size: sequences of 40 ids or more | ^(?!1 of 50 passes can apply, 30 ids each; 40 of text).*; (40|3000) of
+N After use of the bitmap, clear only the bits that were set, those of the new ids too.
+> size: sequences of about 40 ids; shape: few different ids; hits: one pass in 50 can apply, up to 30 ids each | ^1 of 50 passes can apply, 30 ids each; 40 of text
+
+== many-records-in-small-tables
+P Keep many records that mostly have the same fields.
+S within the order in which a walk meets the fields
+0 a hash table for each record, with hash, key and value in each slot
+1 `folly-080` a dense list of entries for each record, and a small array of one-byte positions in front of it
+2 `redis-073` the names stand once for all records, and a record holds only its values; another order gives a record a table of its own
+3 `bevy-044` a record holds its values and the number of a shape; each shape remembers which shape follows when a field is added
+> use: read a field by its name | : field read$
+> use: walk over all fields of a record | : walk$
+> use: make records; size: about 5 fields | , 5 fields, .*: made$
+> use: make records; size: about 20 fields | , 20 fields, .*: made$
+> use: memory for each record | : memory$ | @bytes per record
+N Records with ever new sets of fields make ever new shapes: set a limit, and give such records a table of their own.
+N In C a record can have fewer values than there are names: compare the place with the number of its values before it is read.
+N One-byte positions in B allow at most 255 fields.
+
+== many-resonators-on-one-input
+P Run a bank of resonators on one input and add their outputs.
+S within rounding
+0 one resonator after the other over the block
+1 `opus-058` the sum is ordered so that the newest value comes in last
+2 `opus-070` two resonators in one loop
+3 {layout} `ffmpeg-174` states and factors of four resonators in one vector
+4 {layout} `ffmpeg-174` eight resonators in one vector
+5 {layout} `ffmpeg-174` sixteen resonators in one or more vectors
+6 {layout} `ffmpeg-174` three groups of eight at once, so that a group does not wait for its own result
+> size: about 7 resonators | ^7 resonators$
+> size: 64 resonators or more | ^(64|1000) resonators$
+X cascade-of-second-order-stages | if each filter gets the output of the one before
+X effect-with-equal-settings-for-each-voice | if each voice has its own input and all have the same settings
+N Fill the last vector with resonators whose factors are zero.
+N States that ring out become denormal numbers and can slow all versions: set them to zero.
+== many-small-batches-to-sort
+P Sort rows that arrive in many small batches.
+S within the order of rows with equal keys
+0 each batch is sorted, then all of them are merged
+1 `sqlite-007` batches are gathered up to 32,768 rows, sorted, and these runs are merged
+2 `sqlite-007` batches are gathered up to 262,144 rows, sorted, and these runs are merged
+3 `rocksdb-004` all batches go into one array, which is sorted once
+4 `rayon-010` each batch is sorted; neighbours whose ends are in order are joined to one run, and only the rest is merged
+> order: rows at random | rows in batches of \d+$
+> order: each batch holds later keys than the one before | in time order$
+N The sorts are not stable: compare the row number too, and all versions give the same order.
+N D needs room for all rows at once; sorted runs can wait on a disk.
+
+== many-small-files-put-into-a-tree
+P Copy a few hundred small files into a new tree of folders.
+S within what others can see while it runs
+A unseen | if somebody may open a file before the copy has ended, or half a file must not stay behind after a crash
+A linked | if a file may be changed later in one of its places, or the source is on another drive
+0 for each file: make its folders, make a temporary folder, copy, rename into place, remove the temporary folder
+1 `curl-076` each folder is made only once; still a temporary folder for each file
+2 `curl-076` `nginx-141` a temporary file beside the target instead of a temporary folder
+3 `curl-076` `nginx-141` `nginx-121` the temporary file is made once and written through its open handle
+4 `curl-076` `nginx-141` `nginx-121` `haproxy-067` `redis-084` the same, with one copy buffer for all files
+5 {threads} `curl-076` `nginx-141` `nginx-121` `haproxy-067` `redis-084` the same on 4 threads
+6 {unseen} `curl-076` each folder once; the file is copied straight to its final name
+7 {linked} `curl-076` `libuv-088` each folder once; a hard link instead of a copy
+> size: about 200 files of up to 12 KB | ^240 files into a new tree
+N If a link fails once because the system cannot do it, remember that and copy the rest (`nginx-120`), through a temporary file if others may look.
+N Measured on Windows. Virus scanners and the file system take a large part of these times: measure on the system that counts.
+N D, E and F write only the bytes. A copy by path also takes over permissions or attributes: set them yourself if they count.
+10 {unseen threads} `curl-076` each folder once; the files are copied straight to their final names on 4 threads
+N On the measured system renaming a file takes about as long as copying it, and a link takes longer, for empty files too. This is why the versions without a temporary file are ahead.
+
+== many-small-handlers
+P Run many small operations whose operand is known in advance.
+S same
+1 a special function for each operand, called through a table
+0 `mgba-045` one general function that gets the operand as an argument
+> size: any | different operands
+X requests-through-many-stages | if the same few requests run through much code
+N The operation has about 60 instructions. Special functions can pay if the operand removes a good part of the work, or if only one or two different operands occur.
+
+== requests-through-many-stages
+M many-small-handlers
+P Send waiting requests through several stages, each with a few kilobytes of code of its own.
+S within the time at which each request is ready
+2 one request goes through all stages, then the next one
+3 `seastar-078` all waiting requests go through a stage, then through the next stage
+> size: the code of all stages fits the first instruction cache (2 stages of 4 KB) | through 2 stages$
+> size: the code of all stages is as large as the first instruction cache or larger | through (8|32) stages$
+X many-small-handlers | if the question is one general or many special functions
+N The first request of a group waits until all have passed. Requests must not depend on each other.
+== many-small-lists-handed-on
+P Hand a list of small lists on to the next stage, which reads them once.
+S same
+0 a new copy of each list
+1 each list is copied into a list that is kept from the last time
+2 `meshopt-078` counts and elements one after the other in one new array
+3 `meshopt-078` counts and elements in one array that is kept from the last time
+4 `meshopt-078` all elements in one array and the starts in a second one, both kept
+> size: any | ^(1000|100000) lists
+X results-for-several-consumers | if each consumer needs only a part of the elements
+N With the counts between the elements, the lists can only be read from the front.
+N An array or list that is kept may be filled again only when its reader is done.
+
+== results-for-several-consumers
+M many-small-lists-handed-on
+P Give each of several consumers the results that are meant for it.
+S same
+5 every consumer reads all results and leaves out those of others
+6 `bevy-090` each result is appended to a list of its consumer; the lists are kept between rounds
+7 `meshopt-078` results are counted for each consumer, then written into one array with a start for each consumer
+> size: any | ^10000 results for
+X many-small-lists-handed-on | if one reader takes all lists
+N The lists that are kept may be cleared only when all consumers are done.
+
+== many-strings-in-a-text
+P Report every place in a text where one of a set of strings ends.
+S within the order of the reports
+A three | if a string may be shorter than three bytes
+2 all strings are compared at each place
+3 a table for the last two bytes gives the strings to compare
+4 {three} `vectorscan-010` the same table, but each string is filed under two pairs, so only every second place is looked at
+5 `vectorscan-001` 8 buckets of strings; a table for each byte tells which buckets it rules out at each distance, joined with shift and OR
+6 `vectorscan-001` the same, but the key is a byte and half of the next one
+7 `vectorscan-001` `vectorscan-002` shift and OR with a byte as key; a hash of the last bytes under a mask finds the string
+8 `vectorscan-001` `vectorscan-002` shift and OR with the wider key; a hash of the last bytes under a mask finds the string
+9 {three ssse3} `vectorscan-084` 16-entry tables for the halves of the first three bytes, looked up with byte shuffles for 16 places at once
+0 {memory} `vectorscan-040` `re2-023` one state machine for all strings, one step for each byte
+1 {memory} `vectorscan-040` `vectorscan-006` the state machine knows only the last 8 bytes of each string; the rest is compared
+10 {three ssse3} `vectorscan-011` `vectorscan-084` `vectorscan-001` `vectorscan-002` the number of strings chooses: first and last byte for one, 16-entry tables up to 16, shift and OR with a byte as key up to 48, with the wider key beyond
+> size: 1 string | ^1 string,
+> size: about 8 strings | ^8 (strings|words of the text),
+> size: about 64 strings; shape: text | ^64 (strings|words of the text), \d+ B of text$
+> size: about 24 to 64 strings; shape: random bytes | ^(24|64) strings, 16384 B of random bytes$
+> size: about 64 strings; shape: long runs of the same byte | ^64 strings, 16384 B of runs$
+> size: 1,000 strings of up to about 12 bytes; shape: text | ^1000 strings, \d+ B of text$
+> size: 1,000 strings; shape: random bytes | ^1000 strings, 16384 B of random bytes$
+> size: 1,000 strings of 30 bytes or more | ^1000 strings of 30 to 60 bytes, \d+ B of text$
+> size: 1,000 strings of 30 bytes or more; use: a small table counts | ^1000 strings of 30 to 60 bytes: table of the machine$ | @KB
+N The table for the last two bytes needs strings of two bytes or more.
+A ssse3 | if the processor has no byte shuffle (SSSE3)
+11 `memchr-001` one string only: its first and its last byte are compared at 16 places at once
+> size: about 24 strings; shape: text | ^24 strings, \d+ B of text$
+N How often the first three bytes of a string occur in the text counts as much as the number of strings: on text the 16-entry tables lead up to about 16 strings, on random bytes with 128 too.
+
+== many-texts-with-repeats-to-write
+P Copy a column of texts, many of which repeat, into a write buffer, and note the place of the text of each row.
+S within which bytes a row points to; the text of each row is the same
+A codes | if the reader wants a place and a length for each row
+A shared | if each row needs bytes of its own
+0 every text is copied
+1 {shared} each text is looked up in a hash table; a repeat points to the bytes of the first one
+2 {shared} `zstd-022` the first 256 texts are tried; the hash table is used only if they repeat
+3 {shared} `zstd-022` 256 texts from the whole column are tried
+4 {shared} `memchr-004` the hits are counted, and the search is given up when they are too few
+5 {codes shared} `duckdb-071` each different text once and a code for each row; given up when half of the rows are different
+> use: time counts | ^about \d+ bytes
+> use: bytes written count; hits: many repeats everywhere | ^size, .* (20|4,000) different$ | @bytes
+> use: bytes written count; hits: no repeats | ^size, .* all different$ | @bytes
+> use: bytes written count; hits: repeats in a part of the rows only | ^size, .* repeats (after|before) row | @bytes
+N The hash of a whole text costs about as much as the copy. Looking for repeats pays if each byte costs again later: a disk, a network, a compressor.
+N When F gives up, it writes a place and a length for each row, as A does: the reader must know both forms.
+
+== map-of-a-sparse-block
+P Make a map of clamped absolute values with a border from a block in which only the first diagonals hold anything.
+S same
+A told | if the stage before does not know the last row that holds a number
+0 every row of the block is converted
+1 `ffmpeg-289` the place of the last number in diagonal order bounds the rows that are converted
+2 {told} `ffmpeg-289` the stage before hands on the last row that holds a number
+3 only the numbers of the scan list are converted, one by one, into a cleared map
+4 `jpegturbo-052` the list if it is short, else every row
+5 `jpegturbo-079` one bit for each number that is not zero; then from bit to bit
+> size: blocks of 8 x 8; rate: a few numbers at the start | ^map, 8 x 8, up to 2 percent
+> size: blocks of 8 x 8; rate: a tenth filled or more | ^map, 8 x 8, up to (10|30|100) percent
+> size: blocks of 16 x 16 or more; rate: up to a third filled | ^map, (16 x 16|32 x 32), up to (2|10|30) percent
+> size: blocks of 16 x 16 or more; rate: any part filled | ^map, (16 x 16|32 x 32), up to 100 percent
+X inverse-transform-of-few-numbers | if the block goes through the inverse transform
+X sum-over-a-sparse-block | if only the sum of the numbers is wanted
+X copy-of-a-sparse-block | if the block is only copied
+N B, D and E need the place of the last number. If the given place is too small, they drop numbers. A block without any number needs a test of its own.
+N B is right only for a scan that goes diagonal by diagonal, not for one by rows or columns.
+
+== sum-over-a-sparse-block
+M map-of-a-sparse-block
+P Add up the absolute values of a block in which only the first diagonals hold anything.
+S within one for each number that is -32768; the same for all others
+6 every number of the block, 8 at a time
+7 only the numbers of the scan list, one by one
+8 `jpegturbo-052` the list if it is short, else every number
+9 `ffmpeg-289` rows up to the last diagonal that holds a number, 8 at a time
+10 {avx2} the numbers of the scan list, 8 at once with a gather
+11 {avx2} `jpegturbo-052` the list with a gather if it is short, else every number
+> rate: a few numbers at the start | ^sum, .* up to 2 percent
+> size: blocks of 8 x 8; rate: a tenth filled or more | ^sum, 8 x 8, up to (10|30|100) percent
+> size: blocks of 16 x 16 or more; rate: a tenth filled or more | ^sum, (16 x 16|32 x 32), up to (10|30|100) percent
+X inverse-transform-of-few-numbers | if the block goes through the inverse transform
+X map-of-a-sparse-block | if a map of all values is wanted
+X copy-of-a-sparse-block | if the block is only copied
+N A gather of 16-bit numbers reads two bytes too many: take care at both ends of the block.
+N An absolute value of 16 bits, as in A and D, makes 32767 out of -32768. The lists count it right.
+N B to F need the place of the last number, and a block without any number needs a test of its own. D is right only for a scan that goes diagonal by diagonal.
+
+== copy-of-a-sparse-block
+M map-of-a-sparse-block
+P Copy a block in which only the first diagonals hold anything.
+S within what stands behind the last number in diagonal order; the reader must not look there
+12 the whole block is copied
+13 `tigerbeetle-054` one number, the upper half, or the whole block, chosen by the place of the last number in diagonal order
+9 `tigerbeetle-054` `ffmpeg-289` rows up to the last diagonal that holds a number
+14 the target is cleared, then the numbers of the scan list are copied one by one
+> size: blocks of 8 x 8; rate: a few numbers at the start | ^copy, 8 x 8, up to 2 percent
+> size: blocks of 8 x 8; rate: a tenth filled or more | ^copy, 8 x 8, up to (10|30|100) percent
+> size: blocks of 16 x 16 | ^copy, 16 x 16
+> size: blocks of 32 x 32 | ^copy, 32 x 32
+X map-of-a-sparse-block | if the values are changed on the way
+X sum-over-a-sparse-block | if only the sum is wanted
+N B may take the upper half only if the last number lies before the first place of the lower half in diagonal order. For blocks of 8, 16 and 32 lines that place is number 15, 45 and 153. A limit of a quarter of all places is a little too high and loses numbers.
+N B to D need the place of the last number. C is right only for a scan that goes diagonal by diagonal, and a block without any number needs a test of its own.
+
+== map-of-sequential-ids
+P Map ids that are handed out in rising order to their data: insert, look up, remove.
+S same
+A near | if one id may live on while very many newer ones come and go
+0 a general hash map
+1 an ordered map
+2 a node for each entry, chained from buckets by the id modulo their number
+3 `libuv-004` 256 buckets by modulo; each is a list of arrays of 16 entries, the first ones in one static block
+4 `envoy-001` one array with open addressing and a multiplication as hash
+5 {near memory} `curl-015` an array indexed by the low bits of the id; it doubles when two living ids meet
+> size: up to a few hundred living ids | ^(4|200) living
+> size: thousands of living ids or more | ^(5000|500000) living
+N The array has room for the distance between the oldest and the newest living id. A single old id can make it very large.
+N One id marks an empty place and must not be handed out. Start again at small ids only when no old one is alive.
+N Each id is inserted once. If a living id is inserted again, F doubles its array without end.
+
+== marks-of-a-group-made-visible
+P Make several marks visible to other threads, then look at something that another thread may have set.
+S within the moment at which others see the marks before the last one
+0 every mark is a store with full order
+1 every mark is a store with full order, and one more full fence stands behind the group
+2 {x86} `haproxy-113` `crossbeam-018` release stores, and only the last mark is a store with full order
+3 `haproxy-113` release stores, then one full fence
+> size: a single mark | ^groups of 1,
+> size: groups of about 4 marks | ^groups of 4,
+N The full fence before the look at the other flag must stay: with release stores alone both threads can miss each other.
+N The prices are those of x86-64, where a release store is a plain store.
+A x86 | if the code must be right by the rules of the language, or on processors other than x86-64
+N C is safe through the exchange instruction of x86-64. The rules of the language order only the last mark before the look, so the marks before it could still be unseen; the fence of D covers all of them.
+> size: groups of 16 marks or more | ^groups of (16|64|256),
+N For a single mark A and C are the same instruction.
+
+== marks-on-overlapping-ranges
+P Set a flag on every item of many ranges that overlap.
+S same
+A hint | if an item without its flag makes the result wrong
+0 each range sets the flag of its items one by one
+1 {hint} `harfbuzz-012` ranges longer than 255 items are left out
+2 `kafka-011` plus one where a range begins, minus one behind its end; one sweep with a running sum sets the flags
+3 the farthest end is noted for each start; one sweep sets the flags
+> shape: ranges of a few items; size: together longer than the list of items | ^(60|3000) items, \d+ ranges of 2 to 6
+> shape: ranges of a few items; size: together about as long as the list of items | ^100000 items, 20000 ranges of 2 to 6
+> shape: ranges of many items, but in a list of thousands not all of them half of the list or longer | ^60 items, 60 (half|of)|^(3000|100000) items, \d+ (of up to 200|half of up)
+> shape: every range covers at least half of thousands of items | ^(3000|100000) items, 2000 of a half to all
+N With a sweep, no flag can be read before all ranges are known.
+
+== marks-on-rows-with-equal-keys
+P Mark all stored rows whose key occurs in a probe, then list the rows without a mark.
+S same
+A apart | if something else reads the mark of a single row
+0 each probe walks the whole chain of its key and writes every mark
+1 `haproxy-108` each probe walks the whole chain, but writes only a mark that is missing
+2 `duckdb-012` the walk ends at the first row that is marked already
+3 `duckdb-012` `clickhouse-022` the same; marked chains are counted, and with all of them marked neither the rest of the probe nor the last scan is run
+4 {apart} `duckdb-012` one mark for the key; at the end the chains without a mark are walked, and a bitmap puts their rows in order
+> rate: each key is asked for about once | each key asked 1 times
+> rate: each key is asked for about ten times | each key asked 10 times
+N The walk may end at a marked row only if a chain holds one key and is always marked as a whole.
+N D may count a key only if it has rows. A key without rows, counted at each probe, would end the work too early.
+
+== marks-set-by-one-or-many-workers
+P Workers claim items; each item must be claimed exactly once.
+S within which worker gets an item
+A alone | if a second worker can ever run
+0 an atomic compare-and-exchange for each item
+1 `haproxy-105` a second loop with plain loads and stores, taken when only one worker runs
+2 `haproxy-111` a plain load first; the exchange only if the item looks free
+3 `haproxy-105` `haproxy-111` plain loop for one worker, load before the exchange for more
+4 `golang-127` one bit for each item in words beside the items; a plain load, then an atomic OR
+5 {alone} `entt-069` a build without atomics
+> threads: one worker | , 1 workers$
+> threads: 2 to 8 workers; hits: all items are free | all free, [248] workers$
+> threads: 2 to 8 workers; hits: half or more are taken already | taken, [248] workers$
+N The number of workers must be fixed before the plain loop starts.
+N With several workers, A and B run the same code, and so do C and D.
+N E puts the marks of 64 items into one word, so several workers write the same cache lines all the time.
+
+== mask-over-selected-items
+P Combine two masks, when the second has one bit for each item that passed the first.
+S same
+0 two cursors, item by item
+1 the positions of the first mask are listed; each set bit of the second picks one from the list
+2 word by word: the next bits of the second mask are dealt out to the set bits of the first in a loop; empty and full words are taken apart first
+3 `polars-117` word by word: the bits are moved to their places in six rounds of shifts and masks; empty and full words are taken apart first
+4 {bmi2} `polars-117` word by word with the bit deposit instruction
+5 {bmi2} `polars-117` the same, with a branch for words that are empty or full
+> rate: the first mask passes about 1% | passes 1%$
+> rate: the first mask passes half of the items or more, or whole runs | passes (50%|99%|100%|runs)$
+N Some older AMD processors (before Zen 3) take very long for the deposit instruction.
+N Bits of the second mask behind its last item must be zero: in B they lead past the end of the list.
+
+== mask-with-many-zeros
+P Filter a picture of 8-bit pixels with a mask of whole weights, many of which are zero.
+S same
+0 for each pixel two loops over all places of the mask
+1 `duckstation-155` for each pixel a loop over a list of the weights that are not zero
+2 `duckstation-155` the same list, four weights at a time in separate sums
+3 `libvips-059` the loop over the places of the mask is outside, a block of 64 pixels inside; zeros are not left out
+4 `duckstation-155` `libvips-059` the loop over the weights that are not zero is outside, a block of 64 pixels inside
+> shape: a third or more of the weights are zero | ^(edges|ring|half-band)
+> shape: no weight is zero | ^full 5 x 5
+N In D and E the weights must fit 16 bits, in all versions the sums 32 bits.
+
+== match-wildcard-pattern
+P Match many keys against a pattern with * and ?.
+S same
+A kept | if each pattern is used for a few keys only
+0 recursion at each character
+1 recursion only at a star, and a star at the end gives the answer at once
+2 `abseil-010` one loop that remembers the last star and goes back to it after a mismatch
+3 `abseil-010` the same; after a mismatch the key is searched for the character behind the star
+4 {kept} `abseil-010` the text before the first star or question mark is compared first, then the loop
+5 {kept} the pattern is cut at its stars once; start and end are compared, the pieces between are searched in order
+6 {kept} `duckdb-044` simple patterns become a compare of the start, the end, the whole or a search; the rest goes to the recursion
+> shape: at most one fixed text with stars only at its ends | ^(user:\*|\*:profile|\*session\*|user:1234:cart) on
+> shape: several fixed texts, or question marks | ^(user:\*:pro\*|\*7\*3\*|item:\?\?\?\?:\*) on
+> shape: hostile, many stars and a key that nearly matches | ^a\*a\*a\*b on
+N The recursion in A, B and G takes exponential time for hostile patterns: do not use it for patterns from outside.
+N Here ? stands for one byte. In UTF-8 a character can have several.
+
+== matches-from-chains-in-order
+P For each key of a batch, list all rows of its chain; the output stays in the order of the keys.
+S same
+0 one chain after the other
+1 `folly-058` 8 chains are walked in turns, and the next row of each is prefetched; each has a buffer, and the buffers are joined in order
+2 `folly-058` 16 chains are walked in turns, in the same way
+3 `redis-135` 16 chains in turns with prefetch; a finished one is replaced by the next key at once, and a counting pass restores the order at the end
+4 {layout} `meshopt-078` the rows of a key lie side by side, found through a list of starts
+> size: all rows fit the caches | ^2,000 nodes
+> size: millions of rows; shape: a few rows for each key | ^4 million nodes, [14] rows
+> size: millions of rows; shape: about 30 rows for each key | ^4 million nodes, 30 rows
+N Rows side by side need all rows before the first question. The time to arrange them is not measured here.
+
+== matches-that-save-more
+P Find matches for a fast compressor with tables of 32 KB in all.
+S within the size of the output; each output decodes to the same bytes
+0 one table with the last place of four bytes; the first match is taken
+1 `lz4-002` the key of the table is five bytes
+2 `zstd-012` a table with a key of eight bytes is asked first, then one of four bytes
+3 `zstd-012` the same, but both tables are kept up at every place, and the long one counts only if all eight bytes are equal
+4 `zstd-012` `zstd-005` two tables; after a short match the long table is asked one place ahead
+5 `snappy-006` a match is extended backwards into bytes that were passed over
+6 `zstd-012` `zstd-005` `snappy-006` two tables, one place ahead, extended backwards
+7 `zstd-005` the match at the next place is taken if it gains more after the price of its distance
+8 `zstd-002` the distance of the last match is tried first
+9 `libdeflate-070` two places in each slot; the longer match is taken
+10 `zstd-012` `zstd-005` `snappy-006` both tables kept up, the next place compared by gain, extended backwards
+> use: time to compress | , compress, ns per KB$
+> use: time to decode | , decode, ns per KB$
+> use: size of the output; shape: text or records | ^(text|records), size$ | @percent
+N Random bytes, long runs and short periods give nearly the same size with every version.
+N Places of 16 bits in the tables hold for blocks of up to 64 KB.
+
+== matrices-with-structure
+P Solve equations whose matrix is a diagonal plus a product of two thin matrices.
+S within rounding
+A filled | if a number of the diagonal can be zero or nearly zero
+0 the whole matrix is built and solved
+1 {filled} `eigen-017` the diagonal is divided out, and only a small system with one unknown for each column of the thin matrices is solved
+> shape: the thin matrices have at most half as many columns as rows | ^solve, (8 unknowns, 1|50 unknowns, (2|25)|300 unknowns, (4|150)|1000 unknowns, 4) columns$
+> shape: they have as many columns as rows | ^solve, (8 unknowns, 8|50 unknowns, 50|300 unknowns, 300) columns$
+X kronecker-product-times-a-vector | if the matrix is a Kronecker product
+N The small system can lose digits where the whole one would not: compare the two for your matrices.
+
+== kronecker-product-times-a-vector
+M matrices-with-structure
+P Multiply the Kronecker product of two square matrices by a vector.
+S within rounding
+A kept | if the two matrices change with each product
+0 the whole matrix is built, then multiplied
+2 {memory kept} the whole matrix is kept from before and multiplied
+3 `eigen-018` the vector is read as a small matrix and multiplied by one factor, then by the other
+> size: factors of up to 4 x 4 | ^Kronecker product [234] x
+> size: factors of 8 x 8 or more | ^Kronecker product (8|16|32) x
+X matrices-with-structure | if equations are solved
+== few-items-of-a-matrix-product
+M matrices-with-structure
+P Read some items of the product of two square matrices.
+S within rounding
+4 the whole product is formed, then the items are read
+5 `eigen-027` only the items that are read are formed, each as the sum over one row and one column
+> size: matrices of about 8 x 8; rate: up to half of the items are read | ^product 8 x 8, (8|16|32) items
+> size: matrices of 64 x 64 or more; rate: a sixteenth of the items or fewer, such as the diagonal | ^product (64 x 64, (64|256)|400 x 400, (400|1600)) items
+> rate: a quarter of the items or more; size: 64 x 64 or more, or all items of a small one | ^product (8 x 8, 64|64 x 64, (1024|4096)|400 x 400, (40000|160000)) items
+X matrices-with-structure | if equations are solved
+== matrix-by-one-vector
+P Multiply a matrix that is stored by rows by one vector.
+S within rounding
+0 one row at a time, one vector of sums
+1 one row at a time, four vectors of sums
+2 `cmsisdsp-020` four rows in one loop over the columns, then two, then one
+3 `cmsisdsp-020` eight rows in one loop first, then four, two and one
+> size: up to a few thousand rows and columns (16 MB) | ^(8|32|37|63|64|256|2000|2048) x \d+ stored by rows$
+> size: matrices of 100 MB or more | ^(4096|4000) x \d+ stored by rows$
+X matrix-by-columns-times-one-vector | if the matrix is stored by columns
+N A general product of matrices first copies its inputs into an order of its own. For a single vector this costs far more than the product: go around it (`faiss-001`).
+== matrix-by-columns-times-one-vector
+M matrix-by-one-vector
+P Multiply a matrix that is stored by columns by one vector.
+S within rounding
+5 one column at a time is added to the result
+6 four columns at a time are added to the result
+7 four columns at a time, in slices of 32 rows
+8 `opus-089` 16 results stay in registers over all columns, then the next 16
+9 `opus-089` 32 or 64 results stay in registers over 128 columns, then the next rows; then the next 128 columns
+10 `opus-089` `cmsisdsp-025` `pcsx2-262` the same; the last rows go under a mask, read from a table of ones and zeros with a sliding start
+11 `opus-089` `cmsisdsp-025` `pcsx2-262` 16 results over all columns; the last rows go under a mask
+> size: up to about 64 rows, a multiple of 8 | ^(8|32|64) x \d+ stored by columns$
+> size: up to about 64 rows, not a multiple of 8 | ^(37|63) x \d+ stored by columns$
+> size: hundreds of rows or more | ^(256|2000|2048|4096|4000) x \d+ stored by columns$
+X matrix-by-one-vector | if the matrix is stored by rows
+N Without masked loads the mask is a copy through a small buffer, and it brings nothing.
+N D and E go from column to column. If the number of rows is a power of two such as 2,048, all columns fall into the same few places of the cache, and D takes two to four times as long as with 2,000 rows. A few unused rows at the end of each column avoid this.
+
+== median-of-the-last-samples
+P Give the median of the last n samples after each new sample.
+S same
+0 the window is copied and sorted for each sample
+1 `sqlite-008` the window is copied, and a selection finds the middle value
+2 `sqlite-008` the same with the selection function of the library
+3 `kfr-011` a sorted window with the age of each value; the oldest is replaced, and the new one moves to its place step by step
+4 `kfr-011` a sorted window and a ring of the samples; two binary searches, and the part between them is moved as one block
+5 {memory} `libvips-006` counters for each value in two levels; the coarse ones lead to the median
+6 {block} `ffmpeg-075` a fixed chain of minimum and maximum for five values, for many samples at once
+> size: a window of 5 samples | ^window of 5,
+> size: windows of 31 samples or more | ^window of (31|255|2047),
+N The chain of minimum and maximum exists for small fixed windows only. The counters need whole numbers of about 16 bits.
+N NaN has no place in a sorted window: keep it out if the samples are floats.
+A block | if the median is needed after every single sample, before the next one is there
+N For an even n all versions give the upper one of the two middle values.

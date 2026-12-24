@@ -25,3 +25,4 @@ Problem: Merge sorted lists whose rows lie in blocks; long stretches may come fr
 - See the path `merge-sorted-inputs` if the output is a list of places, or an input can be empty.
 - See the path `merge-rows-of-many-columns` if each row has many columns.
 - See the path `events-of-many-sources-in-order` if moving a source on is costly, because its state is loaded and stored each time.
+- See the path `names-in-stacked-tables-with-deletions` if newer lists hide or delete entries of older ones.

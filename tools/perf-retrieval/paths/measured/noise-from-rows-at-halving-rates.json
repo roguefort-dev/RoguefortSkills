@@ -1,0 +1,9 @@
+{"versions":["running total, never built anew","start: all rows added for each sample","sqlite-050","duckdb-015 adapted: sums from each row upwards","upper rows once for 16 samples (not in a card)","kfr-004: float rows, total built anew at times"],"cases":{
+"total of float rows after 100 million samples":{"unit":"of one row","base":{"0":0.0005897},"native":{"0":0.0005897}},
+"8 rows, 1 generators":{"unit":"ns","base":{"1":5.987,"2":1.344,"3":1.558,"4":1.389,"5":1.371},"native":{"1":6.504,"2":1.327,"3":1.493,"4":1.373,"5":1.256}},
+"8 rows, 1000 generators":{"unit":"ns","base":{"1":6.03,"2":1.31,"3":1.556,"4":1.358,"5":1.305},"native":{"1":6.586,"2":1.333,"3":1.503,"4":1.367,"5":1.212}},
+"16 rows, 1 generators":{"unit":"ns","base":{"1":6.116,"2":1.349,"3":1.61,"4":1.386,"5":1.379},"native":{"1":6.694,"2":1.33,"3":1.504,"4":1.376,"5":1.256}},
+"16 rows, 1000 generators":{"unit":"ns","base":{"1":6.152,"2":1.312,"3":1.556,"4":1.352,"5":1.294},"native":{"1":6.781,"2":1.328,"3":1.504,"4":1.36,"5":1.213}},
+"24 rows, 1 generators":{"unit":"ns","base":{"1":6.43,"2":1.346,"3":1.606,"4":1.395,"5":1.372},"native":{"1":6.881,"2":1.333,"3":1.503,"4":1.391,"5":1.258}},
+"24 rows, 1000 generators":{"unit":"ns","base":{"1":6.464,"2":1.306,"3":1.55,"4":1.351,"5":1.291},"native":{"1":6.984,"2":1.33,"3":1.504,"4":1.361,"5":1.217}}
+}}

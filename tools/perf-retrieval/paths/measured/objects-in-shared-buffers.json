@@ -1,0 +1,13 @@
+{"versions":["start: a buffer for each object","bevy-104 shared buffers of 1 MB","bevy-104 shared buffers of 16 MB","bevy-104 shared buffers of 256 MB","start: everything placed again","bevy-105 offsets of the full range, used part copied","bevy-105 used part copied","bevy-105 used part copied, freed ranges used again","start: full size","bevy-107 one element"],"cases":{
+"1000 objects drawn in any order: buffers bound":{"unit":"changes","base":{"0":1000,"1":814,"2":1,"3":1},"native":{"0":1000,"1":814,"2":1,"3":1}},
+"1000 objects drawn by buffer: buffers bound":{"unit":"changes","base":{"0":1000,"1":6,"2":1,"3":1},"native":{"0":1000,"1":6,"2":1,"3":1}},
+"1000 objects: memory held":{"unit":"MB","base":{"0":5.99,"1":6.291,"2":8.389,"3":8.389},"native":{"0":5.99,"1":6.291,"2":8.389,"3":8.389}},
+"20000 objects drawn in any order: buffers bound":{"unit":"changes","base":{"0":20000,"1":19830,"2":17170,"3":1},"native":{"0":20000,"1":19830,"2":17170,"3":1}},
+"20000 objects drawn by buffer: buffers bound":{"unit":"changes","base":{"0":20000,"1":110,"2":7,"3":1},"native":{"0":20000,"1":110,"2":7,"3":1}},
+"20000 objects: memory held":{"unit":"MB","base":{"0":116.5,"1":114.8,"2":117.4,"3":134.2},"native":{"0":116.5,"1":114.8,"2":117.4,"3":134.2}},
+"20,000 objects added: offsets to correct":{"unit":"offsets","base":{"4":18080,"5":0},"native":{"4":18080,"5":0}},
+"20,000 objects added, buffer grows from 1 MB":{"unit":"ns","base":{"4":360.6,"6":589.8,"7":550},"native":{"4":391.2,"6":571.4,"7":558.9}},
+"20,000 objects added, buffer grows from 1 MB, 4 records for each object keep its offset":{"unit":"ns","base":{"4":402.7,"6":606.3,"7":614.6},"native":{"4":429.8,"6":613.7,"7":619.5}},
+"shadow map without a light: memory":{"unit":"MB","base":{"8":67.11,"9":0.000004},"native":{"8":67.11,"9":0.000004}},
+"table of 16 MB made and cleared while nobody uses it":{"unit":"ns","base":{"8":1698000,"9":27.43},"native":{"8":1671000,"9":23.07}}
+}}

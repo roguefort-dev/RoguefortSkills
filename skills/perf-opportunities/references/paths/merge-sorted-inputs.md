@@ -28,4 +28,5 @@ Problem: Merge sorted inputs into one list of places (input, row); equal keys co
 - See the path `merge-runs-of-plain-numbers` if only the numbers themselves are merged.
 - See the path `merge-blocks-that-rarely-overlap` if the rows lie in blocks of which most do not overlap.
 - See the path `events-of-many-sources-in-order` if moving a source on is costly, because its state is loaded and stored each time.
+- See the path `names-in-stacked-tables-with-deletions` if newer inputs hide or delete entries of older ones.
 - The tests for a single input and for long stretches can stand in front of any of the merges.

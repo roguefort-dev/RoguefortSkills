@@ -22,6 +22,7 @@ Problem: Send a signal through a cascade of second-order filters (biquads).
 
 ## Notes
 
+- See the path `many-resonators-on-one-input` if all filters read the same input and their outputs are added.
 - G and H need a block of samples; if single samples must come out at once, take D or E.
 - The transposed forms (E to H) keep other numbers as their state. If the factors change while the signal runs, they give another transition than A to D.
 - H works on groups of four stages; those left over run one after the other as in G.

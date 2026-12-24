@@ -1,0 +1,14 @@
+{"versions":["start: list grows in the arena","rocksdb-073, 8 places","the same with 32 places","simdjson-014","redis-084 one list kept, then copied"],"cases":{
+"0 to 3 items, items take no memory":{"unit":"words per item","base":{"0":1.685,"1":0.8293,"2":0.8293,"3":0.8293,"4":0.8293},"native":{"0":1.685,"1":0.8293,"2":0.8293,"3":0.8293,"4":0.8293}},
+"0 to 3 items, items take no memory (ns)":{"unit":"ns","base":{"0":5.487,"1":6.333,"2":6.898,"3":4.945,"4":5.996},"native":{"0":5.275,"1":5.971,"2":6.345,"3":5.258,"4":5.921}},
+"0 to 3 items, half of the items take memory":{"unit":"words per item","base":{"0":2.574,"1":1.711,"2":1.711,"3":1.711,"4":1.711},"native":{"0":2.574,"1":1.711,"2":1.711,"3":1.711,"4":1.711}},
+"0 to 3 items, half of the items take memory (ns)":{"unit":"ns","base":{"0":7.767,"1":8.382,"2":8.728,"3":7.707,"4":7.752},"native":{"0":8.053,"1":8.189,"2":8.297,"3":7.561,"4":7.953}},
+"0 to 20 items, items take no memory":{"unit":"words per item","base":{"0":1.434,"1":1.376,"2":0.9979,"3":0.9979,"4":0.9979},"native":{"0":1.434,"1":1.376,"2":0.9979,"3":0.9979,"4":0.9979}},
+"0 to 20 items, items take no memory (ns)":{"unit":"ns","base":{"0":5.672,"1":5.337,"2":5.904,"3":6.35,"4":5.114},"native":{"0":5.72,"1":5.265,"2":5.663,"3":6.286,"4":5.281}},
+"0 to 20 items, half of the items take memory":{"unit":"words per item","base":{"0":3.476,"1":2.703,"2":2.008,"3":2.008,"4":2.008},"native":{"0":3.476,"1":2.703,"2":2.008,"3":2.008,"4":2.008}},
+"0 to 20 items, half of the items take memory (ns)":{"unit":"ns","base":{"0":8.404,"1":7.247,"2":7.743,"3":7.81,"4":6.745},"native":{"0":8.613,"1":7.224,"2":7.415,"3":7.912,"4":6.843}},
+"mostly short, some long, items take no memory":{"unit":"words per item","base":{"0":1.693,"1":1.574,"2":1.573,"3":1.205,"4":1.205},"native":{"0":1.693,"1":1.574,"2":1.573,"3":1.205,"4":1.205}},
+"mostly short, some long, items take no memory (ns)":{"unit":"ns","base":{"0":4.747,"1":4.847,"2":4.995,"3":5.545,"4":4.518},"native":{"0":5.127,"1":4.551,"2":5.792,"3":5.57,"4":4.712}},
+"mostly short, some long, half of the items take memory":{"unit":"words per item","base":{"0":3.992,"1":3.836,"2":3.795,"3":2.301,"4":2.301},"native":{"0":3.992,"1":3.836,"2":3.795,"3":2.301,"4":2.301}},
+"mostly short, some long, half of the items take memory (ns)":{"unit":"ns","base":{"0":6.196,"1":5.922,"2":6.505,"3":6.625,"4":5.879},"native":{"0":6.223,"1":5.997,"2":6.473,"3":6.667,"4":6.022}}
+}}

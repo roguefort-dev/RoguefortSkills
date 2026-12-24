@@ -1,0 +1,8 @@
+{"versions":["a set of the keys handed out","a bit for each numbered key","valkey-005, reversed bucket below the reversed cursor","dragonfly-005, high bits below the cursor"],"cases":{
+"1024 buckets, 1 questions a step":{"unit":"ns","base":{"0":50.98,"1":11.72,"2":11.13,"3":7.715},"native":{"0":42.68,"1":7.617,"2":5.566,"3":4.297}},
+"1024 buckets, 8 questions a step":{"unit":"ns","base":{"0":99.8,"1":29.59,"2":42.29,"3":27.15},"native":{"0":90.04,"1":20.12,"2":20.31,"3":17.38}},
+"1024 buckets, 8 questions a step, doubled half way":{"unit":"ns","base":{"0":75.26,"1":21.22,"2":29.56,"3":17.77},"native":{"0":77.47,"1":22.2,"2":20.7,"3":17.71}},
+"262144 buckets, 1 questions a step":{"unit":"ns","base":{"0":90.67,"1":20.94,"2":25.64,"3":21.44},"native":{"0":88.09,"1":20.27,"2":20.46,"3":20.3}},
+"262144 buckets, 8 questions a step":{"unit":"ns","base":{"0":148.4,"1":38.33,"2":65.33,"3":49.78},"native":{"0":148.5,"1":37.87,"2":44.18,"3":49.42}},
+"262144 buckets, 8 questions a step, doubled half way":{"unit":"ns","base":{"0":193.1,"1":80.81,"2":112.5,"3":59.92},"native":{"0":174,"1":78.04,"2":95.45,"3":59.38}}
+}}

@@ -1,0 +1,6 @@
+{"versions":["square root","libvips-051","square root, x and y in pairs","volk-027 vectors of pairs","libvips-051, pairs","liquiddsp-047 compare squares"],"cases":{
+"length, in cache":{"unit":"ns","base":{"0":0.9976,"1":0.0244,"2":0.9568,"3":0.254,"4":0.5449},"native":{"0":0.6834,"1":0.0101,"2":0.7315,"3":0.2512,"4":0.0126}},
+"longer than a limit, in cache":{"unit":"ns","base":{"0":0.2698,"1":0.1684,"5":0.1947},"native":{"0":0.1217,"1":0.0349,"5":0.0537}},
+"length, 200 MB":{"unit":"ns","base":{"0":1.004,"1":0.0393,"2":0.9569,"3":0.2557,"4":0.5446},"native":{"0":0.6837,"1":0.0423,"2":0.7295,"3":0.2525,"4":0.0423}},
+"longer than a limit, 200 MB":{"unit":"ns","base":{"0":0.2659,"1":0.1676,"5":0.1942},"native":{"0":0.1205,"1":0.0347,"5":0.0549}}
+}}

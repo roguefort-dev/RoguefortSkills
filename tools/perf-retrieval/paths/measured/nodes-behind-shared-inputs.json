@@ -1,0 +1,10 @@
+{"versions":["start: every path, ordered set","esbuild-003, ordered set","the same with a hash set","curl-015 a byte for each node, new flags for each question","curl-015 a bit for each node, new for each question","meshopt-013 a stamp for each node","re2-011 a stamp only for nodes with several users","start: rounds with an ordered set","rounds with a hash set","curl-015 a byte for each node","curl-015 a bit for each node","open inputs counted (no card)"],"cases":{
+"needed nodes, a tree of 63 nodes: ns per question":{"unit":"ns","base":{"0":761.2,"1":998.4,"2":1624,"3":155.5,"4":174.7,"5":160.3,"6":124.9},"native":{"0":802.3,"1":1002,"2":1605,"3":164.1,"4":179,"5":172.3,"6":129.3}},
+"needed nodes, 24 nodes, much sharing: ns per question":{"unit":"ns","base":{"0":6652,"1":343.6,"2":636.9,"3":105,"4":112.7,"5":96.15,"6":96.42},"native":{"0":6429,"1":344.7,"2":618.3,"3":112.5,"4":117.4,"5":96.55,"6":96.55}},
+"needed nodes, 1,000 nodes, much sharing: ns per question":{"unit":"ns","base":{"1":54250,"2":25780,"3":5876,"4":6258,"5":6439,"6":7554},"native":{"1":57720,"2":26060,"3":5909,"4":6323,"5":6336,"6":7311}},
+"needed nodes, 30 of 100,000 nodes: ns per question":{"unit":"ns","base":{"1":810.8,"2":903.7,"3":893.7,"4":298.8,"5":212.9,"6":231},"native":{"1":814.7,"2":900,"3":896,"4":313.1,"5":215.3,"6":232.8}},
+"order of 24 nodes, good order: ns per node":{"unit":"ns","base":{"7":17.56,"8":32.22,"9":2.525,"10":2.668,"11":13.39},"native":{"7":17.76,"8":31.44,"9":2.712,"10":2.854,"11":14.07}},
+"order of 24 nodes, backwards: ns per node":{"unit":"ns","base":{"7":92.78,"8":142.9,"9":12.75,"10":14.88,"11":14.28},"native":{"7":92.35,"8":140.2,"9":15.03,"10":15.82,"11":14.78}},
+"order of 1000 nodes, good order: ns per node":{"unit":"ns","base":{"7":88.88,"8":35.21,"9":1.959,"10":2.993,"11":14.38},"native":{"7":89.05,"8":34.61,"9":1.937,"10":3.019,"11":14.25}},
+"order of 1000 nodes, backwards: ns per node":{"unit":"ns","base":{"7":2850,"8":1928,"9":152.7,"10":182.3,"11":14.65},"native":{"7":2811,"8":1836,"9":167.4,"10":179.7,"11":14.56}}
+}}

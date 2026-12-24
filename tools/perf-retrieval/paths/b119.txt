@@ -1,0 +1,622 @@
+== number-of-each-text
+P Give each different text in a column a number, in the order of first appearance.
+S same
+A source-stays | if the source texts are freed or changed while the numbers are in use
+0 three searches in a hash table (is it there, read its number, put it in), and an allocation for each entry
+1 `tigerbeetle-001` one search that gives the entry or the free slot, and an allocation for each entry
+2 `tigerbeetle-001` one search; all entries lie one behind the other in one growing array, and a slot holds only the place of its entry
+3 `tigerbeetle-001` `duckdb-007` the same, and the slot also holds 16 bits of the hash, which are compared first
+4 `tigerbeetle-001` `duckdb-007` the same with 32 bits of the hash and a place of 32 bits, so the table grows without reading the texts
+5 {source-stays} `tigerbeetle-001` `duckdb-007` `h2o-039` the same, and an entry only points to the text in the source
+> size: about 100 different texts | , 100 texts of
+> size: 10,000 to 300,000 different texts among a million rows | , (10000|300000) texts of
+> size: a million rows, all texts different | , 1000000 texts of
+N The places of 32 bits in E and F limit the size of the array with the entries.
+N If the texts come from strangers, use a hash with a secret seed.
+X short-text-keys-in-a-table | if the texts are short and come one at a time
+== number-of-members-of-a-changing-set
+P Keep a set of numbers as bits in pages of 512, and say how many members it has after each batch of changes.
+S same
+0 all pages are counted at each question
+1 all pages are counted, but only if anything has changed since the last question
+2 `harfbuzz-050` a count for each page; a change only marks the count as old, and a question counts the marked pages again
+3 a total; each change first asks whether the bit has that value already, with a branch
+4 `croaring-053` a total; each change adds the difference between the old and the new word, without a branch
+8 a count for each page and a total; a page that is written as a whole is counted while it is written
+> size: about 1 to 100 changes between two questions, fewer than one for each page | ^(8|200|8000) pages, 1 ids between questions, .*: members|^(200|8000) pages, 100 ids between questions, .*: members
+> size: a dozen changes or more for each page between two questions | ^(8 pages, 100|200 pages, 3000) ids between questions, .*: members
+> size: thousands of changes between two questions, spread over many more pages | ^8000 pages, 3000 ids between questions, .*: members
+> shape: whole pages are written, once between two questions | whole pages changed 1 times between questions: members
+X runs-in-a-changing-set | if the number of runs of neighbouring members is wanted
+N In D, E and F every way that changes the set must also correct the count; in B and C it must leave the mark.
+> shape: whole pages are written, several times between two questions, about 1 page in 50 | ^(200 pages, 4|8000 pages, 160) whole pages changed 8 times between questions: members
+> shape: whole pages are written, several times between two questions, 1 page in 8 or more | ^(8 pages, [14]|200 pages, 100|8000 pages, 4000) whole pages changed 8 times between questions: members
+N Count a marked page of C in a function of its own that is not inlined. Written inline, the AVX-512 build counted every page and kept only the marked results, so C took as long as A.
+
+== runs-in-a-changing-set
+M number-of-members-of-a-changing-set
+P Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has.
+S same
+5 for each member the set is asked whether the number before it is a member too
+6 `croaring-050` each word is compared with itself shifted by one bit, and the bits that start a run are counted
+7 `harfbuzz-035` a running number of runs; each change looks at the two neighbours of the number
+> size: a dozen changes or more for each page of 512 bits between two questions | ^(8 pages, 100|200 pages, 3000) ids between questions, .*: runs
+> size: fewer changes than pages between two questions | ^(8|200|8000) pages, 1 ids between questions, .*: runs|^(200|8000) pages, 100 ids between questions, .*: runs|^8000 pages, 3000 ids between questions, .*: runs
+X number-of-members-of-a-changing-set | if the number of members is wanted
+N In B the last bit of each word must be carried into the next one.
+N C is right only if a change that changes nothing is left out.
+== numbers-as-differences-in-blocks
+P Unpack a column of 64-bit whole numbers that is stored in blocks with as few bits for each number as possible.
+S same
+0 the difference to the number before is stored, minus the smallest difference of the block, which is found without regard to the sign
+1 `duckdb-070` the same, but the smallest difference is found with regard to the sign
+2 `duckdb-070` `arrow-077` the same, and a block in which all differences are equal is written out by a formula
+3 {own-format} `duckdb-070` `arrow-077` `lucene-145` the same, and a few large differences are stored apart from the block
+4 {own-format} `duckdb-070` no differences: only the smallest number of the block is taken off
+> use: the time to unpack counts; shape: all steps are equal | ^equal steps, \d+ numbers, unpack$
+> use: the time to unpack counts; shape: steps are not equal | ^(stamps with jitter|rising ids|up and down by up to 100|small steps, rare jumps|random 40 bits), \d+ numbers, unpack$
+> use: the size counts; shape: neighbouring numbers are close | ^(equal steps|stamps with jitter|rising ids|up and down by up to 100|small steps, rare jumps), size$ | @bits per number
+> use: the size counts; shape: random numbers | ^random 40 bits, size$ | @bits per number
+N C has the same size as B. The differences may wrap around, as long as the sum wraps in the same way.
+N With differences a single number can only be read by unpacking its block from the start. E does not need that.
+A own-format | if the stored form is given
+N Keep the start of the column apart, one step before the first number. If the first number itself is stored as a difference to zero, the first block holds one very large difference and C cannot use the formula for it.
+
+== numbers-below-a-bound-from-a-byte-stream
+P Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away.
+S same
+A own-stream | if someone else goes on reading the stream behind the last number
+0 three bytes are asked from the generator for each step, and it makes the next block as soon as one is used up
+1 `ppsspp-116` the same, but the next block is made only when a byte of it is asked for
+2 {own-stream} `sqlite-053` a whole block is fetched, and the numbers are read from it three bytes at a time
+3 {own-stream} `sqlite-053` `mgba-231` the same, but 8 bytes are loaded at once and give two or four numbers by shifts
+4 {own-stream} `sqlite-053` `highway-028` `duckstation-301` whole blocks; each number is always stored, and the place moves on only if it is below the bound
+5 {own-stream} `sqlite-053` `mgba-231` `highway-028` whole blocks, 8 bytes at once, and each number is always stored
+6 {own-stream sse41} `sqlite-053` `meshopt-070` whole blocks; four or eight numbers are compared in a vector, and the result picks a shuffle that moves the good ones to the front
+> hits: about 4 of 5 numbers are good (12 bits below 3,329) | ^12 bits, 81% pass,
+> hits: nearly all numbers are good (23 bits below 8,380,417) | ^23 bits, 99.9% pass,
+N The time tells which numbers were thrown away. That is allowed only if the seed is public.
+N E, F and G store before they test, so they must stop a few places before the end of the output.
+A sse41 | on a processor without SSE4.1
+
+== numbers-for-large-sets
+P Give each different set of bits a number, in the order of first appearance.
+S same
+0 an ordered map with the whole set as key; the key is copied first, and there are two searches
+1 `duckstation-244` an ordered map; the set is looked up first and copied only if it is new
+2 `dolphin-055` a hash map with the slow, safe hash of the library; the key is copied first
+3 `dolphin-055` a hash map with a fast hash over 8 bytes at a time, from 512 bits on in four rows side by side; the key is copied first
+4 `dolphin-055` a hash map with a fast hash; up to three searches for each set, no copy of a known one
+5 `dolphin-055` `duckstation-244` a hash map with a fast hash; the set is looked up first and copied only if it is new
+6 `dolphin-055` `redis-001` a table of its own: one search finds the number or the free slot, and the sets lie side by side in one array
+7 `dolphin-055` `redis-001` `duckdb-094` the same, but the set is compared with the one before it first
+> size: sets of up to about 1,000 bits | ^sets of (128|1024) bits, (most sets new|nine in ten known|nine in ten known, alike):
+> size: sets of about 8,000 bits; shape: the sets differ in their first words; hits: most sets are new | ^sets of 8192 bits, most sets new:
+> size: sets of about 8,000 bits; shape: the sets differ only near their end | ^sets of 8192 bits, nine in ten known, alike:
+> order: a set is mostly equal to the one before | , neighbours mostly equal: ns per set$
+N An ordered map stops comparing at the first word that differs, while a hash reads the whole set.
+N If the sets come from strangers, the fast hash can be attacked. Give it a secret seed.
+> size: sets of about 8,000 bits; shape: the sets differ in their first words; hits: 9 sets in 10 are known | ^sets of 8192 bits, nine in ten known:
+N The numbers were given in many runs, one after the other. G and H kept their large array from run to run. A table that is made only once also pays for the growth of that array.
+
+== numbers-for-names
+P Give each name in a long list a number, so that equal names get equal numbers.
+S within the choice of the numbers: only the first two versions count up from zero
+A known-before | if the names are not known before
+A source-stays | if the names are freed or changed while the table is in use
+0 a hash table that holds a copy of every name, and new names get the next number
+3 {known-before} `envoy-079` the table is made once from all names, and is only read
+1 {source-stays} `postgresql-084` a table with 32 bits of the hash and the place of the first name; the names are compared only if these bits are equal
+4 {approximate} `haproxy-008` no table: the 64-bit hash of the name is its number
+5 {approximate} `haproxy-008` the same, with a seed that is chosen at the start
+> size: about 1,000 different names | ^1000 different names$
+> size: about 200,000 different names | ^200000 different names$
+N In D and E two different names can get the same number. By chance this is very rare, but without a secret seed and a hash made for that, an attacker can bring it about.
+N The numbers of E change with the seed. Do not store them.
+N The table of C starts small here and doubles when it is half full, as it must never become full. If the number of different names is known, make it in the final size at once: with 200,000 names it then took 19 ns instead of 27 ns for each name.
+
+== numbers-for-similar-records
+P Choose the numbers of records so that the lists of record numbers for each term become small and few blocks must be read.
+S within the numbering of the records
+A renumber | if the numbers of the records are given
+0 the records are numbered as they arrive
+1 {renumber} `lucene-046` the records are split into two halves again and again, and records change sides as long as this brings common terms together
+2 {renumber} the records are sorted by the two smallest hashes of their terms
+3 {renumber} the records are sorted by their terms, the most frequent term first
+> use: the size counts, and each block has one width | , size$ | @bits per number
+> use: the size counts, and large gaps are stored apart; shape: records of several topics in mixed order | ^(20|200) topics, mixed, size with a few gaps patched$ | @bits per number
+> use: the size counts, and large gaps are stored apart; shape: the records arrive by topic, or have no topics | ^1 topics, mixed, size with a few gaps patched$|, by topic, size with a few gaps patched$ | @bits per number
+> use: blocks read for records with two terms; shape: about 20 topics in mixed order | ^20 topics, mixed, blocks read for two terms$ | @per query
+> use: blocks read for records with two terms; shape: the records arrive by topic, or there are very many topics or none | ^(1 topics, mixed|20 topics, by topic|200 topics, (mixed|by topic)), blocks read for two terms$ | @per query
+U , finding the order$ | the cost of finding the order is paid once; the sort by hashes is the cheapest and the repeated halving by far the dearest
+== numbers-from-a-buffered-stream
+P Read lists of decimal numbers from a buffered stream, and leave the bytes behind the list in the stream.
+S same
+0 a call for each byte, which tests for an error and for the end of the buffer
+1 `haproxy-163` the digits of one number are read straight from the buffer, then the stream moves on once; the calls are used only if the number reaches the end of the buffer
+2 `haproxy-163` `envoy-137` the buffer is looked at once for the whole list, and the stream moves on at the end of the list or of the buffer
+3 `haproxy-163` `envoy-137` `simdjson-089` the same, and eight digits at a time are converted as one 64-bit word
+4 `haproxy-163` `envoy-137` `ffmpeg-272` the same, but 8 bytes are loaded with one test and their digits are taken out of the register one by one
+> size: numbers of 1 to 3 digits | , 1 to 3 digits, buffer of
+> size: numbers of 8 to 16 digits | , 8 to 16 digits, buffer of
+N No version tests for numbers that are too large for 64 bits.
+N Only A tests the error mark of the stream for each byte. The others must test it when they fill the buffer.
+== numbers-from-a-range-for-selected-rows
+P Turn the values of the selected rows into small numbers, add them to an output, and report a selected value outside of the allowed range.
+S same
+A free-outputs | if the outputs of the rows that are not selected must stay as they are
+0 one row at a time, with a branch for "selected" and one for "outside"
+1 `duckdb-095` one row at a time without a branch: the number is masked with the selection bit
+2 `polars-116` the set bits of the selection are visited word by word, and a full word is done as a plain loop
+3 `duckdb-058` a list of the selected rows is made first, then a loop over the list
+4 {free-outputs} `velox-108` all 64 rows of a word are computed if any is selected; a value outside is looked at again only then
+5 {avx2 free-outputs} `velox-108` 4 rows at a time in a vector, all computed if any is selected
+6 {avx2 free-outputs} `velox-108` 8 rows at a time in a vector, all computed if any is selected
+> hits: about 1 row in 100 is selected | ^1% selected
+> hits: about 1 row in 10 is selected | ^10% selected
+> hits: half of the rows to nearly all are selected; shape: the other rows hold allowed values too | ^(50|90)% selected (at random|in runs), (in cache|from memory):
+> hits: all rows are selected | ^100% selected all, (in cache|from memory):
+> hits: half of the rows are selected; shape: the other rows often hold values outside | , others out of range,
+N If a value is outside, the versions stop at different rows, so the output is of no use then.
+N The arithmetic must be harmless for any value: it wraps around here. A division would need care.
+== numbers-handed-out-to-groups
+P Give each selected item in groups of eight a number of its own from one counter that all threads share.
+S within the order: each number is given once, but which thread gets which numbers is open
+0 a lock around the counter for each item
+1 an atomic addition for each item
+2 `ffx-045` the selected items of a group are counted, one atomic addition takes that many numbers, and they are shared out in the group
+3 {all-there} `filament-055` each thread first counts all its selected items; sums of these counts give each thread its own range of numbers
+> threads: one; hits: 1 item of 8 is selected | ^numbers, 1 threads, 1 of 8
+> threads: one; hits: half of the items or more are selected | ^numbers, 1 threads, [48] of 8
+> threads: eight | ^numbers, 8 threads,
+U ^largest value, | another task: see largest-value-of-all-threads
+X largest-value-of-all-threads | if the threads share a largest value and not a counter
+N D gives the same numbers in every run.
+A all-there | if numbers are needed before all groups are there
+
+== largest-value-of-all-threads
+M numbers-handed-out-to-groups
+P Find the largest value of all selected items, in groups of eight, in one place that all threads share.
+S same
+0 a lock around the value for each item
+4 an atomic maximum for each item
+2 `ffx-045` the largest value of the group is found first, then one atomic maximum
+> hits: 1 item of 8 is selected | ^largest value, [18] threads, 1 of 8
+> hits: half of the items or more are selected | ^largest value, [18] threads, [48] of 8
+U ^numbers, | another task: see numbers-handed-out-to-groups
+X numbers-handed-out-to-groups | if each item needs a number of its own
+N C also reports a group without a selected item: begin the search in the group with the smallest possible value.
+
+== numbers-in-a-text-log
+P Write a log of small events with start time, length and thread, and read it again.
+S within a thousandth of a microsecond, and times relative to the first event
+A needed-fields | if a reader needs the category or the original number of the thread
+A own-reader | if other programs must read the log as JSON
+0 JSON with every number in all its digits, the long thread numbers and all fields
+2 `skia-122` JSON with times relative to the first event, rounded to three digits behind the point
+1 {needed-fields} `skia-122` the same, and the threads are numbered from 1 and the field that nobody reads is left out
+3 {own-reader needed-fields} `skia-122` `nats-047` binary records: a byte for the name, then differences of the times in thousandths and the thread as numbers of variable length
+> use: the time to write counts | , writing, ns per event$
+> use: the time to read counts | , reading, ns per event$
+> use: the size counts | , bytes per event$ | @bytes
+N Write the start time once at the head of the log if someone needs the real time.
+N B, C and D look for the smallest start time first. If events are written as they come, take the start of the log instead. They write a length below zero as zero.
+
+== numbers-lowered-into-foreign-memory
+P Copy a list of 32-bit numbers into a block of bytes that belongs to someone else, and refuse if it does not fit.
+S same
+0 a function call with its own range check for each number
+1 the same check for each number, but in the loop itself
+2 {same-order} `mesen2-062` one check for the whole list, then one copy of all bytes
+3 `h2o-070` one check for the whole list, then a loop that converts and stores each number
+U , places may overlap, | another task: see numbers-lowered-into-shared-memory
+X numbers-lowered-into-shared-memory | if the compiler must assume that both places overlap
+N If the list does not fit, A and B have already written its beginning; C, D and E have written nothing.
+A same-order | if the bytes of a number have another order there than in the processor
+4 {same-order} `h2o-070` one check for the whole list, then a loop that moves two vector registers of 16 bytes in each round
+> size: up to about 20 numbers | ^lists of about (3|20) numbers, per number$
+> size: about 200 to 5,000 numbers | ^lists of about (200|5000) numbers, per number$
+N C and D become the same call of the copy function of the C library here. Up to 200,000 numbers it was the fastest way. For 2 MB it took as long as stores that go past the cache, so B and E were faster while both places were in the cache.
+> size: about 500,000 numbers | ^lists of about 500000 numbers, per number$
+
+== numbers-lowered-into-shared-memory
+M numbers-lowered-into-foreign-memory
+P Copy a list of 32-bit numbers into a block of bytes when the compiler must assume that the two places can overlap, as with memory that is shared with others.
+S same
+5 a range check for each number, in the loop itself
+2 {same-order} `mesen2-062` one check for the whole list, then one copy of all bytes that allows an overlap
+3 `h2o-070` one check for the whole list, then a loop that converts and stores each number
+U numbers, per number$ | another task: see numbers-lowered-into-foreign-memory
+X numbers-lowered-into-foreign-memory | if the two places are known to lie apart
+N If the places really overlap, only B copies the old values of the whole list.
+N If the list does not fit, A has already written its beginning.
+A same-order | if the bytes of a number have another order there than in the processor
+4 {same-order} `h2o-070` one check for the whole list, then a loop that moves two vector registers of 16 bytes in each round
+> size: up to about 20 numbers | ^lists of about (3|20) numbers, places may overlap
+> size: about 200 to 5,000 numbers | ^lists of about (200|5000) numbers, places may overlap
+N B and C become the same call of the copy function of the C library here. For 2 MB it took as long as stores that go past the cache, so A and D were faster while both places were in the cache.
+> size: about 500,000 numbers | ^lists of about 500000 numbers, places may overlap
+
+== numbers-of-a-source-map
+P Write signed numbers as base-64 characters with 5 bits in each, lowest bits first, as in source maps.
+S same
+0 a loop with three questions for each character: is more to come, is there room in the output, is this the end
+1 room for a whole segment is made first, then the same loop without the question for room
+2 room is made first, and the loop ends before the last character, which is written behind it
+3 `kafka-085` the number of characters is found from the leading zeros; one and two characters are written without a loop
+4 `mesen2-166` a table with the ready two characters for each value below 1,024
+5 {bmi2} `folly-154` a bit deposit instruction spreads the groups of 5 bits over 8 bytes, and all of them are turned into characters at once with a shuffle
+> size: mostly one or two characters for each number | ^(one digit, few with two|one or two digits|as in a source map), (room is there|output grows)$
+> size: numbers of any size | ^any size, (room is there|output grows)$
+N E and F write more bytes than the number needs, so there must be room behind it. F holds at most eight characters, which is enough for 32 bits.
+N The smallest 32-bit number has no positive partner. Test for it if it can occur.
+
+== numbers-of-ten-or-twelve-bits
+P Unpack numbers of 4 to 12 bits that lie in memory without gaps.
+S same
+0 one routine for every width that collects the bits byte by byte
+1 one routine for every width that loads 8 bytes for each number, shifts and masks
+2 `highway-063` the same routine, compiled once for each width as a constant
+3 `highway-063` for each width a routine written by hand for a group of numbers that fills whole bytes, with fixed shifts
+4 `highway-063` `duckdb-070` 32 numbers at a time from words of 32 bits, one instance for each width, with the 32 steps written out
+5 {shuffle} `ffmpeg-175` 8 numbers at a time: one shuffle brings the bytes of each number into its lane, then a multiplication and a shift
+> shape: one width of 4, 5, 10 or 12 bits | ^unpack, (4|5|10|12) bits,
+> shape: a width of 11 bits, so that a number can touch three bytes | ^unpack, 11 bits,
+> shape: blocks of 256 numbers with a width of their own | ^unpack, blocks of 256, the width changes$
+U ^pack, | another task: see numbers-packed-into-ten-or-twelve-bits
+X unpack-short-blocks-of-values | if values of up to 8 bits come in blocks of 16 bytes
+X numbers-packed-into-ten-or-twelve-bits | if the numbers are packed
+N B, C and F read up to 16 bytes behind the numbers.
+N F takes two bytes for each number, so it does not work for a width of 11 bits.
+N D, E and F work on whole groups of numbers; the rest needs A, B or C.
+A shuffle | if the processor has no byte shuffle (SSSE3)
+
+== numbers-packed-into-ten-or-twelve-bits
+M numbers-of-ten-or-twelve-bits
+P Pack numbers of 4 to 12 bits into memory without gaps.
+S same
+0 one routine for every width that collects the bits and writes them byte by byte
+1 one routine for every width that collects the bits in a 64-bit word
+2 `highway-063` the same routine, compiled once for each width as a constant
+3 `highway-063` for each width a routine written by hand for a group of numbers that fills whole bytes, with fixed shifts
+4 `highway-063` `duckdb-070` 32 numbers at a time into words of 32 bits, one instance for each width, with the 32 steps written out
+> shape: one width of 4, 5, 10 or 12 bits | ^pack, (4|5|10|12) bits,
+U ^unpack, | another task: see numbers-of-ten-or-twelve-bits
+X numbers-of-ten-or-twelve-bits | if the numbers are unpacked
+N No number may have more bits than the width. Mask it if that can happen.
+N D and E work on whole groups of numbers; the rest needs A, B or C.
+> shape: a width of 11 bits, so that a number can touch three bytes | ^pack, 11 bits,
+> shape: blocks of 256 numbers with a width of their own | ^pack, blocks of 256, the width changes$
+N Write out the 32 steps of E (a macro or generated code). As a loop, the compiler may read and write the words in memory at every step, and E gets slower than B.
+
+== numbers-of-variable-width
+P Read a stream of whole numbers that are mostly small and are stored in as few bytes as they need.
+S same
+A own-format | if the format is given as groups of seven bits
+0 groups of seven bits with a "more follows" bit, read byte by byte in a loop
+1 {own-format memory} every number takes 4 bytes
+2 `sqlite-112` `kafka-085` groups of seven bits; one byte is tested first, and the loop is written out
+3 `netty-103` groups of seven bits; 4 bytes are loaded at once, the end is found from the trailing zeros, and the groups are moved together with shifts
+4 {bmi2} `netty-103` the same with 8 bytes, and a bit extract instruction moves the groups together
+5 {own-format} the lowest two bits of the first byte tell the width: 1, 2, 4 or 5 bytes; a branch for each width
+6 {own-format} the same format, but mask and shift come from small tables, without a branch
+7 {own-format} `redis-065` the highest bits of the first byte tell the width: 1, 2 or 5 bytes
+8 {own-format} the number of leading ones in the first byte gives the number of bytes behind it, which are read one by one
+9 {own-format} `scylladb-107` the same format, but the bytes behind the first one are loaded at once and shifted
+> size: nearly all numbers fit into one byte | ^read (1byte|mostly small) n=
+> size: numbers of one to five bytes, mixed | ^read (mixed1-5|2-3byte) n=
+U ^(write|walk) | other tasks: see numbers-written-in-variable-width and records-behind-their-lengths
+X numbers-written-in-variable-width | if the numbers are written
+X records-behind-their-lengths | if each number is the length of a record that follows it
+N D, E, G and J read up to 8 bytes at once, so there must be readable bytes behind the end of the stream.
+N No version tests for broken input. A number that never ends must be refused if the stream comes from strangers.
+N The numbers have at most 32 bits here. D reads at most 5 bytes and E at most 8, so longer numbers need a further step.
+
+== numbers-written-in-variable-width
+M numbers-of-variable-width
+P Write a list of whole numbers that are mostly small in as few bytes as they need.
+S same
+A own-format | if the format is given as groups of seven bits
+0 groups of seven bits with a "more follows" bit, written byte by byte in a loop
+1 {own-format memory} every number takes 4 bytes
+10 `kafka-085` groups of seven bits; the loop is written out with a branch for each length
+11 {bmi2} `kafka-085` `folly-154` the length comes from the leading zeros; a bit deposit instruction spreads the groups, and 8 bytes are stored at once
+12 {bmi2} `kafka-085` `folly-154` the same, but numbers of one byte have a branch of their own
+13 `tantivy-108` a branch for each length; the bytes are put together in a register and stored once
+5 {own-format} the lowest two bits of the first byte tell the width: 1, 2, 4 or 5 bytes
+7 {own-format} `redis-065` the highest bits of the first byte tell the width: 1, 2 or 5 bytes
+14 {own-format} `scylladb-107` the number of leading ones in the first byte gives the number of bytes behind it; all bytes are put together and stored once
+> size: nearly all numbers fit into one byte | ^write (1byte|mostly small) n=
+> size: numbers of one to five bytes, mixed | ^write (mixed1-5|2-3byte) n=
+U ^(read|walk) | other tasks: see numbers-of-variable-width and records-behind-their-lengths
+X records-behind-their-lengths | if records behind their lengths are read
+X numbers-of-a-source-map | if the bytes must be base-64 characters
+X numbers-of-variable-width | if the numbers are read
+N "Same" means the same numbers after reading; the formats of B, G, H and I give other bytes.
+N D, E, F and I store up to 8 bytes at once, so there must be room behind the last number.
+X gap-marked-from-both-ends | if the number must fill a gap of a given size and be readable from its end too
+N The numbers have at most 32 bits here. Longer ones need more branches in C and F and a second store in D, E and I.
+
+== records-behind-their-lengths
+M numbers-of-variable-width
+P Walk through records that follow each other, each behind its own length, which is stored in as few bytes as it needs.
+S same
+A own-format | if the format of the lengths is given as groups of seven bits
+0 groups of seven bits with a "more follows" bit, read byte by byte in a loop
+1 {own-format} every length takes 4 bytes
+2 `sqlite-112` `kafka-085` groups of seven bits; one byte is tested first, and the loop is written out
+3 `netty-103` groups of seven bits; 4 bytes are loaded at once, the end is found from the trailing zeros, and the groups are moved together with shifts
+4 {bmi2} `netty-103` the same with 8 bytes, and a bit extract instruction moves the groups together
+5 {own-format} the lowest two bits of the first byte tell the width: 1, 2, 4 or 5 bytes; a branch for each width
+6 {own-format} the same format, but mask and shift come from small tables, without a branch
+7 {own-format} `redis-065` the highest bits of the first byte tell the width: 1, 2 or 5 bytes
+8 {own-format} the number of leading ones in the first byte gives the number of bytes behind it, which are read one by one
+9 {own-format} `scylladb-107` the same format, but the bytes behind the first one are loaded at once and shifted
+> size: records of up to about 30 bytes | , payload up to 30$
+> size: records of up to about 200 bytes | , payload up to 200$
+> size: small records with a few of thousands of bytes | , a few of 5000$
+U ^(read|write) | other tasks: see numbers-of-variable-width and numbers-written-in-variable-width
+X numbers-written-in-variable-width | if the lengths are written
+X numbers-of-variable-width | if the numbers follow each other without records between them
+N Test each length against the end of the buffer if the records come from strangers. No version does it here.
+N The lengths have at most 32 bits here. D, E, G and J read up to 8 bytes at once, so there must be readable bytes behind the last length.
+
+== numbers-that-occur-in-a-second-list
+P Say for each number of a long list whether it occurs in a second list.
+S same
+0 a hash set of the second list
+1 `duckdb-001` a table with a yes or no for each number between the smallest and the largest of the second list, behind a test for the range
+2 `duckdb-001` the same table without a branch: numbers outside lead to one more entry that says no
+3 `duckdb-001` `dolphin-286` the same with one bit for each number
+4 `duckdb-001` no table: the whole first list is compared with one number of the second list after the other
+5 `folly-044` the second list is sorted, and each number is looked up by a binary search without branches
+6 both lists are sorted together, and equal neighbours are marked
+> size: up to about 20 numbers in the second list; shape: they lie close together | in (3|20), narrow range$
+> size: 100 numbers or more in the second list; shape: they lie close together | in (100|1000|100000), narrow range$
+> size: up to about 20 numbers in the second list; shape: they are spread widely | in (3|20), wide range$
+> size: 100 to 1,000 numbers in the second list; shape: they are spread widely | in (100|1000), wide range$
+> size: about 100,000 numbers in the second list; shape: they are spread widely | in 100000, wide range$
+X is-each-id-in-a-small-set | if the same set is asked again and again and has only a few ids
+N Make a table only if its range is at most a few times as long as both lists together. Compute the range with more than 64 bits, or it can overflow.
+== numbers-with-a-mark-for-missing
+P Copy a list of 64-bit floats in which one special "not a number" pattern means "missing", change that mark to another one, and every other "not a number" to the usual one.
+S same
+0 the bits of every value are compared with the mark, with a branch
+1 `sqlite-099` each value is first compared with itself, and only a "not a number" is compared with the mark
+2 `sqlite-099` the same first question for eight values at once; the block is looked at again only if one of them is "not a number"
+3 no branch: both answers are worked out, and one is selected
+4 {layout} `duckdb-061` one bit for each value says whether it is missing; it is stored beside the numbers, and not at all if nothing is missing
+> hits: nothing or about 1 value in 100 is missing | , (nothing missing|1 in 100 missing), copied$
+> hits: 3 values in 10 are missing or another "not a number" | , 3 in 10 (missing|are another not-a-number), copied$
+U , added up$ | another task: see sum-of-numbers-with-missing-ones
+X sum-of-numbers-with-missing-ones | if the values are added up
+N The bits of E must be made and kept up to date by whoever writes the values. That is not part of the times.
+N Move the values as bits. Some processors and compilers change the bits of a "not a number" that passes through a float register.
+N Write the question of C with vector comparisons. As a loop over eight values the AVX-512 build tested them one by one, which took up to 5x as long.
+
+== sum-of-numbers-with-missing-ones
+M numbers-with-a-mark-for-missing
+P Add up a list of 64-bit floats in which one special "not a number" pattern means "missing", and count the missing ones.
+S same
+0 the bits of every value are compared with the mark, with a branch
+1 `sqlite-099` each value is first compared with itself, and only a "not a number" is compared with the mark
+5 `polars-070` no branch: zero is selected in place of a missing value
+6 `highway-026` a first pass writes a copy with zeros in place of the missing values and counts them; then a plain sum over the copy
+4 {layout} `duckdb-061` one bit for each value says whether it is missing; it is stored beside the numbers, and not at all if nothing is missing
+> hits: nothing or about 1 value in 100 is missing | , (nothing missing|1 in 100 missing), added up$
+> hits: 3 values in 10 are missing | , 3 in 10 missing, added up$
+U , copied$ | another task: see numbers-with-a-mark-for-missing
+X numbers-with-a-mark-for-missing | if the values are copied
+N All versions add in the same order, so the sum is the same to the last bit; only the bits of a "not a number" as the sum can differ. That order also keeps the sum itself out of vectors.
+
+== numbers-wrapped-in-objects
+P Hand each number of a stream to an interface that wants a pointer to an object with the number in it.
+S same
+0 a new object for each number
+1 {may-share} `caffeine-032` a table with 1,024 slots; the hash of the number gives the slot, and the object there is used again if it holds the same number
+2 {may-share} `caffeine-032` the same table with 16,384 slots
+3 {may-share} `redis-067` fixed objects for all numbers below 10,000, made at the start, and new objects for the rest
+> hits: about 9 of 10 numbers or more are small whole numbers | ^numbers (0 to 999|90% below 1,000)$
+> hits: a few numbers are frequent, many are rare | ^numbers skewed over a million$
+> hits: all numbers are different | ^numbers all different$
+N The tables serve one thread here. Several threads need atomic counts, which cost more.
+A may-share | if a receiver changes the objects or compares them by their address
+
+== object-for-each-call
+P Get memory for an object at the start of a call and give it back soon after.
+S same
+A ends-in-call | if the object can outlive the call or is too large for the stack
+0 the allocator of the system
+1 `pcsx2-214` the allocator of the system, with addresses that are multiples of 64
+2 the allocator of the system, with addresses that are multiples of 4,096
+3 `haproxy-063` what this card advises to remove: a pool of the program's own, with a lock for each size that all threads share
+4 `seastar-044` a list of free objects for each thread and each size, linked through the objects themselves; only an empty list leads to the slow way
+5 {ends-in-call} `h2o-055` the caller has the memory, for example on its stack
+> use: one object at a time | ^one of (64|1024) bytes, [18] threads$
+> use: about 1,000 objects of different sizes live at once | ^many of 64 to 1,023 bytes, [18] threads$
+X context-for-each-request | if the object owns several other objects
+N `haproxy-063` is the step from D back to A. With one thread D was faster than the allocator used here, with eight threads it was far slower.
+N In E an object that is given back by another thread goes into the list of that thread. The memory is never given back to the system, and the list of a thread that ends is lost unless another thread takes it over.
+
+== context-for-each-request
+M object-for-each-call
+P Have a context with several parts of its own (buffers, a list, a hash table) ready for each request.
+S same
+6 the context and all its parts are made for each request
+7 `memcached-039` a list of ready contexts; a request takes one, and it is cleared when it is given back, but its parts keep their memory
+> size: any | ^a request with a context of six parts$
+X object-for-each-call | if the object has no parts of its own
+N Clear every part, or one request sees the data of another. Drop a context whose buffers have grown very large.
+N Measured with one thread. The list has one lock; if many threads take contexts, give each thread a list of its own.
+
+== object-shared-by-all-calls
+P Let every call use an object that lives longer than all calls and that all threads share.
+S same
+A not-kept | if a call may keep the object for later work
+0 every call copies the counted pointer and drops it at its end
+1 {not-kept} `rocksdb-167` the call only borrows the object; nothing is counted
+2 `rocksdb-167` each thread has a counted pointer of its own, with a counter that no other thread uses
+3 `tokio-064` the call borrows the object, and the pointer is counted only when the call keeps it
+> threads: one; size: short calls | ^short calls, 1 thread,
+> threads: one; size: calls of about 60 ns | ^calls of about 60 ns, 1 thread,
+> threads: two or more; use: no call keeps the object | , [28] threads$
+> threads: two or more; use: a few calls keep the object | , 1 call in 50 keeps the object$
+N B and D need someone who holds the object until the last call has ended.
+N In C the object lives until every thread has given up its own pointer.
+
+== objects-behind-some-but-not-others
+P List the objects that a receiver lacks: everything that can be reached from one version but not from another one.
+S within objects that the receiver has already: only the last version may list some of them again
+2 the set of everything behind the wanted version and the set of everything behind the known version are collected, and one is taken from the other
+3 `esbuild-003` one array of marks: first everything behind the known version is marked, then the walk from the wanted version stops at every mark
+4 {memory} `git-103` `dolphin-173` for every 100th version a set of bits of all objects behind it is stored; a walk that meets such a version adds its bits, and the difference is taken word by word
+7 {memory} `git-103` `dolphin-173` `croaring-001` the same, but parts of the stored bits that are empty are left out
+5 {ordered} `git-051` the versions between the two are found first; then only the folders of the versions at the border are marked as known
+> hits: the receiver has an older version | ^(5|500) versions behind$
+> hits: the receiver has nothing | ^nothing there$
+X objects-of-one-kind-in-a-set | if only the objects of one kind are wanted out of such a set
+N E can send an object again that the receiver has only from a version before the border. That must do no harm.
+N The stored bits must be made for new versions. That is not part of the times.
+A ordered | if no number or date tells that a version is newer than all versions behind it
+
+== objects-of-one-kind-in-a-set
+M objects-behind-some-but-not-others
+P List all objects of one kind out of a set of objects that is stored as bits.
+S same
+8 the bit of every object is tested, then its kind
+9 only the set bits are visited, and the kind of each one is tested
+10 `mesen2-097` a list of the objects for each kind; each object of the list is tested in the set
+11 `git-034` one set of bits for each kind; the two sets are joined with "and" word by word
+> size: any | ^only the (versions|files) of a set of
+X objects-behind-some-but-not-others | if the set itself has to be found first
+N C and D need their lists or bits to be kept up to date when objects are added.
+== objects-by-digest-in-a-probed-table
+P Find an object by its 160-bit digest in a hash table with open addressing.
+S same
+A no-shared-reads | if several threads look up at the same time
+0 a slot holds only the place of the object; each step reads the object and compares the digest
+1 {no-shared-reads} `pcsx2-288` the same, and an object that is found changes places with the one in the first slot of the search
+2 `abseil-081` 7 bits of the digest of each slot lie in an array of their own, and 16 of them are compared at once
+3 `rocksdb-135` 4 bytes of the digest lie beside the place in the slot; the search stays in one line of 64 bytes before it goes on
+4 {memory} 8 bytes of the digest lie beside the place in the slot and are compared first
+5 {no-shared-reads memory} `pcsx2-288` the same, and an object that is found changes places with the one in the first slot of the search
+> hits: all objects are asked alike | ^(8192|14700|262144|1000000) objects in \d+ slots, at random$
+> hits: most questions are for 1 object in 100 | ^(8192|14700|262144|1000000) objects in \d+ slots, (newest )?1% asked most$
+X objects-by-digest-in-chains | if the table has chains
+N The digest is used as the hash. That is safe only if nobody can choose digests freely.
+N B and F gain most if the objects that are asked most were put in last: those lie farthest from their first slot.
+N Every version needs at least one empty slot in the table, or the search for an unknown digest never ends.
+
+== objects-by-digest-in-chains
+M objects-by-digest-in-a-probed-table
+P Find an object by its 160-bit digest in a hash table with a chain for each bucket.
+S same
+A no-shared-reads | if several threads look up at the same time
+6 a new object is put at the end of its chain
+7 `varnish-018` a new object is put at the front of its chain
+1 {no-shared-reads} `pcsx2-288` new objects are put at the end, and an object that is found moves to the front of its chain
+> hits: all objects are asked alike | ^chains: .*, at random$
+> hits: most questions are for 1 object in 100, which can be of any age | ^chains: .* slots, 1% asked most$
+> use: objects are put in | ^chains: \d+ objects put in$
+X objects-by-digest-in-a-probed-table | if the table can have open addressing
+N A walks through the whole chain for each new object. Look there for an equal digest at the same time, or it is wasted.
+N If the same digest is put in twice, A finds the older object and B the newer one.
+> hits: most questions are for the newest objects | ^chains: .*, newest 1% asked most$
+
+== objects-held-by-clients
+P Keep track of which clients hold which objects, and give back everything that a client holds when it leaves.
+S within the order in which the objects that became free are listed
+0 each object has a hash set of its clients; when a client leaves, all objects are asked
+1 each object has a short list of its clients; when a client leaves, all objects are asked
+2 {not-asked} `arrow-036` each client has a hash set of its objects, and each object only counts its clients
+3 `dolphin-261` both sides have a hash set
+4 {memory not-asked} `duckdb-101` each client has one bit for each object, and each object counts its clients
+> use: objects are taken and given back | , give back and take$
+> use: a client leaves; size: about 1,000 objects | ^1000 objects, .*, leave and come back$
+> use: a client leaves; size: about 100,000 objects | ^100000 objects, .*, leave and come back$
+N The objects that become free are listed in another order by C and D than by A, B and E.
+A not-asked | if the program often asks which clients hold an object
+
+== objects-held-while-work-runs
+P Hold all objects that a job names while it runs, by raising their counts, and let them go at its end.
+S same
+A one-job | if several jobs run at the same time over the same objects
+0 a hash set of the objects of the job, so that each one is counted once
+1 `v8-140` no test: each name raises the count and goes into a list, so an object is held as often as it is named
+2 `v8-140` the same, but at 1,024 entries the list is sorted, and repeated objects are taken out and given back
+3 {one-job} `sqlite-061` the object itself notes the number of the job that holds it already
+4 `rocksdb-004` the names are collected and sorted, repeated ones are taken out, then each object is counted once
+> hits: no object is named twice | , 0% again$
+> hits: 1 name in 3 has been named before | , 33% again$
+> hits: 9 names in 10 have been named before | , 90% again$
+N In B the count of an object can become as high as the number of names in all jobs. It must not overflow.
+N Nothing may read a count in B or C as the number of jobs.
+N In D the number of a job must never come again while an old mark can still be there: clear all marks before the counter wraps.
+
+== objects-in-shared-buffers
+P Draw many objects of different size with as few changes of the bound buffer as possible.
+S same
+0 a buffer for each object
+1 `bevy-104` shared buffers of 1 MB, in which each object has a range; larger objects get a buffer of their own
+2 `bevy-104` shared buffers of 16 MB
+3 `bevy-104` shared buffers of 256 MB
+> order: the objects are drawn in any order | drawn in any order: buffers bound$ | @changes
+> order: the objects are drawn sorted by buffer | drawn by buffer: buffers bound$ | @changes
+> use: the memory held counts | : memory held$ | @MB
+X growing-a-shared-buffer | if objects are added while the buffer is in use
+N These are counted changes and not times.
+N All objects fit into one buffer of D here. If yours need several, draw them sorted by buffer. A device can also limit the size of a buffer.
+
+== growing-a-shared-buffer
+M objects-in-shared-buffers
+P Add thousands of objects to a shared buffer that must grow, while some older objects have been freed.
+S within the places of the objects in the buffer
+A offsets-may-change | if something outside keeps the offsets of the objects and cannot be corrected at each growth
+4 {offsets-may-change} the new buffer is filled object by object, without the freed ones, and every offset is new
+6 `bevy-105` the used part is copied as it is, so all offsets stay; the allocator hands out offsets of the largest possible size from the start
+7 `bevy-105` the same, and the ranges of freed objects are used again
+> size: any | ^20,000 objects added, buffer grows from 1 MB(, 4 records for each object keep its offset)?$
+X objects-in-shared-buffers | if the question is how large the shared buffers should be
+N A closes the gaps of the freed objects, so it copies less. In half of the measured cases four records for each object keep its offset, and A corrects all of them at each growth.
+
+== table-of-an-unused-feature
+M objects-in-shared-buffers
+P Bind a table or texture that the program must have, while the feature that uses it is switched off.
+S same
+A unread | if anything can read the table while the feature is off
+8 the table is made and cleared in its full size
+9 {unread} `bevy-107` a table with a single element is bound, and the full one is made when the feature is switched on
+> use: the time to make it counts | ^table of 16 MB made and cleared while nobody uses it$
+> use: the memory counts | ^shadow map without a light: memory$ | @MB
+== objects-made-at-every-start
+P Have the same thousands of small linked objects ready at each start of a program.
+S same
+0 all objects are made and linked by the program at each start
+1 `memcached-065` a ready image of the memory is copied, and all addresses in it are corrected in one pass
+2 {distances} `sqlite-058` the links in the image are distances from its start, so it is copied and nothing is corrected
+3 {distances} `sqlite-058` `re2-063` the image with distances is only read, and it is copied as a whole at the first change
+4 {distances} `sqlite-058` the image with distances is only read, and each part of 4 KB is copied at the first change in it
+> use: the image is in memory and checked already, and the objects are only read or not used at all | ^objects, (nothing used afterwards|300 objects read), per start$
+> use: the image is in memory and checked already, and a few objects are changed | ^objects, 300 objects read, 10 changed, per start$
+> use: the image is in memory and checked already, and most objects are read and many changed | ^objects, 12,000 objects read, 3,000 changed, per start$
+X table-of-each-instance | if it is a table without links
+N The image must come from the same version of the program. Store a version number or a check sum with it.
+N If each start reads the file and checks all of it, little of the gain is left, because one object is made quickly here. Objects that take longer to make gain more.
+A distances | if other code follows the links as plain addresses
+5 {distances} `sqlite-058` the file with distances is mapped into memory; the system reads and copies its pages when they are used, and only a stamp at its start is checked
+> use: each start reads the image from a file and checks it | ^objects, image in a file, 
+N In the case with a file, B and C read it straight into their own memory. The file was in the cache of the system.
+
+== table-of-each-instance
+M objects-made-at-every-start
+P Give each instance a table of 1,500 values that are the same in all instances and are decoded from packed bytes.
+S same
+A unchanged | if an instance changes its table
+6 the table is decoded for each instance
+7 `zstd-065` the table is decoded once, and each instance gets a copy
+8 {unchanged} `re2-063` one table that all instances share
+9 `sqlite-040` each instance has an empty table, and an entry is decoded when it is first used
+> hits: an instance uses few entries | ^table of 1,500 entries, 20 entries used, per instance$
+> hits: an instance uses the entries thousands of times | ^table of 1,500 entries, 3,000 uses, per instance$
+X objects-made-at-every-start | if the table holds linked objects
+N D needs a value that no entry can have, as a mark for "not decoded yet".

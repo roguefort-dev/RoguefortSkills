@@ -20,5 +20,6 @@ Problem: Run formulas that were translated into code for a small virtual machine
 
 ## Notes
 
+- See the path `interpreted-sound-code-with-moves` if much of the code moves runs of cells by one place.
 - I needs calls in last place that become jumps, or formulas short enough for the call stack; so do C, D and F where a language has no jump to a stored address.
 - Making the code for each machine is not part of the times; it counts if a formula runs only a few times.

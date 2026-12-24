@@ -1,0 +1,20 @@
+{"versions":["ordered set, smallest first","curl-015 a bit for each node, smallest first","curl-015 with tokio-004 summary word over the bits","queue with a flag for each node","ffmpeg-022 rounds with a list of the next ones","all nodes in every round"],"cases":{
+"30 nodes, numbered in order, visits for each node":{"unit":"visits","base":{"0":1.1,"1":1.1,"2":1.1,"3":1.1,"4":1.1,"5":2},"native":{"0":1.1,"1":1.1,"2":1.1,"3":1.1,"4":1.1,"5":2}},
+"30 nodes, numbered in order, ns per node":{"unit":"ns","base":{"0":17.4,"1":5.136,"2":6.271,"3":4.307,"4":4.938,"5":2.81},"native":{"0":17.21,"1":5.133,"2":6.233,"3":4.23,"4":4.983,"5":2.737}},
+"1000 nodes, numbered in order, visits for each node":{"unit":"visits","base":{"0":1.363,"1":1.363,"2":1.363,"3":1.407,"4":1.407,"5":4},"native":{"0":1.363,"1":1.363,"2":1.363,"3":1.407,"4":1.407,"5":4}},
+"1000 nodes, numbered in order, ns per node":{"unit":"ns","base":{"0":35.44,"1":9.029,"2":10.13,"3":5.942,"4":6.269,"5":13.68},"native":{"0":36.18,"1":9.2,"2":10.35,"3":5.759,"4":6.522,"5":13.08}},
+"50000 nodes, numbered in order, visits for each node":{"unit":"visits","base":{"0":1.363,"1":1.363,"2":1.363,"3":1.366,"4":1.366,"5":9},"native":{"0":1.363,"1":1.363,"2":1.363,"3":1.366,"4":1.366,"5":9}},
+"50000 nodes, numbered in order, ns per node":{"unit":"ns","base":{"0":37.74,"1":10.99,"2":11.74,"3":9.792,"4":9.592,"5":30.33},"native":{"0":37.84,"1":10.98,"2":11.95,"3":9.632,"4":9.542,"5":30.12}},
+"30 nodes, numbered at random, visits for each node":{"unit":"visits","base":{"0":1.467,"1":1.467,"2":1.467,"3":1.367,"4":1.367,"5":3},"native":{"0":1.467,"1":1.467,"2":1.467,"3":1.367,"4":1.367,"5":3}},
+"30 nodes, numbered at random, ns per node":{"unit":"ns","base":{"0":31.15,"1":8.97,"2":10.69,"3":7.44,"4":9.477,"5":8.244},"native":{"0":31,"1":8.803,"2":10.71,"3":7.28,"4":9.627,"5":8.24}},
+"1000 nodes, numbered at random, visits for each node":{"unit":"visits","base":{"0":2.336,"1":2.336,"2":2.336,"3":2.734,"4":2.734,"5":15},"native":{"0":2.336,"1":2.336,"2":2.336,"3":2.734,"4":2.734,"5":15}},
+"1000 nodes, numbered at random, ns per node":{"unit":"ns","base":{"0":68.32,"1":25.07,"2":23.24,"3":20.96,"4":21.04,"5":48.43},"native":{"0":68.78,"1":25.3,"2":22.72,"3":20.81,"4":20.93,"5":48.3}},
+"50000 nodes, numbered at random, visits for each node":{"unit":"visits","base":{"0":2.498,"1":2.498,"2":2.498,"3":2.849,"4":2.849},"native":{"0":2.498,"1":2.498,"2":2.498,"3":2.849,"4":2.849}},
+"50000 nodes, numbered at random, ns per node":{"unit":"ns","base":{"0":97.43,"1":109.3,"2":41.93,"3":29.1,"4":29.2},"native":{"0":97.35,"1":76.04,"2":41.76,"3":28.66,"4":29.3}},
+"30 nodes, one chain in reverse, visits for each node":{"unit":"visits","base":{"0":1.867,"1":1.867,"2":1.867,"3":1.867,"4":1.867,"5":10},"native":{"0":1.867,"1":1.867,"2":1.867,"3":1.867,"4":1.867,"5":10}},
+"30 nodes, one chain in reverse, ns per node":{"unit":"ns","base":{"0":34.72,"1":9.997,"2":11.58,"3":7.72,"4":10.13,"5":16.92},"native":{"0":34.24,"1":9.583,"2":11.73,"3":7.567,"4":10.14,"5":16.71}},
+"1000 nodes, one chain in reverse, visits for each node":{"unit":"visits","base":{"0":2.87,"1":2.87,"2":2.87,"3":2.87,"4":2.87,"5":42},"native":{"0":2.87,"1":2.87,"2":2.87,"3":2.87,"4":2.87,"5":42}},
+"1000 nodes, one chain in reverse, ns per node":{"unit":"ns","base":{"0":48.27,"1":12.26,"2":14.32,"3":9.148,"4":8.731,"5":59.63},"native":{"0":48.41,"1":12.15,"2":13.79,"3":8.836,"4":9.471,"5":59.59}},
+"50000 nodes, one chain in reverse, visits for each node":{"unit":"visits","base":{"0":2.69,"1":2.69,"2":2.69,"3":2.69,"4":2.69},"native":{"0":2.69,"1":2.69,"2":2.69,"3":2.69,"4":2.69}},
+"50000 nodes, one chain in reverse, ns per node":{"unit":"ns","base":{"0":53.12,"1":12.98,"2":14.87,"3":11.13,"4":11.1},"native":{"0":52.25,"1":12.95,"2":14.53,"3":10.89,"4":11.03}}
+}}

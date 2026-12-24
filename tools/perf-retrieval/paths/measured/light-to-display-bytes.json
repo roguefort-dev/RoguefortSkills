@@ -1,0 +1,8 @@
+{"versions":["power function","libvips-034 straight pieces","libvips-034 float bits and a parabola","libvips-033 4096 even steps","libvips-034 straight pieces, 8 lanes","libvips-034 float bits and a parabola, 8 lanes","libvips-033, 8 lanes","filament-028 rough power from the bits, 8 lanes","table of 256 floats","ispc-056, one at a time","table of 256 floats, gathers","ispc-056, 8 lanes"],"cases":{
+"to bytes, largest error":{"unit":"steps of a byte","base":{"0":0.5,"1":0.6185,"2":0.5006,"3":0.5032,"4":0.6185,"5":0.5006,"6":0.5032,"7":1.462},"native":{"0":0.5,"1":0.6185,"2":0.5006,"3":0.5032,"4":0.6185,"5":0.5006,"6":0.5032,"7":1.462}},
+"to bytes, results that are not the nearest":{"unit":"%","base":{"0":0.0002861,"1":3.447,"2":0.0136,"3":0.006294,"4":3.447,"5":0.0136,"6":0.006294,"7":32.18},"native":{"0":0.0002861,"1":3.447,"2":0.0136,"3":0.006294,"4":3.447,"5":0.0136,"6":0.006294,"7":32.18}},
+"to light, largest relative error":{"unit":"parts in a million","base":{"8":0.0521,"9":440.3,"10":0.0521,"11":440.2},"native":{"8":0.0521,"9":440.3,"10":0.0521,"11":440.2}},
+"to bytes, values even in light: ns per value":{"unit":"ns","base":{"0":6.435,"1":1.073,"2":1.212,"3":1.901,"4":0.52,"5":0.7659,"6":0.5591,"7":0.5189},"native":{"0":6.185,"1":1.028,"2":1.18,"3":1.637,"4":0.4653,"5":0.6906,"6":0.5124,"7":0.5232}},
+"to bytes, values mostly dark: ns per value":{"unit":"ns","base":{"0":6.156,"1":1.073,"2":1.213,"3":1.902,"4":0.5221,"5":0.7693,"6":0.5612,"7":0.5214},"native":{"0":5.843,"1":1.027,"2":1.182,"3":1.643,"4":0.4657,"5":0.6911,"6":0.5159,"7":0.5232}},
+"to light: ns per value":{"unit":"ns","base":{"8":0.3831,"9":0.941,"10":0.2561,"11":0.0993},"native":{"8":0.3844,"9":1.115,"10":0.2205,"11":0.0992}}
+}}

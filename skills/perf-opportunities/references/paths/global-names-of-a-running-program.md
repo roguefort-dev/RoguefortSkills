@@ -21,6 +21,7 @@ Problem: Read a global name: from the table of the module, or if it is not there
 
 ## Notes
 
+- See the path `is-this-message-wanted` if the question is whether a message of some level is wanted.
 - In F a new variable must take over the cell of the built-in name, and give it back when it is deleted.
 - Versions are numbers of 32 bits: clear the stored ones when the count wraps around. Names are numbers with a stored hash.
 - Take the versions of all tables from one counter, or two tables can have the same one. Deleting a name must change it too, and in D also making the table larger.

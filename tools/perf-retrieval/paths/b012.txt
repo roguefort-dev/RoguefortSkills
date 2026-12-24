@@ -201,6 +201,7 @@ N Measured on Windows with the files in the cache of the system. The facts in th
 N Each file that stays open takes a handle, of which a process may have only so many.
 N A, B and D need the right to read each file, and as written here they cannot open a folder. C, E and F need neither.
 N The time to open the files (D) or to ask the first time (G) is not in the gains.
+X many-files-checked-for-changes | if the facts are known from before and only the changed files are wanted
 == start-of-a-file-asked-again
 M facts-about-many-files
 P Answer questions about the first 16 bytes of a file, again and again.
@@ -229,6 +230,7 @@ X cheapest-form-of-shared-values | if each value depends on finished values and 
 N Flow order: each node after all nodes that lead to it, except along the edges that go back in a loop. The times include working it out; keep it if the graph stays the same.
 N The result does not depend on the order only if joining facts can never go back and forth: a fact may change only towards "unknown".
 X functions-that-call-a-marked-function | if only one mark is passed on along the calls
+X nodes-visited-until-stable | if the nodes keep numbers that do not follow the flow
 == facts-that-hold-along-branches
 P Follow facts about values through nested branches of a program; where two branches meet, keep only what holds in both.
 S same
@@ -373,7 +375,7 @@ A mark | if an item can have any value, so that none is left to say "empty"
 N Room inside is paid for by every object, also an empty one.
 N F copies the whole list for each new item, so it is only for short ones.
 N In B, test first whether the item is inside and return it at once; reading is then a little faster than with a list, also when everything is in the first cache.
-
+X mostly-tiny-sets | if each object owns a set of numbers, and you ask whether a number is in it
 == few-random-bytes-at-a-time
 P Get a few random bytes for each request.
 S within the bytes themselves: they are random

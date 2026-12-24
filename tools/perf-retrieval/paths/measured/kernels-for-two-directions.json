@@ -1,0 +1,7 @@
+{"versions":["a plain loop","svtav1-067 the other kernel, then transposed","ffmpeg-163 a kernel of its own with byte shuffles"],"cases":{
+"8 x 8: ns per block":{"unit":"ns","base":{"0":36.01,"1":10.02,"2":10.51},"native":{"0":37.2,"1":9.93,"2":7.803}},
+"16 x 16: ns per block":{"unit":"ns","base":{"0":140.3,"1":25.2,"2":30.6},"native":{"0":71.97,"1":23.28,"2":27.3}},
+"32 x 32: ns per block":{"unit":"ns","base":{"0":886.8,"1":73,"2":81.3},"native":{"0":868.3,"1":67.07,"2":74.43}},
+"64 x 64: ns per block":{"unit":"ns","base":{"0":3520,"1":258.3,"2":241.8},"native":{"0":3495,"1":243.1,"2":229.1}},
+"machine code for the left direction, four sizes":{"unit":"bytes","base":{"0":2591,"1":461,"2":4366},"native":{"0":8262,"1":445,"2":1803}}
+}}

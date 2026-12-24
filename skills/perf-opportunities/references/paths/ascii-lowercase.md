@@ -20,3 +20,5 @@ Problem: Change ASCII letters to lower case, other bytes unchanged.
 
 - See the path `text-column-in-one-piece` if many texts lie one after the other in one block.
 - See the path `lower-case-header-name` if illegal bytes must be found as well.
+- See the path `names-equal-in-any-case` if two names are only compared.
+- See the path `names-that-are-mostly-normal` if most texts need no change and can be returned as they are.

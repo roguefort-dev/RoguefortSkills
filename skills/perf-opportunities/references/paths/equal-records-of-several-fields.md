@@ -23,4 +23,5 @@ Problem: Give each record of several fields and a list the number of the first r
 ## Notes
 
 - See the path `equal-instructions-joined` if every record has the same few small fields.
+- See the path `methods-found-by-name-in-a-type` if a few names are looked up in a list, and equal records are not joined.
 - A field that is missing in the hash gives a right result, but all records that differ only there meet in one place.

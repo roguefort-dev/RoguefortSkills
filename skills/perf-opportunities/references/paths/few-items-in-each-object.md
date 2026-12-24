@@ -23,6 +23,7 @@ Problem: Give each object a list of its own that mostly holds one to a few items
 
 ## Notes
 
+- See the path `mostly-tiny-sets` if each object owns a set of numbers, and you ask whether a number is in it.
 - Room inside is paid for by every object, also an empty one.
 - F copies the whole list for each new item, so it is only for short ones.
 - In B, test first whether the item is inside and return it at once; reading is then a little faster than with a list, also when everything is in the first cache.

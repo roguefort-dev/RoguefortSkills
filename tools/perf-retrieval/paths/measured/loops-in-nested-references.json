@@ -1,0 +1,16 @@
+{"versions":["hash set of active parts","list of active parts, searched","a mark for each part","harfbuzz slow pointer (netty-011), half of the depth","harfbuzz slow pointer, records on the stack","limit of 1,024 levels","esbuild-003 checked once, then a free walk","new list for each part","harfbuzz list kept for each depth","one list for all levels"],"cases":{
+"depth 2, 4 wide, ns per part":{"unit":"ns","base":{"0":17.09,"1":2.896,"2":2.332,"3":2.52,"4":3.106,"5":2.252,"6":3.938},"native":{"0":17.27,"1":2.9,"2":2.442,"3":2.56,"4":3.194,"5":2.376,"6":4.048}},
+"depth 2, 4 wide, a list at each level, ns per part":{"unit":"ns","base":{"7":84.5,"8":4.387,"9":3.238},"native":{"7":80.37,"8":4.478,"9":3.435}},
+"depth 6, 3 wide, ns per part":{"unit":"ns","base":{"0":18.85,"1":4.156,"2":2.659,"3":2.908,"4":3.7,"5":1.967,"6":4.634},"native":{"0":19.17,"1":4.26,"2":2.615,"3":3.024,"4":3.781,"5":2.063,"6":5.112}},
+"depth 6, 3 wide, a list at each level, ns per part":{"unit":"ns","base":{"7":31.35,"8":4.846,"9":3.943},"native":{"7":31.26,"8":4.867,"9":4.163}},
+"depth 12, 2 wide, ns per part":{"unit":"ns","base":{"0":15.77,"1":6.204,"2":4.032,"3":4.314,"4":4.433,"5":3.622,"6":7.676},"native":{"0":16.36,"1":6.232,"2":4.018,"3":4.189,"4":4.296,"5":3.674,"6":7.659}},
+"depth 12, 2 wide, a list at each level, ns per part":{"unit":"ns","base":{"7":27.68,"8":6.616,"9":5.375},"native":{"7":29.29,"8":6.46,"9":5.835}},
+"chain of 1,000, ns per part":{"unit":"ns","base":{"0":10.23,"1":21.18,"2":3.644,"3":3.446,"4":4.458,"5":3.382,"6":7.217},"native":{"0":10.1,"1":15.59,"2":3.995,"3":3.594,"4":4.551,"5":3.342,"6":7.598}},
+"chain of 1,000, a list at each level, ns per part":{"unit":"ns","base":{"7":34.09,"8":7.787,"9":4.776},"native":{"7":34.47,"8":8.079,"9":4.988}},
+"14 levels of shared parts, ns per part":{"unit":"ns","base":{"0":17,"1":4.512,"2":2.674,"3":2.567,"4":2.967,"5":1.972,"6":1.837},"native":{"0":16.96,"1":4.509,"2":2.482,"3":2.498,"4":2.989,"5":2.049,"6":1.855}},
+"14 levels of shared parts, a list at each level, ns per part":{"unit":"ns","base":{"7":25.52,"8":5.003,"9":3.483},"native":{"7":25.19,"8":4.837,"9":3.594}},
+"loop of 1 after 3, parts visited until it is seen":{"unit":"parts","base":{"0":4,"1":4,"2":4,"3":6,"4":6,"5":1024},"native":{"0":4,"1":4,"2":4,"3":6,"4":6,"5":1024}},
+"loop of 1 after 3, ns per part of the first variant":{"unit":"ns","base":{"0":18.28,"1":3.755,"2":3.853,"3":4.795,"4":5.975,"5":823.9,"6":3.769},"native":{"0":18.45,"1":3.838,"2":3.867,"3":4.867,"4":5.975,"5":792,"6":3.721}},
+"loop of 40 after 3, parts visited until it is seen":{"unit":"parts","base":{"0":43,"1":43,"2":43,"3":79,"4":79,"5":1024},"native":{"0":43,"1":43,"2":43,"3":79,"4":79,"5":1024}},
+"loop of 40 after 3, ns per part of the first variant":{"unit":"ns","base":{"0":15.69,"1":4.435,"2":3.295,"3":5.336,"4":6.93,"5":75.36,"6":3.515},"native":{"0":12.15,"1":4.33,"2":3.465,"3":5.281,"4":6.956,"5":73.16,"6":3.668}}
+}}

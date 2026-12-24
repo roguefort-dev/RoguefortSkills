@@ -21,6 +21,7 @@ Problem: Compress many inputs, one call for each; every call needs a table, room
 
 ## Notes
 
+- See the path `messages-that-resemble-earlier-ones` if an input often repeats parts of earlier ones.
 - The part of the table must follow from the size of the input alone, else the outputs of the versions differ.
 - A kept block belongs to one thread at a time. It still holds the last input: clear it if that was secret.
 - G and H need the size of the largest input in advance: a larger one must be refused or get a new block.

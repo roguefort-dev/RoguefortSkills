@@ -1,0 +1,8 @@
+{"versions":["all slots side by side, read each time","rocksdb-187 slots on lines of their own, read each time","scylladb read once per interval by one core","haproxy-046 the same, clock read for 16 updates","jemalloc-008 shared value touched when it can change"],"cases":{
+"1 threads, nothing between":{"unit":"ns","base":{"0":6.051,"1":6.25,"2":25.61,"3":3.747,"4":8.315},"native":{"0":6.309,"1":5.955,"2":25.98,"3":3.658,"4":8.691}},
+"1 threads, 20 ns of work between":{"unit":"ns","base":{"0":40.58,"1":41.07,"2":56.81,"3":29.54,"4":40.2},"native":{"0":39.84,"1":39.14,"2":54.37,"3":29.89,"4":39.46}},
+"4 threads, nothing between":{"unit":"ns","base":{"0":45.33,"1":57.7,"2":30.42,"3":6.882,"4":21.63},"native":{"0":43.54,"1":57.9,"2":29.55,"3":6.594,"4":15.7}},
+"4 threads, 20 ns of work between":{"unit":"ns","base":{"0":72.3,"1":80.82,"2":67.12,"3":35.93,"4":54.02},"native":{"0":72.42,"1":77.99,"2":67.33,"3":44.54,"4":55.42}},
+"8 threads, nothing between":{"unit":"ns","base":{"0":128,"1":256.1,"2":30.52,"3":6.793,"4":25.62},"native":{"0":124.5,"1":148.5,"2":29.65,"3":6.566,"4":20.32}},
+"8 threads, 20 ns of work between":{"unit":"ns","base":{"0":143.1,"1":128.9,"2":65.65,"3":40.44,"4":78.04},"native":{"0":138.7,"1":126.5,"2":65.06,"3":44.92,"4":60.81}}
+}}

@@ -14,6 +14,7 @@ S same
 > order: single events or blocks out of place, or reversed; size: hundreds of thousands of nodes scattered in memory | ^200000 events, nodes anywhere, (1% late|sections|reversed)$
 N Smoothsort does not keep the order of equal times by itself: compare the place in the list as well.
 N G needs times that are not negative, and no version can sort a time that is not a number.
+X linked-list-in-order | if the records are sorted by a name or a whole number and are not nearly in order
 == factor-positive-definite-matrix
 P Compute the Cholesky factor of a symmetric matrix that is stored by rows.
 S within rounding: the subtractions happen in another order
@@ -233,6 +234,7 @@ S same
 > size: any | operations
 N I needs calls in last place that become jumps, or formulas short enough for the call stack; so do C, D and F where a language has no jump to a stored address.
 N Making the code for each machine is not part of the times; it counts if a formula runs only a few times.
+X interpreted-sound-code-with-moves | if much of the code moves runs of cells by one place
 == fractions-to-half-floats
 P Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded.
 S same
@@ -295,6 +297,7 @@ U ^read, | reading has a page of its own
 X items-of-each-key-read-in-order | for the time to read the lists
 X append-to-rows-of-a-packed-table | if items still arrive after the first reading
 N The counted forms and F need all items before the first list can be used.
+X notes-of-each-member | if the lists are built and then asked for some or all keys
 == items-of-each-key-read-in-order
 M group-items-by-key
 P Go through the lists of items of all keys, one key after the other.
@@ -767,6 +770,7 @@ S same
 X lines-of-positions-without-an-index | if no index exists yet
 X line-of-a-step-in-packed-pairs | if the lines are stored as differences for each step of a program
 N In text with ordinary lines the counts for each block take far less memory than the table of line starts.
+X line-ends-before-a-changing-cut | if no index exists and each position is only known after the last answer
 == lines-of-positions-without-an-index
 M line-of-a-text-position
 P Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too.
@@ -785,6 +789,7 @@ S same
 > use: thousands of positions; order: near the last one, or anywhere; shape: text with line breaks | (source|comments|lines of 40), (3276|209715) questions, (near the last|anywhere)
 > use: thousands of positions; shape: text with hardly any line breaks (minified) | minified, (3276|209715) questions
 X line-of-a-text-position | if an index was made before
+X line-ends-before-a-changing-cut | if each position is only known after the last answer
 == links-of-consumed-nodes
 P Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
 S same
@@ -974,6 +979,7 @@ S same
 X merge-sorted-inputs | if the output is a list of places, or an input can be empty
 X merge-rows-of-many-columns | if each row has many columns
 X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
+X names-in-stacked-tables-with-deletions | if newer lists hide or delete entries of older ones
 == merge-rows-of-many-columns
 P Merge sorted inputs whose rows have many columns.
 S same
@@ -1006,6 +1012,7 @@ X merge-runs-of-plain-numbers | if only the numbers themselves are merged
 X merge-blocks-that-rarely-overlap | if the rows lie in blocks of which most do not overlap
 N The tests for a single input and for long stretches can stand in front of any of the merges.
 X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
+X names-in-stacked-tables-with-deletions | if newer inputs hide or delete entries of older ones
 == merge-runs-of-plain-numbers
 M merge-sorted-inputs
 P Merge sorted runs of plain whole numbers into one sorted run.

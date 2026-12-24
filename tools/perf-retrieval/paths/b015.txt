@@ -1,0 +1,583 @@
+== ids-of-a-few-lists-without-repeats
+P Join a few short lists of numbers into one list without repeats, in the order in which the numbers come.
+S same
+A unique-lists | if one of the lists can hold a number twice
+A small-ids | if the numbers have no small upper bound
+0 each number is compared with everything that is already in the output, with a branch for each comparison
+1 {unique-lists} `mesa-015` the first list is copied as a block; numbers of the others are compared only with what was in the output before their list began
+2 every number is compared with the whole output, in blocks of 16 without a branch inside a block
+3 {unique-lists} `mesa-015` the first list copied, the others compared only with the earlier lists, in blocks of 16
+4 {small-ids} `duckdb-001` one bit for each possible number says whether it is in the output; afterwards the bits are cleared by a walk over the output
+5 {unique-lists small-ids} `lucene-101` compared in blocks of 16 like D while the output is short, one bit for each possible number once it holds more than 32
+> shape: one list | ^1 lists
+> shape: two lists; size: about 4 numbers in each | ^2 lists of 4,
+> shape: two lists or more; size: about 30 numbers or more in all | ^(2 lists of (30|400)|8 lists)
+X distinct-values-of-many-lists | if there are many lists, or if the result must be sorted
+N E and F were measured with numbers below 4,096, so the bits take 512 bytes. A number above the bound must be refused or needs a larger array.
+
+== ids-of-unknown-number
+P Gather the ids of several sorted lists into one sorted list without repeats, when nobody knows how many there will be.
+S same
+0 one bit for every possible id; all words are read at the end
+1 all ids appended to one list, which is sorted by comparisons and freed from repeats
+2 all ids appended to one list, which is sorted by digits of 8 bits
+3 `lucene-101` appended to a list; when it holds more than one in 128 of the possible ids, it is poured into bits and the rest goes there
+4 `tantivy-073` a hash set, which changes to bits above one in 32 of the possible ids
+5 `tantivy-073` `croaring-013` the same hash set, but it changes to bits already above one in 512
+6 `croaring-001` the possible ids cut into ranges of 65,536, each with a short list or with bits of its own
+7 `ares-071` a hash table from the number of a word to its 64 bits; the words are sorted at the end
+> rate: fewer than about one in 150 of the possible ids found | ^(100000 possible ids, (10|500)|10000000 possible ids, (100|10000|60000)) found
+> rate: one in 20 of the possible ids found, or more | ^(100000 possible ids, (5000|100000)|10000000 possible ids, 1000000) found
+X ids-of-a-few-lists-without-repeats | if there are only a few short lists and the order of arrival must stay
+X deleted-rows-out-of-matches | if the ids are not joined but taken away from a set that is one bit for each row
+N If the share is not known before, take D: it is close to the best on both sides of the change.
+N At the change D counts ids with their repeats, E and F without them; that moves the moment of the change, not the result.
+X distinct-values-of-many-lists | if the lists are not sorted, or if the numbers have no upper bound
+N G needs each list sorted; the others also take lists in any order.
+
+== ids-seen-for-the-first-time
+P List the different ids of a sequence in the order in which they first appear.
+S same
+0 a hash table with a quick hash (one multiplication), grown from 16 slots
+1 the hash set of the standard library with its slow, seeded hash
+2 `skia-017` ids below 512 are answered from 16 words of bits, all others from the hash table
+3 `duckdb-001` smallest and largest id found first, then one bit for each id between them; the hash table only if they lie more than a million apart
+4 `croaring-001` ids below 65,536 in pages of 512 bits that are made at the first use, all others in the hash table
+> shape: nearly all ids below 512; size: up to about 500 ids | ^letters.*, (20|500) items
+> shape: nearly all ids below 512; size: 20,000 ids | ^letters.*, 20000 items
+> shape: ids up to about 65,000 | ^ids up to 65,000,
+> shape: ids spread over 32 bits | ^ids of 32 bits
+X ids-of-a-few-lists-without-repeats | if the ids come as a few short lists that have no repeats of their own
+N D reads the whole sequence once before the first answer. If the ids arrive one by one, take C or E.
+N The own table of A, C, D and E marks an empty slot with the largest number of 32 bits, so that number cannot be an id there.
+N The quick hash has no seed: if strangers choose the ids, they can make A slow, and also C, D and E where they use the table.
+
+== ids-that-match-several-filters
+P Find the rows that match all filters of a query, with an index from each value of a column to its sorted row numbers.
+S same
+A measured-before | if the filters of this query were not measured in an earlier run
+2 the row list of every filter is made in the order in which the query names them, and intersected step by step
+3 `duckdb-045` the same, but equalities first, then patterns, then negations; it stops when no row is left
+4 {measured-before} `duckdb-153` the filters sorted by the steps that each took in an earlier run
+5 {measured-before} `duckdb-153` `postgresql-017` the same order, and the intersection skips ahead in the longer list with doubling steps
+6 `sqlite-032` `clickhouse-016` sorted by the known number of matches; a filter whose list is long against the rows that are left is tested on these rows
+7 {measured-before} `sqlite-032` `duckdb-153` the same, but sorted by the steps of an earlier run
+8 `clickhouse-016` `duckdb-045` a filter stops collecting when its list passes a fixed limit, and is tested on the rows at the end
+9 {measured-before} `clickhouse-016` `rocksdb-105` the same, and the query remembers which filters passed the limit, so they are not tried again
+10 {memory} `kafka-049` lists for each pair of a name and a value of another column; the pair is looked up, patterns and negations are tested on its rows
+> shape: two equalities, one of them on the column that the pairs begin with | ^(common job, then|not one instance|two middling|rare instance)
+> shape: one rare equality and a pattern that few values match | ^pattern first
+> shape: patterns and a frequent equality, but no equality on the column that the pairs begin with | ^wide pattern
+N The filters must be tests without side effects, or another order changes more than the time.
+N The limit of G and H and the switch of E and F depend on how much slower a test on a row is than a step in a list; here one test counted as four steps and the limit was one row in 20.
+
+== implicit-heap-layout
+P Take the smallest number from a heap in an array and put a larger one in, again and again.
+S same
+0 a binary heap: remove the smallest, then insert the new one, two walks through the tree
+1 the heap of the standard library, remove and then insert
+2 `rocksdb-006` the new number overwrites the smallest at the top and sinks once
+3 `varnish-006` `rocksdb-006` the same, but the array is laid out so that whole subtrees fill a block of 4 KB
+4 `varnish-006` `rocksdb-006` the same blocks of 4 KB, with a branch for the choice of the smaller child
+5 `varnish-006` `rocksdb-006` subtrees that fill a cache line of 64 bytes
+6 `lucene-110` `rocksdb-006` four children for each node; the new number overwrites the top and sinks once
+> size: up to about 32,000 numbers | ^(1000|32000) keys
+> size: a million numbers or more; order: the new number can land anywhere | ^(1000000|16000000) keys, new key anywhere
+> size: a million numbers or more; order: 9 of 10 new numbers land near the smallest | ^(1000000|16000000) keys, new key near
+N Items with equal keys can leave the heap in another order in each version.
+N C to G need the new item at the moment when the smallest one leaves. If items only leave, or only arrive, there is nothing to overwrite.
+N The first group of four children of G can be made to start at a cache line; that was not done for these timings.
+N If every new number stays near the smallest, the whole heap soon holds only numbers of that short range. A new number can then land anywhere in it, and the case for that applies.
+
+== imports-of-every-new-instance
+P Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts.
+S same
+A fixed-definitions | if a definition can change between two starts
+0 every start looks each import up by its names and compares the whole type, list by list
+1 {fixed-definitions} `postgresql-103` names and types are resolved once for the module; a start copies the resolved list
+2 `luajit-022` equal types were given one number when they were loaded; the start still looks up the names, but compares numbers
+3 `mgba-084` the resolved list stays with the module, together with the number of the last change of the definitions; it is made anew only when that number differs
+> use: each module is started again and again, definitions stay | started again and again
+> use: each module is started again and again; rate: a definition changes after 2 to 10 starts of each module | a definition changes after (2|10) starts
+> use: each module is started once | each module starts once
+N Each change of a definition must raise the number that D compares. One forgotten place gives old code to new instances.
+N C and D can be used together: numbers for the types make the list cheaper to build.
+N The list of B and D belongs to one set of definitions. If a module can start against several sets, keep one list for each of them, or compare the set as well.
+
+== indent-of-each-line
+P Write the indent, a run of equal bytes of varying length, in front of each line of generated text.
+S same
+0 the bytes are appended one after the other, each with a test for room
+1 `pcsx2-042` one call that extends the text by a run of equal bytes
+2 a slice of a constant text of 128 such bytes is appended
+3 `simdjson-026` always 16 bytes are written into spare room, then the length grows by the real count; a longer run goes to the general fill
+4 `simdjson-026` the same with 32 bytes
+5 `dav1d-048` two overlapping stores of 2, 4, 8 or 16 bytes, chosen by the length of the run; more than 32 bytes go to the general fill
+> size: runs of 0 to about 12 bytes | ^depth 0 to (4|12),
+> size: runs of up to 80 bytes | ^depth 0 to 80,
+N D and E write past the end of the run. The buffer needs 16 or 32 free bytes there, so test for that room and not only for the length of the run.
+N C fails for a run that is longer than its constant text; send such a run to B.
+
+== index-from-keys-in-regular-steps
+P Find the slot of a whole number in a hash table with open addressing, when the keys may follow a pattern.
+S same
+A sse42 | on a processor without the checksum instruction (SSE4.2)
+0 the low bits of the key
+1 the key shifted right by 3, then the low bits
+2 `tigerbeetle-002` the key folded to 32 bits, two products with shifts between them, then the low bits
+3 `abseil-061` a product of 64 x 64 bits, its two halves combined with XOR, then the low bits
+4 `meshopt-006` the high bits folded down to 32 bits, one product, one more shift, then the low bits
+5 `tigerbeetle-002` two products of 64 bits, the slot taken from the high bits with a wide multiplication
+6 one product of 64 bits, the slot taken from the high bits
+7 {sse42} `abseil-085` two checksum instructions with different starts, their results multiplied
+> shape: keys in a row without gaps, or random keys | , (neighbours without gaps|random): (lookup|fill, per key)$
+> shape: keys that are multiples of 8, in blocks of neighbours | , multiples of 8 in blocks of neighbours: (lookup|fill, per key)$
+> shape: keys that are multiples of a large power of two, or whole numbers kept as floats of 64 bits | , (multiples of 4,096|whole numbers as 64-bit floats): (lookup|fill, per key)$
+> shape: two small numbers in the two halves of a key | , two small numbers in one key: (lookup|fill, per key)$
+X keys-that-an-attacker-chose | if the keys come from outside and somebody may choose them to collide
+N A is right only while nobody changes the pattern of the keys: multiples of 4,096, floats and two numbers in one key put nearly all keys on one slot, and a lookup then walks through a large part of the table.
+N C folds the two halves of the key with one XOR: keys with the same XOR of their halves share a slot, such as many pairs of two small numbers. E also keeps only 32 bits, but shifts before it folds, so other keys share a slot.
+N One key value marks an empty slot here and cannot be stored.
+
+== index-of-a-folder-of-stored-files
+P Tell which stored files belong to a key, when the names on the disk hold the key.
+S same
+A single-writer | if several programs add files without a lock
+0 the listing of one flat folder with the files of all keys is read into a map at the start
+1 `dolphin-053` the same listing, but read only when the first key is asked for
+2 {layout} `uv-039` a folder for each key; it is listed when its key is asked for, and the answer is remembered
+3 {layout} a folder for each key, all of them listed at the start
+4 {single-writer} one file that holds all names, read into a map at the start
+> rate: a run often asks for no key at all | ^0 of 1000
+> rate: about one key in 1,000 is asked for | ^1 of 1000
+> rate: about one key in 50 is asked for | ^20 of 1000
+> rate: a third of the keys or all of them are asked for | ^(300|1000) of 1000
+N The timings are for listings that the system has in memory. From a cold disk each folder more costs a wait.
+N The file of E must change with every file that is added or removed. Files that were added after the start are not seen by A, D and E.
+N The versions agree only if no file is added or removed while the program runs.
+N The files of one key can come in another order in each version. Sort them if the order matters.
+
+== index-of-blocks-of-keys
+P Find a key in a sorted dictionary that stays in memory, or walk over all of its keys.
+S same
+0 every key is a text of its own; a search by halves over all of them
+1 all keys behind each other in one buffer, with a list of their places
+2 `rocksdb-059` `rocksdb-060` blocks of 32 keys, each stored as the number of bytes that it shares with the key before and the rest; an index of the shortest texts that part two blocks (measured for the size; F and G search in this form)
+3 `pebble-036` `rocksdb-060` blocks with one common prefix, the rest of each key at a known place, so a block is also searched by halves; the same index
+4 `lucene-105` blocks of keys with a common prefix; a hash map from the prefix to its block, asked with shorter and shorter prefixes
+5 `rocksdb-059` `rocksdb-060` the form of C; each key of the block is rebuilt and compared
+6 `rocksdb-059` `rocksdb-060` `tantivy-015` the form of C; no key is rebuilt, only the number of bytes that match so far is kept
+7 `rocksdb-059` all keys as differences in one buffer, read from front to back
+> use: searches; size: about 3,000 keys | ^3000 (words|paths), ns per search
+> use: searches; size: hundreds of thousands of keys; shape: short words | ^600000 words, ns per search
+> use: searches; size: hundreds of thousands of keys; shape: long keys that begin alike, such as paths | ^600000 paths, ns per search
+> use: walks over all keys | walk over all
+> use: memory counts | , size$ | @bytes per key
+N E answers only whether an exact key is there. It cannot name the next larger key, the others can be changed to do that.
+N The lengths take one byte here, so keys above 255 bytes need a wider field.
+== index-or-scan-for-a-small-part
+P Find the nearest vectors to a query in a part of a collection, when the parts have very different sizes.
+S within the misses of the search graph: a scan finds all true neighbours, the graph misses a few
+0 {approximate} a search graph is built for every part
+1 no graph; every query scans all vectors of the part
+2 {approximate} `lucene-053` a graph only for parts that hold more vectors than a search in the graph is expected to visit
+3 {approximate} `faiss-089` a graph only when the number of vectors times their length passes a limit
+> size: up to about 200 vectors; use: many queries | part of (30|200), time per query
+> size: 1,000 to 3,000 vectors; use: many queries | part of (1000|3000), time per query
+> size: 10,000 vectors; use: many queries | part of 10000, time per query
+> use: the part is filled and rarely asked | time to fill
+N Measured with 16 numbers for each vector and 10 results wanted. Longer vectors, more results and slower memory move the limit, so measure it for your own data.
+N The limit of C counts visited vectors. A step of a scan is much cheaper than a visit in the graph, so the scan still wins somewhat above it.
+== inner-loop-with-modes
+P Draw spans of pixels when half a dozen mode flags decide what is done for each pixel, and the flags are the same for a whole span.
+S same
+0 the flags are read from the state and tested for each pixel
+1 the flags are copied into a local variable before the loop, so the compiler may split the loop
+2 `duckstation-068` one simple loop over the span for each step, each behind one test
+3 `pcsx2-001` `dolphin-250` one loop for each combination of flags, taken from a table when the span is drawn
+4 `duckstation-281` the same loops, but the pointer to the right one is stored with the span
+5 `melonds-087` one special loop for the combination that was seen first, the loop of B for all others
+> size: spans of about 4 pixels | ^spans of ~4,
+> size: spans of about 32 to 256 pixels | ^spans of ~(32|256),
+> size: spans of thousands of pixels | ^spans of ~4096,
+N The loops were built ahead by the compiler for all 64 combinations, as in `dolphin-250`. With more flags, make them at run time when a combination first appears, as in `pcsx2-001`; the time for that is not in the timings.
+N E is right only if the flags of a stored span do not change after its pointer was chosen.
+N In a build with wide vectors, B is faster than D only while the texture index does not wrap around inside the span. If it wraps, B takes much longer than D, also in short spans.
+
+== inner-program-that-gets-parameters
+P Run a small program again and again on blocks of samples, when a caller gives it inputs and takes its result.
+S same
+A read-only-inputs | if the inner program writes to an input
+0 all inputs are copied into variables of the inner program before each run, the result is copied back
+1 {read-only-inputs} `csound-044` at set-up the operations of the inner program are pointed at the variables of the caller; nothing is copied
+2 `csound-044` the same, but an input that the inner program writes to is still copied
+3 {read-only-inputs} `kafka-071` an input is copied only if its version number has moved since the last run; the result is copied back
+> size: 2 to 6 operations in the inner program | ^body of [26],
+> size: about 20 operations in the inner program | ^body of 20,
+N B and C need variables that stay at the same address, and an output that is not also an input of the inner program.
+N D is right only if each write to an input raises its version number.
+
+== input-that-comes-in-pieces
+P Read records with a head and a short body from a source that delivers its bytes in pieces, whose borders can lie inside a record.
+S same
+0 two small reads for each record, head and body, copied by the source
+1 reads of 4 KB into a buffer; the unfinished rest is moved to its front
+2 all pieces are joined in one buffer first
+3 the unfinished rest and the whole next piece are joined in a growing buffer; pieces without a rest are read in place
+4 `mgba-101` the source lends its pieces; a state machine reads them and never needs two bytes in a row
+5 `mgba-101` `uws-018` the source lends its pieces; only a record that crosses a border is gathered in a small buffer
+> shape: pieces of about 50 bytes, not much longer than a record | , pieces of about 50 bytes,
+> shape: pieces of 1,500 bytes or more | , (about 1,500 bytes|about 64 KB|one piece),
+N A, B and F have buffers of a fixed size. A record that is longer than the buffer must be refused or handled apart.
+N C needs room for the whole input and gives the first record only when the last piece is there.
+N An input that ends inside a record needs a rule of its own: A can stop there without an error, the others find a rest that is left over.
+N E suits work that takes one byte after the other. If the work needs the whole record in a row, take F.
+
+== insert-groups-in-batches
+P Give each key its group number from a hash table and insert the keys that are not there yet.
+S same
+0 one key after the other: hash, look up, insert if absent
+1 `duckdb-116` for 64 keys at a time all hashes are computed and their slots requested ahead, then the ordinary loop runs
+2 `redis-135` stages for 64 keys: hash all, request all, read all slots; each key is then looked up again before the insert
+3 `redis-135` the same stages, but looked up again only if the table has changed since the stage began
+4 `highway-034` `duckdb-009` after the requests, the hits of the first slot are finished without a branch; the other keys go to a list and through the ordinary loop
+> size: the table fits the cache; hits: nearly all keys are there already, or a new key comes again at once | ^table of 128 KB, (no key is new|1 in 100 is new|all are new)
+> size: the table is far larger than the cache | ^table of 128 MB
+N The keys must be hashed again after the table has grown. Test for room before each group of 64 keys.
+N The numbers follow the order in which new keys arrive in every version.
+N The key zero marks an empty slot here and needs a place of its own.
+> size: the table fits the cache; hits: about half of the keys are new, in random order | ^table of 128 KB, half are new
+
+== insert-while-the-table-grows
+P Insert new keys into a hash table that has to grow while it is in use, and look keys up afterwards.
+S same
+0 chains of nodes; when the table is full, a table of twice the size is filled with all entries at once
+1 `redis-027` the old and the new table stay side by side; each insert moves one more bucket
+2 `redis-027` the same, but the end mark is zero, so the new table comes empty from the system and needs no filling
+3 one flat array with linear search, which doubles and moves all entries when it is three quarters full
+4 `dragonfly-026` segments of 1,024 slots behind a small directory that is indexed by the top bits of the hash; a full segment is split in two
+> use: all inserts together count; size: up to about 500,000 keys | ^(30000|500000) keys, insert$
+> use: all inserts together count; size: millions of keys | ^5000000 keys, insert$
+> use: the longest wait of a single insert counts | , slowest 8 inserts$
+> use: lookups count | , lookup, half found$
+N The inserts here do not test whether the key is there already. D and E use zero as the mark of an empty slot, so the key zero needs a place of its own.
+N With B and C a lookup must search both tables while entries are moving. The move goes on only when something is inserted.
+N The directory of E still doubles now and then, but it holds only one small number for each segment.
+N E never ends when more entries than a segment can hold have the same hash, for instance one key that is put in again and again. Test for the key first, or let such a segment grow.
+
+== instances-that-start-from-an-image
+P Give each new instance a memory that begins with the same start data, run it, and throw its changes away.
+S same
+A page-log | if the system cannot list the pages that were written
+0 new memory from the system for each instance, all start data copied into it
+1 `mgba-025` the start data are mapped anew for each instance, private and copied by the system when a page is written
+2 {memory} the memory of the last instance is kept and the whole image is copied over it
+3 {memory page-log} `wasmtime-092` the memory is kept; the system lists the pages that were written and only those are copied again
+> size: 64 KB of memory | ^64 KB,
+> size: 2 MB or more; rate: up to one page in 10 used | ^(2|32) MB, (4 pages|1 page in 10) used
+> size: 2 MB or more; rate: nearly all pages used | ^(2|32) MB, 9 pages in 10 used
+N C and D keep one memory for each instance that can run at the same time. Copy or clear every written page before the next instance starts, or it sees data of the one before.
+N Measured on Windows, where the mapping is made and removed for each instance. A system that can drop the private pages of a mapping that stays makes B cheaper.
+N The start data must not change while B has them mapped.
+
+== instant-with-rare-corrections
+P Add to each instant of a raw clock a correction that changes only a few times a year, such as leap seconds and summer time.
+S same
+A known-changes | if the instant of the next change cannot be asked for
+A far-changes | if two changes can lie within 19 days of each other
+0 the rules are worked out for each value
+1 `haproxy-082` the correction is kept as long as the second is the same
+2 {known-changes} `duckdb-094` the correction is kept for the same day, except on a day with a change
+3 {known-changes} `questdb-042` the correction is kept for the next 5 minutes, or up to the next change if that comes first
+4 {known-changes} `questdb-042` the same, with start, end and correction in one object that is published through one pointer
+5 {known-changes} `questdb-042` the correction is kept from the first value seen up to the next change
+6 {far-changes} `questdb-042` the correction is kept with the range where it is known to hold; the range grows by 19 days if the rules give the same answer at its new end
+7 {known-changes} a sorted table of all changes, searched by halves
+8 {known-changes} `pebble-012` the same table, but the place of the last value and the one after it are tested first
+> order: values nearly in order, less than a second apart | ^on by 1 (us|ms)$
+> order: values nearly in order, seconds to an hour apart | ^on by (10 s|1 hour)$
+> order: two clocks in turn, a month apart | ^two clocks in turn$
+> order: any order over many years | ^any time in 30 years$
+N For several threads, only E is made to be read while another thread changes it. The old object must stay until no thread can read it any more.
+N H and I give wrong answers outside the years that the table covers. C to F are wrong if a change is missing among the known ones; F then keeps the old correction without end.
+N F starts its range at the first value that it saw. A value a little before it works the rules out again, once.
+N If the rules themselves change, for instance by a new leap second, throw away every kept correction and table.
+
+== instructions-that-name-their-type
+P Run code whose instructions name a type by a number, when the size of the type stands in a hash table behind a lock.
+S same
+0 each execution takes the lock and looks the type up in the hash table
+1 `postgresql-103` all instructions of a function are looked up when the function is translated, before its first run
+2 `postgresql-103` each instruction is looked up at its first execution and keeps the answer
+3 `jemalloc-006` 256 entries, found by 8 bits of a hash of the type number, are asked before the hash table
+> use: a function runs once | , 1 runs$
+> use: a function runs a few times; size: a few dozen types | ^40 types, .*, 5 runs$
+> use: a function runs a few times; size: thousands of types | ^20000 types, .*, 5 runs$
+> use: a function runs hundreds of times | , 200 runs$
+X imports-of-every-new-instance | if the names are looked up once for each start and not for each execution
+N B, C and D keep an answer. They are right only while a type number always means the same type.
+N C needs a value that means "not looked up yet" and that no real answer has.
+N With several threads, D needs a small table for each thread, and C must write the answer in one step.
+N B also looks up the types of instructions that never run. If such a type can be missing or is loaded only when needed, B fails or loads it where A does not; take C.
+N The empty entries of D must hold a number that no type has.
+
+== integer-square-root
+P Compute the rounded-down square root of whole numbers of up to 32 bits.
+S same
+0 one bit of the result for each step, started at the highest bit that can be set
+1 steps of Newton with a division in each
+2 `cmsisdsp-002` shifted to a fixed range, a first estimate from a table of 192 numbers, one step of Newton, the last bit put right by a test
+3 the square root instruction for floats of 64 bits, then rounded down
+4 the function for whole numbers of the standard library
+5 one bit for each step, always 16 steps without a branch
+6 {memory} `ffmpeg-069` a table with all 65,536 results for inputs of 16 bits
+> size: inputs of 16 bits; use: a whole array | 16-bit inputs, whole array$
+> size: inputs of up to 32 bits; use: a whole array | (32-bit inputs|all magnitudes), whole array$
+> size: inputs of up to 32 bits; use: each input depends on the last result | (32-bit inputs|all magnitudes), each needs the last result$
+U with remainder$ | another job: wide inputs with a remainder, and no technique of the library among the versions
+N D is exact only because a float of 64 bits holds every input of 32 bits. For inputs of 64 bits the result needs a correction, and a float of 32 bits is not enough even here.
+N The table of G takes 64 KB of the cache.
+> size: inputs of 16 bits; use: each input depends on the last result | 16-bit inputs, each needs the last result$
+
+== interleave-many-columns
+P Interleave 16 or more columns of a matrix into one buffer, row after row.
+S same
+0 for each row, one item from every column
+1 one column after the other, each written with a step into the output
+2 `openblas-056` four columns for each pass over the output
+3 `openblas-056` four columns for each pass, in strips of 64 rows
+4 `openblas-056` eight columns for each pass, in strips of 64 rows
+5 `cmsisdsp-039` tiles of 4 x 4 items turned in registers, all columns before the next four rows
+6 `cmsisdsp-039` `openblas-056` the same tiles, but four columns down a strip of 64 rows before the next four
+> shape: columns a large power of two of bytes apart (4 KB or more); size: up to about 1,000 rows | , (64|1024) rows, a power of two apart$
+> shape: columns a large power of two of bytes apart (4 KB or more); size: tens of thousands of rows | , 65536 rows, a power of two apart$
+> shape: columns close together, or with any other distance | , (close together|dav1d-058 a line more)$
+N If you choose the distance of the columns, add one cache line to a power of two (`dav1d-058`); that saves more than most steps on this page.
+N F and G need code of their own for the last rows. C to G need it for a number of columns that is no multiple of four (eight in E).
+
+== interpreted-fold-of-a-list
+P Reduce each list of a column to one value with a function of two values that a user wrote and an interpreter evaluates.
+S same
+A regroupable | if the function gives another result when its calls are grouped in another way
+0 the interpreter for columns is called for each value, with columns of length one
+1 {regroupable} `velox-009` neighbours of a list are combined in one call, then the results, until one is left; list by list
+2 {regroupable} `velox-009` the same, but the pairs of all lists go into one call
+3 `duckdb-108` one call combines the next value of every list with the results so far
+4 a second interpreter that walks the tree for single values and allocates nothing
+> shape: a thousand or more lists of up to about 60 values | lists of (4|1 to 60) values$
+> shape: some dozens of lists of about 1,000 values | 30 lists of 1,000 values$
+> shape: one list; size: up to about 100 values | one list of (8|100) values$
+> shape: one list; size: 100,000 values | one list of 100,000 values$
+N Sums and products of real numbers are not regroupable to the last bit.
+N An empty list has no first value; give it an answer of its own before any of the versions.
+== interpreted-sound-code-with-moves
+P Run a small sound program with an interpreter once for each sample, when much of its code shifts short delay lines by one cell.
+S same
+0 one central switch; each move of a cell is an instruction
+1 `sqlite-129` `dolphin-263` neighbouring moves joined into one instruction that moves a block
+2 `ppsspp-221` `sqlite-129` a multiplication whose result only the next addition reads becomes one instruction
+3 `sqlite-129` `dolphin-263` `ppsspp-221` both joined
+4 `flycast-017` `ares-037` a list of steps, each with the function to call and its operands, in place of the switch
+5 `flycast-017` `sqlite-129` `dolphin-263` `ppsspp-221` such steps, both joined
+> shape: delay lines of one cell | with 1 cells of history$
+> shape: delay lines of two cells or more | with (2|8|64) cells of history$
+X formulas-on-a-stack-machine | if the code is made of formulas on a stack and holds no runs of moves
+N Multiply and add must round twice, as the two instructions did. A fused instruction of the processor changes the last bit.
+N Join two instructions only if nothing jumps to the second one and nobody else reads the value between them.
+N Source and target of a joined move overlap: it must give the same as moves that begin at the last cell.
+
+== inverse-and-product-of-simple-matrices
+P Multiply pairs of 3 x 3 matrices and invert the products, when most of them only move and scale.
+S within the last bits, for finite numbers: scales that are no powers of two round differently
+0 the general formulas for all matrices
+1 `filament-025` formulas without the bottom row, if it is 0 0 1 in both
+2 `skia-077` the class of each matrix is found from its entries when it is needed, then the short formula of the class
+3 `skia-077` the class is kept with the matrix and passed on; it is tested once for the product and again for the inverse, which reads the product back from memory
+4 `skia-077` the class is kept with the matrix; one test of it chooses the formulas for product and inverse together, so the short inverse uses numbers that are still in registers
+> shape: nearly all matrices only move, or move and scale | ^(moves|scales and moves),
+> shape: most matrices turn | ^turns,
+> shape: most matrices use the bottom row | ^bottom row used,
+> shape: a mixture, about 70% only move or scale | ^70% simple
+N Matrices that cannot be inverted (a scale of zero), infinite entries and zeros with a sign can come out differently, so test for them before.
+
+== inverse-of-a-falloff
+P Turn random numbers into distances by inverting a falloff that is the sum of two exponentials, where r is wanted for a given u = 1 - exp(-r) / 4 - 3 * exp(-r / 3) / 4.
+S within about 0.00005 for A to C, 0.00014 for D, 0.0002 for G and 0.02 for E and F, on distances from 0 to 16 in single precision
+0 steps of Newton until the change is tiny, with an exponential in each
+1 forty halvings of an interval, with an exponential in each
+2 `duckdb-099` a formula: the exponential is the root of a cubic equation, taken with a logarithm and a hyperbolic sine
+3 {approximate} the same equation solved with a cube root and a logarithm
+4 {approximate} `libvips-033` a table of 1,025 evenly spaced results, two neighbours mixed by the fraction
+5 {approximate} `supercollider-035` `libvips-033` the same table, but start and slope of each piece are stored side by side
+6 {approximate} `libvips-033` a table over the square root of 1 - u, so that the pieces are short where the curve is steep; two neighbours mixed
+> use: a list of independent numbers | ^a list of random numbers
+> use: each number depends on the last distance | ^a chain
+> use: the largest error counts | ^distances from 0 to 16$ | @largest error
+N The values were cut off at u = 0.9964. Nearer to 1 the distance grows without end, and an evenly spaced table is of no use there.
+N D loses digits at large distances, because it subtracts two nearly equal numbers there.
+X colour-of-a-temperature | if smooth curves of one input are worked out, and none has to be inverted
+== inverse-of-a-rotation-with-a-shift
+P Invert 4 x 4 matrices that only turn and shift, such as those of a camera.
+S within rounding, as long as the matrices keep the conditions
+A last-row | if the last row can be something else than 0 0 0 1
+A pure-rotation | if the matrix can also scale or shear, or if its rotation has drifted through many products
+0 the general formula for 4 x 4 matrices
+1 {last-row} the last row is known; the 3 x 3 part is inverted by its formula and the shift is turned with it
+2 {pure-rotation last-row} `bevy-069` the 3 x 3 part is transposed and the shift is turned with it
+> size: about 1,000 matrices, in the cache | ^inverse, 1000 matrices$
+> size: a million matrices, from memory | ^inverse, 1000000 matrices$
+U ^(projection x view|a point through) | other jobs: projection-times-view and points-through-many-matrices
+X projection-times-view | if the matrix is not inverted but multiplied with a projection
+X points-through-many-matrices | if the matrices are stored and points go through them
+N C is very sensitive to drift: a rotation that is off in the third digit after the point already gives a wrong shift. Make the rotation exact again before, or take B.
+N These are plain loops over many matrices. A build for AVX-512 joined many matrices into one vector, and all versions became slower than in the plain build. In a trial that kept the matrices apart in that build, all of them were faster, and C was clearly the fastest.
+
+== projection-times-view
+M inverse-of-a-rotation-with-a-shift
+P Multiply one projection matrix with many view matrices.
+S within the sign of a zero, for numbers that are finite
+A fixed-zeros | if the projection can have other terms, such as a shifted centre
+3 the full product of two 4 x 4 matrices, each row computed as one vector of 4 numbers
+4 {fixed-zeros last-row} `filament-025` only the five terms of the projection that are not zero are used, also with rows as vectors of 4 numbers; the last term is -1
+> size: about 1,000 matrices, in the cache | ^projection x view, 1000 matrices$
+> size: a million matrices, from memory | ^projection x view, 1000000 matrices$
+U ^(inverse|a point through) | other jobs
+X inverse-of-a-rotation-with-a-shift | if a matrix is to be inverted
+N Write the rows as vectors. From plain loops over single numbers, a build for wide vectors joined many matrices into one vector, and B became slower than A.
+A last-row | if the last row of a view matrix can be something else than 0 0 0 1
+
+== points-through-many-matrices
+M inverse-of-a-rotation-with-a-shift
+P Send one point through each of many stored matrices that only turn and shift.
+S within rounding
+A similarity | if the matrices also shear or scale differently along the axes
+6 sixteen numbers for each matrix, the full product, then a division by the fourth coordinate
+7 {last-row} sixteen numbers stored, but the last row is not used
+8 {layout last-row} `bevy-093` only the twelve numbers of the first three rows are stored
+9 {similarity last-row layout} `filament-042` eight numbers: a rotation as a quaternion, a shift and one scale
+> size: about 1,000 matrices, in the cache | ^a point through each of 1000 matrices \(ns\)$
+> size: a million matrices, from memory | ^a point through each of 1000000 matrices \(ns\)$
+U ^(inverse|projection x view) | other jobs
+X inverse-of-a-rotation-with-a-shift | if a matrix is to be inverted
+A last-row | if the last row of a matrix can be something else than 0 0 0 1
+
+== inverse-transform-of-few-numbers
+P Run the inverse cosine transform of blocks when the place of the last number that is not zero is known, and most blocks hold only a few.
+S same
+0 both passes over the whole block
+1 `ffmpeg-277` a block with only the corner number is filled with one value, all others get the whole transform
+2 `ffmpeg-289` both passes stop behind the last row and column that can hold a number
+3 `ffmpeg-277` `ffmpeg-289` the fill for a corner number, short passes for the others
+4 `ffmpeg-277` `ffmpeg-289` the same, but only three sizes of passes, a quarter, a half and all, each a kernel with constant loop counts
+5 `jpegturbo-082` each row is tested for zeros before its products
+6 `jpegturbo-052` `ffmpeg-289` few numbers: each adds its share to the output of the first pass; many numbers: short passes
+> shape: only the corner number | , corner only:
+> shape: up to 4 numbers, or a tenth of the block; size: 8 x 8 | ^8 x 8, up to
+> shape: up to 4 numbers, or a tenth of the block; size: 16 x 16 or 32 x 32 | ^(16 x 16|32 x 32), up to
+> shape: numbers anywhere in the block | , anything:
+> shape: a mixture as in a video, half of the blocks with a corner number only | , a mix:
+U ^a factor for each number | another job: factor-for-each-coefficient
+X factor-for-each-coefficient | for the step before, which multiplies each number with its factor
+N The fill must round twice, as the two passes do, or it differs by one in some blocks.
+N The given place must lie at or behind the last number that is not zero. If it is too small, B to E and G drop numbers; A and F do not use it.
+X map-of-a-sparse-block | if the block becomes a map of absolute values, a sum or a copy, without a transform
+== factor-for-each-coefficient
+M inverse-transform-of-few-numbers
+P Multiply each coefficient of a block with a factor from a table by its position, when many coefficients are zero.
+S same
+7 the factor is read first, then a test for zero skips the product
+8 `sqlite-046` the test for zero comes first, the factor is read only for the others
+9 no test; every number is multiplied
+> rate: about 2% of the numbers are not zero | , 2 percent not zero
+> rate: 20% or more are not zero | , (20|60) percent not zero
+X inverse-transform-of-few-numbers | for the transform that follows
+N Do not add a test for zero where the work behind it is one table read and one product.
+== is-a-name-a-keyword
+P Tell for each name of a source text whether it is one of a few dozen fixed keywords, and which.
+S same
+A readable-tail | if up to 15 bytes behind the name may not be read
+0 compared with each keyword in turn, byte by byte when the lengths agree
+1 one match or switch over the texts, left to the compiler
+2 `nginx-001` a general hash table that is filled once
+3 `haproxy-009` only the keywords of the same length are compared, with the comparison of the library
+4 {readable-tail} `haproxy-009` `croaring-054` the same, but 16 bytes are loaded, the bytes behind the name cleared, and compared in one step
+5 `haproxy-009` a hash of length, first two and last letters without collisions among the keywords, then one comparison by the library
+6 {readable-tail} `haproxy-009` `croaring-054` the same hash, then one comparison of 16 loaded bytes under a mask
+7 `haproxy-009` `folly-060` the same hash, then two loads that overlap, chosen by the length
+8 `haproxy-009` generated code: a branch by the length, then comparisons with constants
+> size: any | ^(source|names|half)
+X fixed-set-of-texts-asked-often | if the texts are known only when the program runs, or there are hundreds of them
+N The hash without collisions must be searched anew when the list of keywords changes.
+N Refuse names that are shorter than the shortest keyword or longer than the longest one first: the hash reads the first two letters, and the mask of E and G works for 1 to 16 bytes.
+N G does not compare the length by itself. A name that can hold bytes of zero needs that test too.
+
+== is-compressed-data-valid
+P Tell whether a block of compressed data (literals and copies) can be decoded without an error, when the output is not wanted.
+S same
+0 decoded into a new buffer that is cleared first
+1 decoded into a new buffer that is not cleared
+2 decoded into a buffer that is kept
+3 `snappy-011` the parser of the decoder with an output that only counts; two tests for a distance of zero and a distance that is too large
+4 `snappy-011` `jemalloc-065` the counting output; both errors of the distance found with one unsigned comparison
+5 `snappy-011` `jemalloc-065` the counting output on a loop with a table entry for each tag
+> shape: text or records, with many short items | ^(text|records),
+> shape: long runs, short periods or data that cannot be compressed | ^(long runs|short periods|random),
+N This tests only the form of the data. A checksum of the content still needs the output.
+N The parser of all versions here reads up to 4 bytes behind the input before it tests for the end. Give it that room, or test before each read.
+
+== is-each-id-in-a-small-set
+P Tell for each id of a sequence whether it is in the small sorted set of the current rule.
+S same
+A small-ids | if the ids have no small upper bound, or there are too many sets for one bit for each possible id
+0 a search by halves in the sorted list
+1 `mgba-197` three words of 64 bits, each indexed by other bits of the id, reject most ids; the list answers the rest
+2 `mgba-197` the same with four words
+3 `tigerbeetle-019` ids below the smallest or above the largest member are rejected, then the list
+4 `sqlite-033` a Bloom filter with about 10 bits for each member and two bits in one word, then the list
+5 `mesen2-025` one bit for each 64 ids, then a hash table of the members
+6 `duckdb-001` 512 bits that begin at the first member, if all members fit in there, else the list
+7 `nats-011` pages of 512 bits, found by a search in the sorted page numbers
+8 `nats-011` `melonds-010` the same pages, the last one is tried first
+9 `ares-071` a hash table from the number of a 64-bit word to the word
+10 {small-ids} `dolphin-286` one bit for each possible id
+> shape: about 20 members within 150 ids of each other | ^20 members .*, ns per id$
+> shape: about 100 members, scattered or in short runs | ^(8 runs|100 scattered) .*, ns per id$
+> shape: thousands of scattered members | ^3,000 scattered .*, ns per id$
+> shape: about 3 members | ^3 members, .*ns per id$
+> use: memory counts; size: up to about 100 members | ^(20 members|8 runs|100 scattered|3 members).*, size$ | @bytes per set
+> use: memory counts; size: thousands of members | ^3,000 scattered members, size$ | @bytes per set
+N F marks an empty slot with the largest number of 32 bits, so this number cannot be a member there.
+N D, G and I need a set with at least one member.
+N I writes the place of the last page at each change of page, so each thread needs a place of its own.
+X numbers-that-occur-in-a-second-list | if the set is new for each long list, so that the time to make its table counts
+== is-the-text-plain-ascii
+P Tell whether a text holds only bytes below 128.
+S same
+0 a test and a branch for each byte
+1 all bytes joined with OR in a simple loop, one test at the end
+2 `scylladb-057` two chains of 64-bit words joined with OR, the last bytes one by one, one test at the end
+3 `scylladb-057` the same two chains, the end read with words that overlap
+4 `scylladb-057` the same for each block of 4 KB, with a test after each block
+5 `sqlite-111` a 64-bit word at a time, left at the first other byte
+6 `duckdb-115` `scylladb-057` a vector of 16 bytes at a time, left at the first other byte; texts below 16 bytes with two words that overlap
+7 `memchr-021` `duckdb-115` four vectors joined for each test, the rest vector by vector; short texts like G
+8 the function of the standard library
+> size: up to 16 bytes; shape: nearly all texts are plain | ^(1 to 16|9) bytes, (all plain|one text in ten)
+> size: up to 16 bytes; shape: most texts have another byte near the start | ^(1 to 16|9) bytes, other byte
+> size: about 130 bytes; shape: nearly all texts are plain | ^129 bytes, (all plain|one text in ten)
+> size: thousands of bytes or more; shape: nearly all texts are plain | ^(4096|a million) bytes, (all plain|one text in ten)
+> size: about 130 bytes or more; shape: most texts have another byte near the start | ^(129|4096) bytes, other byte
+N B, C and D read the whole text even if the first byte already decides.
+== is-this-message-wanted
+P Decide whether a message of some level is wanted, when each logger takes its level from the nearest parent that has one.
+S same
+0 the loggers are walked up to the first one with a level of its own
+1 `abseil-029` each logger keeps its answers in a small hash table by level; all are cleared at a change
+2 `abseil-029` each logger keeps its answers as bits; all are cleared at a change
+3 `sqlite-087` `mgba-084` each logger keeps the level that it found with the number of the settings; a change only raises that number
+4 `abseil-029` a level beside each place in the code; a change writes all places anew
+> rate: levels change after 10,000 questions or never | , a level changed (never|after 10,000)$
+> rate: levels change after about 100 questions; size: about 50 loggers, so that each is asked again before the next change | ^50 loggers, a level changed after 100$
+N E must know all places in the code, also those that are loaded later. There were 400 of them here.
+N With several threads the kept answers must be written and read in one step each, and a question asked during a change may get the old answer.
+> rate: levels change after about 100 questions; size: thousands of loggers, most of them asked only once between two changes | ^20000 loggers, a level changed after 100$

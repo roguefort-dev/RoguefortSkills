@@ -18,4 +18,5 @@ Problem: Run queries of several kinds in batches of 8; a batch of one kind can u
 
 ## Notes
 
+- See the path `lanes-that-choose-different-tables` if each lane of a vector reads from a table that it chooses itself.
 - A bucket (C) holds a query back until it is full, and the sort (E) needs all queries first.
