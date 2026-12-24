@@ -987,12 +987,12 @@ Watch out: —
 Seen in mGBA: On 3DS, the CPU-side ratio correction was removed and the DSP channel is set to `ndspChnSetRate(0, 32822)` so the DSP does the conversion. On Switch, the frontend moved from `audout` (fixed rate, CPU resampling, polling loop) to `audren` voices created at `samplerate/ratio`, waiting with `audrenWaitFrame()`. 2d03ae64b 2024-04 “3DS: Handle audio resampling in DSP”; b40cdd070 2024-04 “Switch: Switch to resampling with audren”
 
 ### mgba-194 — Use positional I/O instead of seek, write, seek back
-Lens: io · Source: mGBA · Also: Aeron, Valkey
+Lens: io · Source: mGBA · Also: Aeron, Valkey, uv
 Principle: Writing at an offset with `lseek`/`write`/`lseek` costs three or four syscalls and races on the shared file cursor. `pwrite`/`pread` does the same in one call without moving the cursor.
 Why it is faster: —
 Applies elsewhere: database page flushes with `pwrite`, and Windows OVERLAPPED offsets.
 Watch out: If only one reader uses the descriptor in order, trust its position and seek only after a short write has left bytes unsent.
-Seen in mGBA: `VFileSce.sync` did seek(cur), seek(0), write, seek(cur). It now makes a single `sceIoPwrite(fd, buf, size, 0)` call. 5479ab130 2024-01 “Vita: Use sceIoPwrite in VFileSce.sync” • Also seen in Aeron (aeron-127): f2e9dcf9e9 2020-01-16 `RecordingWriter` uses `write(byteBuffer, fileOffset)` "so that the underlying implementation is unlikely to use fwrite and buffer the IO which could cause issues for live replays". • c7a93d01ba 2020-01-17 The extra `position(segmentOffset)` call for padding frames is removed. • Also seen in Valkey (valkey-127): ca4927ec44 2026-07-04 Sending a snapshot file to a replica seeks only after a short or refused write. One system call per chunk disappears.
+Seen in mGBA: `VFileSce.sync` did seek(cur), seek(0), write, seek(cur). It now makes a single `sceIoPwrite(fd, buf, size, 0)` call. 5479ab130 2024-01 “Vita: Use sceIoPwrite in VFileSce.sync” • Also seen in Aeron (aeron-127): f2e9dcf9e9 2020-01-16 `RecordingWriter` uses `write(byteBuffer, fileOffset)` "so that the underlying implementation is unlikely to use fwrite and buffer the IO which could cause issues for live replays". • c7a93d01ba 2020-01-17 The extra `position(segmentOffset)` call for padding frames is removed. • Also seen in Valkey (valkey-127): ca4927ec44 2026-07-04 Sending a snapshot file to a replica seeks only after a short or refused write. One system call per chunk disappears. • Also seen in uv (uv-082): 4c1c36486f 2026-09-06 Entries of one archive are read with positioned reads; the lock-protected cursor is gone. Installing local files, with a warm file system cache on Linux and four cores, was 4.5%, 5.2% and 9.7% faster for three packages; a small one measured 0.9% slower, with an interval that includes zero.
 
 ### mgba-197 — Put a tiny bloom-style bitset in front of a membership scan
 Lens: algorithms · Source: mGBA · Also: LuaJIT, uWebSockets, HarfBuzz

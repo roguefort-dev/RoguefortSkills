@@ -1,4 +1,4 @@
-# Head-to-head results (74)
+# Head-to-head results (75)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -65,6 +65,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - onetbb-064 beat svtav1-012 | results of parallel work arrive in any order and must leave in order | ring by number against the heap: 0.97-1.45x in order, 1.23-1.43x up to 4 away, 4.26-23.2x otherwise; a ring that doubles when needed, without a known bound: 0.98-19.3x over all cases
 - the plain original beat svtav1-062 | the cheapest of a few rounded values is chosen by squared error plus weighted bits | d(d-2t) against totals less a common base: 0.89-1.05x one by one, 0.93-1.10x in a chain, 0.86-1.11x in lanes; against whole totals 0.79-1.10x
 - the plain original beat svtav1-070 | rows of a constant length a little above a multiple of the vector are copied | cut in two against one constant copy, 68 to 516 bytes: mostly 0.9-1.1x, 0.70-1.29x over ten runs; overlapping vectors (mimalloc-027) 0.73-1.40x, no steady gain either
+- melonds-028 beat uv-052 | compare version lists whose missing numbers count as zero | against the padded comparison: 0.73-0.96x if 0-30% of the lists do not fit (lengths mixed), 0.96-1.17x if all lengths are equal; the packed key (melonds-028) gives 1.33-2.97x there and the padded comparison wins in mixed lists (3 runs, base and native)
 - envoy-013 beat uws-002 | find the handler for a path in a list of patterns | 3.9-297x vs 1.8-85x over naive (even when split on demand); 5/50/1000 patterns, found or half unknown, both builds
 - postgresql-125 beat uws-011 | find the end of a header name and make it lower case | usual names, all small, all capitals: 3.0-4.6x vs 1.1-2.0x over the full test; digits and rare signs 1.4-1.6x vs 1.1x in 16 KB, tie in 4 MB (0.94-0.98x vs 0.99-1.04x); portable 8-byte words (haproxy-086) also win or tie; both builds
 - ffmpeg-130 beat uws-014 | remove a repeated 4-byte mask from a payload | full length of 16 KB: 9.9-18x vs 7.9-14x over bytes, other lengths up to 12.6x vs 0.9-1.1x; for a mask of 0 the zero test in front of the words (tigerbeetle-025) skips the work as well; both builds

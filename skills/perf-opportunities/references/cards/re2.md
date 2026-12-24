@@ -99,12 +99,12 @@ Watch out: It needs two integers per possible value, so it suits dense id ranges
 Seen in RE2: 0a38cba 2010-03-02 The first release has SparseArray and SparseSet as work queues for all engines, crediting Briggs and Torczon and noting that constant-time clearing is unusual. • f07ea7a 2010-05-10 Replaces arrays that map an instruction to itself with sets; the message puts the saving at 60% of the storage used by sparse arrays.
 
 ### re2-015 — Detect duplicates by looking only at the last element
-Lens: algorithms · Source: RE2 · Also: Vectorscan
+Lens: algorithms · Source: RE2 · Also: Vectorscan, uv
 Principle: If equal items always arrive one after another, a new item is a duplicate exactly when it equals the last one stored. No set is needed.
 Why it is faster: One comparison replaces hashing or a tree lookup, and no extra structure is allocated.
 Applies elsewhere: Web / backend: Collapse repeated rows in a sorted result stream. • Native / systems: Building inverted indexes, edge lists and dependency lists. • Audio / DSP / graphics: Merge repeated controller events with the same time stamp. • Embedded: Log a status only when it differs from the previous one.
-Watch out: Works only if equal items are adjacent. A later reordering of the outer loop breaks it silently, so state the assumption next to the code. If handling an item twice is harmless, equal items need not be adjacent; the test then only saves work.
-Seen in RE2: 0c5616d 2022-03-30 Drops the per-node set of unique children. Each node appends its own id to a child's parent list unless that id is already the last entry. • Also seen in Vectorscan (vectorscan-050): 904e436f11 2015-10-20 Present in the import (src/nfa/nfa_api_queue.h, pushQueue); a second function without the test exists for events that cannot repeat.
+Watch out: Works only if equal items are adjacent. A later reordering of the outer loop breaks it silently, so state the assumption next to the code. If handling an item twice is harmless, equal items need not be adjacent; the test then only saves work. If equal items come close together but not always in a row, compare with the last few entries instead of only the last.
+Seen in RE2: 0c5616d 2022-03-30 Drops the per-node set of unique children. Each node appends its own id to a child's parent list unless that id is already the last entry. • Also seen in Vectorscan (vectorscan-050): 904e436f11 2015-10-20 Present in the import (src/nfa/nfa_api_queue.h, pushQueue); a second function without the test exists for events that cannot repeat. • Also seen in uv (uv-014): cb34a65a28 2026-12-20 A version chosen by a finished branch is not stored again if an equal entry is among the last 32 for that package. For one project with many branches the message gives 295.8 to 42.4 s with an empty and 306.7 to 28.5 s with a primed cache; 1,192 of 355,125 entries were stored.
 
 ### re2-016 — Build sequences from the end and reuse identical tails
 Lens: algorithms · Source: RE2 · Also: Lucene

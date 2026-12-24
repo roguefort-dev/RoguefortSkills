@@ -1,4 +1,4 @@
-# Lens: platform (118 techniques)
+# Lens: platform (119 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -33,7 +33,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - duckstation-268 | Poll inputs only when something consumes them | High-rate sources such as gyros, accelerometers and sensors cost CPU and bus bandwidth even when nothing reads them. (also: Flycast)
 - duckstation-338 | Place the JIT code buffer near the executable so calls stay short | Direct branches and calls have limited range (±32 MB on ARM32, ±128 MB on ARM64, ±2 GB rel32 on x64). (also: ares, Flycast, LuaJIT)
 - esbuild-071 | Use synchronous module compilation in a command-line process | Asynchronous loading keeps a user interface responsive.
-- esbuild-072 | End the process explicitly when only optimisation work remains | When the result has been written and flushed, exit at once.
+- esbuild-072 | End the process explicitly when only optimisation work remains | When the result has been written and flushed, exit at once. (also: uv)
 - esbuild-073 | Install the real program in place of its launcher script | Do platform selection once at install time.
 - ffmpeg-293 | Skip state-transition instructions when the path taken never entered that state | Legacy vector instructions require a state reset before floating-point code runs.
 - ffmpeg-295 | Probe CPU features once at load time and branch on a cached flag | When the distribution baseline excludes an instruction-set extension that most real machines have, probe it once when the library loads, store a byte, and test that byte at each use. (also: CRoaring)
@@ -118,6 +118,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-095 | Drop to a low-frequency timer while idle | A main loop that runs as an "always-idle" callback spins a core even when nothing is happening.
 - snes9x-165 | Optional hand-written assembly backends behind build flags | Keep a portable implementation as the reference, and let a build flag swap in hand-tuned assembly for the hottest subsystems on a specific CPU. (also: BLAKE3)
 - soundtouch-023 | Use the integer build when floating point is emulated | Make the sample type a build setting and let the build choose integers when the target has no floating-point unit.
+- uv-111 | Clone a whole folder with one call instead of handling each file | Some file systems can copy a folder tree as a copy-on-write clone in one system call.
 - valkey-136 | Release each object in the snapshot child as soon as it has been written | In a forked child that writes a snapshot, free objects through the allocator after serializing them.
 - volk-058 | Build fallback routines from a pipeline of already-dispatched vector primitives | Instead of writing a portable fallback as one fused scalar loop, compose it as a few whole-buffer passes that each call an existing runtime-dispatched primitive.
 - xxhash-040 | Test alignment once per call and run a loop specialized for the answer | On CPUs where unaligned loads are slow or forbidden, check the start address once and branch to a copy of the loop that uses plain aligned loads. (also: libjpeg-turbo)

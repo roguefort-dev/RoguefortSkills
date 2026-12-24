@@ -115,12 +115,12 @@ Watch out: The hash values differ from the byte-wise ones by design, so every pr
 Seen in Polars: 2d9c89f574 2026-10-09 Views of up to 12 bytes are hashed directly from their 16 bytes; longer ones hash the external bytes.
 
 ### polars-038 — Put a small bounded cache in front of an expensive parse
-Lens: caching · Source: Polars · Also: Skia
+Lens: caching · Source: Polars · Also: Skia, uv
 Principle: When a column repeats the same strings, cache parsed results in a small fixed-size table sized near the square root of the input length. A collision overwrites the old entry.
 Why it is faster: Repeated values cost one hash and one compare instead of a full parse. The size bound keeps the cache in the CPU caches and limits waste if every value is distinct, where an unbounded map would grow as large as the data.
 Applies elsewhere: Web / backend: Parse date headers, user agents or decimal prices in bulk imports. • Native / systems: Direct-mapped memo tables for path resolution or symbol demangling. • Audio / DSP / graphics: Cache filter coefficients by quantised cutoff during modulation. • Embedded: A handful of slots for repeated unit conversions or lookups.
 Watch out: On mostly distinct input it only adds a hash and compare, so allow turning it off. The parse must depend on nothing but its key. Measured for this catalogue on a Ryzen 9 7900X: on all-different texts it ran at 0.57x to 1.04x of plain parsing; with thousands of recurring values in random order a full map was up to 3.4x faster. With few different keys, clearing the whole small table when it is full is simpler than choosing an entry to drop.
-Seen in Polars: a1afbc4b78 2022-11-25 Date and time parsing got a cache of already converted strings, on by default. • ef69d139d7 2024-04-22 The cache became a fixed-size one with about sqrt(n) entries instead of an unbounded map. • Also seen in Skia (skia-044): b07e9a8826 2019-04-19 Puts a character-to-glyph cache before the FreeType calls and resets it when it holds more than 512 entries. The message says most of the time went into creating and destroying FreeType objects.
+Seen in Polars: a1afbc4b78 2022-11-25 Date and time parsing got a cache of already converted strings, on by default. • ef69d139d7 2024-04-22 The cache became a fixed-size one with about sqrt(n) entries instead of an unbounded map. • Also seen in Skia (skia-044): b07e9a8826 2019-04-19 Puts a character-to-glyph cache before the FreeType calls and resets it when it holds more than 512 entries. The message says most of the time went into creating and destroying FreeType objects. • Also seen in uv (uv-046): a602dce0c6 2026-07-04 The supported language versions of each file in an index reply are parsed once per distinct text and shared. For a reply with 4,056 files two runs measured 139.3 to 136.2 ms and 136.9 to 131.4 ms, and the cached entry shrank from 2.51 to 2.26 MB.
 
 ### polars-044 — Prefetch only into memory you can spare
 Lens: caching · Source: Polars
@@ -275,12 +275,12 @@ Watch out: Fused steps vanish from per-stage metrics. Keep them pure and cheap; 
 Seen in Polars: 01941d3e23 2026-12-08 Column renames and constant columns in the streaming plan are applied by the bridge between nodes, with no additional stage. • Also seen in Apache Arrow (arrow-145): 756f2b7249 2022-03-29 Took back a change that had made each mapping stage submit its own task. The message gives 95.0 ms before and 91.5 ms after for TPC-H query 1.
 
 ### polars-112 — Fetch the end of a file with a suffix request instead of asking for its size first
-Lens: networking · Source: Polars
+Lens: networking · Source: Polars · Also: uv
 Principle: If the metadata sits at the end, request "the last N bytes". The reply contains the data and, in its headers, the total size.
 Why it is faster: It saves a full round trip per file, which is most of the time for many small files. If N was too small, one more request for the exact rest is needed.
 Applies elsewhere: Web / backend: Read zip directories, PDF trailers or log tails from object storage. • Native / systems: Container formats with an index at the end. • Audio / DSP / graphics: Media files with their index atom at the end. • Embedded: Read the last log page of a remote device in one transaction.
 Watch out: Some servers do not support suffix ranges or ignore them and send the full file, so check the status code. Handle a zero-length object.
-Seen in Polars: 07988fc518 2026-09-15 A suffix range request yields the Parquet footer and the object size at once, without a separate size request; Azure falls back to two requests.
+Seen in Polars: 07988fc518 2026-09-15 A suffix range request yields the Parquet footer and the object size at once, without a separate size request; Azure falls back to two requests. • Also seen in uv (uv-103): 6c31631913 2023-10-07 For package files, the resolver asks for the separate metadata file when the index offers one, so the package itself is not needed to learn its dependencies. • b2439b24a1 2023-11-06 Where an index offers no separate metadata, range requests and an asynchronous zip reader take just the metadata entry out of the remote archive.
 
 ### polars-113 — Let a rate limit follow demand until the first throttle response
 Lens: networking · Source: Polars · Also: Velox

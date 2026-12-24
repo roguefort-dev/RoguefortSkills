@@ -435,12 +435,12 @@ Watch out: Checking the queue before releasing the lock loses jobs: a push can f
 Seen in Bevy: c4caebb528 2024-02-25 Runs the schedule executor at the end of each system task under a try-lock, instead of in a task of its own. The author writes that the effect was not measured.
 
 ### bevy-120 — Share inner tree nodes through a queue and sweep the leaves flat
-Lens: concurrency · Source: Bevy
+Lens: concurrency · Source: Bevy · Also: uv
 Principle: Workers take chunks of nodes from a queue and put the children that have children themselves back. Leaves are skipped and handled at the end in one flat parallel pass over leaf storage.
 Why it is faster: A task per tree is unbalanced if one tree is large. With a shared queue, any worker can continue any branch. Leaves are usually the majority, and a flat pass visits them in storage order.
 Applies elsewhere: Web / backend: Crawl a site with one shared frontier queue. • Native / systems: Copy a directory tree: directories through a queue, files in bulk. • Audio / DSP / graphics: Evaluate a scene graph with a shared work list and flat leaf arrays. • Embedded: Split a large tree into slices a cooperative scheduler can share.
 Watch out: Finding the end needs a count of nodes in flight: an empty queue does not mean that nobody will push. Push chunks, since single nodes make the queue the bottleneck. Measured for this catalogue on a Ryzen 9 7900X: lost for long chains and many equal trees (0.34-0.95x); giving away half of the own nodes when others wait was up to 3.5x faster, as were levels stored in order
-Seen in Bevy: eaeba0866d 2022-11-21 Propagates transforms in parallel, one task per root, and updates entities without a hierarchy in a flat loop. • dba1f7a7b6 2025-02-23 Shares inner nodes between workers through channels and computes the leaves in a second, wide pass; the message states 3 to 10x. The separate leaf pass was dropped by a later change.
+Seen in Bevy: eaeba0866d 2022-11-21 Propagates transforms in parallel, one task per root, and updates entities without a hierarchy in a flat loop. • dba1f7a7b6 2025-02-23 Shares inner nodes between workers through channels and computes the leaves in a second, wide pass; the message states 3 to 10x. The separate leaf pass was dropped by a later change. • Also seen in uv (uv-087): 6de869cc88 2025-12-11 The command that prints the size of the cache walks it with several threads, by default one per available processor. The message shows 1.059 s before and 413.8 ms after, while user CPU time rose from 0.171 to 5.789 s; the new program was a debug build.
 
 ### bevy-124 — Read shared state once before the loop
 Lens: concurrency · Source: Bevy

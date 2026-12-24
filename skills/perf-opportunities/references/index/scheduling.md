@@ -1,4 +1,4 @@
-# Lens: scheduling (217 techniques)
+# Lens: scheduling (218 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -34,7 +34,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - datafusion-112 | Take rows with equal keys from the inputs in turn | When several inputs of a merge show the same key, any of them may go first.
 - datafusion-116 | Drop files that cannot match before you divide the work | If statistics or paths already exclude files, remove them first and then divide the rest over the workers.
 - datafusion-117 | Start each round-robin sender at another target | If several senders deal out batches in turn, let sender i begin at a position that is spread evenly over the targets.
-- dav1d-077 | Replace nested thread pools with one pool that takes any ready task | When a program parallelises at several levels (whole items, regions of an item, post-processing rows), give all levels one set of workers and one ordered task list.
+- dav1d-077 | Replace nested thread pools with one pool that takes any ready task | When a program parallelises at several levels (whole items, regions of an item, post-processing rows), give all levels one set of workers and one ordered task list. (also: uv)
 - dav1d-078 | Run the tasks that unblock other work first | In a queue of ready tasks, rank kinds of task by how much later work they release, not by arrival.
 - dav1d-079 | Split a task at the first point where it needs someone else's result | If only the tail of a setup task depends on another job, make the independent head its own task.
 - dav1d-081 | Wait for the part of the input that is actually read | Record during an early pass what each unit of work will really touch: the lowest line of each reference, or a bitmask of references used.
@@ -67,7 +67,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ffmpeg-226 | Give inter-thread queues some depth and make each queued item worth the hand-off | A queue of depth one forces a context switch per item; a small depth lets producer and consumer each run for a stretch. (also: Polars)
 - ffmpeg-227 | Break work into dependency-ordered stage tasks and keep the ready queue O(1) | Model each unit (a block row, a region) as a small state machine of stages; submit a stage to a thread pool as soon as its dependencies are met. (also: Eigen, SVT-AV1)
 - ffmpeg-228 | Produce results in the order the downstream consumer waits for them | If another thread waits for row k of your output, finish rows in increasing order.
-- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox)
+- ffmpeg-229 | Dispatch the largest jobs first when jobs share a fixed pool of workers | When a frame is finished only when its slowest slice is finished, order the jobs by expected cost, largest first. (also: Jolt Physics, Velox, uv)
 - ffmpeg-230 | Keep inter-thread queues short and throttle producers that are not the bottleneck | Measure whether deep queues between pipeline stages ever help; if a depth of two performs like eight, use two.
 - fftw-036 | Pick a batch size that divides the total | If a batch that divides the item count exists near the ideal size, use it.
 - ffx-034 | Group items that use the same parameters into one dispatch slice | If pixel (x, y) uses one of k sample patterns chosen by position, threads in a group normally mix patterns.
@@ -191,7 +191,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - svtav1-119 | Cut coarser when several jobs are in flight | If several pictures or requests are processed at once, parallelism comes from their number.
 - svtav1-121 | Run the whole pipeline in one thread on one core | If only one core may be used, call the stages in turn from a simple loop instead of starting a thread per stage.
 - svtav1-123 | Add workers to the slowest stage | The throughput of a pipeline is that of its slowest stage.
-- tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages. (also: DataFusion)
+- tantivy-092 | Load asynchronously, then decode on a separate CPU pool in bounded batches | Split a scan over remote data into two stages. (also: DataFusion, uv)
 - tantivy-093 | Warm caches for a new version before anyone can see it | When a new snapshot is ready, run the registered warm-up steps on it first.
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains. (also: HAProxy)
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.
@@ -214,6 +214,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - tokio-110 | Quantize time to integer ticks at the API edge | Convert wall-clock or monotonic instants into coarse integer ticks once, when a timer is created or reset.
 - tokio-111 | Guard a rarely used time mode with a global "ever used" flag | If an expensive alternative clock (paused or mocked time) is almost never enabled, record its first use in a static atomic.
 - tokio-112 | When firing everything, walk occupied slots directly instead of simulating time | A hierarchical timer structure normally advances level by level, cascading entries downward.
+- uv-092 | Move decoding off the event loop only when the input is large | Decode small inputs directly on the event loop.
 - varnish-123 | A background pre-evaluator keeps lazily checked work short, and bounds it when it falls behind | If invalidation rules are checked lazily at lookup time, the rule list grows with time.
 - varnish-126 | Run periodic jobs from one deadline heap on the shared pool, not one thread each | Keep periodic jobs (health probes) in a single priority queue ordered by due time. (also: RocksDB)
 - varnish-127 | One central, jittered timer instead of many synchronized ones | When many instances need periodic attention, use one timer thread that pokes them round-robin with period `~T/n` (an odd value).

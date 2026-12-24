@@ -1,0 +1,8 @@
+[
+ {
+  "drop": "uv-052",
+  "winner": "melonds-028",
+  "start": "compare version lists whose missing numbers count as zero",
+  "result": "against the padded comparison: 0.73-0.96x if 0-30% of the lists do not fit (lengths mixed), 0.96-1.17x if all lengths are equal; the packed key (melonds-028) gives 1.33-2.97x there and the padded comparison wins in mixed lists (3 runs, base and native)"
+ }
+]

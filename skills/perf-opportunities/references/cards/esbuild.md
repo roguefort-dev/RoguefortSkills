@@ -235,12 +235,12 @@ Watch out: This is specific to a platform version, so measure again after upgrad
 Seen in esbuild: 8d395aa8c3 2020-08-16 Switched the command-line tool to synchronous WebAssembly construction. The commit gives about 1 second faster for `--version` in node v12.16.2.
 
 ### esbuild-072 — End the process explicitly when only optimisation work remains
-Lens: platform · Source: esbuild
+Lens: platform · Source: esbuild · Also: uv
 Principle: When the result has been written and flushed, exit at once. Do not wait for background compilation, idle pools or timers that serve only future work.
 Why it is faster: A runtime may keep the process alive until background optimisation finishes, although the optimised code will never run. An explicit exit removes that tail from every call.
 Applies elsewhere: Web / backend: Command-line scripts can close or bypass idle connection pools. • Native / systems: Skip the teardown of large heaps at exit when no destructor has an outside effect. • Audio / DSP / graphics: An offline renderer can exit after the file is flushed without releasing every voice. • Embedded: Enter sleep directly after the last transfer instead of waiting for idle timers.
 Watch out: Exiting early can cut off piped output and skip cleanup of temporary files. Flush and finish those first.
-Seen in esbuild: 9ea2076401 2021-01-25 Works around the runtime staying alive while a WebAssembly module is optimised. The release notes say that runs which should take a few milliseconds could take many seconds. • 351eb5b49b 2022-03-03 Added a tiny precompiled exit helper for 64-bit ARM Linux, so the early exit works there too.
+Seen in esbuild: 9ea2076401 2021-01-25 Works around the runtime staying alive while a WebAssembly module is optimised. The release notes say that runs which should take a few milliseconds could take many seconds. • 351eb5b49b 2022-03-03 Added a tiny precompiled exit helper for 64-bit ARM Linux, so the early exit works there too. • Also seen in uv (uv-090): 576ba9c522 2024-07-03 The asynchronous runtime is shut down in the background before exit. Requests that had become unnecessary, notably slow name lookups in blocking threads, could hold up the end of a command noticeably.
 
 ### esbuild-073 — Install the real program in place of its launcher script
 Lens: platform · Source: esbuild
