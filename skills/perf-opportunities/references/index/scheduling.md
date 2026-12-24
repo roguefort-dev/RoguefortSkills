@@ -1,4 +1,4 @@
-# Lens: scheduling (226 techniques)
+# Lens: scheduling (227 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -20,6 +20,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-102 | Keep later stages as narrow as the reader chose to be | If the first stage reduced its parallelism because there is little data, pass that decision on.
 - clickhouse-104 | Count waiting submitters before letting a worker exit | A pool that ends surplus threads must count not only queued jobs but also callers blocked on a full queue.
 - clickhouse-106 | Move size-reducing functions down and other functions up | Evaluate a function that turns a wide value into a small one, such as `length`, before sorting or filtering.
+- cpython-155 | Let each finished task report itself through a queue | To process results in the order in which they are completed, give each task one callback that puts it into a queue, and take from the queue.
 - croaring-086 | Combine many inputs smallest first with a heap | When merging many sets with a pairwise operation, keep them in a min-heap by size, take the two smallest, combine them and push the result back.
 - crossbeam-071 | Report a lost race to the caller instead of retrying inside | Give a try-operation three results: got something, nothing there, or lost a race.
 - curl-020 | Drive many operations from one thread with resumable state machines | Write each protocol step as a state that returns "would block" instead of blocking, so a single thread can multiplex many operations over one readiness wait. (also: H2O)
@@ -124,7 +125,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - libvips-077 | Ask for the largest of several overlapping areas first | If several inputs come from the same source with different margins, prepare the one with the widest margin first.
 - lmdb-048 | Limit the search for a perfect fit, in proportion to the request | Searching the free list for a contiguous run may never succeed when it is fragmented.
 - lmdb-049 | Move the cleanup trigger away when a sweep finds nothing | Start sweeping a table well before it is full.
-- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits. (also: V8)
+- luajit-118 | Raise the retry cost after a failure, add randomness, then give up | After a failed attempt at an expensive optimisation, increase the number of events needed for the next attempt and add a few random bits. (also: V8, CPython)
 - luajit-119 | Weight the triggers so that the better candidate fires first | When several events compete to start an optimisation and one gives better results, let it count faster.
 - lucene-128 | Put several small parts into one task and give large parts their own | Sort the parts by size. A part above a limit becomes a task of its own. Collect smaller ones into a group until the group reaches the limit or a maximum number of parts. (also: Bevy)
 - lucene-131 | Merge tiny new parts before readers open them, with a time limit | When a new view of the data is opened, choose very small parts and merge them at once.

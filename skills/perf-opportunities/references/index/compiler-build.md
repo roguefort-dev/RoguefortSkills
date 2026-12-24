@@ -1,4 +1,4 @@
-# Lens: compiler-build (237 techniques)
+# Lens: compiler-build (238 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -32,6 +32,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-054 | Place the functions that run at start next to each other | Trace which functions run between process start and the first result, and give the linker this order. (also: .NET)
 - clickhouse-055 | Pack relative relocations and export no symbols from an executable | A position-independent program patches every stored pointer at start.
 - cmsisdsp-018 | Structure constant tables so the linker keeps only the sizes used | When a library ships large precomputed tables per size and type, make sure an application links only the ones it uses: provide one small init function per size instead of one function that switches on size… (also: BoringSSL)
+- cpython-098 | Generate machine code by copying prepared pieces and filling in the holes | Let an ordinary optimising compiler produce, at build time, one piece of machine code per small operation, with marked holes for constants and addresses.
 - croaring-057 | Expose only the hot fields so accessors can be inlined | Keep a type opaque, but publish a small structure with its most used fields and make it the first member of the private one.
 - crossbeam-026 | Let the compiler choose a native atomic by size and alignment and fall back to a lock only otherwise | In a generic atomic container, test at compile time whether the type has the size and at least the alignment of an integer atomic.
 - dav1d-040 | Delete fast paths that real data never takes | Specialised branches cost code size, instruction cache and test effort even when they are not taken.
@@ -136,11 +137,11 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - liquiddsp-052 | Make the build select hand-vectorized kernel sources per target ISA | When a project ships hand-vectorized implementations of a kernel, the build system must choose the variant matching the target (including every target name that has the ISA, and the widest available) instead…
 - liquiddsp-053 | Detect SIMD support at configure time with header and compile tests | Probe the toolchain at configure time, by checking intrinsic headers or compiling a small intrinsic test program, and enable the vectorized code paths automatically when the test passes, rather than… (also: speexdsp)
 - lmdb-028 | Place rarely used functions in a separate code section | Mark setup, teardown, configuration and dump functions so that the linker puts them away from the hot ones. (also: .NET)
-- luajit-080 | Write the small helper on the caller's side of the language boundary | If the hot loop is in one language and calls a tiny function in another, move that function, or the loop, to the same side.
+- luajit-080 | Write the small helper on the caller's side of the language boundary | If the hot loop is in one language and calls a tiny function in another, move that function, or the loop, to the same side. (also: CPython)
 - luajit-081 | Merge neighbouring initialisations into one range operation | When statements each set one slot of a consecutive range to the same value, extend the previous operation instead of emitting another.
-- luajit-083 | Fuse a producer into its only consumer | If a temporary result is created only to be passed to the next operation, replace the pair with a combined operation.
+- luajit-083 | Fuse a producer into its only consumer | If a temporary result is created only to be passed to the next operation, replace the pair with a combined operation. (also: CPython)
 - luajit-084 | Assign registers while emitting code backwards | Walk the operations from last to first and give a value a register at its last use, which is the first time you meet it.
-- luajit-085 | Specialise straight-line code for the path that really runs | Find hot loops with counters, record the operations of one actual iteration across all calls, and compile this linear sequence.
+- luajit-085 | Specialise straight-line code for the path that really runs | Find hot loops with counters, record the operations of one actual iteration across all calls, and compile this linear sequence. (also: CPython)
 - luajit-086 | Extend the fast path where its exits are taken often | Count how often each guard fails. When one exit becomes hot, compile a path that starts with the state at that exit, and patch the exit to jump there directly.
 - luajit-087 | Split a fast region around an unsupported operation | If a hot region contains one operation the fast path cannot handle, run that operation in the general path and continue with a second fast region behind it.
 - luajit-088 | Peel one iteration so that the rest can reuse its results | Run the first iteration separately, before the loop. (also: V8)
@@ -152,7 +153,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-076 | Specialize hot functions on a small compile-time parameter | If a function branches on a parameter with only a few values, such as which CPU, which mode or which pixel format, make it a template or generic parameter. (also: jemalloc, DuckStation, Mesen2, PFFFT)
 - melonds-096 | Hoist runtime-invariant choices out of hot loops with templates | A function pointer chosen once at setup time but called in an inner loop costs an indirect call per iteration, and the compiler can't inline through it.
 - memchr-020 | Return a bare result from the hot loop and do the bookkeeping in the caller | A scan loop should contain only the scan and return the smallest possible result.
-- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo, Bevy, Wasmtime)
+- mesen2-006 | Hoist loop-invariant computations out of per-element loops | Any expression inside a loop that doesn't depend on the loop variable gets recomputed on every iteration, and the compiler often can't hoist it when it involves member fields or calls. (also: mGBA, libjpeg-turbo, Bevy, Wasmtime, CPython)
 - mesen2-007 | Turn runtime mode flags into template parameters | If a hot loop tests the same few configuration flags on every iteration, dispatch once to a template instantiation for each flag combination. (also: ares, Flycast, FFmpeg, xxHash, PCSX2, PPSSPP, DuckStation, melonDS, simdjson, TigerBeetle, zstd, x264, zlib-ng, RE2, Folly, Vectorscan, Stockfish, .NET)
 - mesen2-008 | Unroll small fixed-count loops | When a loop's trip count is a small constant, or one of a few known values, writing out the body removes loop overhead and index arithmetic. (also: ares, FFmpeg)
 - mesen2-020 | Profile-guided optimization from representative workloads | Build an instrumented binary, run it on realistic inputs, and recompile with the recorded profile. (also: x264, SVT-AV1, Oxc, uv, Git)
@@ -187,7 +188,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-247 | Read every source into temporaries before writing any destination | When source and destination are elements of the same array, the compiler must assume the first store may change the next load. (also: Abseil)
 - ppsspp-286 | A final pass that rewrites code into interpreter-friendly variants | Run a last lowering pass that specializes common shapes into cheaper opcodes, such as a two-operand form when the destination equals the source.
 - rayon-024 | Pass whole runs between pipeline stages, not single items | Give each stage of a push pipeline a "consume this whole run" operation next to "consume one item", and implement it in every stage.
-- rayon-027 | Combine many parts as a balanced tree rather than a chain | When a macro, template or builder joins n components with a two-way operation, group them so that the nesting depth is log n and not n. (also: V8)
+- rayon-027 | Combine many parts as a balanced tree rather than a chain | When a macro, template or builder joins n components with a two-way operation, group them so that the nesting depth is log n and not n. (also: V8, CPython)
 - re2-052 | Fix a sentinel at a compile-time constant so the hot loop needs no register for it | If a loop compares with a value that varies per instance only because of how things were numbered, change the numbering so the value is always the same constant.
 - ripgrep-034 | Compile out result details nobody reads | Generated patterns, queries or shaders often request details by default. (also: RE2, Tantivy)
 - ripgrep-035 | Use dynamic dispatch where calls are already batched | Specialise generic code on types used in the inner loop, and erase the types that are touched once per block. (also: Cap'n Proto, Polars)
@@ -195,7 +196,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ripgrep-037 | Give shipped binaries a separate whole-program build profile | Keep the everyday profile quick to compile and add a second one with full link-time optimisation, a single code-generation unit and no unwinding, used only for release artefacts. (also: Oxc, uv)
 - seastar-089 | Keep the async result in one canonical slot; allocate only when something must wait | Do not heap-allocate a shared state block for every promise/future pair.
 - seastar-090 | Run continuations of ready values inline; yield only at loop and await boundaries | If the input of a continuation is already available, call it directly instead of allocating a task and queueing it. (also: Folly, Apache Arrow)
-- seastar-091 | Combinators: check readiness first, build shared state only on the slow path | Aggregators (wait for all, for each, do with) should first test whether inputs are already available, empty or singular, and return a ready result or the single pending handle directly; allocate the… (also: ScyllaDB)
+- seastar-091 | Combinators: check readiness first, build shared state only on the slow path | Aggregators (wait for all, for each, do with) should first test whether inputs are already available, empty or singular, and return a ready result or the single pending handle directly; allocate the… (also: ScyllaDB, CPython)
 - seastar-092 | Remove async hops: fuse continuations, drop wrappers, de-futurize synchronous code | Every continuation, background fiber or future in a hot path is an allocation and a scheduler round trip.
 - seastar-093 | Embed the wake-up record in memory that already exists | Make long-lived objects their own task, put a blocked thread's wake-up continuation on its own stack, make a coroutine's awaiter the wait-list node, and co-allocate state with the task that frees it. (also: Go, V8, LMAX Disruptor)
 - seastar-094 | One reusable task per async loop, not one continuation per iteration | Implement async loops as a single heap state object that re-arms itself on each pending step and keeps iterating synchronously while steps are ready. (also: Apache Arrow)

@@ -115,12 +115,12 @@ Watch out: The snippet assumes an exact set; a real Bloom filter sometimes claim
 Seen in Caffeine: 7ee54e19f7 2016-05-29 Adds such a filter, called doorkeeper, to the simulator, switched off by default. The message says a cursory look shows 25% less space for small caches with short traces and that better parameters still have to be found.
 
 ### caffeine-030 — Set one bit on a hit and do the ordering work only when something is evicted
-Lens: caching · Source: Caffeine
+Lens: caching · Source: Caffeine · Also: CPython
 Principle: Instead of moving an entry to the front of a list on each hit, set a visited flag. When room is needed, a hand walks the list from old to new, clears the flag of visited entries and takes the first one without it.
 Why it is faster: A hit becomes one store, and none at all if the flag is already set, so readers need no lock on the list. The work moves to eviction, where each step clears a flag that a hit has set. A single eviction can have to walk far.
 Applies elsewhere: Web / backend: Local caches with many reads per write. • Native / systems: Page replacement with a reference bit from the hardware. • Audio / DSP / graphics: Glyph atlases and voice pools: mark used, sweep when full. • Embedded: Reuse of buffers without list links on the fast path.
-Watch out: The walk is bounded by the number of visited entries, not by a constant, which can matter under a lock. An entry that is removed for another reason must move the hand on if the hand points to it. Measured for this catalogue on a Ryzen 9 7900X: with 256 entries and a drifting set it missed 122 of 1,000 requests against 67 for exact LRU and ran at 0.67-0.69x its speed
-Seen in Caffeine: 580d1248f4 2023-12-29 Adds two policies of this kind, Sieve and S3-FIFO, to the simulator. In the Sieve policy a hit sets a flag, and the hand keeps its place between evictions.
+Watch out: The walk is bounded by the number of visited entries, not by a constant, which can matter under a lock. An entry that is removed for another reason must move the hand on if the hand points to it. Measured for this catalogue on a Ryzen 9 7900X: with 256 entries and a drifting set it missed 122 of 1,000 requests against 67 for exact LRU and ran at 0.67-0.69x its speed. Without a fixed capacity, sweep after a number of new entries and create entries with the flag set, so they survive the first sweep.
+Seen in Caffeine: 580d1248f4 2023-12-29 Adds two policies of this kind, Sieve and S3-FIFO, to the simulator. In the Sieve policy a hit sets a flag, and the hand keeps its place between evictions. • Also seen in CPython (cpython-049): 65f1237098 2024-09-26 Each compiled trace sets a "warm" flag when it runs; a sweep invalidates the traces that did not run since the last one, to save memory.
 
 ### caffeine-032 — Reuse boxed values through an array with one slot per hash
 Lens: caching · Source: Caffeine · Also: V8

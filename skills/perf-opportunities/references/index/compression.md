@@ -1,4 +1,4 @@
-# Lens: compression (130 techniques)
+# Lens: compression (131 techniques)
 
 Lightweight encodings, per-block codec choice, operating on encoded data, bit readers and writers, entropy coding.
 
@@ -13,6 +13,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-081 | Keep the next unread bit at bit zero of the accumulator | Consume bits by shifting the accumulator down rather than advancing a separate bit offset that every peek must apply.
 - brotli-082 | Append bit fields with one shifted word store at the current byte | Merge the value, shifted by the bit offset, with the current partial byte and store a whole 64-bit word there.
 - capnp-074 | Give the two extreme cases a run count so long uniform stretches bypass the encoder | A per-group code has two symbols that mean "nothing here" and "everything here".
+- cpython-167 | Give every instruction the same size | Encode operation and argument in one unit of fixed width and read both with a single load.
 - datafusion-125 | Turn a short string into one wide integer that sorts in the same order | A string of at most 12 bytes and its length fit into 128 bits.
 - datafusion-127 | Cut a part out of a packed short string with a shift and a mask | If a short string is stored inside a machine word, a part of it is the word shifted right by the start and masked to the length.
 - datafusion-129 | Store lengths and not offsets when the data will be compressed | Offsets into a text buffer rise all the time, so a general compressor finds hardly any repetition.

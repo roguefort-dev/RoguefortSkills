@@ -100,7 +100,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - folly-047 | Check and copy short strings in one pass into stack space | For short inputs that nearly always need no change, copy while collecting a "found something special" flag.
 - folly-048 | Try a simple strict parser first and fall back to the general one | Handle the usual syntax with a small, direct parser. (also: Skia, uv, fasthttp)
 - folly-051 | Encode states as single bits to test for groups of states | Give each state its own bit instead of a running number.
-- golang-080 | Stop a carry loop as soon as nothing is carried | Adding a small value to a long number changes the first word and rarely more.
+- golang-080 | Stop a carry loop as soon as nothing is carried | Adding a small value to a long number changes the first word and rarely more. (also: CPython)
 - harfbuzz-096 | Compute a record size without building its parts | To step to the next record, code built views of all optional parts and added their sizes.
 - harfbuzz-098 | Handle fully clear and fully opaque pixels first | In a mask, most values are the minimum or the maximum. (also: Skia)
 - hashbrown-022 | Let padding lanes match, and repair the result in the rare small case | If the structure can be smaller than the vector, padding lanes may look like valid hits.
@@ -133,7 +133,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-021 | Mark idle entries with the value that can never win the comparison | When scanning entries for a minimum, let inactive ones hold the largest possible number.
 - luajit-039 | Predict the common case from the source, run a fast version, revert if wrong | When the shape of the code strongly suggests which case will occur, emit an operation specialised for it.
 - luajit-043 | Test at the bottom of the loop and enter through one check | Turn "while" loops into one guard before the loop plus a test at the end of the body.
-- luajit-048 | Return to the general path when a rare phase needs full state | If a specialised path would need a lot of extra code to support a rare event, let it leave to the general implementation, which already handles the event.
+- luajit-048 | Return to the general path when a rare phase needs full state | If a specialised path would need a lot of extra code to support a rare event, let it leave to the general implementation, which already handles the event. (also: CPython)
 - luajit-049 | Index two related arrays around one midpoint | Put items of kind A below a fixed bias and items of kind B above it in one index space.
 - luajit-052 | Pass on what an earlier stage has already checked | Let each stage record the highest limit it has verified.
 - lucene-080 | Fill the queue with placeholders so that it is always full | A queue for the k best results starts with k entries that lose against everything.
@@ -146,7 +146,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - melonds-018 | Clamp loop bounds up front instead of bounds-checking each iteration | Clip the iteration range to the valid interval once, before the loop. (also: zstd, FFmpeg, speexdsp, Brotli)
 - melonds-020 | Fold an enable flag into a threshold so one compare covers both cases | "If feature X is on, test `v <= ref`; otherwise test `v == 0`" turns into a single comparison once the threshold is precomputed as `ref` when the feature is on and as the neutral value when it is off. (also: Vectorscan)
 - melonds-031 | Check several coordinates against power-of-two bounds with one OR and mask | With a power-of-two size, a coordinate is out of range exactly when it has bits set above the size bits. (also: mGBA)
-- melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer.
+- melonds-042 | Overlay several exit flags on one word and test them together | If the hot loop has to stop for any of N rare reasons, store the reasons as bytes in a union with a single integer. (also: CPython)
 - melonds-055 | Store power-of-two scale factors as shift counts | If a scale factor is always 1, 2, 4 and so on, store log2 of it. (also: SVT-AV1, BoringSSL)
 - melonds-069 | Count budgets down so the sign flag is your exit test | If a budget counts up toward a limit, you need a compare against the limit. (also: jemalloc, Folly)
 - melonds-107 | Early-out for units that can't produce output | In a loop over many components, check cheaply whether each one can affect the result this tick, because it is disabled, powered down or degenerate, and skip it before any per-tick work. (also: Flycast, VictoriaMetrics)
@@ -154,7 +154,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - memchr-011 | Combine hit masks first, then extract a single position | To find the first position where any of several conditions holds, OR their bitmasks and count trailing zeros once.
 - memchr-012 | Choose the strategy once and store its function next to its data | When an object picks one of several algorithms at construction, store a function pointer together with an untagged union of the algorithm states.
 - mesen2-004 | Stop processing once the output is fully covered | In layered compositing, where front layers hide back layers, count how many output slots have been filled.
-- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB, VictoriaMetrics, Oxc, V8)
+- mesen2-010 | Unswitch loops: move invariant branches outside | If a condition is fixed for the whole loop, write two loops and test the condition once. (also: Pebble, Flycast, Opus, mGBA, ares, Snes9x, FFmpeg, FastNoiseLite, Filament, oneTBB, EnTT, LMDB, VictoriaMetrics, Oxc, V8, CPython)
 - mesen2-048 | Occupancy map to skip empty positions | If every output position has to search a small list of objects for one that covers it, mark the covered positions in a byte array once per row.
 - mesen2-054 | Answer "anything pending?" with a single mask test | If a status check loops over sources or calls a general query with a wildcard argument, store the state as bitmasks and test `active & ~disabled` directly.
 - mesen2-084 | Move an optional effect from every producer into one post-pass | If every output path carries an "if effect enabled" branch inside its pixel loop, take the effect out into a single pass that runs after the main output and returns immediately when the effect is off.
@@ -176,7 +176,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - mgba-074 | Unroll to the natural group size; handle the ragged edges separately | When data comes in fixed-size groups, split the loop into an unaligned prefix, an aligned unrolled body and a suffix.
 - mgba-076 | Batch known no-op steps; fall back to fine stepping only near a deadline | A state machine that steps through idle sub-states wastes a dispatch on each one.
 - mgba-140 | Make calls before computing values you need afterwards | Any value that is live across a function call has to sit in a callee-saved register or be spilled to the stack. (also: Abseil)
-- mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL, mold, Polars, Stockfish)
+- mgba-177 | Test the cheapest, most-often-false condition first | A `&&` chain stops at the first false term. (also: Aeron, Kafka, Mesen2, Snes9x, PostgreSQL, mold, Polars, Stockfish, CPython)
 - mgba-198 | Hoist invariant masks and unroll small fixed trip counts | Compute values that don't change inside the loop before it starts.
 - mgba-200 | Cancel a drain loop by swapping the queue head aside | To make an event-dispatch loop interruptible at almost no cost, move the head pointer of the ready list into a side slot.
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd, BoringSSL)
@@ -193,7 +193,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-090 | Drop redundant masking when the address width already bounds it | If an address or index is already limited by its type or by the lookup that follows, an extra `& mask` with a conditional choice of mask adds a compare, a select and an AND to every access for nothing.
 - pcsx2-105 | Dedicated handler for the most frequent input shape | Measure which input format dominates, and give it a straight-line handler that decodes the whole record at once instead of going through per-field generic dispatch. (also: HarfBuzz)
 - pcsx2-176 | Use scalar compares for short early-exit searches | A SIMD compare, movemask and test sequence has latency and blocks compare/branch fusion.
-- pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice.
+- pcsx2-178 | Inline small helpers so duplicate checks merge | A helper that returns a sentinel, followed by a caller that tests the sentinel, does the same check twice. (also: CPython)
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
 - pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration. (also: Embree)
 - polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end. (also: Stockfish, .NET)
@@ -207,7 +207,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - ppsspp-202 | Canonicalize state from the actual data to reach a cheaper path | Configured state is often more general than what the data in use can produce.
 - ppsspp-226 | Tighten an interpreter's dispatch loop | In an interpreter's hottest loop, every instruction counts.
 - ppsspp-268 | Route to the vectorized general path when the scalar fast path won't apply | A "fast" special-case routine is often fast only for a narrow set of states and falls back to slow per-element work otherwise.
-- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan, V8, .NET)
+- ppsspp-282 | Threaded dispatch with computed goto | A switch-based interpreter funnels every opcode through one indirect jump, which the branch predictor handles poorly. (also: LuaJIT, Vectorscan, V8, .NET, CPython)
 - ppsspp-283 | Chain directly into the next compiled block inside the interpreter | Returning to an outer loop after every basic block costs a call, a lookup and a return.
 - ppsspp-287 | Generate the decoder as nested switches from the opcode tables | Table-driven decoding chases a pointer per level.
 - questdb-047 | Put the source of a merged row in the top bit of its index | A merge plan says for each output row where it comes from.
@@ -237,7 +237,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - snes9x-006 | Use non-short-circuit boolean operators on cheap conditions | `&&` and `||` require a conditional jump per operand. (also: zstd, fmt)
 - snes9x-043 | Return early on writes that change nothing | If writing a control register sets off expensive recomputation (rescheduling timers, rebuilding derived state), compare the new value with the stored one and return when they match. (also: FFmpeg)
 - snes9x-059 | Give hot, narrow access paths their own accessor | If a generic read or write routine checks for special regions (I/O, overlays), every access pays for those checks even when the address can never land there.
-- snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop.
+- snes9x-064 | Use count-leading-zeros instead of a shift loop to normalise | Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop. (also: CPython)
 - snes9x-099 | Swap the whole dispatch table when a mode bit changes | If a few rarely-changing mode flags alter what many handlers do, build one specialized handler table per mode combination and switch a single table pointer when a flag changes. (also: LuaJIT)
 - snes9x-101 | Pair every fast handler with a general fallback | Write each operation twice: a fast version that assumes the common preconditions hold, and a slow version that checks everything.
 - snes9x-111 | Classify by bit tests instead of range comparisons | When the region boundaries line up with bit patterns, classify an address with a few AND masks (and an add that turns a range into one bit) instead of a table or chained range comparisons.

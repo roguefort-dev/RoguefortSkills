@@ -67,12 +67,12 @@ Watch out: It works because keys are never removed and each key belongs to one t
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/enumerable_thread_specific.h, ets_base::table_lookup: arrays linked through next, density at most one half, and a hit in an older array is inserted into the root.
 
 ### onetbb-010 — Keep granted resources until somebody else asks for them
-Lens: laziness · Source: oneTBB
+Lens: laziness · Source: oneTBB · Also: CPython
 Principle: When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting. If the client returns, it gets the same grant back with a state change. Take the resources away when another client requests them.
 Why it is faster: Clients often alternate between active and inactive phases. Each full release and new request runs the search for a fair distribution, under a lock. With no competition that work leads to the same answer each time, so it can be skipped.
 Applies elsewhere: Web / backend: Leases and licence seats that are revoked only under pressure. • Native / systems: Core allocation between runtimes, page caches, biased locks. • Audio / DSP / graphics: Keeping GPU memory of a hidden view until another needs it. • Embedded: Leaving a shared DMA channel configured for its last user.
-Watch out: Statistics must show which grants are only parked, or the system looks full. Every request path has to be able to reclaim them.
-Seen in oneTBB: 44cf9326 2023-12-13 Keep granted resources for an inactive permit when there is no demand. The message says this "allows to quickly activate this permit later". • d1a63412 2024-04-11 Re-activate a permit without a resource search when its minimum is already satisfied. • 51d30cbe 2024-07-29 Renegotiate on idle only when there is demand.
+Watch out: Statistics must show which grants are only parked, or the system looks full. Every request path has to be able to reclaim them. Raise the request only after a set waiting time, and make sure that the waiting thread really gets the resource.
+Seen in oneTBB: 44cf9326 2023-12-13 Keep granted resources for an inactive permit when there is no demand. The message says this "allows to quickly activate this permit later". • d1a63412 2024-04-11 Re-activate a permit without a resource search when its minimum is already satisfied. • 51d30cbe 2024-07-29 Renegotiate on idle only when there is demand. • Also seen in CPython (cpython-151): 074e5ed974 2009-11-10 Rebuilt the global interpreter lock in this way: a waiting thread asks for it after 5 ms, and the holder waits until another thread has taken it over. Before that, the lock was released after a fixed number of instructions.
 
 ### onetbb-011 — Reclaim holes in place before deciding to grow
 Lens: amortization · Source: oneTBB
@@ -131,12 +131,12 @@ Watch out: Use the high-quality bits of the generator. The +1 keeps the bit scan
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/detail/_concurrent_skip_list.h, concurrent_geometric_level_generator: max_level - log2(random + 1) - 1 with a per-thread engine. • f71cccc7 2026-02-24 Moved the engine into the same per-thread record as the size counter. • Also seen in Valkey (valkey-057): d21d529851 2025-09-22 Skip list inserts take the level from one 64-bit random number with a count-leading-zeros instruction. The skip list was replaced by a tree in 2026.
 
 ### onetbb-025 — Keep wait queues in one global table, hashed by address
-Lens: memory-layout · Source: oneTBB
+Lens: memory-layout · Source: oneTBB · Also: CPython
 Principle: A lock needs a wait queue only while somebody waits. Put the queues in a fixed global table and choose one by hashing the lock's address. The lock itself shrinks to a byte or a word. Each waiter records the address and a reason, so unrelated waiters in the same queue are left asleep.
 Why it is faster: Small locks can be embedded in every object without a memory penalty, and creating one is just writing zero. The table is touched only after spinning has failed. Collisions cost a little extra list walking, and the table size makes them rare.
 Applies elsewhere: Web / backend: A fixed pool of wait lists for per-key locks in a server. • Native / systems: Kernel futexes, parking lots, per-object monitors in language runtimes. • Audio / DSP / graphics: One lock per texture or sample page without per-lock overhead. • Embedded: Share a few event groups between many small resources.
 Watch out: Hash the address with its low bits shifted, since aligned objects share them. A long-running predicate under a queue lock delays unrelated locks in the same entry.
-Seen in oneTBB: 4523a761 2021-03-01 Added src/tbb/address_waiter.cpp with 2,048 monitors. Its comment derives the size from at most about 1,000 threads and critical sections far shorter than a time slice. rw_mutex uses the reason field to wake only readers or only writers.
+Seen in oneTBB: 4523a761 2021-03-01 Added src/tbb/address_waiter.cpp with 2,048 monitors. Its comment derives the size from at most about 1,000 threads and critical sections far shorter than a time slice. rw_mutex uses the reason field to wake only readers or only writers. • Also seen in CPython (cpython-137): 69cf913ba1 2012-06-22 The older lock type first tries to take the lock without waiting; only if that fails does it release the global lock and block. • 0c89056fe5 2023-09-19 Added a mutex of one byte with a table of waiting threads. The message gives lock plus unlock without contention as 11 ns instead of 44 ns on Linux, 13 instead of 18 on macOS and 13 instead of 38 on Windows.
 
 ### onetbb-026 — Grow an array by adding segments that double in size
 Lens: memory-layout · Source: oneTBB · Also: Cap'n Proto, Bevy

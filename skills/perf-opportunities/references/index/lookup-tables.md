@@ -1,4 +1,4 @@
-# Lens: lookup-tables (172 techniques)
+# Lens: lookup-tables (173 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -19,8 +19,9 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - boringssl-037 | Normalize table entries once so that each lookup reads and uses fewer fields | If a value carries a scale factor, divide it out while building a table.
 - brotli-035 | Count upward normally and reverse the bits at the end, rather than incrementing a reversed number | Bit-reversed order can be produced by an ordinary counter followed by a bit reversal from a byte table or a CPU instruction.
 - brotli-036 | Replace a table over two keys by two small tables whose entries are OR-ed | If a function of two bytes can be written as bits from the first combined with bits from the second, store one 256-entry table for each and combine them.
-- cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1)
+- cmsisdsp-002 | Compute fixed-point square roots with normalize, table lookup and one Newton step | For fixed-point square roots across a vector, normalize each lane by its count of leading sign bits, use the top bits as an index into a small table of initial estimates, refine with a Newton step, and shift… (also: SVT-AV1, CPython)
 - cmsisdsp-003 | Precompute FFT twiddles per stage in the order the vector loop reads them | For a vectorized radix-4 or mixed-radix FFT, precompute separate twiddle tables for each stage and butterfly leg, laid out in exactly the order the vector loop consumes them, so each butterfly loads its…
+- cpython-064 | Handle the long tail of type pairs with a table of guard and action | Give only the most common operand pairs their own fast variant.
 - croaring-034 | Decode bitmaps a byte at a time with a table of positions | Precompute for each byte value the list of its set bit positions, padded to eight, and its count. (also: Stockfish)
 - datafusion-068 | Turn a chain of constant comparisons into one table lookup | If an expression maps constants to constants, build a map from the constant to the branch number once. (also: Go)
 - dav1d-013 | Compress a lookup table by storing small offsets from a predictable base | If a table value is always close to something you can compute, store only the difference, in as few bits as its range needs.

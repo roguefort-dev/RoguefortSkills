@@ -75,12 +75,12 @@ Watch out: "Can be false" must be conservative: when unknown, say yes. NULLs oft
 Seen in ClickHouse: 937f841054 2026-05-30 Generic exclusion search no longer splits ranges that are always true. The fix of the mask merge matters: "can be false" of a union is the OR of its parts. • e57415595b 2026-07-08 Adds a step limit: the largest remaining ranges are split first, and what is left is read whole. • Also seen in DataFusion (datafusion-076): 3f501f4b9e 2026-05-15 Row groups that are known to match fully skip the row filter and page pruning in the Parquet scan. • 1fd29c9391 2026-06-20 The page index is not loaded if the statistics of the row groups already settle all of them. • 3ace5a0ede 2026-08-25 The decoder turns the row filter off for runs of such row groups and on again after them. • f427fb788f 2026-09-30 Bloom filters are not read for them either. • Also seen in Lucene (lucene-009): 0311e20f81 2015-06-03 A block tree over latitude and longitude answers box and polygon queries. It uses recursive splits, with ids in blocks on disk and split values in memory.
 
 ### clickhouse-016 — Do not index terms that match a large part of the data
-Lens: algorithms · Source: ClickHouse
+Lens: algorithms · Source: ClickHouse · Also: CPython
 Principle: A posting list that names most rows does not help to skip anything. Stop collecting for a term beyond a limit, mark it as "everywhere", and fall back to scanning for it.
 Why it is faster: The most frequent terms hold most of the index volume while answering no query faster than a scan. Dropping them makes the index smaller and faster to build and read.
 Applies elsewhere: Web / backend: Stop words in client-side search. • Native / systems: Skip symbols that occur in every file in a code index. • Audio / DSP / graphics: No spatial index entry for objects that cover the whole scene.
-Watch out: The marker must be distinct from "not found". Combined conditions should use the rarer term and check the frequent one on the remaining rows.
-Seen in ClickHouse: 96a82df75a 2023-10-17 Tokens with more than `max_rows_in_postings_list` matches are not stored; this replaced a density setting that users found hard to understand.
+Watch out: The marker must be distinct from "not found". Combined conditions should use the rarer term and check the frequent one on the remaining rows. When comparing two texts, use the left-out lines only to extend matches that rarer lines have found.
+Seen in ClickHouse: 96a82df75a 2023-10-17 Tokens with more than `max_rows_in_postings_list` matches are not stored; this replaced a density setting that users found hard to understand. • Also seen in CPython (cpython-027): 81b9251d59 2002-04-29 The comparison of sequences ignores elements that make up more than 1 % of a sequence with at least 200 elements. The message speaks of an enormous gain for sequences with many repeated elements and calls the rule experimental.
 
 ### clickhouse-017 — Run the expensive merge only where key ranges overlap
 Lens: algorithms · Source: ClickHouse

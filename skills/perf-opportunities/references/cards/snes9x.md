@@ -291,12 +291,12 @@ Watch out: —
 Seen in Snes9x: `SMP::op_read` checked `if (addr >= 0xffc0 && status.iplrom_enable) return iplrom[...]`. In `mmio_write` for `$F1`, changes to `iplrom_enable` now `memcpy` the IPL ROM into `apuram[0xffc0]` and stash the RAM bytes in `highmem[64]` (or restore them). Writes at `≥ 0xffc0` are redirected, and save/load handle the swap. This was committed, reverted, re-added and then reverted again (“Something's not quite right with it”). 7dd2f760 2019-02 “IPL rom mapping optimization.” · 8c9d900c 2019-02 “Add back optimizations.” · 8624a3d0 2019-03 “Revert IPL rom optimization.”
 
 ### snes9x-064 — Use count-leading-zeros instead of a shift loop to normalise
-Lens: branching-fast-paths · Source: Snes9x
+Lens: branching-fast-paths · Source: Snes9x · Also: CPython
 Principle: Normalising a fixed-point number (shifting left until the top bit is set and counting the shifts) is a data-dependent loop. A single count-leading-zeros instruction gives the shift amount directly, so the operation becomes constant-time and branch-free.
 Why it is faster: —
 Applies elsewhere: software floating point on MCUs, finding the highest set bit for power-of-two rounding, log2 bucketing in histograms and allocators, bit-scan in a priority bitmap scheduler.
-Watch out: —
-Seen in Snes9x: In dsp1.cpp, `DSP1_Inverse`, `DSP1_Normalize` and `DSP1_NormalizeDouble` used `while (Coefficient < 0x4000) { Coefficient <<= 1; Exponent--; }`-style loops. Under GCC they now compute `__builtin_clz(n) - (8 * sizeof(int) - 15)`, and the loop is kept as the fallback for other compilers. Negative inputs are handled by complementing first (`m < 0 ? ~m : m`). 104769ce 2022-02 “dsp1: Use clz CPU instruction when normalising fixed-point numbers”
+Watch out: Without such an instruction, shift by six bits at a time and take the rest from a table of 32 entries.
+Seen in Snes9x: In dsp1.cpp, `DSP1_Inverse`, `DSP1_Normalize` and `DSP1_NormalizeDouble` used `while (Coefficient < 0x4000) { Coefficient <<= 1; Exponent--; }`-style loops. Under GCC they now compute `__builtin_clz(n) - (8 * sizeof(int) - 15)`, and the loop is kept as the fallback for other compilers. Negative inputs are handled by complementing first (`m < 0 ? ~m : m`). 104769ce 2022-02 “dsp1: Use clz CPU instruction when normalising fixed-point numbers” • Also seen in CPython (cpython-068): 0b666bfdf9 2009-03-23 Made a function out of the table that the method for the bit length already used, and used it in the division of long integers. • b2e64f903d 2016-11-08 Used the same function when an integer is converted to floating point, where bits had been counted one by one.
 
 ### snes9x-065 — Make local lookup tables static const
 Lens: compiler-build · Source: Snes9x · Also: Highway, fmt, Velox

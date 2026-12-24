@@ -1,4 +1,4 @@
-# Lens: amortization (195 techniques)
+# Lens: amortization (196 techniques)
 
 Batching, bulk operations, incremental work spread over time, growth policies.
 
@@ -21,7 +21,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - brotli-028 | Append bookkeeping events to small logs and reconcile them in batches | If every operation has to be tracked, for example allocations for later clean-up, append it to a fixed array. (also: Go)
 - caffeine-022 | Age a large table a slot at a time with a cursor instead of all at once | A structure that must halve all its counters every N updates can halve one word after every few updates and move a cursor on.
 - capnp-011 | Count deleted slots as load, and rebuild for the live size | In an open-addressing table, deletion markers lengthen probes exactly like live entries. (also: .NET)
-- capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length. (also: Go, V8)
+- capnp-013 | Build nested text as a tree of pieces and flatten it once | When functions return text that their callers embed in larger text, return a node holding the pieces and the total length. (also: Go, V8, CPython)
+- cpython-044 | Give a decoder of unknown demand growing portions | If several compressed parts follow each other and the decoder tells only afterwards how much of the input it has used, give it small portions that double in size.
 - croaring-029 | Switch from in-place inserts to one merge pass when the structure must change | Inserting many keys into a sorted array one by one moves the tail each time. (also: Eigen)
 - croaring-030 | Answer sorted queries in one pass that carries the running prefix | When many rank or prefix-sum queries arrive in ascending order, keep the running total and the position from the previous query and only process the stretch between the two. (also: Tantivy)
 - crossbeam-012 | Batch small deferred frees, but push large ones out at once | Deferred reclamation collects items in a thread-local bag by count.
@@ -31,7 +32,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - dotnet-060 | Fill a block with random bytes and mask each byte | To pick many items from at most 256 choices, ask the generator for a block of bytes and use one byte per item.
 - dragonfly-026 | Grow a table by splitting one segment, not by copying the table | Cut the table into segments of fixed size and reach them through a small directory that is indexed by the top hash bits.
 - dragonfly-031 | Walk over a range once and delete it in one step | To take the first k entries of an ordered structure, find the start once.
-- duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls. (also: DataFusion)
+- duckdb-055 | Group many small operations so fixed per-call costs are paid once | Appends, updates, lookups and shared-state publications each carry locks, bookkeeping and storage calls. (also: DataFusion, CPython)
 - duckdb-056 | Replace many small sorts with one large sort keyed by group | Instead of sorting each group's buffer separately, prefix every row with its group id, run one sort on (group, keys), and hand each contiguous run to its consumer.
 - duckdb-057 | Keep setup alive across iterations of an iterative computation | In loops of query-like work (recursive CTEs, fixed-point solvers), reset and reuse operators, hash tables and filters instead of rebuilding them each round.
 - eigen-031 | Update a norm by the part that was removed, and recompute when precision is lost | When one item leaves a vector, its norm changes by a known amount.
@@ -135,7 +136,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pebble-027 | Wait a little on purpose so more work can join the batch | When sync or flush requests arrive faster than a threshold, delay the next one by a small fixed interval so more requests arrive to share it.
 - pebble-029 | Batch updates per lock acquisition, with a bounded batch size | Instead of taking an exclusive lock for every small update, buffer the updates and apply them in groups under one acquisition.
 - pebble-032 | Accumulate operands and combine once at the end | When folding many partial updates into one value, collect the operands and do the expensive combine or serialize step once in a finish call.
-- pebble-033 | Amortize full snapshots against accumulated deltas | For a log of edits that is periodically compacted into a fresh snapshot, trigger the rewrite when the accumulated edit volume is comparable to the snapshot size.
+- pebble-033 | Amortize full snapshots against accumulated deltas | For a log of edits that is periodically compacted into a fresh snapshot, trigger the rewrite when the accumulated edit volume is comparable to the snapshot size. (also: CPython)
 - pffft-004 | Compute loop geometry once at setup, not on every call | Counts and strides that depend only on the configured size should be stored in the plan object.
 - polars-031 | Replace a reused scratch table once it is far too big | Reusing a hash set across groups saves allocations, but clearing it costs time proportional to its capacity.
 - polars-032 | Validate encoding once for the whole batch | Append raw bytes for many fields to one buffer and check the buffer once at the end, plus a cheap test that each field starts on a character boundary. (also: ClickHouse)
@@ -144,7 +145,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - questdb-032 | Hold the newest rows back in a sorted side area | If rows arrive slightly out of order, do not merge the newest ones into the main store yet.
 - questdb-033 | Split a large sorted file before the changed part | If a late row falls near the end of a large sorted part, leave the long prefix where it is and write only the tail as a new part.
 - re2-037 | Append in place and grow by doubling, using the length itself as the trigger | When items arrive one at a time, merge each into the previous container rather than create a new one.
-- redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv, Abseil, fmt, ScyllaDB, Git, V8)
+- redis-025 | Grow capacity geometrically, never by a constant step | A buffer, array or queue that grows by a constant amount (or reallocs on every append) costs O(N²) copying in total. (also: Aeron, memcached, FFmpeg, curl, mGBA, libuv, Abseil, fmt, ScyllaDB, Git, V8, CPython)
 - redis-026 | Run background maintenance in short, time-budgeted, resumable slices | Housekeeping (rehashing, defragmentation, compaction) runs on a timer with a strict time budget per slice. (also: Dragonfly, ScyllaDB)
 - redis-027 | Resize hash tables incrementally, piggybacking on the buckets you already touch | Do not double a huge table in one stop-the-world O(N) pass. (also: memcached, Go)
 - redis-028 | Advance a cursor; compact the buffer once per batch | After consuming the front of a buffer (a partial write, a forwarded chunk), do not memmove the remainder to offset 0 each time. (also: Dolphin, SoundTouch, uWebSockets, Apache Arrow, V8)
@@ -171,10 +172,10 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - speexdsp-017 | Apply a costly correction to one part per step, in rotation | If each of M parts drifts slowly out of a constraint, you do not have to correct all of them on every step.
 - sqlite-048 | Write immutable batches and merge them, instead of updating large structures in place | Collect new entries into small sorted segments and merge segments into larger ones over time, rather than rewriting a big structure on every insert. (also: Tantivy, Git)
 - sqlite-049 | Split big maintenance jobs into bounded, resumable steps | Instead of merging or compacting everything at once, do a bounded amount of work per step, persist the progress, and resume later. (also: LuaJIT)
-- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy, Cap'n Proto, ScyllaDB, Velox, Git)
+- sqlite-050 | Maintain aggregates and membership incrementally instead of scanning | Keep a running sum, a per-slot count, a compact list of live entries or a sorted window up to date at each modification. (also: curl, Kafka, Pebble, RocksDB, Redis, NATS, Snes9x, Folly, Tantivy, Cap'n Proto, ScyllaDB, Velox, Git, CPython)
 - sqlite-051 | Check rare conditions periodically, not on every step | Poll for interrupts, progress callbacks and rare error flags only at loop back-edges or every N units of work. (also: LMAX Disruptor)
 - sqlite-052 | Reset many flags in O(1) with a generation counter | Instead of clearing an array of "done" flags at every run, store in each slot the generation number when it was set. (also: Redis, FFmpeg, mold, Faiss, Brotli, astc-encoder, SVT-AV1, Vectorscan, Stockfish, V8)
-- sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil, DataFusion, BoringSSL)
+- sqlite-053 | Generate in blocks and serve from a buffer | When a producer has per-call overhead, generate a whole block of output per call and hand it out from a buffer. (also: curl, Envoy, Abseil, DataFusion, BoringSSL, CPython)
 - tigerbeetle-033 | Make the batch the unit of the API, and fill it to the limit | Design every operation to take many items.
 - tigerbeetle-035 | Process whole blocks in tight loops, and emit only full blocks | Do not pull one value at a time through an iterator that can block on I/O mid-merge.
 - tigerbeetle-036 | Apply bulk changes as one structural edit, and coalesce adjacent ranges | Provide bulk operations that rebalance or update metadata once for many elements: batch insert and remove, word-wide range set, and one system call per contiguous range instead of one per item. (also: EnTT)

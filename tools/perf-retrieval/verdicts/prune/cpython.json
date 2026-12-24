@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "cpython-056",
+  "winner": "rocksdb-093",
+  "start": "a bounded cache of recomputable values that keeps exact least-recently-used order and changes it at every hit",
+  "result": "256 to 32,768 entries, skewed keys, with scans, drifting set, cheap and dear misses, base and native: a small cache in order of arrival in front of exact LRU 0.44-0.96x of exact LRU, 0.30-0.93x of the clock with one bit and 0.50-0.91x of the counting clock; slower than both in every case. One thread only."
+ },
+ {
+  "drop": "cpython-059",
+  "winner": "croaring-052",
+  "start": "nested data is written with an indentation that is built anew for each list",
+  "result": "3 and 40 levels, lists of about 2 and 30, base and native, against building it for each list: one text for each level 3.99-15.5x; a part of one long text of spaces 6.39-20.2x, faster in every case; spaces filled straight into the result 6.67-20.3x."
+ }
+]

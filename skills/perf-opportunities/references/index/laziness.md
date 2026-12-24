@@ -1,4 +1,4 @@
-# Lens: laziness (474 techniques)
+# Lens: laziness (476 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -44,6 +44,8 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - clickhouse-021 | Return repeated rows as an index column over the original data | A join or an expansion that repeats rows can output the original column plus an array of row numbers. (also: Velox)
 - clickhouse-022 | Do not search for unmatched entries when every entry matched | Outer joins, diffs and mark-and-sweep all end with a walk over everything to find entries that were never touched.
 - cmsisdsp-001 | Represent a matrix-vector product as a lazy expression fused into its consumer | Model a matrix-vector product as a non-owning lazy expression that computes small blocks of output rows on demand, so it can be fused with surrounding elementwise operations such as accumulation without…
+- cpython-034 | Move information for rare questions out of the running code into a table | Do not maintain state on every step just in case something goes wrong later.
+- cpython-035 | Expand a compressed table when the first frequent reader appears | Keep rarely used data in its compact form that can only be read from the start.
 - croaring-022 | Stop counting as soon as the decision is settled | When a count is only compared with a threshold, pass the threshold in and return once it is exceeded. (also: Lucene, Stockfish, Git)
 - croaring-025 | Recognise the absorbing value and stop working on that part | Many operations have a value that ends the calculation: a full set in a union, an empty set in an intersection, zero in a product. (also: HarfBuzz)
 - croaring-026 | Ask "is it empty" with a cheaper test than counting | After an operation that may leave nothing behind, test for emptiness directly.
@@ -114,12 +116,12 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - eigen-028 | Postpone wide updates and refresh only the column that is needed next | The next step often needs just one up-to-date column, not the whole matrix.
 - eigen-030 | Decide by cost whether to store an operand or compute it again | Lazy evaluation repeats the work for each read.
 - envoy-024 | Materialize per-thread replicas only for entities that see traffic | When every worker keeps its own copy of every configured entity, cost grows as entities × workers.
-- envoy-028 | Avoid redundant validation and transformation | Transform or validate once, where the data is produced or first built, not again at every consumer.
+- envoy-028 | Avoid redundant validation and transformation | Transform or validate once, where the data is produced or first built, not again at every consumer. (also: CPython)
 - envoy-029 | Draw randomness or hashes only when the outcome depends on them | If a percentage check is 0% or 100%, the answer is fixed, so don't draw a random number.
 - faiss-025 | Enumerate the smallest sums in order and sort only what is reached | To find the k smallest sums that take one term from each of several lists, start from the sum of all minima.
 - faiss-027 | Compute pairwise values when asked instead of filling the matrix | An algorithm with early exits may use only a small part of a pairwise matrix.
 - faiss-028 | Do not rebuild derived tables that the user may not need | Precomputed tables that are derived from stored data can take longer to build than the file takes to read. (also: astc-encoder)
-- ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4)
+- ffmpeg-034 | Collect optional information lazily and retry expensive probes only when the input has doubled | Do not scan ahead at open time for information that is optional; record it when it naturally appears. (also: LZ4, CPython)
 - ffmpeg-035 | Offer explicit modes that trade exactness, resolution or binary size for speed | Some users need throughput more than bit-exact or full-resolution output.
 - ffmpeg-036 | Gather only the context this item's type will read | Instead of one routine that eagerly fills every neighbour cache for every item, branch on the item type first and load just the fields that type consumes; defer derived values until the path that needs them…
 - ffmpeg-037 | Keep parsed data in compact stream order and expand it only right before use | When a bitstream delivers values in an order different from how they are consumed, store the compact tokens as read and convert them to the working representation immediately before the stage that needs it,…
@@ -192,7 +194,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - lmdb-008 | Find the position with read-only access before making pages writable | In a copy-on-write structure, search first and check whether the operation will change anything.
 - lmdb-009 | Use kept counters to skip the most expensive level of a tree walk | To free a whole tree, only the numbers of its pages are needed, and those of the leaves are already listed in their parents.
 - luajit-014 | Keep memory pre-initialised instead of clearing it at each use | Initialise a stack or pool once when it is created or grown, and define what stale content is allowed. (also: Stockfish)
-- luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark.
+- luajit-015 | Borrow input memory and copy only on the first write | Let a buffer refer to existing immutable data with a "borrowed" mark. (also: CPython)
 - luajit-017 | Save only the slots that differ from what is already stored | For each point where execution may need to be restored, keep a sparse list of (slot, value) pairs for slots that were changed. (also: V8)
 - luajit-018 | Remove a guard when nobody needs what it protects | Mark guards that only protect a result, such as an overflow check, as removable.
 - lucene-052 | Stop an approximate search when its best list has not improved for a while | Count how many rounds in a row added almost nothing new to the list of the best results. (also: Caffeine)
@@ -292,7 +294,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - nginx-033 | Overwrite an existing entry instead of tombstoning it and appending a new one | When replacing a value in a list or table, reuse the existing slot rather than marking the old one dead and pushing a new element.
 - onetbb-008 | Create a second accumulator only if the halves really overlap | In a divide-and-conquer reduction the right half needs its own accumulator only while the left half is still running.
 - onetbb-009 | Grow a lock-free lookup table by chaining a larger one in front | For a table that only gains entries, do not rehash.
-- onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting.
+- onetbb-010 | Keep granted resources until somebody else asks for them | When a client stops using its share of a limited resource, only mark the grant as inactive if nobody else is waiting. (also: CPython)
 - openblas-010 | Collect row swaps and apply them to finished columns in one pass | Finished columns are not read again by the main algorithm.
 - opus-011 | Do not clear buffer regions that no consumer reads | Remove zeroing of array regions that nothing reads, write the payload first and pad only the bytes actually left over, and let the routine that processes the active range zero the inactive part itself instead…
 - opus-012 | Skip computing outputs that are discarded or known in advance | Accept a nullable pointer for optional outputs and skip their computation when it is null, guard reconstruction steps with the same condition as their only consumer, send cases whose result is known to be… (also: FFmpeg, speexdsp, libjpeg-turbo, SVT-AV1)
@@ -303,7 +305,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - pcsx2-017 | Validate a cached artifact against only the input bytes it used | If a cached result (compiled code, a rendered fragment) depends on only part of a large input, record which ranges were actually consumed. (also: uv)
 - pcsx2-103 | Detect invariants early and pick the cheaper variant | When a check made before dispatch proves a general feature has no effect, such as a value clamped to a constant, flip the selector bits so the specialised kernel without that feature runs.
 - pcsx2-106 | Memoise expensive derived maps by a packed key | If a costly structure is a pure function of a few small parameters, pack those parameters into one integer key and cache the result in a hash map. (also: Flycast)
-- pcsx2-118 | Have the blocker wake the waiter instead of polling | A waiter that reschedules itself every few ticks to check a condition can spin through thousands of useless wake-ups, each with its own dispatch overhead. (also: memcached)
+- pcsx2-118 | Have the blocker wake the waiter instead of polling | A waiter that reschedules itself every few ticks to check a condition can spin through thousands of useless wake-ups, each with its own dispatch overhead. (also: memcached, CPython)
 - pcsx2-132 | Drop checks that rarely pay off | A "compare before copy" or a full-data analysis only pays if it often lets you skip work.
 - pcsx2-141 | Keep state objects alive across calls so unchanged fields stay unchanged | If you rebuild a state struct from scratch each call, stale or default fields make the dirty-check see changes that aren't real.
 - pcsx2-228 | Treat a full overwrite as invalidation, not a draw | If an operation provably overwrites a whole buffer with a constant (opaque, unmasked, untested, starting at the origin), don't run it through the expensive pipeline.
@@ -413,7 +415,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - sqlite-041 | Defer the expensive fetch until a row survives filtering | Record where the full record lives, but fetch it only when a column that requires it is actually read. (also: Polars, ClickHouse, VictoriaMetrics, Velox, uv)
 - sqlite-042 | Answer from metadata without loading the payload | If the consumer only needs the type, length, null-ness or key of a value, read it from the header and never load the content. (also: PostgreSQL, Dragonfly, Velox, uv, fasthttp)
 - sqlite-043 | Skip derived-state maintenance when the inputs did not change | When an update modifies some fields, redo only the derived work that depends on those fields: indexes, constraints, foreign keys, counters.
-- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder, Git, Go, V8)
+- sqlite-044 | Don't produce what nobody consumes | Audit for work whose results are ignored: statements compiled only to be discarded, validations whose output is unused, objects that can never be used in this mode, and copies or conversions done eagerly for… (also: Varnish, PostgreSQL, melonDS, dav1d, Jolt Physics, curl, Mesen2, astc-encoder, Git, Go, V8, CPython)
 - sqlite-045 | Don't encode what you are about to decode | Pass already-decoded values between components instead of serializing them into a record for the callee to parse back. (also: Apache Arrow, fasthttp)
 - sqlite-046 | Defer work until it is certainly needed, and skip work a later step redoes | Move costly steps past the cheap tests that might make them unnecessary. (also: NATS, Tantivy, SVT-AV1)
 - sqlite-047 | Validate once, at the boundary or on the slow path | If a check's result cannot change between calls, perform it once and skip it on re-entry. (also: Aeron, Kafka, Netty, HarfBuzz)
@@ -451,7 +453,7 @@ Format: `id | title | principle (first sentence)`. The id prefix names the cards
 - vectorscan-056 | Clear a large set by clearing one word | Let a summary bit mean "the word is valid", not "the word has members".
 - velox-049 | Look into a compressed row set per batch and do not expand it first | A set of row numbers stored as sorted arrays, runs and bitmaps can stay in this form.
 - volk-003 | Resolve a dispatched function pointer on first call, then call directly | Initialise each dispatched entry point to a stub that picks the best implementation, writes it into the pointer and forwards the call. (also: PFFFT, memchr, simdutf, Folly, libdeflate, ispc, Vectorscan)
-- wasmtime-016 | Leave a cheap note and build the full context only when someone asks | If each call sets up a context that is hardly ever read, store only a few words that suffice to create it later.
+- wasmtime-016 | Leave a cheap note and build the full context only when someone asks | If each call sets up a context that is hardly ever read, store only a few words that suffice to create it later. (also: CPython)
 - x264-013 | Carry the best score from one candidate set into the next and quit early | When the same problem is solved against several references, a cheap first stage predicts how good each one can become.
 - x264-014 | Filter equal, zero and out-of-range candidates before scoring | Predicted candidates often coincide with each other or with a position that was scored already.
 - x264-015 | Subtract the cost shared by a row from the threshold, and skip the row if nothing is left | When all candidates in a group share one cost term, take that term off the running threshold before scanning the group.
