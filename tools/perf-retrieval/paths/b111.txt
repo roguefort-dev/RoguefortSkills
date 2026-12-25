@@ -441,6 +441,7 @@ U (the origin fails.*|cannot be shared): oldest value | the age depends on the o
 N If the early fetch of D fails, test the time of the old value again before it is handed out.
 N In F the marker must end after a while, because a later answer may be one that can be shared.
 X requests-for-a-flush-from-many-callers | if the shared work is a flush that must cover each request
+X first-loads-into-a-new-map | if many different entries are missing because the map is new, not one value that expired
 == expired-rows-in-a-cache
 P A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
 K ttl, stale, invalidation, eviction

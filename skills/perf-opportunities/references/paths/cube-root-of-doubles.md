@@ -36,5 +36,6 @@ Search words: cbrt, newton, halley
 ## Notes
 
 - See the path `cube-root-of-array` for 32-bit floats.
+- See the path `undo-a-lens-curve` if the cube root is part of the closed formula for x + k * x^3 = y.
 - M and N, the guess from the bits with steps without a division, are off by less than 1 unit in the last place; the function of the library is off by more.
 - Not exactly the same result: within a few units in the last place: I and J are off by up to 4, E and F by up to 3, M and N by less than 1; the power function (A) loses two digits for very large and very small numbers.

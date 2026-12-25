@@ -26,5 +26,6 @@ Search words: hamming, xor, popcount, bc7
 
 ## Notes
 
+- See the path `pattern-with-unknown-cells` if the cells are 0, 1 or unknown.
 - One word as mask holds up to 64 items.
 - D to H are right only if each item is in exactly one group.

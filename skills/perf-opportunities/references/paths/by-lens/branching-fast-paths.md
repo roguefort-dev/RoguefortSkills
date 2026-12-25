@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (91)
+# Problems: branching-fast-paths (93)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -13,6 +13,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - channels-to-packed-bytes | Write samples of several channels, one array each, as one stream of 1 to 4 bytes for each sample, lowest byte first. | interleave, pcm, planar, byte order
 - columns-by-a-merge-plan | Build the columns of a merged table from a plan that says for each output row which of two sources it comes from. | k-way merge, take, interleave, compaction
 - commands-with-something-to-release | Go over a list of commands and release what they own, although only a few kinds own anything. | function pointer, indirect call, virtual call, destructor
+- corners-by-a-ring-of-pixels | Mark a pixel as a corner if 9 neighbours in a row on a ring of 16 are all brighter or all darker than it by more than a limit; its score is the largest limit for which that holds. | fast corner, keypoint, feature detection
 - count-up-to-a-limit | Count how often a byte occurs in a text, but at most up to a limit; often there is no limit. | memchr, popcount
 - counter-of-twelve-or-more-bytes | Add one to a counter of 8 to 32 bytes or more, lowest byte first, as for the number of a message. | nonce, increment, big integer, byte swap
 - date-of-a-request-header | Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one of two old layouts) as seconds since 1970. | http date, rfc, strptime, timestamp
@@ -55,6 +56,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - numbers-of-a-record-all-finite | Test whether all floats of a small record (six numbers) are finite. | nan, isfinite, infinity, magnitude, exponent
 - one-remembered-move-tested | Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture. | move ordering, legal, hash move, alpha-beta, validate
 - partly-filled-blocks | Add up what the ids of a block of 8 name, when a block often holds fewer than 8. | sentinel, embedding
+- pattern-with-unknown-cells | Compare a pattern of up to 64 cells, each 0, 1 or unknown, with every entry of a list; the first entry with the fewest wrong cells wins, if they are not more than a limit. | hamming distance, ternary, marker, xor, three-valued
 - pictures-mixed-as-light | Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table. | gamma, blending, srgb
 - pixels-of-a-square-inside-all-planes | Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits. | coverage mask, edge function, rasterizer, movemask
 - points-through-a-matrix | Map points of a plane through 3 x 3 matrices, of which most only move or scale. | fast path, inverse, affine transform, dispatch
@@ -94,4 +96,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - walk-with-clamped-ends | Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row. | gradient, fixed point, scanline, palette
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer. | fir, delay line, double buffer, wrap
 
-Pages in other lists that use a technique of this lens: 120. The lines of ../../index/branching-fast-paths.md name them.
+Pages in other lists that use a technique of this lens: 121. The lines of ../../index/branching-fast-paths.md name them.

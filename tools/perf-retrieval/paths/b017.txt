@@ -548,6 +548,7 @@ S same
 > rate: an event about every 4 bytes; use: nothing is reported | no reports, an event every 4 bytes$
 > rate: an event every 50 bytes or less often | , every (50|5,000)$
 N If some events need no work in the present mode, the one compare stops for them as well.
+X skip-that-may-not-pay | if the question is whether a fast search for the next useful byte pays in a state
 
 == machine-with-few-states
 P Run a small state machine over a text, one step for each byte.

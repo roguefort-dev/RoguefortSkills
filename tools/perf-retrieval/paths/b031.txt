@@ -168,7 +168,8 @@ S within one bin: the version without a correction puts a value on or next to an
 U share of values | the share is told in the notes
 N Without the correction 24 to 31 in 100 values were counted wrong when all of them lay on or next to an edge, and none in the other lists.
 N Take out NaN and values outside the range first. The upper edge belongs to the last bin.
-
+X bytes-counted-into-uneven-bins | if the values are bytes and the bins have different widths
+X floats-of-a-range-counted-in-bins | if the values are 32-bit floats and many may lie outside of the range
 == values-in-few-registers
 P Turn straight code into code for few registers: when none is free, choose the value that leaves its register.
 K spill, belady, linear scan, furthest next use

@@ -29,5 +29,6 @@ Search words: arctan, phase
 
 - See the path `direction-of-gradient-vectors` if x and y are whole numbers and 256 steps are enough.
 - See the path `small-angle-between-two-signals` if the angle is a small error between a sample and its reference.
+- See the path `sector-of-a-gradient` if only one of four directions is wanted.
 - For the vector (0, 0) the library gives 0, but B to F give NaN and G some angle: test for it if it can occur.
 - Not exactly the same result: within the error of each formula: C, D and E are off by up to 0.005 radian, H by up to 0.002, F by about 0.000002, G by up to 0.08.

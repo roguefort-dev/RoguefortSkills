@@ -1,4 +1,4 @@
-# Problems: cpu-microopt (330)
+# Problems: cpu-microopt (336)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -95,6 +95,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - float-that-may-be-an-index | Tell whether a 64-bit float is a whole number from 0 to 2^32 - 1, and give it as an index. | array index, float to int, round trip, smi, conversion
 - float-to-table-index | Turn a float into the index of a table, limited to the ends of the table, and read the entry. | clamp, float to int, saturating, nan
 - floats-narrowed-to-half-floats | Convert floats of 32 bits into floats of 16 bits. | half precision, f16c, half float, rounding
+- floats-of-a-range-counted-in-bins | Count how many 32-bit floats fall into each of 256 bins of equal width; values outside of the range and NaN are left out. | histogram, float to int, saturating, clamp, bucket
 - floor-of-each-float | Compute the floor of every 32-bit float of a list. | rounding, truncate, roundps, float to int, sse
 - fractions-added-and-multiplied | Add or multiply two fractions in lowest terms; the result is again in lowest terms. | rational, gcd, reduce
 - fractions-to-half-floats | Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded. | half float, half precision, clz, conversion
@@ -147,6 +148,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - matches-from-chains-in-order | For each key of a batch, list all rows of its chain; the output stays in the order of the keys. | hash join, probe, interleave
 - matrix-times-two-vectors-added | Multiply one 4 x 4 matrix with two vectors and add the two results. | matrix multiply
 - message-encrypted-then-summed | Encrypt a message with a stream of key bytes and make a check sum over the encrypted bytes. | aead, chacha, poly1305, gcm, interleave
+- moments-of-a-picture | Add up p * x^a * y^b over all pixels p of a picture of bytes, for the ten pairs a, b with a + b up to 3. | image moments, centroid, power sums, orientation
 - most-frequent-number-tested-first | Read a table of small whole numbers: one marker means "not known yet", every other number is scaled to a float, and zero is by far the most frequent one. | frequency, sentinel, branch prediction
 - multiply-256-bit | Multiply whole numbers of 256 bits and keep the low 256 bits. | uint256, bignum, limb, truncated, mulx
 - multiply-by-a-huge-power-of-two | Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not. | ldexp, scalbn, exponent, denormal
@@ -244,6 +246,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - running-state-behind-a-pointer | A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer. | aliasing, accumulator, local variable, reduction
 - search-that-finds-few-matches | A compressor with a hash table of positions looks for an earlier equal word; how does it move on after a try without success? | lz77, acceleration, match finder, incompressible
 - second-order-recursion-on-a-signal | Run a second-order recursive filter (biquad) over one signal. | iir, direct form, look-ahead, state space
+- sector-of-a-gradient | For the gradient (two whole numbers) of each pixel, tell which of four directions it is nearest to: flat, steep or one of the two slants. | canny, edge direction, atan2, quantize, octant
 - separators-outside-quotes | Find the places of all separators in a text that do not lie inside quotes. | csv, prefix xor, movemask
 - several-fields-at-one-checked-place | Read several fields of a record at a place that comes from outside and may lie past the end of the memory. | bounds check, hoist, wasm, coalesce, range check
 - short-blocks-with-codes-of-up-to-15-bits | Decode blocks of symbols in prefix codes of up to 15 bits, where each block brings its own code. | huffman, deflate, two-level, inflate
@@ -270,9 +273,11 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - small-factors-of-a-long-number | Find the first small odd prime that divides a long random number, or tell that none does. | trial division, gcd, modulo, remainder, multiply-high
 - small-floats-rounded-to-bytes | Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes. | float to int, pack, saturate, cast
 - small-helper-in-hot-loop | Read a long list of numbers of variable length, most of which take one byte, with a small function for each number. | varint, leb128, cold path, wasm
+- small-transform-of-any-length | Work out the real part of the Fourier transform of a short list of real numbers whose length has no useful factors: for each output the sum of all inputs times a cosine. | dft, goertzel, cosine table, prime length, clenshaw
 - smaller-and-larger-of-two-wide-keys | Put the smaller of two keys of two 64-bit words into one list and the larger into another. | min/max, sorting network, conditional move
 - smallest-and-largest-of-narrow-numbers | Find the smallest and the largest of a list of numbers of 8 or 16 bits. | min/max, reduction, widen
 - smooth-filter-inside-an-average | Average many samples of a picture for each pixel, each read through a smooth filter of 4 x 4 texels. | bicubic, stochastic, monte carlo, texture fetch
+- smooth-pixels-of-a-turned-picture | Turn a grey picture by any angle; each new pixel is mixed from 4 x 4 old ones around its place, with cubic weights. | bicubic, warp, affine, remap, rotation
 - smoother-of-a-control-value | Smooth a control value sample by sample toward a target that changes once for a block. | one-pole, ramp, automation, smoothing filter
 - smoother-with-a-constant-gain | Smooth a control value sample by sample toward a target that changes once for a block, and multiply it with a constant gain. | one-pole, ramp, fader, automation
 - spread-values-over-present-rows | Spread packed values over the rows of a column, by a bitmap of the rows that have one; the others get a mark. | null bitmap, expand, scatter, pdep, parquet
@@ -325,6 +330,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wall-clock-asked-often | Note the time of day in microseconds at every event. | rdtsc, clock_gettime, cached, vdso, calibration
 - ways-to-choose-a-few | Compute the number of ways to choose k of n things, also if it does not fit a word. | binomial, factorial, pascal triangle, saturating
 - weights-for-every-phase-of-a-filter | Fill the table of weights of a windowed-sine filter for every phase. | sinc, kaiser, bessel, symmetry, filter bank
+- weights-from-average-differences | Turn sums of squared differences over n pixels into weights: each sum is divided by n, the remainder is dropped, and the weight is an exponential of this whole average. | non-local means, denoise, multiply-high
 - weights-of-four-corners | Take a pixel at a place between four pixels of a turned or scaled picture, in whole numbers. | bilinear interpolation, texture sampling, affine
 - whole-number-block-divided-by-steps | Divide the results of a transform in 16-bit whole numbers by a scale of 8 and by a step for each coefficient, with rounding. | quantize, dct, reciprocal, multiply-high, jpeg
 - wide-sums-of-small-values | Compute with an array of 128-bit numbers of which most would fit into 64 bits. | decimal, uint128, narrow, overflow check, multiplication
@@ -333,4 +339,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them. | trailing zeros, modular inverse, divisible, rotate, shortest
 - zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end. | float to string, itoa, swar, decimal, bcd
 
-Pages in other lists that use a technique of this lens: 340. The lines of ../../index/cpu-microopt.md name them.
+Pages in other lists that use a technique of this lens: 343. The lines of ../../index/cpu-microopt.md name them.

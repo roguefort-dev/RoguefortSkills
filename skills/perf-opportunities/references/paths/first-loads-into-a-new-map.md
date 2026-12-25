@@ -20,5 +20,6 @@ Search words: striped, coalesce, thundering herd, single flight
 
 ## Notes
 
+- See the path `expired-hot-key` if one value that many ask for expires, and its old copy could still be used.
 - The times come from a counted model: a load takes a fixed time, all other work nothing.
 - A load that fails must take its placeholder out again and wake the callers that wait there.

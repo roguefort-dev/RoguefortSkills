@@ -38,6 +38,7 @@ Search words: radix sort, argsort, merge sort, timsort, presorted
 - See the path `runs-of-uneven-length-merged` if the runs are known and only the order of the merges is open.
 - See the path `quicksort-with-the-first-item-as-pivot` if the sort is a quicksort of your own that gets slow on sorted input.
 - See the path `sort-a-column-in-parts` if the column lies in several parts.
+- See the path `list-that-changed-a-little` if a short list was in order and a few items have moved by a few places.
 - If the order is not known, D and F lose next to nothing on random keys and win most on sorted ones.
 - One row out of order at the end makes the whole test of D or F useless. It then costs a pass over the keys.
 - The limit in H is needed: without it an unfavourable order takes quadratic time.

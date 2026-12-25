@@ -23,5 +23,6 @@ Search words: mode, frequency
 
 - See the path `levels-packed-and-counted` if the list is also written in packed form.
 - See the path `values-of-one-byte-counted` if all 256 values of a byte can occur.
+- See the path `bytes-counted-into-uneven-bins` if the bytes exist already and are counted in a few wide bins.
 - The passes for each value give the last count as what is left over: a value outside of the range would be counted there.
 - The time of C and D grows with the number of values.

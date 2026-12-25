@@ -25,6 +25,7 @@ Search words: stencil, line buffer, overlapped tiling, halide
 
 ## Notes
 
+- See the path `sums-of-three-by-three-pixels` if the sum of 3 x 3 pixels is the only step.
 - The loops over a row were written plainly and put into lanes by the compiler.
 - Strips and tiles that compute their margin again do not depend on each other, so threads could share them. Only one thread was timed.
 - E keeps as few rows between the steps as I, and it was faster, so take E if a second picture for the result is there.

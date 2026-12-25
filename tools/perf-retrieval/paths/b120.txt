@@ -123,7 +123,7 @@ X parents-in-a-sparse-elimination | for the step that finds which column each co
 N The matrix must be positive definite, or the order must also look at the numbers.
 N The lead of A over C shrinks as the grid grows; measure larger grids.
 N The times of C and D do not hold putting the right side into the new order and the answer back, nor for D the numbers of the matrix.
-
+X unknowns-in-two-groups | if small groups of unknowns are linked only through a few shared ones
 == parents-in-a-sparse-elimination
 M order-of-a-sparse-elimination
 P Find for each column of a symmetric sparse matrix the first later column that its elimination changes (its parent).
@@ -172,7 +172,7 @@ X ids-that-match-several-filters | if an index gives the matching rows of each c
 X rows-that-match-any-condition | one condition that holds is enough
 X filter-several-conditions | it is known before which condition drops most, and all of them are cheap
 A whole-sample | if no sample of the whole table can be taken before the filter starts
-
+X inputs-that-mostly-fail-a-test | if the cost of each condition is known and nearly all inputs fail
 == order-of-float-keys
 P Give the numbers of the items of a list in the order of a 32-bit float key.
 K radix sort, argsort, depth sort

@@ -57,4 +57,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - utf-8-test-of-a-text-column | Test whether every text of a column, lying in one block of bytes with a list of borders, is valid UTF-8. | validate, columnar, char boundary, ascii
 - when-to-flush-messages | Send small messages of 100 bytes to another machine over a stream. | tcp, nagle, coalesce, buffered write
 
-Pages in other lists that use a technique of this lens: 123. The lines of ../../index/amortization.md name them.
+Pages in other lists that use a technique of this lens: 124. The lines of ../../index/amortization.md name them.

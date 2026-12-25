@@ -1,0 +1,14 @@
+{"versions":["melonds-108 32 sets of 4 weights","melonds-108 1024 sets of 16 whole weights","weights for each pixel","opencv-066 places first, then weights and pixels","opencv-066 places and weights first, then pixels","opencv-066 melonds-108 places first, 1024 sets"],"cases":{
+"64 x 64 pixels, same size: mean error":{"unit":"levels","base":{"0":0.05433,"1":0.05433},"native":{"0":0.05433,"1":0.05433}},
+"64 x 64 pixels, same size":{"unit":"ns","base":{"0":10.64,"1":9.306,"2":12.43,"3":9.629,"4":8.941,"5":6.68},"native":{"0":10.09,"1":4.57,"2":12.1,"3":8.156,"4":6.937,"5":2.502}},
+"64 x 64 pixels, three times as large: mean error":{"unit":"levels","base":{"0":0.0546,"1":0.05465},"native":{"0":0.0546,"1":0.05465}},
+"64 x 64 pixels, three times as large":{"unit":"ns","base":{"0":10.61,"1":9.318,"2":12.42,"3":9.646,"4":8.946,"5":6.654},"native":{"0":10.08,"1":4.56,"2":12.08,"3":8.142,"4":6.938,"5":2.483}},
+"64 x 64 pixels, half as large: mean error":{"unit":"levels","base":{"0":0.05472,"1":0.05475},"native":{"0":0.05472,"1":0.05475}},
+"64 x 64 pixels, half as large":{"unit":"ns","base":{"0":10.65,"1":9.264,"2":12.42,"3":9.656,"4":8.931,"5":6.775},"native":{"0":10.08,"1":4.582,"2":12.08,"3":8.182,"4":6.955,"5":2.539}},
+"640 x 480 pixels, same size: mean error":{"unit":"levels","base":{"0":0.0496,"1":0.0496},"native":{"0":0.0496,"1":0.0496}},
+"640 x 480 pixels, same size":{"unit":"ns","base":{"0":8.722,"1":7.541,"2":10.07,"3":7.883,"4":7.809,"5":5.729},"native":{"0":8.265,"1":3.912,"2":9.772,"3":6.631,"4":5.779,"5":2.195}},
+"640 x 480 pixels, three times as large: mean error":{"unit":"levels","base":{"0":0.05435,"1":0.05435},"native":{"0":0.05435,"1":0.05435}},
+"640 x 480 pixels, three times as large":{"unit":"ns","base":{"0":10.63,"1":9.248,"2":12.46,"3":9.666,"4":8.972,"5":6.809},"native":{"0":10.11,"1":4.606,"2":12.23,"3":8.192,"4":6.939,"5":2.569}},
+"640 x 480 pixels, half as large: mean error":{"unit":"levels","base":{"0":0.0177,"1":0.0177},"native":{"0":0.0177,"1":0.0177}},
+"640 x 480 pixels, half as large":{"unit":"ns","base":{"0":3.677,"1":3.243,"2":3.814,"3":3.236,"4":4.759,"5":2.68},"native":{"0":3.401,"1":2.033,"2":3.685,"3":2.544,"4":2.825,"5":1.139}}
+}}

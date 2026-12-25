@@ -1,0 +1,11 @@
+{"versions":["rows and columns zero, by eigenvalues","zero with 1 on the diagonal, symmetric factorisation","opencv-019 fixed ones removed, symmetric factorisation"],"cases":{
+"6 unknowns, 10% fixed":{"unit":"us","base":{"0":0.884,"1":0.1098,"2":0.07703},"native":{"0":0.9083,"1":0.1152,"2":0.07892}},
+"6 unknowns, 50% fixed":{"unit":"us","base":{"0":0.3547,"1":0.1111,"2":0.04613},"native":{"0":0.3629,"1":0.117,"2":0.04569}},
+"6 unknowns, 85% fixed":{"unit":"us","base":{"0":0.09753,"1":0.1118,"2":0.02509},"native":{"0":0.0995,"1":0.1233,"2":0.02394}},
+"18 unknowns, 10% fixed":{"unit":"us","base":{"0":21.73,"1":1.002,"2":0.7305},"native":{"0":20.91,"1":1.008,"2":0.76}},
+"18 unknowns, 50% fixed":{"unit":"us","base":{"0":8.231,"1":1.014,"2":0.275},"native":{"0":7.962,"1":1.025,"2":0.2887}},
+"18 unknowns, 85% fixed":{"unit":"us","base":{"0":1.433,"1":0.9902,"2":0.05602},"native":{"0":1.473,"1":1.024,"2":0.058}},
+"60 unknowns, 10% fixed":{"unit":"us","base":{"0":702.9,"1":11.97,"2":9.575},"native":{"0":556.1,"1":11.77,"2":9.669}},
+"60 unknowns, 50% fixed":{"unit":"us","base":{"0":217.4,"1":11.88,"2":2.987},"native":{"0":174.4,"1":11.73,"2":3.082}},
+"60 unknowns, 85% fixed":{"unit":"us","base":{"0":35,"1":11.74,"2":0.3911},"native":{"0":31.63,"1":11.72,"2":0.4067}}
+}}

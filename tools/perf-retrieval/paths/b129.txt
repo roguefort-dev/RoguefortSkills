@@ -563,7 +563,7 @@ N Strips and tiles that compute their margin again do not depend on each other, 
 N E keeps as few rows between the steps as I, and it was faster, so take E if a second picture for the result is there.
 N The time of I includes a copy of the input, because the measurement needs it again.
 N Up to 1920 x 1080 the time of D was that of C; what it saves there is memory. With 8000 x 1000 it was faster in the build with wide lanes, and equal in the other.
-
+X sums-of-three-by-three-pixels | if the sum of 3 x 3 pixels is the only step
 == tiles-of-a-picture-that-hardly-changes
 P Finished tiles of a picture lie in a small fast buffer; bring them into the picture in main memory, where most tiles are the same as in the last picture.
 K emulation, dirty, blit, checksum

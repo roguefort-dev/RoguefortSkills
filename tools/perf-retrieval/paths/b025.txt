@@ -49,6 +49,7 @@ X rows-rewritten-by-late-rows | if the rows are kept in files and each rewritten
 X add-a-batch-to-a-sorted-list | if equal entries are kept once
 X linked-list-in-order | to sort one linked list that is nearly in order
 X sort-partly-ordered | if one whole column is to be sorted once
+X list-that-changed-a-little | if the items stay the same and only their keys change a little
 == rows-rewritten-by-late-rows
 M rows-slightly-out-of-order
 P Sorted rows are kept in files while batches with some late rows arrive; write as few rows as possible a second time.

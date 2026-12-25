@@ -21,6 +21,8 @@ Search words: disjoint set, path compression, connected component
 ## Notes
 
 - See the path `flood-fill-a-region` if the items are pixels and one region is wanted.
+- See the path `regions-of-touching-cells` if the items are the cells of a picture and the links are its neighbours.
+- See the path `regions-of-touching-cells-on-threads` for the cells of a picture on several threads.
 - The numbers of the groups differ between the versions; only the question "same group?" has the same answer.
 - None of them can take a link away.
 - For links that come from several threads at once there is `jolt-067`, atomic parents; that case was not measured here.

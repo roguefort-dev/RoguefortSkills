@@ -33,6 +33,7 @@ Search words: accumulator, reduction, pairwise
 - See the path `sum-of-whole-numbers-in-floats` if the floats hold whole numbers or may be rounded to them.
 - See the path `sum-of-4-to-200-terms` if each term is worked out in the loop and the sums are short.
 - See the path `stamps-for-a-whole-column` if every element of a column is changed and noted.
+- See the path `same-float-sum-on-any-threads` if several threads add and the result must have the same bits each time.
 - With D and E the result does not depend on the width of the vectors: the same bits on every processor.
 - A compiler does not make vectors out of A unless it may change the order of the additions.
 - A build that lets the compiler reorder floats removes the carried digits of L and M.

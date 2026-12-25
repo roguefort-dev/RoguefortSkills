@@ -55,6 +55,7 @@ A definite | if the matrix may be other than positive or negative definite
 N G divides by the pivots without row exchange: a solvable matrix that is not definite can have a zero pivot.
 N Test the determinant (or each pivot) against a small limit before the division, in every version; the measured B, C and E have no such test.
 N Badly conditioned systems: the elimination with row exchange (C) loses the fewest digits.
+X unknowns-in-two-groups | if many groups of 3 unknowns share a few others
 == sort-by-many-number-columns
 P Give the order of rows by several columns of whole numbers.
 K argsort, lexicographic, composite key, radix sort, sort key
@@ -246,6 +247,7 @@ N L and M give NaN, not infinity, once a value or the sum is infinite.
 X sum-of-whole-numbers-in-floats | if the floats hold whole numbers or may be rounded to them
 X sum-of-4-to-200-terms | if each term is worked out in the loop and the sums are short
 X stamps-for-a-whole-column | if every element of a column is changed and noted
+X same-float-sum-on-any-threads | if several threads add and the result must have the same bits each time
 == sum-of-whole-numbers-in-floats
 M sum-of-floats
 P Add up floats that hold whole numbers; the largest possible sum of sizes stays below 2 to the power 24.
@@ -316,26 +318,39 @@ S same
 3 {memory} `brotli-017` a table of 32 bits with the sum of all pixels above and to the left; each window from four entries
 1 {memory} `x264-021` sums along each line, added up down each column in 16 bits that may wrap; each window from two entries
 2 `kfr-004` one sum for each column, moved down by one line; then a sum that slides along them
-> size: any | , sums of
 U mean and deviation | another job: a page of its own
 X mean-and-deviation-over-image-windows | if the squares are needed too
 X polynomial-fitted-to-each-window | if a curve is fitted to each window
 N 16 bits hold the sum of up to 257 pixels (a window of 16 x 16); take 32 bits for larger ones.
 N With real numbers the errors of a sliding sum pile up: start it again from time to time (`kfr-004`). The tables of B and C lose digits as well.
+4 `opencv-091` all pixels of the window are added, but the size stands in the code as a constant, so that the compiler takes many windows at once
+5 {by-hand} `opencv-018` both passes in one, with the size in the code: down a narrow strip of columns, with the last line sums in registers; written with vector instructions
+6 `libvips-059` the sums of all columns are made anew for each line, then as many of them as the window is wide are added for each position; the size stands in the code
+> size: windows of 16 x 16 | , sums of 16 x 16$
+X sums-of-three-by-three-pixels | if the window is 3 x 3 or 5 x 5 only, also for floats
+X sums-of-listed-rectangles | if only some rectangles of different sizes are wanted
+X windows-made-of-shared-blocks | if a window is described by histograms of its blocks
+N E, F and G add each window anew and do not slide, so their errors do not pile up. They need one function for each size.
+A by-hand | if the code cannot use vector instructions directly
+> size: windows of 3 x 3 to 8 x 8 | , sums of (3 x 3|4 x 4|5 x 5|8 x 8)$
+N Written with plain loops, the strips of F took up to 5 times as long for 3 x 3.
+N For windows larger than 16 x 16 nothing was timed. The work of D does not grow with the window, that of E, F and G does: take D there, with 32 bits.
+
 == mean-and-deviation-over-image-windows
 M sums-over-image-windows
 P For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it.
 K integral image, variance, running sum, box filter
 S same
 0 for each position a loop over all pixels of its window, values and squares added
-4 `dav1d-005` both sums slide along the line: the column that leaves is subtracted, the one that enters added
-5 {memory} `brotli-017` a table with the sums of values and squares above and to the left; each window from four entries
+7 `dav1d-005` both sums slide along the line: the column that leaves is subtracted, the one that enters added
+8 {memory} `brotli-017` a table with the sums of values and squares above and to the left; each window from four entries
 2 `kfr-004` two sums for each column, moved down by one line; then two sums that slide along them
 > size: any | mean and deviation
 U , sums of | another job: a page of its own
 X sums-over-image-windows | if only the sum is needed
 N The sums are whole numbers, so all versions give the same floats; with real numbers they differ by rounding.
 N 32 bits hold the squares of up to 66,000 pixels in a window.
+
 == table-of-ids-or-hashes
 P Look up and insert whole-number keys (ids, or hashes) in a hash table that takes the place from the low bits and a short tag from the top bits.
 K swiss table, metadata, probing, fingerprint

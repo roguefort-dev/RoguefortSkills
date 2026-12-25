@@ -126,12 +126,13 @@ N C, D, F and G need a list of steps for each size. A size without a list falls 
 X short-lists-by-falling-score | if the lists are sorted by falling score and may have more than 8 items
 X visit-hit-children | if the items are the children of a tree node that a ray hits
 N With a missing number (NaN) as a key B, C and G give a wrong order; A puts it at the end, or at the start if its sign bit is set.
-
+X list-that-changed-a-little | if the list was in order before and only one or two items moved
 == sort-keys-in-a-small-range
 P Sort 64-bit time stamps that often lie close together.
 K radix sort, merge sort, timestamp, skip digits
 S same
 A range | if smallest and largest stamp are not known before
+A bare | if a record hangs on each stamp
 0 a radix sort with 8 passes of one byte; each pass reads all stamps first to count
 1 `tigerbeetle-005` the same; one scan before counts for all passes
 2 `tigerbeetle-005` the same, and a pass in which all stamps have the same byte is left out
@@ -139,13 +140,18 @@ A range | if smallest and largest stamp are not known before
 4 `questdb-001` `tigerbeetle-005` the same with one scan that counts for these passes
 5 {range} `questdb-001` `tigerbeetle-005` the same, but the range is known before, for example from the file header
 6 the sort of the library
+7 {bare} `duckdb-004` `questdb-001` `tigerbeetle-005` as E, but if the range has no more values than there are stamps, each value is counted, and the stamps are written anew from the counts
 > shape: all stamps within one hour | , one hour( over a border)?$
 > size: 1,000 stamps; shape: one stamp far away, or stamps over the whole range | ^1000 stamps, (one hour, one outlier|random in all bits)$
 > size: 65,000 stamps or more; shape: one stamp far away, or stamps over the whole range | ^(65536|3000000) stamps, (one hour, one outlier|random in all bits)$
+> size: 1,000 stamps; shape: a quarter as many values as stamps, side by side | ^1000 stamps, 250 values$
+> size: 65,000 stamps or more; shape: a quarter as many values as stamps, side by side | ^(65536 stamps, 16384|3000000 stamps, 750000) values$
 N All versions but G need a second array of the same size.
 N In F a stamp outside of the promised range gives a wrong order. Test for it if the range comes from a stranger.
 N Compute the difference without a sign, else it overflows.
 N All stamps equal: the difference is 0 and no pass is needed.
+N H keeps its counters in the second array. It gives back equal numbers, not the same items, so nothing may hang on a stamp.
+N G was the unstable sort of the library, the radix sorts keep the order of equal stamps. If a record hangs on each stamp, records with equal stamps may change places in G.
 
 == sort-long-byte-keys
 P Sort entries of a key of 16 or 32 bytes and a row number; keys compare byte by byte, equal keys by row number.
@@ -195,7 +201,7 @@ X linked-list-in-order | if the items are a linked list
 X runs-of-uneven-length-merged | if the runs are known and only the order of the merges is open
 X quicksort-with-the-first-item-as-pivot | if the sort is a quicksort of your own that gets slow on sorted input
 X sort-a-column-in-parts | the column lies in several parts
-
+X list-that-changed-a-little | if a short list was in order and a few items have moved by a few places
 == sort-records-by-two-numbers
 P Sort records of 16 bytes by a 4-byte group and then an 8-byte number, both stored low byte first. Equal records keep their order.
 K radix sort, composite key, byte swap, msd

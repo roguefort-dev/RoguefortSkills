@@ -23,5 +23,6 @@ Search words: radix sort, store forwarding, counting sort
 
 - See the path `one-pass-of-a-byte-sort` if the keys are moved as well.
 - See the path `counts-while-levels-are-written` if there are only a few different values.
+- See the path `bytes-counted-into-uneven-bins` if a few bins of neighbouring values are wanted.
 - The gain comes from equal neighbours: in one table each addition must wait for the one before.
 - C to F take four or eight keys at a time. Count the rest of other lengths one by one.

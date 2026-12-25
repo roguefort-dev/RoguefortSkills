@@ -25,6 +25,7 @@ Search words: farthest point, k-center, sampling, distance
 
 ## Notes
 
+- See the path `points-that-keep-a-distance` if every point is kept that is not too near a kept one.
 - G compares as in the original only if the last block of 16 is filled up with copies of a picked item: zeros there could win.
 - E holds only for a distance for which no detour is shorter than the direct way, such as the Euclidean one. With squared distances "twice as far" is a factor of four.
 - G was measured with small whole numbers: the differences must fit 16 bits, and their squares added in pairs 32 bits.

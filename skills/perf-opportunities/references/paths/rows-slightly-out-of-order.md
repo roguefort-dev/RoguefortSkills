@@ -31,6 +31,7 @@ Search words: insertion, time series, late data
 - See the path `add-a-batch-to-a-sorted-list` if equal entries are kept once.
 - See the path `linked-list-in-order` to sort one linked list that is nearly in order.
 - See the path `sort-partly-ordered` if one whole column is to be sorted once.
+- See the path `list-that-changed-a-little` if the items stay the same and only their keys change a little.
 - Measured with 200,000 rows of 16 bytes in memory.
 - C moves every row that is later than the new one: a row from far back in a large table costs as much as a copy of the table.
 - D sorts everything at each read. If reads come between the batches, take B or C.

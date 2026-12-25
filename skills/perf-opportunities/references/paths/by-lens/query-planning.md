@@ -20,4 +20,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - table-of-keys-built-and-asked-by-threads | Join two lists: put the keys of the smaller one into a hash table and look up each key of the larger one. | hash join, radix partition, build side, chained
 - value-in-constant-list | Mark the rows of a column whose value is in a list of constants that is known only at run time. | in list, membership, perfect hash, sql
 
-Pages in other lists that use a technique of this lens: 32. The lines of ../../index/query-planning.md name them.
+Pages in other lists that use a technique of this lens: 33. The lines of ../../index/query-planning.md name them.

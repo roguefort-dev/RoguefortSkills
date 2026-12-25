@@ -17,4 +17,5 @@ Search words: bilinear, mipmap, downsample, box filter
 ## Notes
 
 - See the path `all-smaller-levels-of-an-image` if more levels are needed.
+- See the path `picture-at-another-size` if the factor is another one.
 - This holds for a factor of exactly 2 and an even width and height; other positions need the weights.

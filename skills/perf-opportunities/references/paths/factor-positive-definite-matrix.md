@@ -24,4 +24,5 @@ Search words: factorization, blocking, triangular solve, linear algebra
 
 ## Notes
 
+- See the path `equations-with-fixed-unknowns` if some unknowns are held fixed.
 - Not exactly the same result: within rounding: the subtractions happen in another order.

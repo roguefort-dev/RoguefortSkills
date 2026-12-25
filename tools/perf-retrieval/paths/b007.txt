@@ -467,6 +467,7 @@ N The sums fit into 16 bits only if the weights are not negative and add up to 2
 N G needs a few rows of extra memory, F a whole picture.
 X row-filter-with-mirrored-ends | if only one row is filtered and its ends are mirrored
 X very-wide-blur | if the window is so wide that its weights are the cost
+X sums-of-three-by-three-pixels | if all weights are equal and the window is 3 x 3 or 5 x 5
 == bodies-that-may-not-shrink
 P A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller.
 K gzip, compress, content type, incompressible, deflate

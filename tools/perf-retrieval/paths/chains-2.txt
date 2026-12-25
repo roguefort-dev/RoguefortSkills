@@ -335,6 +335,7 @@ S same
 > size: three or four groups | ^[34] groups
 N One word as mask holds up to 64 items.
 N D to H are right only if each item is in exactly one group.
+X pattern-with-unknown-cells | if the cells are 0, 1 or unknown
 == newest-symbol-to-the-front
 P A move-to-front list of up to 256 symbols.
 K permutation, bzip2, mtf

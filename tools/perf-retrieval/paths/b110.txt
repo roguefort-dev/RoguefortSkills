@@ -148,6 +148,7 @@ X quantise-by-one-run-time-step | if signed 16-bit numbers are divided
 N All versions were tested for every divisor from 2 to 255 and every sum up to 255 times the divisor.
 N C is right while the sum plus half the divisor, times the divisor, stays below 2^32. D is right for all 32-bit sums and divisors from 2 on; for divisor 1 its factor does not fit in 64 bits.
 X quotients-rounded-down | if the numbers have a sign and are rounded down
+X weights-from-average-differences | if the averages are only used to look up a weight
 == quantise-by-one-run-time-step
 M divide-by-one-run-time-number
 P Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.
@@ -165,6 +166,7 @@ X divide-by-one-run-time-number | if unsigned sums of blocks are divided
 N Outside of the range of its condition the quotient of E can be wrong by one. Inside, E was tested for all steps and magnitudes.
 N B and D were only tested for a step of 31 and magnitudes up to 2,047. D also needs a quotient below 4,096, else its product leaves 32 bits.
 N C is right for all steps from 2 on; for step 1 its factor does not fit in 64 bits.
+X weights-from-average-differences | if unsigned sums are divided only to look up a weight
 == divide-floats-by-one-number
 P Divide all numbers of a list of floats by the same number.
 K reciprocal, multiply

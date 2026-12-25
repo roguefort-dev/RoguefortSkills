@@ -230,7 +230,7 @@ N If only some values can occur, as with 12 bits in a 16-bit pixel, make the tab
 N Limit the value before the look-up if a pixel can lie outside of the table, as with 12 bits kept in 16.
 N Lanes for the curve itself were not measured. A curve without powers can be faster that way than any table.
 N D is wrong wherever the curve jumps between two of its points. Take a full table for a curve with steps.
-
+X weights-from-average-differences | if the values are sums that are divided by one number first
 == tone-of-many-equal-harmonics
 P Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample.
 K blit, dirichlet, closed form, band-limited, oscillator

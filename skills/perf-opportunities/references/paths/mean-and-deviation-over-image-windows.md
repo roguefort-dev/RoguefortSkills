@@ -13,7 +13,7 @@ Search words: integral image, variance, running sum, box filter
 
 ## Go straight to
 
-- size: any: **D** (`kfr-004`). Gain over A 4.4-230x, B 2.2-27x, C 0.96-1.38x.
+- size: any: **D** (`kfr-004`). Gain over A 4.3-230x, B 2.2-27x, C 0.97-1.37x.
 
 ## Notes
 

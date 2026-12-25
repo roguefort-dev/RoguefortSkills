@@ -24,6 +24,7 @@ Search words: cholesky, supernode, linear algebra
 ## Notes
 
 - See the path `parents-in-a-sparse-elimination` for the step that finds which column each column waits for.
+- See the path `unknowns-in-two-groups` if small groups of unknowns are linked only through a few shared ones.
 - The matrix must be positive definite, or the order must also look at the numbers.
 - The lead of A over C shrinks as the grid grows; measure larger grids.
 - The times of C and D do not hold putting the right side into the new order and the answer back, nor for D the numbers of the matrix.

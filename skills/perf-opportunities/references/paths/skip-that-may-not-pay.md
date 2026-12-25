@@ -21,6 +21,7 @@ Search words: dfa, memchr, acceleration, regex, prefilter
 
 ## Notes
 
+- See the path `machine-with-events` if the question is how to notice a match, a skip or a dead machine after each step.
 - The texts had a stop every 2 to 2,000 bytes on average. With the search in the loop B was no slower than A even with one every 2 bytes.
 - D never searches again in a text that begins with many stops, even if long runs follow.
 - The search in the loop compares 16 bytes at once with SSE2, the one behind a call 32 bytes with AVX2. It is called through a pointer that is set when the program starts.

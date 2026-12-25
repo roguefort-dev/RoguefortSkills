@@ -22,5 +22,6 @@ Search words: gaussian, convolution, separable, transpose
 
 - See the path `row-filter-with-mirrored-ends` if only one row is filtered and its ends are mirrored.
 - See the path `very-wide-blur` if the window is so wide that its weights are the cost.
+- See the path `sums-of-three-by-three-pixels` if all weights are equal and the window is 3 x 3 or 5 x 5.
 - The sums fit into 16 bits only if the weights are not negative and add up to 256 at most.
 - G needs a few rows of extra memory, F a whole picture.

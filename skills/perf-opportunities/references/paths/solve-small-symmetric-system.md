@@ -22,6 +22,7 @@ Search words: cholesky, cramer, gaussian, ldl, closed form
 
 ## Notes
 
+- See the path `unknowns-in-two-groups` if many groups of 3 unknowns share a few others.
 - G divides by the pivots without row exchange: a solvable matrix that is not definite can have a zero pivot.
 - Test the determinant (or each pivot) against a small limit before the division, in every version; the measured B, C and E have no such test.
 - Badly conditioned systems: the elimination with row exchange (C) loses the fewest digits.

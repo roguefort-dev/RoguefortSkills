@@ -14,6 +14,7 @@ S within rounding: the subtractions happen in another order
 8 `openblas-005` the matrix is split in halves down to 32 rows
 > size: up to a dozen rows | ^(4|12) rows
 > size: about 30 rows or more | ^(32|50|97|200|482|1200) rows
+X equations-with-fixed-unknowns | if some unknowns are held fixed
 == few-fields-by-name
 P Take in the few names and values of a request, then look some names up.
 K perfect hash, intern, hash table, linear search

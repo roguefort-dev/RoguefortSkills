@@ -402,7 +402,8 @@ X flood-fill-a-region | if the items are pixels and one region is wanted
 N The numbers of the groups differ between the versions; only the question "same group?" has the same answer.
 N None of them can take a link away.
 N For links that come from several threads at once there is `jolt-067`, atomic parents; that case was not measured here.
-
+X regions-of-touching-cells | if the items are the cells of a picture and the links are its neighbours
+X regions-of-touching-cells-on-threads | for the cells of a picture on several threads
 == history-moved-in-a-buffer
 P Keep the last W bytes of a stream in a buffer for a search for repeats, together with a table of positions.
 K sliding window, ring buffer, lz77, deflate, match finder

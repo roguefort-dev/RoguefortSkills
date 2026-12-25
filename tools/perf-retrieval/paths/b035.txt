@@ -1,0 +1,277 @@
+== distance-to-the-nearest-source
+P For every cell of a grid, find the squared distance to the nearest marked cell.
+K distance transform, distance field, euclidean, voronoi
+S same
+0 for every cell a loop over all marked cells
+1 first the distance inside each column, by a sweep down and one up; then for each cell a loop over all places of its row
+2 the same two sweeps, then for each cell a search to both sides along its row, which stops when the way alone is as long as the best distance
+3 `opencv-009` the same two sweeps, then one walk along each row that keeps only the parabolas (cost of a source over the places of the row) that are lowest somewhere; the place where two of them cross comes from a division
+4 `opencv-009` the same, with a table of 1 / (2 * distance) for the places where they cross
+> rate: 1% of the cells or fewer are marked | , (1|5|20|100) in 10000 marked$
+> rate: 10% of the cells or more are marked, in all parts of the grid | , (1000|3000) in 10000 marked$
+N C has no small limit: if a large part of the grid has no mark, each cell there searches far. If strangers send the grid, take D or E.
+N Shares between 1% and 10% were not timed. The marks lay in loose groups.
+N D and E keep the distances in 32-bit floats, which hold every whole number up to 2^24. With that D is right for grids of up to 2,800 x 2,800 cells. E rounds once more in its table: where rows are longer than about 2,000 cells, single distances can come out one too large. Take D there, and 64 bits for still larger grids.
+X nearest-good-cell-on-each-side | if the nearest cell to the left, right, top and bottom is wanted, not the nearest of all
+
+== points-that-keep-a-distance
+P Go through a list of points in order and keep each one that lies no closer than d to a point kept before.
+K poisson disk, minimum distance, spatial hash, thinning
+S same
+A bounds | if the points lie in an area of unknown size, or spread very widely
+0 each new point is compared with the kept points one after the other, until one is too near
+1 x and y of the kept points stand in lists of their own, and 16 of them are compared before each test
+2 {bounds} `opencv-004` an array of square cells with side d, each with a list of its kept points; the nine cells around the new point are searched
+3 `opencv-004` the same cells in a hash map
+4 {bounds} an array of cells so small that each holds one kept point at most; the own cell and those around it are looked at
+> size: about 30 points | ^30 points,
+> size: 3,000 points or more; hits: fewer than about 100 points are kept | ^3000 points, 69 kept$
+> size: about 300 points; hits: 200 points or more are kept | ^300 points, 
+N The points came in no order of place, as when they are sorted by strength.
+N C, E and F work out the cell from the place: subtract the smallest x and y first, else points with negative numbers land in the wrong cell.
+N C, E and F clear their array for each new list. With a wide area, a small d and few points that is most of the work.
+N In E the side of a cell is d / 1.4143, and all cells up to two steps away belong to the search, the four corners too.
+X pairs-of-points-that-lie-close | if all pairs of near points are wanted and none is dropped
+X centres-far-from-each-other | if a fixed number of points is wanted, each as far as possible from the others
+5 {bounds} `opencv-004` the array of cells with side d, but the point's own cell is searched first, then the four beside it, then the corners
+> size: 3,000 points or more; hits: 700 points or more are kept | ^(30000|100000) points, |^3000 points, 1808 kept$
+
+== regions-of-touching-cells
+P Give every set cell of a picture the number of its region; cells touch at a side or a corner.
+K connected component, labeling, union-find, blob
+S same
+0 a flood fill from each set cell that has no number yet, with a list of cells to look at
+1 `box2d-011` each set cell joins the groups of all its set neighbours that were passed already; a second pass writes the final numbers
+2 the same, but a set cell above gives its number at once, and at most one join is left for each cell
+3 `opencv-013` one group for each block of 2 x 2 cells; joins only between blocks
+4 `libvips-010` one group for each run of set cells in a row; a run joins the runs above that touch it, and the second pass fills whole runs
+> shape: noise, where almost half of the cells are set, in runs of one or two | ^\d+ x \d+, noise: numbers$
+U numbers, sizes, frames$ | another job: a page of its own
+U threads: numbers$ | a page of its own
+N All versions number the regions by their first cell in reading order. If any numbers will do, the second pass needs no count of its own.
+N D is right only if cells also touch at corners. An odd width or height needs a column or row of empty cells, or tests at the end.
+N E as written here lets runs touch at corners: a run above counts if it ends one cell before or begins one cell behind. Leave that out if only sides count.
+X flood-fill-a-region | if only the region around one start cell is wanted
+X groups-joined-by-links | if the links are no neighbours in a grid and arrive one by one
+X size-and-frame-of-every-region | if the size and the frame of each region are wanted too
+X regions-of-touching-cells-on-threads | if several threads are free
+> shape: spots, strokes or lines with wide empty parts between them | ^\d+ x \d+, (round spots|thin strokes|few small spots|long thin lines): numbers$
+N With short thin strokes in pictures of up to 128 x 128 the flood fill was faster than E. With small spots it was slower in every size, and with long thin lines it was not faster in both builds.
+
+== size-and-frame-of-every-region
+M regions-of-touching-cells
+P Number the regions of touching cells in a picture and find the number of cells and the frame (smallest and largest x and y) of each.
+K connected component, bounding box, blob, region props
+S same
+5 the numbers are written first, then one pass over the picture for each region
+6 the numbers are written first, then one pass over the picture for all regions
+7 `sqlite-014` size and frame are added up in the pass that writes the final numbers
+8 `sqlite-014` `libvips-010` the same with whole runs of set cells: each run is numbered, filled and added to its region at once
+> size: any | numbers, sizes, frames$
+U numbers$ | another job: a page of its own
+N Other sums over a region, such as the centre, can be added in the same place; for a run they need a formula for all its cells.
+X regions-of-touching-cells | if only the numbers are wanted
+== regions-of-touching-cells-on-threads
+M regions-of-touching-cells
+P Give every set cell of a large picture the number of its region, with several threads.
+K connected component, parallel union-find, labeling, stripes
+S same
+9 `libvips-010` one thread: one group for each run of set cells, joined with the runs above that touch it
+10 {threads} `opencv-119` `libvips-010` each thread joins the runs of its own stripe of rows without atomic steps; one thread then joins across the borders of the stripes
+11 {threads} `jolt-067` `libvips-010` all threads find the runs, then all join them in one shared set with atomic steps; the higher root is linked to the lower one
+> threads: 4 to 6 | threads: numbers$
+U ^\d+ x \d+, (noise|round spots|thin strokes|few small spots|long thin lines): numbers | on one thread: pages of their own
+N B and C differ by no more than a few percent here. B needs no atomic step.
+N In both one thread gives the final numbers to all runs, and all threads fill the picture.
+N The threads were running already and waited awake; the time to start threads is not in the figures.
+X regions-of-touching-cells | for one thread, and for the versions with cells and blocks
+X groups-joined-by-links | if the links are no neighbours in a grid
+
+== picture-at-another-size
+P Scale a grey picture to another size; each new pixel is a mixture of the four old ones around its place.
+K bilinear, resample, zoom, resize
+S same
+0 for each new pixel its place, both weights and the mixture are worked out
+1 what depends on the row is worked out once for each row, the rest for each pixel
+2 `filament-022` a table with the two places and the weight for each new column is made once for the picture
+3 {memory} `filament-022` with such a table all old rows are scaled along x and kept, then mixed two by two
+4 `dav1d-061` `filament-022` the same, but only the last two scaled rows are kept, with their numbers
+5 `snes9x-163` a loop for this one factor: the constant weights 1/4 and 3/4 in 16 bits, no table
+> shape: exactly twice as wide and twice as high | ^(64 x 48 to 128 x 96|640 x 360 to 1280 x 720|1920 x 1080 to 3840 x 2160)$
+> shape: any other factor, between two thirds of the size and three times the size | ^(64 x 48 to 96 x 72|640 x 360 to 960 x 540|640 x 360 to 1920 x 1440|1280 x 720 to 900 x 506)$
+N F knows only the factor 2, with centres of pixels as places (weights 1/4 and 3/4). Test the factor in both directions, and compare the first and the last pixels with the general loop.
+N The weights are whole numbers of 1/2048, so all versions give the same bytes. With both weights a value needs 30 bits, so 32-bit numbers are enough.
+N On several threads each one needs its own two rows.
+X strong-image-reduction | if the new picture has a quarter of the side or less: four pixels are too few there
+X picture-at-half-its-size | if the factor is exactly one half
+X picture-made-twice-as-large | if a new pixel is the plain mean of two neighbours
+X smooth-pixels-of-a-turned-picture | if the picture is turned, or if 4 x 4 pixels are mixed
+
+== smooth-pixels-of-a-turned-picture
+P Turn a grey picture by any angle; each new pixel is mixed from 4 x 4 old ones around its place, with cubic weights.
+K bicubic, warp, affine, remap, rotation
+S within one step of brightness: D, E and F round the place to 1/32 pixel; at the edge of the picture a whole pixel can be there in one version and missing in the other
+2 for each pixel the place, the eight weights and the mixture are worked out
+3 `opencv-066` the places of 64 pixels are worked out first and stored; then weights and mixture pixel by pixel
+4 `opencv-066` the places and the weights of 64 pixels are worked out first and stored, then the mixtures
+0 {approximate} `melonds-108` the place is rounded to 1/32 pixel, and a table holds four weights for each of the 32 fractions
+1 {approximate} `melonds-108` the same, with a table of all 16 products as whole numbers for each of the 32 x 32 pairs of fractions (32 KB)
+5 {approximate} `opencv-066` `melonds-108` the places of 64 pixels first, then the mixtures with the table of 16 products
+> rate: most new pixels lie inside the old picture | ^(64 x 64 pixels, .*|640 x 480 pixels, (same size|three times as large))$
+N The old picture had 640 x 480 bytes. For a picture that does not fit into the cache nothing was timed.
+N Correct the whole weights of each set so that they add up to the same total, else flat areas change.
+N Rounding the place changed a pixel by 0.02 to 0.05 steps on average.
+X rotate-image-by-90-degrees | if the angle is a quarter turn: then pixels are only moved
+X picture-at-another-size | if the picture is only scaled
+> rate: most new pixels lie outside the old picture and get a fixed value | ^640 x 480 pixels, half as large$
+
+== sums-of-listed-rectangles
+P Add up the pixels of each rectangle of a list; a new picture comes with each list.
+K summed area table, integral image, prefix sum, haar
+S same
+0 the pixels of each rectangle are added
+1 {memory} `brotli-017` running sums along each row are stored first; a rectangle takes two entries for each of its rows
+2 {memory} `x264-021` a table with the sum of all pixels above and to the left is stored first; a rectangle takes four entries
+3 {memory} `x264-021` the same table, each row made in two steps: sums along the row, then the row above is added
+4 the sums of tiles of 16 x 16 pixels are stored first; a rectangle takes its whole tiles and adds the pixels around them
+> rate: all rectangles together have at most half as many pixels as the picture | ^640 x 480, (10|200) rectangles of 8 to 40$
+> rate: all rectangles together have one to three times the pixels of the picture; shape: sides of 100 pixels and more on average | ^(640 x 480, 10 rectangles of 100 to 400|3840 x 2160, 1000 rectangles of (20 to 200|100 to 200, squares, wraps))$
+> rate: all rectangles together have more pixels than the picture; shape: many rectangles with sides below 40 pixels | ^(640 x 480, 10000|3840 x 2160, 100000) rectangles
+> rate: all rectangles together have 100 times the pixels of the picture or more; shape: sides of 100 pixels and more | ^640 x 480, 1000 rectangles of 100 to 400$
+N The time to make a table is part of each figure. If one picture serves several lists, count the rectangles of all of them.
+N Large rectangles with between 3 and 100 times the pixels of the picture were not timed.
+N The 32-bit entries of B, C and D may overflow. The difference is right as long as the sum of the rectangle itself fits into 32 bits.
+X sums-over-image-windows | if the sum around every pixel is wanted and all windows have one size
+
+== smallest-circle-around-points
+P Find the smallest circle that holds all points of a list.
+K enclosing circle, bounding circle, welzl, miniball
+S within rounding: the centre and the radius differ in the last digits
+0 the points are taken in the given order; one that lies outside starts a search among all points before it, for a circle with this point on its edge
+1 `opencv-001` the same on a copy in random order
+2 the same in the given order, but a point that lay outside moves to the front of the list
+3 the farthest point from the present centre is looked up; if it lies outside, the circle is made anew from it and the at most three points that hold the present one, until no point lies outside
+4 `ripgrep-002` `opencv-001` the corners of the convex hull are found first by sorting; then the same on these corners in random order
+> size: any | ^\d+ points
+N A and C can take very long if the points follow an outline. If strangers send the points, do not use them.
+N Give D a limit for its rounds and another version behind it, in case rounding keeps it from ending. The measured one goes over to A after 1,000 rounds.
+N Compare with a small tolerance, else a point on the edge counts as outside again and again.
+== sector-of-a-gradient
+P For the gradient (two whole numbers) of each pixel, tell which of four directions it is nearest to: flat, steep or one of the two slants.
+K canny, edge direction, atan2, quantize, octant
+S within one sector: B puts 2 to 3 of 1,000 vectors into a neighbouring one, C 2 to 61 of 1,000 into a wrong one, which for parts of 3 and less can be flat instead of steep; D, E and F give what A gives
+2 the angle from the arc tangent of the library, then comparisons with 22.5 and 67.5 degrees
+0 {approximate} `astcenc-045` a rough angle from one division and a short formula, then the same comparisons
+1 {approximate} `libvips-036` a table of 256 KB, read with the upper 9 bits of both parts, gives the sector
+3 `opencv-077` no angle: the height is compared with the width times the slopes of the two borders, in 32 bits, with a test for each border
+4 `opencv-077` the same, but all comparisons are made and their results joined
+5 `opencv-077` the smaller size is compared with 0.4142 times the larger one, both in 16 bits; which of the two is larger tells flat from steep
+> size: any | ^\d+ gradients (small, as in a picture|spread evenly)$
+N F shifts the sizes up by 5 bits, so parts may go up to 2,047. D and E hold up to about 27,000.
+N All pairs of parts up to 980 were compared with A. By exact arithmetic D, E and F are right for all parts up to 1,392. From there to 2,047 two directions, less than a millionth beside a border, go to the wrong side.
+N C sees steps of 4 only: with the small gradients of a real picture it is wrong most often.
+X direction-of-gradient-vectors | if an angle in 256 steps is wanted
+X angle-of-two-floats | if the angle itself is wanted
+N C as written takes parts of up to 1,023; larger ones are read as others.
+
+== undo-a-lens-curve
+P Solve x * (1 + k * x * x) = y for every y of a list, with one k above 0 and k * y * y of at most 0.8 (a weak or strong lens curve).
+K radial distortion, undistort, newton, cubic equation
+S within 0.2 millionths for H, tested by putting x back into the formula with y of up to 1.5, and far below that for C to G; A and B are off by up to 0.003 where k * y * y is near 0.8
+A fixed | if k or the range of y changes too often for a table
+0 {approximate} ten rounds of x = y / (1 + k * x * x), number by number
+1 {approximate} the same, eight numbers in step
+2 `faiss-010` steps of Newton from x = y, until a step is smaller than a limit
+3 `ffmpeg-021` `faiss-010` the same, but the first x comes from a short formula of y and k that is near the solution
+4 `ffmpeg-021` `faiss-010` the same with eight numbers in step; all eight go on until the slowest is done
+5 `ffmpeg-021` the same first x, then always three steps and no test
+7 the closed formula with a square root and a cube root of the library
+8 {fixed approximate} `libvips-033` a table with 1,025 solutions over the range of y, and a straight line between two of them
+> size: any | , (weak|strong) curve$
+U very strong curve$ | the usual rounds fail there: a page of its own
+N The first x of D to F: y / (1 + 0.75 * k * y * y / (1 + 0.6 * k * y * y)).
+N The time to make the table is not in the figures. A y outside its range must be tested for.
+N With a k below 0 there can be several solutions or none; nothing was tested there.
+X undo-a-very-strong-lens-curve | if k * y * y can be larger than 0.8
+X cube-root-of-doubles | for the cube root in G
+N In the build with AVX-512 H was only a few percent faster than F, which needs no table and has the smaller error.
+
+== undo-a-very-strong-lens-curve
+M undo-a-lens-curve
+P Solve x * (1 + k * x * x) = y for every y of a list, with one k above 0 and k * y * y of up to 36.
+K cubic equation, newton, distortion, fixed iterations
+S within 2.5 millionths for F, tested by putting x back into the formula with y of up to 3, and 0.00001 millionths for the others
+A fixed | if k or the range of y changes too often for a table
+2 `faiss-010` steps of Newton from x = y, until a step is smaller than a limit
+3 `ffmpeg-021` `faiss-010` the same, but the first x comes from a short formula of y and k
+4 `ffmpeg-021` `faiss-010` the same with eight numbers in step; all eight go on until the slowest is done
+6 `ffmpeg-021` the same first x, then always five steps and no test
+7 the closed formula with a square root and a cube root of the library
+8 {fixed approximate} `libvips-033` a table with 1,025 solutions over the range of y, and a straight line between two of them
+> size: any | , very strong curve$
+U , (weak|strong) curve$ | a page of its own
+N Rounds of x = y / (1 + k * x * x) do not settle here, and three steps from the formula were off by up to 0.008.
+N The time to make the table is not in the figures. A y outside its range must be tested for.
+N Five steps were enough up to 36. Look at the error again for a stronger curve.
+X undo-a-lens-curve | if k * y * y stays below 0.8: three steps are enough there
+
+== sums-of-three-by-three-pixels
+P For every position in a picture of bytes or floats, add up the 3 x 3 or 5 x 5 pixels around it; the size is fixed in the code.
+K box filter, stencil, separable, blur
+S within rounding for floats, the same for whole numbers
+0 one pass along the rows into a picture between, then one down the columns
+1 `dav1d-061` the same, but only the last 3 (or 5) rows between are kept, in a ring
+2 `kfr-004` one sum for each column that moves down by a row, then one sum that slides along them
+3 `libvips-059` for each row the sums of all columns are made anew, then 3 (or 5) of them are added for each pixel
+4 {by-hand} `opencv-018` both passes in one: down a narrow strip of columns, with the last row sums in registers; written with vector instructions
+5 `opencv-091` all 9 (or 25) pixels are added for each position
+6 {by-hand} `opencv-018` such strips for 3 x 3, two rows at a time, which share the sum of the two rows in the middle
+> shape: 3 x 3 floats; size: larger than the cache (3840 x 2160 or more) | ^(3840 x 2160|5120 x 2880), 3 x 3, floats$
+N The sums of bytes are kept in 16 bits.
+N C moves its sums by adding and subtracting: with floats the errors pile up, and each result waits for the one before.
+X sums-over-image-windows | if the window is larger or its size is known only at run time
+X blur-both-ways | if the pixels have weights
+X three-steps-over-a-picture | if more steps over the picture follow
+7 {by-hand} `libvips-059` the same as D, written with vector instructions; the last vector of a row overlaps the one before
+A by-hand | if the code cannot use vector instructions directly
+> shape: 3 x 3 bytes, or 3 x 3 floats in a picture of up to 1920 x 1080 | (, 3 x 3, bytes$|^(84 to 99|640|1920) x \d+, 3 x 3, floats$)
+> shape: 5 x 5 | , 5 x 5, (bytes|floats)$
+N Written with plain loops, the strips of E and G took up to 7 times as long for 3 x 3 bytes, and were slower than D. Measure, or write the few vector instructions yourself.
+N 5 x 5 was timed in pictures of 640 x 480 only.
+N With 3 x 3 floats in pictures larger than the cache F came before D in every run, but by no more than two runs of one version differ. Take the one that is easier to write.
+
+== moments-of-a-picture
+P Add up p * x^a * y^b over all pixels p of a picture of bytes, for the ten pairs a, b with a + b up to 3.
+K image moments, centroid, power sums, orientation
+S within rounding once a sum passes 2^53, where A and B lose the last digits; the same below
+0 a pass over the picture for each sum, with the power function
+1 `opencv-079` one pass; the powers of x and y are multiplied once for each pixel and used for all ten sums, in 64-bit floats
+2 four sums for each row (p, p * x, p * x^2, p * x^3) in 64-bit whole numbers; the powers of y are multiplied in after the row
+3 `opencv-076` the same for each row, but in pieces of 32 pixels that count x from their own start, in 32 bits; each piece is moved to its place
+4 `opencv-076` the same with tiles of 32 x 32 pixels that count x and y from their own corner
+> size: rows of about 20 pixels | ^20 x 24$
+> size: 512 x 512 or larger | ^(512 x 512|1920 x 1080)$
+N The 64-bit sums of C to H hold for bytes up to about 3,000 x 3,000 pixels. For larger pictures keep the sums with x^3 and y^3 in floats, or in 128 bits.
+N F takes rows of up to 4,096 pixels: beyond that p * x^2 does not fit into 32 bits.
+A by-hand | if the code cannot use vector instructions directly
+5 {by-hand} the same as C, written with vector instructions: every product takes the lower 32 bits of both sides
+6 {by-hand} `opencv-076` the same as D, written with vector instructions: one that multiplies 16-bit numbers and adds neighbours
+7 {by-hand} `opencv-076` the same as E, with these instructions
+> size: rows of about 100 pixels | ^100 x 80$
+
+== windows-made-of-shared-blocks
+P Give every window of a picture a score that is made from the histograms of its overlapping blocks.
+K hog, sliding window, histogram of gradients, block cache
+S within rounding: E adds in another order; the same if the sizes of the gradients are whole numbers
+A plain | if a pixel counts differently in each block, by its place in the block
+0 each window makes the histograms of all its blocks
+1 `opencv-039` a block is made when it is first asked for and kept in a ring of as many rows of blocks as a window is high; each window copies its blocks together
+2 `opencv-039` the same ring, and the blocks are read where they are
+3 all blocks of the picture are made first
+4 {plain} histograms of the small cells that the blocks share are made first, and four of them are added for each block
+> shape: windows that share blocks | , windows (8|16|32) pixels apart$
+> shape: windows so far apart that they share no block | , windows 72 pixels apart$
+N Measured with windows of 4 x 8 blocks, blocks of 16 x 16 pixels that lie 8 pixels apart, and cells of 8 x 8 pixels.
+N All steps must be whole multiples of the cell. With weights by the place in the block, or shares given to neighbouring cells, E gives another result.
+N On several threads each one needs its own ring.
+X sums-over-image-windows | if the score is a plain sum over the window

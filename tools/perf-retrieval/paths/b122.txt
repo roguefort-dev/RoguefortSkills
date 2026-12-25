@@ -578,6 +578,7 @@ N If a new number is often the smallest or near it, D, H and I stop after a few 
 N I takes a step for each item that leaves earlier than the new one, so it is slow for long queues.
 N If the new item is not known, B, F and G take nearly the same time with 1,000 to 30,000 items. For items of 32 bytes in a queue of 30,000, F was ahead of B in both runs, and G was too if new items could go anywhere in the queue.
 X take-the-smallest-items | if the set must also stay in order for other questions
+X queue-by-priority-then-age | if entries with equal priority must leave in the order in which they came
 == items-taken-smallest-first-after-filling
 M queue-that-gives-the-smallest-first
 P Put all items into a queue, then take them out, the smallest first; all of them, or only the first few.
@@ -600,7 +601,7 @@ X queue-that-gives-the-smallest-first | if each item that leaves is followed by 
 X heap-from-an-unsorted-array | for the order in which an array is turned into a heap
 X best-n-of-many-values | if you need the first few and never the rest
 N Items may still be put into a heap later; a sorted array would have to move many items for each.
-
+X queue-by-priority-then-age | if entries come and go all the time, and the oldest of equal ones leaves first
 == quicksort-with-the-first-item-as-pivot
 P Sort a list of 32-bit numbers in place.
 K radix sort, insertion sort, introsort

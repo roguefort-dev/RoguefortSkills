@@ -1,4 +1,4 @@
-# Problems: algorithms (837)
+# Problems: algorithms (854)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -56,6 +56,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - buffers-for-a-graph-of-units | Operations stand in a list in the order of work, each writes a result that later ones read; give each result a buffer. | liveness, register allocation, memory planning
 - busy-nodes-together | A finished search tree is walked many times; choose the order in which its nodes lie in memory. | bvh, van emde boas, depth-first, cache line
 - bytes-as-hexadecimal-with-separators | Write bytes as hexadecimal digits, with a separator after every g bytes or none; groups are counted from the end. | nibble, itoa
+- bytes-counted-into-uneven-bins | Count how many bytes of a list fall into each of 10 to 64 bins of different width; bytes outside of all bins are left out. | histogram, bucket, class table, byte frequency
 - cache-that-fills-up | A cache of computed entries has a fixed size; make room when it is full. | cache eviction, eviction, lru
 - calls-replaced-by-their-bodies | Replace each call in a list of instructions by the body of the called function, which may hold calls itself. | inlining, splice, intermediate representation
 - calls-through-an-interface | Call a method of an interface on objects of different classes, where each class has a list of its interfaces. | interface dispatch, vtable, itable, inline cache
@@ -134,6 +135,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - different-values-of-one-list | List the different values of one list of 32-bit numbers. | distinct
 - digest-of-a-growing-transcript | Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message. | transcript hash, clone, tls, sha, copy of the state
 - digest-of-a-hidden-length | The SHA-256 digest of a message inside a record of known size, when the time must not show how long the message is. | constant time, tls, mac, side channel
+- distance-to-the-nearest-source | For every cell of a grid, find the squared distance to the nearest marked cell. | distance transform, distance field, euclidean, voronoi
 - distances-to-one-vector | Compute the cosine distances of one vector to all rows of a table. | cosine similarity, norm, dot product, embedding, knn
 - distinct-codes-in-a-column | Count how many of the codes of a dictionary occur in a column. | cardinality, dense
 - distinct-items-in-order-with-counts | List the different items in the order in which they first occur, each with its number. | dictionary encoding, palette
@@ -167,6 +169,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - equal-records-of-several-fields | Give each record of several fields and a list the number of the first record that is equal to it. | composite key, first occurrence
 - equal-things-behind-an-exact-test | Find the equal ones among many lists of numbers with a hash table and an exact comparison. | cheap test, fingerprint, bloom, memcmp, checksum
 - equal-values-in-nested-scopes | Find for each item an equal one that stands earlier in the same scope or in a scope around it. | scoped hash table, dominator, value numbering
+- equations-with-fixed-unknowns | Solve a symmetric system of 6 to 60 equations in which some unknowns are held fixed and come out as zero. | constraint, singular matrix, cholesky, eigenvalue
 - error-sum-with-a-limit | Find the candidate with the smallest sum of squared errors against one block. | ssd, motion search, distance
 - evenly-spread-points-scrambled | Make evenly spread points for each pixel, scrambled with a seed so that neighbouring pixels do not use the same ones. | sobol, low discrepancy, sampling, blue noise
 - events-due-soon | Keep events that are due within the next few places of a clock, and fire them when the clock moves on. | timer wheel, bucket, event queue, ring
@@ -320,6 +323,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - line-ends-before-a-changing-cut | Tell again and again how many lines end before a cut in a text, while the cut moves. | line index, newline, memchr
 - line-of-a-step-in-packed-pairs | The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps. | line table, checkpoint, varint, debug info
 - line-of-a-text-position | Find the line number of positions in a text; an index of the text was made before. | line index, newline, sorted, source map
+- line-through-most-points | Find the line that lies near most points of a list with many wrong ones: take two random points again and again, and count the points close to the line through them. | ransac, outlier, robust fit, random sample
 - lines-of-a-request-head | Take the head of a web request apart into names and values, and answer the few questions of the handler about it. | http, lazy parsing, perfect hash
 - lines-of-positions-without-an-index | Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too. | line index, newline, memchr
 - linked-chain-cycle-guard | Follow a chain of links from untrusted data, add up the sizes, and refuse a chain that runs in a circle. | visited set, tortoise, denial of service
@@ -328,6 +332,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - links-between-blocks-after-each-pass | Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them. | invalidation, cfg
 - links-of-consumed-nodes | Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently. | ring buffer, generational, garbage collection, write barrier
 - list-between-two-loops | A first loop writes a list of numbers, and a second loop reads it and writes the result. | fusion, deforestation, temporary
+- list-that-changed-a-little | Put a list in order again that was sorted and has changed a little, such as the places where the edges of a shape cross one picture line after the other. | nearly sorted, bubble sort, insertion sort
 - lists-divided-by-another-list | Divide three lists of floats, item by item, by a fourth list. | reciprocal, perspective divide
 - lists-of-rows-from-a-column-in-parts | Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first. | chunked array, take, concatenate
 - lists-that-share-their-objects | Compare two lists of texts place by place, where equal texts are often the same object. | intern, pointer comparison, memcmp
@@ -494,6 +499,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - passes-repeated-until-nothing-changes | Run a list of passes over a program again and again until none of them finds anything to change. | fixpoint, dirty, worklist, optimizer, pass manager
 - pattern-in-many-short-texts | Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters. | multi-pattern, prefilter, first byte, regex
 - pattern-with-the-best-fit | Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error. | bc7, texture compression, covariance
+- picture-at-another-size | Scale a grey picture to another size; each new pixel is a mixture of the four old ones around its place. | bilinear, resample, zoom, resize
 - picture-cut-into-tiles-of-limited-area | Choose the size of the tiles for a picture so that one tile fits into a small memory. | tile size, transpose, cache blocking
 - pins-of-a-package | Keep known versions by name and version number: add one if it is not there, and look one up. | composite key, interning, entity
 - pivots-chosen-on-a-sketch | Choose some columns of a matrix one after another, each time the one with the largest rest after the chosen ones are taken off. | qr, norm, rank revealing, householder
@@ -508,6 +514,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - plain-factors-that-change-seldom | Each sample is multiplied by one to seven plain factors that change only between blocks. | uniform, hoist, constant folding, gain
 - points-at-the-same-place | Give each point the number of the first point at exactly the same place. | weld, vertex dedup, hash table, mesh
 - points-inside-a-polygon | Count which of many points lie inside a polygon. | bounding box, point in polygon, geofence
+- points-that-keep-a-distance | Go through a list of points in order and keep each one that lies no closer than d to a point kept before. | poisson disk, minimum distance, spatial hash, thinning
 - pool-for-each-request | Memory is divided into equal pools, one for each processor; choose the pool for each request. | numa, arena, round-robin, sharding, home
 - pools-in-order-of-their-free-blocks | Blocks are always taken from the pool that has the fewest free ones, so the pools must stay in this order while blocks come and go. | arena, bucket, pymalloc, linked list
 - positions-counted-to-a-depth | Count all sequences of moves of a game down to a given depth. | recursion, perft, chess
@@ -535,6 +542,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - queries-of-mixed-directions | Follow many rays through a tree of boxes, in batches of eight. | bvh, ray stream, packet, coherence
 - question-that-splits-samples-best | Among all thresholds of six small properties, find the one that splits a set of samples so that the symbols of both sides cost the fewest bits. | decision tree, entropy
 - questions-that-overlap-in-a-shared-graph | Answer many questions about nodes of one graph, where the answer of a node follows from its inputs and the inputs are shared. | demanded bits, visited set, dag
+- queue-by-priority-then-age | Take the entry with the smallest priority, a float, out of a queue, the oldest one among equals, and put in a new one that is due later and may land anywhere among the waiting ones. | event queue, tie break, sequence number, binary heap
 - queue-of-paths-that-shrinks | Many paths take one step in each round, and some end in each round; go on until all have ended. | compact, swap-remove, active list, wavefront
 - queue-that-gives-the-smallest-first | Take the smallest item out of a queue and put a later one in, again and again, such as the next event and the one that follows from it. | calendar queue, event simulation, scheduler
 - quicksort-with-the-first-item-as-pivot | Sort a list of 32-bit numbers in place. | radix sort, insertion sort, introsort
@@ -567,6 +575,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - refine-many-divisions | Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best. | k-means, bc7, refinement, texture compression
 - refine-many-starts | Refine several starts of a clustering (assign points, move centres, again) and keep the best result. | k-means, lloyd, prune
 - region-from-sorted-pieces | Add many pieces [start, end) to a region that is kept as a sorted list without overlaps. | interval, dirty rectangle
+- regions-of-touching-cells | Give every set cell of a picture the number of its region; cells touch at a side or a corner. | connected component, labeling, union-find, blob
 - registers-needed-by-straight-code | Find how many values are needed at the same time at most in a list of instructions without branches. | register pressure, liveness, max live
 - rejected-versions-of-a-package | A search for package versions rejects one version after another; keep the rejected ones and find the newest that is left. | semver, package manager, resolver
 - remainder-of-a-huge-power-of-ten | Work out the remainder of a decimal number, digits times a power of ten, by 2^61 - 1. | modular reduction, mersenne, modular exponentiation
@@ -620,6 +629,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has. | popcount, run count, roaring
 - runs-of-one-byte-in-a-scan | Go through a text and report at each place which of some strings of up to 16 bytes end there; the text can have long runs of one byte. | multi-pattern, teddy, rolling hash, regex, flood
 - runs-of-uneven-length-merged | Sort a list that consists of sorted stretches of different lengths. | timsort, merge sort, powersort, natural merge sort
+- same-float-sum-on-any-threads | Add up a long list of floats on several threads so that the sum has the same bits for any number of threads. | reproducible, deterministic, parallel, reduction
 - same-name-as-before | Tell whether two names are equal, when both are mostly the very same piece of memory. | intern, pointer comparison, memcmp, string compare
 - same-name-in-a-short-list | Find a name in a list of a few to 200 names; the texts lie somewhere else in memory. | linear search, perfect hash, hash table, first byte
 - samples-split-again-and-again | The same set of samples is priced again and again for splits, so work done once before can be left out of the count. | decision tree, rate-distortion
@@ -666,6 +676,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - short-text-keys-in-a-table | Give each different short text a number with a hash table. | intern, tokenizer, string pool, inline key
 - simple-predictors-for-a-block | Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one. | fixed predictor, flac, rice, absolute value
 - sine-and-cosine-of-every-angle | The sine and the cosine of every angle of a list of 64-bit floats. | sincos, range reduction, trigonometry
+- size-and-frame-of-every-region | Number the regions of touching cells in a picture and find the number of cells and the frame (smallest and largest x and y) of each. | connected component, bounding box, blob, region props
 - size-of-a-filter-from-an-estimate | Build a filter with 10 bits for each key while a file is written, though the number of its keys is only estimated beforehand. | bloom filter, bits per key, fold, buffer hashes, sst
 - sketch-for-each-group | Estimate how many different values each of many groups has, with a sketch of 4,096 registers for each group. | hyperloglog, cardinality, sparse, distinct
 - sliding-window-minimum | Give the smallest value of every window over an array of 32-bit integers. | monotonic deque, van herk, sliding window, rolling
@@ -675,6 +686,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - small-moves-from-the-neighbours | Find where a block came from when it moved little or like the blocks beside it. | motion estimation, block matching, diamond search, predictor
 - small-part-of-a-large-mesh | Count how many triangles of one part of a mesh use each vertex, with the vertices in the order of their numbers. | dense
 - small-pictures-into-a-shared-one | New small pictures, such as letters, are placed in a large shared picture in the memory of the graphics card in each frame. | texture atlas, glyph, upload, staging
+- smallest-circle-around-points | Find the smallest circle that holds all points of a list. | enclosing circle, bounding circle, welzl, miniball
 - smallest-k-with-row | Find the rows with the k smallest values, in order, and read a wide part of those rows. | top-k, late materialization, order by
 - smallest-of-numbers-that-change | Keep the place of the smallest number of an array of 64-bit numbers while single entries change. | tournament tree, segment tree
 - soft-spots-around-random-points | Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place. | worley noise, metaballs, cellular noise
@@ -737,7 +749,9 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - sum-per-small-code | Add up a value for each group, where the group is a small whole number (a code below a known limit). | group by, direct array, aggregate, low cardinality
 - sum-that-is-compared-with-a-limit | Tell whether a sum of many terms is above a limit, where some terms are cheap and the others expensive. | pruning, bounding
 - sums-after-the-table-changed | Keep the sum of one row of weights for each present item; every step changes the table of weights that is in force and some of the items. | nnue, incremental update, content hash, refresh, evaluation
+- sums-of-listed-rectangles | Add up the pixels of each rectangle of a list; a new picture comes with each list. | summed area table, integral image, prefix sum, haar
 - sums-of-parts-split-by-halving | Split a block into 1, 2, 4 and more equal parts and give the sum of every part at each level. | pyramid, flac, rice, residual
+- sums-of-three-by-three-pixels | For every position in a picture of bytes or floats, add up the 3 x 3 or 5 x 5 pixels around it; the size is fixed in the code. | box filter, stencil, separable, blur
 - sums-over-image-windows | For every position in a picture of 8-bit pixels, add up the pixels of the window around it. | box filter, integral image, sliding window, box blur
 - sums-with-weights-and-their-complements | Fit two end colours to a list of items with weights w: this takes the sums of w*w, w*(1-w), (1-w)*(1-w), and of the colours times w and times 1-w. | least squares, endpoint, bc1, accumulate, covariance
 - table-of-a-prefix-code-made-for-each-block | Make the look-up table of a prefix code from the lengths of its codes; the next bits of the input, lowest first, are the index. | huffman, canonical, bit reversal, deflate
@@ -785,8 +799,11 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - two-results-from-one-input | Compute two arrays of bytes from one array of 32-bit numbers and put both, one behind the other, into one buffer. | single pass, narrow, varint, stream vbyte
 - two-sets-with-a-common-member | Do two hash sets have a member in common? | disjoint, intersection, probe
 - two-updates-of-a-sum-in-a-row | Apply two updates to a long vector of 16-bit sums, one after the other; only the last sum is read. | loop fusion, nnue, accumulator
+- undo-a-lens-curve | Solve x * (1 + k * x * x) = y for every y of a list, with one k above 0 and k * y * y of at most 0.8 (a weak or strong lens curve). | radial distortion, undistort, newton, cubic equation
+- undo-a-very-strong-lens-curve | Solve x * (1 + k * x * x) = y for every y of a list, with one k above 0 and k * y * y of up to 36. | cubic equation, newton, distortion, fixed iterations
 - undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit. | bookmark, bit reader, resume, rollback, checkpoint
 - unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text. | json, memchr, in-place
+- unknowns-in-two-groups | Solve a symmetric system in which many groups of 3 unknowns are linked only to 4 shared unknowns, such as the views of a camera and the camera itself. | schur complement, bundle adjustment, least squares, cholesky
 - unused-items-in-chains | Remove the unused variables of a program, where one that goes may leave others unused. | dead code, worklist, use count, fixpoint, cascade
 - unused-low-bits-of-a-block | How many low bits are zero in every sample of a block. | wasted bits, trailing zeros, flac, ctz
 - upright-box-around-a-turned-box | Find the upright box around a box that was turned, scaled and shifted by a matrix. | aabb, transform, absolute value, arvo, corner
@@ -840,4 +857,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - work-list-of-limited-size | Mark all objects of a heap that can be reached, with a list of objects whose children are still to be visited. | mark stack, depth-first, tracing, worklist
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it. | reaching definitions, ssa, dominator, dominator tree
 
-Pages in other lists that use a technique of this lens: 172. The lines of ../../index/algorithms.md name them.
+Pages in other lists that use a technique of this lens: 173. The lines of ../../index/algorithms.md name them.

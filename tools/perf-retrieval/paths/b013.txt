@@ -45,6 +45,7 @@ S same
 > use: the size of an empty map counts | ^the empty table | @bytes
 N The times come from a counted model: a load takes a fixed time, all other work nothing.
 N A load that fails must take its placeholder out again and wake the callers that wait there.
+X expired-hot-key | if one value that many ask for expires, and its old copy could still be used
 
 == first-of-each-equal-record
 P Keep the first of each group of equal records, in the old order.
@@ -347,6 +348,7 @@ N B needs a conversion that gives 0 for NaN; in some languages the result is not
 N C depends on the order of the operands: the maximum with 0 comes first and must give 0 for NaN.
 N The compiler may turn the compares of A, B, D and F into branches. Then they are much slower when values lie outside in no order; C has nothing that can become a branch.
 X sums-limited-to-a-byte | if whole numbers are limited to the range of a byte
+X floats-of-a-range-counted-in-bins | if the values are counted and those outside are left out
 == small-floats-rounded-to-bytes
 M float-to-table-index
 P Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.
@@ -375,7 +377,7 @@ N Return at once if the start pixel already has the new value: A and B would nev
 N The picture has a wall of one pixel all around; without it each version needs tests at the edges.
 N In C the same line is swept again for each turn of a corridor.
 N D is meant for many questions about the same picture.
-
+X regions-of-touching-cells | if every region of the picture is wanted, not only one
 == floor-of-each-float
 P Compute the floor of every 32-bit float of a list.
 K rounding, truncate, roundps, float to int, sse

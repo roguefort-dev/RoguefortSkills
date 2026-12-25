@@ -21,6 +21,7 @@ Search words: box filter, reducing gap, resample, convolution
 
 ## Notes
 
+- See the path `picture-at-another-size` if the new picture is larger, or not smaller than half.
 - Thin lines and fine patterns can differ more in F and G than in the pictures of the test: look at your own.
 - The border was added to the picture before; that time is not in the numbers.
 - G needs a factor of 4 or more, else no whole block is left. If the sides are no multiple of the block, the columns and lines left over need care.

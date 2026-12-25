@@ -390,6 +390,7 @@ X transform-whose-length-has-an-odd-factor | the size is 3 or 5 times a power of
 N C stands for a kernel for each size that is used; send other sizes to the plan.
 N C leaves the result as two arrays, real and imaginary parts. The time holds the splitting of the input, but not joining the result to pairs again.
 N The sizes measured have only the factors 2, 3 and 5. A large prime factor needs another method.
+X small-transform-of-any-length | if the length is short and has no useful factors
 == dictionary-with-shared-endings
 P Store a sorted list of words in few bytes and answer whether a word is in it.
 K trie, dawg, prefix compression, front coding, automaton
@@ -586,6 +587,7 @@ A coarse | if an angle must be right to a few steps
 N B sees only the upper 4 bits: parts below 1/8 of their largest value can give an angle that is wrong by a quarter of a turn. Take it only if short vectors do not count, as with votes weighted by length.
 X angle-of-two-floats | if x and y are floats
 N D takes 64 KB, which other data in the cache has to pay for. For parts of 16 bits its table would have 4 billion entries.
+X sector-of-a-gradient | if four directions are enough
 == directions-in-few-bytes
 P Store vectors of length 1 in 4 bytes each and get them back.
 K octahedral, normal map, quantize, normalize, square root

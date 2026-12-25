@@ -250,6 +250,7 @@ S same
 U 5 levels$ | about all levels, see the other page
 X all-smaller-levels-of-an-image | if more levels are needed
 N This holds for a factor of exactly 2 and an even width and height; other positions need the weights.
+X picture-at-another-size | if the factor is another one
 == all-values-between-two-limits
 P Are all numbers of an array between two limits, and none of them NaN?
 K range check

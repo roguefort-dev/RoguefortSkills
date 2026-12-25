@@ -25,6 +25,7 @@ Search words: interpolation, tone mapping, gamma, transfer function
 ## Notes
 
 - See the path `power-curve-on-floats` if the pixels are floats.
+- See the path `weights-from-average-differences` if the values are sums that are divided by one number first.
 - B and F run the same loop. A and D read no table of full size: D was off by up to 2 steps with 8 and 12 bits, and by up to 28 of 65,536 with 16 bits.
 - E and F were measured with 16 bits only.
 - If only some values can occur, as with 12 bits in a 16-bit pixel, make the table only that long.

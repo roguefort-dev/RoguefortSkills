@@ -20,4 +20,5 @@ Search words: upsample, chroma, interpolation, avg, half-pel
 
 ## Notes
 
+- See the path `picture-at-another-size` if the new pixels are weighted 1/4 and 3/4, or the factor is another one.
 - Not exactly the same result: within rounding, if the mean of two values is not exact.

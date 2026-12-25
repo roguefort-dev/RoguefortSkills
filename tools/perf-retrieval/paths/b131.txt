@@ -178,6 +178,7 @@ N Three or four children gained up to 1.26 times over G, only from 300 waiting o
 N A was not measured with 10,000 waiting.
 N If equal dates must keep their order, put a running number into the lower half of the 64 bits; the versions with such numbers then need no more than that.
 X implicit-heap-layout | if the heap holds plain numbers and its layout in memory is the question
+X queue-by-priority-then-age | if the key is a float and the oldest of equal entries comes first
 == walk-a-table-of-cache-line-buckets
 P Visit every entry of a hash table; the buckets of 64 bytes lie side by side, the entries anywhere.
 K iteration, memory-level parallelism

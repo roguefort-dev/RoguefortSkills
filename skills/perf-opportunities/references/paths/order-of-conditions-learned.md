@@ -27,5 +27,6 @@ Search words: predicate ordering, selectivity, short circuit, conjunction
 - See the path `ids-that-match-several-filters` if an index gives the matching rows of each condition.
 - See the path `rows-that-match-any-condition` if one condition that holds is enough.
 - See the path `filter-several-conditions` if it is known before which condition drops most, and all of them are cheap.
+- See the path `inputs-that-mostly-fail-a-test` if the cost of each condition is known and nearly all inputs fail.
 - The sample for D must come from the whole table; one from the first batches is wrong if the data change.
 - Read the clock once for each condition and batch, not for each row.

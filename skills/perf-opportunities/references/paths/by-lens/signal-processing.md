@@ -15,4 +15,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - rate-raised-by-a-power-of-two | Raise the sample rate by 4, 8 or 32. | oversampling, half-band, polyphase, upsample, interpolation
 - sum-over-a-sparse-block | Add up the absolute values of a block in which only the first diagonals hold anything. | satd, hadamard, dct
 
-Pages in other lists that use a technique of this lens: 34. The lines of ../../index/signal-processing.md name them.
+Pages in other lists that use a technique of this lens: 35. The lines of ../../index/signal-processing.md name them.

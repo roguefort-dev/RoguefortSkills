@@ -1,4 +1,4 @@
-# Problems: caching (131)
+# Problems: caching (132)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -133,5 +133,6 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - values-of-letters-in-a-secret-text | Turn each letter of a secret base64 text into its 6 bits without showing the letters through time or memory. | constant time, side channel, range compare
 - voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample. | control rate, linear interpolation, smoothing filter
 - wide-matrix-packed-in-slices | Multiply by a wide matrix that must be packed into panels first. | gemm, matrix multiply, blas
+- windows-made-of-shared-blocks | Give every window of a picture a score that is made from the histograms of its overlapping blocks. | hog, sliding window, histogram of gradients, block cache
 
-Pages in other lists that use a technique of this lens: 167. The lines of ../../index/caching.md name them.
+Pages in other lists that use a technique of this lens: 168. The lines of ../../index/caching.md name them.

@@ -194,7 +194,7 @@ A output-readable | if the output lies in memory that is slow to read, such as m
 2 `libjxl-093` the rows between are computed first at half width into a buffer for the whole picture, then all rows are made wide
 3 `libjxl-093` `dav1d-061` the same, but one row at a time with a buffer of one row
 > size: any | : ns per output value$
-
+X picture-at-another-size | if the new pixels are weighted 1/4 and 3/4, or the factor is another one
 == pictures-through-a-bounded-cache
 P Draw items whose finished pictures are kept in a cache with a limit in bytes.
 K glyph cache, lru, eviction, texture atlas, sprite

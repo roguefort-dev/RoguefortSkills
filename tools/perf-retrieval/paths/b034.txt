@@ -12,7 +12,7 @@ A sorted | if the parts come in no order
 N No two parts may overlap. B would take the common bytes off twice, and in C a stretch would end before it begins. Join such parts first.
 N B needs a count that can be taken back, so it does not work for the largest value, for example. C does.
 X rows-left-between-excluded-runs | if the ranges that are left are wanted themselves, or the excluded places are bits
-
+X bytes-counted-into-uneven-bins | if the bytes to leave out are told by their values
 == energy-in-overlapping-bands
 P Work out the energy in 8 to 80 overlapping triangular bands of a spectrum, or spread a gain for each band back over the elements.
 K mel, filterbank, bark scale, band matrix, critical band
@@ -166,7 +166,7 @@ N The search of A has no small limit: if strangers send the data, a picture with
 N Where a side has no good cell, all versions take a fixed grey value at a distance of 9,999. B and C also stop counting there, so for a larger grid choose a larger limit.
 N B keeps four values and four distances for each cell, C one of each and two rows more.
 X last-present-entries-before-a-row | if there is one direction only, or a window that ends the search
-
+X distance-to-the-nearest-source | if one distance is wanted, to the nearest marked cell in any direction
 == point-inside-a-row-of-digits
 P Make a decimal text from 16 digits and the place of the point, with zeros in front or behind where they are needed.
 K dtoa, float to string, fixed notation, store forwarding

@@ -21,6 +21,7 @@ Search words: flood fill, connected component, scanline, union-find, bfs
 
 ## Notes
 
+- See the path `regions-of-touching-cells` if every region of the picture is wanted, not only one.
 - Return at once if the start pixel already has the new value: A and B would never end.
 - The picture has a wall of one pixel all around; without it each version needs tests at the edges.
 - In C the same line is swept again for each turn of a corridor.

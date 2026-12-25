@@ -19,7 +19,7 @@ N Memory for each sample of the block: C 8 bytes for each frequency, B 12 bytes 
 N The transforms need a block whose length is a power of two and frequencies that make whole turns in it. C to G take any length and any frequency.
 N D to G need no stored block: they can take each sample when it comes and then forget it. This use was not timed.
 N The recurrence was slower than the transform of half the length in every case, also for one frequency in a long block.
-
+X small-transform-of-any-length | if all frequencies of a short list are wanted
 == levels-over-several-window-lengths
 P Give the mean energy of the last samples for several window lengths, again and again at a fixed distance (a level meter).
 K moving average, rms, loudness, sliding window

@@ -25,6 +25,7 @@ Search words: git, priority queue, revision walk, linked list, commit
 ## Notes
 
 - See the path `implicit-heap-layout` if the heap holds plain numbers and its layout in memory is the question.
+- See the path `queue-by-priority-then-age` if the key is a float and the oldest of equal entries comes first.
 - The large steps are the heap itself, the date stored in the heap (F) and the top replaced in one step (G). The hole instead of swaps (E) gave nothing measurable here, and neither did the look at the last entry (C).
 - Three or four children gained up to 1.26 times over G, only from 300 waiting on.
 - A was not measured with 10,000 waiting.

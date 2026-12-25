@@ -24,4 +24,5 @@ Search words: special states, dfa, regex
 
 ## Notes
 
+- See the path `skip-that-may-not-pay` if the question is whether a fast search for the next useful byte pays in a state.
 - If some events need no work in the present mode, the one compare stops for them as well.

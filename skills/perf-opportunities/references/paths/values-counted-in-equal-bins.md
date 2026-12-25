@@ -27,6 +27,8 @@ Search words: multiplication, reciprocal, bucket, clamp
 
 ## Notes
 
+- See the path `bytes-counted-into-uneven-bins` if the values are bytes and the bins have different widths.
+- See the path `floats-of-a-range-counted-in-bins` if the values are 32-bit floats and many may lie outside of the range.
 - Without the correction 24 to 31 in 100 values were counted wrong when all of them lay on or next to an edge, and none in the other lists.
 - Take out NaN and values outside the range first. The upper edge belongs to the last bin.
 - Not exactly the same result: within one bin: the version without a correction puts a value on or next to an edge into the neighbour now and then; all others count alike.

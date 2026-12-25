@@ -90,4 +90,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wide-floats-in-order | Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search. | quad precision, integer compare, total order, soft float
 - width-of-packed-numbers | Choose the form in which blocks of 32-bit numbers are packed with one width for each block, pack them and unpack them. | bit packing, frame of reference, patched
 
-Pages in other lists that use a technique of this lens: 73. The lines of ../../index/compression.md name them.
+Pages in other lists that use a technique of this lens: 75. The lines of ../../index/compression.md name them.

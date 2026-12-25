@@ -32,4 +32,5 @@ Search words: conjunction, selection vector, predicate, short circuit
 - See the path `rows-that-match-any-condition` if one matching condition is enough.
 - See the path `several-filters-one-after-another` if the filters are functions on whole items.
 - See the path `order-of-conditions-learned` if the best order is not known before, or some conditions are slow.
+- See the path `inputs-that-mostly-fail-a-test` if each condition is a sum of many small tests.
 - F is a fixed order: it is right only as long as the third test is the one that drops the most.

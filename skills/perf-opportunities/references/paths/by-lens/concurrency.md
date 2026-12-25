@@ -1,4 +1,4 @@
-# Problems: concurrency (147)
+# Problems: concurrency (148)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -99,6 +99,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - recent-values-in-parallel-parts | Code a long list of settings, where a setting costs less if a history of the settings before holds it; the list is cut into parts for several threads. | range coder
 - records-to-one-consumer | Several threads send small records with a text of up to 40 bytes to one thread, which reads those of each sender in their order. | logging, mpsc, spsc, per-thread, ring buffer
 - references-handed-to-another-thread | One thread takes a reference to a buffer for each piece of work and hands the work on; a second thread gives the references back. | reference count, command buffer, refcount
+- regions-of-touching-cells-on-threads | Give every set cell of a large picture the number of its region, with several threads. | connected component, parallel union-find, labeling, stripes
 - register-one-waiter | One task waits for one event: it asks whether the event has happened, and if not, leaves its handle to be woken. | waker, async, park, future
 - requests-of-several-components | Several components of a program send requests at the same time, and the line is full at a certain number of requests. | semaphore, concurrency limit, connection pool, global limit
 - restore-block-order | Eight threads filter the blocks of a column; the kept rows must stand in the output in the order of the input. | ordered output, morsel
@@ -150,4 +151,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - work-after-overlapping-requests | Fetch 32 blocks from a slow source and decode each of them. | thread pool, async, concurrency
 - workers-for-a-changing-load | Choose how many of 32 cores work on a job whose load changes. | autoscaling, hill climbing, concurrency, utilization
 
-Pages in other lists that use a technique of this lens: 73. The lines of ../../index/concurrency.md name them.
+Pages in other lists that use a technique of this lens: 74. The lines of ../../index/concurrency.md name them.

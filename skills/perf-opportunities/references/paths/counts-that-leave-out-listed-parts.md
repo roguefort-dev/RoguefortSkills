@@ -22,5 +22,6 @@ Search words: histogram, byte frequency, excluded ranges, entropy
 ## Notes
 
 - See the path `rows-left-between-excluded-runs` if the ranges that are left are wanted themselves, or the excluded places are bits.
+- See the path `bytes-counted-into-uneven-bins` if the bytes to leave out are told by their values.
 - No two parts may overlap. B would take the common bytes off twice, and in C a stretch would end before it begins. Join such parts first.
 - B needs a count that can be taken back, so it does not work for the largest value, for example. C does.

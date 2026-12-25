@@ -1,4 +1,4 @@
-# Problems: laziness (53)
+# Problems: laziness (54)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -21,6 +21,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - format-shared-by-many-calls | Write many numbers with a parsed format that is kept, when the width may come from the call. | format string, printf
 - functions-checked-now-and-built-later | Load a program text with many functions and translate those that are called. | lazy compilation, lazy initialization
 - index-or-scan-for-a-small-part | Find the nearest vectors to a query in a part of a collection, when the parts have very different sizes. | brute force, ivf, knn
+- inputs-that-mostly-fail-a-test | Decide for many inputs whether they show a pattern: six groups of 4 to 160 small tests each give a sum, and every sum must reach its limit. | cascade, classifier, early exit, object detection
 - keep-the-last-rows | Keep the last n rows of a stream of batches, where each row must be converted. | ring buffer
 - kernel-for-this-processor | Call the version of a function or kernel that suits the processor the program runs on. | cpuid, function pointer, runtime dispatch, ifunc
 - last-matching-rows | Find the last few rows that pass a test. | zone map, late materialization
@@ -56,4 +57,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - words-that-end-in-a-zero | Cut words and numbers out of a text in a buffer, each for a function that wants a zero byte at its end. | tokenizer, null-terminated, c string, in-situ parsing, csv
 - work-memory-filled-in-several-passes | Fill a large work area in one or more passes, as the hash of a password does, and leave no secret in it. | argon2, memory hard, page fault, huge page, zeroing
 
-Pages in other lists that use a technique of this lens: 191. The lines of ../../index/laziness.md name them.
+Pages in other lists that use a technique of this lens: 192. The lines of ../../index/laziness.md name them.

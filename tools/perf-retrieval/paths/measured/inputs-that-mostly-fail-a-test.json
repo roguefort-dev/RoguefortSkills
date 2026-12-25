@@ -1,0 +1,6 @@
+{"versions":["all groups for each input","x264-016 small groups first, stop at the first failure","large groups first, stop at the first failure","sqlite-032 group by group over a list of what is left"],"cases":{
+"0.2% with the pattern":{"unit":"ns","base":{"0":219.9,"1":30.24,"2":104.9,"3":26.56},"native":{"0":289.5,"1":42.79,"2":134.9,"3":36.51}},
+"10% with the pattern":{"unit":"ns","base":{"0":220,"1":49.28,"2":116.5,"3":45.15},"native":{"0":288.9,"1":68.18,"2":151,"3":60.71}},
+"50% with the pattern":{"unit":"ns","base":{"0":220,"1":124,"2":164.9,"3":122.6},"native":{"0":289.1,"1":165.5,"2":217.5,"3":162.6}},
+"95% with the pattern":{"unit":"ns","base":{"0":220,"1":206.1,"2":212.9,"3":208.3},"native":{"0":289.2,"1":270.9,"2":278.9,"3":276.1}}
+}}

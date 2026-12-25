@@ -30,6 +30,7 @@ Search words: calendar queue, event simulation, scheduler
 - See the path `items-taken-smallest-first-after-filling` if all items are put in first and then taken out.
 - See the path `implicit-heap-layout` if the heap is larger than the cache and its layout can be changed.
 - See the path `take-the-smallest-items` if the set must also stay in order for other questions.
+- See the path `queue-by-priority-then-age` if entries with equal priority must leave in the order in which they came.
 - Items of 8 and of 32 bytes were measured. Larger ones should stay outside, with only the number and a place in the queue.
 - If a new number is often the smallest or near it, D, H and I stop after a few steps.
 - I takes a step for each item that leaves earlier than the new one, so it is slow for long queues.

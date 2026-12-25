@@ -20,6 +20,7 @@ Search words: error concealment, inpainting, interpolation, distance
 ## Notes
 
 - See the path `last-present-entries-before-a-row` if there is one direction only, or a window that ends the search.
+- See the path `distance-to-the-nearest-source` if one distance is wanted, to the nearest marked cell in any direction.
 - The search of A has no small limit: if strangers send the data, a picture with hardly any good cell takes many times as long. B and C visit each cell a fixed number of times.
 - Where a side has no good cell, all versions take a fixed grey value at a distance of 9,999. B and C also stop counting there, so for a larger grid choose a larger limit.
 - B keeps four values and four distances for each cell, C one of each and two rows more.

@@ -390,6 +390,7 @@ N D never searches again in a text that begins with many stops, even if long run
 > use: the search stands behind a call; rate: a stop every 6 bytes or more on average | ^search behind a call, (?!a stop every 2 bytes)
 N The search in the loop compares 16 bytes at once with SSE2, the one behind a call 32 bytes with AVX2. It is called through a pointer that is set when the program starts.
 N C and E were in no case the fastest, in either form.
+X machine-with-events | if the question is how to notice a match, a skip or a dead machine after each step
 
 == sliding-sum-with-bad-values
 P Give the sum of every window of w neighbouring 64-bit floats, and NaN if the window holds a NaN or an infinite value.

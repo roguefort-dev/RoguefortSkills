@@ -335,6 +335,7 @@ N F is a fixed order: it is right only as long as the third test is the one that
 X rows-that-match-any-condition | if one matching condition is enough
 X several-filters-one-after-another | if the filters are functions on whole items
 X order-of-conditions-learned | the best order is not known before, or some conditions are slow
+X inputs-that-mostly-fail-a-test | if each condition is a sum of many small tests
 == filter-whose-setting-glides
 P A low-pass filter with one kept value; its cutoff glides from sample to sample in a straight line.
 K one-pole, coefficient, sincos, smoothing, exp

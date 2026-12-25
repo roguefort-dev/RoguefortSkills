@@ -1,0 +1,261 @@
+== bytes-counted-into-uneven-bins
+P Count how many bytes of a list fall into each of 10 to 64 bins of different width; bytes outside of all bins are left out.
+K histogram, bucket, class table, byte frequency
+S same
+0 for each byte a search in the list of edges, from the first bin on
+1 each byte is compared with all edges, without a branch; the number of edges that are not above it tells the bin
+2 `highway-073` for each edge a pass that counts the bytes not below it, with sums of 8 bits for each 128 bytes; the bins are the differences between neighbouring edges
+3 `haproxy-097` a table with 256 entries tells the bin of each byte; one set of counters
+4 `haproxy-097` `zstd-119` the same table; four sets of counters take turns and are added up at the end
+5 `opencv-015` each of the 256 values is counted; then the counts of the values that belong to a bin are added up
+6 `opencv-015` `zstd-119` the same with four tables of counts that take turns
+7 a binary search in the edges for each byte
+N The time of C grows with the number of bins, because each edge is a pass of its own; the loop over the bytes in D to G stays the same.
+N The times of D to G hold making and clearing their tables, once for each list.
+N The edges must rise, and an upper edge does not belong to its bin. With edges of 8 bits the byte 255 is therefore in no bin; keep the edges in 16 bits if it has to count.
+N D to G need a table entry or a counter for each possible value. Only bytes were measured.
+X values-counted-in-equal-bins | if the bins have equal width and the values are numbers of any size
+X values-of-one-byte-counted | if every value of the byte has a counter of its own
+X counts-that-leave-out-listed-parts | if the bytes to leave out are told by their places and not by their values
+X floats-of-a-range-counted-in-bins | if the values are floats and the bins have equal width
+X counts-while-levels-are-written | if a loop writes the values and can count them at the same time
+> size: 10 bins | bytes, 10 bins, 
+> size: 24 bins, a list of 64 bytes | ^64 bytes, 24 bins, 
+> size: 24 bins, a list of 1,000 bytes or more; shape: mixed bytes | ^(1000|16384|4194304) bytes, 24 bins, (even|most)
+> size: 24 bins, a list of 1,000 bytes or more; shape: long runs of one byte | ^(1000|16384|4194304) bytes, 24 bins, long
+> size: 64 bins, a list of 64 bytes | ^64 bytes, 64 bins, 
+> size: 64 bins, a list of 1,000 bytes or more; shape: mixed bytes | ^(1000|16384|4194304) bytes, 64 bins, (even|most)
+> size: 64 bins, a list of 1,000 bytes or more; shape: long runs of one byte | ^(1000|16384|4194304) bytes, 64 bins, long
+
+== queue-by-priority-then-age
+P Take the entry with the smallest priority, a float, out of a queue, the oldest one among equals, and put in a new one that is due later and may land anywhere among the waiting ones.
+K event queue, tie break, sequence number, binary heap
+S same
+0 a sorted linked list; a new entry walks from the smallest one on past all that are not larger
+1 `duckstation-060` a sorted array with the smallest entry at the end; a new entry moves the smaller ones up, one by one
+2 `duckstation-060` `filament-003` the same, but priority and running number are one whole number of 64 bits, so one comparison decides
+3 `ffmpeg-005` a binary heap that compares the priority and, if equal, a running number
+4 `ffmpeg-005` `filament-003` a binary heap with priority and running number in one whole number of 64 bits
+5 `ffmpeg-005` `filament-003` the same heap with two children for each entry, but written like the next one
+6 `lucene-110` `filament-003` the same number in a heap with four children for each entry; the smallest child is found in a loop with a branch
+7 `lucene-110` `rayon-020` `filament-003` the same, but the smallest of the four children is chosen from two pairs without a branch
+> size: about 16 entries wait | ^16 waiting
+> size: 200 entries or more wait | ^(200|3000|100000|1000000) waiting
+N One number: turn over all bits of a negative priority and only the sign bit of any other one, and put the running number into the low half. Then the order of whole numbers without a sign is the wanted one.
+N Leave out NaN. As a whole number -0 comes before 0, so add 0.0 to each priority first if both must count as equal.
+N The running number of C to H has 32 bits. After about four billion entries it begins again, and entries with equal priority change places. A and B need none.
+N G and H as measured: an entry has 16 bytes, and the array begins so that the four children of an entry lie in one cache line.
+X queue-that-gives-the-smallest-first | if entries with equal priority may leave in any order
+X waiting-versions-by-date | if the key is a whole number such as a date
+X items-taken-smallest-first-after-filling | if all entries are put in first and then taken out
+N The place of a new entry decides for A to C. As measured, new entries landed anywhere among the waiting ones. A takes one step for each entry in front of the new one, and so do the moves of B and C. If new entries always belong near the front, A to C have little to do at any length; this was not timed.
+
+== corners-by-a-ring-of-pixels
+P Mark a pixel as a corner if 9 neighbours in a row on a ring of 16 are all brighter or all darker than it by more than a limit; its score is the largest limit for which that holds.
+K fast corner, keypoint, feature detection
+S same
+0 every pixel is tested; a corner is tested again with the limit plus 1, plus 2 and so on until it fails
+1 two opposite pairs of the ring are looked at first; then the full test, and the score comes from the smallest and the largest difference of each arc
+2 `snes9x-026` a table over the difference of two bytes says darker, brighter or neither; opposite pixels are joined with OR, the pairs with AND
+3 `opencv-063` no test: the score of every pixel, 32 side by side, and scores up to the limit become 0
+4 `opus-030` `opencv-063` for 32 pixels together two opposite pairs are tested in 16 bits; only if one of the 32 passes, the scores are worked out
+5 `ffmpeg-086` `opencv-063` the same, but the test stays in bytes, with additions that stop at 0 and 255
+6 the test of E in bytes, then an exact test of 32 pixels in bytes, then the score of each corner alone
+> shape: flat or drawn pictures, where whole blocks of 32 pixels hold no candidate | , (flat, few corners|drawn boxes), 
+> shape: rough pictures, with noise larger than the limit | , rough, 
+N D to G need rows of at least 38 pixels: the last block of a row overlaps the one before it.
+N The three outermost rows and columns get no score. The limit may be 1 to 254. With a limit of 0 a corner can have the score 0, which also means "no corner".
+N Keeping only the strongest of neighbouring corners is a step of its own and not in these times.
+
+== pattern-with-unknown-cells
+P Compare a pattern of up to 64 cells, each 0, 1 or unknown, with every entry of a list; the first entry with the fewest wrong cells wins, if they are not more than a limit.
+K hamming distance, ternary, marker, xor, three-valued
+S same
+0 cell by cell
+1 cell by cell, and an entry is left as soon as it cannot win any more
+2 one byte for each cell; all 64 are compared in 16 lanes without a branch
+3 `opencv-137` `liquiddsp-035` a word with the values and a word with a 1 for each known cell; the wrong cells are the set bits of (value XOR entry) AND known
+4 `opencv-137` `liquiddsp-035` the same, but a first loop finds only the smallest count, and a second one the first entry that has it
+5 `opencv-137` `liquiddsp-035` `dolphin-099` as D, but the whole loop is compiled for processors with an instruction that counts bits, and chosen by one test at run time
+> size: any | cells, 
+N The list holds one word for each entry in D to F, and the pattern is turned into its two words once for each search.
+N Keep the order of the bits the same in the pattern and in the list, also for a turned pattern. More than 64 cells need several words.
+N Without the instruction that counts bits D is the best of the word versions, and C is as good or better.
+X nearest-pattern-of-a-grouping | if the cells hold group numbers, and groups may be exchanged
+N E looks for the place of the smallest count without a test: leave an empty list out before.
+
+== line-through-most-points
+P Find the line that lies near most points of a list with many wrong ones: take two random points again and again, and count the points close to the line through them.
+K ransac, outlier, robust fit, random sample
+S within the choice: D, F and G try fewer lines and can miss the best one
+A known | if nothing is known about the line before
+0 2,000 lines, and all points are counted for each
+1 {known} `re2-025` two points whose line is not possible, here by its slope, are left out before the points are counted
+2 `tantivy-008` after each 64 points the count is given up if the rest cannot beat the best line any more
+3 {approximate} `opencv-026` each better line lowers the number of tries, to as many as find a line with this share of points with a chance of 99.9%
+4 {known} `re2-025` `tantivy-008` impossible pairs are left out, and counts that cannot win are given up
+5 {known approximate} `opencv-026` `re2-025` `tantivy-008` all three
+6 {known approximate} `opencv-026` `re2-025` as D, but impossible pairs are left out before the points are counted
+> size: about 100 points | ^100 points, \d+% on the line$
+> size: about 2,000 points | ^2000 points, \d+% on the line$
+U (points lost|lines counted)$ | the loss is told in a note
+N D, F and G found lines with 0.3 to 0.8% fewer points on average than the best of the 2,000 tries.
+N The number of tries is log(0.001) / log(1 - w * w), where w is the share of points near the best line so far. Stop at once if w is 1.
+N All versions drew the same pairs. Fix the start of the random numbers if a result must come out again.
+N If the best of all tries is wanted and impossible pairs can be told beforehand, take B.
+
+== unknowns-in-two-groups
+P Solve a symmetric system in which many groups of 3 unknowns are linked only to 4 shared unknowns, such as the views of a camera and the camera itself.
+K schur complement, bundle adjustment, least squares, cholesky
+S within rounding, if the matrix is not badly conditioned
+A definite | if the matrix may be other than positive definite
+0 the full matrix is filled, mostly with zeros, and eliminated with row exchanges
+1 `filament-025` the same, but a row whose factor is zero is left out of the step
+2 {definite} the full matrix and a symmetric factorisation
+3 {definite} `eigen-022` the groups stand first and the shared unknowns last; in the symmetric factorisation each row begins at its first entry that is not zero
+4 {definite} `opencv-014` no large matrix: each group is taken out with the inverse of its own 3 x 3 part, a system of the 4 shared unknowns is solved, and the groups follow from it
+> size: any | groups of 3 unknowns
+N The time holds the filling of the matrix in A to D. E needs none.
+N In E the sizes 3 and 4 stand fixed in the code; the other versions take their sizes at run time.
+N E divides by the determinant of each 3 x 3 part without a test. Test it, or add a little to the diagonal, if a group can have too few measurements.
+N If two groups are linked to each other, join them into one.
+X order-of-a-sparse-elimination | if the links form no such groups
+X solve-small-symmetric-system | if there are only 3 or 4 unknowns in all
+X equations-with-fixed-unknowns | if some unknowns are held fixed
+== equations-with-fixed-unknowns
+P Solve a symmetric system of 6 to 60 equations in which some unknowns are held fixed and come out as zero.
+K constraint, singular matrix, cholesky, eigenvalue
+S within rounding, if the equations of the free unknowns are well conditioned
+A definite | if the free unknowns can leave a singular matrix
+0 rows and columns of the fixed unknowns are set to zero; the singular matrix is solved by its eigenvalues, and those near zero are left out
+1 {definite} rows and columns are set to zero with a 1 on the diagonal; then a symmetric factorisation in full size
+2 {definite} `opencv-019` rows and columns of the free unknowns are copied into a smaller matrix; it is factorised, and the results go back to their places
+> size: any | fixed$
+N If an unknown is fixed at another value than zero, first take its column times the value off the right side, and write the value into the result at the end.
+N C: if all unknowns are fixed, the small system is empty. Handle it before the solver.
+X unknowns-in-two-groups | if the unknowns are free, but fall into groups that are linked only through a few shared ones
+X factor-positive-definite-matrix | for the way in which a larger matrix is factorised
+
+== inputs-that-mostly-fail-a-test
+P Decide for many inputs whether they show a pattern: six groups of 4 to 160 small tests each give a sum, and every sum must reach its limit.
+K cascade, classifier, early exit, object detection
+S same
+0 all six groups are worked out for each input
+2 large groups first; an input is left at the first sum that fails
+1 `x264-016` `duckdb-045` small groups first; an input is left at the first sum that fails
+3 `sqlite-032` `duckdb-045` `duckdb-049` small groups first, group by group: a list holds the inputs of a batch that are left, and is written without a branch
+> hits: up to about 10% of the inputs pass | ^(0\.2|10)% with
+> hits: about half of the inputs pass | ^50% with
+> hits: nearly all inputs pass | ^95% with
+N The gain comes from groups that are cheap and still turn inputs away. The smallest group let 44 to 100% of the inputs through, depending on the pattern.
+N D worked on batches of 1,024 inputs and needs a number for each input of a batch.
+X filter-several-conditions | if the tests are single comparisons on the columns of a table
+X order-of-conditions-learned | if nobody knows before which test is cheap and turns most away
+
+== weights-from-average-differences
+P Turn sums of squared differences over n pixels into weights: each sum is divided by n, the remainder is dropped, and the weight is an exponential of this whole average.
+K non-local means, denoise, multiply-high
+S within about 3 thousandths of the largest weight in E with the curves measured, more with a steeper one; the others give the same
+A reuse | if n or the curve changes for each few sums
+1 a division of whole numbers and an exponential for each sum
+2 {reuse} `redis-111` a division, and a table with the weight of every whole average
+3 {reuse} `redis-111` `mimalloc-028` `mgba-157` the same table; the place is the sum times 2^32 / n, rounded up, in 64 bits, then a shift by 32
+4 {reuse} `redis-111` `liquiddsp-036` the same table; the place is the sum as a 64-bit float times 1 / n, plus a small number
+0 {approximate reuse} `redis-111` `opencv-075` the sum is only shifted, by the next power of two not below n; the table is made for this other scale
+> size: any | pixels, (small differences|differences of any size)$
+U mean error$ | told with the result and in a note
+N The tables were made before the clock started. They have one entry for each possible average, here 65,026 of 16 bits, or fewer in E.
+N C is right for every n up to 257 as long as no average is above 65,025. For a larger n test the largest sums, as was done for 441.
+N If n is a power of two, a shift gives the exact average, and E has no error.
+N E: sums that lie close together share an entry, so the curve must be smooth. The mean error was below 1 thousandth of the largest weight.
+X divide-by-one-run-time-number | if the averages themselves are wanted
+X tone-curve-on-small-integers | if the values need no division before the table
+X quantise-by-one-run-time-step | if signed 16-bit numbers are divided and the quotients are the result
+
+== small-transform-of-any-length
+P Work out the real part of the Fourier transform of a short list of real numbers whose length has no useful factors: for each output the sum of all inputs times a cosine.
+K dft, goertzel, cosine table, prime length, clenshaw
+S within rounding; in lists of 1,000 numbers F and I lose about three digits more than the others
+A digits | if errors of about 0.0000000002, as in a list of 1,000 numbers near 1, are too large
+2 a cosine is worked out for each product
+0 {memory} a table of n x n cosines; one output after the other
+3 {memory} the same table; all outputs grow together, one input after the other
+1 `opencv-050` one row of n cosines; for output i the index grows by i, and n is taken off when it gets too large
+4 `opencv-050` the same for four outputs at a time
+6 {digits} `kfr-057` one cosine for each output; two running terms go from the last input to the first
+5 `opencv-050` `opus-056` one row of cosines; inputs from both ends are added first, which leaves half as many products for half as many outputs
+7 {memory} `opus-056` the table of n x n, and inputs from both ends are added first
+8 {digits} `kfr-057` `opus-056` as F, but inputs from both ends are added first, for half as many outputs
+> size: about 7 numbers | ^length 7$
+> size: 15 to 1,000 numbers | ^length (15|61|251|1021)$
+U : table$ | the size of the tables is told in a note
+N Memory for the cosines: n numbers in D to G and in I, n x n in B, C and H. H reads only a quarter of its table, the rows up to (n - 1) / 2 and the columns up to n / 2.
+N The tables were made once before the clock started. The input must be real numbers: only then are outputs i and n - i equal.
+N The time of all versions grows with the square of the length.
+X dft-of-composite-size | if the length has small factors
+X levels-of-a-few-frequencies | if only a few outputs are wanted
+
+== list-that-changed-a-little
+P Put a list in order again that was sorted and has changed a little, such as the places where the edges of a shape cross one picture line after the other.
+K nearly sorted, bubble sort, insertion sort
+S same
+A unstable | if equal items must keep their order
+0 passes that exchange neighbours, each one item shorter than the last, until a pass finds nothing
+1 the same without a branch; the item that is carried along stays in a register
+2 passes that exchange neighbours, each only up to the last exchange of the one before
+3 the same without a branch; the item that is carried along stays in a register
+4 `dav1d-004` insertion sort
+5 `dav1d-004` insertion sort that keeps the largest item so far in a register, so that an item in its place costs one comparison
+6 the stable sort of the library
+7 {unstable} `duckdb-004` the unstable sort of the library
+> order: in most calls nothing has changed | , still in order$
+> size: about 8 items; order: one or two items have moved | ^8 items, (one pair of neighbours changed|a tenth moved by a few places|one small item at the end)$
+> size: 64 items or more; order: a tenth of the items moved by a few places | ^(64|1000) items, a tenth moved by a few places$
+> size: 64 items or more; order: one pair of neighbours exchanged | ^(64|1000) items, one pair of neighbours changed$
+> size: 64 items or more; order: one small item came to the end | ^(64|1000) items, one small item at the end$
+U , any order$ | a list in no order is another problem, with pages of its own
+N If the list can also come in any order, take the sort of the library: the time of A to F grows with the square of the length then.
+N The items were whole numbers of 64 bits, with a cheap comparison. All times hold one copy of the list.
+X sort-few-small-items | if up to 8 items come in any order
+X sort-partly-ordered | if a long column has to be sorted once and may already be partly in order
+X rows-slightly-out-of-order | if new rows arrive in batches and some are late
+X sort-keys-in-a-small-range | if the list is long and its keys are whole numbers that lie close together
+
+== same-float-sum-on-any-threads
+P Add up a long list of floats on several threads so that the sum has the same bits for any number of threads.
+K reproducible, deterministic, parallel, reduction
+S within rounding; the sum of A changes with the number of threads, the others do not
+A loose | if the last digits must not depend on the number of threads
+0 {loose} the list is cut into as many parts as there are threads
+1 `opencv-121` always 16 parts, which are shared out among the threads; one thread adds the 16 sums in order
+2 `opencv-121` the same with 64 parts
+3 `opencv-121` 64 parts, which the threads take one after the other from a common counter
+4 `eigen-005` blocks of 4,096 numbers, shared out among the threads; their sums are added in pairs, then the pairs in pairs
+> size: about 4,000 numbers; threads: one | ^4096 numbers, 1 threads$
+> size: about 4,000 numbers; threads: 4 to 6 | ^4096 numbers, [46] threads$
+> size: 100,000 numbers or more; threads: 1 to 6 | ^(100000|8000000) numbers, \d threads$
+> use: the error counts more than the time | : error$ | @billionths
+U change with the threads$ | it is 0 for B to E
+N The threads were awake and waiting, each on a core of its own. Starting or waking threads for each sum comes on top.
+N The sum inside a part must be fixed too: always the same number of lanes, on every processor.
+N Let each thread write its sums to cache lines of its own.
+N No more threads can help than there are parts: 16 in B. In E a list of up to 4,096 numbers is one block, so one thread does all the work.
+X sum-of-floats | if one thread adds up the list
+N Do not cut a list of about 4,000 numbers: one thread took about half the time of 4 or 6. The case with 4 to 6 threads is for a caller that has to use them.
+
+== floats-of-a-range-counted-in-bins
+P Count how many 32-bit floats fall into each of 256 bins of equal width; values outside of the range and NaN are left out.
+K histogram, float to int, saturating, clamp, bucket
+S within rounding at the edges: C to E may drop a value just below the upper end that A and B count; D and E may also put a value just below an edge between two bins into the next bin
+0 each value is turned into the number of its bin by a conversion that is safe for all values; then the value is compared with the range
+1 the value is compared with the range first; then the plain conversion instruction
+2 `luajit-067` the plain conversion instruction for every value; what does not fit becomes a number that fails the one test of the bin
+3 `cmsisdsp-031` minimum and maximum instructions limit the value to one place before the first and one behind the last bin; then the plain conversion and no test; the two spare places are cleared at the end
+4 `cmsisdsp-031` `netty-104` the same in two loops: the places of 1,024 values, then the counting
+> hits: up to about a third of the values lie outside | , (all inside|1% outside|30% outside)$
+> hits: nearly all values lie outside | , 95% outside$
+N D and E: the maximum with 0 must give 0 for NaN. With the x86 instruction this depends on the order of the two operands.
+N C was measured on x86, where a value that does not fit becomes the smallest whole number. On processors that turn NaN into 0, such as ARM, C would count NaN in the first bin.
+X values-counted-in-equal-bins | if no value lies outside, or a value on an edge must be put right
+X float-to-table-index | if values outside count for the first and the last entry
+X bytes-counted-into-uneven-bins | if the values are bytes

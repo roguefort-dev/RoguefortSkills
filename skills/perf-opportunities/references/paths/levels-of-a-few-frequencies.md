@@ -25,6 +25,7 @@ Search words: goertzel, dft, frequency, sine, tone detection
 
 ## Notes
 
+- See the path `small-transform-of-any-length` if all frequencies of a short list are wanted.
 - Memory for each sample of the block: C 8 bytes for each frequency, B 12 bytes and A 24 whatever the number of frequencies, D to G none. So C needs less than B for one frequency and more from two on. If neither has room, take G.
 - The transforms need a block whose length is a power of two and frequencies that make whole turns in it. C to G take any length and any frequency.
 - D to G need no stored block: they can take each sample when it comes and then forget it. This use was not timed.

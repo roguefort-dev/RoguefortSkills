@@ -35,6 +35,7 @@ Search words: sorting network, insertion sort, bvh, small sort
 
 - See the path `short-lists-by-falling-score` if the lists are sorted by falling score and may have more than 8 items.
 - See the path `visit-hit-children` if the items are the children of a tree node that a ray hits.
+- See the path `list-that-changed-a-little` if the list was in order before and only one or two items moved.
 - F takes keys that differ only in their last 3 bits as equal.
 - A mask in plain code, as in C, does not guarantee code without a branch: with 3 items C still took longer on random keys than on sorted ones in the plain build. Time it with keys in random order, for each size.
 - C, D, F and G need a list of steps for each size. A size without a list falls back to insertion with its branches.

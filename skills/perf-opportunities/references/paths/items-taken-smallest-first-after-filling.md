@@ -28,5 +28,6 @@ Search words: heapsort, priority queue, quickselect
 - See the path `queue-that-gives-the-smallest-first` if each item that leaves is followed by a new one.
 - See the path `heap-from-an-unsorted-array` for the order in which an array is turned into a heap.
 - See the path `best-n-of-many-values` if you need the first few and never the rest.
+- See the path `queue-by-priority-then-age` if entries come and go all the time, and the oldest of equal ones leaves first.
 - Items may still be put into a heap later; a sorted array would have to move many items for each.
 - Not exactly the same result: within the order of items with equal numbers.

@@ -629,6 +629,7 @@ S same
 X points-at-the-same-place | if only points at exactly the same place count
 N If many points share almost the same x, sort by the sum; if many share almost the same sum, sort along an axis.
 N Look a little further than one or three tolerances: the sums are rounded, and a pair at the edge could be missed.
+X points-that-keep-a-distance | if points that lie too near a kept one are dropped
 == polynomial-fitted-to-each-window
 P Smooth values by fitting a polynomial to each window by least squares and taking its value in the middle.
 K savitzky-golay, convolution, fir, symmetric, coefficient

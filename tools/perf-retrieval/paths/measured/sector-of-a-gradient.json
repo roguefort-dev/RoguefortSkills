@@ -1,0 +1,14 @@
+{"versions":["astcenc-045 rough angle","libvips-036 adapted, 9 bits of each","angle by the library","opencv-077 slopes, with branches","opencv-077 slopes, all comparisons joined","smaller size against the larger, in 16 bits"],"cases":{
+"256 gradients small, as in a picture: other sector":{"unit":"in 1000","base":{"0":2.289,"1":61.2},"native":{"0":2.289,"1":61.2}},
+"256 gradients small, as in a picture":{"unit":"ns","base":{"0":1.17,"1":0.6048,"2":19.69,"3":0.6418,"4":0.5488,"5":0.2073},"native":{"0":0.1701,"1":0.5019,"2":18.87,"3":0.1136,"4":0.1158,"5":0.04686}},
+"256 gradients spread evenly: other sector":{"unit":"in 1000","base":{"0":2.846,"1":2.285},"native":{"0":2.846,"1":2.285}},
+"256 gradients spread evenly":{"unit":"ns","base":{"0":1.169,"1":0.6197,"2":20.49,"3":0.6428,"4":0.5484,"5":0.2066},"native":{"0":0.1701,"1":0.5104,"2":19.71,"3":0.1136,"4":0.1164,"5":0.04683}},
+"65536 gradients small, as in a picture: other sector":{"unit":"in 1000","base":{"0":2.155,"1":61.07},"native":{"0":2.155,"1":61.07}},
+"65536 gradients small, as in a picture":{"unit":"ns","base":{"0":1.207,"1":0.5755,"2":19.6,"3":0.6371,"4":0.5378,"5":0.1921},"native":{"0":0.1643,"1":0.4995,"2":18.79,"3":0.1075,"4":0.1109,"5":0.04309}},
+"65536 gradients spread evenly: other sector":{"unit":"in 1000","base":{"0":2.834,"1":2.182},"native":{"0":2.834,"1":2.182}},
+"65536 gradients spread evenly":{"unit":"ns","base":{"0":1.206,"1":0.577,"2":20.49,"3":0.6372,"4":0.54,"5":0.1913},"native":{"0":0.1644,"1":0.5021,"2":19.67,"3":0.1066,"4":0.1104,"5":0.043}},
+"4194304 gradients small, as in a picture: other sector":{"unit":"in 1000","base":{"0":2.14,"1":60.82},"native":{"0":2.14,"1":60.82}},
+"4194304 gradients small, as in a picture":{"unit":"ns","base":{"0":1.218,"1":0.5867,"2":19.54,"3":0.6375,"4":0.538,"5":0.1922},"native":{"0":0.1639,"1":0.5014,"2":18.93,"3":0.1069,"4":0.11,"5":0.04282}},
+"4194304 gradients spread evenly: other sector":{"unit":"in 1000","base":{"0":2.9,"1":2.242},"native":{"0":2.9,"1":2.242}},
+"4194304 gradients spread evenly":{"unit":"ns","base":{"0":1.217,"1":0.5839,"2":20.5,"3":0.6372,"4":0.5426,"5":0.1952},"native":{"0":0.1646,"1":0.5017,"2":19.74,"3":0.1067,"4":0.1096,"5":0.0428}}
+}}

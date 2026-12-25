@@ -70,6 +70,7 @@ A coarse | if an error of 0.08 radian is too large
 N For the vector (0, 0) the library gives 0, but B to F give NaN and G some angle: test for it if it can occur.
 X direction-of-gradient-vectors | if x and y are whole numbers and 256 steps are enough
 X small-angle-between-two-signals | if the angle is a small error between a sample and its reference
+X sector-of-a-gradient | if only one of four directions is wanted
 == append-to-rows-of-a-packed-table
 P Items arrive for rows in any order; collect them by row, then read the table row by row.
 K csr, sparse matrix, counting sort, scatter
@@ -703,6 +704,7 @@ A last | if an error of 4 units in the last place is too large
 > shape: each number depends on the result before | ^each waits
 N M and N, the guess from the bits with steps without a division, are off by less than 1 unit in the last place; the function of the library is off by more.
 X cube-root-of-array | for 32-bit floats
+X undo-a-lens-curve | if the cube root is part of the closed formula for x + k * x^3 = y
 == curves-mostly-outside-the-view
 P Cut curves into lines that are flat enough, for a view that shows only a part of them.
 K bezier, flatten, tessellation, tolerance, clip
