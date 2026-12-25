@@ -1,0 +1,10 @@
+{"versions":["write the number into the file","aeron-129 write it into the reply","a file in a folder","the file, once written back","a temporary file","dolphin-130 memory without a file","map, copy, unmap","duckstation-074 stays mapped"],"cases":{
+"list 8192 records of a mapped file":{"unit":"ms","base":{"0":4.058,"1":0.1163},"native":{"0":7.777,"1":0.1574}},
+"the same and until the disk has caught up":{"unit":"ms","base":{"0":12.09,"1":0.8716},"native":{"0":15.6,"1":1.014}},
+"4 MB of shared memory: make, use, drop":{"unit":"ms","base":{"2":2.284,"3":5.415,"4":2.032,"5":2.098},"native":{"2":1.976,"3":5.021,"4":2.112,"5":1.975}},
+"64 MB of shared memory: make, use, drop":{"unit":"ms","base":{"2":34,"3":51.73,"4":33.76,"5":39.82},"native":{"2":36.42,"3":53.59,"4":36.45,"5":43.17}},
+"write 256 bytes into a shared buffer":{"unit":"us","base":{"6":2.055,"7":0.007},"native":{"6":2.049,"7":0.0066}},
+"write 4096 bytes into a shared buffer":{"unit":"us","base":{"6":2.071,"7":0.041},"native":{"6":2.118,"7":0.0437}},
+"write 65536 bytes into a shared buffer":{"unit":"us","base":{"6":11.14,"7":0.9695},"native":{"6":11.63,"7":1.011}},
+"write 1048576 bytes into a shared buffer":{"unit":"us","base":{"6":191.8,"7":22.76},"native":{"6":186.1,"7":21.16}}
+}}

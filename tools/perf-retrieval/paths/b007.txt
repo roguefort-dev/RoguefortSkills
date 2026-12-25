@@ -155,6 +155,7 @@ A array | if there is only one number at a time
 X bits-under-a-mask-from-outside | if the mask is different for each number
 N The extract instruction is very slow on AMD processors before Zen 3: take the steps with constant masks there.
 N The places that D reads depend on the number: not for secrets.
+X packed-bits-spread-to-bytes | if each bit must become a byte of its own
 == bits-under-a-mask-from-outside
 P Pack together the bits of a word that a mask selects, with another mask for each word.
 S same
@@ -302,7 +303,7 @@ A end | if the end of the wanted range is not known
 > order: only every tenth block is wanted | ^every tenth block, 50 of them$
 > order: only every tenth block is wanted; use: the bytes read count | ^every tenth block.*KB read | @KB
 N Measured with reads past the cache of the system: with its cache in between, small requests cost far less.
-
+X pages-missing-in-a-cache | if some of the blocks are already in a cache of the program
 == own-block-tested-before-release
 M blocks-kept-in-a-list-by-the-allocator
 P An allocator keeps its live blocks in a linked list and shall notice when somebody gives back an address that is not its own.
@@ -351,7 +352,8 @@ A even | if items cost different time, or if some threads may start late
 U plan made$ | making the list of tasks takes a few ns for each table, little beside the tasks
 N This is a counted model: 8 threads, 300 ns to start a task, 15 ns for each piece in it. Measure what a task costs in your pool.
 N Items must be independent of each other.
-
+X parallel-loop-hand-out | if the question is how the pieces reach threads that run already
+X parts-of-very-different-size-as-tasks | if a task is dear to start, or the parts differ from a few rows to millions
 == blocks-read-once-through-a-cache
 P Blocks are read and unpacked through a cache of limited size, and scans read many blocks that nobody asks for again.
 S same
@@ -977,7 +979,7 @@ X message-in-pieces | if the data lies in memory in several pieces
 N This is a counted model with assumed costs for a call, a copied KB and a moved page: measure them on your system.
 N What waits in the writer's buffer must be sent before data goes past it.
 N A pipe from a pool must be empty before it goes back; throw it away after an error.
-
+X file-sent-over-a-connection | if the source is a whole file
 == message-in-pieces
 M bytes-passed-between-two-ends
 P Send a message that lies in memory in several pieces.

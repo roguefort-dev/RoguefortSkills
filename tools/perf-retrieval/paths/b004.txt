@@ -451,6 +451,7 @@ N All files were in the cache of the system. Reading a mapping of a file that is
 N B, and C for larger files, read with the size from the last check: if a file was cut short since, the read gives fewer bytes and must not be repeated for ever.
 N An empty file cannot be mapped: E needs a branch for it.
 N Measured on Windows; what opening a file costs differs much between systems.
+X open-file-cache | if only the open file and its size are needed
 == small-groups-of-costly-terms
 P Many small groups, each the sum of a few sines of 32-bit floats.
 S within rounding: the error of the polynomial is about that of the library for arguments up to about 1,000

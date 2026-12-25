@@ -1,0 +1,8 @@
+{"versions":["list of the last sends","dragonfly one stored time","kafka-169 credits filled at each call","memcached-144 credits in ticks of 1 ms","curl-018 rate of 8 samples","lock around the list","lock around the stored time","envoy-122 stored time by compare and swap"],"cases":{
+"1 senders, at the limit":{"unit":"ns","base":{"0":27.7,"1":2.179,"2":7.489,"3":0.831,"4":2.016},"native":{"0":41.9,"1":2.257,"2":6.697,"3":0.8135,"4":1.948}},
+"1 senders, far below the limit":{"unit":"ns","base":{"0":18.35,"1":0.752,"2":3.232,"3":0.837,"4":2},"native":{"0":37.21,"1":0.7235,"2":3.129,"3":0.8185,"4":1.927}},
+"1000 senders, at the limit":{"unit":"ns","base":{"0":34.2,"1":0.768,"2":1.415,"3":0.8955,"4":2.498},"native":{"0":42.62,"1":0.766,"2":1.133,"3":0.9035,"4":2.497}},
+"1000000 senders, at the limit":{"unit":"ns","base":{"0":21.19,"1":1.657,"2":2.416,"3":1.857,"4":17.64},"native":{"0":22.08,"1":1.702,"2":1.965,"3":2.001,"4":18.1}},
+"one limiter, 2 threads":{"unit":"ns","base":{"5":95.73,"6":41.02,"7":9.99},"native":{"5":110.1,"6":45.13,"7":10.13}},
+"one limiter, 8 threads":{"unit":"ns","base":{"5":1260,"6":616,"7":41.73},"native":{"5":1334,"6":631,"7":41.52}}
+}}

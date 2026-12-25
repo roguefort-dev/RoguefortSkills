@@ -241,7 +241,7 @@ Why it is faster: Preparing a block costs a pass over memory. In the case of a s
 Applies elsewhere: Web / backend: Keep a compiled filter or a sorted lookup list between batches when only the batch changes. • Native / systems: Skip a repeated upload or state setup when the bound buffer is the same as in the previous step. • Audio / DSP / graphics: Reuse the transformed impulse response for all signal blocks when it has one partition. • Embedded: Do not reload a coefficient bank into the accelerator if the last job left it there.
 Watch out: The test must cover all loops that change the content of the buffer. A later change of the block sizes can break it silently.
 Seen in Eigen: bcf9bb5c1f 2015-02-26 Added the flag: only the rows are blocked, the depth and the columns fit in one block, so the right side is packed in the first pass only.
-Where it doesn't help: when each block already has many rows, such as 96: it gained only 1.0-1.06x; with 12 or 24 rows it gave 1.1-1.4x
+Where it doesn't help: when each block already has many rows, such as 96: it gained only 1.0-1.08x; with 12 or 24 rows it gave 1.1-1.7x
 
 ### eigen-035 — Separate the analysis of the structure from the work on the values
 Lens: caching · Source: Eigen · Also: .NET
@@ -268,7 +268,7 @@ Why it is faster: The strip that was just loaded is reused by several tiles befo
 Applies elsewhere: Web / backend: When rows are narrow, process more rows per batch so that the lookup table in cache is reused. • Native / systems: Derive batch counts from bytes, not from a fixed number of items. • Audio / DSP / graphics: With a short filter, process more channels or lines per pass over the coefficients. • Embedded: Fill the whole scratch memory with as many short lines as fit, not with one.
 Watch out: The right budget depends on the machine: the project later relaxed it on x86. Guard against a zero or negative room.
 Seen in Eigen: 58740ce4c6 2015-03-06 Replaced a switch between two loop orders at a depth of 48 by a computed number of rows per panel, so that a small depth still fills the 32 KB first cache. • 2517fb8d27 2026-04-18 Uses a fraction of the second cache as the budget on modern x86. A comment explains that the first-to-second-level traffic is cheap there and more passes cost loop overhead.
-Where it doesn't help: for very wide products, 6,000 columns: the usual height ran 1.11-2.5x faster • from an inner dimension of 16 on: it changed nothing
+Where it doesn't help: for wide products, 1,000 columns or more: filling the cache with rows ran at 0.89-1.13x of the usual height; at most 24 rows gave 1.0-1.16x • from an inner dimension of 16 on: it changed nothing
 
 ### eigen-054 — Use plain narrow stores when the next instructions load the data again
 Lens: cpu-microopt · Source: Eigen

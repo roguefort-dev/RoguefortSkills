@@ -1,0 +1,11 @@
+{"versions":["start: both parts computed","kafka-071: kept while the version is the same","postgresql-109","jemalloc-006: 64 direct entries and 8 victims","hash map of the library, emptied at 8,192","start: stored when all is finished","stockfish-041"],"cases":{
+"few inputs change in 2%, 200 values":{"unit":"ns","base":{"0":482.4,"1":19.19,"2":11.49,"3":15.93,"4":17.75},"native":{"0":484.9,"1":19.72,"2":12.1,"3":16.01,"4":17.3}},
+"few inputs change in 20%, 200 values":{"unit":"ns","base":{"0":484.7,"1":100.2,"2":13.54,"3":59.75,"4":17.92},"native":{"0":484.9,"1":96.65,"2":14.13,"3":60.96,"4":17.38}},
+"few inputs change in 20%, 5000 values":{"unit":"ns","base":{"0":484.7,"1":98.91,"2":36.62,"3":94.79,"4":20.87},"native":{"0":484.9,"1":99.05,"2":37.67,"3":94.73,"4":20.48}},
+"few inputs change in 20%, 100000 values":{"unit":"ns","base":{"0":484.8,"1":102.7,"2":84.54,"3":103,"4":68.62},"native":{"0":484.9,"1":102.8,"2":84.99,"3":103,"4":68.13}},
+"few inputs change in 100%, 5000 values":{"unit":"ns","base":{"0":484.7,"1":483.5,"2":109.4,"3":465.8,"4":23.63},"native":{"0":484.9,"1":486.1,"2":109.6,"3":465.2,"4":23.31}},
+"few inputs change in 100%, always new values":{"unit":"ns","base":{"0":484.7,"1":484.1,"2":486.2,"3":488.1,"4":497},"native":{"0":484.9,"1":486.9,"2":486.2,"3":487.5,"4":495}},
+"30% stop after the base value":{"unit":"ns","base":{"5":625,"6":539.5},"native":{"5":625.4,"6":539.5}},
+"70% stop after the base value":{"unit":"ns","base":{"5":537.1,"6":287.4},"native":{"5":537.2,"6":287.3}},
+"95% stop after the base value":{"unit":"ns","base":{"5":480.2,"6":149.9},"native":{"5":484,"6":146.7}}
+}}

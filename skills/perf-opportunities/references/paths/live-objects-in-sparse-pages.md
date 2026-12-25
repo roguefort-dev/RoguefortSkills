@@ -18,4 +18,5 @@ Problem: Move the living objects of a heap out of nearly empty pages, so that pa
 ## Notes
 
 - See the path `page-for-a-new-object` if the question is where new objects go.
+- See the path `pages-to-fill-after-a-clean-up` if objects cannot be moved.
 - Every pointer to an object that moves must be found and changed. A needs room for all living objects a second time.

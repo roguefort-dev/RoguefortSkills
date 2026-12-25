@@ -1,0 +1,16 @@
+{"versions":["hash table of keys, then sorted","number of the parent beside each child","rocksdb-001, halves in the sorted parent rows","lucene-112, next set bit","number of the parent, parents marked as bits"],"cases":{
+"2 children on average, 1 in 2 matches":{"unit":"ns","base":{"0":11.99,"1":1.949,"2":16.35,"3":2.208},"native":{"0":11.81,"1":2.007,"2":16.37,"3":2.089}},
+"2 children on average, 1 in 2 matches, children in any order":{"unit":"ns","base":{"0":21.36,"4":1.043},"native":{"0":22.39,"4":0.9919}},
+"2 children on average, 1 in 100 matches":{"unit":"ns","base":{"0":11.72,"1":1.726,"2":15.99,"3":1.074},"native":{"0":11.18,"1":1.918,"2":15.95,"3":1.055}},
+"2 children on average, 1 in 100 matches, children in any order":{"unit":"ns","base":{"0":21.39,"4":5.985},"native":{"0":24.1,"4":5.87}},
+"2 children on average, 1 in 10000 matches":{"unit":"ns","base":{"0":12.43,"1":2,"2":29.32,"3":1.272},"native":{"0":12.63,"1":2.127,"2":29.48,"3":1.252}},
+"2 children on average, 1 in 10000 matches, children in any order":{"unit":"ns","base":{"0":19.61,"4":36.24},"native":{"0":21.94,"4":37.5}},
+"2 children on average, memory for the link":{"unit":"bytes per child","base":{"1":4,"2":2.001,"3":0.1875},"native":{"1":4,"2":2.001,"3":0.1875}},
+"20 children on average, 1 in 2 matches":{"unit":"ns","base":{"0":7.147,"1":0.8578,"2":3.634,"3":0.7767},"native":{"0":6.906,"1":0.7772,"2":3.641,"3":0.7632}},
+"20 children on average, 1 in 2 matches, children in any order":{"unit":"ns","base":{"0":20.14,"4":0.771},"native":{"0":21.57,"4":0.7342}},
+"20 children on average, 1 in 100 matches":{"unit":"ns","base":{"0":12.54,"1":4.08,"2":15.31,"3":2.454},"native":{"0":11.7,"1":3.975,"2":14.57,"3":2.525}},
+"20 children on average, 1 in 100 matches, children in any order":{"unit":"ns","base":{"0":27.26,"4":5.807},"native":{"0":29.62,"4":6.106}},
+"20 children on average, 1 in 10000 matches":{"unit":"ns","base":{"0":11.89,"1":4.169,"2":27.51,"3":3.386},"native":{"0":11.15,"1":4.105,"2":27.12,"3":3.695}},
+"20 children on average, 1 in 10000 matches, children in any order":{"unit":"ns","base":{"0":23.89,"4":12.43},"native":{"0":26.22,"4":14.24}},
+"20 children on average, memory for the link":{"unit":"bytes per child","base":{"1":4,"2":0.2002,"3":0.1313},"native":{"1":4,"2":0.2002,"3":0.1313}}
+}}

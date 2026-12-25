@@ -1,0 +1,13 @@
+{"versions":["start: all parts, or up to a single one","redis-049 stop when all requested","postgresql-035: up to the last one wanted","sqlite-080: decoded parts kept beside"],"cases":{
+"one early part, another header each time":{"unit":"ns","base":{"0":11.03,"1":11.32,"2":11.3,"3":12.14},"native":{"0":10.47,"1":10.91,"2":10.39,"3":11.43}},
+"one early part, four questions for one header":{"unit":"ns","base":{"0":7.086,"1":7.236,"2":7.396,"3":5.962},"native":{"0":6.779,"1":6.968,"2":6.91,"3":5.647}},
+"two early parts, another header each time":{"unit":"ns","base":{"0":91.55,"1":25.36,"2":25.18,"3":27.16},"native":{"0":91,"1":24.57,"2":24.03,"3":25.93}},
+"two early parts, four questions for one header":{"unit":"ns","base":{"0":52.48,"1":14.64,"2":14.64,"3":9.895},"native":{"0":54.95,"1":14.51,"2":13.64,"3":9.386}},
+"an early and a middle part, another header each time":{"unit":"ns","base":{"0":90.63,"1":56.45,"2":57.13,"3":60.65},"native":{"0":91.3,"1":54.42,"2":54.27,"3":58.58}},
+"an early and a middle part, four questions for one header":{"unit":"ns","base":{"0":53.3,"1":37.02,"2":37.98,"3":18.34},"native":{"0":53.9,"1":36.47,"2":36.17,"3":17.75}},
+"two late parts, another header each time":{"unit":"ns","base":{"0":90.65,"1":91.85,"2":92.3,"3":97.42},"native":{"0":91.1,"1":87.45,"2":88.65,"3":94.35}},
+"two late parts, four questions for one header":{"unit":"ns","base":{"0":52.65,"1":52.75,"2":52.98,"3":27.69},"native":{"0":53.58,"1":51.73,"2":50.38,"3":26.71}},
+"all parts, another header each time":{"unit":"ns","base":{"0":90.9,"1":91.78,"2":92.22,"3":106},"native":{"0":91.3,"1":87.47,"2":87.92,"3":100.6}},
+"mixed questions, another header each time":{"unit":"ns","base":{"0":68.58,"1":38.03,"2":39.75,"3":40.98},"native":{"0":68.03,"1":37.02,"2":37.42,"3":39.3}},
+"mixed questions, four questions for one header":{"unit":"ns","base":{"0":48.88,"1":33.62,"2":34.85,"3":24.66},"native":{"0":50.33,"1":32.39,"2":32.63,"3":23.56}}
+}}

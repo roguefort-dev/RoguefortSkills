@@ -1,0 +1,11 @@
+{"versions":["in the order of the list","emptiest first (bad case)","jemalloc-146 fill the fullest page first","jemalloc-146 adapted: 8 groups by fullness","jemalloc-139 adapted: lowest page number first","mimalloc-002 the fullest of 4 candidates"],"cases":{
+"short and long lives mixed, per object made":{"unit":"ns","base":{"0":12.12,"1":14.34,"2":14.34,"3":12.72,"4":12.16,"5":14.94},"native":{"0":7.083,"1":8.458,"2":8.431,"3":7.457,"4":7.116,"5":8.815}},
+"short and long lives mixed: pages held, mean":{"unit":"pages","base":{"0":71.2,"1":71.78,"2":71.51,"3":71.55,"4":71.2,"5":71.53},"native":{"0":71.2,"1":71.78,"2":71.51,"3":71.55,"4":71.2,"5":71.53}},
+"short and long lives mixed: pages held, least":{"unit":"pages","base":{"0":71,"1":71,"2":71,"3":71,"4":71,"5":71},"native":{"0":71,"1":71,"2":71,"3":71,"4":71,"5":71}},
+"a wave: the living set swells and shrinks, per object made":{"unit":"ns","base":{"0":21.71,"1":30.26,"2":27.85,"3":23.8,"4":22.96,"5":25.22},"native":{"0":18.32,"1":24.07,"2":22.42,"3":19.97,"4":19.62,"5":20.34}},
+"a wave: the living set swells and shrinks: pages held, mean":{"unit":"pages","base":{"0":288.4,"1":304.3,"2":292.5,"3":291.3,"4":286.6,"5":287.8},"native":{"0":288.4,"1":304.3,"2":292.5,"3":291.3,"4":286.6,"5":287.8}},
+"a wave: the living set swells and shrinks: pages held, least":{"unit":"pages","base":{"0":263,"1":303,"2":262,"3":267,"4":255,"5":257},"native":{"0":263,"1":303,"2":262,"3":267,"4":255,"5":257}},
+"nearly all die at once, few stay for long, per object made":{"unit":"ns","base":{"0":9.502,"1":10.9,"2":11.02,"3":9.871,"4":9.566,"5":10.95},"native":{"0":4.774,"1":5.206,"2":5.476,"3":5.197,"4":4.813,"5":5.602}},
+"nearly all die at once, few stay for long: pages held, mean":{"unit":"pages","base":{"0":36,"1":36,"2":36,"3":36,"4":36,"5":36},"native":{"0":36,"1":36,"2":36,"3":36,"4":36,"5":36}},
+"nearly all die at once, few stay for long: pages held, least":{"unit":"pages","base":{"0":36,"1":36,"2":36,"3":36,"4":36,"5":36},"native":{"0":36,"1":36,"2":36,"3":36,"4":36,"5":36}}
+}}

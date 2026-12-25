@@ -22,6 +22,7 @@ Problem: Copy a few hundred small files into a new tree of folders.
 
 ## Notes
 
+- See the path `pass-file-on` if it is one file, or a few large ones.
 - If a link fails once because the system cannot do it, remember that and copy the rest (`nginx-120`), through a temporary file if others may look.
 - Measured on Windows. Virus scanners and the file system take a large part of these times: measure on the system that counts.
 - D, E and F write only the bytes. A copy by path also takes over permissions or attributes: set them yourself if they count.

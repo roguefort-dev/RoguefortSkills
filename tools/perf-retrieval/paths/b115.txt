@@ -41,6 +41,7 @@ A others-wait | if the other tasks must get their turns while items are passed
 > use: the number of turns counts; shape: hardly any other task is ready | , 0 other tasks: turns$ | @turns
 > use: the number of turns counts; shape: many other tasks are ready | , 20 other tasks: turns$ | @turns
 N If the two tasks of B never sleep, the others get no turn at all. Limit how many turns in a row they may take.
+X partners-that-wake-each-other | if two tasks answer each other while other tasks compute, on one or more threads
 == items-crowded-in-a-grid-cell
 P Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid.
 S within the order in which a query finds the items
@@ -167,7 +168,7 @@ X common-ancestors-in-a-history | if two marks spread through a history of versi
 N When the number of the round wraps around, C and G must clear all marks once.
 N E and F need one bit for each record, D eight, the others 32 as written here.
 A numbered | if the records are known by address only and have no small numbers
-
+X objects-marked-through-a-graph | if the objects lie anywhere in a large memory and must be opened to see their references
 == items-that-arrive-at-the-front
 P Build a list whose new items mostly go to its front, then read it in order.
 S same

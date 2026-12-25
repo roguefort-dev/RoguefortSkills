@@ -1,0 +1,10 @@
+{"versions":["one counter after the other","velox-107 split packed halves into even and odd, bytes by the compiler","the same split in 64-bit words","highway-024 table for two bytes (adaptation)","velox-107 split packed halves into even and odd, AVX2","dolphin-006 a byte for each counter"],"cases":{
+"16 counters, any value: ns per counter":{"unit":"ns","base":{"0":0.6898,"1":0.1865,"2":0.3337,"3":0.3344,"4":0.2431},"native":{"0":0.6935,"1":0.4346,"2":0.2564,"3":0.2979,"4":0.4693}},
+"16 counters, mostly small: ns per counter":{"unit":"ns","base":{"0":0.7251,"1":0.1891,"2":0.3383,"3":0.339,"4":0.2465},"native":{"0":0.7289,"1":0.4408,"2":0.2589,"3":0.3045,"4":0.4738}},
+"2048 counters, in cache, any value: ns per counter":{"unit":"ns","base":{"0":2.597,"1":0.0169,"2":0.1271,"3":0.196,"4":0.0113,"5":0.02},"native":{"0":2.287,"1":0.0099,"2":0.0566,"3":0.1951,"4":0.0112,"5":0.0162}},
+"2048 counters, in cache, mostly small: ns per counter":{"unit":"ns","base":{"0":1.255,"1":0.0169,"2":0.1267,"3":0.1913,"4":0.0113,"5":0.0213},"native":{"0":1.656,"1":0.0099,"2":0.0565,"3":0.1915,"4":0.0114,"5":0.0175}},
+"2048 counters, from memory, any value: ns per counter":{"unit":"ns","base":{"0":2.882,"1":0.017,"2":0.1247,"3":0.1988,"4":0.0121},"native":{"0":2.868,"1":0.0108,"2":0.0565,"3":0.1998,"4":0.012}},
+"2048 counters, from memory, mostly small: ns per counter":{"unit":"ns","base":{"0":2.204,"1":0.0169,"2":0.1254,"3":0.1908,"4":0.0119},"native":{"0":2.149,"1":0.0106,"2":0.0562,"3":0.1908,"4":0.0122}},
+"2 million counters, any value: ns per counter":{"unit":"ns","base":{"0":2.858,"1":0.0182,"2":0.1211,"3":0.1884,"4":0.0136,"5":0.0527},"native":{"0":2.806,"1":0.014,"2":0.0552,"3":0.1876,"4":0.0136,"5":0.0506}},
+"2 million counters, mostly small: ns per counter":{"unit":"ns","base":{"0":2.184,"1":0.0183,"2":0.1211,"3":0.1877,"4":0.0135,"5":0.0524},"native":{"0":2.143,"1":0.014,"2":0.0549,"3":0.1878,"4":0.0135,"5":0.0504}}
+}}

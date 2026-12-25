@@ -346,7 +346,7 @@ N Clear the marks of F and G when the number of the call wraps.
 N Marks need room for every node, and each thread needs its own.
 X functions-that-call-a-marked-function | if a mark goes backwards along the calls
 N Measured with start nodes that come again, so the touched nodes were in the cache.
-
+X objects-of-a-list-each-once | if the list is given and nothing has to be followed
 == exact-enough-dot-product
 P The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have.
 S within the rounding of the sums, measured against the sum of the sizes of all products: A and B are nearly exact, C to F keep about as many digits as one 32-bit float has

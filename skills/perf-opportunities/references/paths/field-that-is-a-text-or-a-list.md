@@ -16,6 +16,7 @@ Problem: Read a field that may hold a text, a list of texts or a table of texts.
 
 ## Notes
 
+- See the path `packages-chosen-with-going-back` if choices depend on each other and earlier ones must be undone.
 - Only D knows at once what the value was meant to be, so its error message fits. In C and E the message comes from the last reader that failed.
 - Skip blanks before you look at the first sign.
 - The texts here had no escape signs, blanks or other kinds of values between them.

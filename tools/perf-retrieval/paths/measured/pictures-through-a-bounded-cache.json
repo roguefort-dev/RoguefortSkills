@@ -1,0 +1,10 @@
+{"versions":["everything cached, emptied when full","mesen2-104 oldest dropped by bytes","lmdb-013 an eighth dropped","skia-046 large ones not cached, emptied when full","mesen2-104 and skia-046 large ones not cached","lmdb-013 and skia-046 large ones not cached"],"cases":{
+"small ones only, bytes made for each request":{"unit":"bytes","base":{"0":518.3,"1":359.4,"2":378.3},"native":{"0":518.3,"1":359.4,"2":378.3}},
+"small ones only, ns per request":{"unit":"ns","base":{"0":119.3,"1":99.47,"2":144.4},"native":{"0":61.55,"1":57.3,"2":102.1}},
+"5% large ones, new each time, bytes made for each request":{"unit":"bytes","base":{"0":2591,"1":2503,"2":2510,"3":2391,"4":2241,"5":2257},"native":{"0":2591,"1":2503,"2":2510,"3":2391,"4":2241,"5":2257}},
+"5% large ones, new each time, ns per request":{"unit":"ns","base":{"0":388.6,"1":441,"2":469.6,"3":348.9,"4":337.7,"5":374.2},"native":{"0":159,"1":174.5,"2":244.3,"3":127.5,"4":125.8,"5":171.8}},
+"5% large ones, 400 of them, bytes made for each request":{"unit":"bytes","base":{"0":2567,"1":2433,"2":2448,"3":2414,"4":2264,"5":2281},"native":{"0":2567,"1":2433,"2":2448,"3":2414,"4":2264,"5":2281}},
+"5% large ones, 400 of them, ns per request":{"unit":"ns","base":{"0":364.7,"1":362.9,"2":475.8,"3":348.9,"4":338.4,"5":373.2},"native":{"0":150.2,"1":159.9,"2":250.4,"3":133.8,"4":129.1,"5":160.4}},
+"20% large ones, 8 of them, bytes made for each request":{"unit":"bytes","base":{"0":641.6,"1":363.3,"2":379.7,"3":7433,"4":7308,"5":7323},"native":{"0":641.6,"1":363.3,"2":379.7,"3":7433,"4":7308,"5":7323}},
+"20% large ones, 8 of them, ns per request":{"unit":"ns","base":{"0":121.5,"1":92.42,"2":125,"3":1010,"4":1056,"5":1111},"native":{"0":61.95,"1":53.32,"2":84.48,"3":331.4,"4":293.9,"5":344.6}}
+}}

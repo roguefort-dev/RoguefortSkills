@@ -18,7 +18,7 @@ Why it is faster: If each value is compared with the already unwrapped neighbour
 Applies elsewhere: Web / backend: Turn wrapped counters of a metrics source into a continuous series. • Native / systems: Encoder positions, sequence numbers, time stamps with roll-over. • Audio / DSP / graphics: Phase vocoders and pitch shifters. • Embedded: Read a hardware timer that wraps around.
 Watch out: A difference of exactly half a turn is ambiguous, and rounding can make the two forms choose different directions. A real jump of more than half a turn cannot be recognised by either.
 Seen in Csound: 21f730f924 2026-11-11 Replaced correction loops against the unwrapped neighbour with a running sum of wrapped differences in the time and pitch scaling opcodes. • 8a6c1138e0 2026-11-23 In builds that use single precision throughout (off by default), scaled each spectral bin once and reused it for the comparison with the next one, instead of scaling both partners of each pair.
-Where it doesn't help: when the phase goes back and forth without rising: it tied with moving until it fits, 0.86-1.14x; counting whole turns and correcting in lanes gained 1.03-5.28x with less rounding error
+Where it doesn't help: when the phase goes back and forth without rising: it tied with moving until it fits, 0.96-1.10x; counting whole turns and correcting in lanes was 1.10-6.34x as fast as this
 
 ### csound-016 — Count the nonzero values in a moving window and skip the work when there are none
 Lens: laziness · Source: Csound

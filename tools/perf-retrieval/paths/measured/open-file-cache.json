@@ -1,0 +1,4 @@
+{"versions":["open each","kept, checked after 100 requests","kept, checked after 1000 requests","kept, checked after 100000 requests","kept for a round of 1","kept for a round of 8","kept for a round of 64","kept for a round of 512","read and parse again","compare time and size, keep"],"cases":{
+"3,000 requests for 200 files, a tenth of them missing":{"unit":"us per request","base":{"0":17.09,"1":7.966,"2":2.802,"3":1.213,"4":17.36,"5":15.16,"6":11.21,"7":5.258},"native":{"0":17.11,"1":8.09,"2":2.859,"3":1.258,"4":17.43,"5":15.22,"6":11.29,"7":5.352}},
+"9 unchanged files of 3 to 7 KB":{"unit":"us per file","base":{"8":34.18,"9":15.08},"native":{"8":34.4,"9":15.38}}
+}}

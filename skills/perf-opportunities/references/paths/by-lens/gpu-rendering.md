@@ -1,4 +1,4 @@
-# Problems: gpu-rendering (14)
+# Problems: gpu-rendering (15)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -15,6 +15,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - lowest-value-of-any-area | Build a pyramid with the lowest value of each area from a picture whose sizes are not powers of two.
 - matrix-product-plus-a-list | Compute y = max(m * x + b, 0) for a matrix and two lists.
 - passes-of-a-pyramid-on-a-device | Build a pyramid with the lowest value of each area on a graphics device, where each pass ends with a barrier.
+- paths-through-stages-in-lane-groups | Lanes that run in groups of 32 take many paths of light through several kinds of work, and at each step each path needs another kind.
 - uploads-of-changed-blocks | In each frame some blocks of a large buffer have changed and must reach the device.
 
-Pages in other lists that use a technique of this lens: ancestors-that-match-a-pattern, calculation-on-both-sides-of-a-branch, colour-difference, curves-on-the-right-of-a-pixel, device-buffers-made-and-freed-over-frames, drawing-commands-shared-by-threads, effort-for-functions-that-get-hot, empty-and-single-layers-in-a-list, extremes-of-a-recording-for-each-pixel, frames-prepared-and-then-drawn, gains-between-two-speakers, items-that-cover-a-row, items-that-cross-each-row, lights-for-each-pixel, nearest-surface-for-each-pixel, numbers-handed-out-to-groups, running-sum-on-threads, slow-work-beside-a-loop, steps-through-a-volume-with-empty-space
+Pages in other lists that use a technique of this lens: ancestors-that-match-a-pattern, calculation-on-both-sides-of-a-branch, colour-difference, curves-on-the-right-of-a-pixel, device-buffers-made-and-freed-over-frames, drawing-commands-shared-by-threads, effort-for-functions-that-get-hot, empty-and-single-layers-in-a-list, extremes-of-a-recording-for-each-pixel, frames-prepared-and-then-drawn, gains-between-two-speakers, items-that-cover-a-row, items-that-cross-each-row, lights-for-each-pixel, nearest-surface-for-each-pixel, numbers-handed-out-to-groups, pieces-needed-for-a-curve, running-sum-on-threads, slow-work-beside-a-loop, steps-through-a-volume-with-empty-space

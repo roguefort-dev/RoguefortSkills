@@ -26,4 +26,5 @@ Problem: Read blocks of a file that lie one after the other.
 
 ## Notes
 
+- See the path `pages-missing-in-a-cache` if some of the blocks are already in a cache of the program.
 - Measured with reads past the cache of the system: with its cache in between, small requests cost far less.

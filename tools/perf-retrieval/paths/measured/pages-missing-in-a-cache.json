@@ -1,0 +1,10 @@
+{"versions":["a request for each missing page","scylladb a request for each hole, pages copied","scylladb a request for each hole, block shared","holes up to 2 pages apart in one request","holes up to 8 pages apart in one request"],"cases":{
+"32 pages, nothing cached":{"unit":"us","base":{"0":1253,"1":179.5,"2":180,"3":188.6,"4":185.2},"native":{"0":930,"1":150.1,"2":141.4,"3":152.1,"4":152.6}},
+"32 pages, nothing cached, KB read":{"unit":"KB","base":{"0":128,"1":128,"2":128,"3":128,"4":128},"native":{"0":128,"1":128,"2":128,"3":128,"4":128}},
+"32 pages, every second page cached":{"unit":"us","base":{"0":931.9,"1":952.7,"2":993.5,"3":158.6,"4":156.2},"native":{"0":827.7,"1":816.7,"2":854.6,"3":136.6,"4":144.3}},
+"32 pages, every second page cached, KB read":{"unit":"KB","base":{"0":64,"1":64,"2":64,"3":124,"4":124},"native":{"0":64,"1":64,"2":64,"3":124,"4":124}},
+"32 pages, one page missing":{"unit":"us","base":{"0":63.87,"1":63.14,"2":63.56,"3":62.95,"4":61.03},"native":{"0":52.6,"1":53.07,"2":53.79,"3":53.53,"4":53.39}},
+"32 pages, one page missing, KB read":{"unit":"KB","base":{"0":4,"1":4,"2":4,"3":4,"4":4},"native":{"0":4,"1":4,"2":4,"3":4,"4":4}},
+"32 pages, runs of about eight pages cached":{"unit":"us","base":{"0":588.2,"1":197,"2":196.5,"3":179.2,"4":146.1},"native":{"0":494.1,"1":167.4,"2":167.7,"3":152.3,"4":132.8}},
+"32 pages, runs of about eight pages cached, KB read":{"unit":"KB","base":{"0":65.22,"1":65.22,"2":65.22,"3":67.93,"4":80.6},"native":{"0":65.22,"1":65.22,"2":65.22,"3":67.93,"4":80.6}}
+}}

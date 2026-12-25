@@ -1,0 +1,7 @@
+{"versions":["go through the pattern","uws-004 map from name, usual hash","uws-004 map from name, short hash","nats-078 list of names made once","envoy-004 handler knows the place"],"cases":{
+"1 parameters, all read, ns per read":{"unit":"ns","base":{"0":14.52,"1":18.1,"2":12.37,"3":9.133,"4":1.112},"native":{"0":14.11,"1":18.01,"2":12.65,"3":9.033,"4":1.098}},
+"3 parameters, all read, ns per read":{"unit":"ns","base":{"0":23.44,"1":16.27,"2":10.68,"3":8.352,"4":0.7443},"native":{"0":23.52,"1":16.3,"2":10.88,"3":8.427,"4":0.7391}},
+"3 parameters, one read, ns per read":{"unit":"ns","base":{"0":32.61,"1":19.05,"2":13.12,"3":14.82,"4":1.025},"native":{"0":31.92,"1":18.91,"2":13.44,"3":14.86,"4":1.075}},
+"8 parameters, all read, ns per read":{"unit":"ns","base":{"0":42.57,"1":14.67,"2":9.3,"3":8.151,"4":0.6403},"native":{"0":44.08,"1":14.76,"2":9.436,"3":8.755,"4":0.6281}},
+"8 parameters, one read, ns per read":{"unit":"ns","base":{"0":59.79,"1":20.21,"2":14.13,"3":20.59,"4":1.035},"native":{"0":60.66,"1":19.82,"2":14.4,"3":20.77,"4":1.086}}
+}}

@@ -23,6 +23,7 @@ Problem: Unpack numbers of 4 to 12 bits that lie in memory without gaps.
 
 - See the path `unpack-short-blocks-of-values` if values of up to 8 bits come in blocks of 16 bytes.
 - See the path `numbers-packed-into-ten-or-twelve-bits` if the numbers are packed.
+- See the path `packed-numbers-of-one-width` if the width can be anything from 1 to 31 bits.
 - B, C and F read up to 16 bytes behind the numbers.
 - F takes two bytes for each number, so it does not work for a width of 11 bits.
 - D, E and F work on whole groups of numbers; the rest needs A, B or C.

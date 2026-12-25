@@ -32,6 +32,7 @@ Problem: Pass data from a file or connection on to another one without a change.
 ## Notes
 
 - See the path `message-in-pieces` if the data lies in memory in several pieces.
+- See the path `file-sent-over-a-connection` if the source is a whole file.
 - This is a counted model with assumed costs for a call, a copied KB and a moved page: measure them on your system.
 - What waits in the writer's buffer must be sent before data goes past it.
 - A pipe from a pool must be empty before it goes back; throw it away after an error.

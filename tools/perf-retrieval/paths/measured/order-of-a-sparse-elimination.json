@@ -1,0 +1,15 @@
+{"versions":["long walks","eigen-023 shortcuts","given order, analysed in each call","eigen-035 given order, analysed once","eigen-022 fewest links first, ordered in each call","eigen-022 fewest links first, eigen-035 ordered once"],"cases":{
+"parents, grid, 900 columns":{"unit":"ns","base":{"0":19.77,"1":5},"native":{"0":20.55,"1":5.229}},
+"parents, grid, 1000000 columns":{"unit":"ns","base":{"0":953.7,"1":5.866},"native":{"0":953.6,"1":5.865}},
+"parents, grid, random numbers, 40000 columns":{"unit":"ns","base":{"0":8327,"1":25.69},"native":{"0":8339,"1":25.93}},
+"parents, chain, 100000 columns":{"unit":"ns","base":{"0":2.219,"1":2.805},"native":{"0":1.862,"1":2.634}},
+"parents, random links, 100000 columns":{"unit":"ns","base":{"0":29640,"1":23.91},"native":{"0":29260,"1":23.8}},
+"parents, within 40 places, 100000 columns":{"unit":"ns","base":{"0":75.6,"1":21.65},"native":{"0":77.33,"1":22.25}},
+"factor, grid, 900 columns":{"unit":"ns","base":{"2":398.5,"3":314.4,"4":1064,"5":147},"native":{"2":396.4,"3":314.6,"4":1071,"5":146.8}},
+"factor, grid, 4900 columns":{"unit":"ns","base":{"2":1643,"3":1508,"4":2723,"5":336.8},"native":{"2":1618,"3":1488,"4":2743,"5":341.3}},
+"factor, grid, random numbers, 900 columns":{"unit":"ns","base":{"2":3986,"3":3716,"4":1268,"5":152.5},"native":{"2":3923,"3":3652,"4":1261,"5":150.3}},
+"factor, chain, 5000 columns":{"unit":"ns","base":{"2":36.84,"3":30.77,"4":101.7,"5":30.44},"native":{"2":37.59,"3":31.19,"4":107,"5":30.88}},
+"factor, star, 700 columns":{"unit":"ns","base":{"2":44370,"3":43470,"4":650.3,"5":9.223},"native":{"2":43790,"3":43350,"4":685,"5":9.148}},
+"factor, random links, 1500 columns":{"unit":"ns","base":{"2":55030,"3":54120,"4":746.5,"5":105.6},"native":{"2":55090,"3":53590,"4":752.1,"5":94.27}},
+"factor, within 40 places, 3000 columns":{"unit":"ns","base":{"2":492.3,"3":377.6,"4":3491,"5":420.9},"native":{"2":497.8,"3":375.1,"4":3500,"5":407.3}}
+}}

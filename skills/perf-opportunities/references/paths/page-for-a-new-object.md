@@ -14,4 +14,5 @@ Problem: Choose the page for a new object while objects come and go and their nu
 
 ## Notes
 
+- See the path `pages-to-fill-after-a-clean-up` if the free places come from a clean-up of all pages at once.
 - The number of living objects stayed the same in the measurement; when it falls, the lowest page lets the last pages become empty.

@@ -1,0 +1,20 @@
+{"versions":["new array, then add","duckdb-078 array kept, then add","croaring-070 16-bit array kept, then add","harfbuzz added while decoding","dav1d-024 and a loop for factor 1","whole list, new array","duckdb-078 whole list, array kept","harfbuzz runs stepped over"],"cases":{
+"50 values, mostly zeros, any factor, ns per difference":{"unit":"ns","base":{"0":0.9458,"1":0.5667,"2":0.5547,"3":0.2037,"4":0.2157},"native":{"0":0.9247,"1":0.5442,"2":0.529,"3":0.1955,"4":0.2057}},
+"50 values, mostly zeros, half the factors 1, a quarter 0, ns per difference":{"unit":"ns","base":{"0":0.94,"1":0.5618,"2":0.5623,"3":0.2042,"4":0.2302},"native":{"0":0.91,"1":0.543,"2":0.5288,"3":0.1973,"4":0.2217}},
+"50 values, mostly zeros, last 4 of the list, ns per value":{"unit":"ns","base":{"5":0.915,"6":0.5228,"7":0.2576},"native":{"5":0.9225,"6":0.5345,"7":0.2605}},
+"50 values, long runs of bytes, any factor, ns per difference":{"unit":"ns","base":{"0":0.983,"1":0.65,"2":0.696,"3":0.567,"4":0.5645},"native":{"0":0.9535,"1":0.6373,"2":0.6617,"3":0.5345,"4":0.5483}},
+"50 values, long runs of bytes, half the factors 1, a quarter 0, ns per difference":{"unit":"ns","base":{"0":0.9879,"1":0.6573,"2":0.7,"3":0.5732,"4":0.5195},"native":{"0":0.9796,"1":0.638,"2":0.6573,"3":0.5332,"4":0.4868}},
+"50 values, long runs of bytes, last 4 of the list, ns per value":{"unit":"ns","base":{"5":0.8904,"6":0.5815,"7":0.3592},"native":{"5":0.8896,"6":0.61,"7":0.3643}},
+"50 values, short mixed runs, any factor, ns per difference":{"unit":"ns","base":{"0":3.132,"1":1.941,"2":1.973,"3":1.44,"4":1.454},"native":{"0":3.093,"1":1.919,"2":1.89,"3":1.455,"4":1.464}},
+"50 values, short mixed runs, half the factors 1, a quarter 0, ns per difference":{"unit":"ns","base":{"0":3.154,"1":1.944,"2":1.981,"3":1.446,"4":1.174},"native":{"0":3.064,"1":1.905,"2":1.873,"3":1.446,"4":1.145}},
+"50 values, short mixed runs, last 4 of the list, ns per value":{"unit":"ns","base":{"5":3.01,"6":1.737,"7":0.9827},"native":{"5":2.984,"6":1.77,"7":0.9567}},
+"5000 values, mostly zeros, any factor, ns per difference":{"unit":"ns","base":{"0":0.4193,"1":0.3379,"2":0.3558,"3":0.0707,"4":0.0721},"native":{"0":0.397,"1":0.3184,"2":0.2918,"3":0.0616,"4":0.0618}},
+"5000 values, mostly zeros, half the factors 1, a quarter 0, ns per difference":{"unit":"ns","base":{"0":0.4276,"1":0.3438,"2":0.3615,"3":0.0667,"4":0.0497},"native":{"0":0.3959,"1":0.3214,"2":0.2908,"3":0.068,"4":0.0457}},
+"5000 values, mostly zeros, last 4 of the list, ns per value":{"unit":"ns","base":{"5":0.3502,"6":0.2674,"7":0.0387},"native":{"5":0.348,"6":0.2693,"7":0.0367}},
+"5000 values, long runs of bytes, any factor, ns per difference":{"unit":"ns","base":{"0":0.5013,"1":0.4145,"2":0.4484,"3":0.3536,"4":0.3538},"native":{"0":0.4998,"1":0.3896,"2":0.3683,"3":0.3289,"4":0.331}},
+"5000 values, long runs of bytes, half the factors 1, a quarter 0, ns per difference":{"unit":"ns","base":{"0":0.5,"1":0.4134,"2":0.4462,"3":0.3538,"4":0.2583},"native":{"0":0.5011,"1":0.391,"2":0.3698,"3":0.3302,"4":0.2444}},
+"5000 values, long runs of bytes, last 4 of the list, ns per value":{"unit":"ns","base":{"5":0.4001,"6":0.3065,"7":0.054},"native":{"5":0.4171,"6":0.3214,"7":0.0541}},
+"5000 values, short mixed runs, any factor, ns per difference":{"unit":"ns","base":{"0":1.75,"1":1.55,"2":1.556,"3":1.111,"4":1.113},"native":{"0":1.716,"1":1.516,"2":1.473,"3":1.101,"4":1.108}},
+"5000 values, short mixed runs, half the factors 1, a quarter 0, ns per difference":{"unit":"ns","base":{"0":1.753,"1":1.545,"2":1.552,"3":1.113,"4":0.7332},"native":{"0":1.708,"1":1.51,"2":1.458,"3":1.097,"4":0.7257}},
+"5000 values, short mixed runs, last 4 of the list, ns per value":{"unit":"ns","base":{"5":1.627,"6":1.332,"7":0.5202},"native":{"5":1.615,"6":1.356,"7":0.5185}}
+}}

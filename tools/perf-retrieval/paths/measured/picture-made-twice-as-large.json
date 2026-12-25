@@ -1,0 +1,8 @@
+{"versions":["original: all rows wide, then the rows between","wide first, row by row in the output (dav1d-061)","libjxl-093 rows between first, then all wide","libjxl-093 rows between first, row by row (dav1d-061)"],"cases":{
+"64 x 64: values kept between the steps":{"unit":"values","base":{"0":8192,"1":0,"2":4096,"3":64},"native":{"0":8192,"1":0,"2":4096,"3":64}},
+"64 x 64: ns per output value":{"unit":"ns","base":{"0":0.0606,"1":0.0426,"2":0.0576,"3":0.052},"native":{"0":0.066,"1":0.0488,"2":0.067,"3":0.0626}},
+"960 x 540: values kept between the steps":{"unit":"values","base":{"0":1037000,"1":0,"2":518400,"3":960},"native":{"0":1037000,"1":0,"2":518400,"3":960}},
+"960 x 540: ns per output value":{"unit":"ns","base":{"0":0.074,"1":0.0439,"2":0.0625,"3":0.0468},"native":{"0":0.0727,"1":0.0431,"2":0.0602,"3":0.0432}},
+"4000 x 2000: values kept between the steps":{"unit":"values","base":{"0":16000000,"1":0,"2":8000000,"3":4000},"native":{"0":16000000,"1":0,"2":8000000,"3":4000}},
+"4000 x 2000: ns per output value":{"unit":"ns","base":{"0":0.257,"1":0.1717,"2":0.1999,"3":0.1782},"native":{"0":0.2601,"1":0.1735,"2":0.2013,"3":0.1739}}
+}}

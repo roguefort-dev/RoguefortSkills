@@ -1,0 +1,10 @@
+{"versions":["root, then compare","liquiddsp-047, ppsspp-187 compare powers, root if needed","liquiddsp-047 compare powers, root in a function of its own","ffx-020 powers, root by a shift and corrected","powers, count of smaller powers in a table"],"cases":{
+"256 curves, 1% above the limit, ns per curve":{"unit":"ns","base":{"0":2.341,"1":2.312,"2":1.198,"3":1.244,"4":1.311},"native":{"0":1.623,"1":1.622,"2":1.209,"3":1.235,"4":3.814}},
+"256 curves, half above it, up to 12 pieces, ns per curve":{"unit":"ns","base":{"0":2.352,"1":2.322,"2":1.859,"3":2.217,"4":3.375},"native":{"0":1.629,"1":1.623,"2":1.943,"3":2.319,"4":3.93}},
+"256 curves, all above it, up to 12 pieces, ns per curve":{"unit":"ns","base":{"0":2.394,"1":2.364,"2":2.396,"3":3.172,"4":5.407},"native":{"0":1.624,"1":1.625,"2":2.249,"3":3.065,"4":3.828}},
+"256 curves, all above it, up to 250 pieces, ns per curve":{"unit":"ns","base":{"0":2.394,"1":2.362,"2":2.396,"3":11.68,"4":5.409},"native":{"0":1.673,"1":1.671,"2":2.32,"3":7.796,"4":3.947}},
+"200000 curves, 1% above the limit, ns per curve":{"unit":"ns","base":{"0":2.354,"1":2.333,"2":1.272,"3":1.38,"4":1.363},"native":{"0":1.605,"1":1.603,"2":1.261,"3":1.35,"4":3.821}},
+"200000 curves, half above it, up to 12 pieces, ns per curve":{"unit":"ns","base":{"0":2.345,"1":2.313,"2":7.697,"3":9.623,"4":7.67},"native":{"0":1.615,"1":1.611,"2":7.561,"3":9.931,"4":3.827}},
+"200000 curves, all above it, up to 12 pieces, ns per curve":{"unit":"ns","base":{"0":2.345,"1":2.313,"2":2.336,"3":6.887,"4":5.323},"native":{"0":1.611,"1":1.605,"2":2.224,"3":6.921,"4":3.844}},
+"200000 curves, all above it, up to 250 pieces, ns per curve":{"unit":"ns","base":{"0":2.333,"1":2.313,"2":2.336,"3":17.24,"4":5.277},"native":{"0":1.606,"1":1.603,"2":2.224,"3":16.58,"4":3.817}}
+}}

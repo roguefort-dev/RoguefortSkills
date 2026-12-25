@@ -18,6 +18,7 @@ Problem: Tell whether one known file belongs to the files of a few patterns.
 ## Notes
 
 - See the path `folders-walked-for-a-pattern` if the files have to be found first.
+- See the path `parameter-by-name` if the pattern is found and its parameters are to be read.
 - The file must exist: D and E look only at the text of the path.
 - The time to collect the files once for C is not part of the measured time.
 - The hash set was timed with a cheap hash. A hash that resists chosen keys is slower.

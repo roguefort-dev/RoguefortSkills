@@ -1,0 +1,10 @@
+{"versions":["start: behind the locals","dotnet-116 align pairs so they never cross a page","tigerbeetle-037 adapted: at a cache line","x264-049 adapted: each pair as two halves"],"cases":{
+"bytes of a frame":{"unit":"bytes","base":{"0":186.6,"1":186.6,"2":259.8,"3":186.6},"native":{"0":186.6,"1":186.6,"2":259.8,"3":186.6}},
+"random places, loaded at once":{"unit":"ns","base":{"0":0.5971,"1":0.6188,"2":0.612,"3":0.7083},"native":{"0":0.6046,"1":0.5873,"2":0.5887,"3":0.7022}},
+"no border inside a pair, loaded at once":{"unit":"ns","base":{"0":0.5508,"1":0.5725,"2":0.5728,"3":0.7165},"native":{"0":0.555,"1":0.5564,"2":0.5586,"3":0.7213}},
+"a pair across a line, loaded at once":{"unit":"ns","base":{"0":0.6414,"1":0.5818,"2":0.5837,"3":0.7263},"native":{"0":0.6475,"1":0.5639,"2":0.5636,"3":0.727}},
+"a pair across a page, loaded at once":{"unit":"ns","base":{"0":2.451,"1":0.608,"2":0.6157,"3":0.747},"native":{"0":2.389,"1":0.6173,"2":0.6049,"3":0.7586}},
+"random places, loaded after 64 frames":{"unit":"ns","base":{"0":0.7362,"1":0.75,"2":0.7617,"3":0.717},"native":{"0":0.7137,"1":0.6751,"2":0.6854,"3":0.713}},
+"no border inside a pair, loaded after 64 frames":{"unit":"ns","base":{"0":0.6654,"1":0.7238,"2":0.7238,"3":0.7852},"native":{"0":0.6484,"1":0.6644,"2":0.6644,"3":0.7828}},
+"a pair across a line, loaded after 64 frames":{"unit":"ns","base":{"0":0.7887,"1":0.7292,"2":0.7288,"3":0.7452},"native":{"0":0.769,"1":0.6654,"2":0.6647,"3":0.7329}}
+}}

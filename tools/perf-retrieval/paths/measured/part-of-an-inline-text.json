@@ -1,0 +1,4 @@
+{"versions":["copy routine","byte by byte","datafusion-127 shift and mask","16 bytes from the begin, mask from a table"],"cases":{
+"begin and length at random":{"unit":"ns","base":{"0":5.387,"1":5.097,"2":1.601,"3":0.5518},"native":{"0":5.418,"1":5.115,"2":1.856,"3":0.5373}},
+"bytes 3 to 8 of every text":{"unit":"ns","base":{"0":4.197,"1":4.525,"2":1.588,"3":0.5386},"native":{"0":4.229,"1":4.573,"2":1.861,"3":0.6005}}
+}}

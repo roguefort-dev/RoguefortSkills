@@ -26,5 +26,6 @@ Problem: Mark all records that can be reached from some roots, and go through th
 
 - See the path `check-of-types-with-shared-parts` if one node after the other is tested together with all that it refers to.
 - See the path `common-ancestors-in-a-history` if two marks spread through a history of versions.
+- See the path `objects-marked-through-a-graph` if the objects lie anywhere in a large memory and must be opened to see their references.
 - When the number of the round wraps around, C and G must clear all marks once.
 - E and F need one bit for each record, D eight, the others 32 as written here.

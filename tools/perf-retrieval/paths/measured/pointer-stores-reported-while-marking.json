@@ -1,0 +1,18 @@
+{"versions":["mark at once","haproxy-108 plain load before the atomic mark","aeron-082 no report for the same reference","brotli-028 buffer of 256 targets","brotli-028 buffer, jemalloc-105 adapted: prefetch before marking","luajit-021 mark the container once"],"cases":{
+"4096 objects, few containers, few targets, marked":{"unit":"objects","base":{"0":2298,"1":2298,"2":2298,"3":2298,"4":2298,"5":965.3},"native":{"0":2298,"1":2298,"2":2298,"3":2298,"4":2298,"5":965.3}},
+"4096 objects, few containers, few targets":{"unit":"ns","base":{"0":2.805,"1":2.225,"2":2.432,"3":2.515,"4":2.713,"5":1.345},"native":{"0":2.536,"1":2.185,"2":2.447,"3":2.509,"4":2.692,"5":1.314}},
+"4096 objects, any container, few targets, marked":{"unit":"objects","base":{"0":2293,"1":2293,"2":2293,"3":2293,"4":2293,"5":3936},"native":{"0":2293,"1":2293,"2":2293,"3":2293,"4":2293,"5":3936}},
+"4096 objects, any container, few targets":{"unit":"ns","base":{"0":2.96,"1":2.24,"2":2.484,"3":2.634,"4":2.783,"5":4.864},"native":{"0":2.924,"1":2.264,"2":2.521,"3":2.606,"4":2.799,"5":4.785}},
+"4096 objects, any container, any target, marked":{"unit":"objects","base":{"0":4021,"1":4021,"2":4021,"3":4021,"4":4021,"5":4095},"native":{"0":4021,"1":4021,"2":4021,"3":4021,"4":4021,"5":4095}},
+"4096 objects, any container, any target":{"unit":"ns","base":{"0":3.217,"1":2.631,"2":2.847,"3":2.847,"4":3.21,"5":4.761},"native":{"0":3.21,"1":2.637,"2":2.902,"3":2.838,"4":3.113,"5":4.81}},
+"4096 objects, any container, any target, half of them there already, marked":{"unit":"objects","base":{"0":3977,"1":3977,"2":3838,"3":3977,"4":3977,"5":4095},"native":{"0":3977,"1":3977,"2":3838,"3":3977,"4":3977,"5":4095}},
+"4096 objects, any container, any target, half of them there already":{"unit":"ns","base":{"0":3.217,"1":2.634,"2":4.81,"3":2.972,"4":3.143,"5":4.767},"native":{"0":3.217,"1":2.624,"2":4.877,"3":3.015,"4":3.155,"5":4.791}},
+"2000000 objects, few containers, few targets, marked":{"unit":"objects","base":{"0":3369,"1":3369,"2":3369,"3":3369,"4":3369,"5":82160},"native":{"0":3369,"1":3369,"2":3369,"3":3369,"4":3369,"5":82160}},
+"2000000 objects, few containers, few targets":{"unit":"ns","base":{"0":5.615,"1":3.363,"2":3.638,"3":3.772,"4":3.546,"5":28.09},"native":{"0":5.585,"1":3.339,"2":3.632,"3":3.595,"4":3.235,"5":27.36}},
+"2000000 objects, any container, few targets, marked":{"unit":"objects","base":{"0":3334,"1":3334,"2":3334,"3":3334,"4":3334,"5":114000},"native":{"0":3334,"1":3334,"2":3334,"3":3334,"4":3334,"5":114000}},
+"2000000 objects, any container, few targets":{"unit":"ns","base":{"0":7.55,"1":4.04,"2":4.456,"3":4.871,"4":4.498,"5":38.37},"native":{"0":9.155,"1":4.565,"2":4.669,"3":5.066,"4":4.663,"5":39.03}},
+"2000000 objects, any container, any target, marked":{"unit":"objects","base":{"0":16320,"1":16320,"2":16320,"3":16320,"4":16320,"5":126300},"native":{"0":16320,"1":16320,"2":16320,"3":16320,"4":16320,"5":126300}},
+"2000000 objects, any container, any target":{"unit":"ns","base":{"0":10.65,"1":5.878,"2":6.415,"3":5.511,"4":6.195,"5":37.32},"native":{"0":7.849,"1":4.748,"2":5.75,"3":5.164,"4":5.365,"5":35.38}},
+"2000000 objects, any container, any target, half of them there already, marked":{"unit":"objects","base":{"0":16320,"1":16320,"2":16300,"3":16320,"4":16320,"5":126400},"native":{"0":16320,"1":16320,"2":16300,"3":16320,"4":16320,"5":126400}},
+"2000000 objects, any container, any target, half of them there already":{"unit":"ns","base":{"0":7.617,"1":4.742,"2":6.967,"3":5.06,"4":5.011,"5":35.25},"native":{"0":7.544,"1":4.511,"2":6.671,"3":4.883,"4":4.895,"5":35.48}}
+}}

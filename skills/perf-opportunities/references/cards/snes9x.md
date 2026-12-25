@@ -591,7 +591,7 @@ Lens: lookup-tables · Source: Snes9x · Also: NumPy
 Principle: To turn bit-planar data into packed per-pixel values, precompute a table that maps each 4-bit nibble to four bytes with that plane's bit in the right position. Each pixel row is then built from a few table ORs, not 8×planes bit extractions.
 Why it is faster: —
 Applies elsewhere: 1-bpp bitmap font expansion to 8-bit masks; Morton/bit-interleave encoders; converting packed bitsets into byte arrays for SIMD.
-Watch out: Measured: with AVX-512, the nibble table ran at 0.14x of the plain bit loop, which the compiler vectorised; 1.5x in a baseline build. A table with 256 rows of 8 bytes expands a whole byte at once, in 2 KiB.
+Watch out: Measured: with AVX-512, the nibble table ran at 0.20-0.28x of a plain bit loop that the compiler turned into vector code; in a baseline build 2.1-2.2x from 1,000 bits on. A table with 256 rows of 8 bytes expands a whole byte at once, in 2 KiB.
 Seen in Snes9x: `S9xInitTileRenderer()` fills `pixbit[8][16]`, where each entry places nibble bits in four bytes, shifted by the plane index, with endianness handled at init. `DOBIT(n, i)` then does `p1 |= pixbit[i][pix >> 4]; p2 |= pixbit[i][pix & 0xf];` and skips zero bytes. `hrbit_odd`/`hrbit_even` pre-split even and odd pixels for hi-res. current code: tile.cpp • Also seen in NumPy (numpy-028): 7a81d6731d 2016-12-04 unpackbits uses a table of 2 KiB that is filled once; "makes unpack bits 8 times faster". • 82eab1c0ad 2019-05-12 Dropped the second table for the opposite bit order: the entry is byte-swapped instead, up to 60 % slower for that order but with less memory.
 
 ### snes9x-124 — Policy templates for pixel kernels, picked once per batch

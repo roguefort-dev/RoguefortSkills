@@ -1,0 +1,11 @@
+{"versions":["pointers without a promise","duckstation-226 promise of no overlap","ppsspp-065 number read once","totals written for each item","ppsspp-065 totals in local variables","one loop with three widths","ppsspp-218 a loop for each width"],"cases":{
+"16 items times a number behind a pointer, ns per item":{"unit":"ns","base":{"0":0.263,"1":0.2402,"2":0.2631},"native":{"0":0.2369,"1":0.1972,"2":0.2027}},
+"16 items, totals in a struct, ns per item":{"unit":"ns","base":{"1":0.7897,"3":0.9314,"4":0.78},"native":{"1":0.3803,"3":1.221,"4":0.3858}},
+"16 items of 1 and 2 bytes, ns per item":{"unit":"ns","base":{"5":0.5172,"6":0.4252},"native":{"5":0.2644,"6":0.3792}},
+"1000 items times a number behind a pointer, ns per item":{"unit":"ns","base":{"0":0.0984,"1":0.1017,"2":0.098},"native":{"0":0.0292,"1":0.0288,"2":0.0289}},
+"1000 items, totals in a struct, ns per item":{"unit":"ns","base":{"1":0.485,"3":0.624,"4":0.4856},"native":{"1":0.0835,"3":1.787,"4":0.0832}},
+"1000 items of 1 and 2 bytes, ns per item":{"unit":"ns","base":{"5":0.319,"6":0.1386},"native":{"5":0.0766,"6":0.0607}},
+"100000 items times a number behind a pointer, ns per item":{"unit":"ns","base":{"0":0.0948,"1":0.0974,"2":0.0974},"native":{"0":0.0474,"1":0.0474,"2":0.0473}},
+"100000 items, totals in a struct, ns per item":{"unit":"ns","base":{"1":0.4784,"3":0.6219,"4":0.4801},"native":{"1":0.0764,"3":1.798,"4":0.0765}},
+"100000 items of 1 and 2 bytes, ns per item":{"unit":"ns","base":{"5":0.3336,"6":0.1379},"native":{"5":0.0773,"6":0.0676}}
+}}

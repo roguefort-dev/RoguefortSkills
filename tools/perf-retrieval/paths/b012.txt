@@ -443,6 +443,7 @@ S same
 N Only D knows at once what the value was meant to be, so its error message fits. In C and E the message comes from the last reader that failed.
 N Skip blanks before you look at the first sign.
 N The texts here had no escape signs, blanks or other kinds of values between them.
+X packages-chosen-with-going-back | if choices depend on each other and earlier ones must be undone
 == fields-deleted-by-name-from-a-list
 P Fill a list with the header fields of a request, delete all fields with certain names, and read the rest.
 S same

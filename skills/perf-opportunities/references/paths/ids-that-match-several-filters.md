@@ -25,5 +25,6 @@ Problem: Find the rows that match all filters of a query, with an index from eac
 
 ## Notes
 
+- See the path `order-of-conditions-learned` if there is no index and every condition is tested on the rows.
 - The filters must be tests without side effects, or another order changes more than the time.
 - The limit of G and H and the switch of E and F depend on how much slower a test on a row is than a step in a list; here one test counted as four steps and the limit was one row in 20.

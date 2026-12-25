@@ -477,6 +477,7 @@ S same
 > use: the pages that stay count | living(, uneven)?, pages that stay$ | @pages
 X page-for-a-new-object | if the question is where new objects go
 N Every pointer to an object that moves must be found and changed. A needs room for all living objects a second time.
+X pages-to-fill-after-a-clean-up | if objects cannot be moved
 == page-for-a-new-object
 M live-objects-in-sparse-pages
 P Choose the page for a new object while objects come and go and their number stays the same.
@@ -486,7 +487,7 @@ S same
 > use: the time counts | come and go$
 > use: the pages that stay count | come and go, pages that stay$ | @pages
 N The number of living objects stayed the same in the measurement; when it falls, the lowest page lets the last pages become empty.
-
+X pages-to-fill-after-a-clean-up | if the free places come from a clean-up of all pages at once
 == load-seen-by-all-cores
 P Each core stores its load after every reply and needs the largest load of all cores.
 S within how old the largest load may be

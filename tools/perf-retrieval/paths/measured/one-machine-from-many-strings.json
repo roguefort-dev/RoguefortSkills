@@ -1,0 +1,6 @@
+{"versions":["original: products, one string after another","products in pairs","sets of places","vectorscan-040 prefix tree and back links"],"cases":{
+"3 strings of 4 to 10: ns per string":{"unit":"ns","base":{"0":921.6,"1":963,"2":1835,"3":270},"native":{"0":942.1,"1":981,"2":1828,"3":293.3}},
+"30 strings of 4 to 10: ns per string":{"unit":"ns","base":{"0":5410,"1":2235,"2":5358,"3":131.8},"native":{"0":5525,"1":2307,"2":5597,"3":140.9}},
+"300 strings of 4 to 10: ns per string":{"unit":"ns","base":{"0":34460,"1":3609,"2":28440,"3":152.2},"native":{"0":39840,"1":3574,"2":31980,"3":180.1}},
+"30 strings of 100 to 200: ns per string":{"unit":"ns","base":{"0":114400,"1":40530,"2":143700,"3":3781},"native":{"0":119700,"1":37970,"2":161900,"3":2980}}
+}}

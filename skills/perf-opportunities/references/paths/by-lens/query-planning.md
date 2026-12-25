@@ -1,4 +1,4 @@
-# Problems: query-planning (11)
+# Problems: query-planning (12)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -12,6 +12,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - join-table-from-the-smaller-side | Find all pairs of equal keys of two unsorted lists with a hash table.
 - needless-plan-steps | Add up a column of a table that is joined with another one whose columns nobody uses.
 - one-name-in-stacked-tables | Find one name in several sorted tables, where newer tables hide or delete names of older ones.
+- order-of-conditions-learned | Filter batches of rows by several conditions that must all hold, some of them slow.
 - rows-above-the-average-of-their-group | Return the rows whose value is above the average of their own group.
 
-Pages in other lists that use a technique of this lens: blocks-that-may-hold-a-wanted-key, entry-in-both-of-two-unsorted-lists, filter-in-front-of-a-table, filter-several-conditions, find-equal-subtrees, first-few-rows-of-each-group, ids-that-match-several-filters, is-each-id-in-a-small-set, joins-in-a-row-with-filters, machine-with-events, many-active-states, match-wildcard-pattern, names-that-begin-with-wanted-prefixes, pairs-of-trees-equal-or-not, pairs-of-trees-prepared-by-threads, prefilter-rows-by-join-keys, room-for-powers-of-ten, rows-of-one-year, smallest-k-with-row, soft-spots-around-random-points, total-over-a-long-moving-window
+Pages in other lists that use a technique of this lens: blocks-that-may-hold-a-wanted-key, entry-in-both-of-two-unsorted-lists, filter-in-front-of-a-table, filter-several-conditions, find-equal-subtrees, first-few-rows-of-each-group, ids-that-match-several-filters, is-each-id-in-a-small-set, joins-in-a-row-with-filters, machine-with-events, many-active-states, match-wildcard-pattern, names-that-begin-with-wanted-prefixes, optional-parts-of-a-packed-header, pairs-of-trees-equal-or-not, pairs-of-trees-prepared-by-threads, patterns-with-fixed-parts, prefilter-rows-by-join-keys, room-for-powers-of-ten, rows-of-one-year, smallest-k-with-row, soft-spots-around-random-points, total-over-a-long-moving-window

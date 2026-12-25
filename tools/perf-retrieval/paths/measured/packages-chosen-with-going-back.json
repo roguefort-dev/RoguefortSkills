@@ -1,0 +1,14 @@
+{"versions":["start: order of discovery, state copied","luajit-116","log + uv-011","log + order + ffmpeg-021 (curl-014)","all + sqlite-086 (haproxy-038)"],"cases":{
+"easy, first time: versions tried":{"unit":"versions","base":{"0":1041,"1":1041,"2":1041},"native":{"0":1041,"1":1041,"2":1041}},
+"easy, first time, per search":{"unit":"ns","base":{"0":5895000,"1":129700,"2":101700},"native":{"0":6209000,"1":126300,"2":111000}},
+"easy, again, same wishes: versions tried":{"unit":"versions","base":{"0":1041,"1":1041,"2":1041,"3":521.8,"4":0},"native":{"0":1041,"1":1041,"2":1041,"3":521.8,"4":0}},
+"easy, again, same wishes, per search":{"unit":"ns","base":{"0":5343000,"1":140300,"2":99250,"3":102700,"4":12740},"native":{"0":6083000,"1":131300,"2":110900,"3":114100,"4":12640}},
+"easy, again, one wish more: versions tried":{"unit":"versions","base":{"0":1043,"1":1043,"2":1043,"3":523.3,"4":262},"native":{"0":1043,"1":1043,"2":1043,"3":523.3,"4":262}},
+"easy, again, one wish more, per search":{"unit":"ns","base":{"0":4472000,"1":119900,"2":99100,"3":103700,"4":55370},"native":{"0":3937000,"1":120600,"2":111400,"3":112400,"4":61250}},
+"one package always rejected, first time: versions tried":{"unit":"versions","base":{"0":437000,"1":437000,"2":1388},"native":{"0":437000,"1":437000,"2":1388}},
+"one package always rejected, first time, per search":{"unit":"ns","base":{"0":15420000,"1":1565000,"2":111400},"native":{"0":14210000,"1":1569000,"2":126500}},
+"one package always rejected, again, same wishes: versions tried":{"unit":"versions","base":{"0":437000,"1":437000,"2":1388,"3":565.7,"4":0},"native":{"0":437000,"1":437000,"2":1388,"3":565.7,"4":0}},
+"one package always rejected, again, same wishes, per search":{"unit":"ns","base":{"0":15110000,"1":1563000,"2":110700,"3":112200,"4":15100},"native":{"0":14510000,"1":1560000,"2":126300,"3":126500,"4":15240}},
+"one package always rejected, again, one wish more: versions tried":{"unit":"versions","base":{"0":437000,"1":437000,"2":1399,"3":577.5,"4":289.8},"native":{"0":437000,"1":437000,"2":1399,"3":577.5,"4":289.8}},
+"one package always rejected, again, one wish more, per search":{"unit":"ns","base":{"0":14870000,"1":1563000,"2":116000,"3":114500,"4":62470},"native":{"0":15300000,"1":1552000,"2":128000,"3":128000,"4":70950}}
+}}

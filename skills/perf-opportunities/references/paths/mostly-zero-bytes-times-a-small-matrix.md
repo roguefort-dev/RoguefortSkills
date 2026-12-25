@@ -35,6 +35,7 @@ Problem: Multiply a vector of whole numbers from 0 to 127, most of them zero, wi
 ## Notes
 
 - See the path `positions-of-matching-slots` if only the list of the places that are not zero is wanted.
+- See the path `places-of-the-few-nonzero-values` if only the list of the places is wanted, for values of 16 bits.
 - Putting inputs that are zero together side by side (`stockfish-099`) helps every version that skips blocks.
 - The timings are for inputs of 8 bits.
 - Inputs above 127 give wrong results from C on: the zero test of C carries into the next byte, and the AVX2 instruction adds two products in 16 bits and cuts them off.

@@ -55,7 +55,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-057 | Spend registers carefully around calls | Values cached in caller-saved registers must be saved before any call. [path: values-in-registers-during-calls]
 - duckstation-091 | Stop optimizing code that keeps changing | Compilation only pays off if the compiled result gets reused. (also: .NET) [path: effort-for-functions-that-get-hot, fragments-that-are-soon-left]
 - duckstation-095 | Settle deferred bookkeeping only on the slow path | When a counter is batched and normally committed at the end of a block, only the rare path that actually reads it (a fallback or a fault handler) needs it to be exact.
-- duckstation-098 | Order operations to keep fewer values live at once | Register pressure depends on how many values are live at the same time. (also: Mesa, Cycles)
+- duckstation-098 | Order operations to keep fewer values live at once | Register pressure depends on how many values are live at the same time. (also: Mesa, Cycles) [path: order-of-steps-with-few-registers]
 - duckstation-130 | Dispatch through a two-level table of code pointers and link blocks directly | If every jump between compiled fragments goes through a hash-map lookup, the dispatcher becomes the bottleneck. (also: PCSX2)
 - duckstation-135 | Liveness-driven register allocation with constant propagation in a block compiler | A simple JIT loads guest registers from memory and stores them back on every instruction. (also: PCSX2, ares, Dolphin)
 - duckstation-138 | Reorder instructions to remove pipeline-hazard bookkeeping | Architectural quirks such as branch delay slots force a naive translator to emit extra state handling.

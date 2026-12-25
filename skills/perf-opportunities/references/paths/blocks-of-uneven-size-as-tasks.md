@@ -22,5 +22,7 @@ Problem: Hand many tables of uneven length to a pool of threads, where every tas
 
 ## Notes
 
+- See the path `parallel-loop-hand-out` if the question is how the pieces reach threads that run already.
+- See the path `parts-of-very-different-size-as-tasks` if a task is dear to start, or the parts differ from a few rows to millions.
 - This is a counted model: 8 threads, 300 ns to start a task, 15 ns for each piece in it. Measure what a task costs in your pool.
 - Items must be independent of each other.

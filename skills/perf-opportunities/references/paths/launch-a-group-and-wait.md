@@ -21,5 +21,6 @@ Problem: Start a group of small tasks on a pool of threads and wait until all ar
 
 ## Notes
 
+- See the path `parallel-loop-hand-out` if the tasks are pieces of one loop over an array.
 - A caller that works while it waits can get a task of another group; it must not hold a lock that such a task needs.
 - In F and G a thread can still look at the counter when all tasks are done; the entry of the group must live until the last thread has left it.

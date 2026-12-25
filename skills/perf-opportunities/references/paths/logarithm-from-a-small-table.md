@@ -23,5 +23,6 @@ Problem: Compute a rough logarithm of numbers from 1 to 7 with 16 bits behind th
 
 - See the path `functions-from-small-tables` if e^-x is wanted.
 - See the path `cost-in-bits-of-several-symbols` if the costs of several symbols are added up from their chances.
+- See the path `pitch-in-octaves-to-a-frequency` for the other way, two to the power of a number.
 - The tables of C and D cover only the numbers up to 7. E and F work for all numbers from 1 on; below 1 the logarithm is negative and needs numbers with a sign.
 - Not exactly the same result: within a small error: largest in F, then D, E and C.

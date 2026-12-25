@@ -1,4 +1,4 @@
-# Problems: concurrency (78)
+# Problems: concurrency (85)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -64,16 +64,23 @@ Format: `page | problem`. The page is ../<page>.md.
 - nearest-surface-for-each-pixel | Several threads write points with a depth and a number into one picture; the nearest point of each pixel stays.
 - numbers-handed-out-to-groups | Give each selected item in groups of eight a number of its own from one counter that all threads share.
 - one-clean-up-job-for-many-requests | Many requests ask for the same clean-up in the background; it must run again after the last request, but not once for each.
+- one-counter-for-many-threads | Count events in one counter or in a few hundred, which several threads raise.
 - one-large-tree-on-threads | Walk a tree, or many trees, on several threads.
 - one-queue-for-all-workers | One thread hands jobs to several workers; each job is done by one of them.
 - one-ring-for-several-senders | Several threads send small messages through one ring.
+- owner-of-a-query-takes-tasks-back | A thread has cut its query into tasks for a shared pool and uses the results in order; choose what it does while the next result is missing.
 - owners-counted-by-their-own-thread | Take and drop references to objects that several threads may use.
+- pace-senders-on-several-threads | Several threads ask one limiter whether they may send now.
+- packages-fetched-and-unpacked | Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible.
+- parallel-loop-hand-out | Cut a loop over an array into pieces and hand them to threads that run already.
+- parts-and-slots-from-one-hash | Split keys into parts by a hash and build a hash table for each part.
 - present-time-for-many-threads | Many threads need the present time at every step and read a clock now and then.
 - queue-between-two-threads | One thread hands small items to one other thread.
 - queue-with-threads-on-both-sides | Several threads put items into one ring, and several take them out.
 - random-numbers-for-several-threads | Several threads take random numbers that need not be secret.
 - readers-of-rarely-replaced-data | Many threads read data that is replaced seldom.
 - readers-while-an-entry-is-rewritten | One thread builds a new value from the old one and stores it, while several threads read that value.
+- requests-of-several-components | Several components of a program send requests at the same time, and the line is full at a certain number of requests.
 - running-hash-beside-coding-threads | Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
 - sleep-of-a-frame-limiter | A limiter lets the program make only a fixed number of frames each second; it sleeps once in each frame.
 - slow-work-beside-a-loop | A loop with a fixed time for each round needs programs that must be compiled first, each when it is first asked for.
@@ -81,4 +88,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, parts-of-a-message-in-any-order, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, pace-a-sender, partners-that-wake-each-other, parts-of-a-message-in-any-order, pieces-for-a-pool-of-workers, pointer-stores-reported-while-marking, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved, values-of-one-byte-counted

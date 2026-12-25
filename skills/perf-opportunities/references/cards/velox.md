@@ -103,7 +103,7 @@ Lens: simd · Source: Velox
 Principle: Vector units have no 4-bit lanes. Load bytes that hold two values each, take the high halves with a shift and the low halves with a mask, compute on both, and join them again.
 Why it is faster: 32 bytes give 64 values in a few operations, without unpacking to a wider layout in memory. Rare values that do not fit into 4 bits are marked by the largest code and handled one by one.
 Applies elsewhere: Web / backend: Not common; bit-packed columns in the browser work the same way. • Native / systems: Sketches, 4-bit quantised vectors, nibble maps. • Audio / DSP / graphics: 4-bit palettes and block-compressed weights. • Embedded: Two BCD digits or two samples per byte in one 32-bit word.
-Watch out: If the two inputs have different baselines, add them before the maximum, as the project does; the snippet assumes equal ones. A sketch smaller than one vector still needs the scalar code. Measured for this catalogue on a Ryzen 9 7900X: only 1.6-4.1x for 16 counters, where the native build is faster with a table for two bytes (highway-024)
+Watch out: If the two inputs have different baselines, add them before the maximum, as the project does; the snippet assumes equal ones. A sketch smaller than one vector still needs the scalar code. Measured for this catalogue on a Ryzen 9 7900X: only 1.6-3.8x for 16 counters, where the same split in 64-bit words was 1.7x faster in the native build
 Seen in Velox: f83270fc35 2024-04-10 Merging of compact cardinality sketches, which store 4-bit differences from a baseline and a short list of overflows: 4, 2.5 and 25 times in microbenchmarks for 11, 12 and 16 hash bits, and 2 to 3 times end to end.
 
 ### velox-108 — Compute whole vectors and ignore the lanes that were not selected

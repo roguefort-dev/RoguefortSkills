@@ -23,6 +23,7 @@ Problem: Answer requests for files, some of which are asked for again and again,
 
 ## Notes
 
+- See the path `open-file-cache` if only the open file and its size are needed.
 - All kept versions compare time and size of the file again now and then; the times hold this check.
 - If all files are larger than the limit of C, it does the same as B.
 - C and D need no open handle for the files they hold; B and E keep one for each file, so limit their number.

@@ -1,0 +1,20 @@
+{"versions":["start: all pairs","all pairs, without a way out of the inner loop","widen the steps of a debug check","kafka-011: a sorted copy","pebble-006 adapted: an ordered map","the one before and 8 at random"],"cases":{
+"20 slots, in order, mistake with the neighbour: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":94.25,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":94.25,"3":100,"4":100,"5":100}},
+"20 slots, in order, mistake with any slot: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":99.25,"3":100,"4":100,"5":71.25},"native":{"0":100,"1":100,"2":99.25,"3":100,"4":100,"5":71.25}},
+"20 slots, in order":{"unit":"ns","base":{"0":2.964,"1":2.834,"2":6.813,"3":2.166,"4":21.13,"5":7.61},"native":{"0":2.948,"1":3.315,"2":6.687,"3":2.14,"4":21.32,"5":7.565}},
+"20 slots, any order, mistake with the neighbour: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":95.75,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":95.75,"3":100,"4":100,"5":100}},
+"20 slots, any order, mistake with any slot: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":99.5,"3":100,"4":100,"5":68.75},"native":{"0":100,"1":100,"2":99.5,"3":100,"4":100,"5":68.75}},
+"20 slots, any order":{"unit":"ns","base":{"0":20.16,"1":19.33,"2":22.48,"3":9.94,"4":30,"5":21.47},"native":{"0":20.24,"1":15.48,"2":23.22,"3":9.163,"4":30.49,"5":21.59}},
+"300 slots, in order, mistake with the neighbour: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":9.75,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":9.75,"3":100,"4":100,"5":100}},
+"300 slots, in order, mistake with any slot: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":28.75,"3":100,"4":100,"5":13.25},"native":{"0":100,"1":100,"2":28.75,"3":100,"4":100,"5":13.25}},
+"300 slots, in order":{"unit":"ns","base":{"0":57,"1":30.5,"2":15.73,"3":0.9701,"4":28.94,"5":7.952},"native":{"0":57.78,"1":66.17,"2":15.94,"3":0.998,"4":31,"5":8.063}},
+"300 slots, any order, mistake with the neighbour: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":10.75,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":10.75,"3":100,"4":100,"5":100}},
+"300 slots, any order, mistake with any slot: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":24.75,"3":100,"4":100,"5":11.5},"native":{"0":100,"1":100,"2":24.75,"3":100,"4":100,"5":11.5}},
+"300 slots, any order":{"unit":"ns","base":{"0":109.7,"1":100.7,"2":28.11,"3":8.759,"4":69.33,"5":24.86},"native":{"0":111.5,"1":80.67,"2":28.28,"3":8.702,"4":68.33,"5":24.95}},
+"5000 slots, in order, mistake with the neighbour: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":0,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":0,"3":100,"4":100,"5":100}},
+"5000 slots, in order, mistake with any slot: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":0,"3":100,"4":100,"5":3.333},"native":{"0":100,"1":100,"2":0,"3":100,"4":100,"5":3.333}},
+"5000 slots, in order":{"unit":"ns","base":{"0":684.9,"1":347.6,"2":19.4,"3":2.86,"4":77.72,"5":7.99},"native":{"0":685.1,"1":1121,"2":19.4,"3":0.96,"4":75.28,"5":7.99}},
+"5000 slots, any order, mistake with the neighbour: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":0,"3":100,"4":100,"5":100},"native":{"0":100,"1":100,"2":0,"3":100,"4":100,"5":100}},
+"5000 slots, any order, mistake with any slot: found":{"unit":"% of the mistakes","high":1,"base":{"0":100,"1":100,"2":3.333,"3":100,"4":100,"5":0},"native":{"0":100,"1":100,"2":3.333,"3":100,"4":100,"5":0}},
+"5000 slots, any order":{"unit":"ns","base":{"0":1448,"1":1256,"2":26.04,"3":13.98,"4":109.5,"5":25.32},"native":{"0":1449,"1":1124,"2":25.34,"3":12.36,"4":107.8,"5":25.72}}
+}}

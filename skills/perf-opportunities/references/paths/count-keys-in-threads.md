@@ -16,3 +16,7 @@ Problem: Count the rows of each key with several threads.
 - size: a million different keys or more: **B** (`duckdb-134`). Gain over A 1.83-4.4x, C 1.27-1.97x, D 1.05-1.50x.
 - order: rows with the same key lie close together: **C** (`duckdb-010`). Gain over A 1.53-1.54x, B 1.51-1.56x, D 2.1-2.2x.
 - Anything else: **D** (`clickhouse-087`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `parts-and-slots-from-one-hash` if each part gets a hash table of its own and the question is which bits of the hash to use.

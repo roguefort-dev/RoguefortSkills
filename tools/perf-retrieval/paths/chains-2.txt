@@ -284,6 +284,7 @@ X positions-of-matching-slots | if only the list of the places that are not zero
 N Putting inputs that are zero together side by side (`stockfish-099`) helps every version that skips blocks.
 N The timings are for inputs of 8 bits.
 N Inputs above 127 give wrong results from C on: the zero test of C carries into the next byte, and the AVX2 instruction adds two products in 16 bits and cuts them off.
+X places-of-the-few-nonzero-values | if only the list of the places is wanted, for values of 16 bits
 == nearest-of-a-few-centres
 P Find the nearest of a few centres for each item.
 S within rounding: with small whole numbers as coordinates all versions choose the same centre

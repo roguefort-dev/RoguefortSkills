@@ -32,4 +32,6 @@ Problem: Make the union of two large sets of ids, kept as bitmaps of 65,536 bits
 
 - See the path `ids-in-both-of-two-large-sets` for the ids in both sets.
 - See the path `ids-in-the-first-set-only` for the difference.
+- See the path `one-set-inside-another` if you only ask whether all members of one hash set are in the other.
+- See the path `two-sets-with-a-common-member` if you only ask whether two hash sets have a member in common.
 - F needs the size of each set, kept up to date at every change.

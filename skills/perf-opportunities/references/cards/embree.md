@@ -27,7 +27,7 @@ Why it is faster: A large node overlaps nearly everything, so opening it removes
 Applies elsewhere: Web / backend: When matching two sets of time ranges, split the longer range first. • Native / systems: In a spatial join over two indexes, expand the page with the larger rectangle. • Audio / DSP / graphics: When matching two envelope pyramids, refine the coarser one. • Embedded: For obstacle checks between two box trees, open the bigger box first.
 Watch out: Pairs come out in another order, so sort them if the caller depends on it. Decide what to do when one side is already a leaf. The "before" side is a common plain form.
 Seen in Embree: 387773f8d9 2020-01-22 Changed the collision traversal to descend into the larger of the two nodes and gave the two depths separate limits for starting parallel tasks.
-Where it doesn't help: when both trees fill the same space: opening both nodes at once was 1.03-1.4x faster, with four children for each node up to 2.7x • when the first tree is small and has large items: always opening the first tree ran 1.06-1.30x faster
+Where it doesn't help: when both trees fill the same space: opening both nodes at once was 1.16-1.26x faster, with four children for each node 1.4-1.6x • when the first tree is small and has large items: always opening the first tree ran 1.02-1.14x faster
 
 ### embree-006 — Keep the stack of a halving search in one integer
 Lens: algorithms · Source: Embree

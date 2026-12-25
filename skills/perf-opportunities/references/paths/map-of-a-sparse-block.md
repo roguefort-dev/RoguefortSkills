@@ -24,5 +24,6 @@ Problem: Make a map of clamped absolute values with a border from a block in whi
 - See the path `inverse-transform-of-few-numbers` if the block goes through the inverse transform.
 - See the path `sum-over-a-sparse-block` if only the sum of the numbers is wanted.
 - See the path `copy-of-a-sparse-block` if the block is only copied.
+- See the path `places-of-the-few-nonzero-values` if a list of the places is wanted.
 - B, D and E need the place of the last number. If the given place is too small, they drop numbers. A block without any number needs a test of its own.
 - B is right only for a scan that goes diagonal by diagonal, not for one by rows or columns.

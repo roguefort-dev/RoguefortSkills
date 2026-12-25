@@ -1,0 +1,10 @@
+{"versions":["byte after byte","scylladb two words reordered","the same as one number of 128 bits","duckdb-005 stored in the order of the bytes, memcmp","stored as a number of 128 bits","dolphin-172 wanted one converted once, words","duckdb-005 convert, sort by memcmp, convert back","convert to 128 bits, sort, convert back"],"cases":{
+"512 pairs, random times":{"unit":"ns","base":{"0":3.341,"1":3.505,"2":6.863,"3":2.789,"4":2.596},"native":{"0":3.503,"1":4.32,"2":5.127,"3":2.915,"4":2.654}},
+"131072 pairs, random times":{"unit":"ns","base":{"0":3.376,"1":3.509,"2":7.15,"3":2.799,"4":2.604},"native":{"0":3.454,"1":4.278,"2":5.046,"3":2.908,"4":2.568}},
+"512 pairs, equal times":{"unit":"ns","base":{"0":4.246,"1":3.469,"2":6.987,"3":3.03,"4":2.606},"native":{"0":4.258,"1":3.304,"2":5.082,"3":3.079,"4":2.592}},
+"131072 pairs, equal times":{"unit":"ns","base":{"0":4.236,"1":3.462,"2":7.046,"3":3.003,"4":2.6},"native":{"0":4.244,"1":3.291,"2":5.115,"3":3.146,"4":2.58}},
+"search in 1000 sorted":{"unit":"ns","base":{"0":35.61,"1":32.17,"3":24.11,"4":16.32,"5":28.97},"native":{"0":36.08,"1":31.4,"3":26.23,"4":16.35,"5":28.66}},
+"sort 1000":{"unit":"ns","base":{"0":27.38,"1":18.08,"6":14.96,"7":13.98},"native":{"0":28.74,"1":20.31,"6":15.96,"7":11.31}},
+"search in 1048576 sorted":{"unit":"ns","base":{"0":191.9,"1":191.5,"3":166.3,"4":166.2,"5":201.9},"native":{"0":194.7,"1":206,"3":175.9,"4":170.7,"5":199.3}},
+"sort 1048576":{"unit":"ns","base":{"0":48.17,"1":27.51,"6":22.41,"7":22.34},"native":{"0":51.65,"1":29.5,"6":24.44,"7":20.01}}
+}}

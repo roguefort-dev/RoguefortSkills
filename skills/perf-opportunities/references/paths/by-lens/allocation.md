@@ -1,4 +1,4 @@
-# Problems: allocation (94)
+# Problems: allocation (103)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -36,6 +36,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - drained-pages-given-back | Read a table of many megabytes once from front to back, and give its memory back to the system.
 - entry-that-is-mostly-there | Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there.
 - feed-library-that-reads | Hand received data to a library that reads through a stream object of its own.
+- file-sent-over-a-connection | Send a whole file over a connection.
 - first-characters-of-each-text | Take the first n characters of every UTF-8 text of a column.
 - first-in-first-out-queue | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
 - first-row-of-a-long-product | Multiply two long whole numbers.
@@ -57,6 +58,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size.
 - label-sets-as-keys | Group rows by a set of text labels.
 - large-scratch-in-a-small-function | A function needs a large work array that must be empty at the start, but short inputs touch few entries of it.
+- last-of-packed-differences | Get the last few values of a packed list that is stored in runs of zeros, bytes and 16-bit numbers.
 - list-for-each-level-of-a-recursion | Fill a list for each part during a recursive walk.
 - list-in-an-arena-of-unknown-length | Read a list whose length is not known before into an arena, where memory is never given back one by one.
 - list-passed-on-to-a-function | Hand a list of numbers to a function that only reads it.
@@ -81,10 +83,17 @@ Format: `page | problem`. The page is ../<page>.md.
 - notes-that-start-and-end-at-any-time | Get memory for the state of a note when it starts and give it back when the note ends, in a synthesiser that must never be late.
 - object-for-each-call | Get memory for an object at the start of a call and give it back soon after.
 - objects-in-shared-buffers | Draw many objects of different size with as few changes of the bound buffer as possible.
+- objects-whose-fields-come-later | Objects are made before it is known how many fields they will get; the fields come one by one and are read later.
+- output-of-a-claimed-size | Unpack data whose header states the size of the output, and give the output to a receiver that keeps it.
 - output-of-a-join-as-runs | Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one.
+- output-of-unknown-length | Collect a stream of small pieces whose total length is not known, then read it.
 - output-whose-size-can-be-guessed | Unpack a body block by block into memory when the size of the result is not known for sure.
+- output-with-a-known-bound | Encode bytes into a new buffer, when the output can have at most twice the size of the input.
+- packed-differences-added-to-values | Decode a packed list of differences, stored in runs of zeros, bytes and 16-bit numbers, multiply them by a factor and add them to a list of values.
 - packed-parts-one-after-another | Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
 - page-for-a-new-object | Choose the page for a new object while objects come and go and their number stays the same.
+- pages-to-fill-after-a-clean-up | After a clean-up many pages have free places; choose the page that takes the next new objects.
+- part-of-a-packed-picture | Unpack a window of a compressed picture whose blocks can only be read one after the other.
 - path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent.
 - record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
 - records-taken-from-a-queue | Take records of a fixed size out of a ring and read them.
@@ -97,4 +106,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, items-that-arrive-at-the-front, join-constant-and-column-texts, library-and-user-state, lines-of-a-request-head, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, longest-pause-of-a-collector, message-opened-with-its-check-key, named-arguments-of-a-call, number-of-each-text, numbers-for-large-sets, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, items-that-arrive-at-the-front, join-constant-and-column-texts, library-and-user-state, lines-of-a-request-head, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, longest-pause-of-a-collector, message-opened-with-its-check-key, named-arguments-of-a-call, number-of-each-text, numbers-for-large-sets, one-choice-from-a-long-index-reply, own-file-read-back, packages-chosen-with-going-back, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

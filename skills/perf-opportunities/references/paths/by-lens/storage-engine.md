@@ -9,4 +9,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - level-for-the-result-of-a-merge | A store with levels of growing size has merged all its files; choose the level for the result.
 - newest-range-covering-key | Find for a key the range with the highest number among all ranges that contain it.
 
-Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, group-of-threads-told-to-stop, many-small-files-put-into-a-tree, one-name-in-stacked-tables, parts-of-a-flight-that-get-lost, stored-reply-that-is-checked-again, use-counts-in-little-memory, waiting-requests-that-are-cancelled
+Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, group-of-threads-told-to-stop, many-small-files-put-into-a-tree, one-key-against-many-filters, one-name-in-stacked-tables, one-range-over-many-rows, parts-of-a-flight-that-get-lost, pass-file-on, stored-reply-that-is-checked-again, use-counts-in-little-memory, waiting-requests-that-are-cancelled

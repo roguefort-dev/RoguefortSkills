@@ -1,0 +1,18 @@
+{"versions":["a log that is turned into bits when full","sqlite-061 set a bit instead of writing a log","a log without a limit, repeats seen at the visit","the same log, sorted","a set of slots","luajit-021 adapted: each piece of 64 slots noted once","pebble-041 flat bits with a summary"],"cases":{
+"2,000 stores, slots anywhere":{"unit":"ns","base":{"0":23.5,"1":23.25,"2":2.6,"3":8.55,"4":4.45,"5":48.15,"6":5.125},"native":{"0":22.6,"1":20.05,"2":2.4,"3":8.25,"4":4.3,"5":19.2,"6":4.725}},
+"2,000 stores, slots anywhere: memory of the notes":{"unit":"KB","base":{"1":505,"2":7.813,"5":64,"6":512},"native":{"1":505,"2":7.813,"5":64,"6":512}},
+"2,000 stores, 400 slots again and again":{"unit":"ns","base":{"0":9.75,"1":8.75,"2":2.4,"3":6.4,"4":2.15,"5":12.9,"6":2.35},"native":{"0":9.75,"1":7.85,"2":2.2,"3":6.45,"4":2.05,"5":8.4,"6":2.1}},
+"2,000 stores, 400 slots again and again: memory of the notes":{"unit":"KB","base":{"1":233,"2":7.813,"5":64,"6":512},"native":{"1":233,"2":7.813,"5":64,"6":512}},
+"2,000 stores, runs of neighbours":{"unit":"ns","base":{"0":2.417,"1":1.79,"2":0.9625,"3":6,"4":1.7,"5":1.1,"6":1.75},"native":{"0":2.183,"1":1.688,"2":1.02,"3":6.35,"4":1.74,"5":0.85,"6":1.5}},
+"2,000 stores, runs of neighbours: memory of the notes":{"unit":"KB","base":{"1":7,"2":7.813,"5":64,"6":512},"native":{"1":7,"2":7.813,"5":64,"6":512}},
+"2,000 stores, 20 busy pages":{"unit":"ns","base":{"0":6,"1":5.85,"2":1.6,"3":7.65,"4":3.95,"5":27.1,"6":3.5},"native":{"0":6.05,"1":5.8,"2":1.55,"3":7.55,"4":4.2,"5":15.75,"6":3.45}},
+"2,000 stores, 20 busy pages: memory of the notes":{"unit":"KB","base":{"1":19,"2":7.813,"5":64,"6":512},"native":{"1":19,"2":7.813,"5":64,"6":512}},
+"100,000 stores, slots anywhere":{"unit":"ns","base":{"0":8.589,"1":6.95,"2":4.89,"3":12.57,"4":6.99,"5":42.97,"6":6.257},"native":{"0":8.483,"1":6.732,"2":4.787,"3":12.37,"4":6.853,"5":25.85,"6":6.067}},
+"100,000 stores, slots anywhere: memory of the notes":{"unit":"KB","base":{"1":512,"2":390.6,"5":64,"6":512},"native":{"1":512,"2":390.6,"5":64,"6":512}},
+"100,000 stores, 400 slots again and again":{"unit":"ns","base":{"0":1.593,"1":1.183,"2":0.997,"3":3.957,"4":0.669,"5":0.666,"6":0.862},"native":{"0":1.565,"1":1.13,"2":0.94,"3":4.014,"4":0.745,"5":0.599,"6":0.773}},
+"100,000 stores, 400 slots again and again: memory of the notes":{"unit":"KB","base":{"1":293,"2":390.6,"5":64,"6":512},"native":{"1":293,"2":390.6,"5":64,"6":512}},
+"100,000 stores, runs of neighbours":{"unit":"ns","base":{"0":2.37,"1":1.914,"2":1.061,"3":8.822,"4":2.054,"5":1.171,"6":1.672},"native":{"0":2.194,"1":1.705,"2":1.065,"3":8.837,"4":2.03,"5":0.856,"6":1.44}},
+"100,000 stores, runs of neighbours: memory of the notes":{"unit":"KB","base":{"1":280,"2":390.6,"5":64,"6":512},"native":{"1":280,"2":390.6,"5":64,"6":512}},
+"100,000 stores, 20 busy pages":{"unit":"ns","base":{"0":1.931,"1":1.465,"2":3.282,"3":10.74,"4":5.268,"5":3.552,"6":1.338},"native":{"0":1.785,"1":1.399,"2":3.225,"3":10.59,"4":5.259,"5":1.661,"6":1.164}},
+"100,000 stores, 20 busy pages: memory of the notes":{"unit":"KB","base":{"1":18,"2":390.6,"5":64,"6":512},"native":{"1":18,"2":390.6,"5":64,"6":512}}
+}}

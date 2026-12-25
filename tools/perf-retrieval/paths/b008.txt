@@ -155,6 +155,7 @@ N The stages need a kind of candidate that always scores higher than the rest an
 N Leaving the poor ones without order saves sorting but may need more trials: right only if a trial is cheap or a poor one is hardly ever accepted.
 N Lists here had 2 to 80 candidates.
 N Before the remembered one is tried, make sure that it is a candidate of this state at all; and leave it out when its turn comes again.
+X choice-among-pins-of-a-package | if the first entry that meets two conditions is wanted
 == candidates-whose-answer-is-not-needed
 P A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment.
 S same
@@ -443,6 +444,7 @@ S same
 N The shuffle needs SSSE3, which plain x86-64 does not promise: ask the processor once.
 N Upper bytes of a sample that does not fit are cut off in every version.
 N For samples of 3 bytes F stores 16 bytes of which 12 count: end the vector loop early enough that nothing is written behind the output.
+X packed-samples-to-channels | for the way back
 == cheap-bound-before-exact-distance
 P Find the distance from a point to the nearest of many shapes.
 S same

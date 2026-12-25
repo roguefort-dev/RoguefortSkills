@@ -19,4 +19,5 @@ Problem: Find a name in a chain of nested scopes, from the innermost one outward
 ## Notes
 
 - See the path `names-in-nested-blocks` if scopes begin and end while the search goes on.
+- See the path `one-of-many-allowed-combinations` if a combination of several values is looked up in one fixed list, without scopes.
 - Remembered answers and bits must follow every new name in a scope; a remembered "not found" too.

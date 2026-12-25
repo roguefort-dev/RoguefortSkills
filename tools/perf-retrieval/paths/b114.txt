@@ -157,7 +157,7 @@ N The table by the first byte helps because digests are spread evenly.
 > hits: more than half of the ids do not exist; size: about five files | ^5 files, questions 60% absent$
 N The filter in E and K also helps when each absent id is new; the table of failures in D, H and I helps only if an absent id is asked again.
 > hits: more than half of the ids do not exist; size: 50 files and more | ^(50|400) files, questions 60% absent$
-
+X one-key-against-many-filters | if only the filters in front of the files are asked
 == sorted-id-lists-joined-into-one
 M id-in-one-of-many-packs
 P Join many sorted lists of ids of very different length into one sorted list.

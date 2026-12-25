@@ -1399,7 +1399,7 @@ Lens: memory-layout · Source: DuckStation · Also: uv
 Principle: `std::optional<T>` adds a bool that usually rounds up to `alignof(T)`, so a struct with many optional fields doubles in size. Store all the "has value" bits in one integer and keep each payload bare. Many fields then cost one bit apiece.
 Why it is faster: —
 Applies elsewhere: protobuf's hasbits, null bitmaps in columnar formats (Arrow, Parquet), and sparse config/override records.
-Watch out: Measured: testing one bit per field, 300,000 records with 5% or 100% set scanned at 0.61-0.66x with AVX-512; 50% set gained 1.56x.
+Watch out: Measured: testing one bit per field, 300,000 records with 5% or 100% set scanned at 0.61-0.66x with AVX-512; 50% set gained 1.56x. Measured for this catalogue on a Ryzen 9 7900X: one field of an object was read at 0.76-1.39x of a flag beside each value; if unset values are kept at zero, a sum needs no look at the flags and was 4.1-16.6x faster with half of the fields or more set.
 Seen in DuckStation: `common/packed_optional.h` adds `PackedOptional<T, Bit>`, whose accessors take the owner's mask: `a.set(mask, 123); if (a.has_value(mask)) ...`. The game database's per-game overrides moved to it, and a `PackedOptionalArray` followed. 507e24952 2026-10 “Common: Add PackedOptional class” • Also seen in uv (uv-062): 38719f73ce 2026-10-01 The fixed part of the stored HTTP cache policy shrank from 320 to 200 bytes; ten yes/no values became bits, and presence bits replace the tags of optional values.
 
 ### duckstation-291 — Invalidate only the affected cache entries instead of flushing everything

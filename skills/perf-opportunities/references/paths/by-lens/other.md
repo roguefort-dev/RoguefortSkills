@@ -1,4 +1,4 @@
-# Problems: other (7)
+# Problems: other (8)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -6,6 +6,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - divide-then-at-least-zero | A signed number is divided by a power of two, and a negative result becomes 0.
 - key-without-its-text | A generator makes a text and the key of that text, and most callers need only the key.
 - lock-and-state-around-each-item | A loop takes a lock and saves and restores a state for every single item.
+- parents-of-children-in-any-order | Child rows lie in another table than their parents, in any order; give the parents of a list of child rows, each once and in order.
 - slow-units-in-lock-step | Several units are moved on in every step of a loop, though most of them change only every so many steps.
 - table-made-at-first-use | A table of a checksum is made at the first use, and each call tests whether it is ready.
 - uploads-that-come-in-bursts | Large pictures arrive in bursts, must be uploaded, and make single frames far too long.

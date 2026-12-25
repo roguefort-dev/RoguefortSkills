@@ -1,0 +1,8 @@
+{"versions":["start: places and turns read from tables","the same loop, tables known to the compiler","liquiddsp-044","the whole round written out, two arrays","flycast-020 adapted: the rounds written out too","included in every variant"],"cases":{
+"one state, a permutation":{"unit":"ns","base":{"0":464.9,"1":221.9,"2":225.8,"3":205.5,"4":233.1},"native":{"0":622.9,"1":195,"2":348.8,"3":179.7,"4":169.6}},
+"200 states in turn, a permutation":{"unit":"ns","base":{"0":460.3,"1":227.1,"2":232.2,"3":210.5,"4":237.8},"native":{"0":613.8,"1":191.1,"2":352.3,"3":183.5,"4":176}},
+"digest of 100 bytes, for each byte":{"unit":"ns","base":{"0":5.053,"1":2.455,"2":2.52,"3":2.304,"4":2.575},"native":{"0":6.455,"1":2.023,"2":3.713,"3":1.965,"4":1.873}},
+"digest of 10000 bytes, for each byte":{"unit":"ns","base":{"0":3.653,"1":1.758,"2":1.795,"3":1.672,"4":1.833},"native":{"0":4.805,"1":1.448,"2":2.652,"3":1.375,"4":1.306}},
+"cold: other code and data between two permutations":{"unit":"ns","base":{"0":9638,"1":9373,"2":9377,"3":9359,"4":9391},"native":{"0":9738,"1":9286,"2":9438,"3":9282,"4":9318}},
+"cold: other code and data alone":{"unit":"ns","base":{"5":9120},"native":{"5":9092}}
+}}

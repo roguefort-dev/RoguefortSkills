@@ -25,3 +25,8 @@ Problem: Cut the input into blocks, let threads code them, and write the results
 - shape: even blocks of about 10 us or more: **H** (`ffmpeg-210` + `pcsx2-051` + `filament-060` + `onetbb-064`). Gain over A 1.10-3.0x, B 1.08-1.41x, C 1.07-2.5x, D 1.05-1.85x, E 1.01-1.82x, F 0.99-1.85x, G 1.01-1.89x, I 0.96-1.49x, J 1.00-1.91x, K 0.99-1.34x, L 0.99-1.28x, M 1.67-7.6x.
 - shape: very short blocks (a few us): **H** (`ffmpeg-210` + `pcsx2-051` + `filament-060` + `onetbb-064`). Gain over A 1.53-2.6x, B 1.34-1.57x, C 1.44-1.53x, D 1.40-1.51x, E 1.37-1.51x, F 1.40-1.51x, G 1.38-1.52x, I 0.66-1.41x, J 1.39-1.50x, K 0.90-1.37x, L 0.90-1.39x, M 2.1-3.4x. Slower than I in "7 workers and the writer, very short blocks of 3 us: ns per block" (compiled with AVX-512), L in "7 workers and the writer, very short blocks of 3 us: ns per block" (compiled with AVX-512).
 - Anything else: **H** (`ffmpeg-210` + `pcsx2-051` + `filament-060` + `onetbb-064`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `owner-of-a-query-takes-tasks-back` if many queries share the workers and each thread needs only its own results.
+- See the path `parts-written-as-they-finish` if the parts may stand in the file in any order.

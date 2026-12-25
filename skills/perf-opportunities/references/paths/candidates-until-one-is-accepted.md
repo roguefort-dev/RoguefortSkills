@@ -26,6 +26,7 @@ Problem: Make the candidates of a state, score them, and try them from the best 
 
 ## Notes
 
+- See the path `choice-among-pins-of-a-package` if the first entry that meets two conditions is wanted.
 - The stages need a kind of candidate that always scores higher than the rest and can be made alone. If that is not so, the order of the trials changes.
 - Leaving the poor ones without order saves sorting but may need more trials: right only if a trial is cheap or a poor one is hardly ever accepted.
 - Lists here had 2 to 80 candidates.

@@ -22,6 +22,7 @@ Problem: Hand out a filter that takes long to design; many users ask for the sam
 
 ## Notes
 
+- See the path `oldest-unused-cache-entry` if the limit is firm and thousands of entries come and go.
 - With E bound the number of kinds, above all if a user from outside can choose them.
 - C can grow to several times its limit; part of its speed comes from that.
 - No filter that is in use may be dropped, so D and F can also stand above the limit for a time.

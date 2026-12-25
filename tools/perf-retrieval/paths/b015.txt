@@ -70,7 +70,7 @@ A measured-before | if the filters of this query were not measured in an earlier
 > shape: patterns and a frequent equality, but no equality on the column that the pairs begin with | ^wide pattern
 N The filters must be tests without side effects, or another order changes more than the time.
 N The limit of G and H and the switch of E and F depend on how much slower a test on a row is than a step in a list; here one test counted as four steps and the limit was one row in 20.
-
+X order-of-conditions-learned | if there is no index and every condition is tested on the rows
 == implicit-heap-layout
 P Take the smallest number from a heap in an array and put a larger one in, again and again.
 S same

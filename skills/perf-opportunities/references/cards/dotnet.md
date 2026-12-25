@@ -135,7 +135,7 @@ Why it is faster: An aligned pair never crosses a cache line or a page. The slow
 Applies elsewhere: Web / backend: Seldom visible; look for it when timings vary from run to run. • Native / systems: Register saves, 16-byte atomics, lock and pointer pairs. • Audio / DSP / graphics: Align vector and matrix data to their full size. • Embedded: Pairs that a DMA engine or double-word instruction reads.
 Watch out: Alignment inside the frame only helps if the frame itself is aligned. The size of the effect depends strongly on the processor.
 Seen in .NET: 07401132fe 2026-11-04 Aligned the pairs of registers that functions on 64-bit ARM save at their entry; the ahead-of-time compiler had been doing this for its targets. In the message, a test with nine saved registers on an Apple M4 Max falls from 16.8-17.9 to 1.78-1.86 ns at the four bad stack positions. A frame may grow by 16 bytes. Total code size fell slightly, although some functions grew.
-Where it doesn't help: for pairs that do not cross a page: it gained nothing, 0.91-1.13x; pairs across a page gained 4.7-5.3x
+Where it doesn't help: for pairs that do not cross a page: it gained nothing, 0.92-1.06x, and 1.08-1.16x across a cache line; pairs across a page gained 3.9-4.0x
 
 ### dotnet-124 — Use a separate routine when both factors are the same
 Lens: cpu-microopt · Source: .NET · Also: BoringSSL, libsodium

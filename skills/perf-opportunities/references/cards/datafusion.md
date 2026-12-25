@@ -323,7 +323,7 @@ Why it is faster: Copying a variable number of bytes usually ends in a jump on t
 Applies elsewhere: Web / backend: Cut the prefix from a packed short key. • Native / systems: Extract a field from a packed vertex attribute. • Audio / DSP / graphics: Extract bytes from a packed MIDI message. • Embedded: Take a bit field out of a frame word.
 Watch out: The byte order decides about the shift direction. A shift by the full width is undefined in many languages. Long strings need a new prefix and offset, and a long string with a short part must move into the inline form.
 Seen in DataFusion: bd86190155 2026-10-05 A helper derives a view for a substring from an existing view with bit operations. The general function that builds views jumps on the length and is not inlined, by the message. • 55b2f093bb 2026-10-08 The helper replaces private versions in `trim`, `substr`, `split_part` and `substring_index`.
-Where it doesn't help: when reading a few bytes beyond the value is allowed: loading 16 bytes from the start of the part and masking by a table was 2.7-3.8x faster
+Where it doesn't help: when reading a few bytes beyond the value is allowed: loading 16 bytes from the start of the part and masking by a table was 2.9-3.5x faster
 
 ### datafusion-129 — Store lengths and not offsets when the data will be compressed
 Lens: compression · Source: DataFusion

@@ -71,7 +71,7 @@ Why it is faster: The choice costs a number of steps in proportion to the depth 
 Applies elsewhere: Web / backend: Choose replicas or candidates by weight with a tree of sums when the weights depend on the request. • Native / systems: Sample interactions in particle simulations with a tree of cells. • Audio / DSP / graphics: Scenes with many lights or many sound sources are the direct case. • Embedded: A small tree of totals replaces a linear scan over a table of weights.
 Watch out: Every item with a possible contribution must have a probability above zero, or the average is wrong. For few items a plain loop is faster and has less noise per sample.
 Seen in Cycles: ca02b89622 2022-12-02 Added a light tree, on by default. The message says it can reduce noise significantly in scenes with many lights at the cost of a somewhat longer time per sample; it was disabled on AMD HIP in this commit. • 73a8d92a32 2023-03-20 Built the tree with parallel tasks: about 11 times faster for one scene on an Apple M1 Ultra with 20 cores. • f4aa53aa19 2023-04-14 Lights formed by repeated meshes share one subtree per unique mesh.
-Where it doesn't help: for only about 8 items: a loop over all items ran 1.41-1.45x faster • for up to about 5,000 items, if each choice is followed by costly work: the scatter at equal time was no better, 0.90-1.04x
+Where it doesn't help: for only about 8 items: a loop over all items ran 1.38-1.42x faster • for up to about 5,000 items, if each choice is followed by costly work: the scatter at equal time was worse than with the loop, 0.75-0.95x
 
 ### cycles-022 — Replace the late, small terms of a recursion by a cheap estimate
 Lens: algorithms · Source: Cycles

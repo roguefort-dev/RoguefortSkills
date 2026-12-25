@@ -26,6 +26,7 @@ Problem: Many threads count calls and add up times for a few commands; a report 
 
 ## Notes
 
+- See the path `one-counter-for-many-threads` if counts may be approximate, or there is only one counter or a few hundred.
 - A plain load and store is right only if one thread alone writes the cell. Use atomic types for it too, with relaxed order, so that a reader never sees half a number.
 - K: a thread that waits for long keeps its last counts to itself; hand them over before it goes to sleep.
 - Copies of threads that have ended must stay in the sum.

@@ -1,4 +1,4 @@
-# Problems: algorithms (504)
+# Problems: algorithms (557)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -12,6 +12,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - all-values-between-two-limits | Are all numbers of an array between two limits, and none of them NaN?
 - allocate-block-number | Give out the lowest free number from a bitmap of free blocks, and take numbers back in any order.
 - ancestor-questions-in-a-tree | Is node A an ancestor of node B (or B itself)?
+- answers-back-to-the-old-order | Values were computed in sorted order; bring them back to the order the items had before.
 - answers-spread-until-nothing-changes | Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones.
 - any-entry-taken-until-none-is-left | Take any entry out of a table, again and again, until it is empty.
 - any-free-block-number | Give out any free block number, and take numbers back in any order.
@@ -75,6 +76,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - check-of-types-with-shared-parts | Test a node and all nodes it refers to, directly or through others, where some are shared.
 - checks-of-nested-headers | Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
 - children-of-a-wide-node | Find all boxes that meet a query box, in a tree that was built with two children for each node.
+- choice-among-pins-of-a-package | Among the entries of one name, choose the first one in the allowed range that also meets a slow condition, or else the first one in the range.
 - choice-of-files-to-merge | Choose which sorted files to merge next while small ones keep arriving.
 - claimed-inverses-to-check | A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair.
 - class-of-each-sample-by-a-tree | Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row.
@@ -405,24 +407,69 @@ Format: `page | problem`. The page is ../<page>.md.
 - numbers-for-names | Give each name in a long list a number, so that equal names get equal numbers.
 - numbers-for-similar-records | Choose the numbers of records so that the lists of record numbers for each term become small and few blocks must be read.
 - numbers-that-occur-in-a-second-list | Say for each number of a long list whether it occurs in a second list.
+- numbers-whose-equals-look-the-same | Sort a list of plain numbers, where nobody can tell two equal ones apart.
 - objects-behind-some-but-not-others | List the objects that a receiver lacks: everything that can be reached from one version but not from another one.
 - objects-by-digest-in-a-probed-table | Find an object by its 160-bit digest in a hash table with open addressing.
 - objects-by-digest-in-chains | Find an object by its 160-bit digest in a hash table with a chain for each bucket.
 - objects-found-by-a-counted-number | Find objects by numbers that a counter gave out.
 - objects-held-by-clients | Keep track of which clients hold which objects, and give back everything that a client holds when it leaves.
+- objects-of-a-list-each-once | From a list of pointers with repeats, make the list of the different objects, in the order in which they first appear.
 - objects-of-one-kind-in-a-set | List all objects of one kind out of a set of objects that is stored as bits.
 - objects-that-form-circles | Find objects that only hold each other (a cycle collector).
+- objects-that-reach-into-the-next-page | A table names the first object of each page; visit every object that touches one of the changed pages.
+- offsets-refreshed-after-each-change | Blocks stand one behind the other; the offset of a block is the sum of the sizes before it. Sizes change, and offsets are read.
+- one-key-against-many-filters | Many files have a Bloom filter each; ask for one key which files may hold it.
 - one-known-path-against-patterns | Tell whether one known file belongs to the files of a few patterns.
+- one-machine-from-many-strings | Build one state machine that finds many plain strings in one pass over a text.
+- one-of-many-allowed-combinations | A file name carries a few values for each of three parts; is any combination of them in a list of allowed ones?
+- one-of-many-lights-by-importance | For a point, choose one of many lights by chance, so that lights that matter more are chosen more often, and return the chance with it.
+- one-of-many-words-at-this-place | Which word of a fixed list stands at this place of the text?
+- one-pass-of-a-byte-sort | One stable pass of a radix sort: count the values of one byte of each key, then move all keys to their places.
+- one-range-over-many-rows | Rows are sent in order of their keys together with ranges that delete older rows; the reader finds out which rows are left.
 - one-record-for-each-set-bit | Write one record for each set bit of a word.
+- one-set-inside-another | Is every member of one hash set also in another one?
+- one-value-put-in-place-of-another | In a program with many uses of values, replace some values by others, pair after pair.
+- openings-without-a-closing-mark | Go through a text with comments and similar parts: for each opening mark find the next closing mark of its kind, or see that there is none.
+- order-by-score-then-name | Sort members by a floating-point score and, where scores are equal, by name.
+- order-of-a-sparse-elimination | Factor a symmetric sparse matrix and solve with it.
+- order-of-float-keys | Give the numbers of the items of a list in the order of a 32-bit float key.
 - order-of-small-counts | Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
+- order-of-time-identifiers | Sort time-based identifiers of 16 bytes, whose order looks at the bytes of the time in another sequence than they are stored in.
+- order-questions-in-a-changing-list | Answer whether item A comes before item B in a linked list that gets new items in between.
+- ordered-tree-insert-delete | Keep a changing set of numbers in order in a balanced tree: insert, delete, find.
 - outputs-that-are-signed-sums | Each of n outputs is a sum of the same n inputs, each with a plus or a minus sign.
+- overlaps-in-a-list-of-slots | Test that no two slots of a list overlap.
+- own-file-read-back | A program reads a text file that it wrote itself in a fixed layout, but that people may have changed.
+- packages-chosen-with-going-back | Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end.
+- packed-pixels-split-into-planes | Split packed pixels of three channels, bytes or floats, into planes.
+- packed-times-compared-field-by-field | Say which of two packed values, such as a version with a major number, a minor number and a build, comes first.
+- page-out-of-a-sorted-list | Give one page of a list in sorted order, such as rows 20 to 40, the last 20 rows or only the first one; equal rows keep their order.
+- pairs-between-two-trees | Find all overlapping pairs between the items of two trees of boxes.
+- pairs-checked-after-an-insertion | A node keeps a short sorted list of neighbours in which no two may be too close to each other; after each insertion find the one that has to go.
+- pairs-held-by-several-rows | Find the pairs of numbers that occur in two or more rows, unless the work would be above a limit.
 - pairs-of-points-that-lie-close | Find all pairs of points that differ by no more than a small tolerance on each axis.
 - pairs-with-a-larger-left-value | For each row of a list "right", in the order of its values, find the first larger row of a sorted list "left"; rows without one are left out.
+- parameter-by-name | Read a parameter by its name from a request whose address matched a pattern such as /users/:id/posts/:post.
+- parentheses-or-parameters | A parser meets an open parenthesis and must find out whether the parameters of a function or an expression in parentheses follows.
+- parents-in-a-sparse-elimination | Find for each column of a symmetric sparse matrix the first later column that its elimination changes (its parent).
 - parents-made-from-children | Make each parent after all its children.
+- parents-with-a-matching-child | Child rows are stored directly before their parent; give the parents of a list of child rows, each once and in order.
+- partners-for-differences-in-a-window | Store many versions of many files as differences: find for each object another one from which its difference is short.
 - parts-of-a-message-in-any-order | Put the parts of a message together that arrive in any order and sometimes twice, and notice when it is complete.
+- parts-with-few-items | Search in many parts that hold a few items each, with a tree over all parts.
+- passes-repeated-until-nothing-changes | Run a list of passes over a program again and again until none of them finds anything to change.
+- pattern-in-many-short-texts | Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters.
+- pattern-with-the-best-fit | Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error.
+- picture-cut-into-tiles-of-limited-area | Choose the size of the tiles for a picture so that one tile fits into a small memory.
+- pins-of-a-package | Keep known versions by name and version number: add one if it is not there, and look one up.
 - pivots-chosen-on-a-sketch | Choose some columns of a matrix one after another, each time the one with the largest rest after the chosen ones are taken off.
+- pixels-inside-a-small-triangle | Give every pixel inside a triangle a number; the edges are whole numbers, and the box around the triangle is known.
+- place-in-a-text-made-of-pieces | Input lies in many pieces; after a token the reader wants its place as piece and offset.
+- place-in-the-list-of-recent-values | Write each value as its place in the list of recently used values, then move it to the front.
+- place-of-a-digest-in-a-sorted-list | Find the place of an id of 20 bytes in a sorted list, or learn that it is not there.
 - place-of-a-present-row | Only the values of present rows are stored, close together; find the place of a row's value.
 - place-reached-by-any-attacker | On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line.
+- places-from-a-sorted-order | The numbers of the items in sorted order are known; find for each item its place in this order.
 - points-at-the-same-place | Give each point the number of the first point at exactly the same place.
 - pool-for-each-request | Memory is divided into equal pools, one for each processor; choose the pool for each request.
 - positions-of-matching-slots | List the positions of the used slots, or of the rows that pass a test.
@@ -436,6 +483,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - raise-a-block-to-a-common-exponent | Multiply every number of a block by the same power of ten.
 - random-entry-of-a-table | Pick a random bucket of a table and a random entry in it.
 - ranges-that-cover-all-once | Say whether a list of ranges in any order covers every position exactly once.
+- ready-trees-joined-into-one | Join ready trees of boxes under one upper tree, so that queries over all of them are fast.
 - records-in-repetition-levels | A level of 0 marks the start of a record; find the place where the next so many records end.
 - refine-many-divisions | Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best.
 - refine-many-starts | Refine several starts of a clustering (assign points, move centres, again) and keep the best result.
@@ -453,6 +501,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - rows-with-a-larger-partner | Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
 - running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
 - runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has.
+- search-by-score-then-name | Find the place of a member in a list that is sorted by a floating-point score and then by name.
+- search-in-sorted-time-identifiers | Find the place of a time-based identifier of 16 bytes in a sorted list, when the order looks at the bytes in another sequence than they are stored in.
 - sequences-joined-one-after-another | Join sequences one after another, then go through the items of the result once.
 - sets-checked-for-overlap | Check that no id occurs in two of many small sets, and name the first set that shares an id with an earlier one.
 - settings-tried-on-a-picture | Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way.
@@ -488,16 +538,19 @@ Format: `page | problem`. The page is ../<page>.md.
 - tangent-of-angles | The tangent of every angle of a list of 64-bit floats.
 - threads-filter-into-one-array | Threads test the items of an input and write the converted valid ones into one array without gaps.
 - threads-partition-an-array | Bring the items of a large array that pass a test to the left side and the others to the right.
+- time-identifiers-compared | Say which of two time-based identifiers of 16 bytes comes first, when the order looks at their bytes in another sequence than they are stored in.
 - time-of-a-log-line | Write a point in time as text with date and time of day.
 - total-over-a-long-moving-window | The total of the last W values is asked for again and again while the window moves over a long list.
 - tree-after-items-moved | Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
 - tree-of-links-from-untrusted-data | Walk a tree of links from untrusted data, add up the sizes, and stop if the links do not form a tree.
+- two-sets-with-a-common-member | Do two hash sets have a member in common?
 - undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
 - unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text.
 - unused-low-bits-of-a-block | How many low bits are zero in every sample of a block.
 - upright-box-around-a-turned-box | Find the upright box around a box that was turned, scaled and shifted by a matrix.
 - value-at-an-exact-position | Find the value of the entry at exactly this position, if there is one.
 - value-for-each-constant | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
+- values-of-one-byte-counted | Count how often each of the 256 values of a byte occurs in a list of keys.
 - values-passed-down-a-tree | Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
 - what-came-and-what-left | Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round.
 - whole-power-with-a-varying-exponent | A whole number raised to a small power that differs from value to value.
@@ -507,4 +560,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, date-of-a-day-number, day-number-of-a-date, delay-of-a-few-or-many-samples, deleted-rows-out-of-matches, dictionaries-merged-into-one, division-by-one-or-two, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, field-read-where-shapes-vary, files-shared-out-among-workers, filter-in-front-of-a-table, filter-on-one-side-of-a-join, filter-whose-setting-glides, find-record-key-in-short-list, first-word-of-a-request, free-entry-claimed-by-several-workers, function-found-for-argument-types, glide-along-a-parabola, group-by-two-dictionary-columns, group-of-a-token-kind, hash-table-churn-deletions, ids-of-unknown-number, index-of-blocks-of-keys, insert-groups-in-batches, items-of-a-source-into-one-array, kind-and-its-parents, last-change-of-every-file, layer-over-a-picture, length-of-transform-blocks, level-for-the-result-of-a-merge, limits-passed-down-a-tree, literals-and-copies-decoded, log-line-from-its-parts, long-number-below-a-fixed-limit, long-number-in-decimal-text, long-response-under-a-deadline, longest-pause-of-a-collector, merge-two-hash-tables, mostly-zero-bytes-times-a-small-matrix, names-in-nested-blocks, names-most-like-a-given-one, nearest-of-a-few-centres, nearest-surface-for-each-pixel, nested-blocks-without-hidden-names, new-keys-in-a-full-cache, newest-entry-in-a-chain-of-blocks, next-ready-instruction, nodes-seen-in-one-search, nudge-values-of-a-small-grid, objects-held-while-work-runs, one-large-tree-on-threads, path-from-links-to-the-parent, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, states-saved-before-each-block, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, date-of-a-day-number, day-number-of-a-date, delay-of-a-few-or-many-samples, deleted-rows-out-of-matches, dictionaries-merged-into-one, division-by-one-or-two, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, field-read-where-shapes-vary, files-shared-out-among-workers, filter-in-front-of-a-table, filter-on-one-side-of-a-join, filter-whose-setting-glides, find-record-key-in-short-list, first-word-of-a-request, free-entry-claimed-by-several-workers, function-found-for-argument-types, glide-along-a-parabola, group-by-two-dictionary-columns, group-of-a-token-kind, hash-table-churn-deletions, ids-of-unknown-number, index-of-blocks-of-keys, insert-groups-in-batches, items-of-a-source-into-one-array, kind-and-its-parents, last-change-of-every-file, layer-over-a-picture, length-of-transform-blocks, level-for-the-result-of-a-merge, limits-passed-down-a-tree, literals-and-copies-decoded, log-line-from-its-parts, long-number-below-a-fixed-limit, long-number-in-decimal-text, long-response-under-a-deadline, longest-pause-of-a-collector, merge-two-hash-tables, mostly-zero-bytes-times-a-small-matrix, names-in-nested-blocks, names-most-like-a-given-one, nearest-of-a-few-centres, nearest-surface-for-each-pixel, nested-blocks-without-hidden-names, new-keys-in-a-full-cache, newest-entry-in-a-chain-of-blocks, next-ready-instruction, nodes-seen-in-one-search, nudge-values-of-a-small-grid, objects-held-while-work-runs, objects-that-depend-on-a-changed-one, one-choice-from-a-long-index-reply, one-frequent-case-among-many, one-large-tree-on-threads, output-of-unknown-length, output-with-a-known-bound, output-with-gaps, pace-a-sender, pages-to-fill-after-a-clean-up, part-that-depends-on-little, path-from-links-to-the-parent, phases-joined-into-a-continuous-line, plain-text-with-few-marks, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, states-saved-before-each-block, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

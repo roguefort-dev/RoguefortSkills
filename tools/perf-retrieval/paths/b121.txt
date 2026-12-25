@@ -1,0 +1,611 @@
+== paths-through-stages-in-lane-groups
+P Lanes that run in groups of 32 take many paths of light through several kinds of work, and at each step each path needs another kind.
+S within rounding, since light from side work can be added in another order
+2 a group takes 32 paths from start to end; at each step it runs every kind of work that one of its lanes needs
+0 `ffx-046` a list of waiting paths for each kind of work; the lists are run in a fixed order, one after the other
+1 a list for each kind of work, and the longest list runs next
+3 `ffx-046` as C, and work that is long and seldom needed has a list of its own
+4 {memory} `ffx-046` `cycles-084` as D, and the light tests wait in a pool of their own until it is nearly full or nothing else waits
+> size: about a thousand paths, all started together | ^1024 paths, long program for \d+% of the hits$ | @units per path
+> size: tens of thousands of paths, all started together | ^65536 paths, long program for \d+% of the hits$ | @units per path
+> use: free places are filled with new paths all the time | ^a pool of \d+ for a million paths, long program for \d+% of the hits$ | @units per path
+X branches-of-work-in-idle-lanes | if one item splits into several equal branches while other lanes have nothing to do
+N Nothing was timed: a model counts units of work. Assumed for a group of 32 lanes: search 40, surface 30, the long program 200, light test 40, a launch 300, and 0.5 to list a waiting item. With very cheap work the launches and lists cost more than they save.
+N The pool of the light tests has twice the size of the other one.
+N B has the long work in a list of its own, too. In the case with free places that are filled, C has it as well.
+
+== branches-of-work-in-idle-lanes
+M paths-through-stages-in-lane-groups
+P Some lanes hold an item with several equal branches of work, other lanes are idle; run all branches.
+S within rounding, if the results of the branches are added up
+5 each lane runs all branches of its own item, one after the other
+6 `cycles-087` an item gives branches to idle lanes, and each lane that got one runs it on its own
+> hits: 9 of 10 lanes are idle | ^1,024 slots, 90% idle, .*busy one$ | @rounds
+> hits: half of the lanes are idle | ^1,024 slots, 50% idle, .*busy one$ | @rounds
+> hits: 1 lane in 10 is idle | ^1,024 slots, 10% idle, .*busy one$ | @rounds
+X paths-through-stages-in-lane-groups | if the lanes of a group need different kinds of work
+N Nothing was timed: the steps are counted in a model, and every step is assumed to cost the same. Copying the state of an item to another lane is not in them.
+
+== pattern-in-many-short-texts
+P Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters.
+S same
+A four-or-more | if an alternative has fewer than four characters
+A exact-mask | if there are several alternatives, or more than four places, or the masked compare lets other texts through
+0 at every place each alternative is tried character by character, up to the end of the text
+1 `v8-032` the loop ends when the rest of the text is shorter than the shortest alternative
+2 {four-or-more} `v8-032` `v8-086` as B, and four characters are read as one number, masked and compared before an alternative is tried
+3 `v8-032` `memchr-006` as B, and a table of 256 entries tells whether the character some places ahead can be in a match; if not, the loop skips these places
+4 {four-or-more} `v8-032` `v8-086` `memchr-006` the skip by the table first, then the masked compare
+5 {exact-mask four-or-more} `v8-032` `v8-086` `vectorscan-080` as C, but a hit of the masked compare counts as a match without another test
+> size: texts of 1 to 8 characters | ^texts of 1 to 8 characters,
+> size: texts of 40 characters or more; shape: one word of 8 letters | ^texts of (40|4,000), one word of 8 letters$
+> size: texts of 40 characters or more; shape: several words | ^texts of (40|4,000), (three words|five words, nothing in common)$
+> size: texts of 40 characters or more; shape: one word of 4 letters, upper or lower case | ^texts of (40|4,000), a word of 4 letters in any case$
+> size: texts of 40 characters or more; hits: sets of common letters, so a match comes soon | ^texts of (40|4,000), common letters
+N The table of the skip holds all characters that any alternative allows at the places it covers; choose the places so that few common letters are in it.
+N The mask is exact only if each set has the characters that differ in the masked bits and all of them, such as the two cases of a letter.
+
+== pattern-with-the-best-fit
+P Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error.
+S within the loss of fit of the versions that are marked as approximate; the others find the best one
+0 every way gets the full trial
+1 `meshopt-042` before each trial a cheap lower bound of its error is worked out; the trial is left out if the bound is not below the best error so far
+2 `embree-004` all lower bounds first; then trials from the lowest bound on, until the bound is not below the best error
+3 `tantivy-008` as B, and after the first group the trial stops if its error and the bound of the second group are too much
+4 {approximate} `x264-006` as D, but with a guess for the second group that may be too high
+5 {small-loss approximate} `speexdsp-005` a trial only for the 4 ways with the lowest bounds
+6 {small-loss approximate} `speexdsp-005` a trial only for the 16 ways with the lowest bounds
+7 {small-loss approximate} `speexdsp-005` a trial only for ways whose predicted gain is at least 0.9 of the best predicted gain
+8 {approximate} `speexdsp-005` the same with 0.6 of the best predicted gain
+9 {small-loss approximate} `opus-003` a very cheap estimate from one sum of the colour channels leaves 48 ways, their lower bounds leave 6, and only these get a trial
+> shape: noise, an edge between two ramps, or all kinds of blocks mixed | ^(noise|edge between two ramps|all kinds): ns per block$
+> shape: smooth ramps, or an edge between two plain colours | ^(smooth ramp|edge of two colours): ns per block$
+X ranking-of-ways-that-are-all-tried | if a list of candidates is ranked and then cut to a number
+X nearest-stored-line | if the candidates are stored lines and the points one small group
+N The loss of an approximate version depends on the picture. Largest rise of the error over the kinds of blocks tried: E 7 per cent, I 5, J 15, G 27, H 44 (an edge between two ramps), F 46 (smooth ramps). Measure it on your own pictures.
+N The bound must never lie above the error of the trial, also after rounding; take a little off.
+A small-loss | if the error may rise by a few per cent at most
+
+== ranking-of-ways-that-are-all-tried
+M pattern-with-the-best-fit
+P Rank candidates by a cheap estimate, keep a fixed number of them and give each one a full trial.
+S same
+10 the candidates are always ranked
+11 `astcenc-019` a test first: if as many are kept as there are, the ranking is left out
+> hits: all candidates are kept | ^16 patterns, 16 kept: ns per block$
+> hits: half of them are kept | ^16 patterns, 8 kept: ns per block$
+X pattern-with-the-best-fit | if the number of trials is the problem
+N Without the ranking the trials run in the given order; for equal errors another candidate can win, unless the choice does not depend on the order.
+
+== patterns-with-fixed-parts
+P Test many short texts against a pattern that is mostly fixed text.
+S same
+0 a general engine follows all states of the pattern at once, as bits of a word
+1 the states are turned into a table before the first text; one read of the table for each character
+2 `duckdb-044` a look at the pattern finds that it is only a fixed start, a fixed end, a contained text or a few whole words, and plain comparisons are run
+3 `envoy-170` a fixed start and a contained text are tested first, then the table runs over the text
+4 {memory} `mesen2-098` a map keeps the answer for each text; the engine of A runs for new texts
+5 {memory} `mesen2-098` a map keeps the answer for each text; the table of B runs for new texts
+> shape: a fixed start or end, or one contained text, and nothing else | ^(api-\.\*|api-\.\+-prod|\.\*error\.\*), 
+> shape: whole words, or a fixed start with a class of characters behind it, so that the first characters decide | ^(get\|put\|post\|head|api-\[0-9\]\+-prod), 
+> shape: the pattern can begin anywhere; hits: the same few hundred texts come again and again | ^\.\*\[0-9\]\+x\[0-9\]\+, 500 texts repeat
+> shape: the pattern can begin anywhere; hits: the texts differ | ^\.\*\[0-9\]\+x\[0-9\]\+, all texts differ
+N The time to build the table is not measured; a pattern can also need far more states in the table than it has parts, so set a limit.
+N The map must be emptied or limited, or it grows with every new text.
+N A dot stands for any byte here. If the dot of your engine does not match a line end, the plain comparisons of C must look for one, or the results differ.
+N The texts had 10 to 60 characters, and at most about 1 in 5 matched.
+
+== permutation-driven-by-tables
+P Run the rounds of a permutation of 25 words, where each word goes to another place and is turned by its own number of bits.
+S same
+0 loops read the place and the turn of each word from tables in memory
+1 the same loops, but the tables are constants that the compiler can see
+2 `liquiddsp-044` the steps are written out one by one, with places and turns as numbers in the code
+3 `liquiddsp-044` one whole round is written out from one array into a second one
+4 `liquiddsp-044` `flycast-020` the rounds are written out as well, with the round numbers in the code
+> size: any | ^(one state|200 states|digest of)
+U ^cold: | nearly all of this time is other work that every version has in common
+N C wrote every word in place; with AVX-512 the compiler turned this one form into vectors with much moving between lanes. Look at the machine code, or keep D.
+N B is nearly as fast as D and much shorter; let the compiler see the tables before you write a round out.
+
+== phase-brought-back-into-its-period
+P Add a step to a phase for each sample and bring the phase back into its period.
+S within rounding of the step to a whole number for the version marked as approximate; if the period is no power of two, also within rounding of the product for the version with whole turns, and of the subtractions for the loop if a step is longer than a period
+0 the remainder function of the library is called for every step
+1 `liquiddsp-037` `ffmpeg-116` a test: below the period nothing, else one subtraction; the library only if that is not enough
+2 `liquiddsp-037` the difference is always computed and one of the two is picked without a branch
+3 {short-steps} a loop subtracts the period until the phase fits
+4 `skia-073` the number of whole turns is found by a conversion to a whole number, and the period times this number is taken off
+5 {approximate} `haproxy-053` the phase is a 32-bit whole number whose range is the period, so that the overflow brings it back
+> use: one phase, each step waits for the one before; rate: steps much smaller than the period | ^one oscillator, small
+> use: one phase, each step waits for the one before; rate: steps near half a period | ^one oscillator, steps near half a period$
+> use: many phases side by side; rate: steps much smaller than the period | ^64 oscillators, small
+> use: many phases side by side; rate: steps near half a period | ^64 oscillators, steps near half a period$
+N D takes as many rounds as the step has periods, and never ends for an infinite phase or one so large that a subtraction no longer changes it. E needs phases below about two billion periods. Test for infinity and "not a number" before both.
+N In F the step is rounded, so the phase drifts slowly; round the step once and keep it, or use 64 bits, if it runs for hours.
+A short-steps | if a step can be very many periods long
+
+== phases-joined-into-a-continuous-line
+P Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before.
+S within rounding; F keeps only 32 bits for a turn
+A phases-wrapped | if a phase can lie outside of the range from -pi to pi
+0 loops add or take off one turn until the distance to the result before fits
+1 `ffmpeg-116` a test, and if the distance is too large, it is divided by a turn and rounded
+2 {phases-wrapped} `csound-011` the distance between two input phases gets at most one correction; the distances are added up
+3 {phases-wrapped} the number of turns is counted, and the input phase plus the turns is the result
+4 {phases-wrapped} a first loop finds the correction of each place, a second adds them up, a third adds the turns; the first and third work on several places at a time
+5 {approximate phases-wrapped} `liquiddsp-040` phases become 32-bit whole numbers, whose difference wraps by itself
+> rate: the line rises or falls by many turns | ^rows of (1024|65536), (slow|fast)$
+> rate: the line stays within a turn or two | ^rows of (64, slow|\d+, back and forth)$
+> size: 64 phases; rate: the line rises by tens of turns | ^rows of 64, fast$
+N E takes scratch memory, one whole number for each phase.
+N A counts from its own rounded result, so its error grows with the length; D and E do not add up errors.
+N A step of exactly half a turn can go either way.
+N A never ends for an infinite phase and takes one step for each turn of a very large one. B gives no number for an infinite phase. Test for such phases first.
+N After a phase that is not a number, A and B start again at the raw phase, C has no number for all that follow, D and E keep the turns counted so far, and F takes it for phase 0.
+
+== pick-from-two-images-by-mask
+P A mask chooses between two pictures that must be computed first; the output takes each pixel from one of them.
+S same
+0 both pictures are computed for a whole tile, then a loop picks for each pixel
+1 `libvips-016` a loop looks whether all mask values of the tile are equal and leaves at the first other one; if they are, only one picture is computed
+2 `libvips-016` `brotli-022` the same test, but it reads the whole mask of the tile without leaving early
+3 `libvips-016` the test and the choice are made for each line of the tile
+4 a branch for each pixel, which computes only the pixel that is needed
+> size: any | .
+N The masks here are areas with straight borders, so most lines are uniform even in a mixed tile. With a mask that changes from pixel to pixel the test finds nothing.
+N Works only if a line of a picture can be computed without the rest of the tile.
+
+== picture-cut-into-tiles-of-limited-area
+P Choose the size of the tiles for a picture so that one tile fits into a small memory.
+S within the choice of tiles: each layout fits and covers the picture
+0 the longer side of the tile is divided by 2, 3, 4 ... until the tile fits
+1 `fftw-005` the longer side of the tile is halved until it fits
+2 `mesa-020` all widths are tried, each with the tallest tile that fits; the fewest tiles win
+3 only the narrowest tile for each number of columns is tried, each with the tallest tile that fits; the fewest tiles win
+> use: each tile costs a fixed time, so their number counts | : tiles$ | @tiles
+> use: work at the edges of the tiles is done twice, so the length of the edges counts | : edges of all tiles$ | @pixels
+U : ns per picture$ | the choice is made once for each size of a picture and takes less than a microsecond
+N D always finds as few tiles as C and looks at fewer widths; take D if the choice is made often.
+N The memory must hold at least the smallest tile that is allowed: else A and B never end, and C and D find no tile. Test this first.
+
+== picture-made-twice-as-large
+P Make a picture twice as large in both directions; new pixels are the mean of two neighbours.
+S within rounding, if the mean of two values is not exact
+A output-readable | if the output lies in memory that is slow to read, such as memory of a graphics card
+0 all rows are made twice as wide into a buffer, then the rows between them are computed at full width
+1 {output-readable} `dav1d-061` a wide row goes straight to the output, and the row between is computed from the two wide rows there
+2 `libjxl-093` the rows between are computed first at half width into a buffer for the whole picture, then all rows are made wide
+3 `libjxl-093` `dav1d-061` the same, but one row at a time with a buffer of one row
+> size: any | : ns per output value$
+
+== pictures-through-a-bounded-cache
+P Draw items whose finished pictures are kept in a cache with a limit in bytes.
+S same
+0 every picture goes into the cache; if there is no room, the cache is emptied
+3 {size-known} `skia-046` pictures above a fixed size are made in a buffer that is used again and do not touch the cache; the cache is emptied when it is full
+1 `mesen2-104` every picture goes into the cache; the ones used longest ago are dropped until there is room, by a linked list in the order of use
+4 {size-known} `mesen2-104` `skia-046` large pictures pass by, and the ones used longest ago are dropped
+2 `lmdb-013` if there is no room, all entries are sorted by their last use and an eighth of the bytes is dropped
+5 {size-known} `lmdb-013` `skia-046` large pictures pass by, and an eighth is dropped if there is no room
+> shape: only small pictures | ^small ones only, ns per request$
+> shape: a few large pictures among small ones; hits: a large one hardly ever comes back while it is kept | ^5% large ones, .*, ns per request$
+> shape: a few large pictures among small ones; hits: the same large ones come back again and again | ^20% large ones, 8 of them, ns per request$
+N Large means here 16 to 60 KB in a cache of 1 MB, and the limit for passing by is 4 KB.
+N The more it costs to make a picture, the more the versions that drop the oldest gain, since they make the fewest bytes again.
+A size-known | if the size of a picture is not known before it is made
+N With only small pictures B, D and F run the same code as A, C and E, so they have no times there.
+N A picture that is larger than the whole cache must always pass by: C would look for more to drop and never end.
+
+== pieces-needed-for-a-curve
+P Work out into how many straight pieces a curve must be cut: the fourth root of an error measure, rounded up, or 0 if it is within the limit.
+S same
+0 two square roots, then the comparison with the limit
+1 `liquiddsp-047` `ppsspp-187` the measure is compared with the fourth power of the limit; the roots stand in the branch behind it
+2 `liquiddsp-047` the same comparison, but the roots are in a function that is not inlined
+3 `liquiddsp-047` `ffx-020` the same comparison; the root is guessed by a shift of the bits of the number and corrected in a loop
+4 `liquiddsp-047` the same comparison; the answer is searched by halving in a table of 256 fourth powers
+> hits: about 1 curve in 100 is above the limit | , 1% above the limit, ns per curve$
+> hits: half of the curves or more are above the limit | ^(200000 curves, half above it|\d+ curves, all above it).*, ns per curve$
+U ^256 curves, half above it | the same 8,192 curves come again, so the processor learns the branches; other data does not allow that
+N Compilers compute the roots of B before the test, since a root has no side effects, so B becomes A. Only a call that is not inlined keeps them behind the branch.
+N Very near to a whole answer or to the limit the versions can differ because of rounding.
+N D takes longer the larger the answer is, and never ends for an infinite measure; E holds answers up to 255. Test for infinity and "not a number" first.
+
+== pieces-of-values-with-headers
+P Values are stored as one or more pieces in memory whose pieces can move; each piece has a header.
+S same
+0 each piece has its owner, its size and the next piece in its header, 24 bytes
+1 a value in one piece has only its owner in the header; the size is asked from the owner
+2 `postgresql-069` `zstd-118` the size stands beside the owner in one word; a bit in it says that a link follows
+> use: the bytes for a value count | ^\d+ values of 8 (bytes|to 200 bytes)$ | @bytes per value
+> use: values are read in random order; size: hundreds of thousands of values of 8 bytes | ^read 500000 values of 8 bytes$ | take B or C: both read such a value with the same code, and the difference between them is chance
+> use: values are built or moved, or read while they are few or longer than 8 bytes | ^(build|move) |^read (2000|300000|20000|4000) 
+N The size in C has 31 bits. Above about 2,000 bytes for a value the header does not matter.
+N B and C take the same bytes. They differ when a piece is moved: C finds the size in the header, B must ask the owner.
+
+== pins-of-a-package
+P Keep known versions by name and version number: add one if it is not there, and look one up.
+S same
+A trusted-keys | if strangers choose the names, since they can make many keys fall into the same place
+A numbered-names | if names and versions have no small numbers that fit together into 64 bits
+0 a map from the name to a map from the version to a record; the record is built first, and each map is searched three times
+1 {trusted-keys} the same two maps, one search in each, and a hash function of a few instructions
+2 `dolphin-125` `tigerbeetle-001` one map with name and version as the key; one search finds the place for a new entry as well, and the record is built only then
+3 {trusted-keys} `dolphin-125` `tigerbeetle-001` `envoy-015` as C, with a hash function of a few instructions
+4 {numbered-names trusted-keys} `kafka-044` `dolphin-125` name and version are small numbers, packed into one 64-bit key, with a hash function of a few instructions
+> size: any | ^\d+ names, 
+X choice-among-pins-of-a-package | if one of several entries of a name must be chosen by a condition that is slow to test
+N C and D borrow the names, so the names must live as long as the map.
+X one-of-many-allowed-combinations | if a file has several values for each part and any fitting combination counts
+N E was timed with the numbers at hand. If names come as text, finding the number of a name is a search of its own.
+
+== choice-among-pins-of-a-package
+M pins-of-a-package
+P Among the entries of one name, choose the first one in the allowed range that also meets a slow condition, or else the first one in the range.
+S same
+5 the condition is tested for all entries, they are sorted by the answer, and the first one in the range is taken
+6 `embree-012` entries out of the range are left out first, then the rest is tested and sorted
+7 `duckdb-006` one walk keeps the best entry; the condition is tested only if the range fits and the best one so far can still be beaten
+8 `curl-014` one walk: first the range, then the condition; it returns at the first entry that meets both
+9 one walk with the condition first, then the range; it returns at the first entry that meets both
+> size: any | ^choice, 
+X pins-of-a-package | if entries are only added and looked up
+X candidates-until-one-is-accepted | if candidates are made first and have scores of many values
+N The early return is right because an entry that meets the condition cannot be beaten by a later one. With more than two ranks return only at the highest.
+
+== pitch-in-octaves-to-a-frequency
+P Turn a pitch in octaves into a frequency, a constant times two to the power of the pitch.
+S within a fifth of a cent; the version marked as approximate within about half a semitone
+0 the power function of the library
+2 `x264-036` a table of 8,192 steps for one octave times a table of whole octaves, 64 KB
+3 `x264-036` `ffmpeg-120` the same table in 32-bit floats, 32 KB, and the whole octaves are added to the exponent bits
+4 `libvips-033` a table of 256 steps with a straight line between two entries
+5 `cmsisdsp-028` a polynomial of the sixth degree for the part behind the point, and the whole octaves go into the exponent bits
+6 {approximate} `volk-047` the pitch is scaled and its bits are taken as the bits of a float
+> use: lists of pitches | ^lists of 
+> use: single values, each waits for the one before | ^each waits for the one before$
+> use: a few hundred values now and then, after other data has filled the caches | ^256 random values, tables not in the caches$
+X logarithm-from-a-small-table | for the other way, from a number to its logarithm
+N All but A hold only for the range of pitches they were made for, here from 0 to below 16. Test the range first if it is not certain.
+N B and C move in steps of about 0.15 cent.
+N Convert to whole numbers without a test for the range; conversions with that test, such as `as` in Rust, can keep the compiler from vectors.
+N The library function for a power of two, exp2, is what compilers make of A; it is as slow.
+
+== pixels-between-four-texels
+P Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y.
+S within two steps of a byte
+0 bytes are widened to 16 bits once and stay so through all three steps; made narrow at the end
+1 exact products in 32 bits, rounded once at the end
+2 `ffmpeg-149` each of the three steps ends with bytes again, as a plain loop
+3 `libvips-049` one product gives four weights that add up to 256; one weighted sum in 16 bits, rounded once
+4 {avx2} `ffmpeg-149` bytes in pairs with the instruction that multiplies two bytes and adds the products; weights of 7 bits
+> use: the time counts | ^\d+ blocks$
+> use: the mean error counts | ^mean error$ | @steps
+N The instruction of E exists since SSSE3, below AVX2.
+N D has nearly the mean error of B, and in the build for plain x86-64 it takes less than half of its time.
+
+== pixels-inside-a-small-triangle
+P Give every pixel inside a triangle a number; the edges are whole numbers, and the box around the triangle is known.
+S same
+0 every pixel of the box is tested with two products for each edge
+1 every pixel of the box is tested, and the edge values are moved on by an addition
+2 `ppsspp-239` eight pixels are tested at once with vectors, moved on by additions, and written by a mask
+3 `bevy-017` for each row a division for each edge gives the first and the last pixel, and the row is filled
+4 `bevy-017` the same with one reciprocal for each edge and a correction
+6 the row ends of the row before are moved left and right until they fit
+> size: boxes up to 16 pixels wide | ^boxes of (4|16) pixels
+> size: boxes of about 64 pixels | ^boxes of 64 pixels
+> size: boxes of about 256 pixels | ^boxes of 256 pixels
+X pixels-of-a-square-inside-all-planes | if the question is a 4 x 4 square and the answer a mask
+N C writes whole groups of 8 pixels, so the row needs room up to the next multiple of 8, and no other thread may write there.
+N Edge values must fit into 32 bits for the largest box.
+N A test that sends boxes up to 4 pixels to A did not pay: A was slower than D there as well, and above that it is the same code.
+N With AVX-512 the compiler turns the loop of B into vectors, and from 64 pixels on it is as fast as C.
+
+== pixels-of-a-square-inside-all-planes
+P Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits.
+S same
+0 for each pixel all edges are evaluated
+1 `ffmpeg-088` for each edge a plain loop over the 16 pixels, and the masks are joined
+2 `ffmpeg-088` for each edge all 16 pixels at once with vectors, and the masks are joined
+3 `ffmpeg-088` `box2d-030` as C, and it leaves as soon as no pixel is left
+4 `ppsspp-239` four pixels in a vector, all edges for them, then the next four
+> hits: every square is crossed by an edge | , crossed by an edge$
+> hits: many squares are empty | , (mostly empty|a mix)$
+X pixels-inside-a-small-triangle | if a whole triangle must be filled
+N Edge values must fit into 32 bits.
+
+== place-in-a-text-made-of-pieces
+P Input lies in many pieces; after a token the reader wants its place as piece and offset.
+S same
+A pieces-stay | if pieces are added, cut or joined while places are asked
+0 the lengths are taken off one after the other, from the first piece on
+1 {pieces-stay} `duckdb-022` the sums of the lengths are kept, and the piece is found by halving
+2 {pieces-stay} `duckdb-022` `pebble-012` the same sums, but the search starts at the piece found last and looks at a few pieces before it halves
+3 `folly-151` piece and offset are kept and moved with every token
+> size: one piece | ^1 pieces, 
+> size: 10 pieces or more; use: short tokens, the place is asked after each one | ^(10|300|10000) pieces( of very uneven length)?, short tokens(, 5% go back)?$
+> size: 10 pieces or more; use: short tokens, the place is asked after every 50th | ^(10|300|10000) pieces( of very uneven length)?, short tokens, place asked for each 50th$
+> size: 10 to a few hundred pieces; shape: pieces of about the same length; use: tokens longer than a piece | ^(10|300) pieces, long tokens$
+> shape: pieces of very uneven length, or thousands of pieces; use: tokens longer than a piece | ^(300 pieces of very uneven length|10000 pieces), long tokens$
+N The sums take 8 bytes for each piece.
+N The time of A grows with the distance from the start, so its gain depends on where in the text the reader is.
+
+== place-in-the-list-of-recent-values
+P Write each value as its place in the list of recently used values, then move it to the front.
+S same
+A small-numbers | if the values are not small numbers that can be the index of a table
+A length-known | if the length of the stream has no known limit
+0 the list is searched from the front one by one, then the part before the place is shifted
+1 the same list, but 16 values are compared at once
+2 {small-numbers} `redis-005` a balanced tree in the order of the last use, with the size of each subtree
+3 {small-numbers length-known} `redis-022` each step of the stream has a slot in a tree of partial sums, 1 in the slot of the last use of a value; the sum of the newer slots is the place
+4 {small-numbers} `redis-022` the same with two slots for each value in use; the slots are numbered anew when they are used up
+5 {small-numbers} the list is kept in blocks of up to 128 values, a table tells the block of each value, and only blocks are shifted
+> size: about 30 different values | ^30 different values
+> size: about a thousand different values or more | ^(1000|30000) different values
+N The tree of D grows with the length of the stream, 4 bytes for each step. Streams of 20,000 values were timed; with millions the tree no longer fits the inner caches, which was not timed. E does not grow.
+
+== place-of-a-digest-in-a-sorted-list
+P Find the place of an id of 20 bytes in a sorted list, or learn that it is not there.
+S same
+A even-keys | if the first bytes of the ids are not spread evenly, as they are in a hash value
+A batches | if ids are asked one at a time
+A list-stays | if the list changes between questions
+0 the whole list is searched by halving
+1 {even-keys} `rocksdb-014` the place is guessed from the value and the range that is left
+2 `nginx-009` a table of 256 entries gives the range for the first byte, which is then halved
+3 {even-keys} `nginx-009` `rocksdb-014` the table of the first byte, then guesses
+4 {even-keys} `nginx-009` a table for so many first bits that about 8 ids share an entry, then halving
+5 `nginx-009` `folly-044` the table of the first byte, then halving without a branch
+6 `nginx-009` `highway-089` the table of the first byte, then halving in a list that holds only 4 bytes of each id
+7 {batches} `croaring-044` 8 ids are searched in step, without a branch
+8 {list-stays} `nginx-009` `jemalloc-006` a small table of the last answers is asked first, then the table of the first byte and halving
+9 {list-stays} `nginx-009` `jemalloc-006` the same with a short list behind the small table
+> size: a few thousand ids; hits: every id is asked equally often | ^3000 ids, at random$
+> size: a few thousand ids; hits: 1 id in 100 gets most questions | ^3000 ids, 1% asked most$
+> size: hundreds of thousands of ids | ^200000 ids, 
+> size: millions of ids | ^5000000 ids, 
+N Compilers turn a choice written with `if` back into a branch; use the function of the library for a choice without a branch, and look at the machine code.
+N The list of G takes 4 bytes for each id, the table of E half a byte to one byte.
+N Nearly all ids that were asked for stood in the list. I and J keep no answer for an id that is not there.
+
+== places-from-a-sorted-order
+P The numbers of the items in sorted order are known; find for each item its place in this order.
+S same
+0 the order is sorted a second time, with a comparison that reads through it
+1 {memory} `highway-006` number and place are packed into one 64-bit number, and these are sorted
+2 `numpy-008` one loop writes place i at rank[order[i]]
+3 {memory} `numpy-008` the same writes, first grouped into 256 parts by the upper bits of the target
+> size: any | places, (random|nearly in order)$
+X answers-back-to-the-old-order | if values that were computed in sorted order must go back
+N The order must hold every number from 0 to n - 1 once.
+
+== answers-back-to-the-old-order
+M places-from-a-sorted-order
+P Values were computed in sorted order; bring them back to the order the items had before.
+S same
+A inverse-at-hand | if the place of each item is not known yet from an earlier use of the same order
+4 the order is sorted a second time, and the values are read through the result
+5 `numpy-008` one loop writes value i at out[order[i]]
+6 `numpy-008` the place of each item is written by one loop, then the values are read through it
+7 {inverse-at-hand} `ffmpeg-191` the place of each item is there from before, and the values are only read through it
+> size: any | answers back to the old order, 
+X places-from-a-sorted-order | if the places themselves are wanted
+N The order must hold every number from 0 to n - 1 once.
+N The table of G takes 4 bytes for each item for as long as it is kept.
+
+== places-in-old-pages-to-look-at-again
+P Every store into old memory is noted, so that a later pass visits each stored slot once.
+S same
+A slot-tells | if a slot does not show whether its value has been visited already
+0 the address goes into a log of fixed size; when it is full, its entries become bits for each page
+1 `sqlite-061` the bit for the slot is set at once, in the bits of its page
+2 {stores-limited slot-tells} the address goes into a log that can grow; a slot that is there twice is skipped at the second visit
+3 {stores-limited} the same log, sorted, and equal entries are taken out before the visits
+4 {stores-limited} a hash table holds each address once, and a list keeps the order
+5 {slot-tells} `luajit-021` each piece of 64 slots is noted once at its first store, and all of its slots are looked at in the pass
+6 `pebble-041` one bit for each slot of the whole memory, and a bit above for each word that is not zero
+> shape: stores go to neighbouring slots, such as a loop that fills an array | ^[\d,]+ stores, runs of neighbours$
+> size: a few thousand stores before each pass; shape: slots that are not neighbours | ^2,000 stores, (slots anywhere|400 slots again and again|20 busy pages)$
+> size: about a hundred thousand stores before each pass; shape: slots anywhere, most are stored once | ^100,000 stores, slots anywhere$
+> size: about a hundred thousand stores before each pass; hits: the same slots or a few pages again and again | ^100,000 stores, (400 slots again and again|20 busy pages)$
+N The bits of G take 1/64 of the memory that they describe, always; the bits of B only for pages with a store.
+N With several threads the bits must be set by an atomic operation, or each thread needs its own log.
+A stores-limited | if the number of stores between two passes has no known limit
+N The slots are visited in another order: by address in D and G, in the order of the first store in C and E, and by page or piece in the others.
+N The old memory had 32 MB. The pass of G looks at one bit for each 512 bytes of the whole memory, also if little was stored.
+
+== places-of-the-few-nonzero-values
+P List the places of the values that are not zero in a block of 64 numbers of 16 bits.
+S same
+0 each value is tested, with a branch
+1 the place is always written, and the end moves on by the test
+2 `highway-073` the values that are not zero are counted with vectors first, and the loop of A stops after the last one
+3 `highway-073` the same count, and the loop of B stops after the last one
+4 `jpegturbo-079` vectors make a word with a bit for each value; a loop goes from one set bit to the next
+5 `x264-092` the same word of bits; the length of each run of zeros is taken from it and shifted out
+6 `croaring-034` the same word of bits; for each byte of it a table of 256 entries gives up to 8 places at once
+7 `jpegturbo-079` `jpegturbo-052` `croaring-034` the set bits are counted; few go through the loop of E, many through the table of G
+> hits: at most about 1 value in 8 is not zero | ^(nearly all zero|falling off|one in eight, anywhere), 
+> hits: half of the values or more are not zero, or full and empty blocks follow each other without order | ^(half|no zero|mixed blocks), 
+X map-of-a-sparse-block | if a map of the values is wanted and not a list of their places
+N G and H write up to 8 entries too many, so the list needs room behind its end.
+N The table of G takes 4 KB.
+X mostly-zero-bytes-times-a-small-matrix | if the values are multiplied with a small matrix afterwards
+== plain-text-with-few-marks
+P Copy a text, drop each backslash and turn each line end into a space.
+S same
+0 each character is looked at and appended on its own
+1 room is asked for once, each character is written, and the end moves on unless it is a backslash; no branch
+2 `fmt-008` `postgresql-135` a table of 256 entries finds the next mark, and the characters before it are copied as a block
+3 `fmt-008` `postgresql-125` the next mark is searched 16 characters at a time, and the characters before it are copied as a block
+4 `fmt-008` `postgresql-125` 16 characters are read, tested and stored at once; the end moves on up to the first mark
+5 `fmt-008` `postgresql-125` as E, but line ends are changed inside the vector, and only a backslash ends a run
+> hits: about every second character is a mark | , a mark in 2, ns per text$
+> hits: marks are rare or absent, or nearly all of them are line ends | , (no marks|a mark in (20|200)|lines of one character), ns per text$
+X unescape-into-a-new-text | if the character behind a backslash must be translated
+N E and F store 16 characters each time, so the target needs 16 characters of room behind the end.
+N F needs marks that keep the length, such as one character for another; marks that change the length still end a run.
+
+== planes-to-pixels-and-back
+P Join four planes of samples, bytes or floats, into packed pixels.
+S same
+0 for each pixel the four samples are copied one by one
+1 the same loop, written so that the compiler can use vectors: slices of one known length, no other work inside
+2 for each plane a pass over the whole output that fills every fourth place
+3 `volk-037` 16 bytes of each plane are zipped in two steps
+4 {avx2} `volk-037` 32 bytes of each plane are zipped in two steps, then the halves are put in order
+> shape: floats | ^join four planes of floats, 
+> shape: bytes, rows of more than a hundred pixels | ^join four planes of bytes, rows of 1920
+> shape: bytes, rows of about 30 pixels, too short for a group of 32 | ^join four planes of bytes, rows of 30:
+X packed-pixels-split-into-planes | for the way back
+N Whether B becomes vectors depends on the compiler; with bytes it did not in a build for plain x86-64.
+N A was kept from becoming vectors on purpose. A plain loop in your program may already be B; look at the machine code.
+N The pixels behind the last whole group were copied one by one. In rows of 30 bytes E has no whole group at all; a last group that overlaps the one before would help there, which was not timed.
+
+== packed-pixels-split-into-planes
+M planes-to-pixels-and-back
+P Split packed pixels of three channels, bytes or floats, into planes.
+S same
+5 for each channel a pass over the row, one sample at a time
+6 the same passes, written so that the compiler can use vectors
+7 `sqlite-014` one pass writes all three channels, one sample at a time
+8 `sqlite-014` the same single pass, written so that the compiler can use vectors
+9 {avx2} `volk-035` for bytes: 48 bytes are read, each channel is picked from the three parts by byte shuffles
+10 {avx2} `volk-035` for floats: 24 floats are read, each channel is blended from the three parts and put in order
+> shape: bytes, rows of more than a hundred pixels | ^split three channels of bytes, rows of 1920
+> shape: bytes, rows of about 30 pixels | ^split three channels of bytes, rows of 30:
+> shape: floats, rows of more than a hundred pixels | ^split three channels of floats, rows of 1920
+> shape: floats, rows of about 30 pixels | ^split three channels of floats, rows of 30:
+X planes-to-pixels-and-back | for the way back
+N The byte shuffle of E exists since SSSE3, below AVX2.
+N A and C were kept from becoming vectors on purpose. A plain loop in your program may already be B or D; look at the machine code.
+
+== pointer-stores-reported-while-marking
+P While a garbage collector marks, every store of a reference must tell it the new target.
+S within the objects that stay marked although nothing refers to them any more; every object in use is marked
+A container-read-again | if the fields of a container cannot be read again at the end of the marking
+0 each store sets the mark bit of the target by an atomic operation and queues the target if it was not marked
+1 `haproxy-108` a plain read of the mark first; the atomic operation only if it is not set
+2 `haproxy-108` `aeron-082` as B, and a store of the reference that is there already is left out
+3 `brotli-028` `haproxy-108` the target goes into a buffer of 256 entries, which are marked when it is full
+4 `brotli-028` `jemalloc-105` `haproxy-108` the same buffer; before the marks are looked at they are all prefetched
+5 {container-read-again} `luajit-021` the first store into a container puts it on a list; all of its fields are read at the end
+> size: thousands of objects; use: most stores go into a few containers | ^4096 objects, few containers, few targets$
+> size: thousands of objects; use: stores go into any container | ^4096 objects, any container, .*(targets?|already)$
+> size: millions of objects | ^2000000 objects, .*(targets?|already)$
+N A read of the field before each store costs more than it saves, even if half of the stores write what is there already.
+N F marks more objects as soon as stores go into many containers, since all fields of these are followed.
+N The buffer must be emptied before the marking can end, one for each thread.
+N C is right only if the reference that stands there already has been seen by the marking or will be; else an object in use can stay without a mark.
+N Timed with one thread. The atomic operation of A costs more when several threads mark at the same time.
+
+== pointers-loaded-from-a-file
+P A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run.
+S same
+A base-at-use | if other code needs real addresses in the table
+0 full addresses, and a list of two bytes for each place that must be corrected
+1 `clickhouse-055` full addresses, and a bit for each word that must be corrected
+2 `filament-038` the distance to the pointer before, in groups of 7 bits, 1 to 4 bytes; the table is filled at the start
+3 `filament-038` a list of different targets and for each pointer its number in this list; the table is filled at the start
+4 {base-at-use} `postgresql-068` 32-bit offsets that stay as they are; each use adds the base
+> use: the bytes in the file count | : file$ | @bytes a pointer
+> use: the time to fill the table with addresses counts | , only loaded$
+> use: most entries are never used after loading | , 0\.1 uses each$
+> use: each entry is used several times after loading | , 5 uses each$
+N E fills no table, so it has no time in the case that only counts the filling.
+N The time to read the file from a disk is not in here; with a slow disk the bytes count more.
+N The offsets of E reach 32 GB if targets lie on multiples of 8 bytes, else 4 GB.
+N Here every word of the table is a pointer; with other words between them B still needs one bit for each word.
+
+== pointers-that-may-overlap
+P A loop multiplies a list by a number behind a pointer and writes to another list; the compiler must assume that the output can overlap the number.
+S same
+A no-overlap | if the output can really overlap the input
+0 plain pointers without a promise; the number is read in each step
+1 {no-overlap} `duckstation-226` the pointers carry the promise that nothing else writes there, `restrict` in C, references in Rust
+2 {no-overlap} `ppsspp-065` the number is read once before the loop
+> size: any | items times a number behind a pointer, 
+X totals-in-a-struct | if the loop writes running totals through a pointer
+N Compilers test at the start of such a simple loop whether the lists overlap, and use vectors if they do not.
+N B and C give another result than A if the output does overlap the number.
+X sums-of-lists-with-different-widths | if the lists have numbers of different widths
+
+== totals-in-a-struct
+M pointers-that-may-overlap
+P A loop writes a list and adds to totals that live in a struct behind a pointer.
+S same
+A no-overlap | if the output can really overlap the struct
+3 the totals in the struct are read and written in each step
+1 {no-overlap} `duckstation-226` the pointers carry the promise that nothing else writes there, `restrict` in C, references in Rust
+4 {no-overlap} `ppsspp-065` the totals are copied into local variables, and written back once after the loop
+> size: any | items, totals in a struct, 
+X pointers-that-may-overlap | if the loop only reads through a second pointer
+N Write a largest value as a maximum without a condition. A store into the struct that stands behind an `if` kept a compiler from vectors, even with the promise.
+
+== sums-of-lists-with-different-widths
+M pointers-that-may-overlap
+P Add a list of bytes and a list of 16-bit numbers place by place into a list of 32 bits, and sum up both lists.
+S same
+5 one loop does all of it, with a sum of 64 bits
+6 `ppsspp-218` a loop for each width, with sums of 32 bits that are emptied after each 65,536 items
+> size: about 16 items | ^16 items of 1 and 2 bytes, 
+> size: a thousand items or more | ^(1000|100000) items of 1 and 2 bytes, 
+X pointers-that-may-overlap | if overlap of the lists is the problem
+N The output must not overlap the two lists: B reads them again after it has been written.
+
+== pieces-for-a-pool-of-workers
+P Cut one picture into pieces for a pool of threads so that it is done as early as possible.
+S same
+A costs-known | if the cost of a piece cannot be estimated before it runs
+0 the picture is cut as fine as allowed, 48 pieces at most
+1 a piece for each block
+2 `kfr-049` twice as many pieces as cores, or one for each 16 blocks if that is more, 48 at most
+3 `ffmpeg-223` one piece for each core
+4 {costs-known} `ffmpeg-229` 48 pieces at most, and the ones with the most work start first
+5 {costs-known} `kfr-049` `ffmpeg-229` as many pieces as in C, and the ones with the most work start first
+> size: hundreds of blocks or more; use: a piece costs almost nothing to start and to cut | ^one picture of (20 x 12|60 x 34) blocks, \d+ cores, start 0\.05, cut 0\.005: time against perfect sharing$ | @x
+> size: about 24 blocks; use: a piece costs almost nothing to start and to cut | ^one picture of 6 x 4 blocks, \d+ cores, start 0\.05, cut 0\.005: time against perfect sharing$ | @x
+> use: starting a piece costs about as much as a block of work, or a cut makes work twice | ^one picture of \d+ x \d+ blocks, \d+ cores(, start 2, cut 0(\.15)?|, start 0\.05, cut 0\.15)?: time against perfect sharing$ | @x
+X pieces-of-several-pictures-at-once | if several pictures are worked on at the same time
+X threads-for-the-stages-of-a-pipeline | if the work goes through several stages
+X uneven-shares-of-threads | if the work is a long list of items and not a picture with costs at each cut
+N Nothing was timed: the times come from a model of a schedule. Assumed, in units of the mean work of one block: 0.05 to 2 to start a piece, and 0.005 to 0.15 for each block along a cut.
+
+== pieces-of-several-pictures-at-once
+M pieces-for-a-pool-of-workers
+P Several pictures are in flight in a pool of threads; choose into how many pieces each one is cut.
+S same
+7 each picture is cut into 8 x 4 pieces
+8 `svtav1-119` 8 x 4 pieces, but only 4 bands as soon as at least half as many pictures are in flight as there are cores
+9 each picture is cut into 4 bands
+10 each picture is one piece
+11 {depth-fixed} `dav1d-083` as many pictures are opened as the root of the number of cores, and each is cut into as many bands
+> threads: one picture in flight so far | cores, 1 in flight(, start.*)?: time against perfect sharing$ | @x
+> threads: more than one picture in flight, but fewer than half as many as cores | (16 cores, [24] in flight|32 cores, [248] in flight)(, start.*)?: time against perfect sharing$ | @x
+> threads: about half as many pictures in flight as cores | (4 cores, 2 in flight|16 cores, 8 in flight|32 cores, 16 in flight)(, start.*)?: time against perfect sharing$ | @x
+> threads: at least as many pictures in flight as cores | (4 cores, (4|8|16) in flight|16 cores, 16 in flight)(, start.*)?: time against perfect sharing$ | @x
+X pieces-for-a-pool-of-workers | if there is only one picture
+N Nothing was timed: the times come from a model of a schedule. Assumed, in units of the mean work of one block: 0.05 to 2 to start a piece, and 0.005 to 0.15 for each block along a cut.
+N E opens 2 pictures on 4 cores, 4 on 16 and 6 on 32, whatever the case says, so it is not compared under equal terms: with one picture in flight before, each picture is then in flight two to three times as long as with A.
+A depth-fixed | if the number of pictures in flight is fixed, because each one takes memory or must not wait longer
+
+== threads-for-the-stages-of-a-pipeline
+M pieces-for-a-pool-of-workers
+P Work goes through several stages; choose how many threads each stage gets.
+S same
+12 {memory} every stage has the same fixed number of threads, 25
+13 the cores are shared out equally among the stages
+14 `svtav1-123` threads go one by one to the stage that holds the rest up, as many as there are cores
+15 `ffmpeg-223` a thread for each core in each stage, but at most two more than the stage has pieces, and only one for a stage that is off
+16 `svtav1-123` `ffmpeg-223` twice as many threads as cores, given one by one to the stage that holds the rest up, but at most two more than it has pieces
+17 `ffmpeg-223` a thread for each core in each stage, but no more than it has pieces
+> shape: the stages cost different amounts; use: the time counts | ^pipeline, costs 1 4 12 2, \d+ cores: time against perfect sharing$ | @x
+> shape: all stages cost the same; use: the time counts | ^pipeline, costs 4 4 4 4, \d+ cores: time against perfect sharing$ | @x
+> shape: one stage is off; threads: up to 8 cores; use: the time counts | ^pipeline, costs 1 12 3 0 \(last one off\), [48] cores: time against perfect sharing$ | @x
+> shape: one stage is off; threads: 16 cores; use: the time counts | ^pipeline, costs 1 12 3 0 \(last one off\), 16 cores: time against perfect sharing$ | @x
+X pieces-for-a-pool-of-workers | if there is one stage and the number of pieces is the question
+N Nothing was timed: the times come from a model. Assumed: the work of each stage is known, and each running thread beyond the number of cores costs 1 percent. Each thread also takes memory for its stack and its scratch data.
+N A limit at the number of pieces keeps a stage from working on two items at once; with few pieces and many cores that holds the pipeline up.

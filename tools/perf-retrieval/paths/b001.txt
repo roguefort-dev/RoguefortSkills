@@ -165,6 +165,8 @@ A ahead | if the blocks are not all known in advance or their results do not fit
 > shape: uneven blocks (a few take many times as long) | uneven
 > shape: even blocks of about 10 us or more | (even blocks of 100|short even|writer, 8 blocks)(?!.*uneven)
 > shape: very short blocks (a few us) | very short
+X owner-of-a-query-takes-tasks-back | if many queries share the workers and each thread needs only its own results
+X parts-written-as-they-finish | if the parts may stand in the file in any order
 == boxes-in-a-view-volume
 P Find the boxes that touch a view volume of six planes, when each box has a matrix that places it.
 S within boxes near the edge: C and D let a few boxes through that lie outside, none is lost
@@ -236,6 +238,7 @@ S within which entries stay: an answer is always right, but B drops as much as A
 > size: room for a small part of what is asked for | room for 1/16 | The ring and the counter (C and D) keep more entries, which pays only if an entry takes hundreds of steps to make, and then little
 X cache-eviction-policy | if single entries should leave by their use
 N The generation and the counter must not wrap round: empty the cache before that, or old entries look valid.
+X objects-of-a-list-each-once | if objects of a list must be marked as seen, and nothing is kept for later
 == calculation-on-both-sides-of-a-branch
 P Both sides of a branch compute the same value and then use it differently.
 S same
@@ -562,6 +565,7 @@ S same
 > size: about 100,000 different keys | ^100K
 > size: a million different keys or more | ^(1M keys|4M keys|half on)
 > order: rows with the same key lie close together | ^each key
+X parts-and-slots-from-one-hash | if each part gets a hash table of its own and the question is which bits of the hash to use
 == count-per-hashed-key
 P Count the rows of each 64-bit key with one hash table on one thread.
 S same
@@ -590,6 +594,7 @@ S same
 > threads: 4 or more; shape: thousands of objects used alike | ^4096 objects, [48] threads$
 N To read a counter made of cells, all its cells are added up.
 X metric-kept-under-a-name | if one thread raises the metric and the search for its name takes the time
+X one-counter-for-many-threads | if there are at most some hundred counters, or counts may be approximate
 == counts-lowered-through-a-structure
 P The last use of an object ends: lower the counts of its children and free all that reach zero.
 S same

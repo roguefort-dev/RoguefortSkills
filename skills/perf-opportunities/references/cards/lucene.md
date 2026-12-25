@@ -303,7 +303,7 @@ Lens: memory-layout · Source: Lucene
 Principle: Write a parent and its children as one block of neighbouring rows, with the parent last. Mark parents in a bit set. The parent of a row is the next set bit, and its children begin after the previous one.
 Why it is faster: The join needs no key, no hash table and no lookup. Both sides are read in the same order, so the search for matching children can also jump over whole families.
 Applies elsewhere: Web / backend: Store comments together with their post. • Native / systems: Cluster order lines with their order. • Audio / DSP / graphics: Store sub-meshes next to their object. • Embedded: Store samples directly before their record header.
-Watch out: A change of one child means that the whole block is written again. The block must stay together when data is merged or sorted. Only one such hierarchy is possible per table. Measured for this catalogue on a Ryzen 9 7900X: a stored parent number per child was as fast (0.86-2.04x); the marks save memory
+Watch out: A change of one child means that the whole block is written again. The block must stay together when data is merged or sorted. Only one such hierarchy is possible per table. Measured for this catalogue on a Ryzen 9 7900X: against a stored parent number for each child the marks ran at 0.88-1.82x and took 21-30 times less memory
 Seen in Lucene: 4a3b510739 2011-06-28 A new module joins parents and children that were indexed as one block of documents.
 
 ### lucene-114 — Store the few exceptions and not the many normal rows

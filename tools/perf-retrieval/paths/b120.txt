@@ -1,0 +1,698 @@
+== optional-fields-of-objects
+P Objects have a few dozen optional fields of a few bytes; read one field of an object, or its default if it is not set.
+S same
+A fields-fixed | if fields are set or removed after the object is built
+0 each field is stored as a value with a flag of its own
+1 `duckstation-285` one word of flags for the object, and a bare place for the value of every field
+2 {fields-fixed} `envoy-038` a word of flags and only the values that are set, in the order of the fields; the place of a value is the number of set flags before it
+3 `varnish-046` a 16-bit place for each field, 0 if it is not set; the values stand in the block of the object
+4 `varnish-044` a word of flags and a list of pairs (field, value) without an order, which is searched
+> size: up to a few thousand objects; hits: at most half of the fields are set | ^(100|5000) objects, (0|5|50)% set, read one field$
+> size: up to a few thousand objects; hits: nearly all fields are set | ^(100|5000) objects, 100% set, read one field$
+> size: hundreds of thousands of objects; hits: at most about 1 field in 20 is set | ^400000 objects, (0|5)% set, read one field$
+> size: hundreds of thousands of objects; hits: half of the fields or more are set | ^400000 objects, (50|100)% set, read one field$
+U , add up all$ | reading all fields has its own page
+X sum-of-optional-fields | if all fields of each object are read
+N C needs a machine instruction that counts bits; without it the place is found by a few more steps.
+N For objects with nearly all fields set, B reads two cache lines of the object where A reads one.
+N A takes about twice the memory of B, because the flag of each field is filled up to the size of its value.
+
+== sum-of-optional-fields
+M optional-fields-of-objects
+P Objects have a few dozen optional fields of a few bytes; add up all fields that are set.
+S same
+A fields-fixed | if fields are set or removed after the object is built
+A zero-if-unset | if the place of a field that is not set can hold anything but zero
+0 each field is stored as a value with a flag of its own
+1 `duckstation-285` one word of flags for the object, and a bare place for every value; the loop goes from one set flag to the next
+2 {fields-fixed} `envoy-038` a word of flags and only the values that are set, one behind the other
+3 `varnish-046` a 16-bit place for each field, 0 if it is not set, in the values of the object
+4 `varnish-044` a word of flags and a list of pairs (field, value)
+5 {zero-if-unset} `duckstation-285` one word of flags and a bare place for every value; all places are added, several at a time, without a look at the flags
+> size: up to a few thousand objects; hits: none or about 1 field in 20 is set | ^(100|5000) objects, (0|5)% set, add up all$
+> size: hundreds of thousands of objects; hits: almost no field is set | ^400000 objects, 0% set, add up all$
+> size: hundreds of thousands of objects; hits: about 1 field in 20 is set | ^400000 objects, 5% set, add up all$
+> hits: half of the fields or more are set | ^\d+ objects, (50|100)% set, add up all$
+U , read one field$ | reading one field has its own page
+X optional-fields-of-objects | if one field of an object is read at a time
+N F works for sums, but not for a count, a smallest value or a mean, where zero changes the result.
+N Look at the machine code of F: for a plain loop with AVX-512 a compiler made code that took several times as long as with vectors written by hand.
+N The fields were whole numbers. For floats F adds in another order, so the sum can differ in the last places; one unset place that holds "not a number" spoils it.
+
+== optional-parts-of-a-packed-header
+P A packed header has a word of flags and then the optional parts, each of its own length; decode the parts that a caller asks for.
+S same
+A header-stays | if the header can change between two questions
+0 the parts are decoded from the front to the end; only a question for a single part stops early
+1 `redis-049` a mask holds the parts that are still wanted, and the loop ends when it is empty
+2 `postgresql-035` the last wanted part is worked out first, and the loop ends there
+3 {header-stays} `sqlite-080` the decoded parts of the last header are kept beside it with the place reached, and the next question goes on from there
+> use: one question for each header; shape: a single part near the front, or two parts at the end, or all parts | ^(one early part|two late parts|all parts), another header each time$
+> use: one question for each header; shape: several parts, the last of them not at the end | ^(two early parts|an early and a middle part|mixed questions), another header each time$
+> use: several questions in a row for the same header | , four questions for one header$
+N D must forget its parts when another header takes the same place in memory.
+
+== optional-work-while-a-program-starts
+P Optional work, such as better code or merging, appears while a program starts; choose when to do it.
+S within the time at which optional work is done
+A quiet-comes | if new optional work can arrive without end
+A core-free | if no core gets free for a long time and the optional work must be done at some time
+0 each piece of optional work starts at once, on a thread of its own
+1 {quiet-comes} `kafka-043` optional work starts when no new piece has come for a while
+2 `kafka-043` the same, but it waits at most a fixed time
+3 `redis-026` optional work gets 1 ms in every 10
+4 {core-free} `kafka-033` optional work starts only while a core is free
+> use: the time until the program is ready counts; threads: a core stays free during the start | ^4 cores, start uses one core(, items never end)?: start is done after$
+> use: the time until the program is ready counts; threads: the start needs every core | ^(1 cores, start uses one core|4 cores, start uses all cores)(, items never end)?: start is done after$
+U : everything is done after$ | the versions have not done the same work by then
+U : optional items not done$ | a part of the work is left undone on purpose; the notes say by which version
+U : mean wait of a finished item$ | only the pieces that got done are counted
+N Nothing was timed: the figures come from a model. Assumed: 3 seconds of start work, a new piece of 2 ms about every 3 ms while the program starts, a loss of 5 of 100 when more threads run than cores, and a start that does not get faster by optional work that is done.
+N D left most of the optional work undone at the end of the measurement, even with a free core. E did none of it where the program kept every core busy.
+N If the program runs faster once the optional work is done, waiting has a price after the start; C limits it.
+
+== order-by-score-then-name
+P Sort members by a floating-point score and, where scores are equal, by name.
+S same
+0 a list of pointers; the comparison reads both scores, and both names if the scores are equal
+1 {memory} `duckdb-005` each member has a text made beforehand, the score as 8 ordered bytes and then the name; texts are compared as bytes
+2 `duckdb-005` the same text, made for each sort
+3 `postgresql-011` the score as an ordered whole number stands beside the index; the names are read only if the numbers are equal
+> order: most scores differ | ^sort \d+, different scores$
+> order: many members have the same score | ^sort \d+, (10 different|equal) scores$
+U ^search in | the search has its own page
+X search-by-score-then-name | if one member is looked up in the sorted list
+N NaN has no place in the order of A. Add +0.0 to a score before it is turned into a whole number, or -0 and +0 stop being equal.
+N Two members with the same score and the same name can change places.
+X packed-times-compared-field-by-field | if all fields are small numbers packed into one value
+== search-by-score-then-name
+M order-by-score-then-name
+P Find the place of a member in a list that is sorted by a floating-point score and then by name.
+S same
+0 a sorted list of pointers; the comparison reads both scores, and both names if the scores are equal
+1 {memory} `duckdb-005` each member has a text made beforehand, the score as 8 ordered bytes and then the name; texts are compared as bytes
+3 `postgresql-011` the score as an ordered whole number stands beside each index; names are read only if the numbers are equal
+> order: most scores differ | ^search in \d+, different scores$
+> order: many members have the same score | ^search in \d+, (10 different|equal) scores$
+U ^sort | sorting has its own page
+X order-by-score-then-name | if the whole list is to be sorted
+N NaN has no place in the order. Add +0.0 to a score before it is turned into a whole number, or -0 and +0 stop being equal.
+N All versions were measured with the same halving loop: without a branch in lists of a thousand, with a branch in longer ones.
+
+== order-of-a-sparse-elimination
+P Factor a symmetric sparse matrix and solve with it.
+S within rounding, since the numbers are added in another order
+A same-places | if the places of the entries that are not zero change from matrix to matrix
+2 the unknowns stay in the given order, and the places of all entries are worked out in each call
+3 {same-places} `eigen-035` the given order; the places are worked out once, and each call fills in the numbers
+4 `eigen-022` the unknown with the fewest links goes next; the order is found anew in each call
+5 {same-places} `eigen-022` `eigen-035` the same, but order and places are worked out once
+> shape: a grid of up to about 5,000 unknowns that are numbered row by row | ^factor, grid, \d+ columns$
+> shape: the numbers of the unknowns say nothing about their links, or an unknown at the front is linked to most others | ^factor, (grid, random numbers|star|random links), 
+> shape: a chain or a narrow band along the diagonal | ^factor, (chain|within 40 places), 
+X parents-in-a-sparse-elimination | for the step that finds which column each column waits for
+N The matrix must be positive definite, or the order must also look at the numbers.
+N The lead of A over C shrinks as the grid grows; measure larger grids.
+N The times of C and D do not hold putting the right side into the new order and the answer back, nor for D the numbers of the matrix.
+
+== parents-in-a-sparse-elimination
+M order-of-a-sparse-elimination
+P Find for each column of a symmetric sparse matrix the first later column that its elimination changes (its parent).
+S same
+0 from each entry the finished parents are followed up to the top
+1 `eigen-023` a second list holds shortcuts: each walk sets the columns it passes to point to the current one
+> shape: anything but a chain | ^parents, (grid|random links|within 40 places)
+> shape: each column is linked only to the next one | ^parents, chain, 
+X order-of-a-sparse-elimination | for the factorization itself
+
+== order-of-blocks-by-their-jumps
+P Put the blocks of a function into an order in which few jumps are taken.
+S within the order of the blocks; the function does the same
+A counts-known | if nobody has counted how often each block and each edge runs
+0 the order of the source
+1 {counts-known} `haproxy-085` neighbouring parts of the order change places as long as fewer jumps are taken, beginning with the order of the source
+2 {counts-known} `haproxy-085` the same, beginning with a reverse postorder
+3 {counts-known} a reverse postorder that takes the usual successor last
+4 {counts-known} `haproxy-085` `mesen2-051` the order of the source, but blocks that run in fewer than 1 of 100 calls go to the end
+5 {counts-known} the most frequent edges are taken first, and each one joins two chains of blocks if it leads from the end of one to the start of the other
+> use: the number of taken jumps counts | : jumps taken$ | @of 100 successors
+> use: the bytes of code that a usual run reads count | : cache lines of a usual run$ | @lines
+U : time to find the order$ | paid once when the program is built; the notes compare it
+N The jumps are counted, not timed.
+N The search of B and C took dozens of times as long as the chains of F for a dozen blocks, and more than a thousand times as long from 60 blocks on.
+
+== order-of-conditions-learned
+P Filter batches of rows by several conditions that must all hold, some of them slow.
+S same
+A free-order | if a condition can fail or has an effect, or guards the one behind it
+0 the conditions run in the order in which they were written, slow ones first
+1 {free-order} `duckdb-045` the cheap ones first, by assumed costs
+2 {free-order} `sqlite-032` the one that drops most rows of the first batch goes first
+3 {free-order whole-sample} `sqlite-032` sorted by assumed cost divided by the share of rows dropped, which is known from a sample
+4 {free-order} `sqlite-032` time and dropped rows of each condition are measured in every batch, and the conditions are sorted by their quotient
+5 {free-order} `sqlite-032` the same, and old figures are halved from time to time
+6 {free-order} `duckdb-153` two neighbours change places now and then, and stay so if the whole filter became faster
+> shape: the data stay alike from the first batch to the last | ^(cheap ones drop most|the text drops most, numbers nothing|the slow one drops nearly all|all drop half|nothing is dropped): ns per row$
+> shape: the data change on the way, so that another condition drops most | ^changes at half time: ns per row$
+N The sample for D must come from the whole table; one from the first batches is wrong if the data change.
+N Read the clock once for each condition and batch, not for each row.
+X ids-that-match-several-filters | if an index gives the matching rows of each condition
+A whole-sample | if no sample of the whole table can be taken before the filter starts
+
+== order-of-float-keys
+P Give the numbers of the items of a list in the order of a 32-bit float key.
+S same
+A few-bits | if items whose keys differ by less than a millionth must stand in the right order
+3 records of 32 bytes are sorted by a stable comparison of their keys
+4 `haproxy-050` the same with records of 16 bytes, whose fields are only as wide as needed
+5 a list of indices is sorted, and the comparison reads the keys through them
+6 `highway-006` key (as an ordered whole number) and index are packed into one 64-bit word, and the words are sorted
+7 `meshopt-015` four passes by one byte of the key each, over records of 16 bytes
+8 `meshopt-015` `highway-006` four passes by one byte over words of key and index
+9 `tigerbeetle-005` `meshopt-015` `highway-006` three passes by 11 bits over words of key and index; a pass in which all digits are equal is left out
+10 `onetbb-006` `tigerbeetle-005` `meshopt-015` `highway-006` first a test whether the list is sorted, else the three passes
+11 {few-bits} `meshopt-015` three passes by 10 bits over a list of indices; the two lowest bits of the key are left out
+12 {few-bits} `meshopt-015` `meshopt-081` the same, and each pass first copies its digits to an array of 16-bit numbers
+13 {approximate} `meshopt-014` one pass by the exponent and four bits of the fraction
+> size: about 50 items | ^50 items, (any order|between 0 and 1|above zero, all sizes|both signs, all sizes|16 different values|nearly sorted) \(ns\)$
+> size: about 500 items; shape: no key is negative | ^500 items, (any order|between 0 and 1|above zero, all sizes|16 different values|nearly sorted) \(ns\)$
+> size: about 500 items; shape: keys of both signs | ^500 items, both signs, all sizes \(ns\)$
+> size: 50,000 items or more; shape: no key is negative | ^(50000|2000000) items, (any order|between 0 and 1|above zero, all sizes|16 different values|nearly sorted) \(ns\)$
+> size: 50,000 items or more; shape: keys of both signs | ^50000 items, both signs, all sizes \(ns\)$
+> order: the list is usually sorted already | ^\d+ items, sorted \(ns\)$
+U ^\d+ items, (any order|between 0 and 1|above zero, all sizes|both signs, all sizes|16 different values|nearly sorted|sorted)$ | the error of the versions that are not exact, not a time
+X order-of-64-bit-keys | if the keys have 64 bits
+N NaN must be sorted out first. As whole numbers -0 comes before +0, so add 0.0 to each key first if both must count as equal.
+N K takes keys from zero on only. Its order is off by up to about 6 percent of the key.
+N The table of K in the measurement ends at keys of about 8 billion: all larger ones share the last place and stay in no order, and -0 lands there too. For larger keys give it 4,096 rows, and add 0.0 to each key first.
+N At about 500 keys F and J are equally good: which one is ahead changes between lists for which both do the same steps.
+
+== order-of-64-bit-keys
+M order-of-float-keys
+P Give the numbers of the items of a list in the order of the lowest 50 bits of a 64-bit key, by five passes of 10 bits over a list of indices.
+S same
+14 each pass reads its digit from the key through the index
+15 `meshopt-081` each pass first copies the digits of all keys to an array of 16-bit numbers, and reads them there through the index
+> size: any | keys of 64 bits, five passes over an order list$
+X order-of-float-keys | for keys of 32 bits; there key and index fit into one word
+N Keys that use all 64 bits need seven passes; both versions then grow alike. A sort by comparison was not measured here.
+
+== order-of-steps-in-a-graph-with-buffers
+P Run a graph of processing steps, each of which reads the output of one or two others and writes a buffer.
+S same
+A in-place | if a step writes an output before it has read all inputs at that place
+0 the steps run level by level, and each has a buffer of its own
+1 `kfr-015` each step runs right after its inputs (depth first), and each has a buffer of its own
+2 {in-place} `supercollider-068` level by level; a buffer whose last reader has run is given to the next step, the last one freed first
+3 {in-place} `kfr-015` `supercollider-068` depth first, and buffers are used again in the same way
+> use: the number of buffers counts | ^buffers, | @buffers
+> use: time counts; size: blocks of about 64 samples | , blocks of 64$
+> use: time counts; size: blocks of 512 samples or more | , blocks of (512|4096)$
+N Order and buffers are worked out once for each graph, not for each run.
+N If a step cannot work in place, C and D are still possible: give its input buffers back only after its output has got one. That takes a little more memory.
+N Each step was a single multiplication and addition for each sample, on one thread. With heavier steps the order and the buffers matter less for the time.
+
+== order-of-steps-with-few-registers
+P Choose the order of the steps of a block of code, when results that find no register must be stored and loaded again.
+S within the order of the steps; every result is the same
+0 the order in which they were written
+1 the step with the longest way to the end goes first
+2 `duckstation-098` built from the end: of all steps whose users are placed, the one that leaves the fewest results alive goes last; each choice looks through all steps
+3 `duckstation-098` the same, but a list holds the steps that are ready
+4 `duckstation-098` the longest way first, and if that needs too many registers, that order goes through D; the last order stays
+5 `duckstation-098` longest way, written order and D are each made from the start; the first that fits the registers is taken, else the one that needs the fewest
+6 `mesa-083` `duckstation-098` all three are made, and a model of the machine picks the one with the fewest cycles
+> use: the speed of the finished code counts | registers: cycles per step$ | @cycles
+> use: as few results as possible must be alive at once | : most results alive \(16 registers\)$ | @results
+> use: the time to find the order counts | : ns per step to find the order$
+N Cycles and results are counted in a model, and G is chosen by the same model; only the time to find the order was measured. Assumed: one step starts in each cycle, a load takes 20 cycles, a sum 1, a product 4, and each result that finds no register costs 8 more.
+N C and D give the same order.
+
+== order-of-time-identifiers
+P Sort time-based identifiers of 16 bytes, whose order looks at the bytes of the time in another sequence than they are stored in.
+S same
+A fixed-version | if the four bits of the version are not the same in all identifiers
+0 the comparison goes byte after byte, in the sequence of the order
+1 `scylladb-051` the comparison loads two words, puts the parts of the time in order by shifts, and compares words
+6 {fixed-version} `duckdb-005` each identifier is changed to bytes in the order of comparison, these are sorted, and each is changed back
+7 {fixed-version} `scylladb-051` `dolphin-172` each identifier is changed to one number of 128 bits, the numbers are sorted, and each is changed back
+> size: any | ^sort \d+$
+U ^(\d+ pairs|search in) | comparing two and searching have their own pages
+X time-identifiers-compared | if two identifiers are compared
+X search-in-sorted-time-identifiers | if one is looked up in a sorted list
+N The order does not look at the bits of the version, so they are lost in C and D and must be put back.
+N The times were random, so that the first byte mostly decides. Times that lie close together share their first bytes, and A then goes through more of them.
+
+== time-identifiers-compared
+M order-of-time-identifiers
+P Say which of two time-based identifiers of 16 bytes comes first, when the order looks at their bytes in another sequence than they are stored in.
+S same
+A stored-in-order | if the stored form of the identifiers cannot be changed
+0 byte after byte, in the sequence of the order
+1 `scylladb-051` two words are loaded, the parts of the time are put in order by shifts, and the words are compared
+2 `scylladb-051` the same, but both words are joined to one number of 128 bits before the comparison
+3 {stored-in-order} `duckdb-005` the identifiers are stored with their bytes in the order of comparison, and are compared as bytes
+4 {stored-in-order} `duckdb-005` they are stored as one number of 128 bits in the order of comparison
+> order: the times differ in their first bytes, as random ones do | ^\d+ pairs, random times$
+> order: the times are equal | ^\d+ pairs, equal times$
+U ^(sort|search in) | sorting and searching have their own pages
+X order-of-time-identifiers | if a list is to be sorted
+X search-in-sorted-time-identifiers | if one is looked up in a sorted list
+N Stored in the order of comparison, an identifier no longer holds the bits of its version, which the order leaves out; they must be known to give the original bytes back.
+X packed-times-compared-field-by-field | if the values are packed times or versions with several fields
+N Times that lie close together share their first bytes: A goes through these too, so such pairs lie between the two cases.
+
+== search-in-sorted-time-identifiers
+M order-of-time-identifiers
+P Find the place of a time-based identifier of 16 bytes in a sorted list, when the order looks at the bytes in another sequence than they are stored in.
+S same
+A stored-in-order | if the stored form of the identifiers cannot be changed
+0 each comparison goes byte after byte, in the sequence of the order
+1 `scylladb-051` each comparison loads two words of both identifiers, puts the parts in order by shifts, and compares words
+5 `scylladb-051` `dolphin-172` the wanted identifier is changed to a number in the order of comparison once; in the loop only the other one is changed
+3 {stored-in-order} `duckdb-005` the list holds the bytes in the order of comparison, and the wanted one is changed once
+4 {stored-in-order} `duckdb-005` `dolphin-172` the list holds numbers of 128 bits in the order of comparison, and the wanted one is changed once
+> size: about a thousand identifiers | ^search in 1000 sorted$
+> size: about a million identifiers | ^search in 1048576 sorted$
+U ^(\d+ pairs|sort) | comparing two and sorting have their own pages
+X order-of-time-identifiers | if a list is to be sorted
+X time-identifiers-compared | if only two identifiers are compared
+N All versions were measured with the same halving loop: without a branch in the list of a thousand, with a branch in the long one.
+N Stored in the order of comparison, an identifier no longer holds the bits of its version, which the order leaves out; they must be known to give the original bytes back.
+N The times were random, so that the first bytes mostly decide. In a list whose times lie close together A goes through more bytes in each comparison.
+
+== order-questions-in-a-changing-list
+P Answer whether item A comes before item B in a linked list that gets new items in between.
+S same
+0 rising numbers with a step of 10; an insertion pushes the numbers behind it along until they fit again
+1 `wasmtime-002` the same, but when 100 numbers have been pushed the whole list gets new numbers
+2 `wasmtime-002` the same, but the new item first takes the middle of the gap, if there is one
+3 64-bit numbers with wide gaps; a new item takes the middle of the gap, and the whole list gets new numbers when a gap is used up
+4 `redis-015` items stand in blocks of up to 64; each block has a number with gaps, and each item its place in the block
+5 no numbers; the list is walked from A until B or the end is found
+> size: a few hundred items | ^200 items, .*, per step$
+> size: thousands of items and more; order: new items come anywhere | ^(4000|200000) items, \d+ more anywhere, per step$
+> size: thousands of items; order: new items come inside the list, always behind the same item or behind the last new one | ^4000 items, 4000 more (always behind the same item|each behind the one before), per step$
+> size: thousands of items; order: new items come at a few places | ^4000 items, 4000 more at 20 places, per step$
+> size: hundreds of thousands of items; order: new items come inside the list, at a few places or one behind the other | ^200000 items, 30000 more (each behind the one before|at 20 places), per step$
+U , all numbered anew$ | how often the whole list got new numbers, which explains the times
+N Four questions were asked for each new item; with more questions the cost of an insertion weighs less.
+N A single insertion into A can take as long as the whole list, and one into B, C or D when all numbers are given anew.
+N New items only at the end of the list were not measured. There A, B and C just count on, while D as written halves its last gap each time and must number all anew again and again: give an item at the end a fixed step instead.
+N A was left out with hundreds of thousands of items at a few places, because it takes far too long.
+
+== ordered-tree-insert-delete
+P Keep a changing set of numbers in order in a balanced tree: insert, delete, find.
+S same
+0 `nginx-002` a red-black tree with links to the parent, whose empty children all point to one common node
+1 `jemalloc-009` an AVL tree without links to the parent; the way down is kept in a small array and is climbed until a height stays the same
+> use: inserting and deleting; order: random keys | random keys, delete one and insert one$
+> use: inserting and deleting; order: rising keys, and the smallest is deleted, as with timers; size: about 100 entries | ^100 entries, rising keys, delete one and insert one$
+> use: inserting and deleting; order: rising keys, and the smallest is deleted, as with timers; size: 10,000 entries or more | ^(10,000|1,000,000) entries, rising keys, delete one and insert one$
+> use: finding | keys, find$
+U , mean depth$ | explains the times
+U , turns for one delete and one insert$ | explains the times
+N Two trees with the same members can have another form.
+
+== output-into-a-list-of-buffers
+P Write runs of bytes one after the other into a list of buffers, where a run may cross from one buffer to the next.
+S same
+A bytes-behind | if up to 15 bytes behind each run cannot be read
+0 the place is a buffer number and an offset; the list is read again for each piece
+1 `folly-151` the place is a pointer and the rest of the current buffer; each piece is tested against the total room and the rest
+2 `folly-151` `redis-119` the same, but the total room is tested once for each run
+3 {bytes-behind} `folly-151` `redis-119` the same, and a run of up to 16 bytes is copied as 16 bytes if the buffer has the room
+4 {bytes-behind} all runs go into one flat buffer, with 16 bytes for a short run, and that buffer is copied to the list at the end
+> size: runs of up to 16 bytes | ^runs of 1 to 16, 
+> size: runs of up to about 60 bytes | ^runs of 1 to 60, 
+> size: runs of up to a few thousand bytes | ^runs of 1 to 2,000, 
+N The flat buffer of E needs room for the whole output, and nothing reaches the list before the end.
+N D writes up to 15 bytes behind the end of a run, inside the same buffer; the next run covers them, but behind the last one they stay.
+
+== output-of-a-claimed-size
+P Unpack data whose header states the size of the output, and give the output to a receiver that keeps it.
+S same
+A hand-over | if the receiver must have the bytes in memory of its own
+0 one cleared buffer of the claimed size, made before the first byte is read; the receiver copies it
+1 one buffer of the claimed size that is not cleared; the receiver copies it
+2 {hand-over} `envoy-053` the same buffer, which the receiver takes over
+3 `re2-072` a small buffer that doubles as the output grows, up to the claimed size; the receiver copies it
+4 {hand-over} `re2-072` `envoy-053` the same, which the receiver takes over
+5 `snappy-069` blocks of 64 KB that are made when they are reached; the receiver copies them
+6 {hand-over} `snappy-069` `envoy-053` the same, and the receiver takes over the list of blocks
+> use: time counts; shape: the header is right; size: up to about 100 KB | ^(4|100) KB, ns per KB produced$
+> use: time counts; shape: the header is right; size: 1 MB or more | ^(1|16) MB, ns per KB produced$
+> use: time counts; shape: the header can claim far more than there is | ^64 MB claimed, 60 KB there, ns per KB produced$
+> use: memory asked for counts; shape: the header is right | ^(4 KB|100 KB|1 MB|16 MB), bytes asked for each byte produced$ | @bytes
+> use: memory asked for counts; shape: the header can claim far more than there is | ^64 MB claimed, 60 KB there, bytes asked for each byte produced$ | @bytes
+X output-of-unknown-length | if no size is stated at all
+N In blocks, a copy from an earlier place can cross from one block to the next, and must be cut there.
+N Freed blocks below 1 MB were used again in this measurement, as good allocators do; larger ones came from the system each time.
+N Data that end before the claimed size are refused by all versions, so the last cases measure the way to a refusal.
+
+== output-of-unknown-length
+P Collect a stream of small pieces whose total length is not known, then read it.
+S same
+A size-known | if the total size is not known before the first piece
+A pieces-read | if the reader needs all bytes in one block
+0 one buffer; when it is full, a new one of twice the needed size is made and everything is copied
+1 the growing array of the library, which may grow in place
+2 {size-known} `duckdb-082` one buffer of the right size from the start
+3 {pieces-read} `seastar-002` a list of chunks of 64 KB, each made when it is needed
+4 {pieces-read} `seastar-002` `curl-065` the same, but empty chunks are kept in a pool for the next output
+5 `brotli-072` a list of blocks that grow from 4 KB on; at the end all are copied into one buffer
+6 {pieces-read} `brotli-072` the same without the copy; a list of starts finds a place
+> use: time counts; size: a few KB | ^4096 bytes, read 
+> use: time counts; size: about 200 KB | ^200000 bytes, read 
+> use: time counts; size: several MB or more | ^(4194304|67108864) bytes, read 
+> use: memory asked for counts; size: a few KB | ^4096 bytes, asked from the allocator$ | @bytes per byte
+> use: memory asked for counts; size: 200 KB or more | ^(200000|4194304|67108864) bytes, asked from the allocator$ | @bytes per byte
+X output-of-a-claimed-size | if a header states the size, but may be wrong
+N The pool of E keeps its largest size until it is cut back.
+N B depends on the allocator, and at about 200 KB its times differed much between runs, probably because the array could not always grow in place. In every run it was still well ahead of A and F.
+X output-with-a-known-bound | if the output cannot be longer than a multiple of the input
+N The memory of E is the room taken from the pool; once the pool is filled, nothing more is asked from the allocator.
+
+== output-with-a-known-bound
+P Encode bytes into a new buffer, when the output can have at most twice the size of the input.
+S same
+A reuse | if each output must stay while the next one is made
+0 before each item the room is tested, and the buffer grows if it is too small
+1 `simdjson-020` stretches without a mark are appended in one piece
+2 one append of the library for each byte
+3 a buffer for the worst case, cleared by a pass, then written without tests
+4 a buffer for the worst case that the allocator hands out as zeros, then written without tests
+5 `ffmpeg-269` `haproxy-066` `ppsspp-196` a buffer for the worst case that is not cleared, written without tests
+6 `libdeflate-079` a first pass counts the exact size, a second one writes without tests
+7 `simdutf-006` the input is cut into parts that fit in the free room even in the worst case; between the parts the buffer may grow
+8 {reuse} `ffmpeg-269` `flycast-169` one buffer for the worst case is kept for all calls and written without tests
+> use: time counts; size: about 100 bytes | ^100 bytes, .*, ns per byte$
+> use: time counts; size: 4 KB to 64 KB | ^(4|64) KB, .*, ns per byte$
+> use: time counts; size: several MB | ^4 MB, .*, ns per byte$
+> use: the room that stays in use counts | , room at the end$ | @bytes per byte
+X output-of-unknown-length | if there is no useful upper bound
+N The bound must hold for every input, or writing without tests goes past the end.
+
+== output-with-gaps
+P Add the product of a matrix stored by columns and a vector to an output whose items lie a fixed step apart in memory.
+S within rounding, since the numbers are added in another order
+0 straight into the output, one column after the other
+1 `eigen-008` straight into the output, four columns per pass
+2 one result after the other, a sum in a register that steps across the columns
+3 `openblas-058` strips of 256 results are built in a small dense buffer, one column at a time, and then added to the output
+4 `openblas-058` `eigen-008` the same with four columns per pass
+5 `openblas-058` `eigen-008` the same with strips of 2,048 results
+6 `fftw-027` the whole output is copied to a dense buffer, changed there, and copied back
+7 `fftw-027` `eigen-008` the same with four columns per pass
+> shape: the output has no gaps; size: one column | rows, 1 columns, step 1$
+> shape: the output has no gaps; size: 8 columns or more | rows, (8|64) columns, step 1$
+> shape: the output has gaps; size: one column | rows, 1 columns, step (2|16|500)$
+> shape: the output has gaps; size: 8 columns or more | rows, (8|64) columns, step (2|16|500)$
+N Write a loop of its own for step 1, so that the compiler can use vectors in A and B.
+N With one column A and B run the same steps, and so do E and F with up to 256 rows. They still got different times, so a small lead of one over the other says nothing there.
+
+== overlaps-in-a-list-of-slots
+P Test that no two slots of a list overlap.
+S same
+0 each slot is compared with all earlier ones, and the loop ends at the first overlap
+1 the same, but the inner loop always runs to its end, so that several slots can be compared at once
+2 {approximate} each slot is compared with the first ones, and then with others at steps that double
+3 `kafka-011` a copy of the list is sorted by address, and each slot is compared with the next one
+4 `kafka-011` `pebble-006` the slots go one by one into an ordered map, and each is compared with its two neighbours there
+5 {approximate} each slot is compared with the one before and with 8 others at random
+> size: about 20 slots | ^20 slots, (in|any) order$
+> size: 300 slots or more | ^(300|5000) slots, (in|any) order$
+U : found$ | the share of mistakes that each version finds, not a time
+N C missed most mistakes in lists of hundreds of slots and nearly all in lists of thousands. F found those between neighbours in the list, but few others. The rest find every overlap.
+N E can say at once which new slot is wrong while the list grows.
+N The times are those of lists without an overlap. If one stands near the front, A, B, C, E and F end early.
+N Leave empty slots out first: E can take one at the start of another slot for an overlap, which the others do not.
+
+== own-file-read-back
+P A program reads a text file that it wrote itself in a fixed layout, but that people may have changed.
+S same
+A text-stays | if the text of the file is freed while the records are in use
+A no-check | if a file with a name given twice, or with a field left out, must be refused
+0 a parser for the whole format builds a tree, tries each form of a value in turn, and the records are taken from the tree
+1 `uv-021` the same, but the first sign of a value decides its form
+2 {no-check} `simdjson-006` the parser for the whole format fills the records directly, without a tree
+3 `folly-048` a parser for exactly the layout that the program writes; at the first difference A reads the file from the start
+4 {text-stays} `folly-048` `ppsspp-236` the same, and the records point into the text
+5 {text-stays} `folly-048` `ppsspp-236` `netty-152` `mesen2-082` the same, and the end of each text is found 16 bytes at a time
+6 {text-stays} `folly-048` `ppsspp-236` `memcached-129` one pass lists the places of all quotes, and the records are made from that list; else A
+7 {no-check text-stays} `folly-048` `ppsspp-236` `netty-152` `mesen2-082` `simdjson-006` as F, but at a difference C reads the file
+> shape: the file is almost always as the program wrote it | ^as written, per line$
+> shape: the file has been changed by hand | ^(comment in the last line|comment in line 100|other spacing), per line$
+N The strict parser must refuse everything that it does not know, and never guess.
+X one-choice-from-a-long-index-reply | if only one record of a long reply is wanted
+
+== owner-of-a-query-takes-tasks-back
+P A thread has cut its query into tasks for a shared pool and uses the results in order; choose what it does while the next result is missing.
+S same
+A workers-come | if it can happen that all workers are busy with other work
+0 `filament-060` it runs the next task that nobody has started
+2 {workers-come} it only waits
+4 `questdb-087` it waits while at least one of its tasks runs; if none does for a short time, it runs one
+6 `questdb-087` it waits while at least two of its tasks run; else, after a short time, it runs one
+8 `questdb-087` it waits while at least one of its tasks runs; else it runs one at once
+10 it runs a task only if that is the one whose result is needed next
+12 the same after a short wait
+> threads: few workers, or workers that also have other work | (1|3) workers, \d+% foreign$|8 workers, (70|100)% foreign$ | @units
+> threads: many free workers; size: up to 8 results may wait to be used | ring of 8, 8 workers, 0% foreign$ | @units
+> threads: many free workers; size: dozens of results may wait to be used | ring of 64, 8 workers, 0% foreign$ | @units
+N Nothing was timed: the figures come from a simulated clock, not from threads. Assumed: 64 tasks of 100 units on average, 10 units to use a result, a short wait of 20 units; waking a thread and handing over a task cost nothing.
+N A may hold a long task when the missing result arrives; that is what costs time with a short ring.
+X blocks-coded-by-threads-written-in-order | if a thread writes the results out in order
+
+== owner-of-an-entry
+P From the address of an entry in a table, read its value and a field of its owner; long runs of entries have the same owner.
+S same
+A bits-free | if a value needs more than 48 bits
+0 a word beside each entry names its owner
+1 {layout} `jemalloc-033` blocks of 8 words with the owner in the first one, found by clearing the low bits of the address
+2 {layout} `jemalloc-033` the same with blocks of 64 words
+3 {bits-free layout} `nginx-039` the upper 16 bits of an entry hold its distance to the front of its run, where the owner is named
+4 {bits-free layout} `nginx-039` `postgresql-068` the same, and the owner itself lies in front of its entries
+5 the entries hold only their values; the owner is found by halving in a list of first entries
+> use: time counts; size: up to about 500 KB of entries; shape: an owner has only a few entries | ^1 to 8 entries each, 480 KB: value and owner$
+> use: memory counts | : memory$ | @words an entry
+U : all values in order$ | reading all values has its own page
+X values-of-all-entries | if a loop reads all values and does not need the owners
+N Blocks of 64 words waste most of their room if an owner has only a few entries.
+N In D and E a run can have at most about 65,000 entries.
+> use: time counts; size: tens of MB of entries; shape: an owner has only a few entries | ^1 to 8 entries each, 64000 KB: value and owner$
+> use: time counts; shape: an owner has dozens of entries or more | ^10 to 200 entries each, .*: value and owner$
+
+== values-of-all-entries
+M owner-of-an-entry
+P Read the values of all entries of a table in order, when the table must also tell the owner of each entry.
+S same
+A bits-free | if a value needs more than 48 bits
+0 a word beside each entry names its owner; one loop runs over the whole table
+1 {layout} `jemalloc-033` blocks of 8 words with the owner in the first one
+2 {layout} `jemalloc-033` blocks of 64 words with the owner in the first one
+3 {bits-free layout} `nginx-039` one word in front of each run names the owner, and the upper 16 bits of an entry hold its distance to it
+4 {bits-free layout} `nginx-039` `postgresql-068` the owner itself lies in front of its entries, and the entries hold their distance to it
+> shape: an owner has only a few entries | ^1 to 8 entries each, .*: all values in order$
+> shape: an owner has dozens of entries or more | ^10 to 200 entries each, .*: all values in order$
+U : (value and owner|memory)$ | reading single entries with their owner has its own page
+X owner-of-an-entry | if entries are read at random with their owners
+N A plain array of the values with a list of first entries (F in owner-of-an-entry) was not measured here. It has nothing between the values, so try it first if owners are rarely asked for.
+
+== owner-of-each-item-in-a-batch
+P Each item of a batch names its owner by a number; add a value of the owner to each item.
+S same
+0 the owner is looked up for each item
+1 `duckdb-112` all numbers of the batch are compared with the first one; if they are equal, one lookup serves the whole batch, else A
+2 `haproxy-080` the last number and its answer are kept; a lookup is made only if the number changes
+3 `h2o-027` the end of each run of equal numbers is searched, and one lookup serves the run
+> order: most batches have a single owner | , (one owner|9 of 10 batches of one owner)$
+> order: short runs of the same owner, or no runs; use: the owner is found by its index, or the table fits in the near caches | ^by index, .*, (runs of about 6|all different)$|^hash table, 1000 owners, .*, (runs of about 6|all different)$
+> order: short runs of the same owner; use: a hash table that does not fit in the caches | ^hash table, 1000000 owners, .*, runs of about 6$
+> order: no runs; use: a hash table that does not fit in the caches | ^hash table, 1000000 owners, .*, all different$
+N B, C and D are right only if the owner does not change while the batch runs.
+N B and C look at the first item, so leave empty batches out before.
+
+== pace-a-sender
+P Decide for each message whether a sender may send now, so that it keeps to a rate with short bursts.
+S within rounding of the times; versions marked as approximate let slightly more or less through in a short time
+0 a list of the last sends, from which the used allowance is worked out at each call
+1 `envoy-122` one stored time, which each send moves ahead by the time that its bytes need; a send is allowed if it is not too far in the future
+2 `kafka-169` a number of credits, filled up at each call by the time since the last one
+3 {approximate} `memcached-144` credits that are filled up only when a whole tick of 1 ms has passed
+4 {approximate} `curl-018` a ring of 8 samples of bytes and times, from which the present rate is worked out
+> hits: one limiter that often says no | ^1 senders, at the limit$
+> hits: one limiter that nearly always says yes | ^1 senders, far below the limit$
+> size: a thousand limiters or more; hits: they nearly always say yes | ^(1000|1000000) senders, at the limit$
+X pace-senders-on-several-threads | if several threads ask the same limiter
+N Many limiters that often say no were not measured.
+N A, C, D and E subtract the last time from the present one, so the clock must never go back. B needs no such rule.
+
+== pace-senders-on-several-threads
+M pace-a-sender
+P Several threads ask one limiter whether they may send now.
+S within rounding of the times
+5 a lock around a list of the last sends
+6 `envoy-122` a lock around one stored time, which each send moves ahead
+7 `envoy-122` the stored time is one atomic number, moved ahead by compare and swap
+> threads: 2; hits: most calls are refused | ^one limiter, 2 threads$
+> threads: 8; hits: most calls are refused | ^one limiter, 8 threads$
+X pace-a-sender | if each limiter is used by one thread
+N All threads must read the same clock. With very many calls a limiter for each thread avoids the shared cache line, at the price of an exact total.
+N The answer "no" costs C only a read. If the answer is nearly always yes, every call moves the shared number, and the lead of C can be smaller; that was not measured.
+N A also keeps the latest time in a second shared number, because its list needs times that never go back.
+
+== pack-a-half-stored-matrix
+P Copy a symmetric matrix, of which only one half is stored, into strips of 8 rows for a kernel.
+S same
+0 the missing half is filled in in a full copy first, and the strips are cut from that
+1 `openblas-055` the strips are written directly; a test for each item says whether it comes from its own place or from the mirrored one
+2 `openblas-055` the same, but each strip is cut at the diagonal, so that the test is needed only in the small block on it
+3 `openblas-055` `cmsisdsp-039` the same, and the mirrored part is turned in blocks of 4 x 4 in registers
+4 {memory} `eigen-095` both halves are always stored, and the strips are cut from the full matrix
+> size: about 16 rows | ^16 rows$
+> size: about 128 rows | ^128 rows$
+> size: 500 rows or more | ^(512|2048) rows$
+N With complex numbers the mirrored item of a Hermitian matrix must also be conjugated.
+N E must change both halves together.
+N The number of rows was always a multiple of 8. Else fill up the last strip, and give D a plain loop for the columns that are left over after groups of 4.
+
+== pack-text-to-seven-bits
+P Test whether a text is ASCII, and if so store each group of 8 characters in 7 bytes.
+S same
+A bytes-behind | if up to 16 bytes behind the text and the output cannot be read and written
+0 a loop tests the characters one by one, and a second loop puts their bits into the output one character at a time
+1 `dragonfly-116` the same test, then each output byte is made from two neighbouring characters
+2 {bytes-behind} `dragonfly-116` `meshopt-051` `ffmpeg-171` the test takes 8 bytes at a time, with a last word that overlaps; then three steps of masks and shifts close the gaps of a word
+3 {bytes-behind} `dragonfly-116` `meshopt-051` `simdjson-068` the same steps in one pass: the top bits are collected while the text is converted, and tested at the end
+4 {bmi2 bytes-behind} `dragonfly-116` `ppsspp-186` `simdjson-068` one pass with the bit extract instruction for each word
+5 {bytes-behind} `dragonfly-116` `simdjson-068` one pass with 16 characters at a time: two multiply-and-add steps, a shift and a byte shuffle
+> size: 8 to 64 characters | ^pack (8 to 18|16|19 to 64) characters, per text$
+> size: about 1,000 characters or more | ^pack (1000|1 million) characters, per character$
+U ^unpack  | the other direction has its own page
+X unpack-text-from-seven-bits | for reading the text back
+N D, E and F have already written an output when they find that the text is not ASCII.
+N On AMD processors before Zen 3 the bit extract instruction is slow. F needs SSSE3.
+N Only ASCII texts were timed. For other texts A and B stop at the first wrong character, while D, E and F convert the whole text first.
+
+== unpack-text-from-seven-bits
+M pack-text-to-seven-bits
+P Turn a text that is stored with 7 bits for each character back into bytes.
+S same
+A bytes-behind | if up to 16 bytes behind the packed text and the output cannot be read and written
+6 one character at a time from a small store of bits
+7 {bytes-behind} `dragonfly-116` `meshopt-051` a word of 7 bytes at a time; three steps of masks and shifts open the gaps
+8 {bmi2 bytes-behind} `dragonfly-116` `ppsspp-186` the bit deposit instruction for each word
+9 {bytes-behind} `dragonfly-116` `meshopt-051` 16 characters at a time: a byte shuffle, then the three steps
+> size: any | ^unpack 
+U ^pack  | the other direction has its own page
+X pack-text-to-seven-bits | for storing the text
+N On AMD processors before Zen 3 the bit deposit instruction is slow.
+N D needs SSSE3, which x86 processors have had since about 2006 to 2011.
+
+== packages-chosen-with-going-back
+P Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end.
+S within the choice of versions: each answer is complete and allowed, but another order can find another one
+A old-stays | if packages must move to newer versions although the old ones are still allowed
+0 each decision keeps a copy of the whole state, and going back puts the copy in its place
+1 `luajit-116` all state stands in lists that only grow; going back cuts them to their old lengths
+2 `luajit-116` `uv-011` the same, and a package that is rejected again and again is decided before the one that causes it
+3 {old-stays} `luajit-116` `uv-011` `ffmpeg-021` `curl-014` the same, and each package first tries the version of the last answer
+4 {old-stays} `luajit-116` `uv-011` `ffmpeg-021` `curl-014` `sqlite-086` `haproxy-038` the same, but first a test whether the last answer still holds as a whole
+> use: there is no earlier answer; hits: few dead ends | ^easy, first time, per search$
+> use: there is no earlier answer; hits: one package is always rejected | ^one package always rejected, first time, per search$
+> use: an earlier answer exists, and the wishes are the same or one is new | , again, (same wishes|one wish more), per search$
+U : versions tried$ | explains the times
+N C must allow each pair of packages only one change of place, or the search can go round for ever.
+X field-that-is-a-text-or-a-list | if the choice is between readers of one value
+N With few dead ends B and C try the same versions, so the lead of C there does not come from its rule. The rule pays off at dead ends.
+N E gives the last answer back as a whole, also packages that nobody needs any more after a wish was dropped.
+
+== packages-fetched-and-unpacked
+P Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible.
+S same
+A parts-served | if the server cannot send a part of a file
+0 packages are fetched in the order of the list and unpacked after their last byte; the install begins when all are there
+1 `ffmpeg-229` the largest package is fetched first
+2 `duckdb-126` `tigerbeetle-089` each package is unpacked while it arrives
+3 each package is installed as soon as it is unpacked
+4 `dav1d-077` the install of a large package is cut into tasks that any thread can take
+5 {parts-served} `zstd-128` a transfer is cut into parts of at most 4 MB, which use several connections
+6 `ffmpeg-229` `duckdb-126` largest first, unpacked while it arrives, installed at once
+7 {parts-served} `ffmpeg-229` `duckdb-126` `dav1d-077` `zstd-128` all of these together
+> shape: all packages have about the same size; threads: about 8 connections | packages, equal sizes, 8 connections$
+> size: about 40 packages; shape: all packages have about the same size; threads: about 50 connections | ^40 packages, equal sizes, 50 connections$
+> shape: hundreds of packages, a few of them large; threads: about 8 connections | ^400 packages, sizes as in an index, 8 connections$
+> shape: a few large packages decide the end | ^40 packages, sizes as in an index, |^400 packages, sizes as in an index, 50 connections$|packages, one as large as all others, 
+X requests-of-several-components | for the limit on requests at a time
+X files-of-a-package-and-their-marker | for writing the files of one package
+N Nothing was timed: the times come from a computed schedule. Assumed: 40 ms for each request and 1 ms for each 5 KB on a connection, however many connections are open; 1 ms to unpack 60 KB on one of 8 threads, but no thread at all if it is done while the package arrives; 1 ms to install 200 KB; memory for the packages in work costs nothing.
+N If the checksum is known only at the end, unpack into a private folder and move it after the test.
+> size: about 400 packages; shape: all packages have about the same size; threads: about 50 connections | ^400 packages, equal sizes, 50 connections$
+
+== requests-of-several-components
+M packages-fetched-and-unpacked
+P Several components of a program send requests at the same time, and the line is full at a certain number of requests.
+S same
+8 {more-requests} each component has a limit of its own, as high as the line allows
+9 `nats-104` one counter is made once and given to all components
+10 `memcached-089` the limit is divided evenly among the components
+> use: time counts, and the line slows down above the limit | ^3 components, .*: time$
+U : most requests at a time$ | B and C both stay below the limit, so the time decides between them
+X packages-fetched-and-unpacked | for the order in which the requests are sent
+N Nothing was timed: in the model a request takes 40 to 50 ms, and more than 50 at a time slow each other down evenly. A server that refuses requests above a limit makes A worse than shown.
+A more-requests | if the server refuses requests above the limit
+
+== files-of-a-package-and-their-marker
+M packages-fetched-and-unpacked
+P Write the files of a package; a marker file, which says that the package is complete, must not exist before the others.
+S same
+11 all files are written one after another, the marker in its place
+12 `duckdb-121` the files are written by several threads, and the marker after all of them have ended
+> size: about 200 files; threads: 8 | ^200 files and a marker, 8 threads$
+X packages-fetched-and-unpacked | for fetching and unpacking many packages
+N Remove the marker first when the package is removed.
+N Nothing was timed: the times come from a computed schedule. Assumed: 0.1 to 1.1 ms for each file, and 8 threads that do not hinder each other; a disk that takes one file at a time gains less.
+
+== packed-bits-spread-to-bytes
+P Turn each bit of a packed list into a byte of 0 or 1, highest bit first.
+S same
+1 a loop over the 8 bits of each byte with a shift and a mask
+2 `snes9x-123` a table with 256 rows of 8 bytes
+3 `snes9x-123` a table with 16 rows of 4 bytes, read twice for each byte
+4 `luajit-122` a multiplication makes eight copies of the byte, a mask keeps one bit in each, and an addition moves it to the lowest place
+5 {bmi2} `ppsspp-186` the bit deposit instruction, then the bytes are turned round
+6 {avx2} each byte is copied to eight lanes, and 32 lanes at a time are tested against one bit each
+> size: a single byte at a time | ^8 bits$
+> size: 8 bytes of bits to a few KB | ^(64|1000|32768) bits$
+> size: several MB of bits | ^32000000 bits$
+U rarely called | the two runs differ by more than the versions
+N On AMD processors before Zen 3 the bit deposit instruction is slow.
+X bits-under-a-fixed-mask | for the other direction, or a mask with gaps
+N If it is called so rarely that tables have left the cache, the runs differed by more than the versions. The large table was never clearly ahead there.
+
+== packed-differences-added-to-values
+P Decode a packed list of differences, stored in runs of zeros, bytes and 16-bit numbers, multiply them by a factor and add them to a list of values.
+S same
+0 the differences are decoded into a new array, and a second loop multiplies and adds
+1 `duckdb-078` the same with an array that is kept between the calls
+2 `duckdb-078` `croaring-070` the same with a kept array of 16-bit numbers
+3 `haproxy-070` the decoder multiplies and adds each difference itself, and a run of zeros only moves the place on
+4 `haproxy-070` `dav1d-024` the same, but a factor of 0 leaves out the list, and a factor of 1 has a loop without the product
+> use: the factors are rarely 0 or 1 | , any factor, ns per difference$
+> use: many factors are 0 or 1 | , half the factors 1, a quarter 0, ns per difference$
+X last-of-packed-differences | if only the last few differences of the list are needed
+N Leaving out zeros is right only for finite factors, and a value of -0 stays -0.
+N If a run can go past the end of the list, test it: A, B and C drop the rest, while D and E stop with an error or write outside the list.
+
+== last-of-packed-differences
+M packed-differences-added-to-values
+P Get the last few values of a packed list that is stored in runs of zeros, bytes and 16-bit numbers.
+S same
+5 the whole list is decoded into a new array
+6 `duckdb-078` the whole list is decoded into an array that is kept
+7 `harfbuzz-052` only the heads of the runs are read, runs in front are stepped over by their length in bytes, and values are decoded from the first needed one on
+> size: about 50 values | ^50 values, .*, last 4 of the list, ns per value$
+> size: thousands of values | ^5000 values, .*, last 4 of the list, ns per value$
+X packed-differences-added-to-values | if all differences are needed
+N Test that each run ends inside the data before it is stepped over.

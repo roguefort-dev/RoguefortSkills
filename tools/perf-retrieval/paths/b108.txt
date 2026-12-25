@@ -676,6 +676,8 @@ X ids-in-any-of-two-large-sets | for the union
 X ids-in-the-first-set-only | for the difference
 N A bucket that ends up empty must be left out, or the next operation walks it for nothing.
 N A bitmap for a bucket with a few ids wastes memory; mixed sets keep thin buckets as short lists.
+X two-sets-with-a-common-member | if it is enough to know whether there is a common id
+X one-set-inside-another | if you only ask whether all members of one hash set are in the other
 == ids-in-any-of-two-large-sets
 M combine-two-large-id-sets
 P Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
@@ -695,6 +697,8 @@ U ^(intersect|subtract) | other operations, see their pages
 X ids-in-both-of-two-large-sets | for the ids in both sets
 X ids-in-the-first-set-only | for the difference
 N F needs the size of each set, kept up to date at every change.
+X one-set-inside-another | if you only ask whether all members of one hash set are in the other
+X two-sets-with-a-common-member | if you only ask whether two hash sets have a member in common
 == ids-in-the-first-set-only
 M combine-two-large-id-sets
 P Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers.

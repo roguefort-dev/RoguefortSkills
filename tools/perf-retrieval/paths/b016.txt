@@ -136,7 +136,7 @@ S same
 > rate: every second block lies at an edge | ^an edge at half
 > rate: hardly any block lies at an edge | ^an edge at one block
 N C, D and G must first hold both limits between zero and the number of lanes, or they read outside their table. Compute the two places in whole registers and without a branch.
-
+X one-bit-of-a-wide-register | if only a single bit must be set
 == lanes-shifted-by-a-late-count
 P Shift all lanes of vectors by a count that is known only when the program runs.
 S same
@@ -456,7 +456,7 @@ S same
 > size: 16 tasks or more; use: tasks of about 20 us | ^(16|256) tasks of 20 us
 N A caller that works while it waits can get a task of another group; it must not hold a lock that such a task needs.
 N In F and G a thread can still look at the counter when all tasks are done; the entry of the group must live until the last thread has left it.
-
+X parallel-loop-hand-out | if the tasks are pieces of one loop over an array
 == layer-over-a-picture
 P Draw 8-bit pixels, already multiplied by their alpha, over the pixels of a picture.
 S same
@@ -479,7 +479,7 @@ S same
 X pictures-mixed-as-light | if the colours must be mixed as light, through tables
 N No colour may be larger than its alpha, or a sum overflows; the versions then differ.
 N The rounded shift is off by one step of a byte at most, the counting of almost clear as clear by several. The errors of several layers add up.
-
+X one-colour-through-a-mask | if a single colour is blended through a mask
 == pictures-mixed-as-light
 M layer-over-a-picture
 P Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table.

@@ -23,5 +23,6 @@ Problem: Keep track of which clients hold which objects, and give back everythin
 
 ## Notes
 
+- See the path `objects-that-depend-on-a-changed-one` if there are only some dozen things and all units that depend on one must be marked.
 - The objects that become free are listed in another order by C and D than by A, B and E.
 - Not exactly the same result: within the order in which the objects that became free are listed.

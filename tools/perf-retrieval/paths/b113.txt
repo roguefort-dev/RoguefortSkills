@@ -327,6 +327,7 @@ U ^(e\^-x|root) | other functions
 X functions-from-small-tables | if e^-x is wanted
 N The tables of C and D cover only the numbers up to 7. E and F work for all numbers from 1 on; below 1 the logarithm is negative and needs numbers with a sign.
 X cost-in-bits-of-several-symbols | if the costs of several symbols are added up from their chances
+X pitch-in-octaves-to-a-frequency | for the other way, two to the power of a number
 == rough-root-of-whole-numbers
 M functions-from-small-tables
 P Compute the root of a whole number, rounded down.

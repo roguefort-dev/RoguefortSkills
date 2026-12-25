@@ -32,6 +32,7 @@ Problem: Find in which of many immutable files an id stands; each file has a sor
 ## Notes
 
 - See the path `sorted-id-lists-joined-into-one` for the way to make the one list.
+- See the path `one-key-against-many-filters` if only the filters in front of the files are asked.
 - The lists of all versions have a table by the first byte in front of them.
 - Remembered failures must be dropped when a file is added, and remembered answers when a file goes away.
 - The table by the first byte helps because digests are spread evenly.

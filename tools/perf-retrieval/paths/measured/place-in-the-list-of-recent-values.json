@@ -1,0 +1,8 @@
+{"versions":["start: list searched and shifted","the same, 16 at once","redis-005 adapted: counts in a treap","redis-022 adapted: sums over a slot for each step","redis-022 adapted: slots numbered anew when used up","list in blocks of up to 128 (no card)"],"cases":{
+"30 different values, soon again, mean place 7":{"unit":"ns","base":{"0":9.92,"1":14.29,"2":41.09,"3":18.91,"4":18.05,"5":13.75},"native":{"0":9.905,"1":14.41,"2":40.57,"3":16.36,"4":17.39,"5":14.1}},
+"30 different values, equal chance, mean place 14":{"unit":"ns","base":{"0":11.88,"1":16.82,"2":46.57,"3":19.5,"4":18.61,"5":15.29},"native":{"0":11.96,"1":17.16,"2":46.65,"3":16.8,"4":17.73,"5":15.89}},
+"1000 different values, soon again, mean place 115":{"unit":"ns","base":{"0":41.63,"1":27.24,"2":66.81,"3":19.43,"4":21.41,"5":22.27},"native":{"0":41.4,"1":27.06,"2":67.18,"3":16.75,"4":18.73,"5":22.41}},
+"1000 different values, equal chance, mean place 483":{"unit":"ns","base":{"0":121.5,"1":52.19,"2":79.81,"3":19.56,"4":23.04,"5":28.86},"native":{"0":121.7,"1":51.38,"2":79.59,"3":16.96,"4":19.94,"5":28.67}},
+"30000 different values, soon again, mean place 370":{"unit":"ns","base":{"0":212.6,"1":87.77,"2":73.08,"3":20.56,"4":25.48,"5":23.98},"native":{"0":213,"1":86.61,"2":71.75,"3":18.29,"4":21.59,"5":23.75}},
+"30000 different values, equal chance, mean place 5152":{"unit":"ns","base":{"0":1554,"1":569.3,"2":57.01,"3":13.03,"4":20.95,"5":19.52},"native":{"0":1529,"1":550.2,"2":57.31,"3":11.8,"4":20.87,"5":19.39}}
+}}

@@ -30,5 +30,6 @@ Problem: Collect the bits of a 32-bit number that lie under a mask known to the 
 ## Notes
 
 - See the path `bits-under-a-mask-from-outside` if the mask is different for each number.
+- See the path `packed-bits-spread-to-bytes` if each bit must become a byte of its own.
 - The extract instruction is very slow on AMD processors before Zen 3: take the steps with constant masks there.
 - The places that D reads depend on the number: not for secrets.

@@ -25,4 +25,5 @@ Problem: Pass items from a writing task to a reading task when all tasks take tu
 
 ## Notes
 
+- See the path `partners-that-wake-each-other` if two tasks answer each other while other tasks compute, on one or more threads.
 - If the two tasks of B never sleep, the others get no turn at all. Limit how many turns in a row they may take.

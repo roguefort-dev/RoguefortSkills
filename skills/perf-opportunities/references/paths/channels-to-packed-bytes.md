@@ -20,6 +20,7 @@ Problem: Write samples of several channels, one array each, as one stream of 1 t
 
 ## Notes
 
+- See the path `packed-samples-to-channels` for the way back.
 - The shuffle needs SSSE3, which plain x86-64 does not promise: ask the processor once.
 - Upper bytes of a sample that does not fit are cut off in every version.
 - For samples of 3 bytes F stores 16 bytes of which 12 count: end the vector loop early enough that nothing is written behind the output.

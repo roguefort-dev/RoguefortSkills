@@ -20,4 +20,5 @@ Problem: Make a mask for a block of lanes that is set only for the lanes between
 
 ## Notes
 
+- See the path `one-bit-of-a-wide-register` if only a single bit must be set.
 - C, D and G must first hold both limits between zero and the number of lanes, or they read outside their table. Compute the two places in whole registers and without a branch.

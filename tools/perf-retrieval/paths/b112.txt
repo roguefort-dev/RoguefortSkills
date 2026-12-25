@@ -64,6 +64,8 @@ A shadow | if a file with the same name can appear in an earlier folder or with 
 > size: about 1,000 files in a folder | with 1000 files(, mean with files added)?$
 N B relies on the time of the folder: a file that is added within the same tick of that clock is missed. So list a folder again if its time is not older than the listing by more than a tick. Some file systems do not keep this time.
 N The set tells letters of different case apart and does not say whether a name is a file or a folder. Where the file system differs, compare the same way.
+X one-of-a-few-files-in-a-folder | if a few names are looked for once in a single folder
+X open-file-cache | if the place of the file is known and only opening it again costs time
 == files-of-uneven-cost-in-batches
 P Work on many files with eight workers, but keep the number of files that are in memory at one time limited.
 S same

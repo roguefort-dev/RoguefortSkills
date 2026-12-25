@@ -1,0 +1,20 @@
+{"versions":["start: all offsets after each change (rocksdb-088)","rocksdb-053 refresh derived data once after the batch","ares-077 adapted: up to date when it is read","jemalloc-008: only behind the changed block","not in a card: sums in a tree"],"cases":{
+"100 blocks, 0% of the candidates change, read at the end":{"unit":"ns","base":{"0":0.591,"1":0.4651,"2":0.6356,"3":0.509,"4":2.647},"native":{"0":0.5131,"1":0.5906,"2":0.562,"3":0.5292,"4":2.263}},
+"100 blocks, 0% of the candidates change, read in between":{"unit":"ns","base":{"0":1.085,"2":1.04,"3":0.995,"4":4.321},"native":{"0":1.073,"2":1.175,"3":1.004,"4":3.837}},
+"100 blocks, 10% of the candidates change, read at the end":{"unit":"ns","base":{"0":4.936,"1":1.941,"2":2.425,"3":3.232,"4":4.008},"native":{"0":4.834,"1":1.929,"2":2.561,"3":3.582,"4":3.69}},
+"100 blocks, 10% of the candidates change, read in between":{"unit":"ns","base":{"0":5.599,"2":3.927,"3":3.597,"4":5.605},"native":{"0":5.802,"2":4.203,"3":3.847,"4":5.208}},
+"100 blocks, 100% of the candidates change, read at the end":{"unit":"ns","base":{"0":37.64,"1":1.539,"2":2.45,"3":23.45,"4":8.668},"native":{"0":38.14,"1":1.549,"2":2.55,"3":24.05,"4":7.871}},
+"100 blocks, 100% of the candidates change, read in between":{"unit":"ns","base":{"0":39.04,"2":6.088,"3":22.76,"4":10.29},"native":{"0":38.64,"2":6.188,"3":23.31,"4":9.575}},
+"5000 blocks, 0% of the candidates change, read at the end":{"unit":"ns","base":{"0":0.5985,"1":0.5022,"2":0.64,"3":0.5075,"4":3.809},"native":{"0":0.5112,"1":0.5514,"2":0.5757,"3":0.5486,"4":3.339}},
+"5000 blocks, 0% of the candidates change, read in between":{"unit":"ns","base":{"0":1.11,"2":1.072,"3":1.022,"4":5.684},"native":{"0":1.111,"2":1.187,"3":1.03,"4":5.061}},
+"5000 blocks, 10% of the candidates change, read at the end":{"unit":"ns","base":{"0":184.2,"1":38.14,"2":32.19,"3":91.83,"4":4.959},"native":{"0":184.9,"1":38.14,"2":32.92,"3":88.04,"4":4.613}},
+"5000 blocks, 10% of the candidates change, read in between":{"unit":"ns","base":{"0":185.8,"2":48.48,"3":75.5,"4":7.239},"native":{"0":186.6,"2":55.1,"3":86.29,"4":6.605}},
+"5000 blocks, 100% of the candidates change, read at the end":{"unit":"ns","base":{"0":1854,"1":38.04,"2":38.18,"3":884.4,"4":11.98},"native":{"0":1854,"1":37.93,"2":39.23,"3":917.5,"4":10.81}},
+"5000 blocks, 100% of the candidates change, read in between":{"unit":"ns","base":{"0":1853,"2":127.3,"3":725.1,"4":14.71},"native":{"0":1853,"2":145.7,"3":901.4,"4":13.57}},
+"100000 blocks, 0% of the candidates change, read at the end":{"unit":"ns","base":{"0":0.8029,"1":0.712,"2":0.7854,"3":0.7618,"4":4.561},"native":{"0":0.7282,"1":0.7754,"2":0.7568,"3":0.7724,"4":4.054}},
+"100000 blocks, 0% of the candidates change, read in between":{"unit":"ns","base":{"0":1.385,"2":1.373,"3":1.314,"4":6.596},"native":{"0":1.39,"2":1.373,"3":1.273,"4":5.888}},
+"100000 blocks, 10% of the candidates change, read at the end":{"unit":"ns","base":{"0":3729,"1":746.3,"2":597.3,"3":1680,"4":6.225},"native":{"0":3723,"1":744.6,"2":575,"3":1689,"4":5.503}},
+"100000 blocks, 10% of the candidates change, read in between":{"unit":"ns","base":{"0":3753,"2":829.4,"3":1411,"4":8.596},"native":{"0":3720,"2":1178,"3":1613,"4":7.685}},
+"100000 blocks, 100% of the candidates change, read at the end":{"unit":"ns","base":{"0":37330,"1":742.8,"2":732.8,"3":18040,"4":25.02},"native":{"0":37280,"1":747.3,"2":751.4,"3":19180,"4":24.63}},
+"100000 blocks, 100% of the candidates change, read in between":{"unit":"ns","base":{"0":37260,"2":2624,"3":15830,"4":30.56},"native":{"0":37400,"2":3071,"3":17730,"4":26}}
+}}

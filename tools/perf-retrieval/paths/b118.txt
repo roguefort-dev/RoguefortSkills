@@ -396,7 +396,7 @@ S same
 > use: thousands of different scopes, each used little | , 4,000 programs$
 X names-in-nested-blocks | if scopes begin and end while the search goes on
 N Remembered answers and bits must follow every new name in a scope; a remembered "not found" too.
-
+X one-of-many-allowed-combinations | if a combination of several values is looked up in one fixed list, without scopes
 == narrow-numbers-with-check
 P Convert a column to a narrower type; a value that does not fit gives 0, and a bit says so.
 S same
@@ -518,7 +518,7 @@ X candidates-with-lower-bounds | if the candidates are not lines
 N The bound must never be larger than the true error, rounding included, or the best line can be lost.
 N The middle, the products and the main direction of the points are worked out before; that time is not in the numbers.
 N The version with the eight smallest bounds needs at least eight lines.
-
+X pattern-with-the-best-fit | if the candidates are ways to split one block into two groups
 == nearest-whole-number-of-doubles
 P Round 64-bit floats to the nearest whole number; halves go to the even one.
 S same

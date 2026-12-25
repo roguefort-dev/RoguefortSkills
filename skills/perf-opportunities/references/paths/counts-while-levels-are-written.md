@@ -20,5 +20,6 @@ Problem: Count how often each of a few small values (0 to 1, or 0 to 7) occurs i
 ## Notes
 
 - See the path `levels-packed-and-counted` if the list is also written in packed form.
+- See the path `values-of-one-byte-counted` if all 256 values of a byte can occur.
 - The passes for each value give the last count as what is left over: a value outside of the range would be counted there.
 - The time of C and D grows with the number of values.

@@ -1,0 +1,6 @@
+{"versions":["original: write a byte, load the vector","pcsx2-262 slide a window over a mask table","table with all 128 values","two words by shifts, then into the register","svtav1-094 compare with the lane numbers","a shift of its own in each lane"],"cases":{
+"128 bits: switch bits in a set":{"unit":"ns","base":{"0":7.246,"1":0.4217,"2":0.277,"3":0.756,"4":0.8938},"native":{"0":4.558,"1":0.3157,"2":0.2005,"3":0.5187,"4":0.5795}},
+"128 bits: is a bit on":{"unit":"ns","base":{"0":8.694,"1":0.6779,"2":0.4513,"3":0.8104,"4":0.9567},"native":{"0":5.509,"1":0.4281,"2":0.3123,"3":0.6556,"4":0.5265}},
+"128 bits: the next bit depends on the last":{"unit":"ns","base":{"0":6.401,"1":2.462,"2":2.007,"3":1.659,"4":3.699},"native":{"0":6.217,"1":2.543,"2":1.977,"3":1.324,"4":2.74}},
+"256 bits: switch bits in a set":{"unit":"ns","base":{"0":4.476,"1":0.4217,"4":0.5805,"5":0.4385},"native":{"0":4.544,"1":0.3053,"4":0.5826,"5":0.3898}}
+}}

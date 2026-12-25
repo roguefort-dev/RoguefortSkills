@@ -1,0 +1,20 @@
+{"versions":["a task for each part","ffmpeg-229, largest part first","lucene-128, groups of 250,000 rows and 5 parts","lucene-128, groups of 250,000 rows, any number of parts","eigen-119, 32 equal shares of the rows (parts can be cut)"],"cases":{
+"20 parts, all of 1,000 rows, until the last task ends":{"unit":"us","base":{"0":75,"1":75,"2":45,"3":120,"4":92.5},"native":{"0":75,"1":75,"2":45,"3":120,"4":92.5}},
+"20 parts, all of 1,000 rows, work of all threads":{"unit":"us","base":{"0":500,"1":500,"2":180,"3":120,"4":740},"native":{"0":500,"1":500,"2":180,"3":120,"4":740}},
+"20 parts, all of 200,000 rows, until the last task ends":{"unit":"us","base":{"0":3060,"1":3060,"2":4040,"3":4040,"4":2580},"native":{"0":3060,"1":3060,"2":4040,"3":4040,"4":2580}},
+"20 parts, all of 200,000 rows, work of all threads":{"unit":"us","base":{"0":20400,"1":20400,"2":20200,"3":20200,"4":20640},"native":{"0":20400,"1":20400,"2":20200,"3":20200,"4":20640}},
+"20 parts, 100 to 5 million rows, most small, until the last task ends":{"unit":"us","base":{"0":2978,"1":2958,"2":3121,"3":3138,"4":611},"native":{"0":2978,"1":2958,"2":3121,"3":3138,"4":611}},
+"20 parts, 100 to 5 million rows, most small, work of all threads":{"unit":"us","base":{"0":4648,"1":4648,"2":4347,"3":4289,"4":4888},"native":{"0":4648,"1":4648,"2":4347,"3":4289,"4":4888}},
+"100 parts, all of 1,000 rows, until the last task ends":{"unit":"us","base":{"0":325,"1":325,"2":135,"3":520,"4":142.5},"native":{"0":325,"1":325,"2":135,"3":520,"4":142.5}},
+"100 parts, all of 1,000 rows, work of all threads":{"unit":"us","base":{"0":2500,"1":2500,"2":900,"3":520,"4":1140},"native":{"0":2500,"1":2500,"2":900,"3":520,"4":1140}},
+"100 parts, all of 200,000 rows, until the last task ends":{"unit":"us","base":{"0":13260,"1":13260,"2":14140,"3":14140,"4":12580},"native":{"0":13260,"1":13260,"2":14140,"3":14140,"4":12580}},
+"100 parts, all of 200,000 rows, work of all threads":{"unit":"us","base":{"0":102000,"1":102000,"2":101000,"3":101000,"4":100600},"native":{"0":102000,"1":102000,"2":101000,"3":101000,"4":100600}},
+"100 parts, 100 to 5 million rows, most small, until the last task ends":{"unit":"us","base":{"0":8669,"1":8321,"2":8361,"3":8361,"4":3130},"native":{"0":8669,"1":8321,"2":8361,"3":8361,"4":3130}},
+"100 parts, 100 to 5 million rows, most small, work of all threads":{"unit":"us","base":{"0":26400,"1":26400,"2":24890,"3":24560,"4":25040},"native":{"0":26400,"1":26400,"2":24890,"3":24560,"4":25040}},
+"500 parts, all of 1,000 rows, until the last task ends":{"unit":"us","base":{"0":1575,"1":1575,"2":585,"3":1275,"4":392.5},"native":{"0":1575,"1":1575,"2":585,"3":1275,"4":392.5}},
+"500 parts, all of 1,000 rows, work of all threads":{"unit":"us","base":{"0":12500,"1":12500,"2":4500,"3":2540,"4":3140},"native":{"0":12500,"1":12500,"2":4500,"3":2540,"4":3140}},
+"500 parts, all of 200,000 rows, until the last task ends":{"unit":"us","base":{"0":64260,"1":64260,"2":64640,"3":64640,"4":62580},"native":{"0":64260,"1":64260,"2":64640,"3":64640,"4":62580}},
+"500 parts, all of 200,000 rows, work of all threads":{"unit":"us","base":{"0":510000,"1":510000,"2":505000,"3":505000,"4":500600},"native":{"0":510000,"1":510000,"2":505000,"3":505000,"4":500600}},
+"500 parts, 100 to 5 million rows, most small, until the last task ends":{"unit":"us","base":{"0":21310,"1":16310,"2":15510,"3":15750,"4":14740},"native":{"0":21310,"1":16310,"2":15510,"3":15750,"4":14740}},
+"500 parts, 100 to 5 million rows, most small, work of all threads":{"unit":"us","base":{"0":127300,"1":127300,"2":119800,"3":118100,"4":117900},"native":{"0":127300,"1":127300,"2":119800,"3":118100,"4":117900}}
+}}

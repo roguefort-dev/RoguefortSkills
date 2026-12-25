@@ -1,0 +1,11 @@
+{"versions":["plain loop","postgresql-127 on 8 bytes in an integer","postgresql-127 on 16 lanes","one byte at a time","plain loop, compiler","duckstation-192 missing instruction from three","instruction of the newer processor","volk-017 translated, mask from other instructions","volk-017 rewritten: test first, mask once","with the mask instruction"],"cases":{
+"is any of 16 bytes at most 31":{"unit":"ns","base":{"0":0.2003,"1":0.0881,"2":0.0596},"native":{"0":0.203,"1":0.0883,"2":0.0597}},
+"least of 16 signed bytes":{"unit":"ns","base":{"3":0.7541,"4":0.2286,"5":0.0958,"6":0.1075},"native":{"3":0.7742,"4":0.3241,"5":0.07,"6":0.0706}},
+"place of a byte in 16, at the end":{"unit":"ns","base":{"0":0.37,"7":0.0707,"8":0.0891,"9":0.0568},"native":{"0":0.37,"7":0.0706,"8":0.0723,"9":0.0542}},
+"is any of 256 bytes at most 31":{"unit":"ns","base":{"0":0.1941,"1":0.0479,"2":0.0263},"native":{"0":0.194,"1":0.0479,"2":0.021}},
+"least of 256 signed bytes":{"unit":"ns","base":{"3":1.461,"4":0.1816,"5":0.0327,"6":0.0093},"native":{"3":1.472,"4":0.1406,"5":0.0078,"6":0.0078}},
+"place of a byte in 256, at the end":{"unit":"ns","base":{"0":0.4,"7":0.0401,"8":0.0272,"9":0.0238},"native":{"0":0.3999,"7":0.0362,"8":0.0268,"9":0.0215}},
+"is any of 16384 bytes at most 31":{"unit":"ns","base":{"0":0.1915,"1":0.0481,"2":0.0243},"native":{"0":0.1915,"1":0.0463,"2":0.0186}},
+"least of 16384 signed bytes":{"unit":"ns","base":{"3":1.537,"4":0.1787,"5":0.0359,"6":0.0065},"native":{"3":1.537,"4":0.1256,"5":0.0115,"6":0.0115}},
+"place of a byte in 16384, at the end":{"unit":"ns","base":{"0":0.3806,"7":0.0387,"8":0.0246,"9":0.0235},"native":{"0":0.3822,"7":0.034,"8":0.0241,"9":0.0188}}
+}}

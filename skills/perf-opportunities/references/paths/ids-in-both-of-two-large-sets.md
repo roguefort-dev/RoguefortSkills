@@ -32,5 +32,7 @@ Problem: Find the ids that are in both of two large sets, kept as bitmaps of 65,
 
 - See the path `ids-in-any-of-two-large-sets` for the union.
 - See the path `ids-in-the-first-set-only` for the difference.
+- See the path `two-sets-with-a-common-member` if it is enough to know whether there is a common id.
+- See the path `one-set-inside-another` if you only ask whether all members of one hash set are in the other.
 - A bucket that ends up empty must be left out, or the next operation walks it for nothing.
 - A bitmap for a bucket with a few ids wastes memory; mixed sets keep thin buckets as short lists.

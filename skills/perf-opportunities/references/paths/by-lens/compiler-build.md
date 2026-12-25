@@ -1,4 +1,4 @@
-# Problems: compiler-build (28)
+# Problems: compiler-build (34)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -26,9 +26,15 @@ Format: `page | problem`. The page is ../<page>.md.
 - numbers-of-ten-or-twelve-bits | Unpack numbers of 4 to 12 bits that lie in memory without gaps.
 - numbers-packed-into-ten-or-twelve-bits | Pack numbers of 4 to 12 bits into memory without gaps.
 - object-shared-by-all-calls | Let every call use an object that lives longer than all calls and that all threads share.
+- order-of-blocks-by-their-jumps | Put the blocks of a function into an order in which few jumps are taken.
+- order-of-steps-with-few-registers | Choose the order of the steps of a block of code, when results that find no register must be stored and loaded again.
+- permutation-driven-by-tables | Run the rounds of a permutation of 25 words, where each word goes to another place and is turned by its own number of bits.
 - pixel-format-chosen-at-run-time | Convert many pixels to a format that is chosen while the program runs.
+- pointers-that-may-overlap | A loop multiplies a list by a number behind a pointer and writes to another list; the compiler must assume that the output can overlap the number.
 - product-of-complex-numbers | Multiply arrays of complex numbers.
 - short-compare-behind-a-pointer | Compare keys of 16 bytes with one wanted key inside a loop.
+- sums-of-lists-with-different-widths | Add a list of bytes and a list of 16-bit numbers place by place into a list of 32 bits, and sum up both lists.
 - timer-ticks-one-at-a-time | Advance a timer by several ticks, where switches tell what each tick has to do.
+- totals-in-a-struct | A loop writes a list and adds to totals that live in a struct behind a pointer.
 
-Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, results-in-the-order-they-finish, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values
+Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, packed-samples-to-channels, pointers-loaded-from-a-file, results-in-the-order-they-finish, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values

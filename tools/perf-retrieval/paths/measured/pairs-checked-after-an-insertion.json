@@ -1,0 +1,14 @@
+{"versions":["all pairs","lucene-check-only-the-pairs-that-are-new","faiss-018 and faiss-027, pairs kept in a table","the last test of each element noted"],"cases":{
+"list of 16, vectors of 16, some too close, ns per insertion":{"unit":"ns","base":{"0":203.8,"1":83.36,"2":105,"3":80.95},"native":{"0":171,"1":81.42,"2":109.3,"3":79.89}},
+"list of 16, vectors of 16, some too close, distances":{"unit":"per insertion","base":{"0":54.35,"1":11.3,"2":9.963,"3":9.963},"native":{"0":54.35,"1":11.3,"2":9.963,"3":9.963}},
+"list of 32, vectors of 16, some too close, ns per insertion":{"unit":"ns","base":{"0":426.6,"1":152.8,"2":193.8,"3":134.7},"native":{"0":345.4,"1":141.3,"2":200.8,"3":130.2}},
+"list of 32, vectors of 16, some too close, distances":{"unit":"per insertion","base":{"0":122.4,"1":28.2,"2":16.01,"3":16.01},"native":{"0":122.4,"1":28.2,"2":16.01,"3":16.01}},
+"list of 64, vectors of 256, some too close, ns per insertion":{"unit":"ns","base":{"0":29430,"1":1632,"2":2015,"3":1540},"native":{"0":21750,"1":1273,"2":1923,"3":1205}},
+"list of 64, vectors of 256, some too close, distances":{"unit":"per insertion","base":{"0":1346,"1":69.79,"2":50.48,"3":50.48},"native":{"0":1346,"1":69.79,"2":50.48,"3":50.48}},
+"list of 32, vectors of 16, none too close, new ones at any place, ns per insertion":{"unit":"ns","base":{"0":1527,"1":177.7,"2":426,"3":240.2},"native":{"0":1196,"1":166.7,"2":464,"3":225}},
+"list of 32, vectors of 16, none too close, new ones at any place, distances":{"unit":"per insertion","base":{"0":485.8,"1":30.68,"2":30.68,"3":30.68},"native":{"0":485.8,"1":30.68,"2":30.68,"3":30.68}},
+"list of 32, vectors of 256, none too close, new ones at any place, ns per insertion":{"unit":"ns","base":{"0":10200,"1":731.4,"2":1000,"3":801.8},"native":{"0":7558,"1":585.8,"2":886.9,"3":643.8}},
+"list of 32, vectors of 256, none too close, new ones at any place, distances":{"unit":"per insertion","base":{"0":485.8,"1":30.68,"2":30.68,"3":30.68},"native":{"0":485.8,"1":30.68,"2":30.68,"3":30.68}},
+"list of 32, vectors of 16, none too close, new ones always last, ns per insertion":{"unit":"ns","base":{"0":1518,"1":170.1,"2":437.2,"3":231.5},"native":{"0":1187,"1":156.4,"2":456.3,"3":214.5}},
+"list of 32, vectors of 16, none too close, new ones always last, distances":{"unit":"per insertion","base":{"0":485.8,"1":30.68,"2":30.68,"3":30.68},"native":{"0":485.8,"1":30.68,"2":30.68,"3":30.68}}
+}}

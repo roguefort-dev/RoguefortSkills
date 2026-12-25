@@ -369,6 +369,7 @@ N Successors were four numbers in the entry itself. If working out the successor
 X cheapest-form-of-shared-values | if each entry has a cost made from the costs of others (a sum, or the lowest)
 X facts-spread-over-a-flow-graph | if a fact is more than yes or no and is joined where paths meet
 X functions-that-call-a-marked-function | if a mark goes backwards along the calls of functions
+X passes-repeated-until-nothing-changes | if whole passes over a program are repeated, not single values
 == any-item-passes-a-test
 P Does any item of a list pass a test (here: is any number zero)?
 S same
@@ -891,6 +892,7 @@ N 0 and -0: A and B put -0 first, the others take them as equal.
 N H as measured is right only for values from 0 up, because it orders them by their bits.
 N The versions with 16 values at once read whole blocks: treat the rest of the input apart.
 N K and L can lose a value when several of the best fall into the same lane. K gives at most 32 values, L at most 96.
+X page-out-of-a-sorted-list | if the page begins in the middle or at the end of the sorted list
 == best-n-of-small-whole-numbers
 M best-n-of-many-values
 P Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.

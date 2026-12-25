@@ -1,0 +1,7 @@
+{"versions":["closures","ranges"],"cases":{
+"4,096 values in pieces of 64, 4 threads":{"unit":"us for the whole loop","base":{"0":10.51,"1":1.292},"native":{"0":10.99,"1":1.326}},
+"4,096 values in pieces of 1,024, 4 threads":{"unit":"us for the whole loop","base":{"0":0.9137,"1":0.6389},"native":{"0":0.9278,"1":0.6352}},
+"262,144 values in pieces of 64, 4 threads":{"unit":"us for the whole loop","base":{"0":676.9,"1":67.53},"native":{"0":639.9,"1":67.2}},
+"262,144 values in pieces of 1,024, 4 threads":{"unit":"us for the whole loop","base":{"0":34.48,"1":25.09},"native":{"0":32.77,"1":25.25}},
+"262,144 values in pieces of 16,384, 4 threads":{"unit":"us for the whole loop","base":{"0":25.18,"1":24.72},"native":{"0":25.14,"1":24.77}}
+}}

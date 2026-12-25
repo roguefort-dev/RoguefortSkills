@@ -53,7 +53,7 @@ Why it is faster: About half of the box is empty, and thin diagonal shapes are f
 Applies elsewhere: Web / backend: Compute the visible columns per row of a rotated grid. • Native / systems: Turn a polygon query into key ranges per row. • Audio / DSP / graphics: Compute start and end of a clipped ramp first. • Embedded: Draw a triangle as horizontal lines on a small display.
 Watch out: Rounding of the division can move the border by one element with float coefficients; keep the test in the loop or use integers. Mixed sizes in one group of threads make both paths run.
 Seen in Bevy: 6cc96f4c1f 2024-08-26 Contains both loops in the software rasteriser and takes the row version if any triangle in the subgroup is more than 4 pixels wide. It still tests each pixel within the row range.
-Where it doesn't help: for tiny triangles, in boxes of about 4 pixels: it tied with testing every pixel, 0.94-1.03x • for round triangles of 16 to 64 pixels with wide vector units: stepping the edges along each row and testing all pixels was up to 1.7x faster
+Where it doesn't help: for tiny triangles, in boxes of about 4 pixels: testing eight pixels at once (ppsspp-239) was 2.1x as fast • for round triangles of 16 to 64 pixels with wide vector units: stepping the edges along each row and testing all pixels was up to 2.3x faster, and testing eight at once up to 2.9x
 
 ### bevy-019 — Test a wide hierarchy before single elements
 Lens: algorithms · Source: Bevy

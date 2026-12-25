@@ -347,6 +347,7 @@ S same
 > shape: most inputs occur in several rows | ^search for shared pairs, (Hadamard|signs|random)
 > shape: many inputs, few in each row, most of them in one row only | ^search for shared pairs, 40 rows
 X outputs-that-are-signed-sums | if the pairs are known and the sums must be fast
+X pairs-held-by-several-rows | if the numbers have no signs and only the pairs in two or more rows are wanted
 == owners-counted-by-their-own-thread
 P Take and drop references to objects that several threads may use.
 S within the moment an object is freed: with D it is known only at the end
@@ -892,6 +893,7 @@ S same
 > shape: all columns are wanted | all columns, .*a request$ | @ms
 N Counted in a model with assumed costs of a request and of a byte. Choose the gap that is still read so that it costs less than one more request: about the time of a request times the speed of the line.
 N C and D need a decoder whose reads do not depend on the bytes that it has read before.
+X pages-missing-in-a-cache | if the wanted parts are pages in a row and some of them are in a cache
 == record-made-of-several-pieces
 P Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
 S same

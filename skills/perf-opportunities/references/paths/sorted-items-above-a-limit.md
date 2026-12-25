@@ -20,5 +20,6 @@ Problem: Give all items at or above a limit, from large to small.
 ## Notes
 
 - See the path `smallest-k-with-row` if a number of items is given, not a limit.
+- See the path `page-out-of-a-sorted-list` if a number of rows and not a limit of the value ends the list.
 - Items with equal keys can come in another order in each version, unless a number in the item is compared as well.
 - F writes every item: the output needs room for all of them.

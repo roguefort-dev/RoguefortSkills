@@ -29,4 +29,6 @@ Problem: Several threads work on a list whose items may differ widely in cost, a
 
 ## Notes
 
+- See the path `pieces-for-a-pool-of-workers` if one picture must be cut and each cut costs work.
+- See the path `parts-of-very-different-size-as-tasks` if the cost of a part follows from its number of rows and each task costs a fixed amount.
 - Items of about 15 ns; the start of the threads is not in the time. Results that are added up must not depend on the order.

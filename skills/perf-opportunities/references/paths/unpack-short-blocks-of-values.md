@@ -30,5 +30,6 @@ Problem: Unpack a short run of values of 1 to 8 bits that lies in a block of 16 
 ## Notes
 
 - See the path `numbers-of-ten-or-twelve-bits` if the values form one long run or have more than 8 bits.
+- See the path `packed-numbers-of-one-width` if the numbers have more than 8 bits or the run is longer than 16 bytes.
 - G to J write 8 values at a time: the output needs room for 7 more.
 - On AMD processors before Zen 3 the bit deposit is slow: use J there.

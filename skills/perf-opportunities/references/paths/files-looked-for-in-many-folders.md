@@ -19,5 +19,7 @@ Problem: Find a module by name in a list of folders, each with five possible end
 
 ## Notes
 
+- See the path `one-of-a-few-files-in-a-folder` if a few names are looked for once in a single folder.
+- See the path `open-file-cache` if the place of the file is known and only opening it again costs time.
 - B relies on the time of the folder: a file that is added within the same tick of that clock is missed. So list a folder again if its time is not older than the listing by more than a tick. Some file systems do not keep this time.
 - The set tells letters of different case apart and does not say whether a name is a file or a folder. Where the file system differs, compare the same way.

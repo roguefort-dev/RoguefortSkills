@@ -1,0 +1,14 @@
+{"versions":["start: remainder of the library","liquiddsp-037, ffmpeg-116: subtract once, else the library","liquiddsp-037: always both, picked","subtract until it fits","skia-073: period times whole turns","haproxy-053: whole number that wraps by itself"],"cases":{
+"largest difference after a million steps, small steps":{"unit":"of a period","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0.0001221},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0.0001221}},
+"one oscillator, small steps":{"unit":"ns","base":{"0":1.988,"1":1.955,"2":4.281,"3":1.939,"4":5.083,"5":0.4367},"native":{"0":1.92,"1":1.711,"2":4.181,"3":1.707,"4":4.678,"5":0.4262}},
+"64 oscillators, small steps":{"unit":"ns","base":{"0":1.767,"1":0.7647,"2":2.272,"3":0.8041,"4":1.116,"5":0.331},"native":{"0":1.841,"1":0.955,"2":2.06,"3":0.5737,"4":0.7896,"5":0.4136}},
+"largest difference after a million steps, steps near half a period":{"unit":"of a period","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0.0001226},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0.0001226}},
+"one oscillator, steps near half a period":{"unit":"ns","base":{"0":4.871,"1":2.406,"2":6.497,"3":2.394,"4":5.038,"5":0.4329},"native":{"0":4.722,"1":2.205,"2":6.25,"3":2.164,"4":4.66,"5":0.4245}},
+"64 oscillators, steps near half a period":{"unit":"ns","base":{"0":2.804,"1":1.679,"2":3.545,"3":1.694,"4":1.111,"5":0.3249},"native":{"0":2.924,"1":1.974,"2":3.196,"3":1.584,"4":0.7931,"5":0.4119}},
+"largest difference after a million steps, small, one in 100 jumps far":{"unit":"of a period","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0.0001219},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0.0001219}},
+"one oscillator, small, one in 100 jumps far":{"unit":"ns","base":{"0":1.974,"1":2.035,"2":4.272,"3":2.158,"4":5.038,"5":0.4332},"native":{"0":1.926,"1":1.813,"2":4.206,"3":1.934,"4":4.68,"5":0.4271}},
+"64 oscillators, small, one in 100 jumps far":{"unit":"ns","base":{"0":1.862,"1":0.8899,"2":2.363,"3":1.026,"4":1.108,"5":0.3261},"native":{"0":1.913,"1":1.052,"2":2.131,"3":0.8542,"4":0.8007,"5":0.4154}},
+"largest difference after a million steps, small, half of the time negative":{"unit":"of a period","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":4.733e-7},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":4.733e-7}},
+"one oscillator, small, half of the time negative":{"unit":"ns","base":{"0":1.9,"1":1.968,"2":4.184,"3":1.871,"4":5.063,"5":0.4362},"native":{"0":1.847,"1":1.737,"2":4.124,"3":1.674,"4":4.7,"5":0.4286}},
+"64 oscillators, small, half of the time negative":{"unit":"ns","base":{"0":1.741,"1":0.8274,"2":2.264,"3":0.796,"4":1.107,"5":0.3251},"native":{"0":1.841,"1":0.9635,"2":2.06,"3":0.579,"4":0.8003,"5":0.4179}}
+}}

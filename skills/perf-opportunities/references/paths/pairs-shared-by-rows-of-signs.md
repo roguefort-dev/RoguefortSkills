@@ -16,3 +16,4 @@ Problem: Search rows of signed inputs for pairs of inputs that occur in several 
 ## Notes
 
 - See the path `outputs-that-are-signed-sums` if the pairs are known and the sums must be fast.
+- See the path `pairs-held-by-several-rows` if the numbers have no signs and only the pairs in two or more rows are wanted.

@@ -172,7 +172,7 @@ N Measured on Windows. Virus scanners and the file system take a large part of t
 N D, E and F write only the bytes. A copy by path also takes over permissions or attributes: set them yourself if they count.
 10 {unseen threads} `curl-076` each folder once; the files are copied straight to their final names on 4 threads
 N On the measured system renaming a file takes about as long as copying it, and a link takes longer, for empty files too. This is why the versions without a temporary file are ahead.
-
+X pass-file-on | if it is one file, or a few large ones
 == many-small-handlers
 P Run many small operations whose operand is known in advance.
 S same
@@ -283,7 +283,7 @@ X sum-over-a-sparse-block | if only the sum of the numbers is wanted
 X copy-of-a-sparse-block | if the block is only copied
 N B, D and E need the place of the last number. If the given place is too small, they drop numbers. A block without any number needs a test of its own.
 N B is right only for a scan that goes diagonal by diagonal, not for one by rows or columns.
-
+X places-of-the-few-nonzero-values | if a list of the places is wanted
 == sum-over-a-sparse-block
 M map-of-a-sparse-block
 P Add up the absolute values of a block in which only the first diagonals hold anything.

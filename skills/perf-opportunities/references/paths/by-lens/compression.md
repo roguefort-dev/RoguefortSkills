@@ -1,4 +1,4 @@
-# Problems: compression (58)
+# Problems: compression (64)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -49,8 +49,13 @@ Format: `page | problem`. The page is ../<page>.md.
 - ones-in-a-bitmap | Count the set bits of a byte array.
 - order-of-short-texts | Order texts that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 - pack-groups-with-shared-codes | Write groups of short bit fields.
+- packed-bits-spread-to-bytes | Turn each bit of a packed list into a byte of 0 or 1, highest bit first.
+- packed-numbers-of-one-width | Read a run of whole numbers that all have the same width of 1 to 31 bits and lie in memory without gaps.
 - packet-numbers-seen-before | Refuse packets whose number was seen before or is older than a window.
 - page-with-levels-and-codes | Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups.
+- part-of-an-inline-text | Cut a part out of a text of at most 12 bytes that is stored inside its 16-byte view.
+- pieces-of-values-with-headers | Values are stored as one or more pieces in memory whose pieces can move; each piece has a header.
+- places-of-the-few-nonzero-values | List the places of the values that are not zero in a block of 64 numbers of 16 bits.
 - present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other.
 - short-strings-out-of-json | Decode strings from a JSON text into string objects that hold short texts inside themselves.
 - shortest-text-of-a-double | Write a double as the shortest text that reads back as the same number.
@@ -60,5 +65,6 @@ Format: `page | problem`. The page is ../<page>.md.
 - two-blocks-combined-at-a-bit | Join two blocks of 16 bytes: the upper n bits come from one, the rest from the other.
 - two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
+- unpack-text-from-seven-bits | Turn a text that is stored with 7 bits for each character back into bytes.
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, lanes-to-a-number, last-present-entries-before-a-row, limit-distinct-keys, literals-and-copies-decoded, long-number-from-hex-text, many-texts-with-repeats-to-write, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, numbers-of-ten-or-twelve-bits, numbers-of-variable-width, numbers-packed-into-ten-or-twelve-bits, one-record-for-each-set-bit, positions-of-matching-slots, records-behind-their-lengths, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, lanes-to-a-number, last-present-entries-before-a-row, limit-distinct-keys, literals-and-copies-decoded, long-number-from-hex-text, many-texts-with-repeats-to-write, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, numbers-of-ten-or-twelve-bits, numbers-of-variable-width, numbers-packed-into-ten-or-twelve-bits, one-pass-of-a-byte-sort, one-record-for-each-set-bit, output-with-a-known-bound, pack-text-to-seven-bits, positions-of-matching-slots, records-behind-their-lengths, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, values-of-one-byte-counted, words-within-a-small-distance

@@ -145,6 +145,7 @@ S within what a report sees while threads are counting: K shows counts late, by 
 N A plain load and store is right only if one thread alone writes the cell. Use atomic types for it too, with relaxed order, so that a reader never sees half a number.
 N K: a thread that waits for long keeps its last counts to itself; hand them over before it goes to sleep.
 N Copies of threads that have ended must stay in the sum.
+X one-counter-for-many-threads | if counts may be approximate, or there is only one counter or a few hundred
 == count-rows-that-match
 P Count the numbers of a column that are above a limit.
 S same
@@ -312,6 +313,7 @@ A two | if values above 1 can occur
 X levels-packed-and-counted | if the list is also written in packed form
 N The passes for each value give the last count as what is left over: a value outside of the range would be counted there.
 N The time of C and D grows with the number of values.
+X values-of-one-byte-counted | if all 256 values of a byte can occur
 == levels-packed-and-counted
 M counts-while-levels-are-written
 P Write a list of small values with a few bits for each, and count how often each value occurs.

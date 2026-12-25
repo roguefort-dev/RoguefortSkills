@@ -1,0 +1,8 @@
+{"versions":["order as written (slow ones first)","duckdb-045 by assumed cost","sqlite-032 most selective first","sqlite-032 assumed cost and known share (adaptation)","sqlite-032 order conditions by time per dropped row","sqlite-032 order conditions by time per dropped row, old figures halved","duckdb-153 swap neighbours and keep what is faster (adaptation)"],"cases":{
+"cheap ones drop most: ns per row":{"unit":"ns","base":{"0":31.89,"1":2.21,"2":2.115,"3":2.061,"4":2.303,"5":2.27,"6":9.1},"native":{"0":31.89,"1":2.233,"2":2.178,"3":2.111,"4":2.344,"5":2.315,"6":9.155}},
+"the text drops most, numbers nothing: ns per row":{"unit":"ns","base":{"0":31.78,"1":12.87,"2":12.2,"3":12.19,"4":12.46,"5":12.43,"6":13.64},"native":{"0":31.87,"1":13.04,"2":12.31,"3":12.27,"4":12.48,"5":12.46,"6":13.75}},
+"the slow one drops nearly all: ns per row":{"unit":"ns","base":{"0":22.12,"1":26.15,"2":22.11,"3":18.9,"4":20.55,"5":20.57,"6":20.58},"native":{"0":22.08,"1":26.13,"2":22.14,"3":18.88,"4":18.96,"5":18.96,"6":20.3}},
+"all drop half: ns per row":{"unit":"ns","base":{"0":28.7,"1":7.59,"2":28.65,"3":7.593,"4":7.835,"5":7.786,"6":11.85},"native":{"0":28.62,"1":7.572,"2":28.61,"3":7.547,"4":7.852,"5":7.768,"6":11.83}},
+"nothing is dropped: ns per row":{"unit":"ns","base":{"0":32.8,"1":32.77,"2":32.8,"3":32.77,"4":32.98,"5":33,"6":32.86},"native":{"0":32.84,"1":32.66,"2":32.85,"3":32.79,"4":32.9,"5":33.19,"6":32.82}},
+"changes at half time: ns per row":{"unit":"ns","base":{"0":28.52,"1":7.05,"2":14.74,"3":6.524,"4":6.721,"5":6.539,"6":16.64},"native":{"0":28.34,"1":7.138,"2":14.64,"3":6.422,"4":6.604,"5":6.466,"6":15.82}}
+}}
