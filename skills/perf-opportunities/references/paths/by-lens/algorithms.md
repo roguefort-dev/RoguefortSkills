@@ -1,4 +1,4 @@
-# Problems: algorithms (869)
+# Problems: algorithms (884)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -141,6 +141,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - distinct-items-in-order-with-counts | List the different items in the order in which they first occur, each with its number. | dictionary encoding, palette
 - distinct-values-of-many-lists | Join many short lists of 32-bit numbers into one sorted list without repeats. | union
 - distinct-values-per-group | Count the distinct values of each group. | cardinality, group by
+- division-in-every-stage-of-a-transform | A Fourier transform on the device scales its result by one over its length, and every stage divides by its radix. | fft normalization, reciprocal, radix 3
 - do-two-conditions-agree-anywhere | Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true. | bisect, intersection, monotonic, version range
 - documents-cut-from-a-stream | Cut a stream of JSON objects into single documents that are parsed later. | bracket matching, quote, ndjson, prefix xor
 - does-a-group-fit-on-the-line | Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line. | pretty printer, wadler
@@ -152,6 +153,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - due-timer-behind-a-lock | In each turn of its loop a thread asks whether the first timer of its list is due; other threads may enter timers too. | timer heap, event loop, double-checked, deadline
 - duplicate-pairs-under-one-parent | Drop repeated pairs of parent and child from a list in which all children of a parent stand together; the first of each stays, in order. | unique
 - earliest-timer-of-a-list | In each turn of a loop, tell when the next of many timers fires, while timers are set and removed. | timer heap, min-heap, deadline, event loop, next deadline
+- echoes-added-with-a-whole-filter | Build the response of a room from a list of echoes, each of which is added with the whole filter of its direction. | reverb, image source, hrtf, impulse response
 - edge-between-two-nodes | Find the edge from one node to another in a graph that does not change. | hash table, adjacency
 - effort-for-each-pixel-of-an-average | Average random samples for every pixel of a picture until the noise is low enough. | monte carlo, adaptive sampling, variance, path tracing
 - end-of-a-head-that-arrives-in-pieces | Find the empty line that ends the head of a message while the message arrives in pieces. | http, crlf, resume scan, terminator
@@ -191,6 +193,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - far-letters-behind-percent-signs | Tell whether an address in percent notation holds a byte above 127, as it stands or behind a percent sign. | url, percent-encoding, ascii, unescape
 - few-fields-by-name | Take in the few names and values of a request, then look some names up. | perfect hash, intern, hash table, linear search
 - few-items-chosen-from-many | Draw k different numbers below n in random order. | sampling, without replacement, fisher-yates
+- few-kept-keys-for-many-queries | A mask keeps part of a list, and each of many queries on the device adds something up over the kept items. | sparse mask, bitmap, compaction, attention mask
 - few-random-bytes-at-a-time | Get a few random bytes for each request. | csprng, getrandom, system call, uuid
 - few-records-for-many-numbers | A record for some of many possible numbers, with look-ups by number and loops over all records. | sparse set, entity, component, ecs
 - few-texts-as-keys-of-a-map | Look up a text in a map that has three to eight texts as keys. | small map, linear search, short string
@@ -206,6 +209,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - filter-before-a-dear-lookup | A cheap filter stands in front of a dear look-up; decide whether to ask it. | bloom filter, selectivity, join
 - filter-column-by-bitmap | Copy the values of a column whose bit is set in a bitmap to the front of a new array. | selection, compress store, null bitmap
 - filter-columns-by-rows-or-mask | Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand. | selection vector, take, validity bitmap, set bits
+- filter-in-the-frequency-domain | A signal too long for one workgroup is filtered on the device: transform, product with the filter, transform back. | fft convolution, fast convolution, spectrum
+- filter-in-the-frequency-domain-in-one-group | Many short signals are filtered on the device: transform, product with the filter, transform back; each transform fits into one workgroup. | fft convolution, fast convolution, spectrum
 - filter-length-for-a-stated-quality | Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output. | fir, kaiser, half-band, stopband, resampler
 - filter-several-columns-by-one-mask | Copy the kept rows of one or more columns; only a mask with a byte for each row is at hand. | boolean mask, selection vector, take
 - find-substring | Find the first place of a short text in a longer one. | memmem, strstr, boyer-moore, two-way
@@ -308,6 +313,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - kronecker-product-times-a-vector | Multiply the Kronecker product of two square matrices by a vector. | matrix multiply, tensor, transpose, vec trick
 - large-records-in-three-sort-orders | Find the best place to cut a set of records in two, trying the order of each of three keys. | sah, kd-tree
 - largest-counts-while-they-grow | Keep the k keys with the largest counts while the counts grow by one at a time. | top-k, heavy hitters, leaderboard, priority queue
+- largest-items-of-a-device-list-for-the-host | The host needs the few largest of millions of floats that a graphics processor has in its memory. | top-k, readback, bus transfer, quickselect
+- largest-items-of-a-list-on-a-device | Find the K largest floats of a long list, with their places, on a graphics processor. | top-k, radix select, bitonic sort, argmax
 - largest-number-of-a-list | Find the largest number of an unsorted list of floats. | median, top-k, reduction, argmax
 - last-entry-not-behind-an-address | Find the last entry whose position is not behind a given address, among entries sorted by position. | upper bound, predecessor, symbol
 - last-equal-tiny-square | Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table. | hash chain, block matching, crc, intra block copy
@@ -374,6 +381,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - match-wildcard-pattern | Match many keys against a pattern with * and ?. | glob, backtracking, like
 - matches-that-save-more | Find matches for a fast compressor with tables of 32 KB in all. | lz4, hash table, match finder, lz77
 - matrices-with-structure | Solve equations whose matrix is a diagonal plus a product of two thin matrices. | woodbury, low rank, cholesky
+- matrix-that-may-have-a-fast-transform | Multiply vectors of floats by a square matrix that is given at run time as a list of values and often is a Hadamard matrix (one size of value, regular signs). | walsh, butterfly, matrix vector, rotation
 - mean-and-deviation-over-image-windows | For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it. | integral image, variance, running sum, box filter
 - median-of-the-last-samples | Give the median of the last n samples after each new sample. | running median, sliding window, insertion
 - members-between-two-names | Count the members of an ordered set (a skip list with counts at its links) between two names. | rank, order statistics
@@ -486,6 +494,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - overlaps-in-a-list-of-slots | Test that no two slots of a list overlap. | interval, validation, sweep
 - own-file-read-back | A program reads a text file that it wrote itself in a fixed layout, but that people may have changed. | parser, regex, fallback, lockfile
 - packages-chosen-with-going-back | Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end. | dependency resolution, sat, backtracking, conflict, semver
+- packed-matrix-by-few-vectors | A matrix in packed blocks of 4-bit codes, each block with its scales, is multiplied with 1 to 16 vectors by a kernel. | dequantize, quantized weights, gguf, gemv
 - packed-pixels-split-into-planes | Split packed pixels of three channels, bytes or floats, into planes. | deinterleave, rgb, planar, soa
 - packed-records-for-a-receiver-with-the-old-ones | Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others. | packfile, git, zero-copy
 - packed-times-compared-field-by-field | Say which of two packed values, such as a version with a major number, a minor number and a build, comes first. | semver, composite key, integer compare, comparator
@@ -636,6 +645,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - run-of-free-units-in-a-map | Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again. | page allocator, allocator, bit trick, free pages
 - run-of-numbers-in-a-sorted-list | Find the first n numbers that follow each other without a gap in a sorted list without repeats. | consecutive, free list, page allocator, contiguous
 - run-of-pages-in-a-free-list | Find n free pages in a row in the free lists of a file, or let the file grow. | freelist, page allocator, span, best fit
+- running-sum-of-a-long-list | On a graphics processor every item of one long list needs the sum of all items up to it. | prefix sum, cumulative sum, scan
 - running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes. | exclusive scan, cumulative, offsets
 - runs-counted-with-a-byte-each | Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places. | regex, event queue, countdown, sorted
 - runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has. | popcount, run count, roaring
@@ -794,6 +804,9 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - tokens-and-comments-in-order | Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list. | two pointers, lexer
 - tone-of-many-equal-harmonics | Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample. | blit, dirichlet, closed form, band-limited, oscillator
 - total-over-a-long-moving-window | The total of the last W values is asked for again and again while the window moves over a long list. | rolling sum, ring buffer, sliding window, moving average
+- transform-a-little-too-long-for-shared-memory | The 8,192 or 16,384 points of a Fourier transform fit into the registers of a workgroup, but not into its 32 KB of shared memory. | fft, vulkan, local memory, register window
+- transform-of-a-prime-length | Work out the complete Fourier transform of complex numbers whose count is a prime, for which each output is a sum over all inputs. | dft, rader, bluestein, chirp, cyclic convolution
+- transform-of-awkward-length-on-the-device | A graphics processor computes many Fourier transforms whose length is a prime number of about 500 to 2,000. | bluestein, rader, chirp, fft, zero padding
 - transform-split-into-steps | Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run. | planner, radix, codelet, fftw, benchmark
 - transform-whose-length-has-an-odd-factor | Fourier transform of complex numbers whose count is 3 or 5 times a power of two. | radix-3, radix-5, twiddle, butterfly, mixed radix
 - transpose-in-place | Swap the rows and columns of a square matrix of 32-bit numbers in its own memory. | cache blocking, recursive, tile
@@ -855,6 +868,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - weak-lights-tested-by-chance | Add up the light of many lamps at a point; for each lamp a costly test tells whether it can be seen. | light sampling, shadow ray, reservoir, many lights
 - weight-as-a-product-with-many-ones | Work out the weight of one region: a product with one factor for each setting, of which most are one and some are zero. | variable font, opentype, sparse, scalar
 - weight-that-is-only-0-or-1 | Hold the last input for which a gate was open; the gate is 0 or 1 for each sample. | sample and hold, latch, audio, blend
+- weighted-mean-by-softmax | Work out the mean of many vectors on one thread, weighted by the exponential of a score for each, where a first pass finds the largest score and a second one adds up. | attention, log-sum-exp, online algorithm
+- weighted-mean-by-softmax-in-threads | Several threads work out the mean of many vectors, weighted by the exponential of a score for each, and wait for each other to find the largest score. | attention, log-sum-exp, barrier, parallel reduction
 - weighted-quantile-of-a-list | Find the value at which the running sum of the weights, in the order of the values, reaches a target. | weighted median, quickselect, weighted percentile
 - what-came-and-what-left | Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round. | set difference, diff, sparse set, enter/leave
 - which-of-many-rings-hold-items | A thread asks many rings in turn which of them hold items. | polling, ready set, bitmap, spsc queue, doorbell
@@ -872,4 +887,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - work-list-of-limited-size | Mark all objects of a heap that can be reached, with a list of objects whose children are still to be visited. | mark stack, depth-first, tracing, worklist
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it. | reaching definitions, ssa, dominator, dominator tree
 
-Pages in other lists that use a technique of this lens: 175. The lines of ../../index/algorithms.md name them.
+Pages in other lists that use a technique of this lens: 181. The lines of ../../index/algorithms.md name them.

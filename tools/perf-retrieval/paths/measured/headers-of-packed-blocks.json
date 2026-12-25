@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["decoded per word","decoded per 32 codes","shared, once per block","shared, one block ahead","from the lane that decodes","header in registers"],"cases":{
+"512x2048 by 64 columns, dear header":{"unit":"us","base":{"0":117.3,"1":117.2,"2":121.2,"3":120.1,"4":119.3,"5":117.3},"native":{}},
+"4096x2048 by 64 columns, dear header":{"unit":"us","base":{"0":845,"1":832.8,"2":835.5,"4":848.2,"5":832.4},"native":{}},
+"4096x2048 by 64 columns, cheap header":{"unit":"us","base":{"0":835.6,"1":835.4,"2":861.4,"4":852.6},"native":{}}}}

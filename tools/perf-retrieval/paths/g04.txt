@@ -1,0 +1,276 @@
+== echoes-added-with-a-whole-filter
+P Build the response of a room from a list of echoes, each of which is added with the whole filter of its direction.
+K reverb, image source, hrtf, impulse response
+S within the part behind a limit, which changes by design: B to E keep its level but not its samples; the part before the limit stays equal to the bit
+A formula | if no formula gives the number of echoes at each moment and how strong they are
+6 every echo adds all values of its filter
+0 {approximate} `tan-002` an echo behind a fixed early limit adds a single value; those before it add the whole filter
+1 {approximate} `tan-002` the same with the limit at a quarter of the response
+4 {formula approximate} `cycles-022` echoes behind the fixed early limit are not looked at; noise with a strength from a formula takes their place
+5 {formula approximate} `cycles-022` the same with the limit at a quarter of the response
+> size: tens of thousands of echoes, a response of about a second | ^20000 echoes, response of 48000$
+> size: hundreds of thousands of echoes, a response of several seconds | ^200000 echoes, response of 240000$
+X long-response-under-a-deadline | if the response is finished and a signal has to run through it
+X late-small-terms-of-a-recursion | if each term is made from the one before and not read from a list
+N The limit decides how much is saved and how much is changed. The fixed one was twice the sum of the sides of a small room. Most echoes are late, so an early limit saves most.
+N With B to E the level of the late part stayed within one decibel of A in each of four bands. The filters were made up and even in the mean over all directions. Filters of a real head are not: correct the level of each band. Nobody listened to the result.
+N If the response only steers a decision and nobody hears it, leave out the echoes behind the limit without a replacement: that is faster still.
+N D and E still read the whole list, to find the early echoes. A list in order of time could end at the limit; this was not measured.
+
+== matrix-that-may-have-a-fast-transform
+P Multiply vectors of floats by a square matrix that is given at run time as a list of values and often is a Hadamard matrix (one size of value, regular signs).
+K walsh, butterfly, matrix vector, rotation
+S within rounding: the fast versions add in another order
+A marked | if the caller cannot say that it is a Hadamard matrix
+0 a row of the matrix times the vector for each output, four rows or four vectors at a time
+1 `cmsisdsp-021` one input at a time is multiplied by its row of the matrix and added to all outputs
+2 {marked} `ggmlvk-010` sums and differences of pairs in rounds, each with twice the distance of the one before; the matrix is not read
+3 {marked} `ggmlvk-010` the same, but three rounds in one pass over eight values at a time
+4 `ggmlvk-010` each call compares all values of the matrix with the pattern, then goes on as D, or as A if one value is wrong
+> use: one vector for each call | , 1 vector$
+> use: a batch of vectors for each call | , (256|32) vectors$
+U the test by itself$ | the cost of the test alone; it is part of E
+X outputs-that-are-signed-sums | if the signs are fixed when the program is written and there are few outputs
+N For one vector the test of E costs more than the product that it saves. Test a matrix once when it is loaded, keep the answer beside it, and use D.
+N B reads the matrix by rows, which is right only because this matrix is its own mirror image. For others the columns must lie side by side.
+N The length must be a power of two and the order of the rows the natural one. Other orders need their outputs put in place afterwards.
+
+== offset-of-packed-bytes
+P Small numbers are packed as bytes into 32-bit words; subtract the same small offset from each of them without vector instructions, which gives signed bytes.
+K guard bit, zero point, bias, borrow, int8
+S same
+A top | if a byte can have its highest bit set
+0 each byte is shifted out of the word, reduced and put back
+1 `dolphin-307` bytes 0 and 2 in one word, 1 and 3 in another, with a free bit above each; one subtraction for each word
+2 {top} `ggmlvk-024` the highest bit of each byte is set, one subtraction for the whole word, the bit is flipped back
+3 {top} `ggmlvk-024` the same with 8 bytes in a 64-bit word
+4 as C for any byte: set the highest bits, subtract, then flip them back only where they were clear before
+> size: any | , without vectors$
+U , compiler free to use vectors$ | another problem, see offset-of-packed-bytes-in-a-long-loop
+X offset-of-packed-bytes-in-a-long-loop | if the words lie in an array and the compiler may use vector instructions
+X add-packed-pixels | if the fields are not bytes, or the result must stop at a limit
+N C and D go wrong without a warning if a byte has its highest bit set: that byte is wrong and it takes one from its neighbour. The offset itself must not have the highest bit set.
+N E was measured with 4 bytes at a time only.
+
+== offset-of-packed-bytes-in-a-long-loop
+M offset-of-packed-bytes
+P An array of 32-bit words holds four small numbers in each; subtract the same offset from every byte in a loop that the compiler may turn into vector instructions.
+K simd, zero point, bias, auto-vectorization, int8
+S same
+A top | if a byte can have its highest bit set
+0 each byte is shifted out of its word, reduced and put back
+1 `dolphin-307` bytes 0 and 2 in one word, 1 and 3 in another, with a free bit above each; one subtraction for each word
+2 {top} `ggmlvk-024` the highest bit of each byte is set, one subtraction for the whole word, the bit is flipped back
+5 the array is read as bytes: a plain loop with one subtraction for each
+6 {avx2} the subtraction for 32 bytes, written with vector instructions
+> size: fits into the first cache | ^4 KB, compiler free to use vectors$
+> size: larger than the caches | ^16 MB, compiler free to use vectors$
+U , without vectors$ | another problem, see offset-of-packed-bytes
+X offset-of-packed-bytes | if there are no vector instructions, or only a word at a time is at hand
+N C goes wrong without a warning if a byte has its highest bit set.
+
+== ratio-of-long-to-short-blocks
+P A long response runs in short blocks for its beginning and in long blocks for the rest; choose how many short blocks make a long one.
+K partitioned convolution, reverb, fft size, cost model
+S within rounding
+A burst | if no single call may take much longer than the others
+0 `tan-026` `tigerbeetle-091` always 8, and the stages and products of a long block are spread evenly over the next 8 calls
+1 `speexdsp-060` no long blocks: the whole response in short ones
+12 `tan-026` `tigerbeetle-091` `r8brain-032` spread as in A; the ratio is the power of two with the least work by formula 1, where one block size is a candidate too
+13 `tan-026` `tigerbeetle-091` `r8brain-032` the same with formula 2, which counts transforms as dearer and picks smaller ratios
+7 {burst} `tan-026` ratio 8; the call that completes a long block does all of its work, so only half as many short blocks are needed at the beginning
+9 `tan-026` `tigerbeetle-091` ratio 8; the first call does the forward transform, the last one the inverse, and those between share the products
+> use: mean time of a call; size: a response of up to about 20 short blocks | ^blocks of (256|512), response of 4800: mean$
+> use: mean time of a call; size: a response of about 75 to 750 short blocks | ^blocks of (64, response of (4800|48000)|(256|512), response of 48000): mean$
+> use: mean time of a call; size: a response of about 500 short blocks or more, several seconds long | ^blocks of \d+, response of (240000|480000): mean$
+> use: the slowest call; size: a response of up to about 20 short blocks | ^blocks of (256|512), response of 4800: slowest$
+> use: the slowest call; size: a response of about 75 to 750 short blocks | ^blocks of (64, response of (4800|48000)|(256|512), response of 48000): slowest$
+> use: the slowest call; size: a response of about 500 short blocks or more, several seconds long | ^blocks of \d+, response of (240000|480000): slowest$
+X long-response-under-a-deadline | if it is open whether the response is cut into parts at all
+X response-that-changes-with-a-fade | if the response changes while the sound goes on
+N Formula 1, with short blocks of B samples, a response of L and a ratio m: 1.25 * log2(2 m B) + 2 m + (L - 2 m B) / (m B), against L / B for one block size, as long as 2 m B is below L.
+N Formula 2: 2 m * ln(2 m B) + 2 L / (m B), as long as m is below L / (8 B).
+N The factor in formula 1 was counted for a plain transform of radix 2. A faster transform wants a smaller one.
+N Other fixed ratios from 2 to 128 were measured as well: in the mean time formula 1 came close to the best of those whose work is spread.
+N Spreading needs a beginning of two long blocks, so that the result of a long block is ready in time.
+
+== response-that-changes-with-a-fade
+P A convolution in equal blocks gets another response while sound runs through it; for one block the old and the new output are faded into each other.
+K crossfade, partitioned convolution, reverb, click
+S same
+A parts | if it is not known which parts of the two responses are equal
+0 two complete convolutions, each with its own forward transform, its own past spectra and its own sum
+1 one forward transform and one ring of past spectra for both; the sums for the old and the new response are formed one after the other
+2 `tan-028` the same, but one pass reads each past spectrum once and adds to both sums
+4 {parts} `tan-028` parts that are equal in both responses are added up once, the sum is copied, and only the rest runs as in C
+> shape: the whole response is another one | , 4 of 4 quarters differ$
+> shape: the beginning stays, the rest is another one | , [13] of 4 quarters differ$
+U ^chain of 4 filters | another problem, see filter-chain-that-changes-with-a-fade
+X filter-chain-that-changes-with-a-fade | if short filters run one behind the other and only some of them change
+X response-replaced-while-the-sound-goes-on | if the transforms of the new response are what takes too long
+N The spectra of the new response were ready before the clock started.
+N All versions still need two inverse transforms for a block with a fade.
+N Compare the parts when the new response is transformed, not in each block.
+
+== filter-chain-that-changes-with-a-fade
+M response-that-changes-with-a-fade
+P Short filters run one behind the other; some get new weights, and for a few blocks the outputs of the old and the new chain are faded into each other.
+K crossfade, fir, click, cascade
+S same
+0 both chains run from the first filter to the last
+2 `tan-028` the filters before the first one that changes run once; from there on the old and the new chain run side by side
+> shape: the first filters keep their weights | ^chain of 4 filters, .* the last [13] differ$
+> shape: the very first filter changes as well | ^chain of 4 filters, .* the last 4 differ$
+U ^blocks of | another problem, see response-that-changes-with-a-fade
+N The new chain starts with a copy of the past inputs of the old one, only for the filters that run twice.
+N The more filters stand before the first change, the more is saved. If the order of the filters is free, put those that change often last.
+
+== response-that-is-mostly-zero
+P Copy a response that is mostly zero to a shared work buffer, apply it to a signal as a weighted sum, and leave the buffer all zero for the next call.
+K impulse response, dirty range, fir, leading zeros
+S within rounding
+A ends | if the code that makes the response cannot tell where it begins and ends
+0 copy, sum and clear over the whole length
+1 {ends} `tan-004` the producer hands over the first and the last place that is not zero; copy, sum and clear only between them
+2 `kfr-007` the same, but each call searches the two places from both ends
+3 blocks of 64 values are tested, neighbours are joined to runs, and only the runs are copied, applied and cleared
+4 `brotli-023` each value is tested; one that is not zero is multiplied and added to all outputs
+> shape: the values lie in one run; use: many outputs for each response | , one run of (5|50) percent, 64 outputs$
+> shape: the values lie in one run; use: a single output for each response | , one run of (5|50) percent, 1 output$
+> shape: two short runs near both ends | , two runs near the ends, 5 percent, (64 outputs|1 output)$
+X mostly-zero-bytes-times-a-small-matrix | if the values that are not zero lie scattered
+N What it costs the producer to note the two places of B is not in the time.
+N The time of B and C grows with the distance between the first and the last value. A single far value makes them as slow as A; D stays fast.
+N B to D count on a buffer that holds only zeros before each call. Clear exactly the places that were written.
+
+== scratch-sized-by-a-pass-ahead
+P Before each run of a graph a first pass prepares every node, only to find the largest scratch buffer; a second pass prepares them again and writes the commands.
+K high-water mark, compute graph, command buffer, dry run
+S same
+A flush | if the commands written so far cannot be sent and waited for in the middle of a run
+0 two passes that both prepare every node; a larger buffer has exactly the size that is needed
+1 the first pass works out the sizes only
+2 the first pass keeps what it prepared, and the second one only writes commands from it
+6 `haproxy-077` as A, but a new buffer is rounded up to steps of 16 MB
+3 {flush} `ggmlvk-034` one pass with the buffer of the last run; a node that needs more sends what is written, waits, and takes a buffer of exactly its size
+4 {flush} `ggmlvk-034` `haproxy-077` the same, rounded up to steps of 16 MB
+5 {flush} `ggmlvk-034` `redis-025` the same, but a new buffer has at least twice the old size
+> use: time of the processor for a node | , processor time for a node$
+> use: waits for the device; rate: the sizes are the same in every run | , the same length: waits in 200 runs$ | @waits
+> use: waits for the device; rate: the sizes grow a little with every run | , a little longer each run: waits in 200 runs$ | @waits
+> use: waits for the device; rate: the sizes change up and down | , any length: waits in 200 runs$ | @waits
+X memory-that-grows-in-small-steps | if a reserved range of addresses is opened step by step
+N The waits were counted in a model without a device, and they cost nothing in the time of the processor. A real wait can take longer than the preparation of a whole graph, so look at the waits first if sizes change often.
+N In the first run E to G wait more than once, as the buffer grows from node to node. A first pass for the first run alone avoids this.
+N Steps leave up to one step unused, doubling up to as much again as is needed.
+N An old buffer may be freed only after the commands that use it are done.
+
+== short-filter-in-16-bit-floats
+P Run a 3 x 3 filter over a picture with many channels in tiles that need fewer products, with numbers stored as 16-bit floats, and lose as few digits as possible.
+K winograd, half precision, fp16, convolution, rounding error
+S within rounding, which is what the cases compare
+A products | if there is no time for more products than a tile of 4 x 4 needs
+A wide | if sums in 32 bits cost too much
+1 tiles of 4 x 4 results from the points 0, 1, -1, 2, -2; all steps in 16 bits
+2 `ncnnvk-013` tiles of 4 x 4 from the points 0, r, -r, r/2, -r/2 with r the root of 2; all steps in 16 bits
+7 {wide} `filament-091` `vkfft-021` as A, with 16-bit floats in memory but transforms and sums in 32 bits
+8 {wide} `ncnnvk-013` `filament-091` `vkfft-021` as B, with transforms and sums in 32 bits
+0 {products} tiles of 2 x 2 from the points 0, 1, -1; all steps in 16 bits
+6 {products wide} `filament-091` `vkfft-021` tiles of 2 x 2, with transforms and sums in 32 bits
+5 {products} no tiles: nine products for each result and channel; all steps in 16 bits
+3 tiles of 6 x 6 with the points 2 and 1/2 and their negatives added; all steps in 16 bits
+4 tiles of 6 x 6 with the points of B and 1, -1; all steps in 16 bits
+9 {wide} `filament-091` `vkfft-021` as H, with transforms and sums in 32 bits
+10 {wide} `filament-091` `vkfft-021` as I, with transforms and sums in 32 bits
+> use: mean error of a result | : mean error$ | @thousandths
+> use: largest error of a result | : largest error$ | @thousandths
+X convolution-3x3-with-many-channels | if the time of the tiles on a graphics card is the question
+X matrix-product-in-16-bits | if a compute kernel multiplies whole matrices
+N Nothing was timed: the errors were counted against 64-bit floats, as a share of the usual size of a result.
+N If more products are allowed but all steps must stay in 16 bits, take E.
+N The larger the tile, the fewer products for each result and the larger the error. Tiles of 6 x 6 lost far more than those of 4 x 4 in 16 bits, and the points with the root of 2 did not help them.
+N The weights must be transformed with the same points as the picture, in more than 16 bits, and rounded only at the end.
+
+== tiles-that-do-not-divide-by-the-threads
+P Each tile is a sum over many rows of equal cost, and whole tiles are given to threads, although their number does not divide by that of the threads.
+K load balance, static schedule, partial sums, remainder
+S same
+A cut | if the results of two halves of a tile cannot be joined
+0 tile after tile goes to the threads in turn
+1 `eigen-122` `onetbb-060` neighbouring tiles for each thread, the same number for all and one more for the first ones
+2 `eigen-119` borders at equal shares of the running total of rows, moved to the nearest border of a tile
+5 `ffmpeg-222` a shared counter hands the next tile to the thread that is free
+3 {cut} `ggmlvk-043` the same number of rows for each thread, also across borders of tiles; the caller adds up the sums of tiles that were cut
+4 {cut} every tile is cut into one piece for each thread; the caller adds up all pieces
+> shape: one or two tiles for each thread, all of one size | ^[\d,]+ rows in [79] tiles$
+> shape: a few tiles, one of which holds half of all rows | , one holds half$
+> shape: many tiles for each thread, all of one size | ^[\d,]+ rows in 100 tiles$
+X rows-of-uneven-length-in-threads | if the parts are rows of a table that differ in length
+X rows-of-a-triangle-in-threads | if each part is longer than the one before by a fixed amount
+X uneven-shares-of-threads | if the cost of an item is not known before
+N With E a thread has at most two tiles that are cut, one at each end of its share. F adds up a piece from each thread for every tile, which costs time if tiles are many and small.
+N Sums of whole numbers come out the same. Sums of floats differ in rounding if a tile is cut.
+N The threads were waiting in a loop already. If they must be woken first, small jobs gain less.
+
+== transform-of-a-prime-length
+P Work out the complete Fourier transform of complex numbers whose count is a prime, for which each output is a sum over all inputs.
+K dft, rader, bluestein, chirp, cyclic convolution
+S within rounding
+A smooth | if the length minus one has a prime factor above 7
+2 `opencv-050` one row of factors; for output k the index grows by k and starts over at the end; one output after the other
+3 `opencv-050` the same for 8 outputs at a time
+0 {memory} a table with a row of factors for each input; all outputs grow together
+4 `opencv-050` `opus-056` inputs from both ends are added and subtracted first, and each sum serves two outputs; one row of factors
+1 {memory} `opus-056` the same with a table for half of the inputs and half of the outputs
+5 {smooth} `liquiddsp-011` inputs in the order of powers of a generator: a cyclic convolution of the length minus one, by two fast transforms of just that length
+6 `liquiddsp-011` the same, padded with zeros to a power of two
+7 `kfr-003` multiplied by a chirp and convolved with one, padded to the next power of two
+8 `kfr-003` `vkfft-004` the same, padded to the next length that has only the factors 2, 3, 5 and 7
+9 `kfr-003` `vkfft-004` the same, padded to the length that was fastest when the plan was made, among those with small factors and the next power of two
+> size: about 7 | ^length 7$
+> size: about 13 to 61 | ^length (13|17|31|61)$
+> size: about 127 | ^length 127$
+> size: about 250 or more; shape: the length minus one has only the factors 2, 3, 5 and 7 | ^length (257|1009|10501)$
+> size: thousands; shape: the length minus one has a large prime factor | ^length 10007$
+X small-transform-of-any-length | if the numbers are real and only the real part is wanted
+X dft-of-composite-size | if the length is a product of small factors
+X transform-of-awkward-length-on-the-device | if a graphics processor computes many of them
+N Tables and plans were made before the clock started. J tries out several lengths for its plan, which pays only if the plan is used many times.
+N C and E were measured up to a length of about 1,000. Their tables grow with the square of the length.
+N For lengths in the thousands the direct sums are also less exact than the convolutions.
+
+== weighted-mean-by-softmax
+P Work out the mean of many vectors on one thread, weighted by the exponential of a score for each, where a first pass finds the largest score and a second one adds up.
+K attention, log-sum-exp, online algorithm
+S within rounding
+A list | if there is no room for one number for each vector
+0 both passes work out every score
+1 {list} `speexdsp-052` the first pass writes the scores to an array that is kept between the calls; the second one reads them
+2 `ggmlvk-004` one pass that keeps the largest score so far; when a larger one comes, the sums are made smaller to fit
+3 `ggmlvk-004` `eigen-062` the same for blocks of 64 scores: work them out, find their largest, correct the sums at most once, add up the block
+> size: any | ^\d+ keys, scores (at random|rising)$
+U , 6 threads$ | another problem, see weighted-mean-by-softmax-in-threads
+X weighted-mean-by-softmax-in-threads | if several threads share the vectors
+X softmax-of-scores | if the shares themselves are wanted and not a mean
+X attention-with-stored-scores | if it runs on a graphics card
+N A score was a product of two vectors of 64 floats. The dearer a score is, the more A loses.
+N C takes the exponentials one by one, the others 8 at a time.
+N Skip scores of minus infinity (masked vectors) in C and D: before the first real score there is no largest one to compare with.
+
+== weighted-mean-by-softmax-in-threads
+M weighted-mean-by-softmax
+P Several threads work out the mean of many vectors, weighted by the exponential of a score for each, and wait for each other to find the largest score.
+K attention, log-sum-exp, barrier, parallel reduction
+S within rounding
+A list | if there is no room for one number for each vector
+4 each thread finds the largest score of its part; behind a barrier all scores are worked out again and added up
+5 {list} `speexdsp-052` the same, but the scores are kept in an array for the second pass
+6 `ggmlvk-004` no barrier: each thread keeps the largest score so far and corrects its sums when a larger one comes; the caller joins the parts by the same rule
+7 `ggmlvk-004` `eigen-062` the same, but a thread works in blocks of 64 scores and corrects its sums at most once for each block
+> size: about 1,000 vectors | ^1024 keys, .*, 6 threads$
+> size: more vectors than the caches hold | ^131072 keys, .*, 6 threads$
+U ^\d+ keys, scores (at random|rising)$ | another problem, see weighted-mean-by-softmax
+X weighted-mean-by-softmax | if there is only one thread
+N Sums of a part count only together with the largest score of that part. Bring both to the larger of the two scores before they are added.
+N A part in which every vector is masked has no largest score: leave it out when the parts are joined.
+N The threads were waiting in a loop already and each had a core of its own. On a busy machine a barrier costs more.

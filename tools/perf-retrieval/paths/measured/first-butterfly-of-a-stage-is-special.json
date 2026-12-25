@@ -1,0 +1,3 @@
+{"gpu":"RX 6800 XT","versions":["two loops, barrier","two loops","one loop","one loop, first ones first"],"cases":{
+"n=256, 128 lanes, 32 MB":{"unit":"us","base":{"0":118.9,"1":117.2,"2":110.7,"3":136.1},"native":{}},
+"n=1024, 256 lanes, 32 MB":{"unit":"us","base":{"0":158.3,"1":158,"2":143.7,"3":189.5},"native":{}}}}

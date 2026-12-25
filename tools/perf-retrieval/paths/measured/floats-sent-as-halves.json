@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["device-converts-its-copy","device-converts-from-host","written-wide-to-device","host-converts","host-converts-threads","host-writes-halves-to-device","device-converts-then-copy","device-converts-into-host"],"cases":{
+"to the device n=16777216, 1 times":{"unit":"us","base":{"0":4863,"1":4767,"2":3288,"3":2926,"4":2812,"5":1705},"native":{}},
+"to the host n=1048576, 1 times":{"unit":"us","base":{"3":234.3,"4":549.3,"6":364,"7":354.7},"native":{}},
+"to the device n=1048576, 1 times":{"unit":"us","base":{"0":458,"1":446.3,"3":200.1,"5":156.9},"native":{}},
+"to the host n=16777216, 1 times":{"unit":"us","base":{"3":3791,"4":3467,"6":4973,"7":4890},"native":{}}}}

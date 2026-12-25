@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["rows, a group per row","blocks, a group per 4 rows","rows, a result per lane","rows, four per lane","blocks, four per lane"],"cases":{
+"8192x2048 by 64 inputs, 1 times":{"unit":"us","base":{"0":590.6,"1":550.2,"2":11350,"3":12870,"4":4376},"native":{}},
+"8192x2048 by 1 inputs, 1 times":{"unit":"us","base":{"0":57.78,"1":36.71,"2":540.7,"3":860.2,"4":371.1},"native":{}},
+"1024x512 by 64 inputs, 1 times":{"unit":"us","base":{"0":15.32,"1":12.57,"2":444.2,"3":150.8,"4":134.1},"native":{}},
+"1024x512 by 1 inputs, 32 times":{"unit":"us","base":{"0":21.27,"1":15.79,"2":235,"3":263.4,"4":190.5},"native":{}}}}

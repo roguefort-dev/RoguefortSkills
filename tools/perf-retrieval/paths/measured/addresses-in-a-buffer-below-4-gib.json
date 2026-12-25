@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["all-in-64-bits","index-widened-then-times-4","32-bit-byte-offset","bound-buffer"],"cases":{
+"4096x2048, scattered items":{"unit":"us","base":{"0":237.5,"1":218.1,"2":150.9,"3":133},"native":{}},
+"4096x2048, sum of each column":{"unit":"us","base":{"0":33.49,"1":32.36,"2":33.35,"3":32.86},"native":{}},
+"32768x2048, sum of each column":{"unit":"us","base":{"0":567.7,"1":571.6,"2":581.7,"3":572.2},"native":{}}}}

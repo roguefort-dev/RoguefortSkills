@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["two","appended","whole","transfer-queue"],"cases":{
+"8 steps, copies of 8 MB":{"unit":"us","base":{"0":6083,"1":5944,"2":5839,"3":3861},"native":{}},
+"64 steps of about 20 us, small copies":{"unit":"us","base":{"0":4390,"1":2708,"2":1792},"native":{}},
+"64 steps of about 200 us, small copies":{"unit":"us","base":{"0":15500,"1":13840,"2":12590},"native":{}},
+"64 steps of about 20 us, small copies, answered":{"unit":"us","base":{"0":6834,"1":5211},"native":{}}}}

@@ -532,7 +532,7 @@ Why it is faster: The allocator rounds to 8 or 16 bytes anyway, so asking for th
 Applies elsewhere: Web / backend: preallocate arrays and typed arrays in JS, and set `StringBuilder` capacity ahead of time. • Data / databases: grow row and record buffers in page-sized steps. • Native / systems: use geometric growth (1.5× or 2×) for vectors and string builders.
 Watch out: geometric growth can overshoot badly for huge buffers. Cap the growth step or use chunked storage beyond a threshold. For device buffers, where growing means waiting, use steps of many MB: 11-26 waits instead of 203-256 in 200 creeping runs (counted, not timed).
 Seen in HAProxy: 2c6fe24001 2023-08-21 `ssl_sess_new_srv_cb()` rounds with `len = (len + 7) & -8`, after traces showed repeated realloc(+1/+2) even for health checks. • Also seen in ggml Vulkan (ggmlvk-035): bdcde33a58 2026-12-19 Grows the scratch buffer of flash attention in steps of 16 MiB, because enlarging it waits for the GPU and the needed size rises with every batch of a long prompt.
-Where it doesn't help: for a device buffer whose need creeps up with every run: use `redis-025` (Grow capacity geometrically, never by a constant step); steps of 16 MB waited 11-26 times in 200 runs, at least twice the old size 6.25-8.25 times (counted work in a model, not measured time)
+Where it doesn't help: for a device buffer whose need creeps up with every run: see the path `scratch-sized-by-a-pass-ahead`; steps of 16 MB waited 11-26 times in 200 runs, at least twice the old size 6.25-8.25 times (counted work in a model, not measured time)
 
 ### haproxy-078 — Resolve static decisions once at load time, not per event
 Lens: caching · Source: HAProxy · Also: Envoy, Kafka, Opus, Brotli, LMDB, nginx, Oxc, SuperCollider

@@ -1,0 +1,444 @@
+== addresses-in-a-buffer-below-4-gib
+P A compute kernel reads items of a buffer through 64-bit addresses, and the buffer is smaller than 4 GiB.
+K pointer, buffer device address, 64-bit index
+S same
+A bound | if the kernel gets only an address and no bound buffer
+0 every index is widened to 64 bits, then multiplied by strides and item size
+1 the item number is computed in 32 bits, then widened and multiplied by the item size
+2 `vkfft-025` the whole byte offset is computed in 32 bits and widened only for the addition to the address
+3 {bound} the buffer is bound and read by index, without an address in the kernel
+> order: items at scattered places | scattered
+> order: the items of a column, one after the other | column
+N Let the host choose the kernel by the size of the buffer: with 4 GiB or more a 32-bit offset wraps around without a warning.
+
+== attention-with-stored-scores
+P An attention layer compares every query with every key, turns the scores of a query into weights that add up to one, and adds the values with these weights.
+K softmax, transformer, qkv
+S within rounding
+0 {memory} three dispatches: all scores go to a buffer, then the weights, then the weighted sum
+1 {memory} the same, but in the last dispatch a group works on a single query
+2 {memory} `mgba-124` two dispatches: the first makes scores and weights at once and stores the weights, the second adds the values
+3 {memory} `mgba-124` the same, but in the second dispatch a group works on a single query
+4 `ncnnvk-038` `ggmlvk-004` one dispatch, nothing is stored: the group keeps the largest score so far and rescales the sum when a block of keys raises it
+5 `ncnnvk-038` `ggmlvk-004` the same, but every lane keeps a largest score and a sum of its own, joined at the end
+6 `ncnnvk-038` one dispatch: the scores of one query stay in shared memory
+> size: any | .
+N The buffer of A to D has one number for each head, query and key, so it grows with the square of the length.
+
+== blocks-beyond-the-edge-of-a-picture
+P A compute kernel works on a picture in blocks of fixed size, and the sides of the picture need not be a multiple of the block.
+K padding, crop, tile, winograd
+S same
+0 one pass copies the picture into a larger one with zeros at the rim, and another pass cuts the result to size
+1 `ncnnvk-042` every load outside the picture gives zero, every store outside is left out
+2 `ncnnvk-042` `haproxy-088` one test for each block: blocks that lie fully inside load and store without tests
+3 `ncnnvk-042` `ppsspp-016` two dispatches: one without tests for the inner blocks, one with tests for the rim
+> size: any | .
+X filter-with-borders-on-a-device | if each pixel has a window of its own and the nearest pixel counts outside
+
+== both-sides-of-a-branch-load-the-same
+P Lanes of a compute kernel take different sides of a branch, and both sides load the same values and combine them in different ways.
+K divergence, if else, hoist, select
+S same
+0 each side has its own loads
+1 `spirv-072` the loads stand in front of the branch
+2 `spirv-072` the loads stand in front, both results are computed and one is selected
+> use: the values come from shared memory; order: lanes of one group take both sides | shared memory.*scattered
+> use: the values come from shared memory; order: neighbouring lanes take the same side | shared memory.*(no lane|runs)
+> use: the values come from a buffer | from the buffer
+
+== channels-mixed-at-each-pixel
+P A compute kernel makes each output channel of a pixel as a weighted sum of all input channels of that pixel.
+K 1x1 convolution, pointwise, nchw, matrix product
+S within rounding
+0 the channels lie plane after plane; a lane computes one channel of one pixel
+1 the same planes, but a lane reads four neighbouring pixels as a vector
+2 `cmsisdsp-007` the same planes; a lane computes four pixels of four output channels, so each load of the picture serves four sums
+3 {layout} `cmsisdsp-007` four channels of a pixel lie side by side; a lane computes four channels of one pixel with weights in blocks of 4x4
+4 {layout} `cmsisdsp-007` the same layout; a lane computes four channels of four pixels
+5 `cmsisdsp-007` planes are first turned into groups of four channels, and the result is turned back
+> size: any | .
+X convolution-3x3-with-many-channels | if the window is 3x3
+
+== channels-read-back-before-they-are-mixed
+P A graphics processor computes many channels of sound, and the host needs their sum as one channel of 16-bit numbers.
+K readback, mixdown, audio bus
+S within the rounding of the sum
+0 all channels are read back as 32-bit floats; for each sample the host adds over all channels
+1 the same transfer, but the host adds channel after channel in short blocks of samples
+2 `duckstation-009` the device packs every channel to 16 bits, the host adds the channels
+3 `duckstation-009` the device adds the channels and packs the sum; one channel is read back
+> shape: many channels (64) | ^64 channels
+> shape: two channels of a few hundred samples | ^2 channels
+N Rounding each channel to 16 bits before the sum, as C does, adds an error for each channel; D rounds once.
+
+== codes-through-a-small-table
+P A compute kernel turns codes of 4 bits into values with a table of 16 entries.
+K lookup table, lut, codebook, dequantize
+S same
+0 the table lies in a storage buffer
+1 `ffmpeg-253` the table lies in a uniform buffer
+2 the table is a constant array in the text of the kernel
+3 `ffmpeg-253` each group copies the constant array into shared memory and reads it there
+4 `ffmpeg-253` each group copies the table from the storage buffer into shared memory and reads it there
+5 `fmt-021` entries of 2 bits: the table is one 32-bit number, read with shift and mask
+6 `fmt-021` entries of more bits: the table is a few 32-bit numbers, chosen by the upper bits of the code
+7 `fmt-021` entries of 4 bits: the table is one 64-bit number
+> size: any | .
+N Where a lane makes only a few look-ups, E or F took slightly less time than A.
+
+== columns-of-a-tile-in-shared-memory
+P A workgroup writes a tile to shared memory row after row and reads it column after column; the rows are a power of two long.
+K bank conflict, lds, groupshared
+S same
+0 the rows follow each other without a gap
+1 `ggmlvk-031` one unused item at the end of each row
+2 `ggmlvk-031` two unused items at the end of each row
+3 `ggmlvk-031` four unused items
+4 `ggmlvk-031` eight unused items
+5 one unused item after every 16 items, whatever the row length
+6 one unused item after every 32 items
+> use: the kernel goes through shared memory many times | x16$
+> use: one trip through shared memory between a load and a store | x1$
+X sums-of-2x2-in-shared-memory | if the data shrinks from step to step
+
+== sums-of-2x2-in-shared-memory
+M columns-of-a-tile-in-shared-memory
+P A workgroup adds 2x2 numbers of a tile again and again until one is left, and keeps the levels in shared memory.
+K mip chain, pyramid, downsample, lds
+S same
+7 each level is stored densely
+8 `ggmlvk-031` each level is stored densely, with one unused item at the end of each row
+9 `ffx-039` each level keeps the places of the first one, so its numbers lie further apart
+10 `ffx-039` the same, and rows are shifted against each other
+> size: any | .
+X columns-of-a-tile-in-shared-memory | if a tile of one size is written by rows and read by columns
+
+== convolution-3x3-with-many-channels
+P A compute kernel applies a convolution with a 3x3 window to a picture with many input and output channels.
+K winograd, im2col, conv2d
+S within rounding, which is larger for E to H
+0 one pass copies every window into a column of a matrix, then follows a matrix product
+1 `ncnnvk-041` only the matrix product, which computes the address of each item in the picture itself
+2 loops over the window and the input channels, straight from the picture
+3 `ggmlvk-062` each group copies its tile and the border around it into shared memory, then loops over the windows
+4 `ncnnvk-003` `ncnnvk-042` blocks of 2x2 results: transform, product for each frequency, transform back; the edge is treated in load and store
+5 `ncnnvk-003` `ncnnvk-042` the same with blocks of 4x4 results
+6 `ncnnvk-003` blocks of 4x4, with passes of their own that pad the picture and crop the result
+7 `ncnnvk-003` `ncnnvk-042` the same as F with blocks of 6x6 results
+> shape: about 8 channels | with 8 channels
+> shape: 32 channels or more | with (32|64) channels
+X channels-mixed-at-each-pixel | if the window is a single pixel
+X filter-window-in-a-picture | if the picture has a single channel
+
+== coordinates-from-a-flat-index
+P Each lane of a compute kernel gets the coordinates of its item in a tensor from a flat index, and the sides are known only at run time.
+K unravel index, modulo, division by invariant, permute
+S same
+A fixed | if one kernel must serve all shapes
+A short | if index times side can reach 2^32
+0 division and remainder by the sides, which arrive as arguments
+1 `mgba-157` high half of a product with a factor from the host, then an addition and a shift
+2 `mgba-157` the same, with the high half put together from products of 16-bit halves
+3 `mimalloc-028` high half of a product with a 64-bit reciprocal
+4 {short} `mgba-157` only the high half of a product with a 32-bit reciprocal rounded up
+5 {short} `highway-048` a product with a float reciprocal, for indices below 2^24
+6 {fixed} `highway-063` the sides stand as numbers in the text of the kernel, which is built for one shape
+7 `kfr-024` the coordinates are computed for the first item of the lane, and each next one by adding one with a carry
+> use: each lane computes the coordinates of one item | , 1 per lane
+> use: each lane handles many items in a row (32) | , 32 per lane
+X quotients-of-numbers-in-their-full-range | when the code runs on a processor and the numbers use all bits
+X divide-by-one-run-time-number | when the code runs on a processor
+
+== data-sent-to-a-kernel
+P The host has new data for a compute kernel, sends it to a graphics card and starts the kernel.
+K upload, staging, resizable bar, pcie
+S same
+A mapped | if the host cannot write to device memory
+0 a staging buffer is made for each transfer, the copy is handed over, the host waits, then the kernel starts
+1 `ffmpeg-249` the same, but the staging buffer is kept
+2 `ffmpeg-249` kept staging buffer; copy, barrier and kernel go in one submission
+3 `ffmpeg-249` the copy runs on the transfer queue, and the kernel waits for its semaphore
+4 {mapped} `ncnnvk-029` the host writes straight into device memory
+5 the kernel reads the data from host memory over the bus
+6 the data stands in the command buffer (vkCmdUpdateBuffer)
+> size: a few hundred bytes | ^256 B
+> size: 1 MB or more | ^(1|16) MB
+X new-data-while-the-device-reads-the-old | if earlier work on the device may still use the memory
+X floats-sent-as-halves | if the kernel needs only 16 bits of each number
+
+== new-data-while-the-device-reads-the-old
+M data-sent-to-a-kernel
+P The host has new input for a kernel while an earlier job on the device still reads the old one. The time is how long the host is held up.
+K upload, in flight, double buffering, staging
+S same
+A second | if there is no room for a second buffer the host can write
+7 the host waits for the earlier job, then overwrites the buffer in device memory
+8 `duckstation-172` `ffmpeg-249` the host writes to a staging buffer; the copy stands in the queue behind the earlier job
+9 {second} `ncnnvk-029` the host writes into another buffer in device memory that no job uses, and the next job reads that one
+> size: any | .
+X data-sent-to-a-kernel | if the device is idle
+
+== dear-work-for-a-few-items
+P A compute kernel does long work for the items of a list that a mask keeps, and nothing for the others.
+K sparse mask, indirect dispatch, compaction, culling
+S same
+0 one lane for each item, which tests the mask and stops if the item is ruled out
+1 `ggmlvk-003` `ffx-046` count, running sum and write give a list of the kept items in order; an indirect dispatch starts one lane for each
+2 `ffx-045` `ffx-046` the same, but each subgroup takes places in the list with one atomic addition
+3 `ffx-046` the same, but each kept item takes its place with an atomic addition of its own
+> use: long work for each item (hundreds of steps); order: kept items scattered | (1%|10%|50%) kept, 256 steps
+> use: long work for each item (hundreds of steps); order: kept items in runs longer than a subgroup | runs of 256
+> use: short work for each item (a few steps) | , 8 steps
+X few-kept-keys-for-many-queries | if many queries go over the same kept items
+N The lists of C and D have another order in each run. That is no fault if every item writes to its own place.
+
+== few-kept-keys-for-many-queries
+P A mask keeps part of a list, and each of many queries on the device adds something up over the kept items.
+K sparse mask, bitmap, compaction, attention mask
+S within the order of adding: with floats the last bits can differ
+0 every query goes over all items and tests each one
+1 `polars-116` the mask becomes one bit for each item, and every query walks over the set bits word by word
+2 `ggmlvk-003` count, running sum and write give a list of the kept items in order, and every query goes over the list
+3 `ggmlvk-003` `ffx-045` the same list, but each subgroup takes its places with one atomic addition
+4 `ggmlvk-003` the same list, but each item takes its place with an atomic addition of its own
+> hits: about 1% kept | , 1% kept
+> hits: 10% kept or more | , (10|50|100)% kept
+X dear-work-for-a-few-items | if each kept item is worked on once
+N The order of the list in D and E changes from run to run, and so do the last bits of a sum of floats. C keeps the order.
+
+== device-waits-while-commands-are-recorded
+P A program records many small steps for a graphics processor that depend on each other, and hands the commands over.
+K submission, command buffer, queue submit, batching
+S same
+0 all steps are recorded, then handed over in one submission
+1 one submission for each step
+2 `dolphin-237` one submission for every 10 steps
+3 `dolphin-237` one submission for every 100 steps
+4 `ggmlvk-039` a small first submission, then larger and larger ones up to a limit
+5 `ggmlvk-040` a submission as soon as the estimated work of its steps reaches a target
+> use: the host computes something for each step before it records it | prepared
+> use: the host only records | only recorded
+X finished-commands-and-other-host-work | if the commands are complete and the host has other work before it needs the result
+
+== finished-commands-and-other-host-work
+M device-waits-while-commands-are-recorded
+P The commands for a graphics processor are complete, and the host does other work before it waits for the result.
+K submission, flush, queue submit, overlap
+S same
+6 the commands are handed over when the host starts to wait
+7 `melonds-053` the commands are handed over before the other work
+> size: any | .
+X device-waits-while-commands-are-recorded | if the question is into how many submissions the steps are cut
+
+== division-in-every-stage-of-a-transform
+P A Fourier transform on the device scales its result by one over its length, and every stage divides by its radix.
+K fft normalization, reciprocal, radix 3
+S within rounding
+0 each stage divides by the radix, which stands as a number in the kernel
+1 each stage divides by the radix, which arrives as an argument
+2 `liquiddsp-036` each stage multiplies by the reciprocal of the radix
+3 `ppsspp-005` one multiplication by the reciprocal of the length, before the first stage
+4 `ppsspp-005` one multiplication by the reciprocal of the length, after the last stage
+> use: many transforms in registers between load and store | in a row
+> use: one transform between load and store | ^4 x
+
+== end-of-a-job-on-the-device
+P The host hands a job to a graphics processor and must know as soon as possible that it has ended. The time is the delay from the end of the job to the notice.
+K fence, busy wait, latency, vkwaitforfences
+S same
+A core | if a processor core cannot be kept busy
+0 the host sleeps on the fence of the job
+1 {core} the host asks for the state of the fence until it is set
+2 {core} a fence behind the first 80% of the job; the host sleeps on it, then asks for the last one
+3 {core} the same with a fence behind 96%
+4 {core} `rocksdb-173` `tokio-018` the host asks for a short time, then sleeps on the fence
+5 {core} `duckstation-117` the host sleeps by the clock for the length of the last job less a margin, then asks
+> size: any | .
+N The delay is a few hundredths of a millisecond in every version. If nothing waits for exactly that moment, sleep on the fence (A): a run of jobs as a whole took the same time, and the others keep a core busy for a part or all of the job.
+
+== factors-from-a-table-or-computed
+P A compute kernel multiplies every number of a list by a power of a root of unity, as between two passes of a Fourier transform.
+K twiddle, sine table, sincos, fft
+S within rounding
+6 `vkfft-010` each lane computes sine and cosine
+7 `liquiddsp-028` a table with one factor for each item, in a storage buffer
+8 `liquiddsp-028` `ffmpeg-253` the same table in a uniform buffer
+9 `liquiddsp-028` `ffmpeg-253` the same table, copied into shared memory by each group
+10 `ffmpeg-253` the table is a constant array in the text of the kernel
+11 `liquiddsp-028` one table with all powers of the root; the lane picks its factor by row times column
+12 `fftw-013` two short tables for the high and low part of the exponent; the two factors are multiplied
+> use: 32-bit floats, all rows use the same short row of factors | ^rows
+> use: 32-bit floats, the factor depends on row and column | ^matrix
+> use: 64-bit floats | ^64 bits
+X powers-of-one-factor-for-a-butterfly | if a lane needs several powers of one factor
+X rotation-factors-from-a-table | when the code runs on a processor
+
+== powers-of-one-factor-for-a-butterfly
+M factors-from-a-table-or-computed
+P Each lane of a transform kernel needs the powers one to seven of a complex factor for a butterfly of radix 8.
+K twiddle, sincos, fft
+S within rounding
+0 sine and cosine are computed for each power
+1 `fftw-014` sine and cosine for the first power, the others by multiplication
+2 `fftw-014` sine and cosine for three powers, the others by multiplication
+3 `liquiddsp-028` all seven come from a table
+4 `liquiddsp-028` `fftw-014` three come from a table, the others by multiplication
+5 `liquiddsp-028` `fftw-014` the first comes from a table, the others by multiplication
+> size: any | .
+X factors-from-a-table-or-computed | if a lane needs a single factor
+X dft-of-composite-size | when the code runs on a processor
+
+== few-outputs-from-long-sums
+P A compute kernel adds long rows of numbers and gives one sum for each row.
+K sum over an axis, tree
+S same
+0 a group of 64 lanes for each row; each lane adds a part, one lane adds up the parts
+1 `ggmlvk-057` the same with a group of 256 lanes
+2 `ggmlvk-057` the same with a group of 1,024 lanes
+3 `faiss-090` a first dispatch adds tiles of 256 numbers, one group for each tile; a second one adds the sums of the tiles
+4 `faiss-090` the same with tiles of 1,024 numbers
+5 `faiss-090` the same with tiles of 4,096 numbers
+6 `ncnnvk-037` each dispatch adds eight neighbours into one, until one number is left for each row
+7 `ncnnvk-037` the same with numbers that lie far apart and results that overwrite the row
+8 `ncnnvk-037` as H, but 64 numbers into one
+9 one lane adds a whole row
+> shape: one row | ^1 outputs
+> shape: about 16 rows | ^16 outputs
+> shape: about 1,000 rows | ^1024 outputs
+U ^65536 outputs | with that many rows the size of the group hardly matters
+X filter-output-by-a-whole-group | if each sum is one of products with the same weights
+N With tens of thousands of rows of about 1,000 numbers, A to D differ little: take B. One lane for each row (J) was far slower there too.
+N H and I need a copy if the input must stay. With floats the order of adding differs, and so do the last bits.
+
+== filter-in-the-frequency-domain
+P A signal too long for one workgroup is filtered on the device: transform, product with the filter, transform back.
+K fft convolution, fast convolution, spectrum
+S within rounding
+0 both dispatches of the forward transform, a dispatch for the product, both dispatches of the inverse one
+1 `kfr-002` the product is done in the first dispatch of the inverse transform
+2 `vkfft-030` `kfr-002` the last forward pass, the product and the first inverse pass share one dispatch
+> size: too long for the shared memory of a group (2^16 items or more) | 2\^(16|20)
+X filter-in-the-frequency-domain-in-one-group | if a transform fits into the shared memory of a group
+
+== filter-in-the-frequency-domain-in-one-group
+M filter-in-the-frequency-domain
+P Many short signals are filtered on the device: transform, product with the filter, transform back; each transform fits into one workgroup.
+K fft convolution, fast convolution, spectrum
+S within rounding
+2 three dispatches: forward transform, product, inverse transform
+3 `kfr-002` two dispatches: the product is done when the inverse transform loads its input
+4 `vkfft-030` `kfr-002` one dispatch does all three in shared memory
+> size: transforms that fit into the shared memory of a group (about 2^12 items) | 2\^(10|12)
+X filter-in-the-frequency-domain | if a transform needs several dispatches
+
+== filter-output-by-a-whole-group
+P A compute kernel makes each output of a filter as one sum of products over all coefficients.
+K fir, dot product, subgroup add
+S within rounding
+1 a group of 64 lanes for each output; the sums of the lanes are halved in shared memory, with a barrier for each step
+0 `ggmlvk-059` one lane computes a whole output
+3 the same as A with a group of 256 lanes
+5 `ncnnvk-031` a group of 64 lanes, all in one subgroup of 64: a subgroup addition gives the sum
+7 `ncnnvk-031` a group of 256 lanes: a subgroup addition, then one shared place for each subgroup
+> size: filters of up to about 1,000 coefficients | ^(64|1024) taps
+> size: filters of tens of thousands of coefficients | ^32768 taps
+X few-outputs-from-long-sums | if the rows are only added up
+N Subgroups of 64 lanes were asked for. With 32 lanes all versions of a group for each output took longer (`ffx-049`).
+
+== filter-window-in-a-picture
+P A filter with a square window runs over a picture in a compute kernel, once or several times.
+K stencil, blur, tile, groupshared
+S same
+0 each lane loads all items of its window from the buffer
+1 `ggmlvk-062` a group copies a tile of 8x8 and its border into shared memory once and reads the windows there
+2 `ggmlvk-062` the same with tiles of 16x16
+3 `ggmlvk-062` the same with tiles of 32x32
+4 `ggmlvk-062` `ffx-048` tiles of 8x8 with a wide border; four steps of the filter run in shared memory, and the border shrinks
+5 `ggmlvk-062` `ffx-048` the same with tiles of 16x16
+6 `ggmlvk-062` `ffx-048` the same with tiles of 32x32
+7 the group copies its tile into shared memory again for each item of the window
+> use: one step of the filter | 1 step$
+> use: several steps of a 3x3 filter in a row | 4 steps$
+X filter-with-borders-on-a-device | if the question is how to treat the edge of the picture
+X convolution-3x3-with-many-channels | if the picture has many channels
+
+== filter-with-borders-on-a-device
+P A filter runs over a picture in a compute kernel, and outside the picture the nearest pixel counts.
+K clamp to edge, stencil, bounds check
+S same
+A border | if the picture has no border of its own
+0 the position of every load is clamped to the picture; subgroups of 64 lanes
+1 `ffmpeg-269` each lane tests once if its whole window lies inside, and clamps only if not; subgroups of 64 lanes
+2 `ffmpeg-269` the same test once for each group
+3 `highway-029` one dispatch without tests for the inside, four with clamped loads for the rim
+4 {border} `ffmpeg-180` the picture was written with a border, and no load is tested; subgroups of 64 lanes
+5 as A with subgroups of 32 lanes
+6 `ffmpeg-269` as B with subgroups of 32 lanes
+7 {border} `ffmpeg-180` as E with subgroups of 32 lanes
+8 `ffmpeg-180` a pass of its own copies the picture into a larger one with a border, then the filter runs without tests
+9 {border} `ffmpeg-180` as E, with the bounds checks of the driver switched on
+> shape: window of 5x5 | 5x5$
+> shape: window of 5 along the rows | 5 taps$
+X filter-rows-with-borders | when the code runs on a processor
+X filter-window-in-a-picture | if the question is how to load the window
+
+== filter-with-sizes-as-arguments
+P One compute kernel for all filters gets window, stride, spacing and padding as arguments, although a layer never changes them.
+K specialization constant, push constant, conv2d
+S same
+0 all sizes arrive as arguments at run time
+1 `highway-063` a kernel for each layer, with the sizes as numbers in its text
+2 `highway-063` `filament-103` one text for all layers; the sizes are constants that the driver puts in when it builds the pipeline
+3 `highway-063` `filament-103` the same, and a constant of zero means that the size comes as an argument
+4 `highway-063` `fftw-020` a kernel for each layer with all loops over the window written out
+> size: any | ^2048x2048
+U building | the time to build a pipeline is paid once and was the same for all
+N Every shape needs a pipeline of its own in B, C and E. Build them before the first use.
+
+== floats-added-to-shared-cells
+P Many lanes add floats to shared cells, the device has no atomic addition of floats, and the cells must be zero again afterwards.
+K histogram, scatter add, compare exchange, fixed point
+S within the rounding of each value to the scale
+0 a loop of compare and swap on the bits of the float; a pass of its own clears the cells
+1 `jolt-080` each value is scaled to a whole number and added with an integer atomic; then a pass turns the sums into floats and another one clears
+2 `tan-010` `jolt-080` the same, but the pass that turns the sums into floats also clears the cells
+3 `tan-010` `jolt-080` as C, but each group first gathers its scaled sums in shared memory
+4 {memory} every lane has float sums of its own for all cells, and a second pass adds them
+5 the loop of compare and swap, with the clearing in the pass that reads the sums
+6 {memory} `meshopt-078` the additions are sorted into lists by cell beforehand, and one lane adds up each cell
+> size: few cells (about 64) | to 64 cells
+> size: many cells (tens of thousands) | to 65536 cells
+N Choose the scale so that the largest sum fits into 32 bits. The sum of whole numbers does not depend on the order; A gives other last bits in each run.
+N The time of G is without the making of the lists.
+
+== floats-sent-as-halves
+P The host has 32-bit floats, and a kernel needs them as 16-bit floats in device memory.
+K fp16, half precision, upload, f16c
+S within the last bit: the device may round in another way than the processor
+A mapped | if the host cannot write to device memory
+0 the 32-bit floats go to a staging buffer, are copied to the device and converted there
+1 `duckstation-008` a kernel reads the 32-bit floats from host memory and writes 16-bit ones to device memory
+2 {mapped} `duckstation-008` the host writes 32-bit floats straight into device memory, a kernel converts them
+3 `ncnnvk-028` one thread of the host converts into a staging buffer, and the device copies it
+4 {threads} `ncnnvk-028` the same with eight threads
+5 {mapped threads} `ncnnvk-028` `ncnnvk-029` the host converts and writes the 16-bit floats straight into device memory
+> size: any | ^to the device
+U ^to the host | the other direction has a page of its own
+X halves-read-back-as-floats | if the numbers go from the device to the host
+X data-sent-to-a-kernel | if the numbers keep their width
+N The host converts with the F16C instructions.
+
+== halves-read-back-as-floats
+M floats-sent-as-halves
+P A kernel leaves 16-bit floats in device memory, and the host needs them as 32-bit floats.
+K fp16, half precision, readback, f16c
+S same
+6 the device converts to 32 bits in its own memory, then the result is copied to the host
+7 a kernel converts and writes the 32-bit floats straight into host memory
+3 `ncnnvk-028` the device copies the 16-bit floats to host memory, and one thread converts them
+4 {threads} `ncnnvk-028` the same with eight threads
+> size: any | ^to the host
+U ^to the device | the other direction has a page of its own
+X floats-sent-as-halves | if the numbers go from the host to the device
+N The host converts with the F16C instructions.

@@ -1,4 +1,4 @@
-# Problems: lookup-tables (48)
+# Problems: lookup-tables (50)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -14,6 +14,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - costs-asked-by-bit-pattern | Get the summed cost of the bits of many numbers, for costs that change after a while, so that a table must be built again. | prefix code, bit cost
 - dim-packed-pixels | Scale an image of 5-6-5 bit pixels by a brightness. | rgb, rgb565
 - direction-of-gradient-vectors | Turn pairs of signed whole numbers x and y into an angle in 256 steps of a turn. | atan2, octant
+- factors-from-a-table-or-computed | A compute kernel multiplies every number of a list by a power of a root of unity, as between two passes of a Fourier transform. | twiddle, sine table, sincos, fft
 - few-addresses-that-have-a-handler | Ask at every read whether its address has a handler (a patch, a watch, a device), when only a few addresses have one. | breakpoint, page table, watchpoint, bloom filter
 - functions-from-small-tables | Compute a rough e^-x for whole numbers with 16 bits behind the point. | exponential, log2, decay
 - gains-between-two-speakers | Compute the cosine and the sine of one angle between 0 and a quarter turn, as gains for two speakers. | pan, equal power, sincos, quarter wave
@@ -31,6 +32,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pixels-in-interleaved-order-to-rows | Write a picture out row by row that is stored with the bits of x and y interleaved. | morton, z-order, swizzle, tile, texture
 - pixels-through-a-palette | Draw pictures whose pixels are numbers in a palette of 5-bit colours that may change between pictures. | sprite, invalidation
 - port-changed-until-a-hash-fits | Change the port in an address so that the last 7 bits of its hash become a wanted number; the hash is made of exclusive ors only. | toeplitz, rss, linear hash, collision, nat
+- powers-of-one-factor-for-a-butterfly | Each lane of a transform kernel needs the powers one to seven of a complex factor for a butterfly of radix 8. | twiddle, sincos, fft
 - register-picked-by-its-number | Read or write the field that a small number names, some of them through a mask; some numbers name nothing. | register file, mmio, emulation
 - rotation-factors-from-a-table | Read the cosine and sine of i/n of a turn from tables, as a Fourier transform does. | fft, twiddle, symmetry, octant, quarter wave
 - row-made-longer-with-mirrored-weights | Make a row 2, 4 or 8 times longer; each output is a sum over 5 inputs, and the weights of the phases are mirrored. | upsample, polyphase, interpolation, symmetric, fir
@@ -51,4 +53,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wave-read-at-a-moving-phase | Read one stored cycle of a wave at a place that moves by a constant step for each sample, and blend the two neighbours. | wavetable, phase accumulator, linear interpolation
 - weights-for-any-fraction | Read a signal between its samples: a sum of 16 or 32 samples whose weights depend on the fraction, for example to change the rate. | sinc, resample, polyphase, fir, interpolation
 
-Pages in other lists that use a technique of this lens: 134. The lines of ../../index/lookup-tables.md name them.
+Pages in other lists that use a technique of this lens: 138. The lines of ../../index/lookup-tables.md name them.

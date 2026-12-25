@@ -1,0 +1,12 @@
+{"versions":["start: scores computed twice","speexdsp-052 scores kept","ncnnvk-online-softmax-running-maximum, score by score","ncnnvk-online-softmax-running-maximum, with eigen-062 for blocks of 64","start: 6 threads, scores computed twice, a barrier","speexdsp-052 scores kept, a barrier","ggmlvk-merge-softmax-parts-with-running-maximum, score by score","ggmlvk-merge-softmax-parts-with-running-maximum, with eigen-062 for blocks of 64"],"cases":{
+"64 keys, scores at random":{"unit":"ns","base":{"0":7.333,"1":4.717,"2":10.28,"3":5.475},"native":{"0":5.563,"1":3.66,"2":6.094,"3":4.025}},
+"64 keys, scores rising":{"unit":"ns","base":{"0":7.279,"1":4.623,"2":12.86,"3":5.506},"native":{"0":5.608,"1":3.736,"2":9.194,"3":4.048}},
+"1024 keys, scores at random":{"unit":"ns","base":{"0":6.55,"1":4.069,"2":9.353,"3":4.729},"native":{"0":5.496,"1":3.607,"2":5.628,"3":3.672}},
+"1024 keys, scores rising":{"unit":"ns","base":{"0":6.552,"1":4.095,"2":12.13,"3":5.028},"native":{"0":5.501,"1":3.615,"2":8.896,"3":3.942}},
+"131072 keys, scores at random":{"unit":"ns","base":{"0":8.824,"1":5.978,"2":9.625,"3":6.061},"native":{"0":8.412,"1":5.865,"2":6.101,"3":5.763}},
+"131072 keys, scores rising":{"unit":"ns","base":{"0":8.577,"1":5.858,"2":12.31,"3":5.937},"native":{"0":8.449,"1":5.802,"2":10.32,"3":5.725}},
+"1024 keys, scores at random, 6 threads":{"unit":"ns","base":{"4":1.431,"5":1.098,"6":1.695,"7":1.04},"native":{"4":1.37,"5":1.063,"6":1.259,"7":0.9264}},
+"1024 keys, scores rising, 6 threads":{"unit":"ns","base":{"4":1.463,"5":1.121,"6":2.107,"7":1.057},"native":{"4":1.367,"5":1.065,"6":1.808,"7":0.9427}},
+"131072 keys, scores at random, 6 threads":{"unit":"ns","base":{"4":6.013,"5":4.515,"6":4.374,"7":4.36},"native":{"4":5.968,"5":4.508,"6":4.341,"7":4.352}},
+"131072 keys, scores rising, 6 threads":{"unit":"ns","base":{"4":5.997,"5":4.524,"6":4.374,"7":4.359},"native":{"4":5.978,"5":4.488,"6":4.347,"7":4.353}}
+}}

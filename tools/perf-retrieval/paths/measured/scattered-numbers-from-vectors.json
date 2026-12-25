@@ -1,0 +1,10 @@
+{"gpu":"RX 6800 XT","versions":["vector, then one of four","address of the one","bound as numbers","one vector for all four"],"cases":{
+"neighbours n=2048, 256 times":{"unit":"us","base":{"0":19.94,"1":20.68,"2":6.122,"3":6.123},"native":{}},
+"neighbours n=262144, 32 times":{"unit":"us","base":{"0":86.57,"1":85.89,"2":94.65,"3":95.04},"native":{}},
+"neighbours n=33554432, 1 times":{"unit":"us","base":{"0":799.2,"1":797.7,"2":800.8,"3":802.9},"native":{}},
+"scattered n=2048, 256 times":{"unit":"us","base":{"0":24.49,"1":20.48,"2":20.49},"native":{}},
+"scattered n=33554432, 1 times":{"unit":"us","base":{"0":2460,"1":2472,"2":2454},"native":{}},
+"rows to columns n=2048, 256 times":{"unit":"us","base":{"0":48.49,"1":52.96,"2":51},"native":{}},
+"rows to columns n=262144, 32 times":{"unit":"us","base":{"0":482.9,"1":486.5,"2":487},"native":{}},
+"scattered n=262144, 32 times":{"unit":"us","base":{"0":308.3,"1":310.3,"2":310.4},"native":{}},
+"rows to columns n=33554432, 1 times":{"unit":"us","base":{"0":6704,"1":6861,"2":6870},"native":{}}}}

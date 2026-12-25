@@ -1,0 +1,10 @@
+{"gpu":"RX 6800 XT","versions":["computed-7","computed-1-then-products","computed-3-then-products","table-7","table-3-then-products","table-1-then-products","computed","storage-table","uniform-table","shared-copy","constant-array","one-table","two-tables"],"cases":{
+"radix 8 n=4194304 per-group=1 items=4194304":{"unit":"us","base":{"0":39.86,"1":39.72,"2":39.74,"3":89.75,"4":52.69,"5":41.4},"native":{}},
+"rows n=256 per-group=16 items=2097152":{"unit":"us","base":{"6":26.13,"7":28.3,"8":27.13,"9":27.18,"10":26.03},"native":{}},
+"rows n=1024 per-group=16 items=2097152":{"unit":"us","base":{"6":53.76,"7":55.68,"8":54.36,"9":56.32},"native":{}},
+"radix 8 n=4096 per-group=1 items=4194304":{"unit":"us","base":{"0":39.21,"1":39.37,"3":40.86,"5":38.96},"native":{}},
+"rows n=1024 per-group=16 items=16777216":{"unit":"us","base":{"6":782.5,"7":836.5,"8":924,"9":718.6},"native":{}},
+"64 bits n=4096 per-group=1 items=2097152":{"unit":"us","base":{"6":86.14,"11":45.15,"12":36.3},"native":{}},
+"matrix n=4194304 per-group=1 items=4194304":{"unit":"us","base":{"6":36.24,"11":244.1,"12":52.07},"native":{}},
+"64 bits n=1048576 per-group=1 items=2097152":{"unit":"us","base":{"6":85.25,"11":122,"12":38.22},"native":{}},
+"matrix n=4096 per-group=1 items=4194304":{"unit":"us","base":{"6":36.14,"11":52.4,"12":36.06},"native":{}}}}

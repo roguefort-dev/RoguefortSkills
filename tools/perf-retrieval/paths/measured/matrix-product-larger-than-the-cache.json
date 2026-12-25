@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["shared, rows inside","shared, columns inside","shared, 4 panels, 2048 KB","shared, 16 panels, 8192 KB","shared, 64 panels, 32768 KB","direct, rows inside","direct, columns inside","direct, 4 panels, 2048 KB","direct, 16 panels, 8192 KB","direct, 64 panels, 32768 KB","shared, 4 panels, 512 KB","shared, 16 panels, 2048 KB","shared, 64 panels, 8192 KB","direct, 4 panels, 512 KB","direct, 16 panels, 2048 KB","direct, 64 panels, 8192 KB"],"cases":{
+"4096x4096 by 4096x2048":{"unit":"us","base":{"0":8001,"1":7373,"2":7372,"3":7373,"4":7400,"5":27450,"6":12760,"7":12880,"8":14900,"9":22640},"native":{}},
+"32768x1024 by 1024x1024":{"unit":"us","base":{"0":13530,"1":7290,"5":26640,"6":11720,"10":7305,"11":7300,"12":7604,"13":11920,"14":12660,"15":16650},"native":{}},
+"1024x1024 by 1024x1024":{"unit":"us","base":{"0":265.3,"1":264.8,"5":673.2,"6":806,"10":263.1,"11":264.6,"13":420.4,"14":557.6},"native":{}}}}

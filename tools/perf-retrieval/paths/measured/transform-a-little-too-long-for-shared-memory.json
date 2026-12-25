@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["two passes, 8 wide","two passes, 16 wide","two passes, 32 wide","two passes, 16 wide, lanes across","two passes, 32 wide, lanes across","registers, reader tests","registers, writer tests","registers, x then y"],"cases":{
+"512 transforms of 8192, 32 MB":{"unit":"us","base":{"0":152.1,"1":89.69,"2":98.35,"3":118.3,"4":270.9,"5":97.28,"6":86.22,"7":56.72},"native":{}},
+"4096 transforms of 8192, 256 MB":{"unit":"us","base":{"0":2420,"1":2497,"2":2481,"3":2551,"4":3926,"5":1314,"6":1266,"7":1246},"native":{}},
+"256 transforms of 16384, 32 MB":{"unit":"us","base":{"0":144.9,"1":92.83,"2":102.3,"3":119,"4":275.4,"5":246.7,"6":209.8},"native":{}},
+"2048 transforms of 16384, 256 MB":{"unit":"us","base":{"0":2445,"1":2492,"2":2519,"3":2588,"4":4291,"5":2189,"6":2110},"native":{}}}}

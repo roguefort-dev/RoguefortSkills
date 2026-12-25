@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["streaming","staging-uncached","staging-cached","visible-then-cached","cached-by-transfer-queue","kernel-writes-cached","mapped"],"cases":{
+"16 MB, 1 times":{"unit":"us","base":{"0":19680,"1":53540,"2":1325,"3":1310,"4":1365,"5":1273},"native":{}},
+"64 KB, 32 times":{"unit":"us","base":{"0":3942,"1":11660,"2":2005,"5":1628,"6":75150},"native":{}},
+"256 B, 32 times":{"unit":"us","base":{"2":1555,"4":2923,"5":1474,"6":2020},"native":{}}}}

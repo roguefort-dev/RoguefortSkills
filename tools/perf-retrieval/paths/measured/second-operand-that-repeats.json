@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["remainder","test-each-item","test-once-in-the-kernel","pipeline-for-each-form","64-bit-reciprocal"],"cases":{
+"n=4194304, second list as long, 16 per lane":{"unit":"us","base":{"0":29.71,"1":64.77,"2":29.95,"3":29.92,"4":29.55},"native":{}},
+"n=4194304, second list 1000, 16 per lane":{"unit":"us","base":{"0":19.74,"1":40.72,"2":19.76,"3":19.71,"4":19.4},"native":{}},
+"n=4194304, second list 4096, 1 per lane":{"unit":"us","base":{"0":31.61,"2":31.59,"3":31.59},"native":{}}}}

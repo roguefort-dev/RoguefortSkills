@@ -1,0 +1,3 @@
+{"gpu":"RX 6800 XT","versions":["shared, 1 value per lane","shared once","shuffles, 32","shuffles, 64, step 32 shared","quads and shared","shuffles, 64","quads and shuffles"],"cases":{
+"32768 times 256 numbers, 32 MB":{"unit":"us","base":{"0":66.59,"1":74.51,"2":35.89,"3":35.76,"4":35.83},"native":{}},
+"131072 times 64 numbers, 32 MB":{"unit":"us","base":{"0":59.5,"1":46.44,"2":37.06,"5":270.7,"6":270.7},"native":{}}}}

@@ -1,0 +1,2 @@
+{"gpu":"RX 6800 XT","versions":["one-slot-host-waits","one-slot-one-submission","two-slots-transfer-queue","two-slots-host-writes","all-on-device"],"cases":{
+"8 layers of 16 MB, 1 ms each":{"unit":"us","base":{"0":12080,"1":11660,"2":7386,"3":7288,"4":6351},"native":{}}}}

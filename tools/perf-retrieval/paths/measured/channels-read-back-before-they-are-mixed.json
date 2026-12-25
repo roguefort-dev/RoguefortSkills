@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["read-all","read-all-blocks","packed","on-device"],"cases":{
+"64 channels of 1024, 10 times":{"unit":"us","base":{"0":3307,"1":616,"2":565.7,"3":507.7},"native":{}},
+"64 channels of 65536, 1 times":{"unit":"us","base":{"0":13940,"1":1428,"2":892.2,"3":176.6},"native":{}},
+"2 channels of 128, 20 times":{"unit":"us","base":{"0":951.6,"2":936.3,"3":971.4},"native":{}}}}

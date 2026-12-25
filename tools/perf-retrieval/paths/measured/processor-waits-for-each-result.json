@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["wait-each","wait-last","from-the-last","one-submission","in-compute","at-read"],"cases":{
+"reads of 8 channels, 16 KB each, 10 times":{"unit":"us","base":{"0":3924,"1":2126,"2":2185,"3":959.3},"native":{}},
+"steps, no preparation, read after each step":{"unit":"us","base":{"4":15890,"5":15940},"native":{}},
+"steps, 1 ms of preparation, read at the end":{"unit":"us","base":{"4":33000,"5":16110},"native":{}},
+"steps, 1 ms of preparation, read after each step":{"unit":"us","base":{"4":33020,"5":16160},"native":{}}}}

@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["divide","multiply-add-shift","multiply-add-shift-16-bit","64-bit-reciprocal","high-half-only","float-reciprocal","sides-as-literals","carry"],"cases":{
+"7 x 33 x 65 x 516, 32 per lane":{"unit":"us","base":{"0":109.1,"1":121.2,"2":123.1,"3":120.8,"4":121,"5":120.8,"6":103.7,"7":105.1},"native":{}},
+"7 x 33 x 65 x 516, 1 per lane":{"unit":"us","base":{"0":86.08,"1":58.42,"3":60.64,"4":58.29,"6":58.31},"native":{}},
+"63 x 65 x 65 x 126, 32 per lane":{"unit":"us","base":{"0":716.2,"1":763.6,"4":759.3,"6":721.7,"7":719.3},"native":{}}}}

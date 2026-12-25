@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["a load per byte, float","a word load per byte, float","word, float","word, float, late scale","a load per byte, whole","word, whole, late scale","dot4","dot4, vec4 loads","dot4, vec4 loads, bias"],"cases":{
+"512x2048 bytes, 64 vectors, 1 times":{"unit":"us","base":{"0":2975,"1":736.5,"2":755.4,"3":759.2,"4":2899,"5":471.1,"6":262.7,"7":264.2,"8":264},"native":{}},
+"65536x2048 bytes, 1 vectors, 1 times":{"unit":"us","base":{"0":12720,"1":4748,"2":4899,"3":6950,"4":12680,"5":4123,"6":2476,"7":2206,"8":2252},"native":{}},
+"2048x2048 bytes, 1 vectors, 16 times":{"unit":"us","base":{"0":7121,"1":1616,"2":1738,"3":1977,"4":6997,"5":727.3,"6":457.5,"7":354.8,"8":351.5},"native":{}}}}

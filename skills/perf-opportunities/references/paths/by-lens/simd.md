@@ -1,4 +1,4 @@
-# Problems: simd (99)
+# Problems: simd (100)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -65,6 +65,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - positions-of-true-bytes | Write down the positions of all true bytes in an array of flags. | set bits, selection vector, movemask, boolean mask
 - product-of-complex-matrices | Multiply two square matrices of complex numbers in 64-bit floats. | zgemm, complex multiply, gemm, micro-kernel
 - product-with-a-list-read-backwards | Add up the products of one list read forwards and another one read backwards (32-bit floats), as a filter does. | convolution, fir, dot product, permute
+- products-of-packed-bytes | A kernel multiplies a matrix with vectors, both stored as signed bytes with a scale for each block of 32 numbers. | int8, quantized, dot4i8packed, integer dot product
 - quantise-a-block-of-coefficients | Divide the numbers of a block by a step (as a product and a shift), write them all, and count up to the last one that is not zero in scan order. | quantization, eob, last nonzero, encoder
 - random-waiting-times | Draw random waiting times (numbers with an exponential distribution). | log, ziggurat
 - read-a-list-backwards | Copy a list in reverse order. | permute, reverse copy
@@ -102,4 +103,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - vector-loop-tail | A loop with vectors over numbers of 32 bits leaves some items at the end that do not fill a vector. | masked load, overlapping, remainder, avx-512, scalar loop
 - vertical-filter-over-rows | Compute each 8-bit pixel of a line as the weighted sum of the pixels above and below it. | convolution, deblocking, fixed point
 
-Pages in other lists that use a technique of this lens: 259. The lines of ../../index/simd.md name them.
+Pages in other lists that use a technique of this lens: 265. The lines of ../../index/simd.md name them.

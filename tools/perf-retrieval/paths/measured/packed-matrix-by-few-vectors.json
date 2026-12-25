@@ -1,0 +1,8 @@
+{"gpu":"RX 6800 XT","versions":["vectors outside","vectors inside","a lane per vector","decoded to a buffer"],"cases":{
+"8192x2048 by 4 vectors, dear header, 1 times":{"unit":"us","base":{"0":158.2,"1":59.61,"2":115.4,"3":185.4},"native":{}},
+"8192x2048 by 4 vectors, cheap header, 1 times":{"unit":"us","base":{"0":106.1,"1":52.84,"2":101.7,"3":304.6},"native":{}},
+"8192x2048 by 16 vectors, dear header, 1 times":{"unit":"us","base":{"0":612.5,"1":279.2,"2":540.3,"3":264.9},"native":{}},
+"8192x2048 by 1 vectors, dear header, 1 times":{"unit":"us","base":{"0":39.22,"1":35.38,"2":38.61,"3":200.4},"native":{}},
+"8192x2048 by 2 vectors, dear header, 1 times":{"unit":"us","base":{"0":75.69,"1":45.24,"2":46.14,"3":188.6},"native":{}},
+"1024x2048 by 4 vectors, dear header, 16 times":{"unit":"us","base":{"0":133.8,"1":62.39,"2":161.1,"3":343.4},"native":{}},
+"8192x2048 by 16 vectors, cheap header, 1 times":{"unit":"us","base":{"0":422.7,"1":229.4,"2":391,"3":450.4},"native":{}}}}

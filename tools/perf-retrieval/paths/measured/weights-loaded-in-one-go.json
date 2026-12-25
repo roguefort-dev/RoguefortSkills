@@ -1,0 +1,2 @@
+{"gpu":"RX 6800 XT","versions":["all-staged-to-the-end","each-by-itself","batches-16MB","halves-16MB","direct"],"cases":{
+"32 tensors of 4096 KB":{"unit":"us","base":{"0":25710,"1":11670,"2":11190,"3":6883,"4":6121},"native":{}}}}

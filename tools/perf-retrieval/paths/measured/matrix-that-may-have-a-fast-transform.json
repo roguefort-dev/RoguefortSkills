@@ -1,0 +1,11 @@
+{"versions":["start: every value of the matrix","cmsisdsp-021: one input at a time to all outputs","ggmlvk-fast-transform-instead-of-dense-matrix, marked by the caller","the same, three rounds at once","the same, matrix tested at each call","start: one dense product of one vector","test of all values"],"cases":{
+"n = 16, 1 vector":{"unit":"ns","base":{"0":21.76,"1":21.05,"2":23.33,"3":11.47,"4":79.13},"native":{"0":18.22,"1":17.97,"2":19.41,"3":12.89,"4":52.37}},
+"n = 16, 256 vectors":{"unit":"ns","base":{"0":15.56,"1":15.45,"2":19.41,"3":5.988,"4":6.256},"native":{"0":14.97,"1":10.96,"2":14.4,"3":7.617,"4":7.771}},
+"n = 16: the test by itself":{"unit":"ns","base":{"5":20.14,"6":67.37},"native":{"5":16.58,"6":40.07}},
+"n = 256, 1 vector":{"unit":"ns","base":{"0":2399,"1":2579,"2":307.9,"3":140.7,"4":4848},"native":{"0":1614,"1":1629,"2":215.9,"3":123.6,"4":3815}},
+"n = 256, 256 vectors":{"unit":"ns","base":{"0":2486,"1":2615,"2":304.4,"3":132.5,"4":151.9},"native":{"0":1059,"1":1617,"2":210.7,"3":118.1,"4":132.9}},
+"n = 256: the test by itself":{"unit":"ns","base":{"5":2404,"6":4734},"native":{"5":1602,"6":3576}},
+"n = 4096, 1 vector":{"unit":"ns","base":{"0":1175000,"1":1168000,"2":5798,"3":2464,"4":1528000},"native":{"0":980400,"1":964100,"2":4000,"3":2092,"4":1404000}},
+"n = 4096, 32 vectors":{"unit":"ns","base":{"0":762300,"1":1195000,"2":6163,"3":2528,"4":59470},"native":{"0":609500,"1":956100,"2":4290,"3":2151,"4":55340}},
+"n = 4096: the test by itself":{"unit":"ns","base":{"5":1182000,"6":1520000},"native":{"5":983400,"6":1349000}}
+}}

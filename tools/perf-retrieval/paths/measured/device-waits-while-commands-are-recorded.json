@@ -1,0 +1,7 @@
+{"gpu":"RX 6800 XT","versions":["one","each","by-10","by-100","ramp","work","at the wait","before the work"],"cases":{
+"1000 even steps, prepared 3 us":{"unit":"us","base":{"0":8734,"1":30960,"2":8034,"3":6099,"4":5865,"5":6611},"native":{}},
+"1000 even steps, only recorded":{"unit":"us","base":{"0":5779,"1":34910,"2":8008,"3":5795,"4":5848,"5":6629},"native":{}},
+"50 even steps, prepared 3 us":{"unit":"us","base":{"0":583.4,"1":1437,"2":466,"4":430.5,"5":446.8},"native":{}},
+"1000 uneven steps, prepared 3 us":{"unit":"us","base":{"0":42680,"3":40050,"4":40080,"5":40650},"native":{}},
+"handed over, 4 ms of other host work":{"unit":"us","base":{"6":8017,"7":4058},"native":{}},
+"handed over, 20 us of other host work":{"unit":"us","base":{"6":4073,"7":4050},"native":{}}}}

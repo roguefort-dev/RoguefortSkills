@@ -1,4 +1,4 @@
-# Problems: laziness (56)
+# Problems: laziness (57)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -41,6 +41,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - rare-kind-with-a-rarer-kind-inside | Most objects are plain, a few are special, and some of these are of a rarer kind that is noted in another record; choose the way for each object. | short-circuit, unlikely, cache miss, nested if
 - records-a-short-jump-apart | Read small records from a file; between two records some bytes are skipped. | seek, buffered read, pread
 - requests-whose-answer-is-known-before | Send changes of a table to a device or server, where only a full table can make a change fail; costs are those of a model. | round trip, quota, credit, reservation, async
+- response-that-is-mostly-zero | Copy a response that is mostly zero to a shared work buffer, apply it to a signal as a weighted sum, and leave the buffer all zero for the next call. | impulse response, dirty range, fir, leading zeros
 - rows-that-match-any-condition | Find the rows of a column store that meet at least one of several conditions; one of them, a search in a text, costs far more than the others. | late materialization, selectivity, predicate ordering
 - rows-with-any-partner | Find the rows of a table that match at least one row of another one, under a condition that no index or hash table serves. | exists, semi-join, block nested loop
 - rules-over-all-nodes | Run dozens or hundreds of checks over all nodes of a file; each check wants a few kinds of nodes only. | linter, visitor, bitmask, single pass

@@ -1,0 +1,3 @@
+{"gpu":"RX 6800 XT","versions":["five-dispatches","chirp-in-one-kernel","prime-as-cyclic-in-one-kernel","defining-sum"],"cases":{
+"4096 transforms of 509":{"unit":"us","base":{"0":201.8,"1":99.47,"2":113.6,"3":1784},"native":{}},
+"1024 transforms of 2039":{"unit":"us","base":{"0":340.2,"1":208.8,"2":261.3},"native":{}}}}

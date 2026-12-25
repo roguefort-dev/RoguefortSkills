@@ -54,6 +54,7 @@ X column-built-value-by-value | the values come from outside, one by one or as a
 X aggregate-with-missing-values | the column is only read and added up
 X smallest-of-a-column-with-missing-values | the column is only read for its smallest value
 X rows-put-at-places-with-their-bits | existing items are copied to other places
+X sums-per-group-with-rare-gaps | if the values are added up for each group
 N C counts as the same result if no bitmap means that all rows are there. Readers of the column can then leave out their own tests; that was not timed.
 N E runs the function on every row. Give it a harmless input where the real one is not allowed, such as 1 in place of a divisor of 0.
 N In D the value of a missing row must be chosen without a branch. The compiler may turn the choice into a branch; look at the machine code if the missing rows lie at random.

@@ -1,0 +1,3 @@
+{"gpu":"RX 6800 XT","versions":["array-length-at-run-time","array-in-constant-loops","array-with-constant-indices","separate-variables"],"cases":{
+"4194304 numbers, 8 per lane":{"unit":"us","base":{"0":28.97,"1":19.57,"2":19.54,"3":19.55},"native":{}},
+"4194304 numbers, 32 per lane":{"unit":"us","base":{"0":54.82,"1":18.86,"2":18.88,"3":18.88},"native":{}}}}

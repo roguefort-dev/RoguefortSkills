@@ -1,0 +1,9 @@
+{"gpu":"RX 6800 XT","versions":["test-each-item","list","list-atomic-per-subgroup","list-atomic-per-item"],"cases":{
+"4194304 items, 1% kept, 256 steps":{"unit":"us","base":{"0":206.8,"1":60.1,"2":28.63,"3":42.54},"native":{}},
+"262144 items, 10% kept, 256 steps":{"unit":"us","base":{"0":49.66,"1":17.92,"2":14.52,"3":23.58},"native":{}},
+"4194304 items, 10% kept, 256 steps":{"unit":"us","base":{"0":729.4,"1":127.4,"2":96.26,"3":126.2},"native":{}},
+"4194304 items, 10% kept in runs of 256, 256 steps":{"unit":"us","base":{"0":93.73,"1":131.3,"2":99.06,"3":111.7},"native":{}},
+"4194304 items, 50% kept, 8 steps":{"unit":"us","base":{"0":42.11,"1":83.07,"2":51.22,"3":109.9},"native":{}},
+"4194304 items, 50% kept, 256 steps":{"unit":"us","base":{"0":758.4,"1":436.3,"2":404.3,"3":431.3},"native":{}},
+"4194304 items, 1% kept, 8 steps":{"unit":"us","base":{"0":27.07,"1":53.59,"2":24.63,"3":35.61},"native":{}},
+"4194304 items, 10% kept, 8 steps":{"unit":"us","base":{"0":40.8,"1":69.75,"2":38.04,"3":76.43},"native":{}}}}

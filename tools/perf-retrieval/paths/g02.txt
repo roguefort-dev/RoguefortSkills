@@ -1,0 +1,632 @@
+== format-changed-in-several-passes
+P Kernels turn 32-bit floats that lie in planes, one for each channel, into 8-bit numbers with four channels side by side.
+K type conversion, planar, interleave, quantize
+S same
+0 a pass converts to 16-bit floats, a second one puts the channels side by side, a third one converts to 8 bits; barriers stand between them
+1 the first pass converts to 16-bit floats; one more pass puts the channels side by side and converts to 8 bits
+2 `ffmpeg-278` one pass loads a number from each plane, converts it and writes the four 8-bit numbers as one word
+> size: any | ^to 8 bits
+X result-copied-to-its-place | if the last pass only moves numbers and changes no type
+N C still goes through 16-bit floats in the registers, as A does in memory. Without this step a number can be rounded in another way.
+N If another kernel reads the 16-bit floats too, the first pass must stay.
+
+== hyperbolic-tangent-in-a-kernel
+M function-with-other-formulas-at-the-ends
+P A kernel applies the hyperbolic tangent to vectors of four 32-bit floats, some of which are so large that the result is 1 or -1.
+K tanh, activation function, divergence, saturate
+S within a small absolute error: D is wrong by up to about 0.0001, and C loses digits of numbers near zero
+0 each component goes through branches: four ranges with a polynomial each, and the sign of the input from 9 on
+1 `kfr-019` the coefficients of the four ranges are picked with select, then one polynomial runs for the whole vector
+2 `ncnnvk-011` the input is clamped to -9 and 9, then one formula with e = exp(2x): (e - 1) / (e + 1)
+3 {approximate} `volk-002` the input is clamped to -5 and 5, then a quotient of two short polynomials, and the result is clamped to -1 and 1
+4 `ncnnvk-011` the input is clamped to -9 and 9, then the built-in tanh
+> size: any | ^tanh
+X hyperbolic-sine-and-tangent | if the processor computes it
+X mish-in-a-kernel | if the function is Mish
+N One input in twenty lay far outside the middle.
+N The built-in tanh of the tested driver gave NaN for large inputs. Clamp the input, as E does.
+
+== mish-in-a-kernel
+M function-with-other-formulas-at-the-ends
+P A kernel applies the activation function Mish, x * tanh(ln(exp(x) + 1)), to vectors of four 32-bit floats.
+K softplus, divergence, overflow
+S within rounding; far below zero C and D give zero, where A and B give a tiny number
+A near | if large inputs can occur
+0 each component goes through branches: the full formula in the middle, x itself above 20, x * tanh(exp(x)) below -20
+7 all three formulas are computed for the whole vector, and select picks one for each component
+5 `ncnnvk-011` the full formula for the whole vector, with the input of exp limited to 10
+6 {near} `filament-026` the full formula for the whole vector, without a limit
+> hits: no input above 20 or below -20 | none outside$
+> hits: half of the inputs lie above 20 or below -20 | half outside$
+X hyperbolic-tangent-in-a-kernel | if only the tangent is needed
+N Without a limit exp overflows for large inputs, and the built-in tanh of the tested driver gave NaN for large ones.
+
+== groups-for-rows-longer-than-a-subgroup
+M groups-shaped-like-the-data
+P A kernel changes each item of a matrix by itself, and the size of its workgroup is taken from the matrix, whose rows are longer than a subgroup.
+K local size, workgroup_size, idle lanes, wave64
+S same
+6 48 lanes on one row, so that a quarter of a subgroup of 64 has no work
+1 `ncnnvk-045` the group is rounded up to 64 lanes on one row; lanes behind the end of the row return at once
+7 `mesa-169` 64 lanes by four rows, four full subgroups in one group
+4 8 by 8 lanes
+5 the rows are ignored: 64 lanes go over the matrix as one long list
+> shape: rows of about 100 items | rows of 100,
+> shape: rows of about 1,000 items; size: a few million items, which the cache holds | ^4194 rows of 1000,
+> shape: rows of about 1,000 items; size: tens of millions of items, beyond the cache | ^33554 rows of 1000,
+U rows of (6|20), | short rows have a page of their own
+X groups-for-rows-shorter-than-a-subgroup | if a row has fewer items than a subgroup has lanes
+X row-sums | if the items of a row are added up
+N The subgroup size was fixed at 64 for all versions. E works only if the rows lie without gaps.
+
+== groups-for-rows-shorter-than-a-subgroup
+M groups-shaped-like-the-data
+P A kernel changes each item of a matrix by itself, and the size of its workgroup is taken from the matrix, whose rows are shorter than a subgroup.
+K local size, workgroup_size, idle lanes, wave32
+S same
+0 rows of 20: a group of 20 lanes for each row
+8 rows of 6: a group of 6 lanes for each row
+1 `ncnnvk-045` the group is rounded up to 64 lanes, still for one row; lanes behind the end of the row return at once
+2 `mesa-169` rows of 20: 20 lanes by four rows
+3 `ncnnvk-045` `mesa-169` rows of 20: four rows, and the width is raised to 32 lanes
+9 `ncnnvk-045` `mesa-169` rows of 6: four rows, and the width is raised to 16 lanes
+4 8 by 8 lanes; lanes behind the end of the row return at once
+5 the rows are ignored: 64 lanes go over the matrix as one long list
+> shape: rows of about 20 items | rows of 20,
+> shape: rows of about 6 items | rows of 6,
+U rows of (100|1000), | long rows have a page of their own
+X groups-for-rows-longer-than-a-subgroup | if a row has more items than a subgroup has lanes
+X jobs-smaller-than-a-subgroup | if the items of a row depend on each other
+X row-sums | if the items of a row are added up
+N Rows of 20 were timed with subgroups of 64 and of 32 lanes, rows of 6 only with 64. H works only if the rows lie without gaps.
+
+== jobs-smaller-than-a-subgroup
+P Many small jobs of 4 to 32 numbers each, such as short transforms, whose lanes exchange numbers at every stage, run on a graphics processor.
+K batch, idle lanes, hadamard, small fft
+S same
+0 a workgroup for each job, one lane for each number, subgroups of 64
+1 `mesa-169` 64 lanes in a group, which hold as many jobs as fit, subgroups of 64
+2 `mesa-169` 256 lanes in a group, which hold as many jobs as fit, subgroups of 64
+3 `ggmlvk-059` each lane has a whole job in its registers, with the stages written out, subgroups of 64
+4 `ffx-049` as A, with subgroups of 32
+5 `ffx-049` `mesa-169` 32 lanes in a group, filled with jobs, subgroups of 32
+6 `ffx-049` `mesa-169` as B, with subgroups of 32
+7 `ffx-049` `mesa-169` as C, with subgroups of 32
+8 `ffx-049` `ggmlvk-059` as D, with subgroups of 32
+> shape: jobs of 4 numbers | ^jobs of 4,
+> shape: jobs of 8 numbers | ^jobs of 8,
+> shape: jobs of 32 numbers; size: a few million numbers, which the cache holds | ^jobs of 32, 4194304
+> shape: jobs of 32 numbers; size: tens of millions of numbers, beyond the cache | ^jobs of 32, 33554432
+X groups-for-rows-shorter-than-a-subgroup | if the items of a job do not depend on each other
+X row-sums | if a job only adds up its numbers
+N In A to C and E to H the lanes exchange numbers through shared memory. The job was a Walsh-Hadamard transform of whole numbers, which has only additions; dearer jobs shift the limits.
+
+== barriers-between-jobs-on-different-buffers
+M jobs-that-touch-different-buffers
+P Hundreds of dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before.
+K pipeline barrier, hazard tracking, compute graph, vulkan
+S same
+0 a barrier for all memory behind each dispatch
+1 a barrier behind each dispatch that names only the range written before it
+2 `ggmlvk-056` a barrier only if the ranges of the next dispatch overlap with a range used since the last barrier; it names what was written since then
+3 `ggmlvk-056` the last access is kept with each buffer; a barrier for a single buffer when its next use collides
+4 `ggmlvk-056` as C, but up to 20 dispatches that must wait are skipped, and later ones that touch nothing of them are taken forward
+5 `bevy-128` each dispatch gets a depth, the most barriers on any way to it; the dispatches are sorted by depth, with one barrier between two depths that names the ranges written
+6 `bevy-128` the same with a barrier for all memory between two depths
+> shape: one chain, each dispatch needs the one before | , 1 chain$
+> shape: 8 independent chains, recorded chain after chain | ^4 KB each, 8 chains$
+> shape: 64 independent chains, recorded chain after chain; size: 4 KB for each dispatch | ^4 KB each, 64 chains$
+> shape: 64 independent chains, recorded chain after chain; size: 1 MB for each dispatch | ^1 MB each, 64 chains$
+> shape: a net, where each dispatch needs results of two of the 40 before it | each, net$
+U ^(planning|stamps) | not the time of the dispatches on the device
+X time-of-single-dispatches-on-the-device | if the question is which dispatch takes the time
+N E to G change the order of the dispatches. Every access must be declared, also to scratch memory: one that is missing gives wrong results only now and then.
+N Commands can be recorded once and used often. If they are recorded anew each time, the search for overlaps costs time on the processor, most of all when many dispatches stand between two barriers.
+
+== time-of-single-dispatches-on-the-device
+M jobs-that-touch-different-buffers
+P Find out with time stamps where a run of hundreds of small dispatches spends its time, and disturb the run as little as possible.
+K profiler, timestamp query, gpu timing, instrumentation
+S within what is learned: A gives a time for each dispatch, B only one for each group
+A single | if the time of each single dispatch is needed
+7 a barrier and a time stamp behind each dispatch
+8 {single} `ggmlvk-065` time stamps only at the barriers that the program needs anyway, one time for the whole group between two of them
+> size: any | ^stamps
+U ^(1 MB|4 KB) each|^planning | not a measurement with stamps
+X barriers-between-jobs-on-different-buffers | if the question is where barriers are needed
+X time-shares-of-short-sections | if the program runs on the processor
+N The time is what the stamps of a run add up to. The nearer it is to the time of a run without stamps inside, the more the figures are worth. B too was clearly above that.
+N The run had 8 independent chains of dispatches of 4 KB, sorted so that one of each chain runs at the same time. A forces them to run one after the other.
+
+== largest-items-of-a-list-on-a-device
+P Find the K largest floats of a long list, with their places, on a graphics processor.
+K top-k, radix select, bitonic sort, argmax
+S within the order: E to G leave the K largest unordered. Which of several equal values is kept can differ too
+A unordered | if the K largest must stand in order
+0 the whole list is sorted, blocks of 1,024 in shared memory
+1 `ggmlvk-006` blocks of 256 are sorted in shared memory, the best K of each are kept, and the same goes on with these until one block is left
+2 `ggmlvk-006` the same with blocks of 1,024
+3 `ggmlvk-006` the same with blocks of 4,096
+4 {unordered} `ggmlvk-006` `ggmlvk-007` the same rounds with blocks of 1,024, but the limit of each block is found by counting digits of 4 bits, without a sort
+5 {unordered} `ggmlvk-006` `ggmlvk-007` the same with blocks of 2,048
+6 {unordered} `ggmlvk-007` the limit of the whole list is found by counting digits of 8 bits in four passes, then one pass keeps what is larger
+7 `ggmlvk-007` the same, and the K that are kept are sorted at the end
+8 only for K = 1: rounds in which 64 lanes search the largest of 4,096 items
+> use: only the largest item, K = 1 | ^1 of
+> size: about 65,000 items; use: K of about 40 | ^40 of 65536
+> size: millions of items; order: random; use: K of about 40 | ^40 of 4194304, random$ | H was not timed here. In the other cases with millions of items and K above 1 it was the fastest one that gives an order
+> size: millions of items; order: rising, or many equal values; use: K of about 40 | ^40 of 4194304, (rising|100 different)
+> size: millions of items; use: K of about 1,000 | ^1000 of
+U ^host: | the time of the host has a page of its own
+X largest-items-of-a-device-list-for-the-host | if the host needs the result
+X best-n-of-many-values | if the processor does the work
+N A block must hold at least twice K items, or the rounds do not end.
+N The floats are turned into whole numbers that sort in the same way. Leave out "not a number" first.
+
+== largest-items-of-a-device-list-for-the-host
+M largest-items-of-a-list-on-a-device
+P The host needs the few largest of millions of floats that a graphics processor has in its memory.
+K top-k, readback, bus transfer, quickselect
+S within the order of the items
+A copy | if the host has no copy of the list
+9 `tantivy-010` the whole list is copied to the host, where values above a limit go into a buffer of 2K that is cut to K when full
+10 `ggmlvk-006` the device sorts blocks of 1,024 and keeps the best of each, until one block is left; only K items are copied to the host
+11 {copy} `tantivy-010` the host searches its own copy of the list with the buffer of 2K, and the device does nothing
+> size: any | ^host:
+U ^\d+ of | the time on the device has a page of its own
+X largest-items-of-a-list-on-a-device | for faster ways on the device: B used one of the slower ones
+X best-n-of-many-values | for other ways on the processor
+N Timed with 4 million random floats and K = 40.
+
+== last-numbers-of-a-list
+P A kernel computes o[i] = 3 * a[i] + b[i] for lists whose length is no multiple of four, while the device loads vectors of four faster.
+K tail, remainder, vec4, padding
+S same
+A room | if the buffers have no room behind the last number
+0 each lane loads and stores single numbers
+1 a kernel copies both lists into buffers of vectors, then the work runs on these
+2 vectors of four for all full ones, and a small dispatch of its own for the last numbers
+3 vectors of four; the lane behind the last full one sees by a test that it has the rest, and does it number by number through a second binding of the same buffers
+4 {room} `ffmpeg-180` vectors of four over the end; the buffers are rounded up to full vectors, and nobody reads what is written there
+> size: a few hundred thousand numbers, which the cache holds | ^n=262145,
+> size: tens of millions of numbers, beyond the cache | ^n=16777219,
+U ^upload | the way to the device has a page of its own
+X list-packed-before-its-upload | if the host fills the buffers
+X vector-loop-tail | if the processor does the work
+X products-with-a-tile-past-the-end | if the work is a matrix product in tiles
+
+== list-packed-before-its-upload
+M last-numbers-of-a-list
+P The host sends a list of 32-bit floats to a kernel that reads vectors of four, and the length is no multiple of four.
+K staging, memcpy, padding, vec4
+S same
+A room | if the buffer on the device ends with the last number
+5 the numbers are copied into an array of vectors on the host first, then this array is sent
+6 {room} `ffmpeg-180` the list is sent as it is; only the buffer on the device is rounded up to full vectors
+> size: any | ^upload
+U ^n= | the time of the kernel has a page of its own
+X last-numbers-of-a-list | if the question is how the kernel handles the end
+X data-sent-to-a-kernel | if the question is which memory the list goes through
+N The numbers behind the end are whatever the buffer held. If the kernel uses them, as a sum does, write a neutral value there.
+
+== loop-with-a-count-from-data
+P Each lane loads up to 16 scores into a small local array and moves the four best to the front; the count is known only at run time.
+K unroll, top-k, mixture of experts, dynamic indexing
+S same
+A known | if the count is not known when the pipeline is built, or differs between lanes
+0 the loops run to the count, and the best score is read from the array through its index
+1 `duckstation-111` the loops run to 16, with a test in each step whether the place is used
+2 `ggmlvk-051` the loops run to 16, and unused places hold a very small number
+3 `ggmlvk-051` the same, and the best score so far stays in a variable, so that the array is not read through its index
+4 the loops run to the count, and the best score so far stays in a variable
+5 {known} `highway-063` a pipeline for each count, in which it is a constant
+6 {known} `highway-063` the same, and the best score so far stays in a variable
+> size: 16 scores, all places of the array | lanes, 16 scores$
+> size: 4 to 12 scores, the same count for all lanes | lanes, (12|4) scores$
+> size: a count of its own for each lane, from 4 to 16 | lanes, 4 to 16 scores$
+N The very small number must be below every real score. Minus infinity is not safe in every shader.
+N The fewer places are used, the more the fixed loop wastes.
+
+== matrix-product-by-tile-size
+P A matrix product on a graphics processor computes a block of neighbouring results in each lane; choose the size of the block.
+K gemm, register pressure, unroll and jam, vgpr
+S within rounding: the compiler can fuse products and sums in one version and not in another
+0 one result for each lane
+1 `cmsisdsp-005` 2 rows by 2 columns, loaded number by number
+2 `cmsisdsp-005` 1 row by 4 columns, loaded as vectors of four, as in all that follow
+3 `cmsisdsp-005` 2 rows by 4 columns
+4 `cmsisdsp-005` 4 rows by 4 columns
+5 `cmsisdsp-005` 8 rows by 4 columns
+6 `cmsisdsp-005` 4 rows by 8 columns
+7 `cmsisdsp-005` 8 rows by 8 columns
+8 `cmsisdsp-005` 8 rows by 16 columns, which nearly fills the registers
+9 `cmsisdsp-005` 16 rows by 8 columns, which nearly fills the registers
+10 `cmsisdsp-005` 8 rows by 16 columns, with subgroups of 32 lanes and not 64
+11 `cmsisdsp-005` 16 rows by 8 columns, with subgroups of 32 lanes and not 64
+> shape: all sides of about 1,000 | ^1024x1024 by
+> shape: a left matrix of about 4,000 x 4,000 and a right one of 64 columns | ^4096x4096 by
+X block-of-results-that-does-not-fit-the-registers | if the compiler moves values to scratch memory
+X matrix-product | if the lanes can share what they load
+N Each lane loads its rows and columns for itself here.
+
+== block-of-results-that-does-not-fit-the-registers
+M matrix-product-by-tile-size
+P A matrix product on a graphics processor computes so large a block of results in each lane that the compiler moves values to scratch memory.
+K spill, register pressure, vgpr, driver statistics
+S same
+15 16 rows by 16 columns for each lane, which spills
+14 16 rows by 12 columns, which spills too
+13 `ggmlvk-061` 16 rows by 8 columns, about the largest block that fits
+12 `ggmlvk-061` 8 rows by 8 columns, which leaves registers free
+> size: any | .
+X matrix-product-by-tile-size | if no version spills
+N Whether a kernel spills stands in the statistics of the driver: look for scratch memory.
+N All versions here were built without fused products and sums. With them the tested driver made kernels with wrong sums out of the blocks that spill, so compare the results.
+
+== matrix-product
+P Multiply two matrices of 32-bit floats on a graphics processor.
+K gemm, groupshared, subgroup broadcast, compute shader
+S within rounding: the compiler can fuse products and sums in one version and not in another
+0 a lane for each result, in groups of 8 by 8; every lane loads its row and its column
+1 the same in groups of 64 by 1
+2 `cmsisdsp-005` 4 by 4 results for each lane, loaded number by number
+3 `cmsisdsp-005` 4 by 4 results for each lane, loaded as vectors of four
+4 `ncnnvk-039` a group of 8 by 8 lanes loads tiles of 8 by 8 into shared memory and multiplies from there; one result for each lane
+5 `ncnnvk-039` the same with 16 by 16 lanes and tiles of 16 by 16
+6 `ncnnvk-039` `cmsisdsp-005` tiles of 32 by 32 in shared memory, and 4 by 4 results for each of 64 lanes
+7 `ncnnvk-033` the lanes of a subgroup of 64 load one number each of both tiles and fetch the others with subgroupShuffle; one result for each lane
+8 `ncnnvk-033` the same with subgroups of 32
+9 `ncnnvk-033` `cmsisdsp-005` shuffles with 4 by 4 results for each lane, subgroups of 64
+10 `ncnnvk-033` `cmsisdsp-005` the same with subgroups of 32
+11 `cmsisdsp-005` one column and 8 rows for each lane, subgroups of 64; all lanes load the same numbers of the left matrix
+12 `cmsisdsp-005` the same with subgroups of 32
+13 `ncnnvk-033` `cmsisdsp-005` one column and 8 rows for each lane, subgroups of 64; each number of the left matrix is loaded by one lane and handed to all with subgroupBroadcast
+14 `ncnnvk-033` `cmsisdsp-005` the same with subgroups of 32
+> shape: all sides of about 500 to 1,000 | ^(512x512|1024x1024) by
+> shape: a short inner side of about 32 | ^2048x32 by
+X matrix-product-by-tile-size | for the number of results that a lane computes
+X order-of-tiles-that-load-once | if the matrices are larger than the cache
+X matrix-product-in-16-bits | if the numbers may be rounded to 16 bits
+X multiply-large-matrices | if the processor does the work
+N The versions with subgroups need a fixed subgroup size and full subgroups. The sides must be multiples of the tile, or the end needs code of its own.
+
+== matrix-product-in-16-bits
+P Multiply two matrices on a graphics processor whose numbers may be rounded to 16-bit floats; the result has 32-bit floats.
+K fp16, half precision, float16, cooperative matrix
+S within the rounding of the inputs to 16 bits; with sums in 16 bits the error is more than ten times as large
+A short-sums | if sums in 16 bits are not exact enough
+A matrix-unit | if the device has no cooperative matrices
+0 32-bit floats everywhere; each lane loads for itself and computes 4 by 4 results
+1 `ncnnvk-039` 32-bit floats everywhere; tiles of 32 by 32 go through shared memory
+2 {approximate} `vkfft-021` as A, with inputs in 16 bits and all arithmetic in 32 bits
+3 {approximate} `ncnnvk-039` `vkfft-021` as B, with inputs in 16 bits; shared memory and arithmetic have 32 bits
+4 {short-sums approximate} `filament-115` as A, with inputs, products and sums in 16 bits
+5 {short-sums approximate} `ncnnvk-039` `filament-115` as B, with inputs, shared memory, products and sums in 16 bits
+6 {approximate} `vkfft-021` `ncnnvk-020` as C, but the inputs are bound as 32-bit words and unpacked
+7 {approximate} `ncnnvk-039` `vkfft-021` `ncnnvk-020` as D, but the inputs are bound as 32-bit words and unpacked
+8 {short-sums approximate} `filament-115` `ncnnvk-020` as E, but the inputs are bound as 32-bit words and unpacked
+9 {short-sums approximate} `ncnnvk-039` `filament-115` `ncnnvk-020` as F, but the inputs are bound as 32-bit words and unpacked
+10 {approximate} `ncnnvk-039` `vkfft-021` `ncnnvk-020` as H, and shared memory holds 16-bit floats too; the sums have 32 bits
+11 {matrix-unit approximate} `filament-091` the matrix instruction of the device with tiles of 16 by 16, inputs in 16 bits, sums in 32 bits
+12 {matrix-unit approximate} `filament-091` the same with 2 by 2 such tiles in a subgroup
+13 {short-sums matrix-unit approximate} `filament-115` the same with sums in 16 bits; its result has 16 bits too
+> shape: all sides of about 500 | ^512x512 by
+> shape: a left matrix of about 2,000 x 2,000 | ^2048x2048 by
+X matrix-product | if the numbers must keep 32 bits
+X sums-of-numbers-stored-in-16-bits | if the kernel only adds up a list
+N The longer the inner side, the larger the error of sums in 16 bits. They also overflow above 65,504.
+
+== order-of-tiles-that-load-once
+M matrix-product-larger-than-the-cache
+P A matrix product on a graphics processor loads each tile once into shared memory; choose in which order the workgroups take the tiles of the result.
+K gemm, cache blocking, loop interchange, panel
+S same
+0 the number of the workgroup goes down a column of tiles first, so that each group needs other rows of the left matrix than the one before
+1 the number goes along a row of tiles first, so that neighbouring groups read the same rows of the left matrix
+10 `eigen-048` 4 rows of tiles (512 KB of the left matrix, inner side 1,024) are used for all columns, then the next 4
+11 `eigen-048` 16 such rows of tiles, 2 MB
+12 `eigen-048` 64 such rows of tiles, 8 MB
+2 `eigen-048` 4 rows of tiles with an inner side of 4,096, 2 MB
+3 `eigen-048` 16 such rows of tiles, 8 MB
+4 `eigen-048` 64 such rows of tiles, 32 MB
+> shape: a left matrix of up to a few thousand rows | ^(1024x1024|4096x4096) by
+> shape: a left matrix of tens of thousands of rows | ^32768x1024 by
+X order-of-tiles-that-load-again | if each lane loads its rows and columns for itself
+X matrix-product | for the kernel itself
+X product-with-a-short-inner-size | if the processor does the work
+
+== order-of-tiles-that-load-again
+M matrix-product-larger-than-the-cache
+P In a matrix product on a graphics processor each lane loads its rows and columns for itself; choose in which order the workgroups take the tiles of the result.
+K gemm, cache blocking, loop interchange, panel
+S same
+5 the number of the workgroup goes down a column of tiles first, so that each group needs other rows of the left matrix than the one before
+6 the number goes along a row of tiles first, so that neighbouring groups read the same rows of the left matrix
+13 `eigen-048` 4 rows of tiles (512 KB of the left matrix, inner side 1,024) are used for all columns, then the next 4
+14 `eigen-048` 16 such rows of tiles, 2 MB
+15 `eigen-048` 64 such rows of tiles, 8 MB
+7 `eigen-048` 4 rows of tiles with an inner side of 4,096, 2 MB
+8 `eigen-048` 16 such rows of tiles, 8 MB
+9 `eigen-048` 64 such rows of tiles, 32 MB
+> shape: all sides of about 1,000 | ^1024x1024 by
+> shape: a left matrix of 32 MB or more | ^(4096x4096|32768x1024) by
+X order-of-tiles-that-load-once | if each number is loaded once into shared memory, which was faster in every measured case
+X matrix-product | for the kernel itself
+X product-with-a-short-inner-size | if the processor does the work
+
+== maximum-of-square-windows
+P Each output of a kernel is the maximum of a square window of an image, and the windows lie side by side.
+K max pooling, downsample, subgroupmax
+S same
+0 one lane for each output goes over its whole window
+1 `ggmlvk-060` a subgroup of 64 lanes shares one window and ends with subgroupMax
+2 `ggmlvk-060` the same with a subgroup of 32 lanes
+3 `ncnnvk-031` 256 lanes share one window; each subgroup of 64 writes its maximum into one shared slot, and one lane takes the largest slot
+4 a first dispatch takes maxima of 8 by 8, a second one the maxima of these, with one lane for each output
+5 `ggmlvk-060` the same first dispatch; in the second one a subgroup of 64 shares each output
+> size: windows of 3 x 3 to 8 x 8 | windows of (3x3|8x8)$
+> size: windows of 32 x 32 | windows of 32x32$
+> size: windows of 256 x 256 | windows of 256x256$
+X few-outputs-from-long-sums | if sums of long rows are needed
+N The fewer outputs there are, the more A leaves the device idle: it has only one lane for each.
+N Sums or means can be made in the same ways, but then floats are added in another order.
+
+== sums-of-numbers-stored-in-16-bits
+M numbers-stored-in-16-bits
+P A kernel adds up parts of 4,096 numbers of a long list of 32-bit floats, although 16 bits would hold each number well enough.
+K fp16, half precision, unpack2x16float
+S within the rounding of the numbers to 16 bits; sums in 16 bits have a far larger error
+A short-sums | if sums in 16 bits are not exact enough
+0 32-bit floats in memory and in the sum
+1 {approximate} `vkfft-021` vectors of 16-bit floats in memory, sums in 32 bits
+2 {short-sums approximate} `soundtouch-012` vectors of 16-bit floats in memory, sums in 16 bits
+3 {approximate} `vkfft-021` `ncnnvk-020` two 16-bit floats in each 32-bit word, unpacked after the load, sums in 32 bits
+4 {short-sums approximate} `ncnnvk-020` `soundtouch-012` two in each word, sums in 16 bits
+> size: about half a million numbers, which the cache holds | ^sum n=524288,
+> size: tens of millions of numbers, beyond the cache | ^sum n=33554432,
+U ^filter | the filter has a page of its own
+X filter-over-numbers-stored-in-16-bits | if the kernel is a filter that writes a list
+X matrix-product-in-16-bits | if the kernel is a matrix product
+N The tested driver loads a vector of four 16-bit floats number by number, but a pair of words at once.
+N 16-bit floats end at 65,504 and have about three decimal digits.
+
+== filter-over-numbers-stored-in-16-bits
+M numbers-stored-in-16-bits
+P A kernel runs a filter with 16 coefficients over a long list of 32-bit floats and writes a list, although 16 bits would hold the numbers well enough.
+K fp16, half precision, unpack2x16float, fir
+S within the rounding of input and output to 16 bits; arithmetic in 16 bits adds more error
+A short | if arithmetic in 16 bits is not exact enough
+0 32-bit floats in memory and in the arithmetic
+1 {approximate} `vkfft-021` vectors of 16-bit floats in memory, arithmetic in 32 bits
+2 {short approximate} `filament-115` vectors of 16-bit floats in memory, arithmetic in 16 bits
+3 {approximate} `vkfft-021` `ncnnvk-020` two 16-bit floats in each 32-bit word, unpacked after the load and packed before the store; arithmetic in 32 bits
+4 {short approximate} `ncnnvk-020` `filament-115` two in each word, arithmetic in 16 bits
+> size: any | ^filter
+U ^sum | the sum has a page of its own
+X sums-of-numbers-stored-in-16-bits | if the kernel only adds up the list
+X matrix-product-in-16-bits | if the kernel is a matrix product
+N The tested driver loads a vector of four 16-bit floats number by number, but a pair of words at once. In the cache B and C were therefore slower than A.
+N Two lanes must not write the two halves of one word. Here each lane writes four numbers.
+
+== packed-matrix-by-few-vectors
+P A matrix in packed blocks of 4-bit codes, each block with its scales, is multiplied with 1 to 16 vectors by a kernel.
+K dequantize, quantized weights, gguf, gemv
+S same
+0 the loop over the vectors stands outside, so that a lane decodes its row once for each vector
+1 `ggmlvk-001` the loop over the vectors stands inside: each word is decoded once and goes into the sums of all vectors
+2 a lane for each pair of row and vector, which decodes the row for itself
+3 {memory} a first dispatch decodes the whole matrix into a buffer of 32-bit floats, a second one multiplies
+> size: any | .
+X products-of-packed-bytes | if the matrix has whole bytes and the vectors are rounded too
+X product-of-half-byte-codes | if the processor does the work
+N The sums of all vectors must fit into the registers. With more than 16 vectors take them in groups.
+N D decoded the matrix anew in each run. If the floats can stay, only its second dispatch counts, but they take eight times the memory of the codes.
+
+== pairs-under-a-mask-for-many-heads
+P Several heads each go over all pairs of N queries and N keys in a kernel, and a mask of N x N words, the same for all heads, says which pairs count.
+K attention mask, causal, bitmap, transformer
+S same
+0 each lane loads the word of each pair and tests it
+1 no test: each product is multiplied by the word of the mask
+2 each lane loads the 64 words of a block of its row first and skips the block if none is set
+3 `filament-101` a first dispatch marks each block of 64 x 64 pairs as hidden, visible or mixed; the heads test single pairs only in mixed blocks
+4 `polars-116` a first dispatch packs the mask into bits; the heads skip empty words, take full words without a test and test each bit of the others
+5 `polars-116` the same, but in the other words firstTrailingBit goes from one set bit to the next
+> size: any | .
+X sum-under-a-mask-word | if the processor adds up values under a mask
+X few-kept-keys-for-many-queries | if the mask keeps the same few keys for many queries
+N The mask was new in every run, so the first dispatch belongs to the times of D to F. If the mask stays the same, it is needed only once.
+N In B a hidden pair must hold a finite number, because infinity times zero is not a number.
+
+== results-of-several-channels-read-by-the-host
+M processor-waits-for-each-result
+P The host copies the results of several channels from the device to its own memory and needs all of them together.
+K fence, readback, queue submit, vkwaitforfences
+S same
+0 each copy is handed over alone, and the host waits for it before the next one
+1 `dolphin-236` all copies are handed over one after the other, then the host waits for the last one
+2 `seastar-095` each copy has a fence, and the host waits for them from the last to the first
+3 `flycast-126` all copies stand in one command buffer, which is handed over once, with one wait
+> size: any | ^reads
+U ^steps | steps with work of the host between them have a page of their own
+X host-prepares-the-next-step-of-the-device | if the host has other work meanwhile
+X results-read-by-the-host | for the kind of memory
+N Timed with 8 copies of 16 KB. All of them went to one queue, which works in order, so that the last fence stands for all.
+
+== host-prepares-the-next-step-of-the-device
+M processor-waits-for-each-result
+P The device computes a row of steps, and the host prepares the next step and reads the results.
+K fence, pipelining, overlap, cpu gpu sync
+S same
+4 the host waits right after it has handed over a step, then prepares the next one
+5 `dolphin-236` the host prepares the next step first and waits only where it reads a result
+> use: the host has about as much work for a step as the device | 1 ms of preparation
+> use: the host has nothing to prepare | no preparation
+U ^reads | several copies at once have a page of their own
+X results-of-several-channels-read-by-the-host | if several results are needed at the same time
+X finished-commands-and-other-host-work | if the commands themselves are still being recorded
+N What the host prepares must not change memory that the running step still reads.
+
+== products-of-packed-bytes
+P A kernel multiplies a matrix with vectors, both stored as signed bytes with a scale for each block of 32 numbers.
+K int8, quantized, dot4i8packed, integer dot product
+S within rounding: from D on the scales are multiplied once for each block and not with each number
+0 each byte is loaded alone, turned into a float and scaled
+1 the 32-bit word is loaded again for each byte, which is shifted out of it, turned into a float and scaled
+2 `ispc-047` each word is loaded once and gives four bytes, which are turned into floats and scaled
+3 `ispc-047` the same, but the scale is multiplied into the sum of a block; a stored sum of the vector block takes care of the offset
+4 `lucene-090` each byte is loaded alone; the products are whole numbers, and scale and stored sum come once for each block
+5 `ispc-047` `lucene-090` each word gives four bytes, the rest as E
+6 `lucene-090` `redis-133` the instruction dot4I8Packed multiplies and adds four pairs of bytes in two words, the rest as E
+7 `lucene-090` `redis-133` the same, and four words are loaded at once
+8 `lucene-090` `redis-133` as H, but the sum begins with the bits of a large float, so that a subtraction replaces the conversion to a float
+> size: any | .
+X packed-matrix-by-few-vectors | if the vectors are floats and the matrix has 4-bit codes
+X product-of-rounded-vectors | if the processor does the work
+N The offset of the matrix needs the sum of each block of the vectors, stored beside their scale. This was not timed.
+
+== products-with-a-tile-past-the-end
+P A matrix product on a graphics processor computes 4 by 4 results for each lane, and the sides of the result need not be multiples of four.
+K bounds check, edge tile, zero padding, robust access
+S same
+A padding | if the matrices cannot get spare rows of zeros
+0 each load is tested against the end, and gives zero behind it
+2 `ffmpeg-269` one test for each lane: a tile that lies inside runs a loop without tests, the others run the loop with tests
+3 {padding} `ffmpeg-180` the matrices have up to 3 rows or columns of zeros at the end; nothing is tested, and the result has room for full tiles too
+4 `ffmpeg-171` the last tile is moved back until it ends at the edge, and stores only what the tile before it does not
+> shape: sides that are multiples of four | ^1024x1024$
+> shape: sides that are no multiples of four | ^1025x1025$
+X last-numbers-of-a-list | if the kernel goes over a plain list
+X filter-with-borders-on-a-device | if the kernel is a filter that reads across the edge of a picture
+X matrix-product | for the product itself
+N D needs sides of at least four. The switch for robust buffer access in the driver changed nothing here.
+
+== rare-shape-in-the-main-path
+P A kernel rotates pairs of numbers by an angle for each row; usually four packed rows share one angle, but for a rare shape each has its own.
+K rotary embedding, rope, pipeline variant, uber shader
+S same
+0 cosine and sine are vectors of four for every shape; a test decides how they are filled, then one formula follows
+1 `haproxy-088` the test leads to a block of its own for the rare shape, and the usual shape uses single numbers
+2 `ppsspp-016` a pipeline for each shape, and the host chooses
+> size: any | .
+X both-sides-of-a-branch-load-the-same | if both sides of a test do nearly the same
+X blocks-beyond-the-edge-of-a-picture | if the rare case is a block at the edge
+N The shape was the same for all lanes of a dispatch. On this device no version gained anything; another driver was reported to lose time with A.
+
+== result-copied-to-its-place
+P A kernel computes rows of numbers, and each row has to go to a place that a table gives.
+K permutation, scatter, intermediate buffer, reorder
+S same
+0 the result goes to a temporary buffer, and a second dispatch copies each row to its place
+2 the same, but a copy command of the device replaces the second dispatch; only for rows that stay in order
+1 `haproxy-070` `kfr-040` the kernel looks up the place of the row and writes there at once
+> size: any | ^\d+ MB, (in order|scattered), light, \d+ times$
+U temporary kept | a temporary that is needed elsewhere has a page of its own
+X result-needed-in-two-places | if somebody else reads the temporary buffer
+X format-changed-in-several-passes | if the passes also change the type of the numbers
+N The output must be another buffer than the input, because its places can still hold numbers that were not read yet.
+
+== result-needed-in-two-places
+M result-copied-to-its-place
+P A kernel computes rows of numbers, which are needed both in the order of the input and in an order that a table gives.
+K permutation, scatter, duplicate output
+S same
+0 the kernel writes them in the first order, and a second dispatch copies each row to its other place
+1 `kfr-040` the kernel writes each number twice, to both places
+> size: any | temporary kept
+U ^\d+ MB, (in order|scattered), light, \d+ times$ | a result with one place has a page of its own
+X result-copied-to-its-place | if only the second order is needed
+
+== results-read-by-the-host
+P A kernel writes a result, and the host needs it in an ordinary array of its own.
+K readback, download, host cached, staging, pcie
+S same
+A once | if the kernel reads its result again or writes a place more than once
+6 the kernel writes into device memory that the host has mapped, and the host copies from there with an ordinary copy
+0 `mesa-178` the same, but the host copies with streaming loads (MOVNTDQA)
+1 the kernel writes into device memory, and the device copies the result into host memory that is not cached
+2 `ffmpeg-249` `pcsx2-227` the same, but into host memory of the cached kind
+3 `ffmpeg-249` `pcsx2-227` as D, but the kernel writes into the device memory that the host could see too
+4 `ffmpeg-249` `pcsx2-227` as D, but the copy runs on the transfer queue, which waits for the kernel
+5 {once} `pcsx2-227` the kernel writes straight into cached host memory
+> size: any | .
+X data-read-back-from-uncached-memory | if only the copy by the processor is the question
+X halves-read-back-as-floats | if the result has 16-bit floats and the host needs 32 bits
+X data-sent-to-a-kernel | if the data go from the host to the device
+X results-of-several-channels-read-by-the-host | if there are several results at once
+N The host asked for the end of the work without sleeping. A was timed only up to 64 KB, because it is so slow.
+
+== row-sums
+P Add up every row of a matrix on a graphics processor, when there are thousands of rows or more.
+K sum over an axis, subgroupadd, local size
+S within rounding: the numbers of a row are added in another order
+9 a group of 64 lanes for each row, subgroups of 64; subgroupAdd gives the sum
+3 `ncnnvk-031` the same with subgroups of 32; each subgroup writes its sum into one shared slot, and one lane adds the slots
+8 a group of 48 lanes for each row, subgroups of 64
+2 `ncnnvk-031` a group of 48 lanes for each row, subgroups of 32
+10 `ncnnvk-031` a group of 96 lanes for each row, subgroups of 64
+4 `ncnnvk-031` a group of 96 lanes for each row, subgroups of 32
+11 `ggmlvk-057` `ncnnvk-031` a group of 128 lanes for each row, subgroups of 64
+5 `ggmlvk-057` `ncnnvk-031` a group of 128 lanes for each row, subgroups of 32
+7 `mesa-169` a group of 64 lanes holds several rows, one number for each lane; a running sum over the subgroup of 64 gives each row as a difference
+1 `mesa-169` the same with subgroups of 32
+6 `ggmlvk-059` one lane adds a whole row, subgroups of 64
+0 `ggmlvk-059` one lane adds a whole row, subgroups of 32
+> shape: rows of 4 numbers | rows of 4$
+> shape: rows of 16 numbers | rows of 16$
+> shape: rows of 64 numbers | rows of 64$
+> shape: rows of about 1,000 numbers | rows of 1024$
+X few-outputs-from-long-sums | if there are few rows, or the rows are much longer
+X filter-output-by-a-whole-group | if each sum is one of products with the same weights
+X groups-for-rows-shorter-than-a-subgroup | if the items of a short row are not added up
+N The difference of two running sums in I and J loses digits if other rows of the group have much larger numbers.
+N The numbers of a row lie side by side. If the sums go down columns, neighbouring lanes read neighbouring numbers, and one lane for each sum stays best for longer.
+
+== rows-of-a-batch-in-shared-memory
+P A workgroup computes the Fourier transforms of 4 or 16 rows of a batch, each 256 numbers long, and the lanes exchange numbers through shared memory.
+K fft, lds, bank conflict, stockham
+S same
+0 the rows lie one after the other in shared memory, and neighbouring lanes work on neighbouring rows
+1 `vkfft-020` number i of all rows lies side by side, and neighbouring lanes work on neighbouring rows
+2 `ggmlvk-031` as A, with one unused slot behind each row
+3 `ggmlvk-031` as A, with one unused slot after every 32
+4 the rows lie one after the other, and neighbouring lanes work on neighbouring numbers of one row
+5 number i of all rows lies side by side, but neighbouring lanes work on neighbouring numbers of one row
+> size: any | rows per workgroup
+U columns per workgroup | columns of a matrix have a page of their own
+X columns-of-a-matrix-in-shared-memory | if the group transforms columns of a matrix
+X columns-of-a-tile-in-shared-memory | if a tile is written by rows and read by columns
+
+== columns-of-a-matrix-in-shared-memory
+M rows-of-a-batch-in-shared-memory
+P A workgroup computes the Fourier transforms of 4 or 16 neighbouring columns of a matrix, as in a pass of a long transform, and exchanges numbers through shared memory.
+K fft, lds, bank conflict, stockham
+S same
+0 the columns lie one after the other in shared memory, and neighbouring lanes work on neighbouring columns
+1 `vkfft-020` number i of all columns lies side by side, and neighbouring lanes work on neighbouring columns
+2 `ggmlvk-031` as A, with one unused slot behind each column
+3 `ggmlvk-031` as A, with one unused slot after every 32
+4 the columns lie one after the other, and neighbouring lanes work on neighbouring numbers of one column
+5 number i of all columns lies side by side, but neighbouring lanes work on neighbouring numbers of one column
+> shape: 16 columns in a group | ^16 columns per workgroup
+> shape: 4 columns in a group | ^4 columns per workgroup
+U rows per workgroup | rows of a batch have a page of their own
+X rows-of-a-batch-in-shared-memory | if the group transforms rows that lie one after the other
+X columns-of-a-tile-in-shared-memory | if a tile is written by rows and read by columns
+N E and F load numbers from memory that lie a whole row of the matrix apart, which costs far more than the order in shared memory.
+
+== barriers-planned-by-the-host
+M jobs-that-touch-different-buffers
+P Before thousands of dispatches are recorded, the host works out where barriers have to stand. The time is that of the host for one plan.
+K hazard tracking, compute graph, command recording, vulkan
+S within where the barriers stand: the plans differ, and so does the time on the device; all give right results
+2 `ggmlvk-056` the ranges of each dispatch are compared with all ranges used since the last barrier
+3 `ggmlvk-056` the last access is kept with each buffer, and only the buffers of the dispatch are looked at
+4 `ggmlvk-056` as A, but up to 20 dispatches that must wait are skipped, and later ones that touch nothing of them are taken forward
+5 `bevy-128` each dispatch gets a depth from those whose results it reads; then the dispatches are sorted by depth
+> shape: at most a few dozen dispatches between two barriers | ^planning 4096 jobs, 16 chains
+> shape: about a thousand dispatches between two barriers | ^planning 4096 jobs, 1024 chains
+U ^(1 MB|4 KB) each|^stamps | not the time of the host for a plan
+X barriers-between-jobs-on-different-buffers | if the time on the device is the question, which usually weighs more
+N A barrier behind each dispatch needs no plan at all, but on the device it was the slowest form.
+N A plan that is kept with the recorded commands is paid once.

@@ -1,0 +1,6 @@
+{"gpu":"RX 6800 XT","versions":["all-sums-first","sums-beside-their-use","formed-again","formed-again-from-arrays"],"cases":{
+"output 4x4, 131072 blocks, f32":{"unit":"us","base":{"0":154,"1":116.6,"2":219.3,"3":220.4},"native":{}},
+"input 8x8, 131072 blocks, f32":{"unit":"us","base":{"0":1226,"1":902.9,"2":856.7,"3":931},"native":{}},
+"input 6x6, 131072 blocks, f32":{"unit":"us","base":{"0":228,"1":232.3,"2":231.1,"3":286.5},"native":{}},
+"output 4x4, 32768 blocks, f32":{"unit":"us","base":{"0":45.45,"1":39.37,"2":72.39,"3":71.28},"native":{}},
+"input 8x8, 32768 blocks, f32":{"unit":"us","base":{"0":322.8,"1":195.5,"2":199,"3":239.6},"native":{}}}}

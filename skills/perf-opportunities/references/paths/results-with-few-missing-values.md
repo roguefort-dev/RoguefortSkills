@@ -28,6 +28,7 @@ Search words: validity bitmap, null bitmap, nullable, two pass
 - See the path `aggregate-with-missing-values` if the column is only read and added up.
 - See the path `smallest-of-a-column-with-missing-values` if the column is only read for its smallest value.
 - See the path `rows-put-at-places-with-their-bits` if existing items are copied to other places.
+- See the path `sums-per-group-with-rare-gaps` if the values are added up for each group.
 - C counts as the same result if no bitmap means that all rows are there. Readers of the column can then leave out their own tests; that was not timed.
 - E runs the function on every row. Give it a harmless input where the real one is not allowed, such as 1 in place of a divisor of 0.
 - In D the value of a missing row must be chosen without a branch. The compiler may turn the choice into a branch; look at the machine code if the missing rows lie at random.

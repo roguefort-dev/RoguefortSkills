@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["test-each-item","bits","list","list-atomic-per-subgroup","list-atomic-per-item"],"cases":{
+"65536 items, 1% kept":{"unit":"us","base":{"0":2543,"1":190.5,"2":116.9,"3":115.1,"4":116.6},"native":{}},
+"65536 items, 100% kept":{"unit":"us","base":{"0":5017,"1":1914,"2":4475,"3":4475,"4":8194},"native":{}},
+"65536 items, 10% kept":{"unit":"us","base":{"0":3198,"1":928.8,"2":944,"3":952,"4":1002},"native":{}},
+"65536 items, 50% kept":{"unit":"us","base":{"0":4336,"1":2574,"2":2855},"native":{}}}}

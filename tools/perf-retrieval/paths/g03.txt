@@ -1,0 +1,476 @@
+== rows-shifted-and-scaled-by-their-statistics
+P A compute kernel brings each row of a matrix to mean zero and deviation one: mean, variance, then every number minus the mean and divided by the deviation.
+K layer norm, normalization, standard score
+S within rounding
+A near-zero | if the mean may be far from zero
+0 four dispatches with a barrier between them: mean, squared distances into a buffer, their sum, then the division
+1 `mgba-124` three dispatches: the squared distances are added up at once and never stored
+2 `polars-058` two dispatches: one workgroup for each row reads it once, in pieces of up to 512 numbers kept in registers, and merges mean and squared distances of the pieces; the second dispatch applies them
+3 `ncnnvk-035` one dispatch: a workgroup reads its row for the mean, again for the variance, and again to write the result
+4 {near-zero} `ncnnvk-035` `volk-020` one dispatch, the statistics in one read: sum and sum of squares
+5 `ncnnvk-035` `volk-020` the same, but the first number of the row is subtracted before the sums
+6 `ncnnvk-035` `polars-058` one dispatch, the statistics in one read: pieces of the row are merged as in C
+7 `faiss-090` `polars-058` three dispatches: a workgroup for each tile of 512 numbers, a merge of the tiles of a row, then the division
+8 `faiss-090` `polars-058` the same with tiles of 4,096 numbers
+> size: rows of about 64 numbers | ^\d+ rows of 64,
+> size: thousands of rows of about 1,000 numbers, 16 MB in all | ^4096 rows of 1024,
+> size: thousands of rows of about 1,000 numbers, 128 MB in all | ^32768 rows of 1024,
+> size: at most a few dozen rows, each of 65,536 numbers or more | ^(1|64) rows of
+N E loses its digits if the mean is large against the deviation. With a mean of 1,000 its error was too large to be timed at all. F was not tested there; it relies on a first number that lies near the others.
+N One workgroup for each row uses only its own lanes. With few rows most of the device has nothing to do, so split the rows into tiles.
+X sum-needed-by-the-next-pass | if the row is first made by another pass, and a single sum over it is needed
+X variance-of-array | if a processor does it, or only the variance is wanted
+X variance-of-whole-numbers | if a processor needs the variance of whole numbers
+
+== rows-without-gaps-read-by-a-workgroup
+P Each workgroup copies a block of rows to shared memory and back, and works out row and column of every item, although the rows lie without gaps.
+K row stride, linear index, unroll, address calculation
+S same
+A fixed | if the row length is known only when the kernel runs
+1 row length and stride come as push constants; each access divides by the length and takes the remainder
+0 {fixed} the same with length and stride as constants in the kernel
+4 `vkfft-012` `kfr-024` the length is a push constant; the index of the first item is worked out once, and each further access adds the number of lanes
+2 {fixed} `vkfft-012` constants; one start for the block, and the loop counter is added to it
+3 {fixed} `vkfft-012` `kfr-024` constants; the index moves on by the number of lanes
+5 {fixed} `vkfft-012` constants, and no loop: every access stands in the code with its fixed distance from the first one
+> size: any | .
+N C to F are right only if the stride equals the row length. Let the host test that and keep the general kernel for other strides.
+N F needs a register for each load that is under way, so it takes many more registers than a loop. If the kernel holds much else, look for spills.
+
+== running-sum-of-a-long-list
+P On a graphics processor every item of one long list needs the sum of all items up to it.
+K prefix sum, cumulative sum, scan
+S same
+0 one workgroup walks through the whole list, 64 items at a time
+1 `bevy-147` three dispatches: running sums inside blocks of 1,024, running sum of the block totals, then the total before each block is added to its items
+3 `bevy-147` the same with blocks of 4,096
+5 `bevy-147` as B, but the sums inside a block go through shared memory and not through a subgroup operation
+2 `bevy-147` three dispatches: only the total of each block of 1,024, running sum of the totals, then running sums that begin with the total before the block; each result is written once
+4 `bevy-147` the same with blocks of 4,096
+6 `bevy-147` two dispatches: running sums inside blocks of 1,024, then each workgroup adds up the totals before its block itself and adds that to its items
+8 `bevy-147` the same with blocks of 4,096
+12 `bevy-147` the same with blocks of 16,384
+7 `bevy-147` two dispatches: only the totals of blocks of 1,024, then each workgroup adds up the totals before its block itself and writes the running sums
+9 `bevy-147` the same with blocks of 4,096
+13 `bevy-147` the same with blocks of 16,384
+10 `bevy-147` `onetbb-001` as E, but a block whose start is known already is finished in the first dispatch, and the last one leaves it out
+11 `bevy-147` `onetbb-001` the same with blocks of 4,096
+> size: about 1 million items | ^1048576 items$
+> size: about 4 million items | ^4194304 items$
+> size: about 67 million items (256 MB) | ^67108864 items$
+N In the test only the first block knew its start early, so what M and N gain with the longest list does not come from blocks that were finished early. The reason was not found.
+N In G to L every workgroup reads all totals before its own block, so that work grows with the square of the number of blocks. It was used for up to 4,096 blocks.
+N M and N keep a mark in the highest bit, so their sums must stay below 2^31.
+X running-sum-on-threads | if threads of a processor do it
+
+== same-commands-recorded-every-run
+P A program records the same or nearly the same list of a few thousand small dispatches for the device again in every run.
+K command buffer, descriptor set, bind, vulkan
+S same
+A number | if nothing tells the program that the list has changed
+0 every dispatch writes its descriptors, then sets pipeline, descriptors and push constants
+1 `dolphin-123` `sqlite-052` each dispatch keeps its descriptor set from run to run; it is written only if its buffers differ or the counter of destroyed buffers has moved
+2 `dolphin-123` `sqlite-052` the same, and pipeline, descriptors and push constants are set only if they differ from the dispatch before
+3 no descriptor sets: the buffers are pushed into the commands for every dispatch
+4 `dolphin-083` the whole list is compared with the one of the last run; if it is equal, the kept commands are handed over again, or else recorded as in B
+5 `dolphin-083` the same, but a hash of the list is compared
+6 {number} `dolphin-083` the same, but only a number is compared, which the program raises with each change of the list
+> rate: the list is the same in every run | same graph
+> rate: something in the list changes in every run; order: most dispatches use pipeline, buffers and constants of the one before | changed
+N The times end when the device is done. Its own work is a large part of them; the time of the host alone falls much further with kept commands.
+N Kept commands end with any buffer they name, and they must not be handed over again while they still run.
+N If changes are rare but do happen, keep the commands and record as in C when they do not fit. This mix was not measured.
+N Two different lists with one hash would run the wrong commands in F.
+X draws-that-change-a-few-settings | if pictures are drawn and only a few settings change between draws
+
+== second-operand-that-repeats
+P A compute kernel adds two lists of whole numbers; the second may be shorter and repeat, so its index is a remainder by a length known at run time.
+K broadcast, modulo, wrap around, loop unswitching
+S same
+A int64 | if the device has no 64-bit whole numbers
+0 every item takes the remainder of its index
+1 a function tests for each item whether the length is full, a power of two or neither, and then takes the index, a mask or the remainder
+2 `mesen2-010` the same tests stand once before three separate loops
+3 `ppsspp-016` the host makes the tests and takes one of three kernels
+4 {int64} `mimalloc-028` the remainder is made with a 64-bit reciprocal of the length
+> shape: each lane handles 16 items in a loop | 16 per lane$
+> shape: each lane handles a single item | 1 per lane$
+N Without the remainder the kernel was not faster here. The test for each item is the one form to avoid.
+X divide-by-one-run-time-number | if a processor divides, or the division is most of the work
+
+== short-lists-sorted-on-a-device
+P A compute kernel sorts many short lists with a bitonic network and gives the positions of the items in rising order of their keys.
+K argsort, sorting network, top-k
+S same
+A lanes | if the lanes of a subgroup cannot exchange values directly
+0 always the network for 1,024 items; only positions move in shared memory, and each comparison fetches both keys from the buffer
+5 the same network, but the keys lie in shared memory and move together with the positions
+1 the network for the next power of two above the length of the list; keys are fetched as in A
+2 `ggmlvk-008` the network for the next power of two, and the keys move together with the positions
+3 `ggmlvk-008` `mesa-169` the same, and a workgroup of 64 lanes sorts as many lists side by side as it has lanes for
+4 {lanes} `ggmlvk-055` one item in each lane; the lanes of a subgroup exchange key and position directly, without shared memory
+> size: lists of about 32 items | lists of 32$
+> size: lists of about 100 to 700 items | lists of (100|700)$
+N The keys of a list were all different. A network does not keep the order of equal keys: compare the position as well if that matters.
+N The places behind the end of a list are filled with a key that sorts behind every real one, also behind infinity.
+X short-lists-by-falling-score | if a processor sorts them
+X sort-few-small-items | if a processor sorts a handful of numbers
+
+== small-copy-after-each-large-step
+P A graphics processor does step after step, and after each one a result is copied to memory of the host.
+K submission, readback, command buffer, transfer queue
+S within the moment at which a copy can be read; the copies are the same
+A end | if a copy is needed before the last step is done
+A second-queue | if the device has no queue of its own for copies
+0 step and copy are handed over as two submissions
+1 `flycast-126` step and copy stand in one submission, with a barrier between them
+2 {end} `flycast-126` all steps and all copies stand in one submission
+3 {second-queue} the copy goes to the queue for copies and waits there for its step, while the next step runs already
+> size: small copies (16 KB); use: nobody waits for a single copy | small copies$
+> size: small copies (16 KB); use: the host reads each copy and answers before the next step | answered$
+> size: large copies (8 MB) | copies of 8 MB$
+N D needs a place of its own for the result of each step, or the next step writes over what is still being copied.
+N The longer a step takes, the less the extra submission matters.
+X end-of-a-job-on-the-device | if the question is how the host learns that a job is done
+
+== small-items-with-a-dispatch-each
+P Many small items (channels, blocks) need the same work on the device, only some of them may be active, and the others must keep their old output.
+K batch, push constant, indirect dispatch, workgroup
+S same
+A known | if only the device knows which items are active
+0 {known} a dispatch for each active item, with its number in a push constant; pipeline and buffers are set each time
+1 {known} the same, but pipeline and buffers are set once
+5 `vkfft-034` one dispatch over all items without a test; the item number comes from the number of the workgroup (only if all are active)
+2 `vkfft-034` one dispatch over all items; a workgroup looks up a flag and leaves if its item is not active
+3 {known} `vkfft-034` one dispatch over the active items; the host writes a list of them, and the workgroup looks its item up there
+4 `ffx-046` a first dispatch writes the list and the size of the second one, which is started indirectly
+> rate: all items are active | 100% active
+> size: up to a few hundred items; rate: about a quarter is active | ^(16|256) .*25% active
+> size: many thousands of items; rate: about a quarter is active | ^16384 .*25% active
+> rate: about a quarter is active; use: recording, handing over and waiting count too | ^recorded:
+N One dispatch for all is right only if the items do not depend on each other.
+N The number of workgroups in one dispatch has a limit, so very many items need several dispatches.
+X dear-work-for-a-few-items | if single lanes, not whole workgroups, have nothing to do
+
+== small-transform-in-a-local-array
+P Each lane of a compute kernel transforms 8 to 32 values that it keeps in a local array.
+K walsh-hadamard, butterfly, unroll, scratch memory
+S same
+A fixed | if the number of values is known only when the kernel runs
+0 the number of values is a push constant, and loops run over the array
+1 {fixed} `highway-063` the same loops with the number as a constant in the kernel
+2 {fixed} `highway-063` `fftw-020` a generator writes every step without a loop; the array stays, all indices are constants
+3 {fixed} `highway-063` `fftw-020` a generator writes every step without a loop, with a variable for each value
+> size: any | .
+N With a constant length the driver unrolled the loops itself. If yours does not, look at the scratch memory that it reports and write the steps out.
+X transform-for-several-block-sizes | if the values lie in shared memory
+X filter-with-sizes-as-arguments | if the sizes that could be constants belong to a filter
+
+== sum-needed-by-the-next-pass
+P One pass of a compute kernel adds two arrays, and the next divides the result by its root mean square, which needs a sum over everything.
+K rms, partial sums, normalize
+S within rounding
+A result-only | if the sums of the two arrays are needed later
+0 three dispatches: add, one workgroup for each row adds the squares, divide
+1 `faiss-090` four dispatches: add, a workgroup for each tile of 1,024 adds the squares, merge, divide
+5 `faiss-090` the same with tiles of 4,096
+2 `ggmlvk-050` two dispatches: the pass that adds also leaves a sum of squares for each tile of 1,024; in the next, every workgroup adds up all of these itself
+6 `ggmlvk-050` the same with tiles of 4,096
+9 `ggmlvk-050` the same with tiles of 16,384
+3 `ggmlvk-050` `faiss-090` three dispatches: the pass that adds leaves the sums of tiles of 1,024, a short pass merges them, then divide
+7 `ggmlvk-050` `faiss-090` the same with tiles of 4,096
+4 {result-only} `mgba-124` `faiss-090` the added arrays are never stored: the first pass adds them for the sums of tiles of 1,024, a short pass merges, the last pass adds them again and divides
+8 {result-only} `mgba-124` `faiss-090` the same with tiles of 4,096
+10 `ncnnvk-035` one dispatch: one workgroup for each row adds, sums and divides
+> size: one long row, a million numbers or more | ^1 rows of
+> size: a thousand rows or more, each of 1,000 to 4,000 numbers | ^(1024|32768) rows of
+N One workgroup for a long row leaves the rest of the device idle, and its sum in 32 bits gets less exact with the length.
+X rows-shifted-and-scaled-by-their-statistics | if the numbers lie in a buffer already and the mean is needed too
+
+== sums-and-differences-between-lanes
+P In a Walsh-Hadamard transform inside a workgroup, every step replaces two numbers by their sum and difference, and the partner is in another lane.
+K subgroup shuffle, quad swap, butterfly, barrier
+S same
+A lanes | if the lanes of a subgroup cannot exchange values directly
+0 one number in each lane; every step goes through shared memory with barriers
+1 `vkfft-022` each lane holds 8 or 16 numbers (the root of the length), so there is a single trip through shared memory
+2 {lanes} `ggmlvk-055` subgroups of 32 lanes; steps wider than that stay inside a lane, all others fetch the number of the other lane directly
+5 {lanes} `ggmlvk-055` the same with subgroups of 64 lanes
+3 {lanes} `ggmlvk-055` subgroups of 64 lanes, but the step over 32 lanes goes through shared memory
+4 {lanes} `ffx-037` subgroups of 64 lanes; the two nearest steps are swaps within four neighbouring lanes, the others go through shared memory
+6 {lanes} `ffx-037` `ggmlvk-055` subgroups of 64 lanes; the two nearest steps are swaps within four lanes, the others fetch directly
+> size: 64 numbers in a transform | times 64 numbers
+> size: 256 numbers in a transform | times 256 numbers
+N The driver of the test turned a fetch over 32 lanes in a subgroup of 64 into a loop over the lanes. That is why D and G are slow; ask for subgroups of 32 or send that step through shared memory.
+N Ask for the subgroup size when the pipeline is built and do not leave it to the driver.
+X transform-inside-a-workgroup | if it is a Fourier transform, with factors between the steps
+
+== sums-of-short-columns
+P A compute kernel adds up each of very many short columns of a matrix that is stored row after row.
+K workgroup, subgroup, column sum
+S same
+A lanes | if the lanes of a subgroup cannot exchange values directly
+0 a workgroup of 64 lanes for each column; the lanes join their parts in shared memory, with a barrier for each halving
+1 {lanes} a workgroup for each column; the lanes join with one subgroup sum
+7 `mesa-169` a workgroup takes 2 columns, joined in shared memory
+2 `mesa-169` a workgroup takes 4 columns, joined in shared memory
+5 `mesa-169` a workgroup takes 16 columns, joined in shared memory
+8 {lanes} `mesa-169` `ggmlvk-055` a workgroup takes 2 columns, and the lanes fetch each other's parts directly
+3 {lanes} `mesa-169` `ggmlvk-055` the same with 4 columns
+6 {lanes} `mesa-169` `ggmlvk-055` the same with 16 columns
+4 `ggmlvk-059` each lane adds up a column by itself
+> size: any | .
+X jobs-smaller-than-a-subgroup | if the lanes of a job exchange numbers at every stage
+X row-sums | if each sum runs over a row that lies in one piece
+N This holds for columns of 4 to 256 items in which neighbouring lanes read neighbouring items. If each lane reads a row that lies in one piece, neighbouring lanes read far apart, and longer rows need a workgroup for each row.
+X short-lists-sorted-on-a-device | if the short lists are sorted, not summed
+X few-outputs-from-long-sums | if the rows are long and there are few of them
+
+== sums-that-several-results-share
+P Each lane of a compute kernel turns 36 or 64 values into as many or fewer results, and several results contain the same partial sums.
+K winograd, common subexpression, register pressure, spill
+S within rounding
+0 all shared sums of the block are formed first and kept, then all results
+1 `pffft-019` the shared sums of a row or column are formed right before its results
+2 `luajit-031` no shared sums: every result is made straight from its inputs
+3 `luajit-031` the same, with the values in local arrays and loops over them
+> size: any | .
+N Ask the driver how many registers and how much scratch memory a kernel takes. Only the transform of 8x8 values spilled in the form A, and only there C gained over A as well.
+
+== transform-a-little-too-long-for-shared-memory
+P The 8,192 or 16,384 points of a Fourier transform fit into the registers of a workgroup, but not into its 32 KB of shared memory.
+K fft, vulkan, local memory, register window
+S within rounding
+A wide | if the device allows no workgroup of 512 or 1,024 lanes
+0 `vkfft-001` `fftw-027` two passes over device memory; a workgroup takes 8 neighbouring columns through shared memory
+1 `vkfft-001` `fftw-027` the same with 16 columns
+2 `vkfft-001` `fftw-027` the same with 32 columns
+3 `vkfft-001` `fftw-027` 16 columns, but in the first pass neighbouring lanes write points of different columns
+4 `vkfft-001` `fftw-027` 32 columns, neighbouring lanes as in D
+5 {wide} `vkfft-031` one pass, the points stay in registers; in each round every lane shows some of its registers in shared memory, and the reader tests whether its value is there
+6 {wide} `vkfft-031` one pass; each round is for one range of places, and the writer tests whether its value belongs there
+7 {wide} `vkfft-031` one pass; all real parts go through shared memory, then all imaginary parts, without any test
+> size: 8,192 points | transforms of 8192,
+> size: 16,384 points, 32 MB in all | transforms of 16384, 32 MB$
+> size: 16,384 points, 256 MB in all | transforms of 16384, 256 MB$
+N H needs shared memory for one part (4 bytes) of every point, so it ends at 8,192 points with 32 KB.
+N A to E write to a buffer of the size of the data between the two passes.
+X transform-inside-a-workgroup | if all points fit into shared memory
+X transform-longer-than-shared-memory | if the points do not even fit into the registers of a workgroup
+
+== transform-for-several-block-sizes
+P One compute kernel transforms blocks of any size up to a largest one, in shared memory that is as large as the largest block needs.
+K fft, specialization constant, pipeline variant
+S within rounding
+A few | if there are too many sizes for a kernel each
+0 the size is a push constant; every lane counts the number of stages in a loop
+1 size and number of stages are push constants
+2 {few} `highway-063` size and number of stages are constants that are set when the pipeline is built; shared memory stays as large as before
+3 {few} `tan-008` a kernel text for each size with both numbers in it; shared memory stays as large as before
+4 {few} `tan-008` a kernel text for each size, with shared memory of exactly that size
+5 {few} `tan-008` `fftw-020` the same, and a generator writes the stages one after the other without a loop
+> size: any | ^\d+ blocks of
+U ^building | the one-time cost of a pipeline, which stands in a note
+N Pipelines with constants take longer to build, the ones without loops longest. Build them before they are needed and keep them.
+N Most of the gain for small blocks comes from the smaller shared memory, not from the constants.
+X small-transform-in-a-local-array | if each lane transforms a few values of its own
+X filter-with-sizes-as-arguments | if the kernel is a filter
+
+== transform-inside-a-workgroup
+P The stages of a Fourier transform of 256 to 4,096 points run inside one workgroup, and lanes hand values to each other through shared memory with barriers.
+K fft, radix, subgroup shuffle, stockham
+S within rounding
+A lanes | if the lanes of a subgroup cannot exchange values directly
+0 radix 2, for 256 points: 128 lanes with 2 points each, a trip through shared memory between all stages
+18 radix 2, for 1,024 points: 512 lanes with 2 points each
+13 radix 2, for 4,096 points: 1,024 lanes with 4 points each, but a trip after every stage
+16 radix 2, for 4,096 points: 256 lanes with 16 points each, but still a trip after every stage
+7 radix 2, for 256 points: 64 lanes with 16 points each, several transforms in a workgroup
+1 `vkfft-022` `vkfft-023` radix 4, 64 lanes: each lane does two stages in registers between two trips; first load and last store go straight between buffer and registers
+2 `vkfft-022` `vkfft-023` radix 4, 256 lanes
+14 `vkfft-022` `vkfft-023` radix 4, 1,024 lanes
+3 `vkfft-022` `vkfft-023` radix 8, 64 lanes: three stages between two trips
+4 `vkfft-022` `vkfft-023` radix 8, 256 lanes
+15 `vkfft-022` `vkfft-023` radix 8, 512 lanes
+5 `vkfft-022` `vkfft-023` radix 16, 64 lanes: four stages between two trips
+6 `vkfft-022` `vkfft-023` radix 16, 256 lanes
+8 `vkfft-022` radix 4, 64 lanes, but the points also pass through shared memory after the load and before the store
+9 `vkfft-022` radix 16, 64 lanes, with the same two extra trips
+17 `vkfft-022` radix 16, 256 lanes, with the same two extra trips
+10 {lanes} `ggmlvk-055` 64 lanes fetch the values of other lanes directly, without shared memory
+11 {lanes} `ggmlvk-055` the same, but the step over 32 lanes goes through shared memory
+12 {lanes} `ggmlvk-055` subgroups of 32 lanes fetch the values of other lanes directly
+> size: 256 points | transforms of 256,
+> size: 1,024 points | transforms of 1024,
+> size: 4,096 points | transforms of 4096,
+X rows-of-a-batch-in-shared-memory | if the question is where the rows of a batch lie in shared memory
+X columns-of-a-matrix-in-shared-memory | if the question is where neighbouring columns lie in shared memory
+N With 256 points device memory sets the pace, and the radix hardly matters.
+N The forms with few lanes put several short transforms into one workgroup, so that no lane is idle.
+N A high radix needs many registers. If the kernel does more than the transform, look for spills.
+X transform-longer-than-shared-memory | if the points do not fit into shared memory
+X transform-result-in-wrong-order | if a pass or step of its own puts the result in order
+
+== transform-longer-than-shared-memory
+P A Fourier transform on the device is computed in passes over device memory, because its points do not fit into the shared memory of one workgroup or are not kept there.
+K fft, four-step, radix, out-of-core
+S within rounding
+0 a dispatch for each stage of radix 2
+1 `ffx-038` a dispatch for every four stages, fewer in the last one: each lane loads 16 points and does radix 16 in registers, without shared memory
+18 `vkfft-027` one pass for 4,096 points: a workgroup loads them all, does every stage in shared memory and stores them
+19 `vkfft-001` `fftw-027` two passes of 64 x 64 points; a workgroup takes 16 neighbouring columns
+10 `vkfft-001` two passes of 256 x 256 points, one column for each workgroup
+11 `vkfft-001` `fftw-027` 256 x 256, 4 neighbouring columns
+12 `vkfft-001` `fftw-027` 256 x 256, 16 columns
+13 `vkfft-001` `fftw-027` three passes of 64 x 32 x 32, 64 columns
+6 `vkfft-001` `fftw-027` two passes of 512 x 512, 4 columns
+7 `vkfft-001` `fftw-027` 512 x 512, 8 columns
+8 `vkfft-001` `fftw-027` three passes of 64 x 64 x 64, 16 columns
+9 `vkfft-001` `fftw-027` 64 x 64 x 64, 64 columns
+14 `vkfft-001` two passes of 1,024 x 1,024, one column
+15 `vkfft-001` `fftw-027` 1,024 x 1,024, 4 columns
+16 `vkfft-001` `fftw-027` three passes of 128 x 128 x 64, 16 columns
+17 `vkfft-001` `fftw-027` 128 x 128 x 64, 32 columns
+2 `vkfft-001` two passes of 2,048 x 2,048, one column
+3 `vkfft-001` `fftw-027` 2,048 x 2,048, 2 columns
+4 `vkfft-001` `fftw-027` three passes of 256 x 128 x 128, 8 columns
+5 `vkfft-001` `fftw-027` 256 x 128 x 128, 16 columns
+20 `vkfft-001` two passes of 4,096 x 4,096, one column
+21 `vkfft-001` `fftw-027` three passes of 256 x 256 x 256, 8 columns
+22 `vkfft-001` `fftw-027` 256 x 256 x 256, 16 columns
+> size: 2^12 points | ^n=2\^12,
+> size: 2^16 points | ^n=2\^16,
+> size: 2^18 points | ^n=2\^18,
+> size: 2^20 points | ^n=2\^20,
+> size: 2^22 points | ^n=2\^22,
+> size: 2^24 points | ^n=2\^24,
+N Shared memory must hold the length of a pass times the number of columns. If only two or four columns fit beside a long pass, one pass more with 16 columns was better.
+N All versions write to another buffer in each pass, so that the result comes out in order. With more than one pass they need a second buffer of the size of the data.
+X transform-inside-a-workgroup | if the points fit into shared memory and the question is how the stages run there
+X transform-a-little-too-long-for-shared-memory | if the points still fit into the registers of a workgroup
+X transform-result-in-wrong-order | if a pass of its own puts the result in order
+
+== transform-of-awkward-length-on-the-device
+P A graphics processor computes many Fourier transforms whose length is a prime number of about 500 to 2,000.
+K bluestein, rader, chirp, fft, zero padding
+S within rounding
+0 `kfr-003` a convolution with a chirp in five dispatches: times chirp and padded, forward transform, product, transform back, times chirp and cropped
+1 `kfr-003` `vkfft-030` `ncnnvk-042` the same in one kernel: the zeros are made in shared memory, which holds the points from the load to the store
+2 `liquiddsp-011` `vkfft-030` `ncnnvk-042` one kernel; the points are put in the order of the powers of a primitive root, which makes a cyclic convolution, also padded to a power of two
+3 `opencv-050` the defining sum, with one row of factors and an index that wraps around
+> size: any | .
+N The padded length must fit into shared memory. A longer transform needs several passes.
+N Reduce the square of the index before taking sine and cosine of the chirp, or the result loses digits.
+N C needs a prime length. A and B work for every length.
+X transform-whose-length-has-an-odd-factor | if the length has only small factors
+X dft-of-composite-size | if the length is a product of small numbers
+X small-transform-of-any-length | if a processor does a short one
+
+== transform-result-in-wrong-order
+P A Fourier transform on the device takes two passes over device memory, and a transposition is needed to put the result in order.
+K fft, reorder, shared memory
+S within rounding
+0 a third pass at the end transposes, in tiles of 16 through shared memory
+1 the pass that transposes stands at the start
+2 at the end, with tiles of 32
+3 at the start, with tiles of 32
+4 `kfr-040` the last pass of the transform writes each point straight to its final place
+5 `kfr-040` the first pass writes its columns as rows, so that the second one can load columns and store them in order
+> size: any | ^n=2\^(16|20),
+U ^n=2\^12, | a transform inside one workgroup, which has a page of its own
+N E and F need an output buffer that is not the input buffer of the same pass.
+N Let each workgroup take several neighbouring rows or columns, because one side of the pass jumps through memory.
+X points-sorted-inside-a-workgroup | if the whole transform runs in one workgroup
+X matrix-transposed-on-a-device | if the transposition is needed for itself
+
+== points-sorted-inside-a-workgroup
+M transform-result-in-wrong-order
+P A Fourier transform of 4,096 points runs in place in the shared memory of one workgroup, which leaves the points in an order with reversed digits.
+K fft, bit reversal, digit reversal, stockham
+S within rounding
+6 after the load a step of its own sorts the points in shared memory, with barriers around it
+7 `kfr-040` the load puts each point into shared memory at its sorted place
+8 `kfr-040` the first stage loads straight into registers, and the store writes each point to its sorted place
+9 `kfr-052` every stage writes its results a step nearer to their place, so nothing is left to sort
+> size: any | ^n=2\^12,
+U ^n=2\^(16|20), | transforms in two passes over device memory, which have a page of their own
+X rows-of-a-batch-in-shared-memory | if several rows share a workgroup and the question is where they lie
+X columns-of-a-matrix-in-shared-memory | if several columns share a workgroup and the question is where they lie
+N C and D also save the trip through shared memory after the load, so not all of their gain comes from the sorting.
+N In D every lane must hold its points in registers while the others write, with a barrier between writing and reading.
+X transform-result-in-wrong-order | if the transform takes several passes over device memory
+X order-of-the-steps-of-a-transform | if a processor computes the transform
+X transform-inside-a-workgroup | if the question is how many stages run between two trips through shared memory
+
+== matrix-transposed-on-a-device
+M transpose
+P A compute kernel transposes a matrix; reading along rows and writing along columns makes one side jump through memory.
+K tile, shared memory, workgroup shape
+S same
+0 each lane copies one item; workgroups of 64 x 1 lanes
+1 `fftw-029` the same with workgroups of 8 x 8 lanes
+2 `fftw-029` the same with workgroups of 16 x 16 lanes
+3 `fftw-029` the same with workgroups of 32 x 32 lanes
+4 `fftw-029` a workgroup reads a tile of 8 x 8 into shared memory by rows, and after a barrier writes it by rows of the result
+5 `fftw-029` the same with tiles of 16 x 16
+7 `fftw-029` the same with tiles of 32 x 32
+6 `fftw-029` `ggmlvk-031` tiles of 16 x 16, with one unused item after each row in shared memory
+8 `fftw-029` `ggmlvk-031` tiles of 32 x 32, with one unused item after each row
+9 `fftw-029` `ggmlvk-031` tiles of 32 x 32, with two unused items after each row
+10 `fftw-029` `ggmlvk-031` tiles of 32 x 32, with four unused items after each row
+> size: items of 4 bytes; shape: both sides are a power of two | ^(1024x1024|4096x4096) u32$
+> size: items of 16 bytes; shape: both sides are a power of two | ^(1024x1024|4096x4096) vec4u$
+> shape: sides such as 1,000 x 3,000 | ^1000x3000
+N With items of 16 bytes a tile of 32 x 32 takes 16 KB of shared memory, and more with unused items. Ask the device how much it has.
+X transpose-in-place | if a processor transposes a matrix in its own memory
+X transform-result-in-wrong-order | if the transposition belongs to a Fourier transform
+X columns-of-a-tile-in-shared-memory | if the question is only how the tile lies in shared memory
+
+== weights-loaded-in-one-go
+P A program brings many tensors of some megabytes each from the host to a graphics card before it starts.
+K upload, staging buffer, model loading, vulkan
+S same
+A mapped | if the host cannot write into device memory
+1 one staging buffer for one tensor: fill it, hand over the copy, wait, next tensor
+2 `bevy-041` one staging buffer of 16 MB: tensors are packed into it until it is full, then one submission copies them, and the host waits
+3 `faiss-099` `tigerbeetle-089` a staging buffer of 16 MB in two halves: the host fills one while the device copies the other
+4 {mapped} `ncnnvk-029` the host writes each tensor straight into its place in device memory
+> size: any | .
+N Measured with tensors of 4 MB, 128 MB in all. Smaller tensors mean more submissions and waits in A.
+N Before the host writes a half again, it must wait for the copy that read this half.
+N D is right only for memory that no unfinished work of the device uses. In one of a few short runs it was many times slower, so measure it on your device.
+X data-sent-to-a-kernel | if new data goes to the device in every run
+
+== weights-read-by-two-kernels
+P A matrix on the device is multiplied by a single vector in one kernel and by a batch of vectors in another, and each of them wants the matrix in an order of its own.
+K matrix-vector, inference, blocked layout, fully connected
+S same
+0 the matrix lies in rows; a workgroup works on one row, and its lanes add their parts
+1 {layout} `ncnnvk-017` the matrix lies in blocks of 4 x 4 for both kernels; a workgroup works on four rows, and its lanes add their parts
+2 the matrix lies in rows; each lane works on a row by itself
+3 the matrix lies in rows; each lane works on four rows
+4 {layout} the matrix lies in blocks of 4 x 4; each lane works on four rows
+> size: any | .
+N The same order won for the single vector and for the batch, so one copy of the matrix is enough and a second one only takes memory.
+N C, D and E are slow because the rows of neighbouring lanes start a power of two apart, and they compete for a few places in the caches.
+N The test used whole numbers, for which every order of adding gives the same sum. With other floats the last digits may differ.
+X multiply-large-matrices | if a processor does it
+X matrix-by-one-vector | if a processor multiplies by a single vector
+
+== urgent-job-behind-long-work
+P A program hands long work that is due later and a short job whose result it needs now to a graphics processor. The time is the wait for the result of the short job.
+K compute queue, priority, latency, frame deadline
+S same
+A pause | if the long work does not fit between two urgent jobs
+A queue | if the device has no second queue for compute work
+0 the long work is handed over first, the urgent job behind it
+1 {pause} `x264-087` the urgent job is handed over first, and the long work after it
+2 {queue} `rocksdb-178` the long work is handed over first, but to a second compute queue
+3 `x264-087` after each urgent job only a tenth of the long work is handed over
+> use: both jobs are at hand together, and nothing urgent follows soon | ^one call$
+> use: an urgent job comes every few milliseconds, while the long work still runs | ^10 calls
+X small-copy-after-each-large-step | if the short job is a copy that belongs to each step
+X end-of-a-job-on-the-device | if only the notice of the end is late
+N With several urgent jobs the time is that of the slowest one.
+N D needs long work that can be cut, and enough urgent jobs or pauses until it is due.
+N With C both jobs share the device, so each runs a little longer than alone.

@@ -1,0 +1,6 @@
+{"gpu":"RX 6800 XT","versions":["one-per-group tree","one-per-group subgroupAdd","4-per-group tree","4-per-group shuffle","lane-per-column","16-per-group tree","16-per-group shuffle","2-per-group tree","2-per-group shuffle"],"cases":{
+"655360 columns of 12":{"unit":"us","base":{"0":274.7,"1":200.9,"2":64.33,"3":324.2,"4":21.21},"native":{}},
+"2097152 columns of 4":{"unit":"us","base":{"0":691.5,"1":437.7,"4":27.94,"5":35.41,"6":138.8},"native":{}},
+"262144 columns of 32":{"unit":"us","base":{"0":259.9,"1":213.3,"4":25.38,"7":131.1,"8":146.5},"native":{}},
+"5570560 columns of 12":{"unit":"us","base":{"0":3194,"1":2016,"2":868.4,"3":3397,"4":619.4},"native":{}},
+"32768 columns of 256":{"unit":"us","base":{"0":358.8,"1":352,"4":32.85},"native":{}}}}

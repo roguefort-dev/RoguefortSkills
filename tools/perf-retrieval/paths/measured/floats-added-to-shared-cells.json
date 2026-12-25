@@ -1,0 +1,3 @@
+{"gpu":"RX 6800 XT","versions":["swap","scaled","scaled, clear along","per-workgroup, clear along","private","swap, clear along","ready-lists"],"cases":{
+"262144 additions to 64 cells":{"unit":"us","base":{"0":18030,"1":34.75,"2":33.84,"3":23.65,"4":179.9},"native":{}},
+"4194304 additions to 65536 cells":{"unit":"us","base":{"0":360.6,"1":146.7,"2":145.8,"5":360.7,"6":464},"native":{}}}}

@@ -1,0 +1,6 @@
+{"gpu":"RX 6800 XT","versions":["test-each-pair","multiply-by-the-mask","block-in-the-reader","classify-once","bits-once","bits-once-walked"],"cases":{
+"2048x2048, 4 heads, ten blocks":{"unit":"us","base":{"0":1428,"1":494.7,"2":1357,"3":286.1,"4":50.37,"5":52.6},"native":{}},
+"2048x2048, 4 heads, triangle, dear":{"unit":"us","base":{"0":1448,"1":903.4,"2":1622,"3":714.1,"4":555.8,"5":536.9},"native":{}},
+"4096x4096, 8 heads, triangle":{"unit":"us","base":{"0":14020,"1":4889,"2":9514,"3":644.5,"4":351.1,"5":333.3},"native":{}},
+"2048x2048, 4 heads, triangle":{"unit":"us","base":{"0":1544,"1":513.3,"3":254.4,"4":95.44,"5":98.73},"native":{}},
+"2048x2048, 4 heads, a tenth scattered":{"unit":"us","base":{"0":1452,"1":495.8,"3":1566,"4":167.1,"5":83.12},"native":{}}}}

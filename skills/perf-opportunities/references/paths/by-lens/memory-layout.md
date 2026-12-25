@@ -1,4 +1,4 @@
-# Problems: memory-layout (139)
+# Problems: memory-layout (151)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -11,6 +11,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - certificates-of-many-sessions | Every session keeps the certificate of the other side to recognise it when it comes back. | intern, tls
 - changes-grouped-by-file | Make a list of versions for each file out of the changes of all versions. | csr, counting sort, git, inverted
 - changes-since-the-last-look | A reader walks over many elements and wants those that were changed since its last look; writes and look are counted together. | dirty, version counter, change detection, query
+- columns-of-a-matrix-in-shared-memory | A workgroup computes the Fourier transforms of 4 or 16 neighbouring columns of a matrix, as in a pass of a long transform, and exchanges numbers through shared memory. | fft, lds, bank conflict, stockham
+- columns-of-a-tile-in-shared-memory | A workgroup writes a tile to shared memory row after row and reads it column after column; the rows are a power of two long. | bank conflict, lds, groupshared
 - config-kept-in-each-object | Make many objects from a configuration and read a few of its fields later. | copy-on-write, prototype
 - copy-target-close-behind-source | A loop reads one buffer and writes another one on a different page; only the place of the target within its page can be chosen. | aliasing, 4k aliasing
 - count-per-hashed-key | Count the rows of each 64-bit key with one hash table on one thread. | aggregation, group by
@@ -35,6 +37,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - fields-of-a-cache-entry | Look up entries of a cache by number: test the state, compare the key, read the value, sometimes change the weight. | struct layout, cache line, packed
 - fields-of-the-same-records-in-and-out | Read one field of many records and write a result beside it; a batch routine may run only if no output lands on an input. | aliasing, memory overlap
 - filter-columns-with-borders | Filter an image across the rows; at the top and bottom the kernel is cut off and divided by the sum of the weights in use. | clamp, convolution, reciprocal
+- filter-over-numbers-stored-in-16-bits | A kernel runs a filter with 16 coefficients over a long list of 32-bit floats and writes a list, although 16 bits would hold the numbers well enough. | fp16, half precision, unpack2x16float, fir
 - first-state-from-a-plan | Bring the state of a machine back to its start: all zero except some bits. | memset, memcpy
 - first-three-bytes-of-scattered-records | A loop with vectors of 8 numbers needs the first three bytes of eight records that lie anywhere in memory. | gather, vpgatherdd, avx2, unaligned load
 - four-steps-down-every-column | Run four steps down all columns of a picture of floats, each adding a weighted sum of the upper and lower neighbour, as in a wavelet transform. | lifting, dwt
@@ -51,9 +54,11 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - large-table-emptied-between-tasks | Give each task a large table that contains only zeros. | memset, calloc, mmap
 - last-block-of-a-leaf | Store the items of a leaf in blocks as wide as the vector registers, although the last block is seldom full. | padding, bvh
 - last-change-of-every-file | Show for each file of a folder the last version that changed it. | history, git log, tree diff
+- last-numbers-of-a-list | A kernel computes o[i] = 3 * a[i] + b[i] for lists whose length is no multiple of four, while the device loads vectors of four faster. | tail, remainder, vec4, padding
 - lexer-for-a-small-language | Cut the source text of a small language into tokens. | tokenizer, scanner
 - limits-passed-down-a-tree | Walk down a tree where each node needs the range that is still possible for each key. | undo, kd-tree, bounds
 - list-filled-by-appending | Fill a list by appending elements one at a time. | vector growth, realloc, capacity, dynamic array
+- list-packed-before-its-upload | The host sends a list of 32-bit floats to a kernel that reads vectors of four, and the length is no multiple of four. | staging, memcpy, padding, vec4
 - list-read-in-pieces | Read the elements of a long list that may lie in one block or in several. | chunked, deque, contiguous
 - listed-records-with-four-fields | Work on all four float fields of records whose places stand in a list. | transpose, soa, aos, deinterleave
 - long-chains-of-earlier-positions | Walk through the earlier positions with the same hash, as a match finder of a compressor does. | linked list, distance, hash chain
@@ -62,6 +67,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - many-small-handlers | Run many small operations whose operand is known in advance. | superinstruction, specialization, immediate, opcode
 - many-small-lists-handed-on | Hand a list of small lists on to the next stage, which reads them once. | flatten, csr, nested
 - mask-worked-out-instead-of-looked-up | Get a small mask from a number: the bit of a place, or the colour of a square. | bitboard, chess
+- matrix-transposed-on-a-device | A compute kernel transposes a matrix; reading along rows and writing along columns makes one side jump through memory. | tile, shared memory, workgroup shape
 - messages-that-resemble-earlier-ones | Compress short messages on many connections, where a message often repeats parts of earlier ones. | deflate, dictionary, context takeover, websocket, lz4
 - mirror-of-a-changing-table | Keep a dense array with a converted copy of each living object, when some objects change, come or go in each round. | sparse set, dirty, swap-remove
 - mostly-tiny-sets | Each of many objects owns a set of small numbers; most sets have no or one member. | small set, inline storage, tagged pointer, small buffer
@@ -83,6 +89,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - place-in-a-buffer-beside-its-address | A record holds the address of its buffer and the place in it where the data begins, and with both as addresses it is 8 bytes longer than a cache line. | mbuf, struct size, offset, padding, headroom
 - places-in-old-pages-to-look-at-again | Every store into old memory is noted, so that a later pass visits each stored slot once. | remembered set, write barrier, card table
 - pointers-loaded-from-a-file | A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run. | relocation, self-relative, mmap, fixup, position independent
+- points-sorted-inside-a-workgroup | A Fourier transform of 4,096 points runs in place in the shared memory of one workgroup, which leaves the points in an order with reversed digits. | fft, bit reversal, digit reversal, stockham
 - points-through-many-matrices | Send one point through each of many stored matrices that only turn and shift. | rigid, affine transform, soa, transpose, quaternion
 - product-with-symmetric-matrix | Multiply a symmetric matrix, of which only the lower half is stored, by a vector. | matrix vector, dot product, symv, triangular
 - properties-by-distance-to-the-edge | Each cell of a grid has a record of properties that depends only on whether the cell touches the right or the bottom edge. | border, corner
@@ -97,8 +104,10 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - rectangle-turned-in-place | Swap the rows and columns of a matrix of 32-bit numbers that is not square, with the result in the same memory. | cycle, transpose, permutation, non-square
 - recursion-over-a-stack-of-records | A recursion works on a stack of records and reads the records of the two levels above. | aliasing, hoist, reload, local copy
 - repeating-pattern-added-to-rows | Add a short pattern that repeats itself (dither) to rows of floats. | ring buffer, modulo, unaligned
+- result-needed-in-two-places | A kernel computes rows of numbers, which are needed both in the order of the input and in an order that a table gives. | permutation, scatter, duplicate output
 - results-for-several-consumers | Give each of several consumers the results that are meant for it. | scatter, group by, counting sort, fan-out
 - rings-of-one-size-written-in-step | Write to many rings of the same size, a power of two, at the same place in each step. | cache associativity, conflict miss, aliasing
+- rows-of-a-batch-in-shared-memory | A workgroup computes the Fourier transforms of 4 or 16 rows of a batch, each 256 numbers long, and the lanes exchange numbers through shared memory. | fft, lds, bank conflict, stockham
 - saved-list-of-many-paths-loaded | Load a saved list of thousands of paths, each with 62 bytes of numbers and a digest; the file stores for each path only what differs from the one before. | prefix compression, git index, mmap
 - set-of-texts-behind-pointers | A set of texts that lie elsewhere, each behind a pointer with its length in front; ask whether a text is in the set. | hash table, inline length, tag, fingerprint, pointer chasing
 - short-filter-over-blocks-of-a-stream | Run a filter (a weighted sum of neighbouring samples) over a stream that arrives in blocks; the first outputs of a block need samples of the block before. | history, delay line, resampler
@@ -123,6 +132,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - strings-of-a-column-that-start-with-a-text | Find the strings of a column that begin with a given text. | starts with, like, string view
 - sum-of-optional-fields | Objects have a few dozen optional fields of a few bytes; add up all fields that are set. | protobuf, sparse, presence, set bits, bitmask
 - sums-of-16-bit-products | Multiply packed rows and columns of 16-bit numbers and add the products up into 32-bit sums (the inner part of a product of matrices). | dot product, gemm, pmaddwd, micro-kernel, quantized
+- sums-of-numbers-stored-in-16-bits | A kernel adds up parts of 4,096 numbers of a long list of 32-bit floats, although 16 bits would hold each number well enough. | fp16, half precision, unpack2x16float
 - symmetric-sparse-matrix-times-vector | Multiply a symmetric sparse matrix by a vector, often and with the same matrix. | spmv, access pattern, csr, random access
 - table-copied-for-a-few-reads | A function needs some entries of a table of numbers that lies in a buffer. | uniform buffer, shader, ssbo, constant buffer
 - table-of-recent-positions | A compressor (Snappy) remembers for each word of four bytes where it stood last; the table is cleared for each block of up to 64 KB. | lz77, hash table, match finder, 16-bit, hash function
@@ -135,11 +145,13 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - three-steps-over-a-picture | Send a picture through three steps in a row (blur of 3 x 3, sharpen, tone curve), each of which needs the rows around a pixel. | stencil, line buffer, overlapped tiling, halide
 - tokens-with-a-rare-value | Store the tokens of a file; a few of them need a value of their own, such as the decoded text of a name with escapes. | lexer, tokenizer, parser, side table, enum
 - totals-by-a-short-key | Add up values by a key of 2 or 4 bytes. | direct array, group by, aggregation, hash table
+- transform-result-in-wrong-order | A Fourier transform on the device takes two passes over device memory, and a transposition is needed to put the result in order. | fft, reorder, shared memory
 - uneven-rectangle-into-tiles | A rectangle of a picture in rows is copied into a tiled picture, and its edges need not lie on whole tiles; the colours are changed on the way. | swizzle, morton, texture, detile, blit
 - users-of-each-value-that-change | Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then. | use list, def-use, intrusive, ssa, linked list
 - values-alive-at-each-block | Find out which values of a program are alive at the start of each block, by joining sets until nothing changes. | liveness, reaching definitions, dataflow, ssa, sparse
 - values-of-all-entries | Read the values of all entries of a table in order, when the table must also tell the owner of each entry. | cache miss, storage layout, indirection, array of structs
+- weights-read-by-two-kernels | A matrix on the device is multiplied by a single vector in one kernel and by a batch of vectors in another, and each of them wants the matrix in an order of its own. | matrix-vector, inference, blocked layout, fully connected
 - wide-rows-in-sorted-order | Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches. | parquet, take, external sort
 - width-of-the-items-in-a-ring | Pass the addresses of objects from one step to the next through a ring. | spsc, pointer compression, index, fifo, handle
 
-Pages in other lists that use a technique of this lens: 304. The lines of ../../index/memory-layout.md name them.
+Pages in other lists that use a technique of this lens: 313. The lines of ../../index/memory-layout.md name them.

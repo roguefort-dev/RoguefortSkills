@@ -1,4 +1,4 @@
-# Problems: caching (137)
+# Problems: caching (138)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -124,6 +124,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - stored-files-asked-for-again | A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again. | package manager, etag, stale-while-revalidate, revalidate
 - sum-as-value-and-address | Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added. | addressing mode, lea, instruction selection, displacement
 - sums-along-a-walk-through-a-tree | Walk through a tree of states, each a few items away from its parent, and give the sum over the items for the states that are asked for. | nnue, accumulator, incremental update, undo
+- sums-that-several-results-share | Each lane of a compute kernel turns 36 or 64 values into as many or fewer results, and several results contain the same partial sums. | winograd, common subexpression, register pressure, spill
 - table-of-each-instance | Give each instance a table of 1,500 values that are the same in all instances and are decoded from packed bytes. | copy-on-write, reference count, decompress
 - table-rows-found-then-added | A first loop finds the numbers of 4 or 30 rows of a table, a second loop adds these rows to a sum. | embedding, cache miss, random access
 - text-test-on-coded-rows | Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary. | substring search, like, columnar
@@ -140,4 +141,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wide-matrix-packed-in-slices | Multiply by a wide matrix that must be packed into panels first. | gemm, matrix multiply, blas
 - windows-made-of-shared-blocks | Give every window of a picture a score that is made from the histograms of its overlapping blocks. | hog, sliding window, histogram of gradients, block cache
 
-Pages in other lists that use a technique of this lens: 173. The lines of ../../index/caching.md name them.
+Pages in other lists that use a technique of this lens: 174. The lines of ../../index/caching.md name them.

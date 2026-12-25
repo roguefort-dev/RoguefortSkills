@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["transposed at the end, tile 16","transposed at the start, tile 16","transposed at the end, tile 32","transposed at the start, tile 32","transposed by the last store","transposed by the first load","sorted by a step of its own","sorted by the first load","sorted by the last store","sorted by every stage"],"cases":{
+"n=2^20, 32 MB":{"unit":"us","base":{"0":255.7,"1":255.7,"2":261.5,"3":261.7,"4":231,"5":233.5},"native":{}},
+"n=2^16, 256 MB":{"unit":"us","base":{"0":3822,"1":3845,"2":3820,"3":3815,"4":2565,"5":2636},"native":{}},
+"n=2^16, 32 MB":{"unit":"us","base":{"0":164.1,"1":161.7,"2":165.5,"4":109,"5":102.9},"native":{}},
+"n=2^12, 32 MB":{"unit":"us","base":{"6":76.51,"7":70.14,"8":51.33,"9":42.41},"native":{}}}}

@@ -1,0 +1,8 @@
+{"gpu":"RX 6800 XT","versions":["sort-all","rounds-256","rounds-1024","rounds-4096","round-digits-1024","round-digits-2048","digits-of-all","digits-of-all, sorted","maximum","all-read-back-then-processor","device-selects","list-is-on-the-host-already"],"cases":{
+"40 of 65536, random":{"unit":"us","base":{"0":96.5,"1":37.79,"2":63.38,"3":185.5,"4":24.87,"5":25.35,"6":74.26,"7":83.33},"native":{}},
+"1 of 4194304, random":{"unit":"us","base":{"1":333.3,"2":525.4,"3":976.3,"4":108.6,"5":141.3,"6":90.19,"7":98.59,"8":22.54},"native":{}},
+"40 of 4194304, rising":{"unit":"us","base":{"1":422.5,"2":559.8,"3":1080,"4":323.4,"5":342.1,"6":127,"7":135.8},"native":{}},
+"40 of 4194304, 100 different values":{"unit":"us","base":{"1":419.9,"2":554,"3":1056,"4":143.6,"5":179.1,"6":137,"7":144.2},"native":{}},
+"40 of 4194304, random":{"unit":"us","base":{"0":4057,"1":419.7,"2":555.9,"4":131.4,"6":90.05},"native":{}},
+"1000 of 4194304, random":{"unit":"us","base":{"3":1485,"5":548.6,"6":90.4,"7":132.8},"native":{}},
+"host: 40 of 4194304, random":{"unit":"us","base":{"9":973.7,"10":632.7,"11":254.2},"native":{}}}}

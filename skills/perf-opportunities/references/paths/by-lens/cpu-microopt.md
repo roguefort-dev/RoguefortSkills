@@ -1,4 +1,4 @@
-# Problems: cpu-microopt (344)
+# Problems: cpu-microopt (353)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -30,6 +30,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - candidate-with-the-best-quotient | Find the candidate with the largest quotient of two numbers; the first one wins among equals. | cross-multiply, argmax, ratio, fraction
 - cascade-of-second-order-stages | Send a signal through a cascade of second-order filters (biquads). | iir, recursive filter, transposed
 - chain-of-squares-modulo-a-prime | Square numbers of 255 bits modulo 2^255 - 19, many times in a row or for a list. | field arithmetic, elliptic curve
+- channels-mixed-at-each-pixel | A compute kernel makes each output channel of a pixel as a weighted sum of all input channels of that pixel. | 1x1 convolution, pointwise, nchw, matrix product
 - check-sum-over-binary-polynomials | Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL). | gcm, carry-less, pclmul
 - check-sum-with-powers-made-when-needed | Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages. | mac, field arithmetic
 - checksum-of-fields-that-are-read | A parser takes fields of different widths out of a frame, and the 16-bit CRC of the frame is needed at its end. | one pass
@@ -42,6 +43,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - column-in-16-bit-units | Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units. | utf-16, source position, language server, ascii
 - column-of-hashes-to-targets | Give each hash of a whole column one of n targets, n is the same for the column. | modulo, bucket, multiply-high, fastrange
 - constants-along-a-chain-of-steps | Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products. | fma, multiply-add, constant folding, shader
+- coordinates-from-a-flat-index | Each lane of a compute kernel gets the coordinates of its item in a tensor from a flat index, and the sides are known only at run time. | unravel index, modulo, division by invariant, permute
 - copy-text-with-rare-escapes | Copy a text up to the closing quote and decode the backslash escapes in it. | json, string parsing, unescape
 - copy-written-in-a-short-or-long-form | Write each copy of a compressed stream in 2 bytes if its distance is small, else in 3 bytes. | lz4, lz77, back-reference, varint, encoder
 - corners-of-a-box-through-a-matrix | Find the rectangle on the screen that covers a box after a projection. | occlusion, aabb
@@ -149,6 +151,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - main-direction-of-a-few-channels | Find the main direction of colours by a few steps of a power iteration on the covariance matrix, where the values have a weight. | eigenvector, pca, square root
 - many-resonators-on-one-input | Run a bank of resonators on one input and add their outputs. | biquad, iir, modal
 - matches-from-chains-in-order | For each key of a batch, list all rows of its chain; the output stays in the order of the keys. | hash join, probe, interleave
+- matrix-product-by-tile-size | A matrix product on a graphics processor computes a block of neighbouring results in each lane; choose the size of the block. | gemm, register pressure, unroll and jam, vgpr
 - matrix-times-two-vectors-added | Multiply one 4 x 4 matrix with two vectors and add the two results. | matrix multiply
 - message-encrypted-then-summed | Encrypt a message with a stream of key bytes and make a check sum over the encrypted bytes. | aead, chacha, poly1305, gcm, interleave
 - moments-of-a-picture | Add up p * x^a * y^b over all pixels p of a picture of bytes, for the ten pairs a, b with a + b up to 3. | image moments, centroid, power sums, orientation
@@ -169,6 +172,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - numbers-of-variable-width | Read a stream of whole numbers that are mostly small and are stored in as few bytes as they need. | varint, leb128, stream vbyte, group varint, continuation
 - numbers-with-a-mark-for-missing | Copy a list of 64-bit floats in which one special "not a number" pattern means "missing", change that mark to another one, and every other "not a number" to the usual one. | sentinel, nan, conversion
 - objects-marked-through-a-graph | Starting from a few roots, mark every object that can be reached through references, as a garbage collector does. | cache miss, mark stack, garbage collection
+- offset-of-packed-bytes | Small numbers are packed as bytes into 32-bit words; subtract the same small offset from each of them without vector instructions, which gives signed bytes. | guard bit, zero point, bias, borrow, int8
+- offset-of-packed-bytes-in-a-long-loop | An array of 32-bit words holds four small numbers in each; subtract the same offset from every byte in a loop that the compiler may turn into vector instructions. | simd, zero point, bias, auto-vectorization, int8
 - one-algorithm-on-several-lane-types | Is any byte of a block at most a given small limit? The search must run on processors with and without vectors.
 - one-field-of-all-records-high-byte-first | Read one field of every record of a table that is stored with the high byte first. | byte swap, big endian, bswap, unaligned
 - one-frequent-case-among-many | Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others. | branch prediction, sort by type, jump table
@@ -176,6 +181,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - one-over-the-root-of-many-numbers | Compute 1/sqrt(x) for many positive floats when a small error is allowed. | rsqrt, newton, normalize, reciprocal
 - one-recursive-filter-on-several-channels | Run the same second-order recursive filter (biquad) over several interleaved channels. | iir, equalizer
 - operations-on-values-of-mixed-types | An operator of an interpreter that takes values of any type. | dynamic dispatch, inline cache, polymorphic, bytecode
+- order-of-tiles-that-load-again | In a matrix product on a graphics processor each lane loads its rows and columns for itself; choose in which order the workgroups take the tiles of the result. | gemm, cache blocking, loop interchange, panel
+- order-of-tiles-that-load-once | A matrix product on a graphics processor loads each tile once into shared memory; choose in which order the workgroups take the tiles of the result. | gemm, cache blocking, loop interchange, panel
 - output-into-a-list-of-buffers | Write runs of bytes one after the other into a list of buffers, where a run may cross from one buffer to the next. | iovec, buffer chain, memcpy
 - own-block-tested-before-release | An allocator keeps its live blocks in a linked list and shall notice when somebody gives back an address that is not its own. | heap corruption, canary, validation, double free, debug
 - owner-of-a-place-among-equal-parts | The range of a hash is cut into equal parts; find the part that a hash belongs to. | multiply-shift, routing, divide, hash ring
@@ -248,6 +255,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - rows-of-a-csv-block | Count the rows in a block of text with cells, some of them in quotes. | popcount, newline
 - rows-put-at-places-with-their-bits | Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there. | null bitmap, validity bitmap, scatter, bit writer
 - rows-that-are-nearly-equal | Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only. | sparse row, default transition, state table, json schema
+- rows-without-gaps-read-by-a-workgroup | Each workgroup copies a block of rows to shared memory and back, and works out row and column of every item, although the rows lie without gaps. | row stride, linear index, unroll, address calculation
 - running-average-of-whole-numbers | Keep a running average of whole numbers, in which each new value has a small fixed weight, and compare it with a limit. | ewma, exponential smoothing, fixed point, queue length
 - running-state-behind-a-pointer | A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer. | aliasing, accumulator, local variable, reduction
 - search-that-finds-few-matches | A compressor with a hash table of positions looks for an earlier equal word; how does it move on after a try without success? | lz77, acceleration, match finder, incompressible
@@ -256,6 +264,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - separators-outside-quotes | Find the places of all separators in a text that do not lie inside quotes. | csv, prefix xor, movemask
 - several-fields-at-one-checked-place | Read several fields of a record at a place that comes from outside and may lie past the end of the memory. | bounds check, hoist, wasm, coalesce, range check
 - short-blocks-with-codes-of-up-to-15-bits | Decode blocks of symbols in prefix codes of up to 15 bits, where each block brings its own code. | huffman, deflate, two-level, inflate
+- short-filter-in-16-bit-floats | Run a 3 x 3 filter over a picture with many channels in tiles that need fewer products, with numbers stored as 16-bit floats, and lose as few digits as possible. | winograd, half precision, fp16, convolution, rounding error
 - short-filter-over-an-array | Slide a filter with 3 to 32 weights over an array of 64-bit floats; every output is a sum of products. | fir, convolution, numpy
 - short-hash-in-a-tagged-table | Use a 32-bit hash with a hash table that takes the place from the low bits and a tag of 7 bits from the top bits of a 64-bit hash. | hash mixing, crc, swiss table, hash function
 - short-runs-into-padded-output | Append many short runs of bytes, each with its own length, to one output. | memcpy, small copy, wild copy
@@ -347,4 +356,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them. | trailing zeros, modular inverse, divisible, rotate, shortest
 - zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end. | float to string, itoa, swar, decimal, bcd
 
-Pages in other lists that use a technique of this lens: 352. The lines of ../../index/cpu-microopt.md name them.
+Pages in other lists that use a technique of this lens: 363. The lines of ../../index/cpu-microopt.md name them.

@@ -1,0 +1,6 @@
+{"gpu":"RX 6800 XT","versions":["add, sum-in-one-group, multiply","add, tiles-1024, merge, multiply","producer-sums-1024, each group adds them","producer-sums-1024, merge, multiply","sum-made-twice 1024","add, tiles-4096, merge, multiply","producer-sums-4096, each group adds them","producer-sums-4096, merge, multiply","sum-made-twice 4096","producer-sums-16384, each group adds them","one-group-does-a-row"],"cases":{
+"1 rows of 1048576":{"unit":"us","base":{"0":2958,"1":37.63,"2":44.14,"3":35.86,"4":30.36,"5":33.61,"6":35.2,"7":28.17,"8":26.76,"9":97.2,"10":6420},"native":{}},
+"1 rows of 33554432":{"unit":"us","base":{"1":1996,"3":1996,"4":1930,"5":1871,"7":1873,"8":1801,"9":2103},"native":{}},
+"1 rows of 4194304":{"unit":"us","base":{"0":12060,"5":92.34,"6":87.59,"7":83.77,"8":73.47},"native":{}},
+"1024 rows of 4096":{"unit":"us","base":{"0":86.53,"2":106.5,"3":93.64,"10":71.75},"native":{}},
+"32768 rows of 1024":{"unit":"us","base":{"0":1955,"10":1754},"native":{}}}}

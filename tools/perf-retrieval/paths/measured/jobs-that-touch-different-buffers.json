@@ -1,0 +1,11 @@
+{"gpu":"RX 6800 XT","versions":["each","each-named","overlap","state","look-20","by-depth","by-depth-all","each job alone","the groups","no stamps inside"],"cases":{
+"4 KB each, 1 chain":{"unit":"us","base":{"0":209.2,"1":157.8,"2":156.9,"3":156.3,"4":157.6,"5":156.7,"6":209.2},"native":{}},
+"4 KB each, 64 chains":{"unit":"us","base":{"0":210.2,"1":157,"2":131.6,"3":130.9,"4":51.3,"5":43.29,"6":43.99},"native":{}},
+"4 KB each, net":{"unit":"us","base":{"0":211.8,"1":160,"2":65.56,"3":119.6,"4":55.35,"5":55.43,"6":59.35},"native":{}},
+"1 MB each, 64 chains":{"unit":"us","base":{"0":894.9,"1":639.6,"2":603.2,"3":602.8,"4":525.2,"5":526.7,"6":530.3},"native":{}},
+"4 KB each, 8 chains":{"unit":"us","base":{"0":206.7,"1":157.1,"2":153.5,"3":154.1,"4":101.5,"5":55.78},"native":{}},
+"planning 4096 jobs, 16 chains, side by side":{"unit":"us","base":{"0":8.584,"2":39,"3":129.7,"4":700.1,"5":38.68},"native":{}},
+"1 MB each, net":{"unit":"us","base":{"1":847.6,"2":726.6,"3":796.2,"4":711.6,"5":716.8},"native":{}},
+"planning 4096 jobs, 1024 chains, side by side":{"unit":"us","base":{"0":11.9,"2":4132,"3":190.4,"4":5003,"5":25.2},"native":{}},
+"planning 4096 jobs, 16 chains, chain after chain":{"unit":"us","base":{"0":13.08,"2":24.2,"3":229.9,"4":13470,"5":68.73},"native":{}},
+"stamps in 4 KB each, 8 chains":{"unit":"us","base":{"7":787.8,"8":103.6,"9":58.36},"native":{}}}}

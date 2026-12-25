@@ -90,7 +90,7 @@ Then verify each match:
    - When the code already is the target for its case, or the gain over its version is within a few percent, the problem is solved: report nothing for it.
    - When two pages fit, take the one whose problem covers everything the code does with the data; the notes of the pages say how neighbours differ.
    - When the size of the data lies between two cases, take the nearer one, by ratio, and say that the size itself was not measured.
-   - The gains come from compiled code on one machine. For C, C++, Rust, Zig and similar code quote them as measured there; for Go, Java, C#, JavaScript or Python say only which version is better and why, and leave the figures out.
+   - The gains come from compiled code on one machine; pages about compute kernels were timed on one graphics card (RX 6800 XT), and another card can rank close versions differently. For C, C++, Rust, Zig and similar code quote them as measured there; for Go, Java, C#, JavaScript or Python say only which version is better and why, and leave the figures out.
    - A range that starts below 1 means the target lost in some case. Report it when this code is not that case, and name the case as the risk.
    - A page is about its problem at its scale. If the code only looks like it (a list of eight items changed on a click), it is not a match.
    - When the target has no card, cite the page by its name.

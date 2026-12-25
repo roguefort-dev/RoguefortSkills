@@ -1,4 +1,4 @@
-# Problems: allocation (169)
+# Problems: allocation (171)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -124,6 +124,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - registers-given-before-the-steps-are-ordered | A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits. | instruction scheduling, false dependency
 - reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it. | length prefix, backpatch, serialize
 - rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area? | tlab, bump allocator, waste, garbage collection
+- result-copied-to-its-place | A kernel computes rows of numbers, and each row has to go to a place that a table gives. | permutation, scatter, intermediate buffer, reorder
 - results-of-uneven-size-to-keep | Build many results of different sizes piece by piece; the caller keeps each one for a while. | string builder, shrink to fit, serializer, capacity
 - results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come. | cache key, hash table, tuple
 - results-that-are-mostly-ok | Give back the result of a function that nearly always says "ok", through several layers. | error handling, exception, status
@@ -133,6 +134,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - room-behind-a-growing-array | Grow an array whose memory comes from an allocator that rounds sizes up. | realloc, malloc usable size, capacity, vector growth
 - room-for-a-sparse-product | Reserve memory for the result of a product of two sparse matrices before its size is known. | spgemm, csr, upper bound, symbolic, two pass
 - scopes-where-a-name-is-live | For each variable, find the scopes between its declaration and its uses, in a tree of scopes. | dominator, lca, ancestor, closure
+- scratch-sized-by-a-pass-ahead | Before each run of a graph a first pass prepares every node, only to find the largest scratch buffer; a second pass prepares them again and writes the commands. | high-water mark, compute graph, command buffer, dry run
 - send-a-reply-of-many-pieces | Send a reply or message that consists of many separate pieces of memory over a socket. | writev, iovec, coalesce, scatter-gather, sendmsg
 - several-buffers-in-one-call | A function needs three buffers of known size in each call. | arena, scratch, single allocation
 - shared-resource-made-once | Every request of several threads needs a table that is dear to make and never changes. | lazy initialization, call_once, double-checked
@@ -172,4 +174,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - worker-started-for-each-request | Give each request an instance of a program, such as a sandbox, that needs time to start. | snapshot, prewarm, cold start
 - young-objects-that-survive | Empty a full area for new objects: move the living ones, first to a spare area or directly to the area for old objects. | scavenge, nursery, young generation, copying collector
 
-Pages in other lists that use a technique of this lens: 79. The lines of ../../index/allocation.md name them.
+Pages in other lists that use a technique of this lens: 81. The lines of ../../index/allocation.md name them.

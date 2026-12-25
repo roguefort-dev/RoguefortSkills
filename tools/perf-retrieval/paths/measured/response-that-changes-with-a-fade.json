@@ -1,0 +1,17 @@
+{"versions":["start: both chains whole","shared transform, two sums one after the other","tan-fade-only-the-differing-stages","no fade, for comparison","only the parts that differ twice (not in a card)"],"cases":{
+"blocks of 64, response of 4800, 4 of 4 quarters differ":{"unit":"ns","base":{"0":7982,"1":6757,"2":6800,"3":3872},"native":{"0":3310,"1":2987,"2":2645,"3":1665}},
+"blocks of 64, response of 4800, 1 of 4 quarters differ":{"unit":"ns","base":{"0":5121,"1":4614,"2":4398,"3":2497,"4":3202},"native":{"0":3360,"1":3005,"2":2694,"3":1645,"4":2186}},
+"blocks of 64, response of 4800, 3 of 4 quarters differ":{"unit":"ns","base":{"0":5036,"1":5284,"2":5574,"3":3513,"4":3998},"native":{"0":3316,"1":3187,"2":2682,"3":1766,"4":2540}},
+"blocks of 64, response of 48000, 4 of 4 quarters differ":{"unit":"ns","base":{"0":54900,"1":53050,"2":44460,"3":26840},"native":{"0":27970,"1":26880,"2":23900,"3":13700}},
+"blocks of 64, response of 48000, 1 of 4 quarters differ":{"unit":"ns","base":{"0":54500,"1":54430,"2":44170,"3":27370,"4":32190},"native":{"0":28050,"1":27150,"2":23950,"3":13890,"4":16360}},
+"blocks of 64, response of 48000, 3 of 4 quarters differ":{"unit":"ns","base":{"0":54270,"1":54770,"2":43190,"3":27010,"4":39830},"native":{"0":27500,"1":26980,"2":23920,"3":13850,"4":21380}},
+"blocks of 256, response of 240000, 4 of 4 quarters differ":{"unit":"ns","base":{"0":223300,"1":210800,"2":180300,"3":112800},"native":{"0":134800,"1":138500,"2":111700,"3":66800}},
+"blocks of 256, response of 240000, 1 of 4 quarters differ":{"unit":"ns","base":{"0":239100,"1":215900,"2":191400,"3":104500,"4":128500},"native":{"0":143000,"1":136500,"2":114800,"3":67740,"4":78700}},
+"blocks of 256, response of 240000, 3 of 4 quarters differ":{"unit":"ns","base":{"0":246600,"1":217000,"2":182100,"3":103800,"4":160500},"native":{"0":143600,"1":137700,"2":111300,"3":71060,"4":99530}},
+"chain of 4 filters, blocks of 64, the last 1 differ":{"unit":"ns","base":{"0":22.15,"2":13.83},"native":{"0":15.17,"2":9.463}},
+"chain of 4 filters, blocks of 64, the last 3 differ":{"unit":"ns","base":{"0":22.14,"2":19.42},"native":{"0":15.09,"2":13.68}},
+"chain of 4 filters, blocks of 64, the last 4 differ":{"unit":"ns","base":{"0":22.13,"2":22.18},"native":{"0":15.33,"2":15.34}},
+"chain of 4 filters, blocks of 256, the last 1 differ":{"unit":"ns","base":{"0":22.36,"2":13.96},"native":{"0":14.8,"2":9.306}},
+"chain of 4 filters, blocks of 256, the last 3 differ":{"unit":"ns","base":{"0":22.35,"2":19.56},"native":{"0":14.73,"2":13.12}},
+"chain of 4 filters, blocks of 256, the last 4 differ":{"unit":"ns","base":{"0":22.36,"2":22.38},"native":{"0":14.81,"2":14.79}}
+}}

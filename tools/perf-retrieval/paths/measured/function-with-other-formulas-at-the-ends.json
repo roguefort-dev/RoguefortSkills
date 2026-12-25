@@ -1,0 +1,4 @@
+{"gpu":"RX 6800 XT","versions":["branch-per-component","coefficients-by-select","clamped-exponential","clamped-fraction","built-in-clamped","clamped-argument","middle-formula-only","all-formulas-then-select"],"cases":{
+"tanh, 1048576 vectors, 8 uses, 5% outside":{"unit":"us","base":{"0":147.6,"1":187.9,"2":30.76,"3":46.86,"4":68.75},"native":{}},
+"mish, 1048576 vectors, 8 uses, none outside":{"unit":"us","base":{"0":96.21,"5":97.67,"6":91.73},"native":{}},
+"mish, 1048576 vectors, 8 uses, half outside":{"unit":"us","base":{"0":159.4,"5":97.1,"7":186},"native":{}}}}

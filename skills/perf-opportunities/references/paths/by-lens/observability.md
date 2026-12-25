@@ -1,4 +1,4 @@
-# Problems: observability (21)
+# Problems: observability (22)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -19,6 +19,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - records-of-a-log-in-memory | Read a log in shared memory and count the values of one tag out of six. | ring buffer, zero-copy
 - system-statistics-read-in-a-loop | A loop with a fixed time for each round shows a value (memory, load) that takes a slow call to the system. | polling, refresh, vdso, background, ttl
 - three-counters-for-each-event | Several threads raise three shared counters at each short event of about 10 ns. | false sharing, sharded, per-cpu, statistics, cache line
+- time-of-single-dispatches-on-the-device | Find out with time stamps where a run of hundreds of small dispatches spends its time, and disturb the run as little as possible. | profiler, timestamp query, gpu timing, instrumentation
 - time-shares-of-short-sections | Find out which share of its time a thread spends in each of several short sections of its code. | profiler, rdtsc, sampling, instrumentation, metrics
 - time-spent-in-short-work | Find out how much time all pieces of one kind of work take together. | metrics, statistics, relaxed, instrumentation, rdtsc
 - trace-of-an-error-in-layers | Give the caller of many nested functions an error with the call stack of the place where it began. | backtrace, exception, unwind, stack trace, symbolize

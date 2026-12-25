@@ -1,0 +1,17 @@
+{"gpu":"RX 6800 XT","versions":["loads-on-both-sides","loads-in-front-then-branch","loads-in-front-then-select"],"cases":{
+"262144 lanes, values from shared memory, other side: half of lanes scattered":{"unit":"us","base":{"0":17.92,"1":14.76,"2":14.78},"native":{}},
+"2097152 lanes, values from the buffer, other side: no lane":{"unit":"us","base":{"0":97.98,"1":98.05,"2":97.23},"native":{}},
+"2097152 lanes, values from the buffer, other side: half of lanes scattered":{"unit":"us","base":{"0":98.28,"1":98.35,"2":97.57},"native":{}},
+"2097152 lanes, values from the buffer, other side: 5% of lanes scattered":{"unit":"us","base":{"0":97.83,"1":97.9,"2":97.11},"native":{}},
+"262144 lanes, values from the buffer, other side: no lane":{"unit":"us","base":{"0":15.15,"1":15.19,"2":15.09},"native":{}},
+"262144 lanes, values from shared memory, other side: no lane":{"unit":"us","base":{"0":12.07,"1":14.83,"2":14.75},"native":{}},
+"262144 lanes, values from the buffer, other side: half of lanes in runs of 64":{"unit":"us","base":{"0":15.11,"1":15.11,"2":15.07},"native":{}},
+"262144 lanes, values from the buffer, other side: 5% of lanes scattered":{"unit":"us","base":{"0":15.14,"1":15.23,"2":15.13},"native":{}},
+"2097152 lanes, values from shared memory, other side: no lane":{"unit":"us","base":{"0":76.8,"1":102.4,"2":103.5},"native":{}},
+"2097152 lanes, values from the buffer, other side: half of lanes in runs of 64":{"unit":"us","base":{"0":100.5,"1":101.5,"2":98.81},"native":{}},
+"262144 lanes, values from shared memory, other side: 5% of lanes scattered":{"unit":"us","base":{"0":16.57,"1":14.82,"2":14.79},"native":{}},
+"262144 lanes, values from the buffer, other side: half of lanes scattered":{"unit":"us","base":{"0":15.03,"1":15.03,"2":14.94},"native":{}},
+"2097152 lanes, values from shared memory, other side: half of lanes scattered":{"unit":"us","base":{"0":116,"1":98.11,"2":98.6},"native":{}},
+"262144 lanes, values from shared memory, other side: half of lanes in runs of 64":{"unit":"us","base":{"0":12.47,"1":15.27,"2":15.27},"native":{}},
+"2097152 lanes, values from shared memory, other side: 5% of lanes scattered":{"unit":"us","base":{"0":105.5,"1":97.27,"2":97.32},"native":{}},
+"2097152 lanes, values from shared memory, other side: half of lanes in runs of 64":{"unit":"us","base":{"0":83.01,"1":111.4,"2":111.5},"native":{}}}}

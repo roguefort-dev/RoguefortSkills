@@ -24,4 +24,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wide-result-of-a-helper | A helper returns a value of 16 bytes to generated code. | calling convention, xmm, abi
 - written-lines-pushed-out-of-the-cache | Bring a range of memory that was just written out of the caches, so that a device that does not look into them sees it. | cache flush, clwb, clflush, dma, coherence
 
-Pages in other lists that use a technique of this lens: 38. The lines of ../../index/platform.md name them.
+Pages in other lists that use a technique of this lens: 40. The lines of ../../index/platform.md name them.

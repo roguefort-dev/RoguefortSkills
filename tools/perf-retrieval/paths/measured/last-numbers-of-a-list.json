@@ -1,0 +1,5 @@
+{"gpu":"RX 6800 XT","versions":["number by number","copied into vectors","vectors, tail in a dispatch","vectors, tail tested","vectors over the end","packed copy, then upload","upload as it is"],"cases":{
+"n=262145, 64 times":{"unit":"us","base":{"0":126.4,"1":168.2,"2":66.78,"3":65.73,"4":65.42},"native":{}},
+"n=16777219, 1 times":{"unit":"us","base":{"0":457.1,"1":1091,"2":468.4,"3":459.1,"4":457},"native":{}},
+"upload n=262145":{"unit":"us","base":{"5":420.7,"6":133.3},"native":{}},
+"upload n=16777219":{"unit":"us","base":{"5":22880,"6":5255},"native":{}}}}
