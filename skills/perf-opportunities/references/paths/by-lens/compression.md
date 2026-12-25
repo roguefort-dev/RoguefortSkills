@@ -1,6 +1,6 @@
 # Problems: compression (89)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - aggregate-with-missing-values | Add up a column of numbers in which a bitmap marks the missing ones. | null bitmap, validity bitmap, nullable
 - all-subsets-of-a-mask-in-a-list | Write down all subsets of the set bits of a 64-bit mask, in rising order. | enumerate, submask, bit trick
@@ -57,14 +57,14 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - packed-numbers-of-one-width | Read a run of whole numbers that all have the same width of 1 to 31 bits and lie in memory without gaps. | bit unpacking, bit-packed, frame of reference, unaligned
 - packet-numbers-seen-before | Refuse packets whose number was seen before or is older than a window. | replay protection, sliding window, sequence number, ipsec
 - page-with-levels-and-codes | Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups. | parquet, rle, dictionary encoding, definition level
-- pairs-under-a-mask-for-many-heads | Several heads each go over all pairs of N queries and N keys in a kernel, and a mask of N x N words, the same for all heads, says which pairs count. | attention mask, causal, bitmap, transformer
+- pairs-under-a-mask-for-many-heads | Several heads each go over all pairs of N queries and N keys in a kernel, and a mask of N x N words, the same for all heads, says which pairs count. (graphics card) | attention mask, causal, bitmap, transformer
 - part-of-an-inline-text | Cut a part out of a text of at most 12 bytes that is stored inside its 16-byte view. | substring, small string, string view
 - pieces-of-values-with-headers | Values are stored as one or more pieces in memory whose pieces can move; each piece has a header. | compact, varint, memory pool
 - places-of-the-few-nonzero-values | List the places of the values that are not zero in a block of 64 numbers of 16 bits. | coefficient, movemask, trailing zeros, jpeg, entropy
 - present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other. | null bitmap, compact, compress store, set bits, parquet
 - product-of-half-byte-codes | Multiply one vector with many stored vectors of 4-bit numbers, two in each byte, and add up the products. | bit plane, popcount, dot product
 - product-with-one-bit-vectors | Multiply a query of 4-bit numbers with many stored vectors that have one bit for each number. | bit plane, hamming, binary quantization, vector search
-- products-with-a-tile-past-the-end | A matrix product on a graphics processor computes 4 by 4 results for each lane, and the sides of the result need not be multiples of four. | bounds check, edge tile, zero padding, robust access
+- products-with-a-tile-past-the-end | A matrix product on a graphics processor computes 4 by 4 results for each lane, and the sides of the result need not be multiples of four. (graphics card) | bounds check, edge tile, zero padding, robust access
 - range-test-on-stored-steps | Tell for every row of a packed column whether its value lies in a range, and write the answers as bits. | bit-packed, pushdown, range predicate, frame of reference
 - records-from-a-small-read-buffer | Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB. | buffered read, bounds check, refill
 - residuals-into-a-bit-stream | Write small differences into a bit stream, each as a code for its size followed by its low bits, highest bit first. | huffman, bit writer, jpeg, variable-length code, magnitude

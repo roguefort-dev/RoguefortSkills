@@ -1,6 +1,6 @@
 # Problems: platform (21)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - and-not-in-generated-code | Generated code needs the bits of one register that are not set in another one. | andn, pdep, bmi, bit clear
 - error-landing-set-up-for-each-block | Small blocks of work can meet a rare fatal error that ends them from deep inside. | exception, longjmp, trap, unwind

@@ -1,11 +1,11 @@
 # Problems: branching-fast-paths (103)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - additions-that-must-stay-in-53-bits | Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it. | overflow check, small integer
 - arc-sine-of-array | Compute the arc sine of many floats between -1 and 1. | asin, square root, trigonometry
 - base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters. | mime, whitespace, compress store
-- blocks-beyond-the-edge-of-a-picture | A compute kernel works on a picture in blocks of fixed size, and the sides of the picture need not be a multiple of the block. | padding, crop, tile, winograd
+- blocks-beyond-the-edge-of-a-picture | A compute kernel works on a picture in blocks of fixed size, and the sides of the picture need not be a multiple of the block. (graphics card) | padding, crop, tile, winograd
 - bounds-of-numbers-that-may-be-bad | Find the smallest and largest of many floats and say whether one of them is NaN or infinite. | isnan, min/max, validation
 - calls-through-slots-that-may-be-empty | Hand each item to the function of its port through a function pointer; some ports may have no function. | null object, dispatch table, vtable, indirect call, driver
 - candidates-whose-answer-is-not-needed | A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment. | aho-corasick, multi-pattern, regex
@@ -29,7 +29,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - far-side-of-boxes-with-a-margin | Test a ray against boxes so that rounding never makes it miss one: the far distance is made a little larger. | nan, ray tracing, aabb, slab test
 - filter-before-a-gain-of-zero | Filter a block of samples, then multiply it by the gain of its channel. | resample, single pass, fir, mixer
 - filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use. | convolution, clamp, interior
-- filter-with-borders-on-a-device | A filter runs over a picture in a compute kernel, and outside the picture the nearest pixel counts. | clamp to edge, stencil, bounds check
+- filter-with-borders-on-a-device | A filter runs over a picture in a compute kernel, and outside the picture the nearest pixel counts. (graphics card) | clamp to edge, stencil, bounds check
 - first-of-equal-values-in-a-sorted-list | Find the first of several equal values in a sorted list. | conditional move, upper bound, lower bound
 - fixed-set-of-code-points | Test whether a code point belongs to a fixed set of about 30 scattered values. | set membership, unicode
 - fixed-table-with-a-default | Pick an entry of a fixed table by a key; unknown keys get a default. | jump table, bounds check, clamp
@@ -37,7 +37,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - gains-that-are-mostly-neutral | Multiply blocks of samples by a gain that is fixed, one for a block or one for each sample. | smoothing, mixer, ramp
 - handlers-that-test-for-rare-cases | Call a handler for each memory read, which must also treat rare cases such as a watched address. | slow path, watchpoint, emulation
 - hash-short-strings | Hash a column of texts, most of them short, for a table in memory. | hash function, small string, short string, crc
-- hyperbolic-tangent-in-a-kernel | A kernel applies the hyperbolic tangent to vectors of four 32-bit floats, some of which are so large that the result is 1 or -1. | tanh, activation function, divergence, saturate
+- hyperbolic-tangent-in-a-kernel | A kernel applies the hyperbolic tangent to vectors of four 32-bit floats, some of which are so large that the result is 1 or -1. (graphics card) | tanh, activation function, divergence, saturate
 - ids-compared-field-by-field | Sort or search ids that consist of an index and a generation. | generational index, entity, handle, packed, integer compare
 - lanes-shifted-by-a-late-count | Shift all lanes of vectors by a count that is known only when the program runs. | variable shift, vector shift, modulo
 - lanes-that-a-mask-selects-in-memory | Read only those of a group of neighbouring values that a mask selects. | masked load, maskload, set bits, blend
@@ -49,7 +49,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - machine-with-events | After each step of a state machine, notice rare conditions: a match, a skip, a dead machine. | special states, dfa, regex
 - members-of-some-kinds-only | Visit the members of seven classes, each class kept as a set of bits; for the present kind of work some classes do not count. | movegen, bitboard, hoist, loop
 - middle-and-side-back-to-two-channels | Make left and right again from their mean (rounded down) and their difference. | flac, mid/side, stereo
-- mish-in-a-kernel | A kernel applies the activation function Mish, x * tanh(ln(exp(x) + 1)), to vectors of four 32-bit floats. | softplus, divergence, overflow
+- mish-in-a-kernel | A kernel applies the activation function Mish, x * tanh(ln(exp(x) + 1)), to vectors of four 32-bit floats. (graphics card) | softplus, divergence, overflow
 - narrow-numbers-with-check | Convert a column to a narrower type; a value that does not fit gives 0, and a bit says so. | cast, null bitmap, saturating
 - near-far-side-of-boxes | Find where a ray enters and leaves each of many boxes, or that it misses. | nan, reciprocal, ray-box, slab test, aabb
 - negative-of-a-long-number | Negate a number of many 64-bit digits in two's complement. | constant time, bignum, limb
@@ -67,14 +67,14 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pixels-of-a-square-inside-all-planes | Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits. | coverage mask, edge function, rasterizer, movemask
 - points-through-a-matrix | Map points of a plane through 3 x 3 matrices, of which most only move or scale. | fast path, inverse, affine transform, dispatch
 - rare-patterns-in-short-texts | Before the usual work on a short text, find out whether one of 40 rare patterns of 5 to 12 letters, each with a hyphen at its front, stands in it. | prefilter, bitmask, substring search
-- rare-shape-in-the-main-path | A kernel rotates pairs of numbers by an angle for each row; usually four packed rows share one angle, but for a rare shape each has its own. | rotary embedding, rope, pipeline variant, uber shader
+- rare-shape-in-the-main-path | A kernel rotates pairs of numbers by an angle for each row; usually four packed rows share one angle, but for a rare shape each has its own. (graphics card) | rotary embedding, rope, pipeline variant, uber shader
 - renamed-files-each-used-once | Pair new files with missing files by how much they are alike, best pairs first, and use each missing file only once. | rename detection, similarity, git, priority queue
 - returns-from-called-code | Come back from a called function in generated machine code. | return address, return stack, branch prediction
 - row-filter-with-mirrored-ends | Filter a row of numbers with a small symmetric kernel, where the neighbours beyond an end are mirrored. | convolution, separable, reflection
 - row-moved-by-an-offset | Move a row of floats by an offset with linear interpolation; places outside the row take the value at its end. | clamp, resample, warp
 - rules-with-optional-parts | Run small checks for each hit; a check has up to five parts (smallest place, largest place, bytes to compare, a report, a switch to set), and any of them can be missing. | bytecode, interpreter, flags, regex
 - scale-all-channels-alike | Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time. | normalize, specialization
-- second-operand-that-repeats | A compute kernel adds two lists of whole numbers; the second may be shorter and repeat, so its index is a remainder by a length known at run time. | broadcast, modulo, wrap around, loop unswitching
+- second-operand-that-repeats | A compute kernel adds two lists of whole numbers; the second may be shorter and repeat, so its index is a remainder by a length known at run time. (graphics card) | broadcast, modulo, wrap around, loop unswitching
 - settings-written-again-with-the-same-value | Settings are written often, mostly with the value they already have; a table is made from some of them. | dirty flag, coefficient, invalidation
 - short-appends-with-several-tests | A decoder of a packed stream (as in Snappy) appends short runs and copies to its output; several conditions decide whether it may copy a fixed 16 bytes. | decompress, lz77, wild copy, literal, slop
 - sign-in-the-lowest-bit | Unfold whole numbers whose sign was stored in the lowest bit. | zigzag, decode

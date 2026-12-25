@@ -1,6 +1,6 @@
 # Problems: compiler-build (58)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - arrays-of-any-step-added | Add two arrays into a third one, where each array has its own step between items (1, 2, -1, 0 for one repeated value, or any other). | axpy, broadcast, contiguous
 - asynchronous-result-that-may-be-ready | Hand a result to a caller that may have to wait for it, though it is often there at once. | future, promise, await, continuation
@@ -18,7 +18,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - errors-through-asynchronous-layers | Pass an error of an asynchronous call through four levels to the one that handles it. | result type, propagation, await, exception, promise
 - every-item-of-many-blocks | Go over all items that lie in many blocks that each have their own length, and combine them into one result. | segmented iterator, fold, deque
 - factors-of-every-pass | Go through all passes of a fast Fourier transform; every item is multiplied by its factor. | twiddle, stockham, radix, butterfly, cooley-tukey
-- filter-with-sizes-as-arguments | One compute kernel for all filters gets window, stride, spacing and padding as arguments, although a layer never changes them. | specialization constant, push constant, conv2d
+- filter-with-sizes-as-arguments | One compute kernel for all filters gets window, stride, spacing and padding as arguments, although a layer never changes them. (graphics card) | specialization constant, push constant, conv2d
 - functions-placed-for-the-start | Choose the order in which the functions of a program lie in the file. | startup, page fault, hot cold, profile guided, link order
 - groups-from-the-top-of-a-private-stack | Take a group of n pointers from the top of a stack that belongs to one thread. | memcpy, restrict, aliasing, inline, mempool cache
 - handle-passed-to-a-call | Pass a shared object with a count of its users to a function that only uses it during the call. | reference count, shared_ptr, borrow, refcount
@@ -49,13 +49,13 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - several-running-values-behind-a-pointer | For each sample a short inner loop updates four running values in an array behind a pointer. | local variable, aliasing, accumulator
 - shader-graph-on-a-small-interpreter | A graph of small operations (add, multiply, mix by a weight, noise) from an editor is turned into instructions, which an interpreter runs for every point. | node graph, constant folding, register allocation, vm
 - short-compare-behind-a-pointer | Compare keys of 16 bytes with one wanted key inside a loop. | memcmp, uint128
-- small-transform-in-a-local-array | Each lane of a compute kernel transforms 8 to 32 values that it keeps in a local array. | walsh-hadamard, butterfly, unroll, scratch memory
+- small-transform-in-a-local-array | Each lane of a compute kernel transforms 8 to 32 values that it keeps in a local array. (graphics card) | walsh-hadamard, butterfly, unroll, scratch memory
 - steps-over-parts-nobody-needs | Send the functions of a program through several costly steps; only those that can be reached from the start are wanted in the end. | dead code, reachability, linker, liveness
 - steps-without-a-wait-between-them | Do four short steps after an asynchronous result, none of which waits for anything. | promise, future, continuation, scheduler
 - sums-of-lists-with-different-widths | Add a list of bytes and a list of 16-bit numbers place by place into a list of 32 bits, and sum up both lists. | loop fusion, aliasing, widen, reduction, auto-vectorization
 - timer-ticks-one-at-a-time | Advance a timer by several ticks, where switches tell what each tick has to do. | compile time, specialization, emulation, loop unswitching
 - totals-in-a-struct | A loop writes a list and adds to totals that live in a struct behind a pointer. | aliasing, local copy, accumulator, hoist
-- transform-for-several-block-sizes | One compute kernel transforms blocks of any size up to a largest one, in shared memory that is as large as the largest block needs. | fft, specialization constant, pipeline variant
+- transform-for-several-block-sizes | One compute kernel transforms blocks of any size up to a largest one, in shared memory that is as large as the largest block needs. (graphics card) | fft, specialization constant, pipeline variant
 - two-buffers-swapped-by-a-secret-bit | Swap two buffers or leave them as a secret bit says, without showing by time or addresses which of both was done. | conditional swap, side channel, cswap, montgomery ladder
 - unmask-payload | Take the repeated mask of 4 bytes off the payload of a frame (WebSocket). | xor, unaligned, word
 - value-through-asynchronous-layers | Pass a value of 32 to 512 bytes through four layers of a library to the function that uses it. | reference, memcpy, generic

@@ -43,7 +43,7 @@ A compute kernel, timed on a graphics card (RX 6800 XT), not on a processor.
 
 ## Notes
 
-- See the path `transform-inside-a-workgroup` if the points fit into shared memory and the question is how the stages run there.
+- See the path `transform-inside-a-workgroup` if the points fit into shared memory; if each stage is still a dispatch of its own, first move all stages into one workgroup as here, then choose its form there.
 - See the path `transform-a-little-too-long-for-shared-memory` if the points still fit into the registers of a workgroup.
 - See the path `transform-result-in-wrong-order` if a pass of its own puts the result in order.
 - Shared memory must hold the length of a pass times the number of columns. If only two or four columns fit beside a long pass, one pass more with 16 columns was better.

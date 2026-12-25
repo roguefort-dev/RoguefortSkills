@@ -1,6 +1,6 @@
 # Problems: other (13)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - commands-with-a-common-run | Carry out a list of commands in which the same run often comes back: twelve loads that fill a matrix, and the end of it. | display list, superinstruction, peephole, fusion, macro
 - counter-read-in-another-unit | A counter is read in every step in another unit than the one in which it is stored, and it changes rarely. | unit conversion, tick, clock

@@ -1,6 +1,6 @@
 # Problems: simd (100)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - add-the-lanes-of-one-vector | Add the eight 32-bit floats of one vector to one number. | horizontal sum, reduction, hadd
 - all-items-of-a-group-equal | Are all 32-bit numbers of a block equal? | broadcast, uniform
@@ -65,7 +65,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - positions-of-true-bytes | Write down the positions of all true bytes in an array of flags. | set bits, selection vector, movemask, boolean mask
 - product-of-complex-matrices | Multiply two square matrices of complex numbers in 64-bit floats. | zgemm, complex multiply, gemm, micro-kernel
 - product-with-a-list-read-backwards | Add up the products of one list read forwards and another one read backwards (32-bit floats), as a filter does. | convolution, fir, dot product, permute
-- products-of-packed-bytes | A kernel multiplies a matrix with vectors, both stored as signed bytes with a scale for each block of 32 numbers. | int8, quantized, dot4i8packed, integer dot product
+- products-of-packed-bytes | A kernel multiplies a matrix with vectors, both stored as signed bytes with a scale for each block of 32 numbers. (graphics card) | int8, quantized, dot4i8packed, integer dot product
 - quantise-a-block-of-coefficients | Divide the numbers of a block by a step (as a product and a shift), write them all, and count up to the last one that is not zero in scan order. | quantization, eob, last nonzero, encoder
 - random-waiting-times | Draw random waiting times (numbers with an exponential distribution). | log, ziggurat
 - read-a-list-backwards | Copy a list in reverse order. | permute, reverse copy

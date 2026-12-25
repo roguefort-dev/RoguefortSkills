@@ -21,6 +21,7 @@ A compute kernel, timed on a graphics card (RX 6800 XT), not on a processor.
 ## Notes
 
 - See the path `data-sent-to-a-kernel` if new data goes to the device in every run.
+- See the path `weights-larger-than-device-memory` if the weights do not all fit on the device.
 - Measured with tensors of 4 MB, 128 MB in all. Smaller tensors mean more submissions and waits in A.
 - Before the host writes a half again, it must wait for the copy that read this half.
 - D is right only for memory that no unfinished work of the device uses. In one of a few short runs it was many times slower, so measure it on your device.

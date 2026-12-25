@@ -38,7 +38,7 @@ A compute kernel, timed on a graphics card (RX 6800 XT), not on a processor.
 
 - See the path `rows-of-a-batch-in-shared-memory` if the question is where the rows of a batch lie in shared memory.
 - See the path `columns-of-a-matrix-in-shared-memory` if the question is where neighbouring columns lie in shared memory.
-- See the path `transform-longer-than-shared-memory` if the points do not fit into shared memory.
+- See the path `transform-longer-than-shared-memory` if the points do not fit into shared memory, or each stage is a dispatch of its own.
 - See the path `transform-result-in-wrong-order` if a pass or step of its own puts the result in order.
 - With 256 points device memory sets the pace, and the radix hardly matters.
 - The forms with few lanes put several short transforms into one workgroup, so that no lane is idle.

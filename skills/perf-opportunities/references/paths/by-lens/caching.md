@@ -1,6 +1,6 @@
 # Problems: caching (138)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - aggregate-over-changing-values | Give the sum or the largest of an array on demand, while single values of the array change. | dirty flag, binary tree, segment tree, fenwick, range query
 - area-inside-an-earlier-one | Answer requests for ranges of computed items, where a request often lies partly or wholly in ranges that were already computed. | interval
@@ -124,7 +124,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - stored-files-asked-for-again | A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again. | package manager, etag, stale-while-revalidate, revalidate
 - sum-as-value-and-address | Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added. | addressing mode, lea, instruction selection, displacement
 - sums-along-a-walk-through-a-tree | Walk through a tree of states, each a few items away from its parent, and give the sum over the items for the states that are asked for. | nnue, accumulator, incremental update, undo
-- sums-that-several-results-share | Each lane of a compute kernel turns 36 or 64 values into as many or fewer results, and several results contain the same partial sums. | winograd, common subexpression, register pressure, spill
+- sums-that-several-results-share | Each lane of a compute kernel turns 36 or 64 values into as many or fewer results, and several results contain the same partial sums. (graphics card) | winograd, common subexpression, register pressure, spill
 - table-of-each-instance | Give each instance a table of 1,500 values that are the same in all instances and are decoded from packed bytes. | copy-on-write, reference count, decompress
 - table-rows-found-then-added | A first loop finds the numbers of 4 or 30 rows of a table, a second loop adds these rows to a sum. | embedding, cache miss, random access
 - text-test-on-coded-rows | Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary. | substring search, like, columnar

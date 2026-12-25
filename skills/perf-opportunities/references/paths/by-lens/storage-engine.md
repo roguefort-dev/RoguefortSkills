@@ -1,6 +1,6 @@
 # Problems: storage-engine (10)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - blocks-appended-by-threads | Threads make blocks of data and put them into one array that has room for all of them. | fetch-add, parallel append
 - commit-several-parts | Write a commit that has several parts (record, summary, mark) so that after a crash it is there as a whole or not at all. | fsync, transaction, atomic commit, write-ahead log, checksum

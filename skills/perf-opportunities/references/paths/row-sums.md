@@ -34,6 +34,7 @@ A compute kernel, timed on a graphics card (RX 6800 XT), not on a processor.
 - See the path `few-outputs-from-long-sums` if there are few rows, or the rows are much longer.
 - See the path `filter-output-by-a-whole-group` if each sum is one of products with the same weights.
 - See the path `groups-for-rows-shorter-than-a-subgroup` if the items of a short row are not added up.
+- Lanes in a subgroup are chosen by the driver unless the pipeline asks for a number. If the code does not ask, take the version with the same group; the best one for short rows needs the number to be set.
 - The difference of two running sums in I and J loses digits if other rows of the group have much larger numbers.
 - The numbers of a row lie side by side. If the sums go down columns, neighbouring lanes read neighbouring numbers, and one lane for each sum stays best for longer.
 - Not exactly the same result: within rounding: the numbers of a row are added in another order.

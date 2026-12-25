@@ -1,6 +1,6 @@
 # Problems: amortization (65)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - batch-spread-over-a-few-outputs | Hand each item of a batch to the list of its output; a list is sent when it holds 32 items. | demultiplex, dispatch, scatter, burst, routing
 - broadcast-to-subscribers | Send each published message to all subscribers of its topic. | fan-out, reference count, pubsub
@@ -51,7 +51,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - results-reported-over-a-bus | A device writes small results into the memory of the host, four of which fill a cache line; costs are those of a model. | interrupt moderation, completion queue, pcie, dma
 - rows-rewritten-by-late-rows | Sorted rows are kept in files while batches with some late rows arrive; write as few rows as possible a second time. | compaction, write amplification, time series, late data
 - rows-sent-to-several-consumers | Several threads take batches of rows apart and pass each row to one of many queues, which are read by other threads. | exchange, mutex
-- same-commands-recorded-every-run | A program records the same or nearly the same list of a few thousand small dispatches for the device again in every run. | command buffer, descriptor set, bind, vulkan
+- same-commands-recorded-every-run | A program records the same or nearly the same list of a few thousand small dispatches for the device again in every run. (graphics card) | command buffer, descriptor set, bind, vulkan
 - shrink-during-many-deletes | Delete many keys of an open hash table in one go; the table is allowed to get smaller. | bulk delete, rehash, rebuild, tombstone
 - sine-and-cosine-of-angles | The sine and the cosine of every angle of a list of 32-bit floats. | sincos, range reduction, trigonometry
 - single-loads-of-a-slow-source | Many callers each load one key from a slow source that can also answer for many keys in one call. | dataloader, coalesce, n+1, multi get

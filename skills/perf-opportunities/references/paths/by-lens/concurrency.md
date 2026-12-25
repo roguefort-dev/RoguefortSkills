@@ -1,6 +1,6 @@
-# Problems: concurrency (159)
+# Problems: concurrency (160)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - a-set-that-grows-while-threads-look | Threads test ids against one shared set and add those that it lacks. | concurrent set, read-write lock, snapshot, visited set
 - add-to-several-locked-targets | Several threads each hold work for several targets, and each target has its own lock; every piece of work goes into its target once. | mutex, try lock, deadlock, contention
@@ -33,7 +33,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - drawing-commands-shared-by-threads | Draw a list of blended rectangles into a picture; every pixel must see them in the order of the list. | tile, bin, rasterizer, alpha blending, overdraw
 - due-work-for-one-thread | Many threads read a value that is due for renewal every 50 us; exactly one of them renews it, the others go on with the old one. | single flight, stale-while-revalidate, refresh, try lock
 - elements-read-from-a-shared-list | Threads read elements of a list that another thread changes now and then. | rcu, copy-on-write, snapshot, epoch, read-write lock
-- end-of-a-job-on-the-device | The host hands a job to a graphics processor and must know as soon as possible that it has ended. The time is the delay from the end of the job to the notice. | fence, busy wait, latency, vkwaitforfences
+- end-of-a-job-on-the-device | The host hands a job to a graphics processor and must know as soon as possible that it has ended. The time is the delay from the end of the job to the notice. (graphics card) | fence, busy wait, latency, vkwaitforfences
 - entries-hashed-again-on-growth | A hash table grows: every entry is put into a table of twice the size, and its hash is made from a key that lies elsewhere. | rehash, stored hash, pointer chasing
 - entries-that-must-be-visible-at-once | Several threads add entries to a table that readers use without a lock; each entry must be visible when the call returns. | group commit, writer, lock-free, publish
 - entry-about-to-be-removed | A thread meets an entry that another thread is about to remove and has to wait until it is gone. | mark bit, spin, backoff, latch
@@ -44,7 +44,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - files-shared-out-among-workers | Divide a list of files among eight workers; some files turn out not to be needed. | work stealing, load balance, shared counter
 - filled-entries-at-the-front-of-a-ring | Take up to 32 filled entries from the front of a ring; a mark in each entry says whether it is filled, and the first unfilled one ends the group. | descriptor ring, rx burst, ctz, polling
 - flag-stored-before-another-is-read | A thread stores its own flag and must then see the flag of another thread; what stands between the two? | store-load, mfence, dekker, seq_cst, memory barrier
-- floats-added-to-shared-cells | Many lanes add floats to shared cells, the device has no atomic addition of floats, and the cells must be zero again afterwards. | histogram, scatter add, compare exchange, fixed point
+- floats-added-to-shared-cells | Many lanes add floats to shared cells, the device has no atomic addition of floats, and the cells must be zero again afterwards. (graphics card) | histogram, scatter add, compare exchange, fixed point
 - frames-prepared-and-then-drawn | The processor prepares frames and a device draws them in order. | frame pacing, limiter, queue depth, vsync
 - free-entry-claimed-by-several-workers | Several workers take tasks from a shared table; each task must be done exactly once. | fetch-add, cursor, compare-and-swap
 - group-of-threads-told-to-stop | Give an order such as "stop" to a group of waiting threads and go on when all of them have carried it out. | fork-join, barrier, safepoint
@@ -152,13 +152,14 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done. | dynamic scheduling, guided, atomic counter, chunk size
 - unrelated-data-under-one-lock | Guard a queue, a table of statistics and a list of free buffers that have nothing to do with each other. | lock splitting, fine-grained, mutex, false sharing
 - updates-of-a-shared-map | Many threads add to entries of one map. | concurrent map, sharded, per-thread, contention, mutex
-- urgent-job-behind-long-work | A program hands long work that is due later and a short job whose result it needs now to a graphics processor. The time is the wait for the result of the short job. | compute queue, priority, latency, frame deadline
+- urgent-job-behind-long-work | A program hands long work that is due later and a short job whose result it needs now to a graphics processor. The time is the wait for the result of the short job. (graphics card) | compute queue, priority, latency, frame deadline
 - value-missing-in-a-shared-cache | Look values up in a cache that several threads share, and compute a value that is missing. | concurrent map, lock, read-through, cache stampede
 - voices-mixed-by-threads-into-one-bus | Several threads make 64 notes for each block and add them to one output. | polyphony, audio, reduction, per-thread, lock-free
 - wait-for-next-item | A thread waits for items that another thread puts into a list. | condition variable, spin, futex, wakeup, polling
 - wait-for-other-thread | Two threads take turns; each waits until the other one has finished its part. | semaphore, handoff, futex, ping-pong, condition variable
 - wait-for-own-condition | Threads wait until a shared state fulfils a condition of their own; another thread changes the state. | condition variable, thundering herd, notify, targeted
 - waits-for-a-lock-measured | Find out how much the threads wait for a lock. | lock contention, profiling, try_lock, uncontended
+- weights-larger-than-device-memory | The weights of a network do not all fit into the memory of the graphics processor, so each layer is sent to it, computed and overwritten by the next one. (graphics card) | out of core, layer offload, prefetch
 - work-after-overlapping-requests | Fetch 32 blocks from a slow source and decode each of them. | thread pool, async, concurrency
 - workers-for-a-changing-load | Choose how many of 32 cores work on a job whose load changes. | autoscaling, hill climbing, concurrency, utilization
 

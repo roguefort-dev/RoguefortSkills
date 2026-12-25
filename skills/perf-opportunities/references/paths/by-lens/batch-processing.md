@@ -1,6 +1,6 @@
 # Problems: batch-processing (14)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - batch-copied-into-buffers-of-fixed-size | Copy each packet of a batch into empty buffers of a fixed size, and cut those that do not fit. | fragment, scatter, mtu, rx burst
 - constant-operand-in-a-batch | Add or multiply two columns of a batch, either of which may be a constant (one value for all rows). | broadcast, scalar, constant vector, vectorized execution

@@ -1,6 +1,6 @@
 # Problems: io (66)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - batches-read-ahead-of-use | Read blocks of rows from a slow store in order and work on them: how much is asked for in advance? | backpressure, async
 - blocks-in-a-row-from-a-file | Read blocks of a file that lie one after the other. | sequential read, read-ahead, pread
@@ -14,9 +14,9 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - files-of-a-package-and-their-marker | Write the files of a package; a marker file, which says that the package is complete, must not exist before the others. | fsync, rename, durability
 - finished-entries-of-a-full-queue | A sender puts groups of entries into the queue of a device, takes finished ones back, and drops what finds no place. | tx ring, completion, reclaim, packet loss
 - flags-set-back-in-each-round | Set a flag of every element back to its default before the real values are computed. | memset, epoch
-- floats-sent-as-halves | The host has 32-bit floats, and a kernel needs them as 16-bit floats in device memory. | fp16, half precision, upload, f16c
+- floats-sent-as-halves | The host has 32-bit floats, and a kernel needs them as 16-bit floats in device memory. (graphics card) | fp16, half precision, upload, f16c
 - folder-trees-put-into-a-target | Put many folder trees into one target folder. | reflink, copy-on-write, sendfile, hard link, copy file
-- halves-read-back-as-floats | A kernel leaves 16-bit floats in device memory, and the host needs them as 32-bit floats. | fp16, half precision, readback, f16c
+- halves-read-back-as-floats | A kernel leaves 16-bit floats in device memory, and the host needs them as 32-bit floats. (graphics card) | fp16, half precision, readback, f16c
 - instances-that-start-from-an-image | Give each new instance a memory that begins with the same start data, run it, and throw its changes away. | copy-on-write, snapshot, mmap, fork, wasm
 - large-file-made-before-use | Make a file of a known large size that will be filled later. | fallocate, preallocate, sparse, truncate, zeroing
 - large-value-in-a-commit | Commit one large value: it must be safe, and in the end stand in its place in the data file. | wal, write-ahead log, double write, fsync, transaction
@@ -65,7 +65,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - translated-address-of-each-object | A device needs the physical address of each of many objects, which only the system knows; calls to the system are counted in a model. | dma, page table, pagemap, iova, system call
 - uncached-read-pattern | Read 2,048 pages of 16 KB from a solid-state disk in the order of their keys, past the cache of the system. | io_uring, direct io, queue depth, nvme, async io
 - wait-of-a-known-length | Let a known time pass before the program goes on, for instance after the reset of a device; processor time and delay are counted in a model. | sleep, busy wait, spin, usleep
-- weights-loaded-in-one-go | A program brings many tensors of some megabytes each from the host to a graphics card before it starts. | upload, staging buffer, model loading, vulkan
+- weights-loaded-in-one-go | A program brings many tensors of some megabytes each from the host to a graphics card before it starts. (graphics card) | upload, staging buffer, model loading, vulkan
 - writers-and-a-flush-of-memory | Writers fill a limited memory whose contents are written to a slower disk in the background; decide when to write out and when to hold the writers back. | dirty page, throttle, checkpoint, backpressure, buffer pool
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already. | dirty flag, change detection, redundant, emulation
 

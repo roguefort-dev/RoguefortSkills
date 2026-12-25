@@ -1,6 +1,6 @@
 # Problems: jit-interpreters (50)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - add-with-limits-in-generated-code | Generated code adds four signed 32-bit numbers and stops at the largest and the smallest one instead of going round. | saturating add, clamp
 - additions-into-new-registers-in-generated-code | Machine code that a program writes adds two registers, or a register and a constant, into a third one. | lea, three-operand, code generation

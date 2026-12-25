@@ -26,5 +26,8 @@ A compute kernel, timed on a graphics card (RX 6800 XT), not on a processor.
 
 ## Notes
 
+- See the path `buffer-mapped-for-each-transfer` if the mapping of the buffer is the cost.
 - See the path `new-data-while-the-device-reads-the-old` if earlier work on the device may still use the memory.
 - See the path `floats-sent-as-halves` if the kernel needs only 16 bits of each number.
+- If the buffer is also mapped and unmapped for each transfer, keep it mapped.
+- Memory of the device that the host can write is scarce on some cards. Be ready for a failed allocation, and fall back to a staging buffer.

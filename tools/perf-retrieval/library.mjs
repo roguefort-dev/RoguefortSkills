@@ -76,6 +76,7 @@ export function parseCardsFile(path, prefix) {
     }
     const hasLimits = (lines[i + 7] ?? '').startsWith(LIMITS_PREFIX);
     const size = hasLimits ? 8 : 7;
+    { const w = block.find((l) => l?.startsWith('Watch out: ')) ?? ''; for (let a = 0; a + 160 <= w.length; a += 40) if (w.indexOf(w.slice(a, a + 80), a + 80) > 0) { errors.push(`${where}: ${id} says the same passage twice in "Watch out"`); break; } }
     if (lines[i + size] !== undefined && lines[i + size] !== '') errors.push(`${where}: ${id} is not followed by a blank line (a card is 7 lines, or 8 with "${LIMITS_PREFIX.trim()}")`);
     const meta = (block[1] ?? '').slice('Lens: '.length).split(' · ');
     const lens = meta[0];

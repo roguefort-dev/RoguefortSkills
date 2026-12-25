@@ -1,6 +1,6 @@
 # Barriers between jobs on different buffers
 
-Problem: Hundreds of dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before.
+Problem: Many dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before.
 
 Search words: pipeline barrier, hazard tracking, compute graph, vulkan
 
@@ -28,5 +28,6 @@ A compute kernel, timed on a graphics card (RX 6800 XT), not on a processor.
 ## Notes
 
 - See the path `time-of-single-dispatches-on-the-device` if the question is which dispatch takes the time.
+- If dispatches that do not depend on each other already stand side by side in the list, C is enough: it keeps the order and was as fast there. E to G pay if chains were recorded one after the other.
 - E to G change the order of the dispatches. Every access must be declared, also to scratch memory: one that is missing gives wrong results only now and then.
 - Commands can be recorded once and used often. If they are recorded anew each time, the search for overlaps costs time on the processor, most of all when many dispatches stand between two barriers.

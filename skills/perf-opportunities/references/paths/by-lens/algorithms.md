@@ -1,6 +1,6 @@
 # Problems: algorithms (884)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - absent-keys-and-table-fill | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it. | open addressing, load factor, control bytes, swiss table
 - add-a-batch-to-a-sorted-list | A batch of new entries, some of them known already, comes to a sorted list without duplicates. | insert
@@ -141,7 +141,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - distinct-items-in-order-with-counts | List the different items in the order in which they first occur, each with its number. | dictionary encoding, palette
 - distinct-values-of-many-lists | Join many short lists of 32-bit numbers into one sorted list without repeats. | union
 - distinct-values-per-group | Count the distinct values of each group. | cardinality, group by
-- division-in-every-stage-of-a-transform | A Fourier transform on the device scales its result by one over its length, and every stage divides by its radix. | fft normalization, reciprocal, radix 3
+- division-in-every-stage-of-a-transform | A Fourier transform on the device scales its result by one over its length, and every stage divides by its radix. (graphics card) | fft normalization, reciprocal, radix 3
 - do-two-conditions-agree-anywhere | Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true. | bisect, intersection, monotonic, version range
 - documents-cut-from-a-stream | Cut a stream of JSON objects into single documents that are parsed later. | bracket matching, quote, ndjson, prefix xor
 - does-a-group-fit-on-the-line | Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line. | pretty printer, wadler
@@ -193,7 +193,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - far-letters-behind-percent-signs | Tell whether an address in percent notation holds a byte above 127, as it stands or behind a percent sign. | url, percent-encoding, ascii, unescape
 - few-fields-by-name | Take in the few names and values of a request, then look some names up. | perfect hash, intern, hash table, linear search
 - few-items-chosen-from-many | Draw k different numbers below n in random order. | sampling, without replacement, fisher-yates
-- few-kept-keys-for-many-queries | A mask keeps part of a list, and each of many queries on the device adds something up over the kept items. | sparse mask, bitmap, compaction, attention mask
+- few-kept-keys-for-many-queries | A mask keeps part of a list, and each of many queries on the device adds something up over the kept items. (graphics card) | sparse mask, bitmap, compaction, attention mask
 - few-random-bytes-at-a-time | Get a few random bytes for each request. | csprng, getrandom, system call, uuid
 - few-records-for-many-numbers | A record for some of many possible numbers, with look-ups by number and loops over all records. | sparse set, entity, component, ecs
 - few-texts-as-keys-of-a-map | Look up a text in a map that has three to eight texts as keys. | small map, linear search, short string
@@ -209,8 +209,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - filter-before-a-dear-lookup | A cheap filter stands in front of a dear look-up; decide whether to ask it. | bloom filter, selectivity, join
 - filter-column-by-bitmap | Copy the values of a column whose bit is set in a bitmap to the front of a new array. | selection, compress store, null bitmap
 - filter-columns-by-rows-or-mask | Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand. | selection vector, take, validity bitmap, set bits
-- filter-in-the-frequency-domain | A signal too long for one workgroup is filtered on the device: transform, product with the filter, transform back. | fft convolution, fast convolution, spectrum
-- filter-in-the-frequency-domain-in-one-group | Many short signals are filtered on the device: transform, product with the filter, transform back; each transform fits into one workgroup. | fft convolution, fast convolution, spectrum
+- filter-in-the-frequency-domain | A signal too long for one workgroup is filtered on the device: transform, product with the filter, transform back. (graphics card) | fft convolution, fast convolution, spectrum
+- filter-in-the-frequency-domain-in-one-group | Many short signals are filtered on the device: transform, product with the filter, transform back; each transform fits into one workgroup. (graphics card) | fft convolution, fast convolution, spectrum
 - filter-length-for-a-stated-quality | Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output. | fir, kaiser, half-band, stopband, resampler
 - filter-several-columns-by-one-mask | Copy the kept rows of one or more columns; only a mask with a byte for each row is at hand. | boolean mask, selection vector, take
 - find-substring | Find the first place of a short text in a longer one. | memmem, strstr, boyer-moore, two-way
@@ -313,8 +313,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - kronecker-product-times-a-vector | Multiply the Kronecker product of two square matrices by a vector. | matrix multiply, tensor, transpose, vec trick
 - large-records-in-three-sort-orders | Find the best place to cut a set of records in two, trying the order of each of three keys. | sah, kd-tree
 - largest-counts-while-they-grow | Keep the k keys with the largest counts while the counts grow by one at a time. | top-k, heavy hitters, leaderboard, priority queue
-- largest-items-of-a-device-list-for-the-host | The host needs the few largest of millions of floats that a graphics processor has in its memory. | top-k, readback, bus transfer, quickselect
-- largest-items-of-a-list-on-a-device | Find the K largest floats of a long list, with their places, on a graphics processor. | top-k, radix select, bitonic sort, argmax
+- largest-items-of-a-device-list-for-the-host | The host needs the few largest of millions of floats that a graphics processor has in its memory. (graphics card) | top-k, readback, bus transfer, quickselect
+- largest-items-of-a-list-on-a-device | Find the K largest floats of a long list, with their places, on a graphics processor. (graphics card) | top-k, radix select, bitonic sort, argmax
 - largest-number-of-a-list | Find the largest number of an unsorted list of floats. | median, top-k, reduction, argmax
 - last-entry-not-behind-an-address | Find the last entry whose position is not behind a given address, among entries sorted by position. | upper bound, predecessor, symbol
 - last-equal-tiny-square | Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table. | hash chain, block matching, crc, intra block copy
@@ -494,7 +494,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - overlaps-in-a-list-of-slots | Test that no two slots of a list overlap. | interval, validation, sweep
 - own-file-read-back | A program reads a text file that it wrote itself in a fixed layout, but that people may have changed. | parser, regex, fallback, lockfile
 - packages-chosen-with-going-back | Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end. | dependency resolution, sat, backtracking, conflict, semver
-- packed-matrix-by-few-vectors | A matrix in packed blocks of 4-bit codes, each block with its scales, is multiplied with 1 to 16 vectors by a kernel. | dequantize, quantized weights, gguf, gemv
+- packed-matrix-by-few-vectors | A matrix in packed blocks of 4-bit codes, each block with its scales, is multiplied with 1 to 16 vectors by a kernel. (graphics card) | dequantize, quantized weights, gguf, gemv
 - packed-pixels-split-into-planes | Split packed pixels of three channels, bytes or floats, into planes. | deinterleave, rgb, planar, soa
 - packed-records-for-a-receiver-with-the-old-ones | Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others. | packfile, git, zero-copy
 - packed-times-compared-field-by-field | Say which of two packed values, such as a version with a major number, a minor number and a build, comes first. | semver, composite key, integer compare, comparator
@@ -645,7 +645,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - run-of-free-units-in-a-map | Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again. | page allocator, allocator, bit trick, free pages
 - run-of-numbers-in-a-sorted-list | Find the first n numbers that follow each other without a gap in a sorted list without repeats. | consecutive, free list, page allocator, contiguous
 - run-of-pages-in-a-free-list | Find n free pages in a row in the free lists of a file, or let the file grow. | freelist, page allocator, span, best fit
-- running-sum-of-a-long-list | On a graphics processor every item of one long list needs the sum of all items up to it. | prefix sum, cumulative sum, scan
+- running-sum-of-a-long-list | On a graphics processor every item of one long list needs the sum of all items up to it. (graphics card) | prefix sum, cumulative sum, scan
 - running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes. | exclusive scan, cumulative, offsets
 - runs-counted-with-a-byte-each | Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places. | regex, event queue, countdown, sorted
 - runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has. | popcount, run count, roaring
@@ -804,9 +804,9 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - tokens-and-comments-in-order | Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list. | two pointers, lexer
 - tone-of-many-equal-harmonics | Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample. | blit, dirichlet, closed form, band-limited, oscillator
 - total-over-a-long-moving-window | The total of the last W values is asked for again and again while the window moves over a long list. | rolling sum, ring buffer, sliding window, moving average
-- transform-a-little-too-long-for-shared-memory | The 8,192 or 16,384 points of a Fourier transform fit into the registers of a workgroup, but not into its 32 KB of shared memory. | fft, vulkan, local memory, register window
+- transform-a-little-too-long-for-shared-memory | The 8,192 or 16,384 points of a Fourier transform fit into the registers of a workgroup, but not into its 32 KB of shared memory. (graphics card) | fft, vulkan, local memory, register window
 - transform-of-a-prime-length | Work out the complete Fourier transform of complex numbers whose count is a prime, for which each output is a sum over all inputs. | dft, rader, bluestein, chirp, cyclic convolution
-- transform-of-awkward-length-on-the-device | A graphics processor computes many Fourier transforms whose length is a prime number of about 500 to 2,000. | bluestein, rader, chirp, fft, zero padding
+- transform-of-awkward-length-on-the-device | A graphics processor computes many Fourier transforms whose length is a prime number of about 500 to 2,000. (graphics card) | bluestein, rader, chirp, fft, zero padding
 - transform-split-into-steps | Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run. | planner, radix, codelet, fftw, benchmark
 - transform-whose-length-has-an-odd-factor | Fourier transform of complex numbers whose count is 3 or 5 times a power of two. | radix-3, radix-5, twiddle, butterfly, mixed radix
 - transpose-in-place | Swap the rows and columns of a square matrix of 32-bit numbers in its own memory. | cache blocking, recursive, tile

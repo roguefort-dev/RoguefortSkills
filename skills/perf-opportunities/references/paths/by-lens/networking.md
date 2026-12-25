@@ -1,6 +1,6 @@
 # Problems: networking (24)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - a-part-for-every-other-node | Each of many nodes has a part of its data for every other node; exchange all parts. | all-to-all, transpose
 - broken-transfer-of-a-large-file | A long transfer breaks before its end and must be finished. | resume, retry, checkpoint, range request

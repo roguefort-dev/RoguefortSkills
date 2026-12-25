@@ -1,6 +1,6 @@
 # Problems: query-planning (17)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - count-over-a-sorted-subquery | Count the rows of a subquery that asks for an order. | query plan, distinct, order by
 - different-values-of-a-unique-column | Return the different values of a column that is declared unique. | distinct, unique constraint, query plan, primary key

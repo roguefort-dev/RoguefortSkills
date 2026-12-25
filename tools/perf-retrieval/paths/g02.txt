@@ -103,7 +103,7 @@ N In A to C and E to H the lanes exchange numbers through shared memory. The job
 
 == barriers-between-jobs-on-different-buffers
 M jobs-that-touch-different-buffers
-P Hundreds of dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before.
+P Many dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before.
 K pipeline barrier, hazard tracking, compute graph, vulkan
 S same
 0 a barrier for all memory behind each dispatch
@@ -120,6 +120,7 @@ S same
 > shape: a net, where each dispatch needs results of two of the 40 before it | each, net$
 U ^(planning|stamps) | not the time of the dispatches on the device
 X time-of-single-dispatches-on-the-device | if the question is which dispatch takes the time
+N If dispatches that do not depend on each other already stand side by side in the list, C is enough: it keeps the order and was as fast there. E to G pay if chains were recorded one after the other.
 N E to G change the order of the dispatches. Every access must be declared, also to scratch memory: one that is missing gives wrong results only now and then.
 N Commands can be recorded once and used often. If they are recorded anew each time, the search for overlaps costs time on the processor, most of all when many dispatches stand between two barriers.
 
@@ -579,6 +580,7 @@ S within rounding: the numbers of a row are added in another order
 X few-outputs-from-long-sums | if there are few rows, or the rows are much longer
 X filter-output-by-a-whole-group | if each sum is one of products with the same weights
 X groups-for-rows-shorter-than-a-subgroup | if the items of a short row are not added up
+N Lanes in a subgroup are chosen by the driver unless the pipeline asks for a number. If the code does not ask, take the version with the same group; the best one for short rows needs the number to be set.
 N The difference of two running sums in I and J loses digits if other rows of the group have much larger numbers.
 N The numbers of a row lie side by side. If the sums go down columns, neighbouring lanes read neighbouring numbers, and one lane for each sum stays best for longer.
 

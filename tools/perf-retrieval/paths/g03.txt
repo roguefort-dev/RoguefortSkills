@@ -308,7 +308,7 @@ X columns-of-a-matrix-in-shared-memory | if the question is where neighbouring c
 N With 256 points device memory sets the pace, and the radix hardly matters.
 N The forms with few lanes put several short transforms into one workgroup, so that no lane is idle.
 N A high radix needs many registers. If the kernel does more than the transform, look for spills.
-X transform-longer-than-shared-memory | if the points do not fit into shared memory
+X transform-longer-than-shared-memory | if the points do not fit into shared memory, or each stage is a dispatch of its own
 X transform-result-in-wrong-order | if a pass or step of its own puts the result in order
 
 == transform-longer-than-shared-memory
@@ -346,7 +346,7 @@ S within rounding
 > size: 2^24 points | ^n=2\^24,
 N Shared memory must hold the length of a pass times the number of columns. If only two or four columns fit beside a long pass, one pass more with 16 columns was better.
 N All versions write to another buffer in each pass, so that the result comes out in order. With more than one pass they need a second buffer of the size of the data.
-X transform-inside-a-workgroup | if the points fit into shared memory and the question is how the stages run there
+X transform-inside-a-workgroup | if the points fit into shared memory; if each stage is still a dispatch of its own, first move all stages into one workgroup as here, then choose its form there
 X transform-a-little-too-long-for-shared-memory | if the points still fit into the registers of a workgroup
 X transform-result-in-wrong-order | if a pass of its own puts the result in order
 
@@ -440,6 +440,7 @@ N Measured with tensors of 4 MB, 128 MB in all. Smaller tensors mean more submis
 N Before the host writes a half again, it must wait for the copy that read this half.
 N D is right only for memory that no unfinished work of the device uses. In one of a few short runs it was many times slower, so measure it on your device.
 X data-sent-to-a-kernel | if new data goes to the device in every run
+X weights-larger-than-device-memory | if the weights do not all fit on the device
 
 == weights-read-by-two-kernels
 P A matrix on the device is multiplied by a single vector in one kernel and by a batch of vectors in another, and each of them wants the matrix in an order of its own.
@@ -474,3 +475,18 @@ X end-of-a-job-on-the-device | if only the notice of the end is late
 N With several urgent jobs the time is that of the slowest one.
 N D needs long work that can be cut, and enough urgent jobs or pauses until it is due.
 N With C both jobs share the device, so each runs a little longer than alone.
+
+== weights-larger-than-device-memory
+P The weights of a network do not all fit into the memory of the graphics processor, so each layer is sent to it, computed and overwritten by the next one.
+K out of core, layer offload, prefetch
+S same
+A queue | if the device has no second queue for transfers
+A mapped | if the host cannot write into device memory
+0 one place for weights on the device; the host sends a layer, waits, computes it, waits
+1 the same with one place, but all copies and layers are recorded into one submission
+2 {queue} `ncnnvk-026` `tigerbeetle-089` two places; a second queue copies the next layer into one while the layer in the other is computed
+3 {mapped} `tigerbeetle-089` two places in memory of the device that the host can write; the host fills one while the layer in the other is computed
+> use: a layer takes about as long to compute as to send | .
+X weights-loaded-in-one-go | if all weights fit and only the start is slow
+N If all weights fit on the device, keep them there: that is faster than every version here.
+N If a layer computes much longer than it is sent, the versions come close to each other, because the copy is then a small part of the time.

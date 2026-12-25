@@ -1,63 +1,63 @@
 # Problems: gpu-rendering (58)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
-- addresses-in-a-buffer-below-4-gib | A compute kernel reads items of a buffer through 64-bit addresses, and the buffer is smaller than 4 GiB. | pointer, buffer device address, 64-bit index
-- attention-with-stored-scores | An attention layer compares every query with every key, turns the scores of a query into weights that add up to one, and adds the values with these weights. | softmax, transformer, qkv
-- barriers-between-jobs-on-different-buffers | Hundreds of dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before. | pipeline barrier, hazard tracking, compute graph, vulkan
-- barriers-planned-by-the-host | Before thousands of dispatches are recorded, the host works out where barriers have to stand. The time is that of the host for one plan. | hazard tracking, compute graph, command recording, vulkan
-- block-of-results-that-does-not-fit-the-registers | A matrix product on a graphics processor computes so large a block of results in each lane that the compiler moves values to scratch memory. | spill, register pressure, vgpr, driver statistics
-- both-sides-of-a-branch-load-the-same | Lanes of a compute kernel take different sides of a branch, and both sides load the same values and combine them in different ways. | divergence, if else, hoist, select
+- addresses-in-a-buffer-below-4-gib | A compute kernel reads items of a buffer through 64-bit addresses, and the buffer is smaller than 4 GiB. (graphics card) | pointer, buffer device address, 64-bit index
+- attention-with-stored-scores | An attention layer compares every query with every key, turns the scores of a query into weights that add up to one, and adds the values with these weights. (graphics card) | softmax, transformer, qkv
+- barriers-between-jobs-on-different-buffers | Many dispatches are recorded, each reads two ranges of memory and writes one, and most of them do not depend on the one before. (graphics card) | pipeline barrier, hazard tracking, compute graph, vulkan
+- barriers-planned-by-the-host | Before thousands of dispatches are recorded, the host works out where barriers have to stand. The time is that of the host for one plan. (graphics card) | hazard tracking, compute graph, command recording, vulkan
+- block-of-results-that-does-not-fit-the-registers | A matrix product on a graphics processor computes so large a block of results in each lane that the compiler moves values to scratch memory. (graphics card) | spill, register pressure, vgpr, driver statistics
+- both-sides-of-a-branch-load-the-same | Lanes of a compute kernel take different sides of a branch, and both sides load the same values and combine them in different ways. (graphics card) | divergence, if else, hoist, select
 - buffer-rewritten-while-a-device-reads-it | A program writes a buffer anew while the device may still have to read the old content. | orphan, fence, upload, dynamic buffer
 - cells-and-repetitions-in-groups-of-lanes | Run a grid of cells and repetitions in groups of 32 lanes, where the program depends on the cell. | uber shader, wavefront, simt
 - changed-entries-sent-to-a-device | Bring a dense array of entries on a device up to date when some entries changed. | upload, dirty, scatter, sparse update, gpu
-- channels-read-back-before-they-are-mixed | A graphics processor computes many channels of sound, and the host needs their sum as one channel of 16-bit numbers. | readback, mixdown, audio bus
-- codes-through-a-small-table | A compute kernel turns codes of 4 bits into values with a table of 16 entries. | lookup table, lut, codebook, dequantize
-- convolution-3x3-with-many-channels | A compute kernel applies a convolution with a 3x3 window to a picture with many input and output channels. | winograd, im2col, conv2d
-- data-sent-to-a-kernel | The host has new data for a compute kernel, sends it to a graphics card and starts the kernel. | upload, staging, resizable bar, pcie
+- channels-read-back-before-they-are-mixed | A graphics processor computes many channels of sound, and the host needs their sum as one channel of 16-bit numbers. (graphics card) | readback, mixdown, audio bus
+- codes-through-a-small-table | A compute kernel turns codes of 4 bits into values with a table of 16 entries. (graphics card) | lookup table, lut, codebook, dequantize
+- convolution-3x3-with-many-channels | A compute kernel applies a convolution with a 3x3 window to a picture with many input and output channels. (graphics card) | winograd, im2col, conv2d
+- data-sent-to-a-kernel | The host has new data for a compute kernel, sends it to a graphics card and starts the kernel. (graphics card) | upload, staging, resizable bar, pcie
 - data-that-travels-with-commands | Send pieces of data of many sizes to a device together with commands. | upload, staging, doorbell
-- dear-work-for-a-few-items | A compute kernel does long work for the items of a list that a mask keeps, and nothing for the others. | sparse mask, indirect dispatch, compaction, culling
+- dear-work-for-a-few-items | A compute kernel does long work for the items of a list that a mask keeps, and nothing for the others. (graphics card) | sparse mask, indirect dispatch, compaction, culling
 - draw-calls-for-a-list | Send a list of items to draw with few calls. | batching, instancing, draw call, index buffer, render state
 - drawing-that-switches-between-pictures | Run a list of draws and clears that go to several pictures, some of which are read later, in as few render passes as possible. | render graph, load action, render target, tile memory
 - draws-broken-by-a-mode | Draw rectangles in a fixed order, some with a picture and some without, in as few draw calls as possible. | texture, shader variant, quad
 - draws-that-change-a-few-settings | Send the changed ones of 32 settings to a device before each draw. | dirty bit, render state, redundant state, shadow, uniform
 - draws-with-changing-pictures | Draw a list of rectangles that use different pictures, with few calls and few bindings. | texture atlas, bindless, texture array
 - entries-announced-to-a-device | Fill entries of the queue of a device and tell the device through a register that they are there. | doorbell, descriptor ring, mmio, tail pointer, nic
-- few-outputs-from-long-sums | A compute kernel adds long rows of numbers and gives one sum for each row. | sum over an axis, tree
-- filter-output-by-a-whole-group | A compute kernel makes each output of a filter as one sum of products over all coefficients. | fir, dot product, subgroup add
-- filter-window-in-a-picture | A filter with a square window runs over a picture in a compute kernel, once or several times. | stencil, blur, tile, groupshared
-- finished-commands-and-other-host-work | The commands for a graphics processor are complete, and the host does other work before it waits for the result. | submission, flush, queue submit, overlap
+- few-outputs-from-long-sums | A compute kernel adds long rows of numbers and gives one sum for each row. (graphics card) | sum over an axis, tree
+- filter-output-by-a-whole-group | A compute kernel makes each output of a filter as one sum of products over all coefficients. (graphics card) | fir, dot product, subgroup add
+- filter-window-in-a-picture | A filter with a square window runs over a picture in a compute kernel, once or several times. (graphics card) | stencil, blur, tile, groupshared
+- finished-commands-and-other-host-work | The commands for a graphics processor are complete, and the host does other work before it waits for the result. (graphics card) | submission, flush, queue submit, overlap
 - four-sums-over-few-steps | Four sums side by side; each step adds four numbers times one factor. | accumulator, micro-kernel
-- groups-for-rows-longer-than-a-subgroup | A kernel changes each item of a matrix by itself, and the size of its workgroup is taken from the matrix, whose rows are longer than a subgroup. | local size, workgroup_size, idle lanes, wave64
-- groups-for-rows-shorter-than-a-subgroup | A kernel changes each item of a matrix by itself, and the size of its workgroup is taken from the matrix, whose rows are shorter than a subgroup. | local size, workgroup_size, idle lanes, wave32
-- host-prepares-the-next-step-of-the-device | The device computes a row of steps, and the host prepares the next step and reads the results. | fence, pipelining, overlap, cpu gpu sync
-- jobs-smaller-than-a-subgroup | Many small jobs of 4 to 32 numbers each, such as short transforms, whose lanes exchange numbers at every stage, run on a graphics processor. | batch, idle lanes, hadamard, small fft
+- groups-for-rows-longer-than-a-subgroup | A kernel changes each item of a matrix by itself, and the size of its workgroup is taken from the matrix, whose rows are longer than a subgroup. (graphics card) | local size, workgroup_size, idle lanes, wave64
+- groups-for-rows-shorter-than-a-subgroup | A kernel changes each item of a matrix by itself, and the size of its workgroup is taken from the matrix, whose rows are shorter than a subgroup. (graphics card) | local size, workgroup_size, idle lanes, wave32
+- host-prepares-the-next-step-of-the-device | The device computes a row of steps, and the host prepares the next step and reads the results. (graphics card) | fence, pipelining, overlap, cpu gpu sync
+- jobs-smaller-than-a-subgroup | Many small jobs of 4 to 32 numbers each, such as short transforms, whose lanes exchange numbers at every stage, run on a graphics processor. (graphics card) | batch, idle lanes, hadamard, small fft
 - largest-value-of-all-threads | Find the largest value of all selected items, in groups of eight, in one place that all threads share. | reduction, contention, compute shader
-- loop-with-a-count-from-data | Each lane loads up to 16 scores into a small local array and moves the four best to the front; the count is known only at run time. | unroll, top-k, mixture of experts, dynamic indexing
+- loop-with-a-count-from-data | Each lane loads up to 16 scores into a small local array and moves the four best to the front; the count is known only at run time. (graphics card) | unroll, top-k, mixture of experts, dynamic indexing
 - lowest-value-of-any-area | Build a pyramid with the lowest value of each area from a picture whose sizes are not powers of two. | hi-z, occlusion, mipmap, depth, downsample
-- matrix-product | Multiply two matrices of 32-bit floats on a graphics processor. | gemm, groupshared, subgroup broadcast, compute shader
-- matrix-product-in-16-bits | Multiply two matrices on a graphics processor whose numbers may be rounded to 16-bit floats; the result has 32-bit floats. | fp16, half precision, float16, cooperative matrix
+- matrix-product | Multiply two matrices of 32-bit floats on a graphics processor. (graphics card) | gemm, groupshared, subgroup broadcast, compute shader
+- matrix-product-in-16-bits | Multiply two matrices on a graphics processor whose numbers may be rounded to 16-bit floats; the result has 32-bit floats. (graphics card) | fp16, half precision, float16, cooperative matrix
 - matrix-product-plus-a-list | Compute y = max(m * x + b, 0) for a matrix and two lists. | gemv, relu, neural network, matrix vector, fusion
-- maximum-of-square-windows | Each output of a kernel is the maximum of a square window of an image, and the windows lie side by side. | max pooling, downsample, subgroupmax
-- new-data-while-the-device-reads-the-old | The host has new input for a kernel while an earlier job on the device still reads the old one. The time is how long the host is held up. | upload, in flight, double buffering, staging
+- maximum-of-square-windows | Each output of a kernel is the maximum of a square window of an image, and the windows lie side by side. (graphics card) | max pooling, downsample, subgroupmax
+- new-data-while-the-device-reads-the-old | The host has new input for a kernel while an earlier job on the device still reads the old one. The time is how long the host is held up. (graphics card) | upload, in flight, double buffering, staging
 - passes-of-a-pyramid-on-a-device | Build a pyramid with the lowest value of each area on a graphics device, where each pass ends with a barrier. | single pass downsampler, bilinear, mipmap, compute shader
 - paths-through-stages-in-lane-groups | Lanes that run in groups of 32 take many paths of light through several kinds of work, and at each step each path needs another kind. | wavefront path tracing, compact, simt, material
 - programs-in-groups-of-lanes | Run many items, each with one of 64 programs, in an order that you can choose. | sort by shader, wavefront, coherence, bucket, simt
 - random-picks-from-a-long-list | Read 16 random records of a long list for each pixel of a picture. | noise, tile, ray, cache miss, coherence
-- results-of-several-channels-read-by-the-host | The host copies the results of several channels from the device to its own memory and needs all of them together. | fence, readback, queue submit, vkwaitforfences
-- results-read-by-the-host | A kernel writes a result, and the host needs it in an ordinary array of its own. | readback, download, host cached, staging, pcie
-- row-sums | Add up every row of a matrix on a graphics processor, when there are thousands of rows or more. | sum over an axis, subgroupadd, local size
-- rows-shifted-and-scaled-by-their-statistics | A compute kernel brings each row of a matrix to mean zero and deviation one: mean, variance, then every number minus the mean and divided by the deviation. | layer norm, normalization, standard score
-- short-lists-sorted-on-a-device | A compute kernel sorts many short lists with a bitonic network and gives the positions of the items in rising order of their keys. | argsort, sorting network, top-k
-- small-copy-after-each-large-step | A graphics processor does step after step, and after each one a result is copied to memory of the host. | submission, readback, command buffer, transfer queue
-- small-items-with-a-dispatch-each | Many small items (channels, blocks) need the same work on the device, only some of them may be active, and the others must keep their old output. | batch, push constant, indirect dispatch, workgroup
-- sum-needed-by-the-next-pass | One pass of a compute kernel adds two arrays, and the next divides the result by its root mean square, which needs a sum over everything. | rms, partial sums, normalize
-- sums-and-differences-between-lanes | In a Walsh-Hadamard transform inside a workgroup, every step replaces two numbers by their sum and difference, and the partner is in another lane. | subgroup shuffle, quad swap, butterfly, barrier
-- sums-of-2x2-in-shared-memory | A workgroup adds 2x2 numbers of a tile again and again until one is left, and keeps the levels in shared memory. | mip chain, pyramid, downsample, lds
-- sums-of-short-columns | A compute kernel adds up each of very many short columns of a matrix that is stored row after row. | workgroup, subgroup, column sum
+- results-of-several-channels-read-by-the-host | The host copies the results of several channels from the device to its own memory and needs all of them together. (graphics card) | fence, readback, queue submit, vkwaitforfences
+- results-read-by-the-host | A kernel writes a result, and the host needs it in an ordinary array of its own. (graphics card) | readback, download, host cached, staging, pcie
+- row-sums | Add up every row of a matrix on a graphics processor, when there are thousands of rows or more. (graphics card) | sum over an axis, subgroupadd, local size
+- rows-shifted-and-scaled-by-their-statistics | A compute kernel brings each row of a matrix to mean zero and deviation one: mean, variance, then every number minus the mean and divided by the deviation. (graphics card) | layer norm, normalization, standard score
+- short-lists-sorted-on-a-device | A compute kernel sorts many short lists with a bitonic network and gives the positions of the items in rising order of their keys. (graphics card) | argsort, sorting network, top-k
+- small-copy-after-each-large-step | A graphics processor does step after step, and after each one a result is copied to memory of the host. (graphics card) | submission, readback, command buffer, transfer queue
+- small-items-with-a-dispatch-each | Many small items (channels, blocks) need the same work on the device, only some of them may be active, and the others must keep their old output. (graphics card) | batch, push constant, indirect dispatch, workgroup
+- sum-needed-by-the-next-pass | One pass of a compute kernel adds two arrays, and the next divides the result by its root mean square, which needs a sum over everything. (graphics card) | rms, partial sums, normalize
+- sums-and-differences-between-lanes | In a Walsh-Hadamard transform inside a workgroup, every step replaces two numbers by their sum and difference, and the partner is in another lane. (graphics card) | subgroup shuffle, quad swap, butterfly, barrier
+- sums-of-2x2-in-shared-memory | A workgroup adds 2x2 numbers of a tile again and again until one is left, and keeps the levels in shared memory. (graphics card) | mip chain, pyramid, downsample, lds
+- sums-of-short-columns | A compute kernel adds up each of very many short columns of a matrix that is stored row after row. (graphics card) | workgroup, subgroup, column sum
 - tiles-of-a-picture-that-hardly-changes | Finished tiles of a picture lie in a small fast buffer; bring them into the picture in main memory, where most tiles are the same as in the last picture. | emulation, dirty, blit, checksum
-- transform-inside-a-workgroup | The stages of a Fourier transform of 256 to 4,096 points run inside one workgroup, and lanes hand values to each other through shared memory with barriers. | fft, radix, subgroup shuffle, stockham
-- transform-longer-than-shared-memory | A Fourier transform on the device is computed in passes over device memory, because its points do not fit into the shared memory of one workgroup or are not kept there. | fft, four-step, radix, out-of-core
+- transform-inside-a-workgroup | The stages of a Fourier transform of 256 to 4,096 points run inside one workgroup, and lanes hand values to each other through shared memory with barriers. (graphics card) | fft, radix, subgroup shuffle, stockham
+- transform-longer-than-shared-memory | A Fourier transform on the device is computed in passes over device memory, because its points do not fit into the shared memory of one workgroup or are not kept there. (graphics card) | fft, four-step, radix, out-of-core
 - triangles-that-leave-the-picture | Draw triangles that lie partly outside of the picture. | clipping, guard band, software rasterizer, scissor
 - uploads-of-changed-blocks | In each frame some blocks of a large buffer have changed and must reach the device. | staging, dirty, compute shader, coalesce, gpu
 

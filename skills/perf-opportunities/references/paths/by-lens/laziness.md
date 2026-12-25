@@ -1,6 +1,6 @@
 # Problems: laziness (57)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - bodies-that-may-not-shrink | A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller. | gzip, compress, content type, incompressible, deflate
 - changes-wanted-by-two-scans | A short task that comes often and a long scan both need the parts that changed since their own last look; every write marks the part. | change detection, dirty bit, ecs

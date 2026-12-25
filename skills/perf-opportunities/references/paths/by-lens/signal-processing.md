@@ -1,11 +1,11 @@
 # Problems: signal-processing (16)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - corner-of-a-transform | Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped. | transpose, dct
 - corner-of-a-transform-without-energy | Transform a block of samples and keep only the corner with the low frequencies. | dct, pruned, partial transform, frequency
 - filter-chain-that-changes-with-a-fade | Short filters run one behind the other; some get new weights, and for a few blocks the outputs of the old and the new chain are faded into each other. | crossfade, fir, click, cascade
-- format-changed-in-several-passes | Kernels turn 32-bit floats that lie in planes, one for each channel, into 8-bit numbers with four channels side by side. | type conversion, planar, interleave, quantize
+- format-changed-in-several-passes | Kernels turn 32-bit floats that lie in planes, one for each channel, into 8-bit numbers with four channels side by side. (graphics card) | type conversion, planar, interleave, quantize
 - inverse-transform-of-few-numbers | Run the inverse cosine transform of blocks when the place of the last number that is not zero is known, and most blocks hold only a few. | idct, dc only, end of block, sparse, dav1d
 - length-of-transform-blocks | Run a long symmetric filter over two channels of sound. | fir, fft, convolution, overlap-save
 - levels-of-a-few-frequencies | Find how strong each of a few known frequencies is in a block of real samples. | goertzel, dft, frequency, sine, tone detection

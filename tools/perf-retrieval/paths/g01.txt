@@ -164,6 +164,9 @@ A mapped | if the host cannot write to device memory
 6 the data stands in the command buffer (vkCmdUpdateBuffer)
 > size: a few hundred bytes | ^256 B
 > size: 1 MB or more | ^(1|16) MB
+N If the buffer is also mapped and unmapped for each transfer, keep it mapped.
+N Memory of the device that the host can write is scarce on some cards. Be ready for a failed allocation, and fall back to a staging buffer.
+X buffer-mapped-for-each-transfer | if the mapping of the buffer is the cost
 X new-data-while-the-device-reads-the-old | if earlier work on the device may still use the memory
 X floats-sent-as-halves | if the kernel needs only 16 bits of each number
 

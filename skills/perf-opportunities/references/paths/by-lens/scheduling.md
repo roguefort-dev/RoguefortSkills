@@ -1,6 +1,6 @@
 # Problems: scheduling (38)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - attempts-that-may-never-succeed | A place in a program is examined from time to time for a faster way; if it does not fit now, when is it examined again? | backoff, retry, exponential, polling
 - background-work-beside-requests | Background work is done in small pieces with pauses, so that it takes a given share of the time (here 1%). | throttle, sleep, duty cycle, backoff, idle
@@ -8,7 +8,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - branches-of-work-in-idle-lanes | Some lanes hold an item with several equal branches of work, other lanes are idle; run all branches. | simt, divergence, ray
 - cache-entries-packed-by-use | Entries of a cache on disk are packed when they are stored, and the caller waits for it. | async, background, compress
 - clock-that-tests-can-stop | Read the time from a clock that tests can stop, though it is hardly ever stopped. | mock, time source
-- device-waits-while-commands-are-recorded | A program records many small steps for a graphics processor that depend on each other, and hands the commands over. | submission, command buffer, queue submit, batching
+- device-waits-while-commands-are-recorded | A program records many small steps for a graphics processor that depend on each other, and hands the commands over. (graphics card) | submission, command buffer, queue submit, batching
 - entries-with-own-lifetimes | Each entry has a lifetime of its own; take it out when it is due, or earlier when it is cancelled. | ttl, timer wheel, deadline, expire
 - helper-started-after-the-own-work | A program has its own files to work on and also a helper program to run; the two do not need each other's results. | async, subprocess
 - how-many-reads-at-a-time | Decide how many reads, each with steps of work and waits for the disk, may run at the same time on one processor. | concurrency limit, hill climbing, queue depth, thread pool
@@ -41,4 +41,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - workers-over-a-forward-source | Let several threads work on the tiles of a picture whose source can only be read forward, row after row. | scanline, decode, producer, sliding, lazy image
 - yield-from-long-work | Let a long loop on a shared thread look for other work about every half millisecond. | preemption, cooperative, time slicing, budget, clock
 
-Pages in other lists that use a technique of this lens: 93. The lines of ../../index/scheduling.md name them.
+Pages in other lists that use a technique of this lens: 94. The lines of ../../index/scheduling.md name them.

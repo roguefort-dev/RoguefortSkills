@@ -1,6 +1,6 @@
 # Problems: allocation (171)
 
-Format: `page | problem | search words`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - 16-bit-text-to-utf-8-in-a-new-buffer | Turn 16-bit text into UTF-8 in a new buffer of the right size. | utf-16, transcode, ascii, surrogate
 - allocate-from-fixed-region | Hand out and take back blocks of many sizes from one fixed region of memory. | allocator, free list, buddy, size class, coalesce
@@ -124,7 +124,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - registers-given-before-the-steps-are-ordered | A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits. | instruction scheduling, false dependency
 - reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it. | length prefix, backpatch, serialize
 - rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area? | tlab, bump allocator, waste, garbage collection
-- result-copied-to-its-place | A kernel computes rows of numbers, and each row has to go to a place that a table gives. | permutation, scatter, intermediate buffer, reorder
+- result-copied-to-its-place | A kernel computes rows of numbers, and each row has to go to a place that a table gives. (graphics card) | permutation, scatter, intermediate buffer, reorder
 - results-of-uneven-size-to-keep | Build many results of different sizes piece by piece; the caller keeps each one for a while. | string builder, shrink to fit, serializer, capacity
 - results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come. | cache key, hash table, tuple
 - results-that-are-mostly-ok | Give back the result of a function that nearly always says "ok", through several layers. | error handling, exception, status

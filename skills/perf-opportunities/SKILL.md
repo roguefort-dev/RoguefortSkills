@@ -1,6 +1,6 @@
 ---
 name: perf-opportunities
-description: Run a complete performance review of a codebase (or a directory, file, or diff), reading every source file and cross-referencing the code against a library of 7,000+ optimization techniques mined from the commit histories of 139 performance-critical projects (Redis, Dragonfly, nginx, SQLite, RocksDB, PostgreSQL, DuckDB, ClickHouse, TigerBeetle, Kafka, Abseil, Folly, HAProxy, Netty, Tokio, Seastar, RE2, ripgrep, curl, jemalloc, zstd, simdjson, Polars, Eigen, LuaJIT, esbuild, Jolt, Box2D, Embree, Rayon, Faiss, oneTBB, Brotli, LMDB, media and DSP libraries FFmpeg, x264, dav1d, FFTW and Opus, shader libraries Filament and FidelityFX, and ten console emulators), then write every optimization opportunity found to a plain performance-opportunities.html report. Use when the user asks to "find optimization opportunities", "what could be faster here", "performance audit", "perf review", "where is this slow", or wants a performance opportunity document. It documents opportunities; it does not apply them unless asked.
+description: Run a complete performance review of a codebase (or a directory, file, or diff), reading every source file and cross-referencing the code against a library of 7,000+ optimization techniques mined from the commit histories of 139 performance-critical projects (Redis, Dragonfly, nginx, SQLite, RocksDB, PostgreSQL, DuckDB, ClickHouse, TigerBeetle, Kafka, Abseil, Folly, HAProxy, Netty, Tokio, Seastar, RE2, ripgrep, curl, jemalloc, zstd, simdjson, Polars, Eigen, LuaJIT, Jolt, Box2D, Embree, Rayon, Faiss, oneTBB, media and DSP libraries FFmpeg, x264, dav1d, FFTW and Opus, shader libraries Filament and FidelityFX, GPU kernels (VkFFT, ggml), and ten emulators), then write every optimization opportunity found to a plain performance-opportunities.html report. Use when the user asks to "find optimization opportunities", "what could be faster here", "performance audit", "perf review", "where is this slow", or wants a performance opportunity document. It documents opportunities; it does not apply them unless asked.
 ---
 
 # Performance opportunities
@@ -16,7 +16,7 @@ The reader of the report is a developer who knows their codebase but has not see
 ## The technique library
 
 - `references/README.md` lists the lenses and the source projects with counts.
-- `references/index/<lens>.md` has one line per technique: `id | title | first sentence of the principle`. There are 24 lenses (algorithms, laziness, caching, allocation, memory-layout, concurrency, io, simd, and so on). These are what you scan.
+- `references/index/<lens>.md` has one line per technique: `id | title | first sentence of the principle`. There are 25 lenses (algorithms, laziness, caching, allocation, memory-layout, concurrency, io, simd, and so on). These are what you scan.
 - `references/cards/<project>.md` has the full card for every technique from that project. The id prefix is the file name: `redis-042` lives in `cards/redis.md`. Each card is seven lines (heading, lens and source, principle, why it is faster, where else it applies, pitfall, how the source project used it), and some have an eighth, "Where it doesn't help", which names measured cases in which the technique lost or gained nothing and, where one is known, the id of the technique to use there. So `grep -A 7 "^### redis-042 " references/cards/redis.md` returns one whole card. Cards from the emulator catalogues have no "why" or "watch out" text and show a dash there. When several projects shipped the same technique it has a single card: the second line lists the other projects ("Also: …") and the last line appends their evidence.
 
 - `references/examples/<prefix>.md` has before/after code examples for some cards, keyed by the same id (`opus-012` lives in `examples/opus.md`). An example headed "Generic form" is language-neutral before/after pseudocode of the technique, written to translate to any language; its ranges (`0..n`) leave out the end unless written `..=`. The others are real changes from cited commits, cut down to the lines that show the technique, with a one-sentence signal describing the code shape to look for. Fetch one card's examples with `awk '/^## opus-012 /{p=1;print;next} /^## /{p=0} p' references/examples/opus.md`. Not every card has examples yet; an empty result means the card has none.
@@ -50,6 +50,7 @@ Read every file in the unit in full. Skimming finds only the obvious; the less o
 - touches files, databases, sockets, the network, or another process
 - interprets, parses, serializes, or generates code
 - draws, lays out, or updates UI
+- runs shaders or compute kernels, records commands for a graphics device, sends data to it, or waits for its results
 - runs at startup, on a timer, or in response to events
 
 For each, note how often it runs (per frame, per request, per item, at startup, on a rare user action, once) and how large its inputs can get. This is recorded for the reader's benefit and is never grounds for skipping a site. If profiler output or benchmarks exist, use them for these notes; otherwise infer from the code and say so.
@@ -66,11 +67,13 @@ Choose the lenses that have any bearing on the unit. For a complete review this 
 | Handles many small items, calls or writes one at a time | amortization, batch-processing |
 | Branch-heavy code, generic paths handling a dominant common case | branching-fast-paths, cpu-microopt |
 | Numeric or byte-crunching kernels, pixel/audio/array loops | simd, cpu-microopt, compiler-build |
+| Filters, Fourier transforms, resampling, codecs, synthesis, other signal work | signal-processing, simd |
 | Threads, async tasks, locks, queues, shared state | concurrency, scheduling |
 | Files, databases, sockets, HTTP, serialization | io, networking, storage-engine, compression |
 | Query builders, ORMs, planners, rule engines | query-planning, algorithms |
 | Interpreters, VMs, template engines, expression evaluators, code generators | jit-interpreters, lookup-tables |
 | Rendering, canvas/WebGL/GPU, UI redraw, layout | gpu-rendering, laziness |
+| Compute kernels and shaders (Vulkan, CUDA, Metal, WebGPU, HLSL), dispatches, barriers, uploads and readbacks | gpu-rendering, memory-layout, algorithms, simd, scheduling, io |
 | Build configuration, bundlers, compiler flags, target platforms | compiler-build, platform |
 | Instrumentation, logging, metrics, benchmarks | observability |
 | Anything | other |
@@ -83,15 +86,16 @@ Then verify each match:
 2. Go back to the code and confirm the precondition actually holds. Read the function and its callers; check whether the result is really recomputed, reallocated or searched the way you think. Search for an existing implementation of the same idea elsewhere in the codebase, since a cache or pool may already exist one layer up.
 3. Check the card's pitfall against this code and carry it into the report as the stated risk.
 4. If the card has a "Where it doesn't help" line, compare each case with this code: its data sizes, value ranges, thread count and instruction set. When a case fits, pull the card that the line links to and report that one; when the line names no other card, drop the match or state the limit in the report. When you cannot tell, report the technique with the case and the linked id as the alternative.
-5. Look for an upgrade path. Next to each index file read `references/paths/by-lens/<lens>.md` of the same lens, and for each site search all lists with two or three usual names of what it does (`grep -iE "sparse set|entity" references/paths/by-lens/*.md`). Open a page when the index line of a matched technique names it, or when its problem is the problem of the code. The way is always the same: code, then problem, then version and case, then target. Never go from card to card:
+5. Look for an upgrade path. Next to each index file read `references/paths/by-lens/<lens>.md` of the same lens, and for each site search all lists with two or three usual names of what it does (`grep -ihE "sparse set|entity" references/paths/by-lens/*.md | sort -u`). Open a page when the index line of a matched technique names it, or when its problem is the problem of the code. The way is always the same: code, then problem, then version and case, then target. Never go from card to card:
    - Decide which version the code has now, by what it does and not by its names. It may be one in the middle, or a mixture; then take the closest and say so.
    - Pick the case under "Go straight to" that fits the data sizes, value ranges, thread count and instruction set of this code. When you cannot tell which case holds, name the target of the likeliest one and the condition under which another is right.
    - Report one opportunity: from the version found directly to the target, with all its ids and the measured gain over the version found. Do not report the steps between, and do not report a technique of the page that the target beats.
    - When the code already is the target for its case, or the gain over its version is within a few percent, the problem is solved: report nothing for it.
-   - When two pages fit, take the one whose problem covers everything the code does with the data; the notes of the pages say how neighbours differ.
-   - When the size of the data lies between two cases, take the nearer one, by ratio, and say that the size itself was not measured.
+   - When two pages fit, take the one whose problem covers everything the code does with the data; the notes of the pages say how neighbours differ. When one page is about the outer shape of the work (how many passes) and another about the inside of one pass, use both, the outer one first.
+   - When the size of the data lies between two cases, take the nearer one, by ratio, and say that the size itself was not measured. Do the same for a size below the smallest or above the largest case; when it is more than about 4 times off, give no figure.
    - The gains come from compiled code on one machine; pages about compute kernels were timed on one graphics card (RX 6800 XT), and another card can rank close versions differently. For C, C++, Rust, Zig and similar code quote them as measured there; for Go, Java, C#, JavaScript or Python say only which version is better and why, and leave the figures out.
    - A range that starts below 1 means the target lost in some case. Report it when this code is not that case, and name the case as the risk.
+   - Code for a graphics device and code for a processor have pages of their own. A page about a compute kernel says "timed on a graphics card" under its problem, and its line in the lists ends the problem with "(graphics card)". Use it for kernels and for the host code that feeds them, and the other pages for code that runs on the processor; the same problem can have another winner on each. In a kernel compare the size of the workgroup, the subgroup size, what goes through shared memory, and what the device supports, with the page. If the code does not set the subgroup size, the driver chooses it: compare only what the code shows, and say in the report when the target needs a fixed size. Names differ: subgroup = wave = warp, shared memory = groupshared = threadgroup memory, lane = invocation = thread.
    - A page is about its problem at its scale. If the code only looks like it (a list of eight items changed on a click), it is not a match.
    - When the target has no card, cite the page by its name.
    - Follow the page's notes, for example that a version is not safe for secret input. When a note points to another path, check whether that is the real problem.
